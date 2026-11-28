@@ -1,4 +1,4 @@
-<!-- source-hash: e8d19dee0842 -->
+<!-- source-hash: d20419d44c3f -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.

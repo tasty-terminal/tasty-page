@@ -1,4 +1,4 @@
-<!-- source-hash: 1aa08449ccad -->
+<!-- source-hash: fb7dec281ac8 -->
 # 管理和查看文件
 
 在文件浏览器中查找和管理文件，在终端旁查看 Markdown、图像和 HTML。通过 Git 视图查看更改。查看器和 Git 视图需要启用对应插件。

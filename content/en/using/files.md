@@ -1,4 +1,4 @@
-<!-- source-hash: 1aa08449ccad -->
+<!-- source-hash: fb7dec281ac8 -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.

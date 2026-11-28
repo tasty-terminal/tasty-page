@@ -1,4 +1,4 @@
-<!-- source-hash: e8d19dee0842 -->
+<!-- source-hash: d20419d44c3f -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
