@@ -1,4 +1,4 @@
-<!-- source-hash: 3d4616850ef6 -->
+<!-- source-hash: d5322e1af6d7 -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
@@ -154,7 +154,7 @@ Under **Settings** > **Terminal** > **Link click modifier**, choose `Ctrl`, `Alt
 
 When you open a local file link in a Tasty tab by clicking it or choosing a handler from **Open With…**, the tab opens in the pane containing the terminal where you used the link. Moving focus while it opens does not change the destination. If that pane closes first, the file does not open.
 
-[Managing and viewing files](files.md) explains how files open (Markdown · image · Explorer). Dropping a local file onto the terminal (**Drop to open**) targets that terminal’s pane. If the pane belongs to a mirror workspace and a handler opens the file in a Tasty tab, the file opens in a new local workspace.
+How files are opened (Markdown · image · Explorer) is in [Managing and viewing files](files.md). Dropping a local file onto the terminal (**Drop to open**) targets that terminal’s pane. If the pane belongs to a mirror workspace and a handler opens the file in a Tasty tab, the file opens in a new local workspace.
 
 ## Scrolling
 

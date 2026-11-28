@@ -1,4 +1,4 @@
-<!-- source-hash: e5569213e650 -->
+<!-- source-hash: 1aa08449ccad -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -8,7 +8,7 @@ Find and manage files in the Explorer, and view Markdown, images, and HTML besid
 | Where | How |
 |--------|--------|
 | Sidebar **Tools** > **Open File…** | Tasty's own file chooser. It opens in the folder of the terminal or Explorer you are looking at, and in a remote Workspace it shows remote files; a remote file you pick opens in that remote Workspace |
-| Drag a file onto the window | Drop when **Drop to open** appears. Dropping on a local Explorer cell copies the file into that folder ([Drag and drop](#drag-and-drop)) |
+| Drag a file onto the window | Drop when **Drop to open** appears. Dropping on a local Explorer cell copies the file into that folder without opening it ([Drag and drop](#drag-and-drop)) |
 | Explorer Surface | Double-click a file |
 | Terminal | `Ctrl+click`, or select a path and right-click > **Open File** ([Working with the terminal](terminal.md#opening-links-and-paths)) |
 | Right-click an empty area of the tab strip | **New Markdown...** · **New Explorer** · **New HTML...** · **New Image** |
@@ -25,9 +25,9 @@ The **Open file with…** window lists the file path, detected format, and avail
 
 One click selects a handler; a double-click opens the file. This choice applies **only this time**. It does not register a default for the file type, so the chooser can appear again for the same file. Set a default under **Settings** > **Handler**. Press `Esc` or **Cancel** to close the chooser.
 
-When you open a local file in a tab, **Open File…** from **Tools** or its shortcut targets the pane selected when you entered the command. Dropping a file targets the pane you drop it on, including its tab strip. A local file link opened by clicking it in a terminal or using its right-click menu opens in that terminal’s pane. Moving focus while the file is opening keeps the same target pane. If that pane closes first, the file does not open. A file opened from Explorer opens in the pane containing that Explorer.
+How you open a local file determines the target pane for a Tasty tab. **Open File…** from **Tools** or its shortcut targets the pane selected when you entered the command. Dropping a file targets the pane you drop it on, including its tab strip. Clicking a local file link in a terminal or opening it from its right-click menu targets that terminal’s pane. Moving focus while the file is opening keeps the same target pane. If that pane closes first, the file does not open. Opening a file from Explorer targets the pane containing that Explorer.
 
-If the target pane belongs to a mirror workspace, Tasty opens the local file as the first surface of a new local workspace with an automatic name. Its working directory is the folder containing the file. When you open the file yourself, Tasty switches to the new workspace. If you select something else before it is ready, Tasty keeps that selection.
+When a handler opens a local file in a Tasty tab, the tab goes in the target pane if that pane is in a local workspace. If the target pane belongs to a mirror workspace, Tasty opens the file as the first surface of a new local workspace with an automatic name. Its working directory is the folder containing the file. When you open the file yourself, Tasty switches to the new workspace once it is ready. If you change the selection in the original window while the workspace is being created, Tasty keeps that selection. Tasty also skips the switch if that window closes or is replaced before the workspace is ready.
 
 If a file-opening request specifies a Surface, the resulting tab opens in that Surface’s pane even if you switch to another window while it is opening. If the specified Surface closes, the file does not open, even if its pane is still there.
 
@@ -247,7 +247,7 @@ Renders `.md` files. When the file changes, it redraws automatically within 1 se
 
 **New Markdown...** or `Alt+'` > **Markdown** opens the **Open Markdown File** window. Type a path or choose one with **Browse…**. Browse starts in the working directory of the Surface selected when you asked to open Markdown, and a relative path you type is opened from that folder too. The window appears centered over that surface, and it hides while you switch to another workspace or tab and comes back as you left it when you return. The file chooser opened by Browse hides and returns with it, keeping your selected files and current folder. While hidden, it does not block clicks or keyboard input on the other screen.
 
-When you open Markdown in a new tab from the command palette, the file dialog opens in the Surface selected when you press `Enter`. If that Surface closes first, the dialog does not open. Confirming a path in this dialog opens a local file. If the active workspace is a mirror when the handler opens the file in a tab, the file opens in a new local workspace.
+When you open Markdown in a new tab from the command palette, the file dialog opens in the Surface selected when you press `Enter`. If that Surface closes first, the dialog does not open. If the dialog opens on a mirror Surface, **Browse…** shows remote folders. When you confirm a path, Tasty uses it on your computer. A path you pick from the remote list can open a local file at the same path. If that file is missing locally, opening it may fail. If the active workspace is a mirror when the handler opens the file in a tab, the file opens in a new local workspace.
 
 ```sh
 tasty markdown recent
