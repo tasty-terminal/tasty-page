@@ -1,4 +1,4 @@
-<!-- source-hash: a20332344bc4 -->
+<!-- source-hash: 3d4616850ef6 -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
@@ -11,7 +11,7 @@ Set under **Settings** > **Terminal**.
 
 - **Shell** — the shell to run. On Windows, Tasty runs only Git Bash (`bash.exe` from Git for Windows). An empty value uses Git Bash found in the default install locations. If it is installed elsewhere, enter its `bash.exe` path.
 - **Startup command** — one line entered at the start of every new terminal.
-- **Inherit working directory** — new tabs, splits, and workspaces inherit the working directory from the Surface selected when you enter the command (on by default). Tasty reads the directory when it creates the item. If the source is a terminal and you run `cd` there in the meantime, Tasty uses the updated directory. For local commands, if the source Surface closes before Tasty reads its directory, there is no directory to inherit. See [Working remotely](../remote/attach.md) for remote tabs and splits. Markdown, image, and HTML files use their containing folder, and Explorer uses its root folder.
+- **Inherit working directory** — new tabs, splits, and workspaces inherit the working directory from the Surface selected when you enter the command if no working directory is specified (on by default). Tasty reads the directory when it creates the item. If the source is a terminal and you run `cd` there in the meantime, Tasty uses the updated directory. For local commands, if the source Surface closes before Tasty reads its directory, there is no directory to inherit. See [Working remotely](../remote/attach.md) for remote tabs and splits. Markdown, image, and HTML files use their containing folder, and Explorer uses its root folder.
 - **Confirm close running process** — asks for confirmation when closing a terminal in which a program is running.
 
 For a name such as `zsh` in `general.shell`, Tasty searches the `PATH` passed to the terminal shell. It looks in the folder containing the Tasty executable first, then searches the `PATH` from Tasty’s startup environment. Relative paths such as `./bin/zsh` and relative entries in `PATH` are resolved from the folder where Tasty started. An empty `PATH` entry refers to that folder. A path starting with `~/`, such as `~/bin/zsh`, is resolved from your home folder.
@@ -154,7 +154,7 @@ Under **Settings** > **Terminal** > **Link click modifier**, choose `Ctrl`, `Alt
 
 When you open a local file link in a Tasty tab by clicking it or choosing a handler from **Open With…**, the tab opens in the pane containing the terminal where you used the link. Moving focus while it opens does not change the destination. If that pane closes first, the file does not open.
 
-How files are opened (Markdown · image · Explorer) is in [Managing and viewing files](files.md). Dropping a file onto the terminal (**Drop to open**) opens it by the same rules.
+[Managing and viewing files](files.md) explains how files open (Markdown · image · Explorer). Dropping a local file onto the terminal (**Drop to open**) targets that terminal’s pane. If the pane belongs to a mirror workspace and a handler opens the file in a Tasty tab, the file opens in a new local workspace.
 
 ## Scrolling
 

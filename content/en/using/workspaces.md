@@ -1,4 +1,4 @@
-<!-- source-hash: c6f1762ab16c -->
+<!-- source-hash: ba273bffdf10 -->
 # Workspaces
 
 Tasty’s workspaces group terminals and layouts by project or task, organized by name and category and switched from the sidebar.
@@ -12,7 +12,7 @@ Tasty’s workspaces group terminals and layouts by project or task, organized b
 | Right-click the **New Workspace** button > **Create workspace from preset...** | Creates one from a saved layout preset ([Saving layouts](panes-tabs-splits.md#saving-layouts--presets)) |
 | Right-click an empty area of the sidebar > **Add remote workspace** | Mirrors tasty on another machine ([Working remotely](../remote/attach.md)) |
 
-When **Settings** > **Terminal** > **Inherit working directory** is on (the default), a new local workspace inherits its working directory from the Surface selected when you enter the command. Tasty reads the directory when it creates the workspace. If the selected Surface is in a mirror or has since closed, the new terminal starts in your home directory.
+When **Settings** > **Terminal** > **Inherit working directory** is on (the default), a new local workspace with no working directory specified inherits it from the Surface selected when you enter the command. Tasty reads the directory when it creates the workspace. If the selected Surface is in a mirror or has since closed, the new terminal starts in your home directory. A workspace created automatically when opening a local file uses the folder containing the file as its working directory.
 
 To start with a non-terminal Surface or to set the name at creation, use the CLI.
 
