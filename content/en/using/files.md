@@ -1,4 +1,4 @@
-<!-- source-hash: 19839cd9cf16 -->
+<!-- source-hash: 9f7e0f69d44e -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -15,13 +15,13 @@ Find and manage files in the Explorer, and view Markdown, images, and HTML besid
 | `Alt+'` | Changes the current Surface to another kind ([Changing the kind](panes-tabs-splits.md#changing-the-kind)) |
 | CLI | `tasty new tab --pane 1 --type markdown --file README.md` and so on |
 
-Tasty identifies the file type and opens the file using the action set for that type in **Settings** > **Handler**. With the viewers enabled and the default actions in place, `.md` documents open in the Markdown viewer, images such as `.png` files open in the image viewer, and `.html` and `.svg` files open in the HTML viewer. You can change extension mappings and the action for each file type in the same tab. For example, you can set HTML files to open in the system default app. When Tasty can’t determine how to open a file, the **Open file with…** window lets you choose, and your choice is kept under **Recent**.
+Tasty identifies the file type and opens the file using the action set for that type in **Settings** > **Handler**. With the viewers enabled and the default actions in place, `.md` documents open in the Markdown viewer, images such as `.png` files open in the image viewer, and `.html` and `.svg` files open in the HTML viewer. Use **File Extension Mapping** to change the order in which Tasty checks file types that share an extension. To switch HTML files to the system default app, go to [**File Handlers**](../customize/settings.md#handler), turn off the entry that opens HTML in the Tasty viewer, leave the entry that opens HTML in the system default app on, and click **Save**. If no matching action is available when you open a local file yourself, the **Open file with…** window lets you choose one. The handler you use to open the file appears under **Recent**.
 
 File type and handler settings take effect when you press **Save** and are saved to the file in the background. If saving fails, a warning and notification explain why, and the changes last only until Tasty exits. An externally edited or damaged original is kept; check the file and restart Tasty before changing those settings again. If these settings cannot be loaded on startup, the log names the file and the type of problem without including the file contents.
 
 The **Open file with…** window lists the file path, detected format, and available handlers. Each handler has an icon, a name, and its origin (**built-in** · **you** · **plugin**). This list appears within the surface that requested opening the file. It opens separately for each surface: a request from another surface keeps the earlier chooser open, while a new request from the same surface replaces it.
 
-**Recent** shows previously used handlers and when you used them: just now, minutes ago, hours ago, yesterday, or days ago. After a week, it shows a date such as `2026-09-13`. The display updates if the window stays open across midnight.
+**Recent** also shows when you used each handler, with labels such as “just now,” “minutes ago,” “hours ago,” “yesterday,” or “days ago.” After a week, it shows a date such as `2026-09-13`. The display updates if the window stays open across midnight.
 
 One click selects a handler; a double-click opens the file. This choice applies **only this time**. It does not register a default for the file type, so the chooser can appear again for the same file. Set a default under **Settings** > **Handler**. Press `Esc` or **Cancel** to close the chooser.
 
@@ -45,7 +45,7 @@ When the chooser was opened for certain file types only (for example, importing 
 
 In the list, a single click selects the row, file or folder; a double click enters a folder or opens a file. Pressing **Open** with a folder selected enters that folder — the way down by keyboard. When choosing where to save, a folder cannot be the target, so selecting one leaves the name field as it is and shows a grey line below saying so. When saving, double-clicking a file only fills in its name and does not save — this leaves you the chance to read the overwrite warning.
 
-When you open a file in a new tab in the current pane, Tasty **switches to that tab.** When an agent opens a file for you, Tasty keeps the current workspace and tab selected.
+When you open a file yourself in a new tab in the current pane, Tasty usually **switches to that tab.** On macOS, if you use the keyboard to open a file link in a local Markdown document and Tasty opens a new tab, the current tab stays visible. When an agent opens a file for you, Tasty keeps the current workspace and tab selected.
 
 When an opening request specifies its source surface, switching windows while it is pending keeps the result in a new tab in that surface’s pane. Opening a file from the Explorer while you are looking at another pane still puts it in the Explorer’s pane. Closing the source does not open the file in another window.
 
