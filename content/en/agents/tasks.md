@@ -1,4 +1,4 @@
-<!-- source-hash: 19cdcb136079 -->
+<!-- source-hash: 0b4f22ce6e09 -->
 <a id="task-dag"></a>
 
 # Task workflows (DAG)
@@ -351,7 +351,7 @@ tasty agent task-purge --workspace 2 --states succeeded
 
 If a save response is lost, Tasty recovers pending completion notifications after checking the committed record. This also wakes waits with no time limit. An unknown save result remains an error, and checking it does not rerun the command. The same completion event can be delivered again across a restart; tools consuming events should deduplicate by `terminal_id`. If the record cannot be read, Tasty preserves it and checks again on the next task change or restart.
 
-Tasks cancelled while the runner is off continue their cleanup even after you receive their completion notifications. An earlier response from another task does not skip cleanup of the cancelled command or its downstream tasks. Holdings are returned only after termination is confirmed.
+Tasks cancelled while the runner is off continue their cleanup even after you receive their completion notifications. An earlier response from another task does not skip cleanup of the cancelled command or its downstream tasks. Tasty releases the resources held by the previous attempt once cleanup for that attempt is complete.
 
 - `task-await` waits up to 10 minutes by default and comes back with a timeout if the task has not finished by then. With `--timeout-ms 0` it waits indefinitely.
 - The `outcome` in the `task-await` reply is `terminal` (finished, with `state` such as succeeded or failed), `timed_out`, or `not_found`. All three exit with status 0, so do not judge success by the exit status; read `outcome` and `state`. The root option `--response-timeout-ms` only limits how long the CLI waits for a reply; it is not the task wait time.
@@ -366,7 +366,7 @@ Tasks cancelled while the runner is off continue their cleanup even after you re
 
   If Tasty has not restarted and the task is still waiting for output after the original command has ended, Tasty can also stop processes still in the group or job object. Processes may keep running if Tasty cannot verify the original command. A daemon that closed its output and stays behind is not treated as part of the task once the task ends.
 
-  Tasty starts stopping processes as soon as you cancel the task, even if the runner is off. In that case the cancel command returns without waiting for termination to finish. Tasty may wait to release the semaphore or lease while it checks whether the previous attempt has stopped and finishes cleanup. A task waiting for the same resource can start after that resource is released. If you run the task again with `task-retry` before cleanup finishes, it may wait in the ready state. While it waits, `task-list` adds `(waiting_previous_attempt)` at the end of its line and `task-get` shows a `phase: waiting_previous_attempt` line. Delayed cleanup from an earlier cancellation leaves a newer running attempt and its resource holdings alone.
+  When you cancel a task, Tasty handles process termination even if the runner is off. The cancel command returns without waiting for that work to finish. Tasty may wait until it finishes cleaning up the previous attempt to release the semaphore or lease. A task waiting for the same resource can start after that resource is released. If you run the task again with `task-retry` before cleanup finishes, it may wait in the ready state. While it waits, `task-list` adds `(waiting_previous_attempt)` at the end of its line and `task-get` shows a `phase: waiting_previous_attempt` line. Delayed cleanup from an earlier cancellation leaves a newer running attempt and its resource holdings alone.
 
   On Windows, if you cancel an earlier attempt after restarting Tasty, it can stop the processes in the job object together only if it can verify that the original command is still running. If the original command has already ended or cannot be verified, child processes may keep running even if they still hold the output open.
 - `task-delete` is refused while another task references it, and tells you the ID of the referencing side. A running task has to be cancelled first. It is also refused while the processes of a cancelled task have not yet been confirmed ended. You can delete it once they have ended and the semaphore or lease has been given back. `task-purge` skips such tasks and reports them in `skipped` and `skipped_count` in its response.
