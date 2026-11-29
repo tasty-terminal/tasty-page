@@ -1,4 +1,4 @@
-<!-- source-hash: 767c7feb75a4 -->
+<!-- source-hash: ce3e61e05fe6 -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -284,7 +284,7 @@ When working folder inheritance is enabled, new tabs and splits created from an 
 
 You can also use `tasty html open` to change an HTML tab’s requested address on a headless server. A headless server does not render the page, and HTML content is not yet displayed over a remote connection.
 
-Shows a local HTML file or a URL in the OS web view. Right-click an empty area of the tab strip > **New HTML...** opens the file chooser in that Pane's current folder, showing only folders and `.html` · `.htm` · `.svg` files. Pick a file to open an HTML Tab in that Pane; cancel and no Tab is created. In a remote Workspace the file chooser does not open, and a notice says the file can't be opened yet.
+Shows a local HTML file or a URL in the OS web view. Right-click an empty area of the tab strip > **New HTML...** opens the file chooser in that Pane's current folder, showing only folders and `.html` · `.htm` · `.svg` files. Pick a file to open an HTML Tab in that Pane; cancel and no Tab is created. On connections that support opening remote HTML files, the file chooser shows folders on the server. The file you choose opens as an HTML Tab in the Pane where you opened the menu. On other connections, a notice says the file can't be opened.
 
 - While loading, **Loading…** is shown; on failure, **Failed to load** and the URL.
 - While a menu or popup is open, HTML and Markdown pages stay visible on Linux. When the desktop composites windows (a compositor is running), the popup appears over the page as usual, with its rounded corners, shadow and the dimming behind it. Without compositing, or if the window manager cannot keep the popup in place, only the popup's own area is covered by a square-cornered box. This can happen with a full-screen or partly off-screen window. On Windows and macOS, the page stays visible and the popup uses the same square-cornered box. The popup receives clicks and wheel scrolls on a covered page as described in [What a popup covers](panes-tabs-splits.md#what-a-popup-covers). On Linux when the X server lacks the window shape extensions (SHAPE and XFixes), the pages are hidden for a moment and only an empty panel shows while a popup is open. When a notice card appears, only the pages it overlaps are hidden until the card goes away; other pages stay visible. A page you are typing into is not hidden, so a notice card over it stays covered.
