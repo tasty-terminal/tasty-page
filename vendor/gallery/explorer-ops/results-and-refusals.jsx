@@ -48,6 +48,13 @@ const ZKIND_ROWS = [
   { glyph: ZK.ic.file, name: "build.rs", size: "3 KB", date: "2026-10-03 16:20", type: "RS file" },
 ];
 
+const ZTRASH_LEFT = {
+  en: "Trash reported success, but it's still there",
+  ko: "휴지통 이동은 성공으로 보고됐지만 그 자리에 남아 있음",
+  ja: "ゴミ箱への移動は成功と報告されましたが、その場所に残っています",
+  zhHans: "移入回收站返回成功，但仍留在该位置",
+};
+
 function FollowupsB11Section() {
   return (
     <ZSection id="followups11" title="Follow-ups — kind words · refused requests · Retry of originals · undo titles">
@@ -125,6 +132,37 @@ function FollowupsB11Section() {
           specs={[["kept only", "explorer.result.undo_kept_copy “Undid copy · kept {n} changed items” · _one “Undid copy · kept 1 changed item”"], ["mixed", "undo_partial_copy wins the title · kept lines stay listed"], ["singular", "en `_one` for every count key · ko/ja one string"]]}
           tokens={[{ tok: "--tasty-toast-accent-warning", use: "both", color: "var(--tasty-toast-accent-warning)" }]} />
         <ZNote><code>undo_kept_copy</code> ko “복사 되돌림 · 바뀐 항목 {"{n}"}개 남겨 둠” / ja “コピーを元に戻しました · 変更された {"{n}"} 件を残しました” · <code>undo_partial_copy_one</code> “Undid copy · 1 item couldn't be removed” · <code>undo_partial_move_one</code> “Undid move · 1 item couldn't be put back”.</ZNote>
+      </ZSpec>
+
+      <ZSpec id="trash-reported-success-but-the-item-is-still-there" title="Trash reported success, but the item is still there — one reason line for Trash and Undo"
+        when={<>On macOS the Trash can report a move as done while the item is still at its path. The app counts that item as <b>failed</b>, so the card keeps the existing titles and rules: <b>failed_trash</b> (danger) or <b>partial_trash</b> (warning) for Move to Trash, and <b>undo_partial_copy</b> (warning) when an Undo removes what the app made by moving it to the Trash. Only the reason line is new, and the same line serves both cards: it names the Trash, so an Undo card also says which step failed. Actions follow the card it sits on — Retry n and Copy paths on a Trash result, none on an Undo result.</>}>
+        <ZStage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
+          <XThemes gap="var(--tasty-space-md)" render={() => (
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", width: "var(--tasty-toast-max-width)" }}>
+              <ZResult variant="danger" title="Couldn't move 1 item to Trash" lines={[["~/Projects/site/build/report-2026-11.pdf", ZTRASH_LEFT.en]]}
+                actions={<><ZButton variant="secondary" size="sm">Retry 1</ZButton><ZButton variant="ghost" ground="raised" size="sm">Copy paths</ZButton></>} />
+              <ZResult variant="warning" title="Moved 2 of 3 to Trash · 1 failed" lines={[["~/Downloads/archive.zip", ZTRASH_LEFT.en]]}
+                actions={<><ZButton variant="secondary" size="sm">Retry 1</ZButton><ZButton variant="ghost" ground="raised" size="sm">Copy paths</ZButton></>} />
+              <ZResult variant="warning" title="Undid copy · 1 item couldn't be removed" lines={[["~/Documents/notes.md", ZTRASH_LEFT.en]]} />
+            </div>
+          )} />
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", width: "var(--tasty-toast-max-width)" }}>
+            <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>ko · ja · zh-Hans reason line</span>
+            <ZResult variant="danger" title="1개 항목을 휴지통으로 보내지 못했습니다" lines={[["~/Projects/site/build/report-2026-11.pdf", ZTRASH_LEFT.ko]]}
+              actions={<><ZButton variant="secondary" size="sm">다시 시도 1</ZButton><ZButton variant="ghost" ground="raised" size="sm">경로 복사</ZButton></>} />
+            <ZResult variant="warning" title="복사를 되돌림 · 1개 항목을 지우지 못했습니다" lines={[["~/Documents/notes.md", ZTRASH_LEFT.ko]]} />
+            <ZResult variant="danger" title="1 項目をゴミ箱に移動できませんでした" lines={[["~/Projects/site/build/report-2026-11.pdf", ZTRASH_LEFT.ja]]}
+              actions={<><ZButton variant="secondary" size="sm">再試行 1</ZButton><ZButton variant="ghost" ground="raised" size="sm">パスをコピー</ZButton></>} />
+            <ZResult variant="warning" title="コピーを元に戻しました · 1 項目を削除できませんでした" lines={[["~/Documents/notes.md", ZTRASH_LEFT.ja]]} />
+            <ZResult variant="danger" title="无法将 1 项移到回收站" lines={[["~/Projects/site/build/report-2026-11.pdf", ZTRASH_LEFT.zhHans]]}
+              actions={<><ZButton variant="secondary" size="sm">重试 1</ZButton><ZButton variant="ghost" ground="raised" size="sm">复制路径</ZButton></>} />
+            <ZResult variant="warning" title="已撤销复制 · 1 项无法移除" lines={[["~/Documents/notes.md", ZTRASH_LEFT.zhHans]]} />
+          </div>
+        </ZStage>
+        <ZMeta
+          specs={[["when", "Trash reports success · the path still exists afterwards · macOS"], ["counts as", "failed item · goes into the failed count of the title"], ["titles", "unchanged · failed_trash / _one (danger) · partial_trash (warning) · undo_partial_copy / _one (warning)"], ["line", "path + explorer.result.still_there_after_trash · one key for Trash and Undo"], ["actions", "Trash result: Retry n · Copy paths · Undo result: none"], ["lifetime", "until closed, like every card with a failure"]]}
+          tokens={[{ tok: "--tasty-toast-accent-danger", use: "failed", color: "var(--tasty-toast-accent-danger)" }, { tok: "--tasty-toast-accent-warning", use: "partial / undo", color: "var(--tasty-toast-accent-warning)" }, { tok: "--tasty-text-muted", use: "reason", color: "var(--tasty-text-muted)" }]} />
+        <ZNote>New key <code>explorer.result.still_there_after_trash</code>: en “{ZTRASH_LEFT.en}” · ko “{ZTRASH_LEFT.ko}” · ja “{ZTRASH_LEFT.ja}” · zh-Hans “{ZTRASH_LEFT.zhHans}”. No placeholder, no <code>_one</code> variant (no count).</ZNote>
       </ZSpec>
     </ZSection>
   );
