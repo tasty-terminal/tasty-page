@@ -1,4 +1,4 @@
-<!-- source-hash: 8b5f6f875fb9 -->
+<!-- source-hash: 4f412be0bdda -->
 <a id="remote-attach"></a>
 
 # Working remotely (attach)
@@ -161,7 +161,7 @@ Common options:
 | `--json` | `remote workspaces`, `remote new-workspace` | Prints the result as JSON |
 
 - A Workspace attach mirrors the terminals inside it, including the split structure.
-- Surfaces that a plugin draws itself, such as Image Surfaces, show their content as well, and clicks and key presses reach the remote. This includes Surfaces from plugins you installed yourself.
+- Surfaces that a plugin draws itself, such as Image Surfaces, show their content as well, and clicks and key presses reach the remote. This includes Surfaces from plugins you installed yourself. If Tasty is running without a window on the server, input from your computer takes effect on the canvas. While the workspace is open in a Tasty window on the server, input from your computer has no effect on the canvas. See [Image in the file guide](../using/files.md#image).
 - In the explorer you can change files on the remote computer (since 0.12.2). New folder, new file, rename, move to trash, and copy, cut, paste and drag-and-drop within the same connection are carried out by the remote Tasty, and the progress display, name-conflict popup and result card are the same as in a local explorer. The remote Tasty must also be 0.12.2 or later. The following limits apply.
   - **Undo** and **Redo** are disabled in the empty-space menu. Remote operations are not recorded in the undo history. To revert one, use **Undo** on its result card.
   - Pasting and drag-and-drop are unavailable between local and remote, or between separate remote connections. The paste item stays visible and disabled.
@@ -233,7 +233,7 @@ Older versions of the remote Tasty also report a force detach when the connectio
   - The remote Tasty reads the source’s working directory when it creates or converts the Surface. An Explorer provides its root directory and a Surface with an open file provides the directory containing the file. If the remote Tasty cannot find the source after the request is sent, it may reject the request.
   - Requests without an inheritance source and older remote Tasty versions that lack this behavior use the remote defaults. For example, on conversion, the remote Tasty uses the working directory of the Surface being converted if its inheritance setting is on. An older remote version can inherit with the local setting off if the remote setting is on.
   - The local **New Workspace** action opens a Workspace on your own computer. If a remote Surface is selected, the new terminal starts in your home folder.
-- While waiting for a new Tab in a mirror, you can separately run a command that opens an input popup for a new Tab, such as **Open Markdown** in the command palette. The popup opens on the pending Tab once it’s created. If Tab creation fails on the remote, the popup does not open.
+- If you run **Open Markdown** from the command palette with a pending Tab selected in a mirror, the popup opens inside that Tab once it’s created. Tasty treats the path you confirm in this popup as a file path on your computer. If Tab creation fails on the remote, the popup does not open.
 - While a mirror waits for a new Tab to be created, built-in actions that target a single Tab run in that new Tab, in the order you pressed them, after it is created. These include Search, Refresh, Convert Surface type, Select all, Copy path, vi copy mode, and Explorer actions: Refresh, go to parent folder, Go to the address bar, the Preview panel toggle, Show or hide hidden files, Properties, Back, forward, New folder, new file, Rename, move to trash, Undo and Redo. Actions that the new Tab type does not support do not run: for example, Explorer actions do not run in a terminal Tab. The Explorer keys for Move between items, extend the selection, Open the selected item and clear the selection do not run in the new Tab when pressed during the wait. Copy, Cut and Paste pressed during the wait do not run in the new Tab. If creation fails or is cancelled, all actions held during the wait are discarded.
 - While waiting for a new Tab to be created, the **Close pane:** and **Close active:** shortcuts do not close the Workspace. **Rename Tab**, applying a Tab preset and taking a screenshot do nothing.
 - Zoom pressed while a new Tab is being created applies to the font for the type of Tab that is created. If creation fails, it is discarded. If you select a Tab awaiting creation in another Pane and enter a command, it targets that Tab’s Pane. While a new terminal Tab is being created over an Explorer Tab, Explorer keys are not handled as Explorer keys.
