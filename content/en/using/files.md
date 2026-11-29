@@ -1,4 +1,4 @@
-<!-- source-hash: 4b21b479accd -->
+<!-- source-hash: 19839cd9cf16 -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -15,7 +15,7 @@ Find and manage files in the Explorer, and view Markdown, images, and HTML besid
 | `Alt+'` | Changes the current Surface to another kind ([Changing the kind](panes-tabs-splits.md#changing-the-kind)) |
 | CLI | `tasty new tab --pane 1 --type markdown --file README.md` and so on |
 
-The file extension decides which Surface opens it — `.md` is Markdown, image files are image, `.html` and `.svg` are HTML, and a folder is Explorer. When nothing settles which one opens it, the **Open file with…** window appears so you can choose, and your choice is kept under **Recent**. Extension mappings and handlers are changed in the **Settings** > **Handler** tab.
+Tasty identifies the file type and opens the file using the action set for that type in **Settings** > **Handler**. With the viewers enabled and the default actions in place, `.md` documents open in the Markdown viewer, images such as `.png` files open in the image viewer, and `.html` and `.svg` files open in the HTML viewer. You can change extension mappings and the action for each file type in the same tab. For example, you can set HTML files to open in the system default app. When Tasty can’t determine how to open a file, the **Open file with…** window lets you choose, and your choice is kept under **Recent**.
 
 File type and handler settings take effect when you press **Save** and are saved to the file in the background. If saving fails, a warning and notification explain why, and the changes last only until Tasty exits. An externally edited or damaged original is kept; check the file and restart Tasty before changing those settings again. If these settings cannot be loaded on startup, the log names the file and the type of problem without including the file contents.
 
