@@ -135,7 +135,7 @@ function FollowupsB11Section() {
       </ZSpec>
 
       <ZSpec id="trash-reported-success-but-the-item-is-still-there" title="Trash reported success, but the item is still there — one reason line for Trash and Undo"
-        when={<>On macOS the Trash can report a move as done while the item is still at its path. The app counts that item as <b>failed</b>, so the card keeps the existing titles and rules: <b>failed_trash</b> (danger) or <b>partial_trash</b> (warning) for Move to Trash, and <b>undo_partial_copy</b> (warning) when an Undo removes what the app made by moving it to the Trash. Only the reason line is new, and the same line serves both cards: it names the Trash, so an Undo card also says which step failed. Actions follow the card it sits on — Retry n and Copy paths on a Trash result, none on an Undo result.</>}>
+        when={<>On macOS the Trash can report a move as done while the item is still at its path. The app counts that item as <b>failed</b>, so the card keeps the existing titles and rules: <b>failed_trash</b> (danger) or <b>partial_trash</b> (warning) for Move to Trash, and <b>undo_partial_copy</b> (warning) or <b>undo_failed_new_file</b> / <b>undo_failed_new_folder</b> (danger) when an Undo removes what the app made by moving it to the Trash. Only the reason line is new, and the same line serves both cards: it names the Trash, so an Undo card also says which step failed. Actions follow the card it sits on — Retry n and Copy paths on a Trash result, none on an Undo result.</>}>
         <ZStage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
           <XThemes gap="var(--tasty-space-md)" render={() => (
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", width: "var(--tasty-toast-max-width)" }}>
@@ -144,6 +144,7 @@ function FollowupsB11Section() {
               <ZResult variant="warning" title="Moved 2 of 3 to Trash · 1 failed" lines={[["~/Downloads/archive.zip", ZTRASH_LEFT.en]]}
                 actions={<><ZButton variant="secondary" size="sm">Retry 1</ZButton><ZButton variant="ghost" ground="raised" size="sm">Copy paths</ZButton></>} />
               <ZResult variant="warning" title="Undid copy · 1 item couldn't be removed" lines={[["~/Documents/notes.md", ZTRASH_LEFT.en]]} />
+              <ZResult variant="danger" title="Couldn't undo new file" lines={[["~/Documents/untitled.txt", ZTRASH_LEFT.en]]} />
             </div>
           )} />
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", width: "var(--tasty-toast-max-width)" }}>
@@ -160,9 +161,9 @@ function FollowupsB11Section() {
           </div>
         </ZStage>
         <ZMeta
-          specs={[["when", "Trash reports success · the path still exists afterwards · macOS"], ["counts as", "failed item · goes into the failed count of the title"], ["titles", "unchanged · failed_trash / _one (danger) · partial_trash (warning) · undo_partial_copy / _one (warning)"], ["line", "path + explorer.result.still_there_after_trash · one key for Trash and Undo"], ["actions", "Trash result: Retry n · Copy paths · Undo result: none"], ["lifetime", "until closed, like every card with a failure"]]}
+          specs={[["when", "Trash reports success · the path still exists afterwards · macOS"], ["counts as", "failed item · goes into the failed count of the title"], ["titles", "unchanged · failed_trash / _one (danger) · partial_trash (warning) · undo_partial_copy / _one (warning) · undo_failed_new_file · undo_failed_new_folder (danger, no count)"], ["line", "path + explorer.result.still_there_after_trash · one key for Trash and Undo"], ["remote", "a server result arrives as the OS error line, with the same wording in the server's language"], ["actions", "Trash result: Retry n (counts this item) · Copy paths · Undo result: none"], ["lifetime", "until closed, like every card with a failure"]]}
           tokens={[{ tok: "--tasty-toast-accent-danger", use: "failed", color: "var(--tasty-toast-accent-danger)" }, { tok: "--tasty-toast-accent-warning", use: "partial / undo", color: "var(--tasty-toast-accent-warning)" }, { tok: "--tasty-text-muted", use: "reason", color: "var(--tasty-text-muted)" }]} />
-        <ZNote>New key <code>explorer.result.still_there_after_trash</code>: en “{ZTRASH_LEFT.en}” · ko “{ZTRASH_LEFT.ko}” · ja “{ZTRASH_LEFT.ja}” · zh-Hans “{ZTRASH_LEFT.zhHans}”. No placeholder, no <code>_one</code> variant (no count).</ZNote>
+        <ZNote>New key <code>explorer.result.still_there_after_trash</code>: en “{ZTRASH_LEFT.en}” · ko “{ZTRASH_LEFT.ko}” · ja “{ZTRASH_LEFT.ja}” · zh-Hans “{ZTRASH_LEFT.zhHans}”. No placeholder, no <code>_one</code> variant (no count). Titles it sits under: <code>failed_trash</code>, <code>partial_trash</code>, <code>undo_partial_copy</code>, <code>undo_failed_new_file</code>, <code>undo_failed_new_folder</code>.</ZNote>
       </ZSpec>
     </ZSection>
   );
