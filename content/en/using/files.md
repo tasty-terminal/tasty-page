@@ -1,4 +1,4 @@
-<!-- source-hash: c458b79eae2d -->
+<!-- source-hash: 49038770ab6c -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -249,9 +249,13 @@ Renders `.md` files. When the file changes, it redraws automatically within 1 se
 
 In a local workspace, when you right-click an empty area of the tab strip and choose **New Markdown...**, the **Open Markdown File** popup opens in a new empty tab. The tab has no working directory to use as the starting folder for browsing or the base for ordinary relative paths. Enter an absolute path or select a file with **Browse…**.
 
-In a remote workspace, the empty tab appears in the pane where you opened the menu. The file popup does not open automatically. Click **Surface Type** in the center of the empty tab and choose **Markdown**. As with the command palette popup below, **Browse…** shows folders on the server. In the empty tab, browsing starts in the server’s home folder. If you type an ordinary relative path, Tasty resolves it from its working directory on the server. Confirming the path opens the server file in the same tab.
+On Linux, opening the tab strip’s right-click menu for **New Markdown...** and **New Image**, or viewing Markdown content, requires Tasty on your computer to run on X11 (including XWayland) and GTK to initialize successfully for X11 (see [Linux native Wayland troubleshooting](../help/troubleshooting.md#linux-native-wayland) and [X11 document view and right-click menu troubleshooting](../help/troubleshooting.md#linux-gdk-backend)).
 
-If the server refuses to create the tab or open the file, a notification starts with “The remote workspace couldn't apply that change.” and includes the reason. If there is no connection to send the tab creation request, Tasty shows “Could not apply the layout change.” If the remote folder cannot be read, the Browse screen shows why.
+In a remote workspace, **New Markdown...** creates an empty tab in the pane where you opened the menu. Click **Surface Type** in the center of the tab and choose **Markdown**. If **Markdown** is missing, check that the **Markdown Viewer** plugin is enabled in Tasty on your computer. In **Open Markdown File**, pick a file with **Browse…** or enter its absolute path on the server, then click **Open** to open it in the same tab. Browsing starts in the server’s home folder. If you type an ordinary relative path, Tasty resolves it from its working directory on the server.
+
+The command palette popup can also show server folders through **Browse…**. When you confirm the path there, Tasty treats it as a local file path. To open a remote file, use the empty tab’s **Markdown** conversion above.
+
+If the server refuses to create a tab or convert it to Markdown, Tasty shows a notification starting with “The remote workspace couldn't apply that change.” Any reason sent by the server appears in parentheses. If the file can’t be read after the tab changes to Markdown, the reason appears where the document would be. If there’s no remote connection to send the request, Tasty shows “Could not apply the layout change.” If the remote folder cannot be read, the Browse screen shows why.
 
 `Alt+'` > **Markdown** opens the popup on the Surface selected when you entered the command. If Tasty knows that Surface’s working directory when the popup opens, Browse starts there. Tasty also resolves ordinary relative paths you type from that folder. If the folder is unknown, Tasty uses the path as entered.
 
@@ -268,7 +272,9 @@ tasty markdown reload --surface 5
 
 View PNG, JPEG, and other images, or add drawings to them. **New Image** starts with an empty canvas. Even when you create it while an image is open, it is separate from that file, so **Save** asks where to save it. Once you save it to a new path, the tab is renamed to that file, and that file is what opens after a restart. When the file changes outside Tasty, it is re-read automatically within 1 second — except **while you are editing**, where it is deferred until you leave edit mode (so the picture underneath your strokes does not change).
 
-Choose **New Image** from the tab strip of a remote workspace to open a blank canvas tab in that pane. With a headless server, you can view the canvas and draw on it from your computer. When the workspace is open in a window on a GUI server, you can see the canvas from your computer. Drawing is available only from the server’s window.
+Choose **New Image** from the tab strip of a remote workspace to open a blank canvas tab in that pane. The **Image** plugin must be available on the server. If the server refuses to create the tab, the reason appears in the [same notification as for a Markdown tab](#markdown).
+
+If Tasty is running without a window on the server (headless), you can view the canvas and draw on it from your computer. If the workspace is open in a Tasty window on the server, you can still view the canvas from your computer. Drawing is available only on the server.
 
 - Toolbar — **Previous image** / **Next image** (within the same folder; the tab is renamed to the file you move to. They do nothing while you are editing — save or cancel first; `tasty image next` and `prev` return an error then), **Refresh**, **Edit**, **New image**, zoom **Fit** / `+` / `-`.
 - Press **Edit** to choose **Brush** · **Color** and draw on top. Undo and redo with `Ctrl+Z` / `Ctrl+Shift+Z`. **Save** writes a PNG. When you save edits to a file that is not a PNG, such as a JPEG, the original stays as it is: a PNG with the same name is created in the same folder and the tab moves to it. If that PNG already exists, Tasty does not overwrite it and asks where to save instead. The prompt then says the file already exists, and the field holds a free name such as `name-1.png` with the name part selected.
