@@ -1,4 +1,4 @@
-<!-- source-hash: 1c2a37471ba5 -->
+<!-- source-hash: 767c7feb75a4 -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -247,7 +247,7 @@ Renders `.md` files. When the file changes, it redraws automatically within 1 se
 - Press the **Refresh** key (default `F5`) to re-read and redraw only the document you are looking at. It also works while you are typing in the address bar or the find box. Because the document is drawn again, what you were typing in the address bar, the open find box and its query, and the selection are cleared; the scroll position is restored when possible. A document in a remote Workspace fetches the original from the remote again; while disconnected, the disconnected state stays as it is. Large files go through the same confirmation described below.
 - Files over 1 MiB are asked about once with **Open large file?**. The prompt opens in that Markdown surface. If the prompt is larger than the surface, use the button described in [Collapsing and expanding](panes-tabs-splits.md#collapsing-and-expanding). A file that was small when opened is asked about the same way before it is re-read once it grows past 1 MiB, and its previous content stays visible until you answer. If you cancel, the document area shows **This file is larger than 1 MiB and has not been loaded**, with an **Open file…** button below it that asks again. A file you cancelled is not re-read automatically when it changes; `tasty markdown reload --surface <ID>` also asks again. Once you choose **Open**, that file is not asked about again.
 
-**New Markdown...** in the tab strip’s context menu opens the **Open Markdown File** popup in a new empty tab. The tab has no working directory to use as the starting folder for browsing or the base for ordinary relative paths. Enter an absolute path or select a file with **Browse…**.
+When you right-click an empty area of the tab strip and choose **New Markdown...**, the **Open Markdown File** popup opens in a new empty tab. The tab has no working directory to use as the starting folder for browsing or the base for ordinary relative paths. Enter an absolute path or select a file with **Browse…**.
 
 `Alt+'` > **Markdown** opens the popup on the Surface selected when you entered the command. If Tasty knows that Surface’s working directory when the popup opens, Browse starts there. Tasty also resolves ordinary relative paths you type from that folder. If the folder is unknown, Tasty uses the path as entered.
 
