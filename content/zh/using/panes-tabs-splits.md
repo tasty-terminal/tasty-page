@@ -35,7 +35,7 @@ tasty split --level surface --surface 5 --type explorer --path ~/proj
 
 - `+` 按钮或 `Alt+T` 可打开新的终端标签页。使用快捷键、命令面板或双击修饰键时，标签页会在输入命令时选中的窗格中打开。该窗格在执行前关闭时，不会打开标签页。使用标签栏的 `+` 按钮或窗格菜单新建标签页时，工作目录来自该窗格中选中的 Surface。
 - 右键点击 `+`——**从预设创建标签页...** <!-- en: Create tab from preset... --> / **从预设创建窗格...** <!-- en: Create pane from preset... -->。
-- 右键点击标签栏空白处——通过**新建终端** <!-- en: New Terminal --> · **新建 Markdown…** <!-- en: New Markdown... --> · **新建 HTML…** <!-- en: New HTML... --> · **新建图像** <!-- en: New Image --> 创建标签页。**新建 HTML…** 在文件选择器中选定 HTML · SVG 文件后，在该窗格中打开标签页。同一菜单中还有**保存为窗格预设** <!-- en: Save as pane preset -->、**从预设创建标签页...** <!-- en: Create tab from preset... -->、**从预设创建窗格...** <!-- en: Create pane from preset... -->。各种类的说明见[文件管理和查看](files.md)。
+- 右键点击标签栏空白处——通过**新建终端** <!-- en: New Terminal --> · **新建 Markdown…** <!-- en: New Markdown... --> · **新建 HTML…** <!-- en: New HTML... --> · **新建图像** <!-- en: New Image --> 创建标签页。点击 **新建 HTML…**，并在文件选择器中选择 HTML 或 SVG 文件，即可在该窗格中打开标签页。同一菜单中还有**保存为窗格预设** <!-- en: Save as pane preset -->、**从预设创建标签页...** <!-- en: Create tab from preset... -->、**从预设创建窗格...** <!-- en: Create pane from preset... -->。各种类的说明见[文件管理和查看](files.md)。
 - 标签页的 `×`、右键点击标签页 > **关闭标签页** <!-- en: Close Tab -->，或 `Ctrl+W`。窗格中最后一个标签页无法关闭。若要关闭整个窗格，使用关闭窗格（`Ctrl+Shift+W`）。
 
 ```sh

@@ -1,4 +1,4 @@
-<!-- source-hash: a2a1cb5e6a67 -->
+<!-- source-hash: 01fbcebfeb2f -->
 <a id="task-dag"></a>
 
 # Task workflows (DAG)
@@ -369,7 +369,7 @@ Tasks cancelled while the runner is off continue their cleanup even after you re
   When you cancel a task, Tasty handles process termination even if the runner is off. The cancel command returns without waiting for that work to finish. Tasty may wait until it finishes cleaning up the previous attempt to release the semaphore or lease. A task waiting for the same resource can start after that resource is released. If you run the task again with `task-retry` before cleanup finishes, it may wait in the ready state. While it waits, `task-list` adds `(waiting_previous_attempt)` at the end of its line and `task-get` shows a `phase: waiting_previous_attempt` line. Delayed cleanup from an earlier cancellation leaves a newer running attempt and its resource holdings alone.
 
   On Windows, if you cancel an earlier attempt after restarting Tasty, it can stop the processes in the job object together only if it can verify that the original command is still running. If the original command has already ended or cannot be verified, child processes may keep running even if they still hold the output open.
-- `task-delete` is refused while another task references it, and tells you the ID of the referencing side. A running task has to be cancelled first. After you cancel a task, you cannot delete it until Tasty finishes cleaning up the previous attempt and releases any semaphore or lease it held. Once cleanup is complete, you can delete the task even if Tasty could not identify the original process. `task-purge` skips tasks whose cleanup is still pending and reports them in `skipped` and `skipped_count` in its response.
+- By default, `task-delete` refuses to delete a task that another task references and reports the referencing task's ID. A running task has to be cancelled first. After you cancel a task, you cannot delete it until cleanup of the previous attempt is complete. This restriction lifts once cleanup is complete, even if Tasty could not identify the original process. Of the tasks that match the specified filters (state, elapsed time, or both), `task-purge` skips those still waiting for cleanup of the previous attempt. The response lists their IDs in `skipped` and gives their count in `skipped_count`.
 
 ## Receiving finished work as events
 
