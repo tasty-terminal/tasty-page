@@ -1,4 +1,4 @@
-<!-- source-hash: e790815e796e -->
+<!-- source-hash: a1e9cc133094 -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -25,7 +25,7 @@ The **Open file with…** window lists the file path, detected format, and avail
 
 One click selects a handler; a double-click opens the file. This choice applies **only this time**. It does not register a default for the file type, so the chooser can appear again for the same file. Set a default under **Settings** > **Handler**. Press `Esc` or **Cancel** to close the chooser.
 
-How you open a local file determines the target pane for a Tasty tab. **Open File…** from **Tools** or its shortcut targets the pane selected when you entered the command. Dropping a file targets the pane you drop it on, including its tab strip. Clicking a local file link in a terminal or opening it from its right-click menu targets that terminal’s pane. Moving focus while the file is opening keeps the same target pane. If that pane closes first, the file does not open. Opening a file from Explorer targets the pane containing that Explorer.
+How you open a local file determines the target pane for a Tasty tab. **Open File…** from **Tools** or its shortcut targets the pane selected when you entered the command. Dropping a file targets the pane you drop it on, including its tab strip. Clicking a local file link in a terminal or opening it from its right-click menu targets that terminal’s pane. Moving focus within the same window while the file is opening keeps the same target pane. If that pane closes first, the file does not open. If you drop a file or choose one with **Open File…** and switch focus to another Tasty window while Tasty is identifying the file type, the tab may fail to open because Tasty looks for the target pane in the newly focused window. Opening a file from Explorer targets the pane containing that Explorer.
 
 When a handler opens a local file in a Tasty tab, the tab goes in the target pane if that pane is in a local workspace. If the target pane belongs to a mirror workspace, Tasty opens the file as the first surface of a new local workspace with an automatic name. Its working directory is the folder containing the file. When you open the file yourself, Tasty switches to the new workspace once it is ready. If you change the selection in the original window while the workspace is being created, Tasty keeps that selection. Tasty also skips the switch if that window closes or is replaced before the workspace is ready.
 
