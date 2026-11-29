@@ -1,4 +1,4 @@
-<!-- source-hash: 22092f6101d1 -->
+<!-- source-hash: e790815e796e -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -39,7 +39,7 @@ Drag the file chooser by its top row, the one with the title and ✕. Closing it
 
 In the file chooser, the list has a row of column names for name, size and modification date, and the selected row carries a coloured bar on its left edge. Long file names end with `…` so they do not overlap the size and modification date. This only changes the display; selecting or opening an entry still uses its full name.
 
-UI scale controls the widths of the size and modification date columns, the size and width of the separators in the path bar, and the folder and warning icon sizes and minimum row height in the information lines below.
+UI scale controls the widths of the size and modification date columns, the size of the separator icons and the width each separator takes up in the path bar, and the folder and warning icon sizes and minimum row height in the information lines below.
 
 When the chooser was opened for certain file types only (for example, importing key bindings shows only `.toml`), a box to the right of the name field lists those extensions, such as `*.toml`. A long list ends with `…`; hover over it to see the whole list. The box only tells you what is shown — you cannot click it to change the filter. A chooser opened without a file type has no such box.
 
