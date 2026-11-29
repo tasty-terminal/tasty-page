@@ -1,4 +1,4 @@
-<!-- source-hash: ce3e61e05fe6 -->
+<!-- source-hash: d8d12e40508b -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -282,9 +282,13 @@ tasty image export --surface 5 out.png
 
 When working folder inheritance is enabled, new tabs and splits created from an HTML file tab use that file’s folder. Tabs showing web addresses keep their existing working folder.
 
-You can also use `tasty html open` to change an HTML tab’s requested address on a headless server. A headless server does not render the page, and HTML content is not yet displayed over a remote connection.
+You can also use `tasty html open` to change an HTML tab’s requested address on a headless server. On a supported remote connection, Tasty on your computer displays the HTML file content it receives from the server. On Linux, your local Tasty needs to run on X11 to display the content. HTML tabs on unsupported connections show no document content.
 
-Shows a local HTML file or a URL in the OS web view. Right-click an empty area of the tab strip > **New HTML...** opens the file chooser in that Pane's current folder, showing only folders and `.html` · `.htm` · `.svg` files. Pick a file to open an HTML Tab in that Pane; cancel and no Tab is created. On connections that support opening remote HTML files, the file chooser shows folders on the server. The file you choose opens as an HTML Tab in the Pane where you opened the menu. On other connections, a notice says the file can't be opened.
+Tasty displays local HTML files and URLs in the OS web view. To pick a file, right-click an empty area of the tab strip and choose **New HTML\...**.
+
+In a remote workspace, the file chooser opens when Tasty on the server supports transferring remote HTML files and the **HTML Viewer** plugin is running in your local Tasty. You can check the plugin’s status under **Plugins** in the sidebar. **New HTML\...** appears in the menu regardless of remote support. If the connection is unsupported, choosing it shows the notice “This type of remote file can&apos;t be opened yet.” in place of the file chooser.
+
+Locally, the file chooser starts in the pane’s current folder. Remotely, it starts in the remote working folder of the selected surface in that pane, or in the server’s home folder if the working folder is unknown. Both show only folders and `.html`, `.htm`, and `.svg` files. Choose a file to view it in a new HTML tab in the pane where you opened the menu. Cancel to close the chooser without creating a tab.
 
 - While loading, **Loading…** is shown; on failure, **Failed to load** and the URL.
 - While a menu or popup is open, HTML and Markdown pages stay visible on Linux. When the desktop composites windows (a compositor is running), the popup appears over the page as usual, with its rounded corners, shadow and the dimming behind it. Without compositing, or if the window manager cannot keep the popup in place, only the popup's own area is covered by a square-cornered box. This can happen with a full-screen or partly off-screen window. On Windows and macOS, the page stays visible and the popup uses the same square-cornered box. The popup receives clicks and wheel scrolls on a covered page as described in [What a popup covers](panes-tabs-splits.md#what-a-popup-covers). On Linux when the X server lacks the window shape extensions (SHAPE and XFixes), the pages are hidden for a moment and only an empty panel shows while a popup is open. When a notice card appears, only the pages it overlaps are hidden until the card goes away; other pages stay visible. A page you are typing into is not hidden, so a notice card over it stays covered.
@@ -303,7 +307,7 @@ The top of an HTML view has an address bar: the **Back** · **Forward** · **Rel
 - While a page loads, a spinner takes the Reload button's place; if it fails to load, the field keeps the address you tried to open.
 - Back is dimmed at the start of the history and Forward at its end. When the HTML view is narrower than 440px, the Forward button is hidden.
 - An empty HTML tab shows a hint for the address field with its shortcut. After a restart, a document opened from the address bar returns to the address the tab was created with (an empty tab stays empty), as does an address an agent opened with `tasty html open`.
-- HTML tabs in a remote workspace have no address bar.
+- When the connection supports remote HTML display, HTML tabs show a read-only address and a **Reload** button. On unsupported connections, the address bar is hidden.
 
 ### Documents with blocked remote content
 
