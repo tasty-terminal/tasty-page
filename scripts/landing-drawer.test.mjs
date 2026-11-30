@@ -140,9 +140,9 @@ test("the toggle takes the tab row's first cell at 700px and below, and is gone 
 });
 
 test("the toggle and the panel take the page language's name", { timeout: PAGE_MS }, async (t) => {
-  const names = { "/ko/": "사이드바", "/ja/": "サイドバー", "/zh-hans/": "侧边栏" };
+  // A landing missing from the build fails in withLanding.
+  const names = { "/ko/": "사이드바", "/ja/": "サイドバー", "/zh/": "侧边栏" };
   for (const [path, name] of Object.entries(names)) {
-    if (!existsSync(join(dist, path, "index.html"))) continue;
     await withLanding(t, { path }, async (page) => {
       const got = await page.evaluate(([toggle, panel]) => [document.querySelector(toggle).getAttribute("aria-label"),
         document.querySelector(toggle).getAttribute("title"), document.querySelector(panel).getAttribute("aria-label")], [TOGGLE, PANEL]);
