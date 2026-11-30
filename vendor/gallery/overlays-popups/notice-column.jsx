@@ -55,6 +55,10 @@ function Banner({ text }) {
     </div>
   );
 }
+// The split's right pane runs a log tail. With the search bar open, its one match is the newest line, below the notice
+// column: the bar and the notice cover the lines above it, and the match stays whole in view (the frame is tall enough).
+const MATCH = <mark style={{ background: "var(--tasty-search-match-active-bg)", color: "var(--tasty-search-match-active-unfocused-fg)" }}>health</mark>;
+const TAIL = ["$ tail -f app.log", "INFO listening on :8080", ...Array.from({ length: 15 }, (_, i) => `INFO GET /api/items/${i + 1} 200`)];
 // Window: LNB strip (summary dot) · work area with panes. The notice column is relative to the WORK AREA.
 // search: the top-right pane's search bar is open and holds key focus (the user is typing in it), so that pane's
 // terminal paints unfocused like every surface (RULES.md "One focus") and draws the one match in the active-match pair
@@ -74,7 +78,7 @@ function Win({ w = 640, h = 300, split, search, banner, notifErr, children, anno
       </div>
       <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
         <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}><Strip tabs={["main"]} focused={focus === 0} /><Term focused={focus === 0} />{annotate && <div aria-hidden="true" style={ANNOT} />}</div>
-        {split && <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}><Strip tabs={["logs"]} focused={focus === 1} /><Term lines={["$ tail -f app.log", "INFO listening on :8080", search ? <>INFO GET /<mark style={{ background: "var(--tasty-search-match-active-bg)", color: "var(--tasty-search-match-active-unfocused-fg)" }}>health</mark> 200</> : "INFO GET /health 200"]} search={search} focused={focus === 1 && !search} /></div>}
+        {split && <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}><Strip tabs={["logs"]} focused={focus === 1} /><Term lines={search ? [...TAIL, <>INFO GET /{MATCH} 200</>] : ["$ tail -f app.log", "INFO listening on :8080", "INFO GET /health 200"]} search={search} focused={focus === 1 && !search} /></div>}
         {banner && <Banner text={banner} />}
         {children && <NoticeColumn topOffset={colTop}>{children}</NoticeColumn>}
       </div>
@@ -124,7 +128,7 @@ function GalleryNoticeColumn() {
                   widths: field 60 + counter 40 + six 24 buttons + eight space-xs gaps + divider, about 291 with the bar's margin
                   and border. A narrow page scrolls this box sideways instead of squeezing the row. */}
               <div style={{ maxWidth: "100%", overflowX: "auto" }}>
-                <Win w="var(--tasty-notice-split-specimen-width)" h={340} split search focus={1} fixed colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
+                <Win w="var(--tasty-notice-split-specimen-width)" h={380} split search focus={1} fixed colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
               </div>
               <span style={mono}>running · save halt variant</span>
               <Win w={640} h={330} split><RN variant="halt" cause="write" /></Win>
