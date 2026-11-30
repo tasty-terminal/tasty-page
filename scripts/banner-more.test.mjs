@@ -15,45 +15,44 @@ import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 
 const PAGE = "/design/gallery/overlays-banners/";
 const SPEC = "the-menu-2-rows-anchored-under-the-trigger";
-const LIMIT_MS = 30000;
+const PAGE_MS = 40000;
+const LIMIT_MS = 10000;
 
 // The live trigger: the spec's "More options" button outside its inert Views.
 const TRIGGER = `#${SPEC} [data-banner-card] [aria-label="More options"]:not([inert] *)`;
 
-// Opens the live specimen and hands its page and trigger to run. The server closes whatever happens after it opened,
-// a browser that fails to start included, so the test always returns its result instead of leaving the process waiting
-// on an open socket.
-async function withTrigger(run) {
+// Register cleanup with the test so it also runs if the page stops answering.
+async function withTrigger(t, run) {
   assert.ok(existsSync(join(dist, PAGE, "index.html")), `No built ${PAGE}index.html. Run npm run build first.`);
   const server = await serve();
   let browser = null;
-  try {
-    browser = await chromium.launch({ executablePath: browserPath() });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    page.setDefaultTimeout(LIMIT_MS);
-    const url = `${urlFor(server, PAGE)}#${SPEC}`;
-    await page.goto(url, { waitUntil: "load", timeout: LIMIT_MS });
-    const trigger = page.locator(TRIGGER);
-    await trigger.waitFor({ state: "attached" });
-    assert.equal(await trigger.count(), 1, "expected exactly one live trigger");
-    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
-    await run(page, trigger);
-  } finally {
-    try {
-      if (browser) await browser.close();
-    } finally {
-      await new Promise((r) => server.close(r));
-    }
-  }
+  t.after(async () => {
+    const serverClosed = new Promise((resolve) => server.close(resolve));
+    server.closeAllConnections();
+    await Promise.all([serverClosed, browser?.close()]);
+  }, { timeout: LIMIT_MS });
+
+  browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(LIMIT_MS);
+  const url = `${urlFor(server, PAGE)}#${SPEC}`;
+  await page.goto(url, { waitUntil: "load", timeout: LIMIT_MS });
+  const trigger = page.locator(TRIGGER);
+  await trigger.waitFor({ state: "attached" });
+  assert.equal(await trigger.count(), 1, "expected exactly one live trigger");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  await run(page, trigger);
 }
 
 // Let React commit the updates and any effect they schedule.
-const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const settle = (page) => page.waitForFunction(() => new Promise((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+}));
 const waitExpanded = (page, value) =>
   page.waitForFunction(([sel, v]) => document.querySelector(sel)?.getAttribute("aria-expanded") === v, [TRIGGER, value]);
 
-test("two independent activations of the banner more trigger in one task toggle the menu twice", async () => {
-  await withTrigger(async (page, trigger) => {
+test("two independent activations of the banner more trigger in one task toggle the menu twice", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
     // Control: one independent activation opens the menu, so the test is not passing on a trigger that does nothing.
     await trigger.evaluate((t) => t.click());
     await waitExpanded(page, "true");
@@ -68,8 +67,8 @@ test("two independent activations of the banner more trigger in one task toggle 
   });
 });
 
-test("click() calls made while a Space from another control is released on the trigger each toggle the menu", async () => {
-  await withTrigger(async (page, trigger) => {
+test("click() calls made while a Space from another control is released on the trigger each toggle the menu", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
     // A plain button next to the live card stands for the other control the Space began on.
     await trigger.evaluate((t) => {
       const b = document.createElement("button");
@@ -112,8 +111,8 @@ test("click() calls made while a Space from another control is released on the t
   });
 });
 
-test("a pointer press on the open menu's trigger closes it and its release there opens it again", async () => {
-  await withTrigger(async (page, trigger) => {
+test("a pointer press on the open menu's trigger closes it and its release there opens it again", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
     // The menu's focus() can scroll the page, so the trigger's centre is measured again before every pointer step.
     const centre = async () => {
       const b = await trigger.boundingBox();
