@@ -422,6 +422,25 @@ async function drawerPass(env, origin, t, rules, theme) {
   }
 }
 
+// The landing window's sidebar drawer at 700px and below is closed until its toggle opens it, so the toggle and the panel
+// are measured open, in every language. While it is open the page marks what its scrim covers under-scrim.
+async function landingDrawerPass(env, origin, t, rules, theme) {
+  for (const page of LANDING_PAGES) {
+    const opened = await withTab(env, `landing drawer ${placeOf(page)}`, async (tab) => {
+      await openPage(tab, origin, page);
+      await installPageLib(tab);
+      await tab.click(".window .tasty-sidebar-drawer-toggle button");
+      await tab.mouse.move(0, 0);
+      await tab.waitForFunction(() => getComputedStyle(document.querySelector(".window .tasty-sidebar-drawer__panel")).visibility === "visible");
+      await stylesSettled(tab);
+      const scan = await tab.evaluate((scanArgs) => window.__contrast.scan(document.querySelector(".window"), scanArgs), needsScanArgs(rules, theme));
+      mergeScan(t, scan, page, "landing drawer");
+      await tab.close();
+    });
+    if (!opened) return;
+  }
+}
+
 async function searchPass(env, origin, t, rules, theme) {
   const rows = rules.rows.filter((r) => r.selector.includes(".search__results"));
   await withTab(env, `search ${SEARCH_PAGE}`, async (tab, where) => {
@@ -503,7 +522,10 @@ export async function runSite({ browser, origin, dist, rules, theme, report, wat
       handle.end();
     }
     const env = { context, watchdog, base };
-    if (vp.name === "narrow") await drawerPass(env, origin, t, rules, theme);
+    if (vp.name === "narrow") {
+      await drawerPass(env, origin, t, rules, theme);
+      await landingDrawerPass(env, origin, t, rules, theme);
+    }
     await restPass(env, origin, pages, t, rules, theme, vp.name);
     if (vp.name === "wide") {
       await pointerPass(env, origin, t, rules, theme);
