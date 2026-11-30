@@ -116,6 +116,25 @@ const CHILD_GAP_CYCLE = [
   R("s_m1", { parent: "s_m0", nickname: "conductor", role: "conductor" }),
   R("s_m2", { parent: "s_m1", nickname: "worker-a", role: "worker" }),
 ];
+// graph hop, step 1 (2026-11-30): this computer runs linux-build, a child that a surface on another machine
+// started there through its attach to here. This computer does not query that machine, so the parent is drawn
+// from the summary it sent: a read-only ancestor (the 4-9 card) with source "summary". The summary may carry
+// nickname, role, state and workspace; received is when this computer got it (stamped here). This computer
+// has no attach profile for that machine, so its host text is the Remote word. Nothing above it is drawn.
+const SUMMARY = (id, over) => ({ id, kind: "remote-ancestor", source: "summary", profile: "", received: "10:41:52 · 2m ago", ...over });
+const CHILD_HOP = [
+  SUMMARY("s_a7", { nickname: "conductor", role: "director", state: "active", workspace: "tasty" }),
+  S("s_b1", { parent: "s_a7", nickname: "linux-build", role: "worker", workspace: "ci" }),
+  S("s_b2", { parent: "s_b1", nickname: "linux-test", role: "tester", state: "idle", evidence: "hook_idle", workspace: "ci" }),
+  // a second child the same parent started here: both gather under one summary card (full tree)
+  S("s_b3", { parent: "s_a7", nickname: "linux-lint", role: "checker", state: "needs_input", evidence: "hook_needs_input", workspace: "ci" }),
+];
+const CHILD_HOP_BASE = "s_b1";
+// before the summary arrives: the parent's place holds the pending gap (Checking…), machine unnamed
+const CHILD_HOP_PENDING = [
+  GAP("g_hop", "pending", { host: "", lastReached: "linux-build · s_b1" }),
+  ...CHILD_HOP.filter((n) => n.kind === "surface").map((n) => (n.parent === "s_a7" ? { ...n, parent: "g_hop" } : n)),
+];
 // reasons, in the order the specs list them; stale and malformed share one label
 const GAP_REASONS = ["disconnected", "timeout", "unsupported", "refused", "limit", "stale", "malformed", "gone", "pending", "cycle"];
 const GAP_LOOK = {
@@ -199,7 +218,8 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
   const st = special ? null : childTone(node.state);
   const accent = special ? "var(--tasty-dag-node-border)" : st.tok;
   const name = nameOf(node);
-  const monoName = node.kind === "external" || (!special && !node.nickname && !node.role);
+  // the surface id stands in for the name in mono, on a surface here and on a read-only ancestor alike
+  const monoName = node.kind === "external" || ((!special || node.kind === "remote-ancestor") && !node.nickname && !node.role);
   const icon = node.kind === "external" ? "link" : node.remote || node.kind === "remote-ancestor" ? "remote" : "terminal";
   const iconInk = node.remote || node.kind === "remote-ancestor" ? "var(--tasty-accent-remote-raised)" : special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)";
   const label = special ? (node.kind === "external" ? gt("child_graph.card.external", lang) : node.kind === "remote-ancestor" ? gt("child_graph.card.not_attached", lang) : null) : gt(st.key, lang);
@@ -317,6 +337,12 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
   // the attach profile name (R-57); with no profile name the row is absent (the card's
   // remote glyph says remote); never 127.0.0.1:<port>
   const attach = node.remote || ancestor ? node.profile : null;
+  // a read-only ancestor drawn from the summary another machine sent (graph hop): the caption says where the
+  // details came from and that they may be out of date; the summary's state is a row, in the row ink, never the
+  // live state line in state ink; the rows the summary left out are absent
+  const summary = ancestor && node.source === "summary";
+  const note = summary ? (attach ? gt("child_graph.drawer.summary_note", lang, attach) : gt("child_graph.drawer.summary_note_no_host", lang))
+    : gt("child_graph.drawer.read_only_note", lang);
   return (
     <GraphDrawer title={title} mono={mono} onClose={onClose} closeLabel={closeLabel} cover={cover}>
       {st && (
@@ -326,7 +352,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
           <span style={{ color: "var(--tasty-text-muted)" }}>{"·"} {gt(`child_graph.confidence.${node.confidence || "unobserved"}`, lang)}</span>
         </span>
       )}
-      {ancestor && <DrawerCaption>{gt("child_graph.drawer.read_only_note", lang)}</DrawerCaption>}
+      {ancestor && <DrawerCaption>{note}</DrawerCaption>}
       {!ancestor && (dags.length > 0 || !isBase) && (
         <span style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>
           {dags.length > 0 && (
@@ -342,9 +368,11 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
         {mono && node.role && <DrawerRow k={gt("child_graph.drawer.role", lang)} v={node.role} />}
         <DrawerRow k={gt("child_graph.drawer.surface_id", lang)} v={node.id} mono />
         {node.parentExternal && <DrawerRow k={gt("child_graph.drawer.external_key", lang)} v={node.parentExternal} mono />}
-        <DrawerRow k={gt("child_graph.drawer.workspace", lang)} v={node.workspace} />
+        {(!summary || node.workspace) && <DrawerRow k={gt("child_graph.drawer.workspace", lang)} v={node.workspace} />}
         {attach && <DrawerRow k={gt("child_graph.drawer.attach_profile", lang)} v={attach} mono />}
         {node.via && node.via.length > 0 && <DrawerRow k={gt("child_graph.drawer.via", lang)} v={node.via.join(" › ")} mono />}
+        {summary && node.state && <DrawerRow k={gt("child_graph.drawer.last_known_state", lang)} v={gt(childTone(node.state).key, lang)} />}
+        {summary && node.received && <DrawerRow k={gt("child_graph.drawer.summary_received", lang)} v={node.received} mono />}
         {!ancestor && <DrawerRow k={gt("child_graph.drawer.evidence", lang)} v={node.evidence} mono />}
         {!ancestor && <DrawerRow k={gt("child_graph.drawer.last_report", lang)} v={node.lastReport} mono />}
         {!ancestor && <DrawerRow k={gt("child_graph.drawer.cwd", lang)} v={node.cwd} mono wrap />}
@@ -677,4 +705,4 @@ function ChildGraphSettings({ lang = "en", checked = false }) {
 
 export { ChildNode, ChildDetail, ChildGraphView, MirrorBanner, RestartNotice, ChildGraphWindow, ChildGraphSurface, ChildGraphSettings, nameOf,
   CHILD_SMALL, CHILD_SMALL_BASE, CHILD_LARGE, CHILD_LARGE_BASE, CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST,
-  CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL };
+  CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL, CHILD_HOP, CHILD_HOP_BASE, CHILD_HOP_PENDING };

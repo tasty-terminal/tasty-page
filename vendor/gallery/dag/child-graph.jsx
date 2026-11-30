@@ -7,7 +7,8 @@ import { Kbd, MenuItem, Table, Tab, Button, Toast } from "../../components/index
 import { DagNode, elbow } from "../../ui_kits/terminal/dag.js";
 import { GraphStrip, CHILD_STATE, CHILD_STATE_ORDER } from "../../ui_kits/terminal/overlays/graph_view.jsx";
 import { ChildNode, ChildGraphWindow, ChildGraphSurface, ChildGraphSettings, MirrorBanner, RestartNotice, CHILD_SMALL, CHILD_SMALL_BASE, CHILD_LARGE, CHILD_LARGE_BASE,
-  CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST, CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL } from "../../ui_kits/terminal/overlays/child_graph.jsx";
+  CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST, CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL,
+  CHILD_HOP, CHILD_HOP_BASE, CHILD_HOP_PENDING } from "../../ui_kits/terminal/overlays/child_graph.jsx";
 import { GRAPH_COPY, GRAPH_LANGS, gt } from "../../ui_kits/terminal/overlays/graph_copy.js";
 import { Frame, ChildView } from "./graph-shared.jsx";
 import { BasePicker, PICKER_ONE_WINDOW } from "../../ui_kits/terminal/overlays/child_base_picker.jsx";
@@ -89,6 +90,10 @@ function OverWindow({ w = 760, h = 560, fitted = false, lang, children }) {
 // A → B and a gap under B for one reason, so each reason's drawer can be drawn.
 const gapChain = (reason) => [CHILD_CHAIN[0], CHILD_CHAIN[1], { id: "g_x", kind: "gap", reason, parent: "s_B1", host: "gpu-box", via: ["lab-build"],
   lastReached: "linux-build · s_B1" }];
+
+// The graph hop parent (a read-only ancestor drawn from a summary), changed for a partial summary or a machine name.
+const hopCard = (over) => ({ ...CHILD_HOP[0], ...over });
+const hopNodes = (over) => CHILD_HOP.map((n) => (n.id === "s_a7" ? { ...n, ...over } : n));
 
 // The collapse round trip, live: the surface is too small, so the popup stands as the show button; pressing it
 // shows the popup over the window, and the shrink button or an Esc the body does not use folds it back. The
@@ -505,8 +510,59 @@ export function ChildGraphSection() {
             </div>
           </View>
         </Views>
-        <Meta specs={[["remote card", "remote glyph in accent-remote-raised · full LOD: the machine's host text in the id's slot · state as usual · tooltip and accessible name “name — STATE — machine — id”"], ["machine ink", "a mirrored surface: dag-node-meta-status-fg, as the id it replaces · a read-only ancestor: dag-node-meta-fg, as the rest of its dashed card"], ["this computer", "no machine name on the card or in the drawer"], ["machine name", "attach profile name (9-2) · two or more hops: the profile name the previous machine gave it · no profile name → attach.mirror_pill_label on the card (label font), no Attach profile row · never 127.0.0.1:<port>"], ["drawer", "Attach profile (the machine's name) · Reached through (child_graph.drawer.via): the machines in between, “ › ” between them, mono · only when there is one"], ["read-only ancestor", "dashed · Not mirrored · its machine's host text · drawer: role, id, workspace, attach profile, read-only note"], ["disconnected", "see graph-states: warning strip, mirrored cards kept with states unknown, beyond the mirror one disconnected gap node"], ["across machines", "same parent → child line"], ["attach", "occupancy not drawn"]]}
+        <Meta specs={[["remote card", "remote glyph in accent-remote-raised · full LOD: the machine's host text in the id's slot · state as usual · tooltip and accessible name “name — STATE — machine — id”"], ["machine ink", "a mirrored surface: dag-node-meta-status-fg, as the id it replaces · a read-only ancestor: dag-node-meta-fg, as the rest of its dashed card"], ["this computer", "no machine name on the card or in the drawer"], ["machine name", "attach profile name (9-2) · two or more hops: the profile name the previous machine gave it · no profile name → attach.mirror_pill_label on the card (label font), no Attach profile row · never 127.0.0.1:<port>"], ["drawer", "Attach profile (the machine's name) · Reached through (child_graph.drawer.via): the machines in between, “ › ” between them, mono · only when there is one"], ["read-only ancestor", "dashed · Not mirrored · its machine's host text · drawer: role, id, workspace, attach profile, read-only note"], ["from a summary", "the same card; only the drawer differs — see the next specimen (graph hop)"], ["disconnected", "see graph-states: warning strip, mirrored cards kept with states unknown, beyond the mirror one disconnected gap node"], ["across machines", "same parent → child line"], ["attach", "occupancy not drawn"]]}
           tokens={[{ tok: "--tasty-accent-remote-raised", use: "remote glyph", color: "var(--tasty-accent-remote-raised)" }, { tok: "--tasty-dag-node-meta-status-fg", use: "machine name on a mirrored card", color: "var(--tasty-dag-node-meta-status-fg)" }, { tok: "--tasty-dag-node-meta-fg", use: "machine name on a read-only ancestor", color: "var(--tasty-dag-node-meta-fg)" }]} />
+      </Spec>
+
+      <Spec id="child-graph-summary-ancestor" title="Across machines — a parent drawn from another machine's summary (graph hop, step 1)"
+        when={<>A surface on this computer can be the child of a surface on a machine this computer does not query: that machine attached here and started the child through the attach. When the child joins, that machine sends a <b>summary</b> of the parent, and the graph draws the parent from it. It is the <b>read-only ancestor</b> of 4-9, the same card and not a new kind: dashed, no bar and no state colour, the remote glyph, <i>Not mirrored</i>, and the machine's host text in the id's slot. The card reads apart from a surface here (solid, the terminal glyph, the id) and from a mirrored surface (solid, the state colour and bar). The <b>name row</b> follows the card rule: nickname, else role, else the surface id in mono. The summary's <b>state is not on the card</b>: a card's state colour and label are a live state in both graphs, and nothing here updates this one. It is in the drawer as <b>Last known state</b>, in the row ink, beside <b>Summary received</b>, the time this computer got the summary. A field the summary left out has no row: no nickname makes the title the id in mono, no state drops the Last known state row, no workspace drops the Workspace row; Summary received is always there, since this computer stamps it. This computer has <b>no attach profile</b> for that machine, so by the host text rule its name is <i>Remote</i> in the label font and the drawer has no Attach profile row. The card is <b>selectable</b> and takes the card's hover wash and ring. Its drawer has <b>no actions</b>, as any read-only ancestor: anything it could do would act on the other machine, which this computer does not reach. In their place the caption says where the details came from, that they may be out of date, and that nothing above that parent is shown; the graph draws <b>nothing above it</b>. Before the summary arrives the parent's place holds the <i>Checking…</i> gap node, as after a remote spawn. Two children the same parent started here gather under one summary card, as any siblings.</>}>
+        <Stage style={{ padding: 16, display: "block" }}>
+          <Labelled label="this computer runs linux-build, the child of conductor on another machine — the parent's drawer open"><Frame w={760} h={320}><ChildView nodes={CHILD_HOP} baseId={CHILD_HOP_BASE} selected="s_a7" /></Frame></Labelled>
+        </Stage>
+        <Views>
+          <View name="child-hop-pending" wide label="Before the summary arrives — the Checking… gap node in the parent's place, no machine name (drawer open)">
+            <Frame w={760} h={320}><ChildView nodes={CHILD_HOP_PENDING} baseId={CHILD_HOP_BASE} selected="g_hop" /></Frame>
+          </View>
+          <View name="child-hop-cards" wide label="Cards — next to a surface here and a mirrored surface; partial summaries; a machine name; long names">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end" }}>
+              <Labelled label="a surface here"><Card node={S("active", { nickname: "linux-build" })} /></Labelled>
+              <Labelled label="a mirrored surface"><Card node={S("active", { nickname: "gradle", remote: true, profile: "lab-mac" })} /></Labelled>
+              <Labelled label="from a summary — Remote"><Card node={hopCard()} /></Labelled>
+              <Labelled label="from a summary, selected"><Card node={hopCard()} selected /></Labelled>
+              <Labelled label="no nickname → role"><Card node={hopCard({ nickname: null })} /></Labelled>
+              <Labelled label="no nickname, no role → id in mono"><Card node={hopCard({ nickname: null, role: null })} /></Labelled>
+              <Labelled label="the machine has a profile name here"><Card node={hopCard({ profile: "lab-a" })} /></Labelled>
+              <Labelled label="long nickname — ellipsis"><Card node={hopCard({ nickname: "conductor-for-the-android-release-train" })} /></Labelled>
+              <Labelled label="long profile name — capped at half the row"><Card node={hopCard({ profile: "build-farm-eu-west-2" })} /></Labelled>
+            </div>
+          </View>
+          <View name="child-hop-drawers" label="Drawers — a summary with role only, one with a machine name and a long nickname, two children under one parent" wide>
+            {row(<>
+              <Labelled label="role only — title is the id in mono, no state rows, no workspace row"><Frame w={640} h={320}><ChildView nodes={hopNodes({ nickname: null, state: undefined, workspace: undefined })} baseId={CHILD_HOP_BASE} selected="s_a7" /></Frame></Labelled>
+              <Labelled label="the machine has a profile name here — the host sentence and the Attach profile row; long nickname"><Frame w={640} h={320}><ChildView nodes={hopNodes({ profile: "lab-a", nickname: "conductor-for-the-android-release-train" })} baseId={CHILD_HOP_BASE} selected="s_a7" /></Frame></Labelled>
+              <Labelled label="show full tree — two children the same parent started here, one summary card"><Frame w={640} h={320}><ChildView nodes={CHILD_HOP} baseId={CHILD_HOP_BASE} full /></Frame></Labelled>
+            </>)}
+          </View>
+          <View name="child-hop-lod" label="Compact and block — the remote glyph, then the dashed box">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+              {["full", "compact", "block"].map((l) => <Labelled key={l} label={`from a summary · ${l}`}><Card node={hopCard()} lod={l} /></Labelled>)}
+            </div>
+          </View>
+          <View name="child-hop-themes" label="Mocha and Latte">
+            <ThemePair render={() => <Frame w={640} h={320}><ChildView nodes={CHILD_HOP} baseId={CHILD_HOP_BASE} selected="s_a7" still /></Frame>} />
+          </View>
+          <View name="child-hop-locales" label="ko, ja, zh-Hans — the parent's drawer, with and without a machine name" wide>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+              {["ko", "ja", "zh-Hans"].map((l) => [["", "Remote"], ["lab-a", "lab-a"]].map(([p, t]) => (
+                <Frame key={l + p} lang={l} label={`${l} · ${t}`} w={640} h={320}><ChildView nodes={hopNodes({ profile: p })} baseId={CHILD_HOP_BASE} selected="s_a7" lang={l} /></Frame>
+              )))}
+            </div>
+          </View>
+        </Views>
+        <Meta specs={[["card", "the read-only ancestor (4-9) as it is: dashed dag-node-border · no bar, no state colour · remote glyph in accent-remote-raised · name row nickname → role → id (mono) · child_graph.card.not_attached · host text in the id's slot, dag-node-meta-fg, max 50%"], ["kind", "remote-ancestor, source summary · not a new kind and not a new card"], ["state", "never on the card (the card's state colour is live in both graphs) · drawer row child_graph.drawer.last_known_state, the state word (child_graph.state.*) in the row ink, no glyph, no state ink"], ["received", "drawer row child_graph.drawer.summary_received · the time this computer received the summary, mono, as Last state report"], ["drawer", "title nickname, else id mono · caption child_graph.drawer.summary_note(host), else summary_note_no_host · rows: Role · Surface ID · Workspace · Attach profile · Last known state · Summary received · a row the summary left out is absent · no actions"], ["machine name", "host text rule: attach profile name, else attach.mirror_pill_label in the label font and no Attach profile row · never 127.0.0.1:<port>"], ["interaction", "selectable · the card's hover wash and selection ring · tooltip “name — Not mirrored — machine — id”"], ["above it", "nothing drawn; the caption says so"], ["before the summary", "child_graph.gap.pending gap node in the parent's place, dashed edge, host text Remote"], ["siblings", "children of the same parent gather under one summary card"]]}
+          tokens={[{ tok: "--tasty-dag-node-border", use: "dashed edge", color: "var(--tasty-dag-node-border)" }, { tok: "--tasty-dag-node-meta-fg", use: "label, machine name", color: "var(--tasty-dag-node-meta-fg)" }, { tok: "--tasty-accent-remote-raised", use: "remote glyph", color: "var(--tasty-accent-remote-raised)" }, { tok: "--tasty-text-secondary", use: "drawer row values, the last known state among them", color: "var(--tasty-text-secondary)" }]} />
+        <Note>Why the summary's state is not on the card: every card's state colour, bar and label say what the surface is doing now, and the poll keeps them so. This one would stand still while reading the same, so it would read as live. A dimmed state would still read as a state, the reason the gap rule drops cards seen beyond a break. In the drawer it is a labelled row with its receive time, so it reads as a report. Why not a new card: the user does with it what they do with any read-only ancestor (read it, nothing to open), so one shape keeps the graph's legend as it is.</Note>
+        <Dont>Do not paint the summary's state on the card or in the drawer's state line. Do not name the machine with anything but the host text rule (no address, no name the other machine reports for itself).</Dont>
       </Spec>
 
       <Spec id="child-graph-gap-nodes" title="Across machines — a gap node where the chain cannot be followed"
