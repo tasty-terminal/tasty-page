@@ -137,7 +137,8 @@ const CHILD_HOP = [
 const CHILD_HOP_BASE = "s_b1";
 // before the summary arrives: the parent's place holds the pending gap (Checking…), machine unnamed. hop marks a
 // gap in a summary parent's place: there timeout and unsupported take their _hop captions (no automatic re-ask,
-// asked again on open, Refresh and re-attach; an update shows this parent only); the other reasons keep theirs
+// asked again on open, Refresh and re-attach; an update shows this parent only); the other reasons keep theirs.
+// timeout in the popup form takes timeout_note_hop_window: the popup has no Refresh, so it says open again
 const hopGap = (reason) => [
   GAP("g_hop", reason, { host: "", hop: true, lastReached: "linux-build · s_b1" }),
   ...CHILD_HOP.filter((n) => n.kind === "surface").map((n) => (n.parent === "s_a7" ? { ...n, parent: "g_hop" } : n)),
@@ -321,7 +322,9 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
 // (evidence, last report) → where (working directory, wraps). The nickname is the drawer title;
 // with no nickname the title is the surface id in mono and the rows start at role.
 // DAGs (user decisions 4-5, 10-2 a): one button, and it opens the list of them first, one DAG or several.
-function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose, cover }) {
+// form: "surface" (the tab surface, with its Refresh button) or "window" (the popup, no Refresh: checking again
+// means opening the graph again); it picks the caption of a summary parent's timed-out gap
+function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose, cover, form = "surface" }) {
   const title = node.kind === "external" ? node.id : node.nickname || node.id;
   const mono = node.kind === "external" || !node.nickname;
   const closeLabel = gt("dag.detail.close", lang);
@@ -329,7 +332,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
     const key = gapLook(node.reason).key;
     return (
       <GraphDrawer title={gt(`child_graph.gap.${key}`, lang)} onClose={onClose} closeLabel={closeLabel} cover={cover}>
-        <DrawerCaption>{gt(`child_graph.gap.${key}_note${node.hop && (key === "timeout" || key === "unsupported") ? "_hop" : ""}`, lang)}</DrawerCaption>
+        <DrawerCaption>{gt(`child_graph.gap.${key}_note${node.hop && (key === "timeout" || key === "unsupported") ? "_hop" : ""}${node.hop && key === "timeout" && form === "window" ? "_window" : ""}`, lang)}</DrawerCaption>
         <DrawerRows>
           {node.lastReached && <DrawerRow k={gt("child_graph.drawer.last_reached", lang)} v={node.lastReached} mono />}
           {node.pointsBack && <DrawerRow k={gt("child_graph.drawer.points_back_to", lang)} v={node.pointsBack} mono />}
@@ -406,7 +409,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
 // takes the _no_host hint (the word Remote is not put in the sentence; never 127.0.0.1:<port>).
 // Proposal: the app has no remote strip or hint yet; the _no_host keys go in with them.
 function ChildGraphView({ nodes, baseId, full = false, selected, onSelect, lang = "en", bed, banner, status = "ready",
-  onViewDags, onSetBase, onPickBase, host = "lab-linux", still, initialZoom }) {
+  onViewDags, onSetBase, onPickBase, host = "lab-linux", still, initialZoom, form = "surface" }) {
   const shown = React.useMemo(() => childVisible(nodes, baseId, full), [nodes, baseId, full]);
   const g = React.useMemo(() => childLayout(shown), [shown]);
   const edges = React.useMemo(() => childEdges(shown, g), [shown, g]);
@@ -424,7 +427,7 @@ function ChildGraphView({ nodes, baseId, full = false, selected, onSelect, lang 
         style={bed ? { backgroundColor: bed } : undefined}
         renderNode={(n, lod, isSel) => <ChildNode node={n} lod={lod} selected={isSel} base={n.id === baseId} lang={lang} onSelect={onSelect} />}
         drawer={sel ? (cover) => (
-          <ChildDetail node={sel} isBase={sel.id === baseId} lang={lang} cover={cover}
+          <ChildDetail node={sel} isBase={sel.id === baseId} lang={lang} cover={cover} form={form}
             onViewDags={onViewDags} onSetBase={onSetBase} onClose={() => onSelect(null)} />
         ) : null} />
     </div>
@@ -627,7 +630,7 @@ function ChildGraphWindow({ nodes = CHILD_SMALL, baseId = CHILD_SMALL_BASE, lang
             <Checkbox checked={full} onChange={(e) => setFull(e.target.checked)} label={gt("child_graph.show_full_tree", lang)} />
           </div>
           <ChildGraphView nodes={nodes} baseId={base} full={full} selected={sel} onSelect={setSel} lang={lang} status={status} banner={banner}
-            onViewDags={flow.viewDags} onSetBase={(id) => { setBase(id); setSel(null); }} still={still} />
+            onViewDags={flow.viewDags} onSetBase={(id) => { setBase(id); setSel(null); }} still={still} form="window" />
         </div>
         {screens}
       </GraphPush>
