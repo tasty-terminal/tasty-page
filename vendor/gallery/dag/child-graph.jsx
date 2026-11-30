@@ -253,11 +253,13 @@ export function ChildGraphSection() {
           <ChildGraphWindow />
         </Stage>
         <Views>
+          {/* Views are pictures: inert with no pointer, so their close buttons, field and node buttons take no Tab stop,
+              focus or keys. The live popup is the demo above. */}
           <View name="child-popup-full-tree" label="Full tree on, the parent selected">
-            <ChildGraphWindow nodes={CHILD_LARGE} baseId={CHILD_LARGE_BASE} initial={{ full: true, selected: "s_c2" }} />
+            <div inert="" style={{ pointerEvents: "none" }}><ChildGraphWindow nodes={CHILD_LARGE} baseId={CHILD_LARGE_BASE} initial={{ full: true, selected: "s_c2" }} /></div>
           </View>
           <View name="child-popup-locales" label="ko, ja, zh-Hans">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+            <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: 16 }}>
               {["ko", "ja", "zh-Hans"].map((l) => <ChildGraphWindow key={l} lang={l} width={480} height={360} initial={{ selected: "s_01HX7Q" }} />)}
             </div>
           </View>
