@@ -32,7 +32,7 @@
 
 **`docs/` 는 발행하지 않는다.** 이 레포의 `docs/`는 사이트를 고치는 사람과 에이전트를 위한 개발 문서(`docs/dev/`)와
 기획서(`docs/plan/`)이고, 사이트는 Tasty 를 받아서 쓰는 사람을 위한 것이라 독자가 다르다. Tasty의 명세·설계·ADR은
-[Tasty 레포](https://github.com/zilhak/tasty)의 `docs/`에 있다. 사이트가 실을 내용은 전부 `content/` 에 사용자 시점으로
+[Tasty 레포](https://github.com/tasty-terminal/tasty)의 `docs/`에 있다. 사이트가 실을 내용은 전부 `content/` 에 사용자 시점으로
 따로 쓴다. 사용자에게 보이는 동작이 바뀌면 기획서를 기준으로 최신 페이지(`develop`)의 가이드를 고친다.
 
 ## 사이트 문구와 어조
@@ -173,7 +173,7 @@
 `vendor/`는 Tasty UI 디자인의 정본이다. 디자인 변경은 디자이너 Claude 세션이
 이 폴더를 고쳐 커밋한다. 절차와 규칙은 [`CLAUDE.md`](../../CLAUDE.md)의 "갤러리" 절과
 [`vendor/README.md`](../../vendor/README.md)에 있고, 변경 기록은 커밋 이력이다. Tasty 본체가 이 레포의 어느 커밋을
-따르는지는 [Tasty 레포](https://github.com/zilhak/tasty)가 기록한다.
+따르는지는 [Tasty 레포](https://github.com/tasty-terminal/tasty)가 기록한다.
 
 `design.yml`은 `develop`·`release`·`main` push와 pull request마다 다음 순서로 실행한다. Python 설정 뒤 토큰 계층과 JSON을 빌드 전에 검사한다.
 
@@ -489,7 +489,7 @@ mocha 로 시작한다. 첫 페인트 전에 인라인 스크립트가 적용해
 | `D2Coding-ligature-Bold.ttf` | `2d7d153b6bc29a7216e62070348e1240305c95263a78da2b5ef836cf5ce59343` | 4398252 |
 | `D2Coding-OFL.txt` | `1807e8dec4d65f474cbf9be39f5e2254ecb81702babc320749e272ea66ffcc69` | 4511 |
 
-- 글꼴의 출처와 판: [Tasty 레포](https://github.com/zilhak/tasty)의 `crates/tasty-font/assets/`에 있는 파일과 같다. upstream 릴리스 [VER1.3.2](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2)의 ZIP에 있는 `D2CodingLigature/` 파일과도 해시가 같다. 판은 글꼴의 name 5(`Version 1.3.2; Build 20180524`)와 해시로 대조한다. `head.fontRevision`은 1.002라 판 번호와 다르다.
+- 글꼴의 출처와 판: [Tasty 레포](https://github.com/tasty-terminal/tasty)의 `crates/tasty-font/assets/`에 있는 파일과 같다. upstream 릴리스 [VER1.3.2](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2)의 ZIP에 있는 `D2CodingLigature/` 파일과도 해시가 같다. 판은 글꼴의 name 5(`Version 1.3.2; Build 20180524`)와 해시로 대조한다. `head.fontRevision`은 1.002라 판 번호와 다르다.
 - 라이선스의 출처: Tasty 레포의 `LICENSES/D2Coding-OFL.txt`와 같고, upstream 태그 `VER1.3.3`의 `OFL.txt`와도 같다. 태그 `VER1.3.2`와 그 릴리스 ZIP에는 라이선스 파일이 없다.
 - 폴더: Vite가 처리하는 import는 이름에 해시가 붙어 라이선스 파일과 떨어진다. 엔드포인트는 파일마다 코드가 필요한데 바이트를 그대로 내보내는 일만 한다. `public/`은 처리 없이 복사하므로 이름과 바이트가 그대로 유지된다.
 - 대조: 이 레포에서 `sha256sum public/fonts/*`를 실행하고, 빌드한 뒤 산출물의 `fonts` 폴더에도 실행해 위 표와 비교한다. 글꼴을 올릴 때는 Tasty 레포의 파일과도 비교한다.
@@ -605,7 +605,7 @@ mocha 로 시작한다. 첫 페인트 전에 인라인 스크립트가 적용해
 ## 랜딩의 다운로드 버튼
 
 랜딩 hero 의 기본 다운로드 버튼(`#dl-primary`)은 처음에는 릴리스 페이지(`RELEASES_URL`)로 연결된다.
-빌드 때 `src/lib/release.ts` 가 `release.json`(이 레포의 `pages.yml` 이 빌드 전에 `gh release view --repo zilhak/tasty`로 레포 루트에 만드는 생성물, Git 제외)의 자산 이름을 파일명 접미사로 OS·아키텍처에
+빌드 때 `src/lib/release.ts` 가 `release.json`(이 레포의 `pages.yml` 이 빌드 전에 `gh release view --repo tasty-terminal/tasty`로 레포 루트에 만드는 생성물, Git 제외)의 자산 이름을 파일명 접미사로 OS·아키텍처에
 대응시키고, 자산이 있는 조합만 `data-<os>-<arch>` 속성으로 버튼에 싣는다.
 
 | 속성 | 자산 접미사 |

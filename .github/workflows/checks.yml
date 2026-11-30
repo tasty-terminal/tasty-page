@@ -64,7 +64,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: zilhak/tasty
+          repository: tasty-terminal/tasty
           ref: ${{ steps.tasty.outputs.ref }}
           path: .tasty-src
           persist-credentials: false

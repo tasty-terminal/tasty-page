@@ -3,7 +3,7 @@
 
 Tasty の Windows・macOS・Linux 用インストールファイルは、GitHub リリースページからアーキテクチャ別にダウンロードできます。macOS は Apple Silicon をサポートしています。
 
-インストールファイルは [GitHub リリースページ](https://github.com/zilhak/tasty/releases) からダウンロードしてください。現在、インストールスクリプトやパッケージマネージャー（apt リポジトリ、Homebrew、winget など）によるインストールは提供していません。
+インストールファイルは [GitHub リリースページ](https://github.com/tasty-terminal/tasty/releases) からダウンロードしてください。現在、インストールスクリプトやパッケージマネージャー（apt リポジトリ、Homebrew、winget など）によるインストールは提供していません。
 
 ## インストールファイルを選ぶ
 
@@ -149,7 +149,7 @@ Tasty を 2 つ同時に実行するには、`TASTY_HOME` でインスタンス�
 配布ファイルがない環境（例: Intel Mac）では、Rust がインストールされた環境でソースから直接ビルドしてください。
 
 ```sh
-git clone https://github.com/zilhak/tasty.git
+git clone https://github.com/tasty-terminal/tasty.git
 cd tasty
 cargo build --release --no-default-features
 ./target/release/tasty

@@ -318,4 +318,4 @@ See [Crash and hang reports and logs](error-reports.md) for when to copy logs, h
 
 ## Reporting a problem
 
-Include reproduction steps, Tasty version, OS and architecture, and relevant error messages in a [GitHub issue](https://github.com/zilhak/tasty/issues). Follow [Crash and hang reports and logs](error-reports.md) to choose attachments and redact tokens and personal information.
+Include reproduction steps, Tasty version, OS and architecture, and relevant error messages in a [GitHub issue](https://github.com/tasty-terminal/tasty/issues). Follow [Crash and hang reports and logs](error-reports.md) to choose attachments and redact tokens and personal information.

@@ -6,7 +6,7 @@ Tasty 意外退出或无响应时，可以收集报告和日志来报告问题�
 1. 记录发生时间和之前正在进行的操作。如果仍处于无响应状态，也可以在退出前收集下文介绍的堆栈样本。
 2. **重新启动 Tasty 前，将数据文件夹中的 `debug.log` 复制到其他文件夹。新实例打开此日志时会清空之前的内容。** 相关插件的日志也应在重新启动插件前复制。
 3. 收集同一时间的 `crash-*.log` 或 `hang-*.log`，以及下文列出的诊断信息。没有报告时，发送现有日志并描述症状。
-4. 隐去附件副本中的令牌和个人信息，再到 [GitHub Issues](https://github.com/zilhak/tasty/issues) 报告问题。
+4. 隐去附件副本中的令牌和个人信息，再到 [GitHub Issues](https://github.com/tasty-terminal/tasty/issues) 报告问题。
 
 ## 查找数据文件夹
 
