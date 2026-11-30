@@ -341,12 +341,17 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
 // Tools, Plugins and Settings footer below are pinned, and the part between them (the heading or the categories, the
 // rows and New Workspace) scrolls when the column is shorter than the sidebar. When the active workspace changes, the
 // part scrolls just enough to show its row, as the app does (sidebar view.rs should_scroll_to_active_workspace): not on
-// the first render, only on a change. A host that shows the sidebar again after hiding it (the landing's drawer) shows
-// the active row itself on each show (showInScroll). The part ends in space-xs below New Workspace, so a focus ring
-// on it is never cut at the end of the scroll. Without scroll it adds no element and a short column clips the footer.
-function WorkspacePart({ scroll, activeWs, children }) {
+// the first render, only on a change. The last active workspace is kept by the Sidebar (prevActive), which stays
+// mounted while it draws the rail, so a workspace picked on the rail is a change when the full sidebar comes back,
+// as the app keeps its value under a fixed id through the rail. A host that shows the sidebar again after hiding it
+// (the landing's drawer) shows the active row itself on each show (showInScroll). Only while the part overflows does
+// it end in space-xs below New Workspace, so a focus ring on it is never cut at the end of the scroll; a part that
+// fits draws as before, with no space and no scrollbar. Without scroll it adds no element and a short column clips
+// the footer.
+function WorkspacePart({ scroll, activeWs, prevActive, children }) {
   const ref = React.useRef(null);
-  const prev = React.useRef(activeWs);
+  const own = React.useRef(activeWs);
+  const prev = prevActive || own;
   React.useEffect(() => {
     if (prev.current === activeWs) return;
     prev.current = activeWs;
@@ -354,9 +359,24 @@ function WorkspacePart({ scroll, activeWs, children }) {
     const row = box && box.querySelector("[data-ws-active]");
     if (row) showInScroll(box, row);
   }, [activeWs]);
+  // Overflow is read without the end space itself, so adding it never decides whether it is needed.
+  const [over, setOver] = React.useState(false);
+  React.useEffect(() => {
+    const box = ref.current;
+    if (!box || typeof ResizeObserver === "undefined") return undefined;
+    const check = () => {
+      const end = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+      setOver(box.scrollHeight - end > box.clientHeight + 0.5);
+    };
+    const ro = new ResizeObserver(check);
+    ro.observe(box);
+    Array.from(box.children).forEach((c) => ro.observe(c));
+    check();
+    return () => ro.disconnect();
+  });
   if (!scroll) return <>{children}</>;
   return <div ref={ref} className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto",
-    paddingBottom: "var(--tasty-space-xs)" }}>{children}</div>;
+    paddingBottom: over ? "var(--tasty-space-xs)" : 0 }}>{children}</div>;
 }
 
 // Scrolls box the least that shows el whole, with pad around it (a focus ring's width and offset), and moves nothing
@@ -391,6 +411,8 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
   const { isCollapsed, toggle } = useCategoryCollapse(categories);
   const [menu, setMenu] = React.useState(null); // { x, y, target }
+  // The last active workspace the workspace part has seen, kept here so it lives through the rail (WorkspacePart).
+  const prevActive = React.useRef(activeWs);
   const Menu = SidebarContextMenu;
   const openMenu = (e, target) => { e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, target }); };
   const rowList = (items, cat, bottomBorder = true, topBorder = true) => (
@@ -424,7 +446,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
         </span>
       </div>
 
-      <WorkspacePart scroll={scrollList} activeWs={activeWs}>
+      <WorkspacePart scroll={scrollList} activeWs={activeWs} prevActive={prevActive}>
       {categories ? (
         <div onContextMenu={(e) => { if (e.target === e.currentTarget) openMenu(e, { kind: "background" }); }}
           style={{ display: "flex", flexDirection: "column", paddingTop: "var(--tasty-space-sm)", paddingBottom: "var(--tasty-space-xs)" }}>
