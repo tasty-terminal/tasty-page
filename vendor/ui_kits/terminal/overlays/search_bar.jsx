@@ -3,14 +3,15 @@ import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 
-// Tasty UI kit — terminal search bar (Ctrl+F / ⌘F, top-right of the focused surface).
+// Tasty UI kit — terminal search bar (Ctrl+F / ⌘F, top-right of the surface it opened on, the focused one).
 // Mirrors tasty-terminal/tasty → src/adapters/ui/search_bar.rs
 //   PopupDef: id "search_bar", 360×28, headless, sticky_focus false, outside_click Unfocus: stays open on a press
 //   outside it, and a press in the surface outside the bar hands key focus to the terminal.
 
 
 // ── Search bar — mirrors src/adapters/ui/search_bar.rs (popup id "search_bar") ──
-// Headless popup floating at the top-right of the FOCUSED terminal surface.
+// Headless popup floating at the top-right of the terminal surface it opened on, which was the focused one. It stays
+// on that surface when the surface loses key focus (TerminalPane in work.jsx).
 // One horizontal row, 4px gaps: input (flex — FILLS the bar, min 60px; DESIGN
 // CANONICAL, see search_bar.rs note below) · status text
 // (error > no-matches > {current}/{total}) · ▲▼ (only when matches exist) ·
@@ -36,8 +37,11 @@ function SearchToggle({ label, active, title, onClick }) {
   );
 }
 
-function SearchBar({ lines = [], onClose }) {
-  const [q, setQ] = React.useState("");
+// takeFocus: the field takes key focus when the bar mounts. A host mounts the bar with it only on a focused terminal;
+// a bar drawn on a terminal without key focus (a frame, or a host that mounts it under a popup) passes false, so the
+// field does not take the focus from where it is. defaultQuery: the query the bar starts with, for such a frame.
+function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "" }) {
+  const [q, setQ] = React.useState(defaultQuery);
   const [matchCase, setMatchCase] = React.useState(false);   // "Aa" — default off (case-insensitive)
   const [regex, setRegex] = React.useState(false);           // ".*"
   const [wholeWord, setWholeWord] = React.useState(false);   // "ab"
@@ -58,7 +62,8 @@ function SearchBar({ lines = [], onClose }) {
 
   React.useEffect(() => { setCur(0); }, [q, matchCase, regex, wholeWord]);
 
-  // Key focus: inside the bar (the field or one of its buttons) or elsewhere. The field takes it on open (autoFocus).
+  // Key focus: inside the bar (the field or one of its buttons) or elsewhere. The field takes it on open (autoFocus),
+  // unless the host passes takeFocus false.
   const [focusIn, setFocusIn] = React.useState(false);
   const onBarFocus = () => setFocusIn(true);
   const onBarBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocusIn(false); };
@@ -106,7 +111,7 @@ function SearchBar({ lines = [], onClose }) {
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)",
       fontFamily: "var(--tasty-font-ui)" }}>
       <span style={{ flex: 1, minWidth: 60, display: "flex" }}>
-        <Input block ground="raised" invalid={hasQuery && error} autoFocus placeholder="Search..." value={q}
+        <Input block ground="raised" invalid={hasQuery && error} autoFocus={takeFocus} placeholder="Search..." value={q}
           onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} />
       </span>
       <span style={{ flex: "none", width: "var(--tasty-search-bar-counter-width)", textAlign: "center", fontSize: "var(--tasty-search-bar-counter-font-size)",

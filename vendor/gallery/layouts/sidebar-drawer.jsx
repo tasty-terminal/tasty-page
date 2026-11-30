@@ -33,7 +33,9 @@ const SESSIONS = {
     <span style={{ color: C.green }}>"Terminal"</span>,
     <span style={{ color: C.green }}>"Explorer"</span>,
   ] },
-  t3: { id: "4", lines: [<span style={{ color: C.dim }}>~/work/tasty</span>, <><span style={{ color: C.mauve }}>❯</span> {MIXED}</>] },
+  // plainLines: what the search bar matches against (TerminalPane).
+  t3: { id: "4", lines: [<span style={{ color: C.dim }}>~/work/tasty</span>, <><span style={{ color: C.mauve }}>❯</span> {MIXED}</>],
+    plainLines: ["~/work/tasty", `❯ ${MIXED}`] },
 };
 const heightOf = (tab) => (tab === "t3" ? 620 : 400);
 // The label the landing passes: landing.shellSidebar in the site dictionaries (Spec below has all four values).
@@ -66,13 +68,14 @@ const rectIn = (el, box) => {
 const roomOf = (box) => () => ({ top: 0, left: 0, right: box.current ? box.current.clientWidth : 0, bottom: box.current ? box.current.clientHeight : 0 });
 
 // The landing's panes for a tab: the mixed tab stacks a terminal over a document (the site's column at 700 and
-// below); the others draw one terminal (their agent pane is hidden at 1000 and below).
-function Panes({ tab, focused }) {
+// below); the others draw one terminal (their agent pane is hidden at 1000 and below). search: the query of a search
+// bar open on the terminal of the mixed tab, the one the landing opens on.
+function Panes({ tab, focused, search }) {
   if (tab !== "t3") return <TerminalPane session={SESSIONS.t1} focused={focused} />;
   const pane = { flex: 1, minHeight: 0, minWidth: 0, display: "flex", overflowWrap: "anywhere" };
   return (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-      <div style={pane}><TerminalPane session={SESSIONS.t3} focused={focused} /></div>
+      <div style={pane}><TerminalPane session={SESSIONS.t3} focused={focused} searchOpen={search != null} searchDefaultQuery={search} onSearchClose={noop} /></div>
       <div style={pane}>
         <MarkdownSurface path="~/work/tasty/notes/split-layout.md">
           <h2 style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-prose-h1)", margin: "0 0 var(--tasty-space-sm)" }}>Run it left, read it right</h2>
@@ -85,10 +88,11 @@ function Panes({ tab, focused }) {
 
 // One window picture, w × h inside its 1px border. open: the drawer state. While open, everything under the scrim but
 // the toggle cell is inert and marked for the contrast check, and nothing under it holds key focus: the strip and the
-// terminal draw unfocused, as under any popup that takes the keys. children: drawn in the body, over the drawer (the
-// Tools menu).
+// terminal draw unfocused, as under any popup that takes the keys. search: the query of a search bar open on the mixed
+// tab's terminal (Panes); under the scrim it stays open and draws unfocused. children: drawn in the body, over the
+// drawer (the Tools menu).
 function NarrowWindow({ w, h, tab = "t1", open = false, onToggle = noop, onTab = noop, onWs = noop, onTools = noop, onAction = noop,
-  panelId, activeWs = "prod", bodyRef, children }) {
+  panelId, activeWs = "prod", bodyRef, search, children }) {
   const under = open ? { "data-audit-exempt": "under-scrim", inert: "" } : {};
   const theme = usePageTheme();
   return (
@@ -104,7 +108,7 @@ function NarrowWindow({ w, h, tab = "t1", open = false, onToggle = noop, onTab =
         </div>
         <div {...under} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
           <div style={{ flex: 1, minHeight: 0, display: "flex", padding: "var(--tasty-space-xs)", background: "var(--tasty-bg-panel)" }}>
-            <Panes tab={tab} focused={!open} />
+            <Panes tab={tab} focused={!open} search={search} />
           </div>
           <StatusBar surfaceId={tab === "t3" ? "4" : "2"} theme={theme} paletteKeys="Ctrl+K" />
         </div>
@@ -346,6 +350,12 @@ export function SidebarDrawerSpec() {
         <View name="sidebar-drawer-390-first-screen-open" label="390 · first screen, open — panel 560: the whole sidebar fits, nothing scrolls" wide>
           <Frozen><NarrowWindow w={340} h={620} tab="t3" open panelId="g-sd-390-first-open" /></Frozen>
         </View>
+        <View name="sidebar-drawer-390-search-open" label="390 · first screen, open over a search bar open on the terminal — the bar stays open under the scrim and the panel, which covers its field and counter here (600 below shows the end of its query and its counter), draws its unfocused border and keeps no key focus; the terminal on its unfocused bed with no cursor" wide>
+          <Frozen><NarrowWindow w={340} h={620} tab="t3" open search="split" panelId="g-sd-390-search-open" /></Frozen>
+        </View>
+        <View name="sidebar-drawer-600-search-open" label="600 · first screen, open over a search bar open on the terminal — the panel covers only the start of the bar's field, so the query it kept and its match counter show; its unfocused border, no key focus" wide>
+          <Frozen><NarrowWindow w={550} h={620} tab="t3" open search="split" panelId="g-sd-600-search-open" /></Frozen>
+        </View>
         <View name="sidebar-drawer-390-closed" label="390 · one-pane tab, closed — 400 tall" wide>
           <Frozen><NarrowWindow w={340} h={400} panelId="g-sd-390-closed" /></Frozen>
         </View>
@@ -387,7 +397,7 @@ export function SidebarDrawerSpec() {
           ["name values", "en Sidebar · ko 사이드바 · ja サイドバー · zh-Hans 侧边栏"],
           ["toggle while open", "above the scrim (z-index 2), not dimmed · a second press closes · its cell takes the strip's unfocused ground, as the strip does"],
           ["scrim", "scrim-bg over the whole body below the title bar, the tab row included, except the toggle cell"],
-          ["under the scrim", "inert while open (inert attribute on the tab strip cell and on the panes and status bar) · drawn unfocused: the strip on tab-bg, the terminal on its unfocused bed with no cursor (RULES, Under a popup that holds key focus)"],
+          ["under the scrim", "inert while open (inert attribute on the tab strip cell and on the panes and status bar) · drawn unfocused: the strip on tab-bg, the terminal on its unfocused bed with no cursor (RULES, Under a popup that holds key focus) · a search bar open on the terminal stays open under the scrim, as it is the surface's popup: it keeps its query and match, draws popup-border-unfocused, and its field takes no key focus while the drawer is open or when it closes (focus goes where the row focus on close says; a press on the bar gives it the keys again) (RULES, When the popup lets go)"],
           ["panel top", "--tasty-control-height-tab"],
           ["panel", "left 0 to the body's bottom · as wide as the sidebar (212 × UI scale) · role dialog, not aria-modal (the toggle stays outside it and in the ring), named by landing.shellSidebar"],
           ["panel content", "kit Sidebar, collapsible false (no Collapse button, slot kept); its workspace part scrolls, the kit's default"],

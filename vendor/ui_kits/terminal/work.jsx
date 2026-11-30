@@ -82,17 +82,26 @@ function Prompt({ branch }) {
   );
 }
 
-function TerminalPane({ session, focused, searchOpen, onSearchClose }) {
+// searchOpen: the search bar is open on this terminal. The bar belongs to the surface (a surface-scope popup), so it is
+// drawn whether or not the terminal is focused: a press elsewhere or a popup that takes the keys (a window, the
+// landing's sidebar drawer) only takes key focus from it, and it stays open with popup-border-unfocused (RULES.md
+// section 4, When the popup lets go; the app's search_bar PopupDef has outside_click Unfocus). It stays at one place in
+// the tree, so a change of focused never mounts it again: its query, options and match stay, and its field does not
+// take the focus back. A host opens it only on a focused terminal, as the app's find opens it on the focused surface;
+// a bar mounted on an unfocused terminal (a frame) leaves the focus where it is. searchDefaultQuery: the query such a
+// frame starts with. The pane is its own stacking context (isolation), so the bar never rises above a scrim, a drawer
+// or a popup over the pane.
+function TerminalPane({ session, focused, searchOpen, onSearchClose, searchDefaultQuery }) {
   return (
     <div style={{
-      flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative",
+      flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative", isolation: "isolate",
       background: focused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
       color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)",
       fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-body)", lineHeight: 1.6,
       border: "var(--tasty-border-width) solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
     }}>
-      {focused && searchOpen && (
-        <SearchBar lines={session.plainLines || []} onClose={onSearchClose} />
+      {searchOpen && (
+        <SearchBar lines={session.plainLines || []} onClose={onSearchClose} takeFocus={!!focused} defaultQuery={searchDefaultQuery} />
       )}
       <div data-terminal-content="" className="tasty-scroll" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", overflow: "auto", flex: 1 }}>
         {session.lines.map((ln, i) => <div key={i}>{ln}</div>)}
