@@ -29,8 +29,10 @@ import { IconButton } from "../../components/core/IconButton.jsx";
 // The parts hold no focus logic and set no inert outside the panel. The host moves focus, wraps Tab, makes what is
 // under the scrim inert, shows the active row on each open and closes the drawer as the specimen's contract says.
 // In short: a press that starts outside the panel and the toggle closes it on release, with any button or modifier,
-// and its click or auxclick is swallowed; a press that starts inside never closes it; a swipe or pan closes nothing;
-// focus that lands outside another way closes it and stays where it landed. The rules of a plain non-modal drawer.
+// and its click or auxclick is swallowed (only those: focus and other press defaults still happen, then focus goes to
+// the toggle); it ends at its contextmenu when that comes first; a press that starts inside never closes it; a swipe
+// or pan closes nothing; focus that lands outside another way closes it and stays where it landed. The rules of a
+// plain non-modal drawer.
 
 const CSS = `
 .tasty-sidebar-drawer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
