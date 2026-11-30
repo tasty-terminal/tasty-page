@@ -533,12 +533,33 @@ test("Settings, Plugins and the palette shortcut close the drawer and give focus
   });
 });
 
-test("an open search bar stays under the drawer's scrim, inert, and Esc closes the drawer", { timeout: PAGE_MS }, async (t) => {
+// The terminal the search bar sits on and the bar's own state: the terminal's bed and cursor, the bar's popup focus
+// and its query.
+const searchPane = (page) => page.evaluate(() => {
+  const bar = document.querySelector(".window [role=search]");
+  let pane = bar.parentElement;
+  while (pane && !pane.style.background.includes("surface-terminal")) pane = pane.parentElement;
+  return {
+    bed: pane.style.background, cursor: pane.querySelector('[style*="tasty-blink"]') !== null,
+    bar: bar.getAttribute("data-popup-focus"), query: bar.querySelector("input").value,
+  };
+});
+const FOCUSED_BED = "var(--tasty-surface-terminal-focused-bg)";
+const UNFOCUSED_BED = "var(--tasty-surface-terminal-unfocused-bg)";
+
+test("an open search bar stays under the drawer's scrim on an unfocused terminal, keeps its query and takes no focus", { timeout: PAGE_MS }, async (t) => {
   await withLanding(t, {}, async (page) => {
     const bar = page.locator(".window [role=search]");
     await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
     await bar.waitFor({ state: "visible" });
+    await bar.locator("input").fill("split");
+    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "focused", query: "split" }, "the terminal and the bar before the drawer opened");
+
+    // Open: the terminal under the scrim is drawn unfocused with no cursor, the bar stays with its query and an
+    // unfocused border, and the panel keeps the focus.
     await openDrawer(page);
+    assert.equal(await focused(page), "panel", "the focus with the drawer open over the bar");
+    assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "unfocused", query: "split" }, "the terminal and the bar under the open drawer");
     const under = await page.evaluate(() => {
       const b = document.querySelector(".window [role=search]");
       const r = b.getBoundingClientRect();
@@ -546,10 +567,17 @@ test("an open search bar stays under the drawer's scrim, inert, and Esc closes t
       return { inert: b.closest("[inert]") !== null, topmost: top.closest(".tasty-sidebar-drawer") !== null };
     });
     assert.deepEqual(under, { inert: true, topmost: true }, "the bar under the open drawer");
+
+    // Closed: the terminal has its focused bed and cursor again, the bar is the same bar and its field does not take
+    // the focus from the toggle; a press on the bar gives it the keys.
     await page.keyboard.press("Escape");
+    await frames(page);
     assert.deepEqual(await drawerState(page), CLOSED, "the drawer after Esc");
     assert.equal(await focused(page), "toggle", "the focus after Esc");
-    assert.equal(await bar.count(), 1, "the bar after the drawer closed");
+    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split" }, "the terminal and the bar after the drawer closed");
+    await bar.locator("input").click();
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".window [role=search] input")), true, "the focus after a press on the bar");
+    assert.equal((await searchPane(page)).bar, "focused", "the bar's border after a press on it");
   });
 });
 

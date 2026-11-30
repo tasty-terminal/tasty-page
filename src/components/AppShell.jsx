@@ -625,11 +625,10 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   }, [narrow]);
 
   // While the drawer is open, what its scrim covers is inert and drawn without key focus (the strip on its unfocused
-  // ground, the terminal on its unfocused bed), and the contrast check skips it (vendor/RULES.md, under-scrim). A
-  // terminal with its search bar open keeps it: the kit draws the bar only in a focused terminal, and the bar stays
-  // open under the drawer.
+  // ground, the terminal on its unfocused bed with no cursor), and the contrast check skips it (vendor/RULES.md,
+  // under-scrim). An open search bar stays open on its unfocused terminal with its query: the kit draws it whether or
+  // not the terminal is focused, never mounts it again and leaves the focus where it is.
   const under = drawer ? { inert: "", "data-audit-exempt": "under-scrim" } : {};
-  const paneKeys = !drawer || searchOpen;
 
   const ws = workspaces.find((w) => w.id === activeWs);
 
@@ -668,7 +667,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
             ) : tab?.kind === "split" ? (
               <>
                 <div className="shell__pane" ref={searchPane} tabIndex={-1}>
-                  <TerminalPane session={mixedSession} focused={paneKeys}
+                  <TerminalPane session={mixedSession} focused={!drawer}
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
                 <div className="shell__pane">
@@ -694,7 +693,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
                   <TerminalPane session={agentSession(task)} focused={false} />
                 </div>
                 <div className="shell__pane" ref={searchPane} tabIndex={-1}>
-                  <TerminalPane session={userSession} focused={paneKeys}
+                  <TerminalPane session={userSession} focused={!drawer}
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
               </>
