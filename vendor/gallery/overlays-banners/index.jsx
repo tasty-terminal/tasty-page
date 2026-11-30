@@ -458,8 +458,10 @@ function Page() {
             <BannerMoreDemoG />
           </Stage>
           <Views>
-            <View name="more-menu" label="more menu">
-              {/* a frame is a picture: inert, so its trigger and rows take neither the pointer, focus nor keys */}
+            <View name="more-menu" label="more menu" wide>
+              {/* a frame is a picture: inert, so its trigger and rows take neither the pointer, focus nor keys. The view
+                  takes a whole row, so the pane is wide enough for the menu right-aligned under ⋯ with its left edge
+                  inside the pane, as the unfocused-pane view beside it. */}
               <div inert="" style={{ pointerEvents: "none" }}><BannerScope height={230} bed="unfocused"><MouseCaptureBannerG open /></BannerScope></div>
             </View>
             <View name="more-menu-unfocused" label="more menu open in an unfocused pane" wide>
