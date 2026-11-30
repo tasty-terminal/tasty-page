@@ -344,11 +344,14 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
 // the first render, only on a change. The last active workspace is kept by the Sidebar (prevActive), which stays
 // mounted while it draws the rail, so a workspace picked on the rail is a change when the full sidebar comes back,
 // as the app keeps its value under a fixed id through the rail. A host that shows the sidebar again after hiding it
-// (the landing's drawer) shows the active row itself on each show (showInScroll). Only while the part overflows does
-// it end in space-sm below New Workspace, so a focus ring on it (the kit's 3px, the site's 4px) is never cut at the
-// end of the scroll, a browser's own focus scroll included, which shows the control and not its ring; a part that
-// fits draws as before, with no space and no scrollbar. Without scroll it adds no element and a short column clips
-// the footer.
+// (the landing's drawer) shows the active row itself on each show (showInScroll). Only
+// while the part overflows is it a scroll box, and only then does it end in space-sm below New Workspace, so a focus
+// ring on it (the kit's 3px, the site's 4px) is never cut at the end of the scroll, a browser's own focus scroll
+// included, which shows the control and not its ring. A part that fits neither scrolls nor clips: no space, no
+// scrollbar, and a ring on its last control draws whole over what is below it. Until the first measure (the server
+// markup) the part is a scroll box, so a short column never spills over the footer. Without scroll it adds no element
+// and a short column clips the footer.
+const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 function WorkspacePart({ scroll, activeWs, prevActive, children }) {
   const ref = React.useRef(null);
   const own = React.useRef(activeWs);
@@ -360,9 +363,11 @@ function WorkspacePart({ scroll, activeWs, prevActive, children }) {
     const row = box && box.querySelector("[data-ws-active]");
     if (row) showInScroll(box, row);
   }, [activeWs]);
-  // Overflow is read without the end space itself, so adding it never decides whether it is needed.
-  const [over, setOver] = React.useState(false);
-  React.useEffect(() => {
+  // null until measured. Overflow is read without the end space itself, so adding it never decides whether it is
+  // needed; scrollHeight gives the content height whether the box scrolls or not, so the box kind never decides it
+  // either.
+  const [over, setOver] = React.useState(null);
+  useBeforePaint(() => {
     const box = ref.current;
     if (!box || typeof ResizeObserver === "undefined") return undefined;
     const check = () => {
@@ -376,8 +381,9 @@ function WorkspacePart({ scroll, activeWs, prevActive, children }) {
     return () => ro.disconnect();
   });
   if (!scroll) return <>{children}</>;
-  return <div ref={ref} className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto",
-    paddingBottom: over ? "var(--tasty-space-sm)" : 0 }}>{children}</div>;
+  return <div ref={ref} className="tasty-scroll"
+    style={{ flex: "0 1 auto", minHeight: 0, overflowY: over === false ? "visible" : "auto",
+      paddingBottom: over ? "var(--tasty-space-sm)" : 0 }}>{children}</div>;
 }
 
 // Scrolls box the least that shows el whole, with pad around it (a focus ring's width and offset), and moves nothing
