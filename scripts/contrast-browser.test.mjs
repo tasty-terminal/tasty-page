@@ -148,7 +148,7 @@ test("scan reads the colors a gradient paints between two stops", async (t) => {
   // [image, whether the lowest ratio is below 4.5]. Every stop here is above 4.5 on black; the colors between them
   // need not be.
   const cases = [
-    // sRGB, the default for legacy stops: both stops 5.04, painted (149, 71, 37) 3.21.
+    // sRGB, the default for legacy stops: stops 5.07 and 6.92, painted (149, 71, 37) 3.21.
     ["linear-gradient(to right, rgb(249 1 48), rgb(7 172 22))", true],
     // Stops 5.25 and 5.24, middle #804a00 2.89.
     ["linear-gradient(to right, red, rgb(0 148 0))", true],

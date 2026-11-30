@@ -137,8 +137,9 @@ export function pageLib() {
   const rowShown = (el) => (isShape(el) ? shapeShown(el) : visible(el));
   const inkOn = (ink, el, ground) => over([ink[0], ink[1], ink[2], ink[3] * opacityOf(el)], ground);
 
-  // The ground under an element as every value it can read: a gradient contributes each of its stops, so the lowest
-  // ratio across the result is the lower end. A picture has no value, so it is reported.
+  // The ground under an element as every value it can read: a gradient contributes each color it paints, its stops
+  // and the way between them as readGradient() reads it, so the lowest ratio across the result is the lowest it
+  // paints. A picture has no value, so it is reported.
   const groundsOf = (el, includeSelf = true) => {
     const layers = [];
     let picture = false;
@@ -268,7 +269,7 @@ export function pageLib() {
   // it is painted is it left out: the second stop at or before the first (a hard edge), or a hint on either stop.
   // Steps: against 3000 random pairs of sRGB colors per space, the lowest ratio read at 16 points per pair was at most
   // 1.7% above the lowest along the way (srgb, srgb-linear, display-p3, oklab, oklch shorter and longer hue), and at
-  // 128 points at most 1.9% for hsl and hwb, whose hue walks the edges of the RGB cube. 8-bit rounding alone makes
+  // 128 points at most 1.8% for hsl and hwb, whose hue walks the edges of the RGB cube. 8-bit rounding alone makes
   // about 1.2%. A pair that is one color takes no points, except along the longer hue, which turns a full circle.
   const MID_STEPS = 16;
   const MID_STEPS_RGB_HUE = 128;

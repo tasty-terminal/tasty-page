@@ -4,8 +4,9 @@
  *
  * A row fails when its selector finds nothing on any page, when it measures no element, when an element is below its
  * grade, or when an element shows an ink no matching row names. Text no row names is still measured at 4.5, or 3 at
- * display size, and a shape at 3. A gradient is read at every stop. A family row is one selector shared by several inks,
- * so it only has to show its ink once, and every element under it is still judged at its grade.
+ * display size, and a shape at 3. A gradient is read at its stops and between them (readGradient() in
+ * contrast-page.mjs). A family row is one selector shared by several inks, so it only has to show its ink once, and
+ * every element under it is still judged at its grade.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
