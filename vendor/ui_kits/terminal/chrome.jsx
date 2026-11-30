@@ -380,8 +380,10 @@ function WorkspacePart({ scroll, activeWs, prevActive, scrollPos, children }) {
       const end = parseFloat(getComputedStyle(box).paddingBottom) || 0;
       setOver(box.scrollHeight - end > box.clientHeight + 0.5);
     };
-    // Set up once per box: the box and its children are watched for size, and a child added or removed (a category
-    // shown or hidden) is picked up by the mutation watch, so no render has to set the watch up again.
+    // Set up once per box: the box and its children are watched for size, and a child added or removed (a workspace
+    // row in the flat list, or the categories and the flat list swapped) is picked up by the mutation watch, so no
+    // render has to set the watch up again. A category folded or added inside the categories' wrapper changes the
+    // wrapper's size, which the size watch sees.
     const ro = new ResizeObserver(check);
     const watch = () => {
       ro.disconnect();
