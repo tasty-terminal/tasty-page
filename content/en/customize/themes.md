@@ -1,4 +1,4 @@
-<!-- source-hash: c1971f196554 -->
+<!-- source-hash: 7bddab206936 -->
 # Themes
 
 Tasty supports the light Latte and dark Mocha themes, with options to adjust individual colours or create a custom theme in a TOML file. Theme files live in `~/.tasty/themes/`.
@@ -105,7 +105,7 @@ selection_bg = "#585b70"
 vi_cursor_bg = "#b4befe"
 search_match_bg = "#f9e2af4d"          # 8 digits = last two are opacity (blended over the cell background)
 search_match_active_bg = "#f9e2afb3"
-search_match_active_fg = "#1e1e2e"     # text inside the current match. This value when omitted
+search_match_active_fg = "#1e1e2e"     # text colour inside the current match
 
 [ansi]
 black = "#45475a"
