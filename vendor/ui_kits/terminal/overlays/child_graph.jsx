@@ -687,8 +687,10 @@ function ChildGraphSurface({ nodes = CHILD_LARGE, baseId = CHILD_LARGE_BASE, lan
       <Checkbox checked={full} onChange={(e) => setFull(e.target.checked)} label={gt("child_graph.show_full_tree", lang)} />
       <div style={{ flex: 1 }} />
       {/* the button carries the very name the summary parent's timeout caption tells the user to press
-          (child_graph.gap.timeout_note_hop); the four values come from the app's explorer.nav.refresh, and an app
-          that keeps the two features' copy apart puts the same four in child_graph.header.refresh */}
+          (child_graph.gap.timeout_note_hop). The four values here (from the app's explorer.nav.refresh) are the
+          built-in initial values; after language packs and user overrides apply, the app still makes the tooltip,
+          the accessible name and the caption use one button name (how, e.g. passing the header's translated name
+          into the caption, is the implementation's call) */}
       <IconButton aria-label={gt("explorer.nav.refresh", lang)} title={gt("explorer.nav.refresh", lang)}><Icon name="refresh" /></IconButton>
     </div>
   );
