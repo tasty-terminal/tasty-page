@@ -172,23 +172,49 @@ test("the first Tab from Columns reaches Proto and Esc returns to Columns (reduc
   });
 });
 
-test("Closing landing search returns focus to Search and two activations leave it closed", { timeout: PAGE_MS }, async function searchButtonFocus() {
+// Checks key focus after the landing search bar closed: the pane the bar sat in has it, is out of the Tab order, and
+// draws no ring, and the next Tab reaches the first Tab stop after the pane in page order. what names the pane.
+async function paneTakesFocus(page, pane, what) {
+  const state = await pane.evaluate((el) => ({
+    focused: document.activeElement === el,
+    tabindex: el.getAttribute("tabindex"),
+    outline: getComputedStyle(el).outlineStyle,
+  }));
+  assert.deepEqual(state, { focused: true, tabindex: "-1", outline: "none" },
+    `${what} did not take key focus as a pane outside the Tab order with no ring`);
+  const next = await pane.evaluateHandle((el) =>
+    Array.from(document.querySelectorAll("a[href], button, input, select, textarea, [tabindex]")).find((x) =>
+      x.tabIndex >= 0 && !x.disabled && !x.closest("[inert]") && x.getClientRects().length > 0 &&
+      !el.contains(x) && el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) ?? null);
+  assert.equal(await next.evaluate((x) => x instanceof HTMLElement), true, `no Tab stop follows ${what}`);
+  await page.keyboard.press("Tab");
+  assert.equal(await next.evaluate((x) => document.activeElement === x), true,
+    `Tab from ${what} did not reach the next Tab stop in page order`);
+}
+
+test("Closing landing search gives key focus to its pane and two activations leave it closed", { timeout: PAGE_MS }, async function searchCloseFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
     const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
     const bar = shell.getByRole("search");
+    // The pane the bar is open in: the split tab's terminal, not its document pane; the release tab's own terminal,
+    // not the agent pane beside it. The handle keeps that pane after the bar has gone.
+    const barPane = () => bar.evaluateHandle((el) => el.closest(".shell__pane"));
     await search.focus();
     await page.keyboard.press("Enter");
     await bar.waitFor({ state: "visible" });
+    const splitPane = await barPane();
     await page.keyboard.press("Escape");
     await bar.waitFor({ state: "detached" });
-    assert.equal(await search.evaluate((button) => document.activeElement === button), true, "Search did not regain focus after Escape");
+    await paneTakesFocus(page, splitPane, "the split tab's terminal pane after Escape");
 
     await shell.getByRole("tab", { name: "claude · release" }).click();
     await search.click();
+    await bar.waitFor({ state: "visible" });
+    const releasePane = await barPane();
     await bar.getByRole("button", { name: "Close search" }).click();
     await bar.waitFor({ state: "detached" });
-    assert.equal(await search.evaluate((button) => document.activeElement === button), true, "Search did not regain focus after clicking Close search");
+    await paneTakesFocus(page, releasePane, "the release tab's terminal pane after Close search");
 
     await page.evaluate(() => {
       const button = document.querySelector('.shell__tabs button[aria-label="Search"]');

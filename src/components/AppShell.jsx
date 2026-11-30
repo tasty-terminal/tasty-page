@@ -207,7 +207,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const [theme, setTheme] = usePageTheme();
   const [overlay, setOverlay] = React.useState(null);
   const [toolsAnchor, setToolsAnchor] = React.useState(null);
-  const [search, setSearch] = React.useState(null);
+  const [search, setSearch] = React.useState(null); // the id of the tab whose pane has the search bar open, or null
   const [activeWs, setActiveWs] = React.useState("prod");
   const [activeTab, setActiveTab] = React.useState("t3");
   const [tabs, setTabs] = React.useState(INITIAL_TABS);
@@ -279,19 +279,22 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const tab = tabs.find((x) => x.id === activeTab);
   const tabId = tab?.id;
   // The search input takes focus on mount, so only the tab that opened it renders the bar.
-  const searchOpen = search !== null && search.tab === tabId;
-  const toggleSearch = (e) => {
+  const searchOpen = search !== null && search === tabId;
+  const toggleSearch = () => {
     if (tabId === undefined) return;
-    const opener = e.currentTarget;
-    setSearch((current) => current?.tab === tabId ? null : { opener, tab: tabId });
+    setSearch((current) => current === tabId ? null : tabId);
   };
+  // The bar belongs to its pane, so closing it from inside (Esc, or ×) gives key focus to that pane, as the kit app and
+  // the app's surface-scope popup do (vendor/RULES.md section 4, When the popup lets go). The pane takes focus without
+  // being a Tab stop. A tab change that closes the bar leaves focus on the tab the reader picked.
+  const searchPane = React.useRef(null);
   const closeSearch = () => {
     setSearch(null);
-    focusIf(search?.opener, true);
+    focusIf(searchPane.current, true);
   };
 
   React.useEffect(() => {
-    setSearch((current) => current?.tab === tabId ? current : null);
+    setSearch((current) => current === tabId ? current : null);
   }, [tabId]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
@@ -425,7 +428,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
               <div className="shell__pane"><MarkdownSurface focused /></div>
             ) : tab?.kind === "split" ? (
               <>
-                <div className="shell__pane">
+                <div className="shell__pane" ref={searchPane} tabIndex={-1}>
                   <TerminalPane session={mixedSession} focused
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
@@ -451,7 +454,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
                 <div className="shell__pane shell__pane--agent">
                   <TerminalPane session={agentSession(task)} focused={false} />
                 </div>
-                <div className="shell__pane">
+                <div className="shell__pane" ref={searchPane} tabIndex={-1}>
                   <TerminalPane session={userSession} focused
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>

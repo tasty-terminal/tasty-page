@@ -52,6 +52,8 @@
   border-radius: var(--tasty-radius-sm);
 }
 .shell__pane { flex: 1; min-width: 0; display: flex; }
+/* The pane the search bar closes into takes key focus but is not a Tab stop, and draws no ring, as in the kit app. */
+.shell__pane[tabindex="-1"]:focus { outline: none; }
 .shell__side { display: flex; flex: none; }
 .shell__status { flex: none; }
 .shell__doc-title { font-family: var(--tasty-font-mono); }
