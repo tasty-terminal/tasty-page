@@ -207,7 +207,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const [theme, setTheme] = usePageTheme();
   const [overlay, setOverlay] = React.useState(null);
   const [toolsAnchor, setToolsAnchor] = React.useState(null);
-  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [search, setSearch] = React.useState(null);
   const [activeWs, setActiveWs] = React.useState("prod");
   const [activeTab, setActiveTab] = React.useState("t3");
   const [tabs, setTabs] = React.useState(INITIAL_TABS);
@@ -276,23 +276,23 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
     return () => window.removeEventListener("keydown", h);
   }, [anyOverlay]);
 
-  const searchTrigger = React.useRef(null);
+  const tab = tabs.find((x) => x.id === activeTab);
+  const tabId = tab?.id;
+  // The search input takes focus on mount, so only the tab that opened it renders the bar.
+  const searchOpen = search !== null && search.tab === tabId;
   const toggleSearch = (e) => {
-    searchTrigger.current = searchOpen ? null : e.currentTarget;
-    setSearchOpen(!searchOpen);
+    if (tabId === undefined) return;
+    const opener = e.currentTarget;
+    setSearch((current) => current?.tab === tabId ? null : { opener, tab: tabId });
   };
   const closeSearch = () => {
-    const opener = searchTrigger.current;
-    searchTrigger.current = null;
-    setSearchOpen(false);
-    focusIf(opener, true);
+    setSearch(null);
+    focusIf(search?.opener, true);
   };
 
-  // Close search when the tab changes and leave focus where it is.
   React.useEffect(() => {
-    searchTrigger.current = null;
-    setSearchOpen(false);
-  }, [activeTab]);
+    setSearch((current) => current?.tab === tabId ? current : null);
+  }, [tabId]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
   const tabsRef = React.useRef(null);
@@ -395,7 +395,6 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
     else if (id === "git") flash("git-helper: open panel");
   };
 
-  const tab = tabs.find((x) => x.id === activeTab);
   const ws = workspaces.find((w) => w.id === activeWs);
 
   return (
@@ -416,7 +415,10 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
           {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
           <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey}>
             <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab}
-              onNew={newTab} onSearch={toggleSearch} />
+              onNew={() => {
+                moveFocus.current = true;
+                newTab();
+              }} onSearch={toggleSearch} />
           </div>
           <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`}>
             {tab && tab.kind === "markdown" ? (

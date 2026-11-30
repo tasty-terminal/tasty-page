@@ -3,8 +3,9 @@
 // element's transition-duration and declares no transition-property, so an element that declares no transition of its
 // own keeps the initial all and its inherited visibility change becomes a transition. A popup hidden until placed must
 // be visible when it or a child takes the focus, and the Tools menu must refit to its host room's final size, both when
-// the room alone changes size and after a window resize. The landing tests also cover search focus. The tests need
-// the build (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
+// the room alone changes size and after a window resize. The tests open the English landing and the gallery's live
+// Tools room on Overlays > Popups. The landing tests also cover search focus. The tests need the build (npm run build)
+// and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +17,7 @@ import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 // A timeout neither stops the page nor ends the file's process: its steps may run on until the process ends, and when
 // Node's exit hook runs, Playwright tries to kill the browsers it launched, without waiting for them to go. The CI
 // step's own three minute limit is the hard bound on the whole file.
-const PAGE_MS = 20000;
+const PAGE_MS = 17000;
 // How long the test waits, side by side, for the browser's and the server's close to answer before it goes on; a
 // close still running then is not stopped.
 const CLOSE_MS = 2000;
@@ -24,7 +25,7 @@ const REFIT_MS = 2000;
 // How long an open menu gets to take the focus, or the room its target height; well under PAGE_MS, so a wait that
 // never ends is named as such.
 const FOCUS_MS = 5000;
-const LIMIT_MS = 30000;
+const LIMIT_MS = 5000;
 const LANDING = "/";
 const POPUPS = "/design/gallery/overlays-popups/";
 const TOOLS = '[role="menu"][aria-label="Tools"]';
@@ -64,7 +65,7 @@ async function withPage(path, reducedMotion, run) {
   let browser = null;
   let failure = null;
   try {
-    browser = await chromium.launch({ executablePath: browserPath() });
+    browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion, locale: "en-US" });
     const page = await context.newPage();
     page.setDefaultTimeout(LIMIT_MS);
@@ -171,7 +172,7 @@ test("the first Tab from Columns reaches Proto and Esc returns to Columns (reduc
   });
 });
 
-test("Enter opens the landing search and Escape returns focus to Search", { timeout: PAGE_MS }, async () => {
+test("Closing landing search returns focus to Search and two activations leave it closed", { timeout: PAGE_MS }, async function searchButtonFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
     const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
@@ -182,33 +183,58 @@ test("Enter opens the landing search and Escape returns focus to Search", { time
     await page.keyboard.press("Escape");
     await bar.waitFor({ state: "detached" });
     assert.equal(await search.evaluate((button) => document.activeElement === button), true, "Search did not regain focus after Escape");
-  });
-});
 
-test("Clicking Close search returns focus to Search on the landing", { timeout: PAGE_MS }, async () => {
-  await withPage(LANDING, "reduce", async (page, sent) => {
-    const shell = await landingShell(page, sent);
     await shell.getByRole("tab", { name: "claude · release" }).click();
-    const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
-    const bar = shell.getByRole("search");
     await search.click();
     await bar.getByRole("button", { name: "Close search" }).click();
     await bar.waitFor({ state: "detached" });
     assert.equal(await search.evaluate((button) => document.activeElement === button), true, "Search did not regain focus after clicking Close search");
+
+    await page.evaluate(() => {
+      const button = document.querySelector('.shell__tabs button[aria-label="Search"]');
+      button.click();
+      button.click();
+    });
+    await frames(page);
+    assert.equal(await bar.count(), 0, "Two Search click() calls in one task left the bar open");
   });
 });
 
-test("Switching landing tabs closes search and keeps focus on the selected tab", { timeout: PAGE_MS }, async () => {
+test("Switching or creating landing tabs closes search and focuses the selected tab", { timeout: PAGE_MS }, async function searchTabFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
+    const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
     const bar = shell.getByRole("search");
-    await shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    const split = shell.getByRole("tab", { name: /^terminal \+ docs/ });
+    const release = shell.getByRole("tab", { name: "claude · release" });
+    const newTab = shell.getByRole("button", { name: "New tab" });
+
+    await search.click();
     await bar.waitFor({ state: "visible" });
-    await shell.getByRole("tab", { selected: true }).focus();
-    await page.keyboard.press("ArrowRight");
+    await release.click();
     await bar.waitFor({ state: "detached" });
-    const tab = shell.getByRole("tab", { name: "claude · release", selected: true });
-    assert.equal(await tab.evaluate((element) => document.activeElement === element), true, "The selected tab lost focus when search closed");
+    assert.equal(await release.evaluate((tab) => document.activeElement === tab), true, "The tab clicked by pointer lost focus when search closed");
+
+    await search.click();
+    await bar.waitFor({ state: "visible" });
+    await release.press("ArrowLeft");
+    await bar.waitFor({ state: "detached" });
+    assert.equal(await split.evaluate((tab) => document.activeElement === tab), true, "The tab selected by ArrowLeft lost focus when search closed");
+
+    await search.click();
+    await bar.waitFor({ state: "visible" });
+    await newTab.press("Enter");
+    await bar.waitFor({ state: "detached" });
+    const fourth = shell.getByRole("tab", { name: "terminal 4", selected: true });
+    assert.equal(await fourth.evaluate((tab) => document.activeElement === tab), true, "The tab created with Enter did not get focus");
+
+    await split.click();
+    await search.click();
+    await bar.waitFor({ state: "visible" });
+    await newTab.click();
+    await bar.waitFor({ state: "detached" });
+    const fifth = shell.getByRole("tab", { name: "terminal 5", selected: true });
+    assert.equal(await fifth.evaluate((tab) => document.activeElement === tab), true, "The tab created by clicking New tab did not get focus");
   });
 });
 
