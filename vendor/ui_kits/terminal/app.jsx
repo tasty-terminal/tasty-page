@@ -179,6 +179,17 @@ function App() {
 
   // Search is scoped to the focused surface — close it when the tab changes.
   React.useEffect(() => { setSearchOpen(false); }, [activeTab]);
+  // Closing the bar from inside it (Esc, or ×) gives key focus back to the terminal it searched, as the app's popup
+  // close does (RULES.md section 4, When the popup lets go): the pane holding the bar takes the focus, so it does not
+  // fall to the page body. The pane shows that focus with its bed, as the app's surface does, so it draws no ring.
+  const searchPaneRef = React.useRef(null);
+  const closeSearch = () => {
+    setSearchOpen(false);
+    if (searchPaneRef.current) searchPaneRef.current.focus({ preventScroll: true });
+  };
+  const searchPane = (pane) => (
+    <div ref={searchPaneRef} tabIndex={-1} style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{pane}</div>
+  );
 
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column",
@@ -202,8 +213,8 @@ function App() {
               <MarkdownSurface focused />
             ) : tab && tab.kind === "split" ? (
               <>
-                <TerminalPane session={scratchSession} focused
-                  searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)} />
+                {searchPane(<TerminalPane session={scratchSession} focused
+                  searchOpen={searchOpen} onSearchClose={closeSearch} />)}
                 <MarkdownSurface path="~/work/tasty/notes/split-layout.md">
                   <h1 style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-prose-h1)", margin: "0 0 var(--tasty-space-xs)" }}>Split layout</h1>
                   <p style={{ color: "var(--tasty-text-secondary)", fontSize: "var(--tasty-font-size-body)", margin: "0 0 var(--tasty-space-lg)" }}>
@@ -220,8 +231,9 @@ function App() {
             ) : (
               <>
                 <TerminalPane session={agentSession} focused={false} />
-                <TerminalPane session={userSession} focused
-                  searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)} />              </>
+                {searchPane(<TerminalPane session={userSession} focused
+                  searchOpen={searchOpen} onSearchClose={closeSearch} />)}
+              </>
             )}
           </div>
           <StatusBar surfaceId={tab && tab.kind === "markdown" ? "s_03MD" : tab && tab.kind === "split" ? "s_04SC" : "s_02JK"} theme={theme}
