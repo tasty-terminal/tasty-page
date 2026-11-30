@@ -251,7 +251,8 @@ export function pageLib() {
         return null;
       }
     }
-    return colors.length >= 2 ? colors : null;
+    // A gradient of one stop, such as linear-gradient(red), paints that one color.
+    return colors.length ? colors : null;
   };
   // What one element paints, top layer first: a covering pseudo-element, each background image, then the background
   // color. A picture is null; any other layer is its colors and whether it hides what lies below it. underBorder keeps

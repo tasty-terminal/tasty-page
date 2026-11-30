@@ -46,6 +46,15 @@ test("scan reads each computed gradient stop on the text's ground", async (t) =>
   assert.deepEqual(result.below.map((r) => [r.text, r.ground]), cases.map(([color, ground]) => [color.slice(0, 40), ground]));
 });
 
+test("scan reads a gradient of one stop as that color", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'><p style='background-image: linear-gradient(rgb(32 64 128))'>one</p></body>");
+  const result = await tab.evaluate(() => {
+    if (getComputedStyle(document.querySelector("p")).backgroundImage !== "linear-gradient(rgb(32, 64, 128))") throw new Error("Unexpected computed gradient");
+    return window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+  });
+  assert.deepEqual([result.picture, result.below.map((r) => r.ground)], [[], ["#204080"]]);
+});
+
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
     outline: 1px dashed #204080; outline-offset: -1px;
