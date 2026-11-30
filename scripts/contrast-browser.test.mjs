@@ -269,6 +269,28 @@ test("scan stops at an opaque covering image and reports grounds past the limit"
   assert.deepEqual(result, [[0, 1], [0, 1], [0, 1], [1, 0]]);
 });
 
+// A background image that does not cover the box (a size or a repeat other than the default) leaves the layers below
+// it bare where it paints nothing, so text may stand on either. Here a 10px tile or a 4px band of white, translucent
+// or opaque, lies over #666: most of the text is on #666, 3.66 against black. A mark across such a ground meets both.
+test("scan and measureMarks read the ground beside an image that does not cover the box", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const result = await tab.evaluate((images) => images.map((img) => {
+    document.body.innerHTML = `<p style="--tasty-specimen-annotation-border: black; outline: 1px dashed black;
+      outline-offset: -1px; background: ${img}, #666">sample</p>`;
+    if (getComputedStyle(document.querySelector("p")).backgroundImage === "none") throw new Error(`Invalid background ${img}`);
+    const lib = window.__contrast;
+    // A grade above 21 records the lowest ground.
+    const scan = lib.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    const marks = lib.measureMarks(document.body, () => false, () => "mark");
+    return [scan.picture.length, scan.below[0]?.ground, scan.below[0]?.ratio, marks.judged, marks.picture];
+  }), [
+    "linear-gradient(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.6)) 0 0 / 10px 10px no-repeat",
+    "linear-gradient(white, white) 0 0 / 10px 10px no-repeat",
+    "linear-gradient(white, white) 0 0 / 100% 4px repeat-x",
+  ]);
+  assert.deepEqual(result, result.map(() => [0, "#666666", 3.66, 0, 1]));
+});
+
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
     outline: 1px dashed #204080; outline-offset: -1px;
