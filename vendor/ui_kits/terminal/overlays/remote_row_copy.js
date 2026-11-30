@@ -5,7 +5,11 @@
 // attach.path_format_guessed is the status bar remote tooltip's last line (Layouts › Remote item); {} is POSIX or Windows.
 // child_graph.reconnect and child_graph.reconnecting are reused from graph_copy.js.
 // cli.attach.incompatible is the CLI error line of `tasty remote attach` for the same refusal as
-// remote.row.reason.incompatible. It lives in the [cli.attach] table of lang/*.toml; the gallery draws no CLI output.
+// remote.row.reason.incompatible, a new key for the [cli.attach] table of lang/*.toml. The app does not print it
+// yet: today a handshake refused by the remote Tasty ends the attach with a fixed English error carrying the
+// server's string, and cli.attach.rejected belongs to a later path (an attach_error after the handshake). The
+// protocol change is to classify that refusal and, when it is the incompatible one, print this value as the
+// whole error line and end the attempt. The gallery draws no CLI output.
 import { GRAPH_COPY } from "./graph_copy.js";
 
 export const REMOTE_ROW_COPY = {
