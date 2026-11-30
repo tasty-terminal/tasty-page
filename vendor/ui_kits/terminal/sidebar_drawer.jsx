@@ -14,8 +14,9 @@ import { IconButton } from "../../components/core/IconButton.jsx";
 // - SidebarDrawer: the scrim and the panel, laid over the window body (everything below the title bar). The host gives
 //   it a positioned container that is the body. The scrim covers the whole body (z-index 1); the panel starts below
 //   the tab row (top: the tab height), runs to the body's bottom, is as wide as the sidebar inside it, and takes
-//   shadow-modal because it floats over a scrim. The panel is a dialog, aria-modal, named by label. Closed, the
-//   panel is inert and hidden and the scrim takes no press.
+//   shadow-modal because it floats over a scrim. The panel is a dialog, aria-modal, named by label. It takes focus when
+//   the drawer opens (tabindex -1, so it is no Tab stop) and draws no ring: it is a container, not a control, and its
+//   arrival shows where focus went. Closed, the panel is inert and hidden and the scrim takes no press.
 //
 // Motion: the panel slides in from the left edge and the scrim fades, both motion-ui (120ms) with ease-ui; reduced
 // motion, both are instant. Focus and inert change at once, not at the end of the slide. Terminal content under the
@@ -34,6 +35,7 @@ const CSS = `
   box-shadow: var(--tasty-shadow-modal); transform: translateX(-100%); visibility: hidden;
   transition: transform var(--tasty-motion-ui) var(--tasty-ease-ui), visibility 0s linear var(--tasty-motion-ui);
 }
+.tasty-sidebar-drawer__panel:focus { outline: none; }
 .tasty-sidebar-drawer--open { pointer-events: auto; }
 .tasty-sidebar-drawer--open .tasty-sidebar-drawer__scrim { opacity: 1; }
 .tasty-sidebar-drawer--open .tasty-sidebar-drawer__panel {
@@ -77,7 +79,7 @@ export function SidebarDrawer({ open = false, id, label = "Sidebar", onScrim, ch
   return (
     <div className={`tasty-sidebar-drawer${open ? " tasty-sidebar-drawer--open" : ""}`}>
       <div className="tasty-sidebar-drawer__scrim" aria-hidden="true" onClick={onScrim} />
-      <div id={id} className="tasty-sidebar-drawer__panel" role="dialog" aria-modal="true" aria-label={label}
+      <div id={id} className="tasty-sidebar-drawer__panel" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
         {...(open ? {} : { inert: "" })}>
         {children}
       </div>

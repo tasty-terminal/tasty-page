@@ -94,16 +94,28 @@ function LiveDrawer() {
   };
   React.useEffect(() => {
     if (!open) return undefined;
-    const first = stops(panel())[0];
-    if (first) first.focus({ preventScroll: true });
+    // Focus goes to the panel itself, which is no Tab stop: the next Tab reaches its first control (New Workspace),
+    // and the panel's scroll region scrolls just enough to show it.
+    const p = panel();
+    if (p) p.focus({ preventScroll: true });
     const key = (e) => {
       if (e.key === "Escape") { e.preventDefault(); close("Esc"); return; }
       if (e.key !== "Tab") return;
       const ring = [toggle(), ...stops(panel())].filter(Boolean);
       const at = ring.indexOf(document.activeElement);
-      const next = e.shiftKey ? (at <= 0 ? ring.length - 1 : at - 1) : (at === -1 || at === ring.length - 1 ? 0 : at + 1);
+      // From the panel itself: Tab to its first control, Shift+Tab to the toggle.
+      const next = at === -1 ? (e.shiftKey ? 0 : Math.min(1, ring.length - 1))
+        : e.shiftKey ? (at === 0 ? ring.length - 1 : at - 1) : (at === ring.length - 1 ? 0 : at + 1);
       e.preventDefault();
-      ring[next].focus({ preventScroll: true });
+      const el = ring[next];
+      el.focus({ preventScroll: true });
+      // Scroll only the region, so the page never moves.
+      const box = el.closest(".tasty-scroll");
+      if (box) {
+        const bb = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+        if (r.bottom > bb.bottom) box.scrollTop += r.bottom - bb.bottom;
+        else if (r.top < bb.top) box.scrollTop -= bb.top - r.top;
+      }
     };
     const press = (e) => {
       if (body.current && body.current.contains(e.target)) return;
@@ -134,6 +146,12 @@ function FocusOn({ pick, children }) {
     if (!el) return;
     el.setAttribute("tabindex", "-1");
     el.setAttribute("data-force", "focus");
+    // A control inside the scroll region is shown the way focus shows it: the region scrolls just enough.
+    const box = el.closest(".tasty-scroll");
+    if (box) {
+      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+    }
   });
   return <div ref={ref}>{children}</div>;
 }
@@ -152,13 +170,16 @@ export function SidebarDrawerSpec() {
         <View name="sidebar-drawer-390-closed" label="390 · closed — the toggle before the tabs, the status bar shown" wide>
           <Frozen><NarrowWindow w={340} h={400} panelId="g-sd-390-closed" /></Frozen>
         </View>
-        <View name="sidebar-drawer-390-open" label="390 · open — the rows scroll; head, New Workspace and footer stay" wide>
+        <View name="sidebar-drawer-390-open" label="390 · open — heading, rows and New Workspace scroll; head and footer stay" wide>
           <Frozen><NarrowWindow w={340} h={400} open panelId="g-sd-390-open" /></Frozen>
         </View>
-        <View name="sidebar-drawer-390-focus-first" label="390 · just opened — focus on the drawer's first Tab stop" wide>
+        <View name="sidebar-drawer-390-just-opened" label="390 · just opened — focus on the panel itself, no control ringed, the active row in view" wide>
+          <Frozen><NarrowWindow w={340} h={400} open panelId="g-sd-390-just-opened" /></Frozen>
+        </View>
+        <View name="sidebar-drawer-390-focus-first" label="390 · one Tab after opening — New Workspace, the rows scrolled to show it" wide>
           <Frozen><FocusOn pick={firstPanelButton}><NarrowWindow w={340} h={400} open panelId="g-sd-390-focus-first" /></FocusOn></Frozen>
         </View>
-        <View name="sidebar-drawer-390-focus-toggle" label="390 · open, Shift+Tab from the first stop — focus on the toggle" wide>
+        <View name="sidebar-drawer-390-focus-toggle" label="390 · open, Shift+Tab from the panel or the first control — focus on the toggle" wide>
           <Frozen><FocusOn pick={toggleButton}><NarrowWindow w={340} h={400} open panelId="g-sd-390-focus-toggle" /></FocusOn></Frozen>
         </View>
         <View name="sidebar-drawer-390-closed-focus" label="390 · closed by Esc, the toggle or the scrim — focus back on the toggle" wide>
@@ -188,19 +209,19 @@ export function SidebarDrawerSpec() {
           ["scrim", "scrim-bg over the whole body below the title bar, the tab row included, except the toggle cell"],
           ["panel top", "--tasty-control-height-tab"],
           ["panel", "left 0 to the body's bottom · as wide as the sidebar (212 × UI scale) · role dialog, aria-modal, named by landing.shellSidebar"],
-          ["panel content", "kit Sidebar, collapsible false (no Collapse button, slot kept) and scrollList"],
+          ["panel content", "kit Sidebar, collapsible false (no Collapse button, slot kept); its scroll region is the app's (default scrollList)"],
           ["panel ground and edge", "bg-sidebar and the sidebar's 1px separator on the right · shadow-modal (it floats over a scrim)"],
           ["open and close", "panel slides from the left edge, scrim fades · motion-ui 120 · ease-ui · reduced motion: instant · focus and inert change at once"],
           ["terminal content", "never moves or animates (0ms) · the scrim and the panel are chrome over it"],
-          ["focus on open", "the panel's first Tab stop: New Workspace on the landing, pinned below the rows so it is always in view"],
-          ["Tab order", "toggle → the panel's stops → toggle · Shift+Tab the other way · nothing else on the page while open"],
+          ["focus on open", "the panel itself (tabindex -1, no ring: the drawer appearing shows where focus went) · the active row in view"],
+          ["Tab order", "from the panel: Tab → its first control (New Workspace, the region scrolls to show it), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open"],
           ["close", "the toggle · Esc · a press on the scrim · a press anywhere outside the picture"],
           ["focus on close", "the toggle · after a press outside the picture, where that press put it"],
           ["workspace row", "switches the workspace and closes the drawer · focus to the toggle"],
           ["Settings, Plugins, palette", "the drawer closes and the window opens · when the window closes, focus goes to the toggle"],
           ["Tools", "the menu opens over the drawer, anchored to the Tools button · the drawer stays · Esc closes the menu first, the next Esc the drawer · a menu action closes both"],
           ["701 and wider", "no toggle and no drawer · the inline sidebar as before · crossing 700 while open closes the drawer"],
-          ["heights", "picture 400 → panel 340: the heading and rows scroll · picture 620 (mixed tab) → panel 560: no scroll"],
+          ["heights", "picture 400 → panel 340: heading, rows and New Workspace scroll · picture 620 (mixed tab) → panel 560: no scroll"],
           ["status bar", "shown at every width · its items take 296 of the 340 picture at 390"],
         ]}
         tokens={[
