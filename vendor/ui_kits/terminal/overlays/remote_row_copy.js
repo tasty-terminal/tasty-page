@@ -11,7 +11,8 @@
 // protocol change is to classify that refusal and, when it is the incompatible one, print this value as the
 // whole error line and end the attempt. The gallery draws no CLI output.
 // cli.help._root.port.arg.record.help is the help line of the --record argument of `tasty port`, a new key under
-// [cli.help._root.port.arg.record] in lang/*.toml for the same protocol change. en is the source doc string.
+// [cli.help._root.port.arg.record] in lang/*.toml for the same protocol change. The app's `tasty port` takes no
+// arguments yet; the en value goes as it is into the app doc of the new record argument.
 import { GRAPH_COPY } from "./graph_copy.js";
 
 export const REMOTE_ROW_COPY = {
