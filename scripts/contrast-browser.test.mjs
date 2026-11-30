@@ -4,6 +4,7 @@ import { chromium } from "playwright-core";
 import { browserPath } from "./lib/browser-test.mjs";
 import { installPageLib } from "./contrast-page.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
+import { recordAlts } from "./contrast-site.mjs";
 
 let browser;
 before(async () => { browser = await chromium.launch({ executablePath: browserPath() }); });
@@ -78,4 +79,23 @@ test("measureGallery counts the direct text of a details when its body opens", a
   await tab.locator("details").evaluate((el) => { el.open = true; });
   const open = await tab.evaluate(measureGallery, args);
   assert.deepEqual([open.text, open.below.map((r) => r.text)], [2, ["Title", "Body"]]);
+});
+
+test("recordAlts skips direct children in a closed details body", async (t) => {
+  const tab = await fixture(t, `<style>.on-hover { display: none } :hover > .on-hover { display: inline }</style>
+    <details><span id="body">Body</span><summary id="first">Title</summary><summary id="later">Later</summary></details>
+    <div>Host <span id="hover" class="on-hover">Target</span></div>`);
+  const rules = { rows: [{ id: "pointer", state: "hover", selector: "#first:hover, #body:hover, #later:hover, #hover:hover" }] };
+  const found = async () => {
+    const tally = { altsFound: {} };
+    await recordAlts(tab, tally, rules, "fixture/", () => 0);
+    return Object.keys(tally.altsFound);
+  };
+  const all = ["pointer\n#first:hover", "pointer\n#body:hover", "pointer\n#later:hover", "pointer\n#hover:hover"];
+  assert.deepEqual(await found(), ["pointer\n#first:hover", "pointer\n#hover:hover"]);
+  await tab.locator("details").evaluate((el) => { el.open = true; });
+  assert.deepEqual(await found(), all);
+  await tab.addStyleTag({ content: "details::details-content { content-visibility: visible }" });
+  await tab.locator("details").evaluate((el) => { el.open = false; });
+  assert.deepEqual(await found(), all);
 });

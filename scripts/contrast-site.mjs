@@ -244,11 +244,17 @@ export function orderFound(altsFound, rows) {
 }
 
 // Records which page shows each pointer row's element, since most pages do not have all of them (recordFound).
-async function recordAlts(tab, t, rules, page, rankOf) {
+export async function recordAlts(tab, t, rules, page, rankOf) {
   await installPageLib(tab);
   const found = await tab.evaluate((list) => {
     const lib = window.__contrast;
-    return list.flatMap((row) => lib.alternatives(row.selector).filter((alt) => lib.pick(alt).some((e) => lib.visible(e) || e.parentElement && lib.visible(e.parentElement))).map((alt) => `${row.id}\n${alt}`));
+    const candidate = (el) => {
+      if (lib.visible(el)) return true;
+      const parent = el.parentElement;
+      // Only the first summary sits outside a details body's slot.
+      return parent && (!lib.inClosedSlot(parent) || el.matches("summary:first-of-type")) && lib.visible(parent);
+    };
+    return list.flatMap((row) => lib.alternatives(row.selector).filter((alt) => lib.pick(alt).some(candidate)).map((alt) => `${row.id}\n${alt}`));
   }, pointerRows(rules));
   recordFound(t.altsFound, found, page, rankOf);
 }
