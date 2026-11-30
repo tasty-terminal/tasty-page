@@ -144,10 +144,14 @@ function ToolsMenuLiveDemo() {
     const b = btnRef.current && btnRef.current.querySelector("button");
     if (b) b.focus({ preventScroll: true });
   }, []);
+  // The anchor is in the box's inner coordinates, where the menu is placed and the room is measured (clientWidth and
+  // clientHeight): the box's own border is not inside them, so it comes off with the box's outer edge.
   const open = (e) => {
-    const box = boxRef.current.getBoundingClientRect();
+    const el = boxRef.current;
+    const box = el.getBoundingClientRect();
+    const x0 = box.left + el.clientLeft, y0 = box.top + el.clientTop;
     const r = e.currentTarget.getBoundingClientRect();
-    setAnchor((a) => (a ? null : { top: r.top - box.top, bottom: r.bottom - box.top, left: r.left - box.left, right: r.right - box.left, width: r.width, height: r.height }));
+    setAnchor((a) => (a ? null : { top: r.top - y0, bottom: r.bottom - y0, left: r.left - x0, right: r.right - x0, width: r.width, height: r.height }));
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: TM_ROOM.w, maxWidth: "100%" }}>
