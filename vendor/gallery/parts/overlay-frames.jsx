@@ -1020,7 +1020,7 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
   );
   const popup = (
     <div {...shellAttr(popupFocused && !child)} style={{ position: "relative", flex: "none", width: pin ? Math.min(clamp ? 220 : 280, W - 2) : (clamp ? 220 : 280), background: "var(--tasty-bg-panel)",
-      border: `1px solid ${shellBorder(popupFocused && !child)}`,
+      border: `var(--tasty-border-width) solid ${shellBorder(popupFocused && !child)}`,
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: child ? "visible" : "hidden" }}>
       {/* the child picker holds focus, so a surface parent takes popup-border-unfocused */}
       {expanded && <PopupTitleBar title={null} closable={false} collapse="Collapse popup" />}
@@ -1036,9 +1036,9 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
       </div>
       {child && (
         <div {...shellAttr(popupFocused)} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 3,
-          width: clamp ? 200 : 260, background: "var(--tasty-bg-panel)", border: `1px solid ${shellBorder(popupFocused)}`,
+          width: clamp ? 200 : 260, background: "var(--tasty-bg-panel)", border: `var(--tasty-border-width) solid ${shellBorder(popupFocused)}`,
           borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-          <div style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600, borderBottom: "1px solid var(--tasty-separator)" }}>Open file</div>
+          <div style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600, borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>Open file</div>
           <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 4 }}>
             {["configs", "docs", "README.md"].map((n, i) => (
               <div key={n} style={{ display: "flex", alignItems: "center", gap: 6, height: 20, fontSize: 12,
@@ -1056,15 +1056,15 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
   );
   return (
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column", overflow: "hidden",
-      border: "1px solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-app)", position: "relative" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-app)", position: "relative" }}>
       {/* titlebar */}
       <div style={{ flex: "none", height: 28, display: "flex", alignItems: "center", gap: 6, padding: "0 10px",
-        background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+        background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>tasty — agents-prod</span>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         {/* sidebar */}
-        <div style={{ flex: "none", width: narrow ? 120 : 148, background: "var(--tasty-bg-sidebar)", borderRight: "1px solid var(--tasty-border-frame)", padding: 8,
+        <div style={{ flex: "none", width: narrow ? 120 : 148, background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-border-frame)", padding: 8,
           display: "flex", flexDirection: "column", gap: 6 }}>
           {["agents-prod", "build", "notes"].map((n, i) => (
             <div key={n} style={{ display: "flex", alignItems: "center", gap: 6, height: 22, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)",
@@ -1077,12 +1077,12 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
         </div>
         {/* work area */}
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: "none", height: 24, display: "flex", alignItems: "stretch", background: "var(--tasty-bg-panel)", borderBottom: "1px solid var(--tasty-separator)" }}>
+          <div style={{ flex: "none", height: 24, display: "flex", alignItems: "stretch", background: "var(--tasty-bg-panel)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
             {["zsh", "cargo watch"].map((t, i) => (
               <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "0 10px", fontSize: 11,
                 color: i === 0 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
                 borderBottom: i === 0 ? "2px solid var(--tasty-accent-primary)" : "2px solid transparent",
-                borderRight: "1px solid var(--tasty-separator)" }}>
+                borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
                 {t}
                 {i === 1 && <span style={{ width: "var(--tasty-tab-dot-size)", height: "var(--tasty-tab-dot-size)", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-status-dot-success)" }} />}
               </span>
@@ -1101,14 +1101,14 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
                   padding: surfaceInset }}>{collapsedFrame || popup}</div>
               )}
             </div>
-            <div style={{ flex: "none", ...(split === "v" ? { width: 1 } : { height: 1 }), background: "var(--tasty-border-frame)" }} />
+            <div style={{ flex: "none", ...(split === "v" ? { width: "var(--tasty-border-width)" } : { height: "var(--tasty-border-width)" }), background: "var(--tasty-border-frame)" }} />
             <Term focused={rightFocused} onPointerDown={live ? () => setLiveAt("right") : undefined} lines={"$ git status\nOn branch feat/dag-detail\nnothing to commit"} />
           </div>
         </div>
       </div>
       {/* status bar */}
       <div style={{ flex: "none", height: "var(--tasty-status-bar-height)", display: "flex", alignItems: "center", gap: 10, padding: "0 10px",
-        background: "var(--tasty-bg-sidebar)", borderTop: "1px solid var(--tasty-separator)", fontSize: 11, color: "var(--tasty-text-muted)" }}>
+        background: "var(--tasty-bg-sidebar)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", fontSize: 11, color: "var(--tasty-text-muted)" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon name="gitBranch" size={12} />feat/dag-detail</span>
         <span style={{ fontFamily: "var(--tasty-font-mono)" }}>s3·p1</span>
         <div style={{ flex: 1 }} />
