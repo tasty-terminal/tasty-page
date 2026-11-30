@@ -6,7 +6,7 @@ When Tasty exits unexpectedly or stops responding, you can collect reports and l
 1. Note the time and what you were doing just before the problem. If Tasty is still frozen, you can also collect a stack sample below before quitting.
 2. **Copy `debug.log` from the data folder to another folder before starting Tasty again. The previous contents are cleared when a new instance opens this log.** Copy the relevant plugin logs before restarting the plugins too.
 3. Collect `crash-*.log` or `hang-*.log` from the same time, along with the diagnostic information below. If there is no report, send the available logs and describe the symptoms.
-4. Redact tokens and personal information from the copies you attach, then report the problem on [GitHub Issues](https://github.com/zilhak/tasty/issues).
+4. Redact tokens and personal information from the copies you attach, then report the problem on [GitHub Issues](https://github.com/tasty-terminal/tasty/issues).
 
 ## Find the data folder
 

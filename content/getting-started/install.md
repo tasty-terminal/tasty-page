@@ -2,7 +2,7 @@
 
 Tasty의 Windows·macOS·Linux용 설치 파일은 GitHub 릴리스 페이지에서 아키텍처별로 받을 수 있습니다. macOS는 Apple Silicon을 지원합니다.
 
-설치 파일은 [GitHub 릴리스 페이지](https://github.com/zilhak/tasty/releases)에서 받으세요. 현재는 설치 스크립트나 패키지 매니저(apt 저장소, Homebrew, winget 등)를 통한 설치는 제공하지 않습니다.
+설치 파일은 [GitHub 릴리스 페이지](https://github.com/tasty-terminal/tasty/releases)에서 받으세요. 현재는 설치 스크립트나 패키지 매니저(apt 저장소, Homebrew, winget 등)를 통한 설치는 제공하지 않습니다.
 
 ## 설치 파일 고르기
 
@@ -148,7 +148,7 @@ Tasty 두 벌을 동시에 실행하려면 `TASTY_HOME`으로 각 인스턴스�
 배포 파일이 없는 환경(예: Intel Mac)에서는 Rust 가 설치된 환경에서 소스로 직접 만듭니다.
 
 ```sh
-git clone https://github.com/zilhak/tasty.git
+git clone https://github.com/tasty-terminal/tasty.git
 cd tasty
 cargo build --release --no-default-features
 ./target/release/tasty

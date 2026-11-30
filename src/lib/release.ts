@@ -24,7 +24,7 @@ const ASSETS: ReadonlyArray<readonly [Platform, Arch, string]> = [
   ["linux", "arm64", "-aarch64.AppImage"],
 ];
 
-export const RELEASES_URL = "https://github.com/zilhak/tasty/releases/latest";
+export const RELEASES_URL = "https://github.com/tasty-terminal/tasty/releases/latest";
 
 interface Manifest {
   tag?: string;

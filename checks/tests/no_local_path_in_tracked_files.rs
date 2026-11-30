@@ -274,7 +274,7 @@ fn the_finders_answer_both_yes_and_no() {
         "worktree 폴더 이름을 놓쳤다"
     );
     assert!(
-        violations("zone/c.md", "github.com/zilhak/tasty-page", &[]).is_empty(),
+        violations("zone/c.md", "github.com/tasty-terminal/tasty-page", &[]).is_empty(),
         "공개 레포 이름을 로컬 폴더 이름으로 잡았다"
     );
 

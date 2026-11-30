@@ -318,4 +318,4 @@ tasty codex install     # ~/.codex/config.toml
 
 ## 报告问题
 
-在 [GitHub Issues](https://github.com/zilhak/tasty/issues) 中填写复现步骤、Tasty 版本、OS 和架构，以及相关错误消息。按[崩溃、无响应报告与日志](error-reports.md)中的说明选择附件，并隐去令牌和个人信息。
+在 [GitHub Issues](https://github.com/tasty-terminal/tasty/issues) 中填写复现步骤、Tasty 版本、OS 和架构，以及相关错误消息。按[崩溃、无响应报告与日志](error-reports.md)中的说明选择附件，并隐去令牌和个人信息。
