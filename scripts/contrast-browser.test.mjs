@@ -55,6 +55,30 @@ test("scan reads a gradient of one stop as that color", async (t) => {
   assert.deepEqual([result.picture, result.below.map((r) => r.ground)], [[], ["#204080"]]);
 });
 
+test("scan reads a none hue of a color without chroma as hue 0, and reports any other none", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const cases = [
+    ["color-mix(in oklch, white, black)", "#636363"], ["oklch(0.5 0 none)", "#636363"],
+    ["color-mix(in lch, white, black)", "#777777"], ["lch(50 0 none / 0.5)", "#bbbbbb"],
+    ["color-mix(in hsl, white, black)", "#808080"], ["color-mix(in hwb, white, black)", "#808080"],
+    ["oklch(0.5 0.1 none)", null], ["lch(50 10 none)", null], ["oklch(none 0 0)", null],
+  ];
+  const result = await tab.evaluate((colors) => colors.map((color) => {
+    document.body.replaceChildren();
+    const p = document.createElement("p");
+    p.textContent = "sample";
+    p.style.backgroundImage = `linear-gradient(${color})`;
+    document.body.append(p);
+    const computed = getComputedStyle(p).backgroundImage;
+    if (computed === "none") throw new Error(`Invalid gradient for ${color}`);
+    const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    return [color, scan.picture.length ? null : scan.below.map((r) => r.ground)[0], computed];
+  }), cases.map(([color]) => color));
+  assert.deepEqual(result.map(([color, ground]) => [color, ground]), cases, JSON.stringify(result));
+  // The fixture reaches the none path only if Chromium writes the none it reads.
+  assert.match(result[0][2], /^linear-gradient\(oklch\([^)]* none\)\)$/);
+});
+
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
     outline: 1px dashed #204080; outline-offset: -1px;
