@@ -1008,7 +1008,8 @@ test("measureMarks: a layer hides what is below only when it surely covers the l
     const r = inside(extra);
     assert.deepEqual([r.judged, r.picture], [0, 1], name);
   }
-  // A transparent stop lets the image through.
+  // Node has no OffscreenCanvas, so the oklch stop cannot be read and its layer is a picture itself. Chromium reads it
+  // and checks that a transparent stop lets the image through (contrast-browser.test.mjs).
   const clear = runMarks(markTree([el("div", dashedOutline("-1px", "rgb(148, 148, 148)", { backgroundImage: "linear-gradient(oklch(0 0 0 / 0), rgb(255, 255, 255)), url(x.png)" }))], W));
   assert.deepEqual([clear.judged, clear.picture], [0, 1]);
   // Under an element at half opacity what lies below shows through.

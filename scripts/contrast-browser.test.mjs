@@ -111,6 +111,18 @@ test("measureMarks reads an opaque gradient above a multicolor ground", async (t
   assert.deepEqual([r.marks, r.judged, r.picture, r.below[0]?.ground], [1, 1, 0, "#204080"]);
 });
 
+test("measureMarks lets an image through a gradient layer only where a stop is transparent", async (t) => {
+  const tab = await fixture(t, "<body></body>");
+  const result = await tab.evaluate((tops) => tops.map((top) => {
+    document.body.innerHTML = `<p style="--tasty-specimen-annotation-border: rgb(148, 148, 148);
+      outline: 1px dashed rgb(148, 148, 148); outline-offset: -1px;
+      background-image: linear-gradient(${top}, oklch(1 0 0)), url(x.png)">mark</p>`;
+    const r = window.__contrast.measureMarks(document.body, () => false, () => "mark");
+    return [r.judged, r.picture];
+  }), ["oklch(1 0 0)", "oklch(0 0 0 / 0)"]);
+  assert.deepEqual(result, [[1, 0], [0, 1]]);
+});
+
 test("scan and measureMarks report an unreadable gradient stop with a missing component", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: black;
     outline: 1px dashed black; outline-offset: -1px;
