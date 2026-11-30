@@ -4,6 +4,8 @@
 // glossary avoid terms). status_bar.remote_reconnecting and attach.mirror_workspace are reused as they are.
 // attach.path_format_guessed is the status bar remote tooltip's last line (Layouts › Remote item); {} is POSIX or Windows.
 // child_graph.reconnect and child_graph.reconnecting are reused from graph_copy.js.
+// cli.attach.incompatible is the CLI error line of `tasty remote attach` for the same refusal as
+// remote.row.reason.incompatible. It lives in the [cli.attach] table of lang/*.toml; the gallery draws no CLI output.
 import { GRAPH_COPY } from "./graph_copy.js";
 
 export const REMOTE_ROW_COPY = {
@@ -46,6 +48,7 @@ export const REMOTE_ROW_COPY = {
   "status_bar.remote_reconnecting": {"en": "reconnecting", "ko": "재연결 중", "ja": "再接続中", "zh-Hans": "重新连接中"},
   "attach.mirror_workspace": {"en": "Mirror of a remote workspace", "ko": "원격 워크스페이스의 미러 화면", "ja": "リモートワークスペースのミラー", "zh-Hans": "远程工作区的镜像"},
   "attach.path_format_guessed": {"en": "Path format guessed as {} (remote Tasty didn't report it).", "ko": "원격 Tasty가 경로 형식을 알려 주지 않아 {}로 추정했습니다.", "ja": "リモートの Tasty がパス形式を通知しなかったため、{} と推定しました。", "zh-Hans": "远程 Tasty 未报告路径格式，因此推测为 {}。"},
+  "cli.attach.incompatible": {"en": "the remote Tasty is incompatible with this Tasty, so it was not attached", "ko": "원격 Tasty가 현재 Tasty와 호환되지 않아 attach하지 않았습니다", "ja": "リモートの Tasty は実行中の Tasty と互換性がないため、attach しませんでした", "zh-Hans": "远程 Tasty 与当前 Tasty 不兼容，因此未附加"},
   "child_graph.reconnect": GRAPH_COPY["child_graph.reconnect"],
   "child_graph.reconnecting": GRAPH_COPY["child_graph.reconnecting"],
 };
