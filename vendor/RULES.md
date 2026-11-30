@@ -2552,7 +2552,7 @@ The site's landing, guide and design pages use the same grounds, roles and table
 - The mark keeps its colors, through `brand-melon-*`. Exception id `brand`. The wordmark dot is the mark, not text: the word reads without it.
 - `brand-ink` is the brand hue as text or a glyph. It is the flesh in Mocha and `color-melon-flesh-deep` in Latte: the same hue, deepened without going through black, so it reads as melon and not brick. It holds 4.5 on `crust`, `mantle` and `base`. On `raised` it holds 3, for a glyph only.
 - The call to action keeps the flesh as its ground in both themes, and its label is the seed: `brand-on-fill`, as in the mark. Hover and press are tints of the same flesh. Rind is not a hover ground, the label reads 3.66 on it.
-- A gradient has two ends. Measure the ink at both, take the lower. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
+- A gradient paints its stops and every color between them. Measure the ink on each of those colors and take the lowest: the browser mixes the stops in gamma-encoded sRGB, so a color between two stops can read lower than either end. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
 
 **Code blocks.** One dark palette in both themes, from `code-fixed-*`. A comment is read to act, so it takes `site-code-comment` and a grade. The other highlighter inks stay under the `code-highlight` exception.
 
