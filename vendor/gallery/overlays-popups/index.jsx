@@ -93,7 +93,7 @@ function ModHintHoldDemo() {
 // sits just under the band, so the menu, opened above it at its own height, would start above the room. It is moved
 // down to the room's top edge (and over the button), as the app's clamp_to_screen moves it inside the window. The
 // band and the room are in this box's coordinates, which the menu takes as its anchor and bounds. A frame is a
-// picture, so it is inert: the menu takes no focus and no keys.
+// picture, so it is inert: the menu takes no focus and no keys, and it mounts with takeFocus off so it calls no focus().
 // With hostRuns, the same room with no band and the button low in it: the menu opens above the button, and the rows
 // the host cannot run draw disabled (here the landing's list, which has no Tutorial, Task DAGs, child graph or file
 // picker window).
@@ -116,7 +116,7 @@ function ToolsMenuInRoomFrame({ band = TM_ROOM.band, btnTop = TM_ROOM.btnTop, ho
       <div style={{ position: "absolute", left: 8, top: btnTop, width: 160 }}>
         <Button variant="ghost" size="sm" block leadingIcon={ic.tools} style={{ justifyContent: "flex-start" }}>Tools</Button>
       </div>
-      <ToolsMenu anchor={anchor} bounds={bounds} hostRuns={hostRuns} onClose={() => {}} onAction={() => {}} />
+      <ToolsMenu anchor={anchor} bounds={bounds} hostRuns={hostRuns} takeFocus={false} onClose={() => {}} onAction={() => {}} />
     </div>
   );
 }

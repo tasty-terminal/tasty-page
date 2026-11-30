@@ -79,7 +79,9 @@ const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.u
 // Rows the host can run: hostRuns lists the ids its onAction runs. A row not in it draws as a disabled row and so
 // takes no key and no click, the same way the app draws a plugin tool it cannot run. Without hostRuns every row runs,
 // as in the app. The kit demos and the landing pass their own lists, since they have no window for some tools.
-function ToolsMenu({ anchor, bounds = null, hostRuns = null, onClose, onAction }) {
+// takeFocus: the menu takes focus once placed, as the app's menu opens holding the keys. A fixed frame (a picture,
+// inert) passes false, so mounting it moves no focus.
+function ToolsMenu({ anchor, bounds = null, hostRuns = null, takeFocus = true, onClose, onAction }) {
   React.useEffect(() => {
     const h = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", h);
@@ -98,7 +100,7 @@ function ToolsMenu({ anchor, bounds = null, hostRuns = null, onClose, onAction }
   // rule over every element) turns each one's inherited hidden to visible into a transition: the menu would refuse
   // this focus and leave the keys with the button, and the row the first Down focuses right after would still read
   // hidden and refuse it, leaving the focus on the menu.
-  React.useEffect(() => { if (place && menuRef.current) menuRef.current.focus({ preventScroll: true }); }, [!!place]);
+  React.useEffect(() => { if (takeFocus && place && menuRef.current) menuRef.current.focus({ preventScroll: true }); }, [!!place]);
   // The menu's own size, measured once while it is drawn uncut and hidden, before the first place: as wide as its
   // longest row, clamped to the min and max width tokens (a label past the max ends in …). A menu cut to a room
   // shorter than it scrolls, and a scrollbar that takes room inside the box (classic scrollbars; an overlay one takes
