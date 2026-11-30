@@ -949,6 +949,15 @@ class PublicScan(unittest.TestCase):
         self.assertEqual(result["account_example"], 3)
         self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:2']"])
 
+    def test_quoted_and_equals_forms_name_and_shell_variables_do_not(self):
+        result, problems = self.scan(
+            'a = "`--scope=account:\'grace\'`"\nb = "`--account=henry`"\nc = "`--scope=account:${USER}`"',
+            ko='x = "grace"\ny = "henry"\nz = "Uses ${USER} and $USER by default"',
+        )
+
+        self.assertEqual(result["account_example"], 4)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:1', 'lang/ko.toml:2']"])
+
     def test_placeholders_are_not_names(self):
         result, problems = self.scan(
             'a = "`--account <userid>`"\nb = "`account:{0}`"\nc = "`--account {}`"\nd = "`account:{userid}`"',

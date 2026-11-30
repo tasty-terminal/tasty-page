@@ -59,8 +59,9 @@ PUBLIC_ZERO = {
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
 BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
 # An example starts a CLI argument: at the start of a code span or after whitespace.
-# `--account` takes one space, the same separator the per-line check counts.
-ACCOUNT_EXAMPLE = re.compile(r"(?<![^\s`])(?:--account |(?:--scope=)?account:)(?![<{])([^\s`]+)")
+# `--account` takes one space or "=". A quoted name is read without its quotes, and a shell
+# variable such as $USER or ${USER} is not a name.
+ACCOUNT_EXAMPLE = re.compile(r"""(?<![^\s`])(?:--account[ =]|(?:--scope=)?account:)(['"]?)(?![<{$])([^\s`'"]+)\1""")
 
 
 class Stop(Exception):
@@ -429,7 +430,7 @@ def account_example_names(text):
     """Account names in the examples of an en catalog: `--account <name>` and `account:<name>` in code spans.
 
     Placeholders such as <userid> or {0} are not names."""
-    return {m[1] for span in BACKTICK_SPAN.finditer(text) for m in ACCOUNT_EXAMPLE.finditer(text, *span.span(2))}
+    return {m[2] for span in BACKTICK_SPAN.finditer(text) for m in ACCOUNT_EXAMPLE.finditer(text, *span.span(2))}
 
 
 def public_scan(sources, commit_is_baseline, expected, earlier_en=()):
@@ -437,8 +438,8 @@ def public_scan(sources, commit_is_baseline, expected, earlier_en=()):
 
     Account names come from the en examples of the scanned commit and of earlier_en (the
     baseline and the states a delta is built on), so this repo never spells one out. A line
-    that contains a name counts toward account_example; the name may appear there only as
-    `--account <name>` or `account:<name>`, matched as plain substrings."""
+    that contains a name counts toward account_example; every substring match of the name there
+    must be the name of an example on the same line."""
     account_names = set()
     for text in [langs["en"] for langs in sources.values()] + list(earlier_en):
         account_names |= account_example_names(text)
@@ -460,8 +461,8 @@ def public_scan(sources, commit_is_baseline, expected, earlier_en=()):
                 used = [name for name in sorted(account_names) if name in line]
                 if used:
                     account.append(where)
-                    if any(line.count(name) != line.count(f"--account {name}") + line.count(f"account:{name}")
-                           for name in used):
+                    examples = [m[2] for m in ACCOUNT_EXAMPLE.finditer(line)]
+                    if any(line.count(name) != examples.count(name) for name in used):
                         bad_account.append(where)
     result = {
         "zero_patterns": {k: len(v) for k, v in hits.items()},
