@@ -142,8 +142,9 @@ const RailBed = ({ children }) => <div style={{ display: "inline-flex", padding:
 
 // ── surfaces ──
 // focused (default): the terminal holds key focus (it draws its cursor, and the small search bar below shows
-// popup-border-unfocused), so it paints the focused terminal bed and ink, as the app's terminal does. A frame with more
-// than one terminal passes focused={false} for every terminal but the one with key focus: that one paints the unfocused
+// popup-border-unfocused), so it paints the focused terminal bed and ink, as the app's terminal does. A frame passes
+// focused={false} for every terminal without key focus: all but the one with it, and every terminal when none has it
+// (another pane holds focus, or a pending request's draft is selected). Such a terminal paints the unfocused
 // bed and ink and drops the trailing cursor cell, because a terminal draws its cursor only while its bed paints focused
 // (RULES.md section 4, One focus and Terminal cursor). With the search bar open, its one match ("handshake", 1/1) is
 // the active match: the active-match fill under the active-match ink for the bed's focus, as the search bar frames

@@ -36,10 +36,14 @@ function Surf({ s, rm, focused }) {
 }
 // One pane holds the focus in a frame, and that one value picks its strip and its cells' ground, as the app's tab bar
 // does (tab_bar/view.rs: the focused pane's strip is raised, the rest bg-sidebar). focused: the strip is raised.
-// Inside the focused pane one surface holds key focus: pane.focus, its index, or the first surface. No frame here says
-// which side of a surface split has it, so the first (the side that was there before the split) keeps it.
+// Inside the focused pane one surface holds key focus: pane.focus, its index (the first surface when it is left out),
+// or null for none. While a split request waits, the draft is selected and no surface has key focus (app
+// attach_pending begin selects the draft; surface_focus.rs bed_focused reads no key focus for a pending selection), so
+// a waiting surface split passes null and its old terminal paints unfocused with no cursor. The response moves key
+// focus to the surface it created (attach_pending applied; apply_event focus_surface), so a confirmed surface split
+// focuses its new side, index 1, as the confirmed pane split focuses its new pane.
 function Pane({ pane, rm, first, focused }) {
-  const at = pane.focus ?? 0;
+  const at = pane.focus === undefined ? 0 : pane.focus;
   return (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: first ? "none" : "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <div style={{ display: "flex", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", overflow: "hidden", flex: "none" }}>
@@ -102,9 +106,9 @@ function GalleryLoadingPrelayout() {
           <Themed attr="mocha">
             <span className="g-cap" style={cap}>Mocha · surface split (inside the tab) and pane split (the layout above it)</span>
             <Row>
-              <Cell label="surface split · current tab splits, the new side carries the overlay · tab strip unchanged"><Frame w={W} h={H} lnb={WS(true)} panes={[{ tabs: [T("server", { active: true, loading: true }), T("logs")], surfaces: [TERM(), EMPTY()] }]} /></Cell>
+              <Cell label="surface split · current tab splits, the new side carries the overlay · tab strip unchanged"><Frame w={W} h={H} lnb={WS(true)} panes={[{ tabs: [T("server", { active: true, loading: true }), T("logs")], surfaces: [TERM(), EMPTY()], focus: null }]} /></Cell>
               <Arrow />
-              <Cell label="confirmed"><Frame w={W} h={H} lnb={WS(false)} panes={[{ tabs: [T("server", { active: true }), T("logs")], surfaces: [TERM(), TERM()] }]} /></Cell>
+              <Cell label="confirmed"><Frame w={W} h={H} lnb={WS(false)} panes={[{ tabs: [T("server", { active: true }), T("logs")], surfaces: [TERM(), TERM()], focus: 1 }]} /></Cell>
             </Row>
             {/* Pane split: the request selects the new draft pane, which then takes the keys (app attach_pending begin and
                 command_target), so its strip is the raised one; the response moves the focus to the real pane in its
@@ -138,9 +142,11 @@ function GalleryLoadingPrelayout() {
               <Cell label="first answered, second still waiting"><Frame w={W} h={H} lnb={WS(true)} panes={[{ tabs: [T("server"), T("zsh"), T("New tab", { active: true, loading: true })], surfaces: [EMPTY()] }]} /></Cell>
             </Row>
             <Row>
-              <Cell label="explicit failure of the 2nd add · user had since split 'server'"><Frame w={W} h={H} lnb={WS(true)} panes={[{ tabs: [T("server", { active: true }), T("zsh"), T("New tab", { loading: true })], surfaces: [TERM(), TERM()] }]} /></Cell>
+              {/* The user's split of 'server' was answered, so its new side (index 1) holds key focus, and keeps it
+                  when the failed tab goes. */}
+              <Cell label="explicit failure of the 2nd add · user had since split 'server'"><Frame w={W} h={H} lnb={WS(true)} panes={[{ tabs: [T("server", { active: true }), T("zsh"), T("New tab", { loading: true })], surfaces: [TERM(), TERM()], focus: 1 }]} /></Cell>
               <Arrow />
-              <Cell label="only the failed tab goes · split + selection kept · error via existing notice"><Frame w={W} h={H} lnb={WS(false)} panes={[{ tabs: [T("server", { active: true }), T("zsh")], surfaces: [TERM(), TERM()] }]} /></Cell>
+              <Cell label="only the failed tab goes · split + selection kept · error via existing notice"><Frame w={W} h={H} lnb={WS(false)} panes={[{ tabs: [T("server", { active: true }), T("zsh")], surfaces: [TERM(), TERM()], focus: 1 }]} /></Cell>
             </Row>
             <Row>
               <Cell label="merged results · 3 pre-layout tabs, host returns a combined layout"><Frame w={W} h={H} lnb={WS(true)} panes={[{ tabs: [T("server", { active: true }), T("New tab", { loading: true }), T("New tab", { loading: true }), T("New tab", { loading: true })], surfaces: [TERM()] }]} /></Cell>
