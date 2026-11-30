@@ -5,6 +5,8 @@ import { Icon as FIcon, Button, Tag, StatusDot, Input, Badge } from "../../compo
 import { Section, Spec, Stage, Cluster, Meta, Note, Do, Dont } from "../parts/specimen.jsx";
 import shareEn from "../../share/tasty-share-en.png";
 import shareKo from "../../share/tasty-share-ko.png";
+import shareJa from "../../share/tasty-share-ja.png";
+import shareZhHans from "../../share/tasty-share-zh-Hans.png";
 import { BrandSection } from "./brand.jsx";
 import { PaletteSection } from "./palette.jsx";
 import { SemanticElevationSpec, OverlayStatesSpec, AccentMapSpec, AnsiSixteenSpec } from "./color-specs.jsx";
@@ -35,10 +37,18 @@ const NAV = [
   { id: "share", label: "Share image" },
 ];
 
+// ── the share images, one per site language; alt is the landing title of that language ──
+const SHARE_IMAGES = [
+  { image: shareEn, lang: "en", alt: "A terminal to your taste." },
+  { image: shareKo, lang: "ko", alt: "입맛에 맞게 쓰는 터미널, Tasty." },
+  { image: shareJa, lang: "ja", alt: "好みに合わせて使えるターミナル、Tasty。" },
+  { image: shareZhHans, lang: "zh-Hans", alt: "按偏好使用的终端，Tasty。" },
+];
+
 // ── a share image at the width it is judged at, 400px in a link preview, up to half size ──
-function ShareImage({ image, alt, width }) {
+function ShareImage({ image, lang, alt, width }) {
   return (
-    <img src={image.src ?? image} alt={alt} width={1200} height={630}
+    <img src={image.src ?? image} lang={lang} alt={alt} width={1200} height={630}
       style={{ display: "block", width, maxWidth: "100%", height: "auto", border: "var(--tasty-border-width) solid var(--tasty-border-default)" }} />
   );
 }
@@ -837,13 +847,10 @@ function Foundations() {
       <Section id="share" title="Share image">
         <Spec id="share-image-one-per-language" title="One per language">
           <Stage variant="solo column" style={{ gap: "var(--tasty-space-lg)" }}>
-            <ShareImage image={shareEn} alt="A terminal to your taste." width={600} />
-            <ShareImage image={shareKo} alt="입맛에 맞게 쓰는 터미널, Tasty." width={600} />
-            <ShareImage image={shareEn} alt="A terminal to your taste." width={400} />
-            <ShareImage image={shareKo} alt="입맛에 맞게 쓰는 터미널, Tasty." width={400} />
+            {[600, 400].flatMap((width) => SHARE_IMAGES.map((s) => <ShareImage key={`${s.lang}-${width}`} {...s} width={width} />))}
           </Stage>
           <Meta
-            specs={[["Size", "1200 × 630 PNG"], ["Theme", "Mocha, on every page"], ["Title", "96 / 112 bold, −0.022em"], ["Face", "Noto Sans CJK KR Bold"], ["Title pane", "796 wide, 64 left"], ["Mark pane", "404 wide"], ["Mark", "272 × 272, centred"], ["Source", "share/tasty-share-<lang>.html, share/render.mjs"]]}
+            specs={[["Size", "1200 × 630 PNG"], ["Theme", "Mocha, on every page"], ["Title", "96 / 112 bold, −0.022em"], ["Face", "Noto Sans CJK Bold: KR for en and ko, JP for ja, SC for zh-Hans"], ["Lines", "One span per line, never wrapped: 2 in en, ko and zh-Hans, 4 in ja"], ["Title pane", "796 wide, 64 left"], ["Mark pane", "404 wide"], ["Mark", "272 × 272, centred"], ["Source", "share/tasty-share-<lang>.html, share/render.mjs"]]}
             tokens={[
               { tok: "--tasty-bg-panel", use: "title pane" },
               { tok: "--tasty-bg-app", use: "mark pane" },
