@@ -1533,6 +1533,10 @@
       "$type": "dimension",
       "$value": "{primitive.font-size-10}"
     },
+    "font-size-counter": {
+      "$type": "dimension",
+      "$value": "{primitive.font-size-12}"
+    },
     "font-size-body": {
       "$type": "dimension",
       "$value": "{primitive.font-size-13}"
@@ -6338,6 +6342,18 @@
     "search-bar-border": {
       "$type": "color",
       "$value": "{semantic.border-strong}"
+    },
+    "search-bar-counter-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-40}"
+    },
+    "search-bar-counter-font-size": {
+      "$type": "dimension",
+      "$value": "{semantic.font-size-counter}"
+    },
+    "search-bar-toggle-font-size": {
+      "$type": "dimension",
+      "$value": "{semantic.font-size-caption}"
     },
     "popup-content-margin": {
       "$type": "dimension",

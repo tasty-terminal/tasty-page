@@ -30,7 +30,7 @@ import { Input } from "../../../components/forms/Input.jsx";
 function SearchToggle({ label, active, title, onClick }) {
   return (
     <IconButton size="sm" active={active} aria-label={title} title={title} onClick={onClick}>
-      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", fontWeight: 600, lineHeight: 1,
+      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-search-bar-toggle-font-size)", fontWeight: "var(--tasty-font-weight-normal)", lineHeight: 1,
         color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted-raised)" }}>{label}</span>
     </IconButton>
   );
@@ -108,7 +108,7 @@ function SearchBar({ lines = [], onClose }) {
         <Input block ground="raised" invalid={hasQuery && error} autoFocus placeholder="Search..." value={q}
           onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} />
       </span>
-      <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12,
+      <span style={{ flex: "none", width: "var(--tasty-search-bar-counter-width)", textAlign: "center", fontSize: "var(--tasty-search-bar-counter-font-size)",
         color: counterColor, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{counterText}</span>
       <IconButton size="sm" keyRepeat aria-label="Previous match" title="Previous match (Shift+Enter)"
         disabled={count === 0} onClick={prev}>
@@ -121,8 +121,9 @@ function SearchBar({ lines = [], onClose }) {
       <SearchToggle label="Aa" active={matchCase} title="Match case" onClick={() => setMatchCase((v) => !v)} />
       <SearchToggle label=".*" active={regex} title="Regular expression" onClick={() => setRegex((v) => !v)} />
       <SearchToggle label="ab" active={wholeWord} title="Match whole word" onClick={() => setWholeWord((v) => !v)} />
-      {/* A divider on the raised bar reads the raised cell of the separator role (RULES.md section 6). */}
-      <span style={{ flex: "none", width: 1, alignSelf: "stretch", margin: "0 var(--tasty-size-2)",
+      {/* A divider on the raised bar reads the raised cell of the separator role (RULES.md section 6). It takes no margin:
+          the row's gap on each side is its room, as in the app (search_bar.rs draw_divider). */}
+      <span style={{ flex: "none", width: 1, alignSelf: "stretch",
         background: "var(--tasty-border-strong)" }}></span>
       <IconButton size="sm" aria-label="Close search" title="Close (Esc)" onClick={onClose}>
         <Icon name="close" size={14} />

@@ -336,6 +336,7 @@
 
   --tasty-font-size-caption: var(--tasty-font-size-11); /* meta, badges, hints */
   --tasty-font-size-micro:   var(--tasty-font-size-10); /* sub-caption micro-labels: kbd, badge, tag, tree/menu meta */
+  --tasty-font-size-counter: var(--tasty-font-size-12); /* 2026-12-01 a cur/total count read beside a field, as the search bar's 3/17. The app names it COUNTER_FONT_PRIMITIVE_12 for want of this role */
   --tasty-font-size-body:    var(--tasty-font-size-13); /* default UI text */
   --tasty-font-size-heading: var(--tasty-font-size-13); /* same size, weight 600 */
   --tasty-font-size-max:     var(--tasty-font-size-14); /* hard ceiling for UI chrome */

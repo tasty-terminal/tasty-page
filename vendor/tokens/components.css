@@ -1624,6 +1624,9 @@
 
   /* 2026-10-07 (batch 3) */
   --tasty-search-bar-border:           var(--tasty-border-strong); /* floating find band — the edge menus also read; 2026-11-25 reads the role, not menu-border */
+  --tasty-search-bar-counter-width:    var(--tasty-size-40);       /* 2026-12-01 fixed cur/total slot, so a changing count never moves the buttons (search_bar.rs draw_counter) */
+  --tasty-search-bar-counter-font-size: var(--tasty-font-size-counter); /* 2026-12-01 → 12 (search_bar.rs COUNTER_FONT_PRIMITIVE_12) */
+  --tasty-search-bar-toggle-font-size: var(--tasty-font-size-caption); /* 2026-12-01 Aa / .* / ab labels, mono at caption 11, regular weight (search_bar.rs toggle_button) */
   --tasty-popup-content-margin:        var(--tasty-space-xs);      /* inner ring of EVERY popup frame: anchored menus (Tools menu, rail category menu, banner more-menu, multiselect) AND dialog-type popups that share popup::content_margin() — 4 */
   --tasty-modhint-grip-size:           var(--tasty-icon-size-xs);  /* 12 corner resize grip */
   --tasty-modhint-grip-inset:          var(--tasty-size-2);        /* grip offset from the right / bottom edge; ON-SCALE */
