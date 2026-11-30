@@ -1942,7 +1942,8 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
           <div style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: 600, color: "var(--tasty-banner-fg)", lineHeight: 1.4 }}>Mouse input captured</div>
           <div style={{ fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)", lineHeight: 1.45 }}>{body || defBody}</div>
         </div>
-        <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
+        {/* As the kit's Banner, the hidden column takes no Tab stop or focus: inert until the card is hovered or the menu is open. */}
+        <span inert={shown ? undefined : ""} style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
           display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
           opacity: shown ? 1 : 0, transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
           {more && (
