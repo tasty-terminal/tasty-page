@@ -101,7 +101,9 @@ function MoreLabel({ text, app, after }) {
 // The keyboard-active row is the row with widget focus, whether ↑↓ or Tab moved it there; focus on the trigger,
 // Dismiss or the menu box leaves no row active. ↑↓ move focus over the enabled rows and ↵ runs the focused row.
 // Disabled rows take no focus. The trigger and Dismiss draw their own rings. Esc closes the menu wherever widget
-// focus is in the banner card, and Esc or a row run gives focus back to the trigger while the banner is still there.
+// focus is in the banner card and lets the focus go, as the app's Esc releases the popup's key focus to the surface
+// (escape_gate.rs); it does not move focus to the trigger. A row run gives focus back to the trigger while the banner
+// is still there.
 // A press outside the menu box closes it, the trigger included. As in the app, where the popup layer closes the menu on
 // the press before the banner sees the click, the pointer click that press ends in on the trigger opens the menu again
 // and gives it focus; a release off the trigger leaves it closed. Any other activation of the trigger (keyboard,
@@ -127,7 +129,12 @@ function useBannerMoreMenu({ open, setOpen, rowCount, onRun }) {
     const card = anchor.current ? anchor.current.closest("[data-banner-card]") : null;
     const inCard = (el) => !!(card && el && card.contains(el));
     const onDown = (e) => { if (menu.current && !menu.current.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); } };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); e.stopPropagation();
+      if (inCard(document.activeElement)) document.activeElement.blur();
+      close(false);
+    };
     const onIn = (e) => setKb(rows().indexOf(e.target));
     let timer = 0;
     const recheck = () => { clearTimeout(timer); timer = setTimeout(() => { if (document.hasFocus() && !inCard(document.activeElement)) setOpen(false); }, 0); };
@@ -171,7 +178,7 @@ function useBannerMoreMenu({ open, setOpen, rowCount, onRun }) {
   return { anchor, kb, run, close, triggerProps, menuProps, rowProps };
 }
 
-function BannerMore({ app, open, setOpen, onAction }) {
+function BannerMore({ app, open, setOpen, onAction, hidden = false }) {
   const rowCount = app ? 2 : 0;
   // a row run returns focus to the trigger unless it closes the banner ("notice")
   const { anchor: wrap, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount,
@@ -184,7 +191,7 @@ function BannerMore({ app, open, setOpen, onAction }) {
   return (
     <span ref={wrap} style={{ position: "relative", width: "var(--tasty-size-24)", height: "var(--tasty-size-24)", flex: "none",
       display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-      <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps}>{bic.more}</IconButton>
+      <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps} {...(hidden ? { tabIndex: -1 } : null)}>{bic.more}</IconButton>
       {open && (
         // The open menu holds key focus (surface scope), so its border shows focus (RULES.md "Popup focus").
         <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(true)} style={{ position: "absolute", outline: "none",
@@ -222,12 +229,16 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
   const more = !!data.more; // 2026-11-03 — drawn whether or not the program name is known (unknown → disabled menu form)
   const [hover, setHover] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
-  // A control with keyboard focus draws its keyboard mark (RULES.md "Popup focus"), so the closed ⋯ trigger holding
-  // :focus-visible shows the affordance column as hover does. The app draws ⋯ only on hover or while the menu is open,
-  // so it never holds focus hidden; a focus a pointer gave (not :focus-visible) keeps the hover rule.
-  const [keyFocus, setKeyFocus] = React.useState(false);
-  const columnFocus = (e) => { let v = false; try { v = e.target.matches(":focus-visible"); } catch (_) { v = false; } setKeyFocus(v); };
-  const columnBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setKeyFocus(false); };
+  // The app draws ⋯ only while the card is hovered or the menu is open (banner.rs show_more), so a hidden ⋯ is not
+  // there to hold focus. While the column is hidden the trigger leaves the Tab order, and a focus inside the column
+  // (a press released off the card, a script's focus()) is let go, so no control holds focus unseen.
+  const column = React.useRef(null);
+  const hidden = more && !(hover || menuOpen);
+  React.useEffect(() => {
+    const c = column.current;
+    if (hidden && c && c.contains(document.activeElement)) document.activeElement.blur();
+  }, [hidden]);
+  const columnFocus = (e) => { if (hidden) e.target.blur(); };
   // the host paints the surface under the open menu unfocused, as key focus is in the menu
   React.useEffect(() => { onMenuOpen && onMenuOpen(menuOpen); }, [menuOpen]);
   React.useEffect(() => () => { onMenuOpen && onMenuOpen(false); }, []);
@@ -248,12 +259,12 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
           {actions && <div style={{ display: "flex", gap: "var(--tasty-space-sm)", marginTop: "var(--tasty-space-xs)" }}>{actions}</div>}
         </div>
         {/* affordance column — the ⋯ trigger (when the banner has one) then the dismiss slot */}
-        <span onFocus={more ? columnFocus : undefined} onBlur={more ? columnBlur : undefined}
+        <span ref={column} onFocus={more ? columnFocus : undefined}
           style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
           display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
-          opacity: more && !(hover || menuOpen || keyFocus) ? 0 : 1,
+          opacity: hidden ? 0 : 1,
           transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
-          {more && <BannerMore app={app} open={menuOpen} setOpen={setMenuOpen} onAction={onAction} />}
+          {more && <BannerMore app={app} open={menuOpen} setOpen={setMenuOpen} onAction={onAction} hidden={hidden} />}
           <BannerDismiss ttl={ttl} bannerHover={hover || menuOpen} backgrounded={backgrounded} onClose={onClose} />
         </span>
       </div>
