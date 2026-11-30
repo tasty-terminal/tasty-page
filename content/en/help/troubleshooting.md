@@ -1,4 +1,4 @@
-<!-- source-hash: 990188815a88 -->
+<!-- source-hash: edfcbbc2283d -->
 # Troubleshooting
 
 Causes and remedies for Tasty installation, input, display, restoration, and notification issues are organized by symptom. For CLI connection failures or slow responses, also see connection diagnostics. If the problem remains, report it with your environment details and logs.

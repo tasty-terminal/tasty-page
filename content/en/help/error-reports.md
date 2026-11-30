@@ -1,4 +1,4 @@
-<!-- source-hash: 8ed38b0439e6 -->
+<!-- source-hash: 34555afbb190 -->
 # Crash and hang reports and logs
 
 When Tasty exits unexpectedly or stops responding, you can collect reports and logs to report the problem.
