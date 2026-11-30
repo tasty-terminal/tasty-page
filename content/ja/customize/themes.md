@@ -1,4 +1,4 @@
-<!-- source-hash: 375b54e92369 -->
+<!-- source-hash: a3a55d0f9608 -->
 # テーマ
 
 Tasty は明るい Latte と暗い Mocha のテーマに対応しており、一部の色を変更したり、TOML ファイルでユーザーテーマを作成したりできます。テーマファイルは `~/.tasty/themes/` に保存します。
@@ -105,7 +105,7 @@ selection_bg = "#585b70"
 vi_cursor_bg = "#b4befe"
 search_match_bg = "#f9e2af4d"          # 8 桁 = 最後の 2 桁が透明度(そのセルの背景に重ねて混合されます)
 search_match_active_bg = "#f9e2afb3"
-search_match_active_fg = "#1e1e2e"     # 現在の結果内の文字色。省略するとこの値
+search_match_active_fg = "#1e1e2e"     # 現在の結果内の文字色
 
 [ansi]
 black = "#45475a"

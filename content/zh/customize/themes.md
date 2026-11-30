@@ -1,4 +1,4 @@
-<!-- source-hash: 375b54e92369 -->
+<!-- source-hash: a3a55d0f9608 -->
 # 主题
 
 Tasty 支持浅色 Latte 和深色 Mocha 主题，可修改部分颜色或通过 TOML 文件创建自定义主题。主题文件保存在 `~/.tasty/themes/`。
@@ -105,7 +105,7 @@ selection_bg = "#585b70"
 vi_cursor_bg = "#b4befe"
 search_match_bg = "#f9e2af4d"          # 8 位 = 最后两位为透明度（与该单元格的背景混合）
 search_match_active_bg = "#f9e2afb3"
-search_match_active_fg = "#1e1e2e"     # 当前匹配结果内的文字颜色。省略时使用此值
+search_match_active_fg = "#1e1e2e"     # 当前匹配结果内的文字颜色
 
 [ansi]
 black = "#45475a"
