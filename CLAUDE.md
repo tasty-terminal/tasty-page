@@ -1,6 +1,6 @@
 # Tasty 홈페이지
 
-[Tasty](https://github.com/zilhak/tasty)의 랜딩 페이지와 사용자 가이드 소스 레포다. 공개 레포다.
+[Tasty](https://github.com/tasty-terminal/tasty)의 랜딩 페이지와 사용자 가이드 소스 레포다. 공개 레포다.
 
 ## 역할
 
@@ -67,6 +67,6 @@ Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 
 ## Git 규칙
 
-- 커밋 형식과 단위는 [커밋 컨벤션](https://github.com/zilhak/tasty/blob/develop/docs/dev-guide/commit-convention.md)을 따른다.
+- 커밋 형식과 단위는 [커밋 컨벤션](https://github.com/tasty-terminal/tasty/blob/develop/docs/dev-guide/commit-convention.md)을 따른다.
 - `--no-verify`를 쓰지 않는다. 훅이 막으면 우회하지 말고 고치거나 보고한다.
 - `.claude`와 `.claude-workspace`는 git에 넣지 않는다. 로컬 경로와 로컬 작업 문서를 이 레포에 적지 않는다.

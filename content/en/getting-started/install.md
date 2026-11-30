@@ -3,7 +3,7 @@
 
 Tasty installation files for Windows, macOS, and Linux are available on GitHub Releases, organized by architecture. macOS support is for Apple Silicon.
 
-Download the installer from the [GitHub releases page](https://github.com/zilhak/tasty/releases). Install scripts and package-manager distribution (apt repositories, Homebrew, winget, and so on) are not currently available.
+Download the installer from the [GitHub releases page](https://github.com/tasty-terminal/tasty/releases). Install scripts and package-manager distribution (apt repositories, Homebrew, winget, and so on) are not currently available.
 
 ## Choosing an install file
 
@@ -149,7 +149,7 @@ To run two Tasty instances at once, give each its own data folder with `TASTY_HO
 Where no archive is published (for example, an Intel Mac), build it yourself from source on a machine with Rust installed.
 
 ```sh
-git clone https://github.com/zilhak/tasty.git
+git clone https://github.com/tasty-terminal/tasty.git
 cd tasty
 cargo build --release --no-default-features
 ./target/release/tasty

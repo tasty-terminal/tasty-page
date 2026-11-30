@@ -320,4 +320,4 @@ tasty codex install     # ~/.codex/config.toml
 
 ## 問題の報告
 
-再現手順、Tasty のバージョン、OS とアーキテクチャ、関連するエラーメッセージを [GitHub Issues](https://github.com/zilhak/tasty/issues) に記載してください。添付するファイルの選び方と、トークン・個人情報の伏せ方は、[クラッシュ・フリーズのレポートとログ](error-reports.md)に従ってください。
+再現手順、Tasty のバージョン、OS とアーキテクチャ、関連するエラーメッセージを [GitHub Issues](https://github.com/tasty-terminal/tasty/issues) に記載してください。添付するファイルの選び方と、トークン・個人情報の伏せ方は、[クラッシュ・フリーズのレポートとログ](error-reports.md)に従ってください。

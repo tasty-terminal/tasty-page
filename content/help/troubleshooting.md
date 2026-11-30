@@ -319,4 +319,4 @@ tasty codex install     # ~/.codex/config.toml
 
 ## 문제 신고
 
-문제를 재현한 순서, Tasty 버전, OS와 아키텍처, 관련 오류 문구를 [GitHub Issues](https://github.com/zilhak/tasty/issues)에 적어 주세요. 첨부할 파일과 토큰·개인 정보를 가리는 방법은 [크래시·멈춤 리포트와 로그](error-reports.md)를 따르세요.
+문제를 재현한 순서, Tasty 버전, OS와 아키텍처, 관련 오류 문구를 [GitHub Issues](https://github.com/tasty-terminal/tasty/issues)에 적어 주세요. 첨부할 파일과 토큰·개인 정보를 가리는 방법은 [크래시·멈춤 리포트와 로그](error-reports.md)를 따르세요.

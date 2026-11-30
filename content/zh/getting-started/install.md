@@ -3,7 +3,7 @@
 
 Tasty 的 Windows、macOS 和 Linux 安装文件可在 GitHub 发布页面按架构下载。macOS 支持 Apple Silicon。
 
-从 [GitHub 发布页面](https://github.com/zilhak/tasty/releases)下载安装文件。目前不提供安装脚本或通过包管理器（apt 仓库、Homebrew、winget 等）安装的方式。
+从 [GitHub 发布页面](https://github.com/tasty-terminal/tasty/releases)下载安装文件。目前不提供安装脚本或通过包管理器（apt 仓库、Homebrew、winget 等）安装的方式。
 
 ## 选择安装文件
 
@@ -149,7 +149,7 @@ Expand-Archive tasty-headless-{ver}-windows-x64.zip -DestinationPath tasty-headl
 对于没有发布文件的环境（例如 Intel Mac），在已安装 Rust 的环境中从源码自行构建。
 
 ```sh
-git clone https://github.com/zilhak/tasty.git
+git clone https://github.com/tasty-terminal/tasty.git
 cd tasty
 cargo build --release --no-default-features
 ./target/release/tasty
