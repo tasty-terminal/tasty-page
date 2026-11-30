@@ -1171,6 +1171,8 @@ function CollapsedPopupButton({ kind = "label", ring = false, focused = ring, sc
 //   widget focus while the bar holds key focus, "field" (default: the field's focus edge) or "button" (Tab moved on: the
 //   Next button draws the keyboard focus ring and the field draws no edge; the border still shows the bar's focus) ·
 //   invalid (regex error, counter 0/0 red, .* on) · height of the faux terminal.
+// A frame is a picture: inert with no pointer, so its field and buttons take no Tab stop, focus or keys (the live bar is
+// SearchBarLiveDemo). Focus is drawn from the props above.
 function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", invalid = false, height = 240 } = {}) {
   const Toggle = ({ label, active }) => (
     <IconButton size="sm" active={active} aria-label={label}>
@@ -1181,7 +1183,7 @@ function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", inv
   // The bar holding key focus leaves the terminal unfocused (RULES.md "Surface focus"); focus back in the terminal lights it.
   const term = focused ? "unfocused" : "focused";
   return (
-    <div style={{ position: "relative", width: "100%", height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
+    <div inert="" style={{ position: "relative", width: "100%", height, borderRadius: "var(--tasty-radius)", overflow: "hidden", pointerEvents: "none",
       border: "1px solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${term}-bg)` }}>
       {/* faux terminal text */}
       <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${term}-fg)` }}>
