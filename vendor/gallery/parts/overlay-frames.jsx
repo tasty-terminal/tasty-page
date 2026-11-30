@@ -1165,6 +1165,32 @@ function CollapsedPopupButton({ kind = "label", ring = false, focused = ring, sc
   );
 }
 
+// ── The search bar itself, as a picture: the 360 bar at the top right of the surface its parent box draws, inset 8.
+// Its height is the app's (search_bar_default_size): input-height plus two popup-content-margin bands, with the border
+// outside. focused, keyAt and invalid as SearchBarFrame below; count is the cur/total counter. Inert with no pointer.
+function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid = false, count = "2/3" } = {}) {
+  const Toggle = ({ label, active }) => (
+    <IconButton size="sm" active={active} aria-label={label}>
+      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, fontWeight: 600,
+        color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted-raised)" }}>{label}</span>
+    </IconButton>
+  );
+  return (
+    <div role="search" inert="" {...popupFocusAttr(focused)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", left: "var(--tasty-space-sm)", marginLeft: "auto", maxWidth: 360,
+      display: "flex", alignItems: "center", gap: 4, padding: "var(--tasty-popup-content-margin)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-ui)", pointerEvents: "none",
+      border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
+      <span style={{ flex: 1, minWidth: 60, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
+      <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : count}</span>
+      <IconButton size="sm" aria-label="Previous"><Icon name="chevronUp" size={14} /></IconButton>
+      <IconButton size="sm" aria-label="Next" style={focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : undefined}><Icon name="chevronDown" size={14} /></IconButton>
+      <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
+      {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. */}
+      <span style={{ width: 1, alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
+      <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
+    </div>
+  );
+}
+
 // ── Search bar — 360px headless popup floating top-right of the focused surface ──
 // ground: the query field is ground="raised" (2026-10-27). Props drive the state specimens:
 //   focused (the bar holds key focus: popup-border-focused, else popup-border-unfocused) · keyAt: which control holds
@@ -1174,12 +1200,6 @@ function CollapsedPopupButton({ kind = "label", ring = false, focused = ring, sc
 // A frame is a picture: inert with no pointer, so its field and buttons take no Tab stop, focus or keys (the live bar is
 // SearchBarLiveDemo). Focus is drawn from the props above.
 function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", invalid = false, height = 240 } = {}) {
-  const Toggle = ({ label, active }) => (
-    <IconButton size="sm" active={active} aria-label={label}>
-      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, fontWeight: 600,
-        color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted-raised)" }}>{label}</span>
-    </IconButton>
-  );
   // The bar holding key focus leaves the terminal unfocused (RULES.md "Surface focus"); focus back in the terminal lights it.
   const term = focused ? "unfocused" : "focused";
   return (
@@ -1193,19 +1213,7 @@ function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", inv
         <div>   Compiling <mark style={{ background: "var(--tasty-search-match-active-bg)", color: focused ? "var(--tasty-search-match-active-unfocused-fg)" : "var(--tasty-search-match-active-fg)" }}>tasty</mark>-gallery v0.5.0</div>
         <div>    Finished release [optimized] target(s)</div>
       </div>
-      {/* the search bar */}
-      <div role="search" {...popupFocusAttr(focused)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", left: "var(--tasty-space-sm)", marginLeft: "auto", maxWidth: 360,
-        display: "flex", alignItems: "center", gap: 4, padding: 4, background: "var(--tasty-surface-raised)",
-        border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
-        <span style={{ flex: 1, minWidth: 60, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
-        <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : "2/3"}</span>
-        <IconButton size="sm" aria-label="Previous"><Icon name="chevronUp" size={14} /></IconButton>
-        <IconButton size="sm" aria-label="Next" style={focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : undefined}><Icon name="chevronDown" size={14} /></IconButton>
-        <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
-        {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. */}
-        <span style={{ width: 1, alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
-        <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
-      </div>
+      <SearchBarG value={value} focused={focused} keyAt={keyAt} invalid={invalid} />
     </div>
   );
 }
@@ -3511,4 +3519,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { FpRow, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, RailMock, CatSwitchSidebarMock, CatSwitchRailMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, RailCategoryFrame, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, RailMock, CatSwitchSidebarMock, CatSwitchRailMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, RailCategoryFrame, CategoryEditFrame, CategoryDeleteFrame };
