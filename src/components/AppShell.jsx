@@ -560,6 +560,9 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     document.addEventListener("contextmenu", up, true);
     document.addEventListener("focusin", focusIn, true);
     return () => {
+      // A press still held when the drawer closes (Esc, a width change) ends with no listener: forget where it started,
+      // or the next open would take its focus that leaves for a press and stay open.
+      pressFrom.current = null;
       document.removeEventListener("keydown", key);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointercancel", cancel, true);

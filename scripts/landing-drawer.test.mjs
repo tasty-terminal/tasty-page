@@ -223,6 +223,31 @@ test("Esc, the toggle and a press on the scrim close the drawer and focus the to
   });
 });
 
+test("a press held while Esc closes the drawer leaves nothing behind for the next open", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    await openDrawer(page);
+    const at = await page.evaluate((p) => {
+      const r = document.querySelector(p).getBoundingClientRect();
+      return { x: r.right + 40, y: r.top + 60 };
+    }, PANEL);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc with a press held on the scrim");
+    // The release comes after the drawer closed; then the toggle opens it again and focus leaves it by a key.
+    await page.mouse.up();
+    await page.locator(TOGGLE).focus();
+    await page.keyboard.press("Enter");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after Enter on the toggle");
+    await page.keyboard.press("/");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after / in the drawer opened again");
+    assert.equal(await focused(page), "site-search", "the focus after /");
+  });
+});
+
 test("closing takes the panel out of the Tab order at once, while it still slides", { timeout: PAGE_MS }, async (t) => {
   await withLanding(t, { motion: "no-preference" }, async (page) => {
     await openDrawer(page);
