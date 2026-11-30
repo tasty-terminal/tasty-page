@@ -1,4 +1,4 @@
-<!-- source-hash: 5fd5baa8c993 -->
+<!-- source-hash: 289ee5970b06 -->
 # Installation
 
 Tasty installation files for Windows, macOS, and Linux are available on GitHub Releases, organized by architecture. macOS support is for Apple Silicon.

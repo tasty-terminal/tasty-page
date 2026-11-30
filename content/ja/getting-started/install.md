@@ -1,4 +1,4 @@
-<!-- source-hash: 5fd5baa8c993 -->
+<!-- source-hash: 289ee5970b06 -->
 # インストール
 
 Tasty の Windows・macOS・Linux 用インストールファイルは、GitHub リリースページからアーキテクチャ別にダウンロードできます。macOS は Apple Silicon をサポートしています。

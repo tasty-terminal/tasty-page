@@ -1,4 +1,4 @@
-<!-- source-hash: 45e5008a224c -->
+<!-- source-hash: 60d775d239eb -->
 # Troubleshooting
 
 Causes and remedies for Tasty installation, input, display, restoration, and notification issues are organized by symptom. For CLI connection failures or slow responses, also see connection diagnostics. If the problem remains, report it with your environment details and logs.
