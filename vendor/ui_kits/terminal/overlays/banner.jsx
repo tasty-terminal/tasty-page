@@ -222,6 +222,12 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
   const more = !!data.more; // 2026-11-03 — drawn whether or not the program name is known (unknown → disabled menu form)
   const [hover, setHover] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  // A control with keyboard focus draws its keyboard mark (RULES.md "Popup focus"), so the closed ⋯ trigger holding
+  // :focus-visible shows the affordance column as hover does. The app draws ⋯ only on hover or while the menu is open,
+  // so it never holds focus hidden; a focus a pointer gave (not :focus-visible) keeps the hover rule.
+  const [keyFocus, setKeyFocus] = React.useState(false);
+  const columnFocus = (e) => { let v = false; try { v = e.target.matches(":focus-visible"); } catch (_) { v = false; } setKeyFocus(v); };
+  const columnBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setKeyFocus(false); };
   // the host paints the surface under the open menu unfocused, as key focus is in the menu
   React.useEffect(() => { onMenuOpen && onMenuOpen(menuOpen); }, [menuOpen]);
   React.useEffect(() => () => { onMenuOpen && onMenuOpen(false); }, []);
@@ -242,9 +248,10 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
           {actions && <div style={{ display: "flex", gap: "var(--tasty-space-sm)", marginTop: "var(--tasty-space-xs)" }}>{actions}</div>}
         </div>
         {/* affordance column — the ⋯ trigger (when the banner has one) then the dismiss slot */}
-        <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
+        <span onFocus={more ? columnFocus : undefined} onBlur={more ? columnBlur : undefined}
+          style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
           display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
-          opacity: more && !(hover || menuOpen) ? 0 : 1,
+          opacity: more && !(hover || menuOpen || keyFocus) ? 0 : 1,
           transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
           {more && <BannerMore app={app} open={menuOpen} setOpen={setMenuOpen} onAction={onAction} />}
           <BannerDismiss ttl={ttl} bannerHover={hover || menuOpen} backgrounded={backgrounded} onClose={onClose} />
