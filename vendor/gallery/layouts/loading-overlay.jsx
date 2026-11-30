@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon, StatusDot, Badge, Tag, LoadingOverlay as TastyDesignSystem_41fd3f_LoadingOverlay, tabLook, TabMark } from "../../components/index.js";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
+import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { Spec, Stage, Meta, Dont } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Layouts › Loading overlay (2026-10-16, request loading-spinner-overlay).
@@ -148,9 +149,11 @@ function TermSurface({ loading, search, moveRing, boxes, rm, w = "var(--tasty-si
       {TERM.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
       {moveRing && <span style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 var(--tasty-move-source-ring-width) var(--tasty-move-source-ring)", pointerEvents: "none" }} />}
       <LoadingOverlay kind="surface" visible={!!loading} reducedMotion={rm} style={boxes ? BOX : undefined} />
+      {/* the open search bar, drawn small: it shows no field focus edge, so key focus is back in the terminal and the bar
+          draws popup-border-unfocused (RULES.md "Popup focus"), as the search bar frames' resting state does */}
       {search && (
-        <div style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-size-24)", padding: "0 var(--tasty-space-sm)",
-          background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-search-bar-border)", borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-muted)", fontSize: "var(--tasty-font-size-caption)" }}>
+        <div {...popupFocusAttr(false)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-size-24)", padding: "0 var(--tasty-space-sm)",
+          background: "var(--tasty-surface-raised)", border: `var(--tasty-border-width) solid ${popupBorderColor(false)}`, borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-muted)", fontSize: "var(--tasty-font-size-caption)" }}>
           <Icon name="search" size="var(--tasty-icon-size-xs)" /><span style={{ color: "var(--tasty-text-primary)" }}>handshake</span><span>1/1</span>
         </div>
       )}
