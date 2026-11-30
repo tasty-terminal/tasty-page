@@ -7,7 +7,7 @@ import { ic, Icon } from "../chrome.jsx";
 import { Scrim } from "./shared.jsx";
 
 // Tasty UI kit — command palette popup (⌘K / Ctrl+K, also Tools › Command palette…).
-// Mirrors zilhak/tasty → src/adapters/ui/popup/command_palette.rs
+// Mirrors tasty-terminal/tasty → src/adapters/ui/popup/command_palette.rs
 //   Popup: id "command_palette", CenteredFocused, sticky_focus.
 //   Size = --tasty-palette-width (540) wide; list CONTENT cap = --tasty-palette-list-max-height (320, on-scale);
 //   the list box adds space-sm top + bottom, so its border-box maxHeight = 320 + 2 × space-sm (2026-10-06).

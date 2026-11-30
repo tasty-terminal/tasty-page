@@ -4,7 +4,7 @@ import { IconButton } from "../../../components/core/IconButton.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 
 // Tasty UI kit — terminal search bar (Ctrl+F / ⌘F, top-right of the focused surface).
-// Mirrors zilhak/tasty → src/adapters/ui/search_bar.rs
+// Mirrors tasty-terminal/tasty → src/adapters/ui/search_bar.rs
 //   PopupDef: id "search_bar", 360×28, headless, sticky_focus false, outside_click Unfocus: stays open on a press
 //   outside it, and a press in the surface outside the bar hands key focus to the terminal.
 

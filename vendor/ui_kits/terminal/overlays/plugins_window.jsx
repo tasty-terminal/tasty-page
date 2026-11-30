@@ -13,7 +13,7 @@ import { Scrim, Spinner as TastyKit_Spinner } from "./shared.jsx";
 import { attnEmpty, installedEmpty } from "./plugins_attention_copy.js";
 
 // Tasty UI kit — Plugins window (lifecycle: install / enable / uninstall).
-// Mirrors zilhak/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
+// Mirrors tasty-terminal/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
 
 const PwSpinner = Spinner || TastyKit_Spinner;
 

@@ -2416,14 +2416,14 @@ tasty read screen --surface 3 --json
 const TYPE_DEF = { text: ["Text", "textLeft"], image: ["Image", "image"], files: ["Files", "file"], html: ["HTML", "html"], other: ["Other", "layers"] };
 const CB_SETS = { data: ["text"], multi: ["text", "image", "files"], html: ["text", "html"], htmlPretty: ["text", "html"],
   other: ["text", "other"], five: ["text", "image", "files", "html", "other"] };
-const CB_HTML_RAW = `<div class="release"><h3>tasty 0.9.4</h3><ul><li><a href="https://github.com/zilhak/tasty/pull/812">#812</a> clipboard viewer: HTML type</li><li>#815 port scanner: refresh throttle</li></ul></div>`;
+const CB_HTML_RAW = `<div class="release"><h3>tasty 0.9.4</h3><ul><li><a href="https://github.com/tasty-terminal/tasty/pull/812">#812</a> clipboard viewer: HTML type</li><li>#815 port scanner: refresh throttle</li></ul></div>`;
 const CB_HTML_PRETTY = `<div class="release">
   <h3>
     tasty 0.9.4
   </h3>
   <ul>
     <li>
-      <a href="https://github.com/zilhak/tasty/pull/812">
+      <a href="https://github.com/tasty-terminal/tasty/pull/812">
         #812
       </a>
       clipboard viewer: HTML type

@@ -1,6 +1,6 @@
 # Tasty Design System
 
-This folder is the source of truth for the Tasty UI design. The Tasty app and its gallery (`crates/tasty-gallery` in the [Tasty repository](https://github.com/zilhak/tasty)) follow it, and this site renders its gallery and component demos straight from these files. The design is not kept anywhere else: a design change is made here first, then carried into the Tasty gallery and the app.
+This folder is the source of truth for the Tasty UI design. The Tasty app and its gallery (`crates/tasty-gallery` in the [Tasty repository](https://github.com/tasty-terminal/tasty)) follow it, and this site renders its gallery and component demos straight from these files. The design is not kept anywhere else: a design change is made here first, then carried into the Tasty gallery and the app.
 
 A design system for **Tasty** — a cross-platform, GPU-accelerated terminal emulator purpose-built for AI coding agents. It mirrors Tasty's real theme system (Catppuccin Mocha/Latte, 4px grid, 14px UI cap) as web tokens, a React component library, an interactive UI-kit recreation of the product, and the component gallery.
 
@@ -16,10 +16,10 @@ The files are in their final form as they stand. Tier 1 values live in `tokens/p
 
 Everything here is lifted from the product's own code, not guessed. Explore these further if you have access — they will let you build with higher fidelity.
 
-- **GitHub:** [`github.com/zilhak/tasty`](https://github.com/zilhak/tasty) — Rust workspace (winit + wgpu + egui + termwiz).
+- **GitHub:** [`github.com/tasty-terminal/tasty`](https://github.com/tasty-terminal/tasty) — Rust workspace (winit + wgpu + egui + termwiz).
   - `crates/tasty-themes/themes/{mocha,latte}.toml` — the exact color palettes reproduced as primitives in `tokens.css`.
   - `crates/tasty-type-appearance/src/theme.rs` — `SIZING` constants (spacing, radius, item heights, font caps) reproduced across `tokens.css` + `tokens/semantic.css`, plus `derive_overlays()` (hover/active/separator).
-  - [`docs/design/systems/theme.md`](https://github.com/zilhak/tasty/blob/develop/docs/design/systems/theme.md), [`CLAUDE.md`](https://github.com/zilhak/tasty/blob/develop/CLAUDE.md) — the UI design rules (4px grid, 14px cap, 1px border, overlays, 0ms terminal motion).
+  - [`docs/design/systems/theme.md`](https://github.com/tasty-terminal/tasty/blob/develop/docs/design/systems/theme.md), [`CLAUDE.md`](https://github.com/tasty-terminal/tasty/blob/develop/CLAUDE.md) — the UI design rules (4px grid, 14px cap, 1px border, overlays, 0ms terminal motion).
   - `lang/en.toml` — UI copy, the source for the tone notes below.
   - `assets/icons/` — the watermelon app icon.
 - **Fonts:** `D2Coding` (ligature build) — the UI face the design sets, and the default terminal/code typeface. In Japanese and Simplified Chinese UI text the language's CJK font draws Han and kana instead. The font files are not kept in this folder (see "The form kept here").
@@ -81,7 +81,7 @@ How Tasty writes. Match this voice in any copy you produce.
 - **In the repo:** Tasty ships only a handful of raster/SVG marks (the watermelon app icon `assets/icons/icon_*.png`, plus `chevron-left/right.svg`). It does **not** bundle a large icon font; egui draws most affordances as simple vector paths.
 - **In this system:** the canonical glyph set lives in **`icons/<name>.svg`** (one 24×24 viewBox, 2px stroke, round cap/join, `currentColor`), with `icons.json` as its manifest and `gallery/icons/index.jsx` as its catalog. UI renders a glyph **by name** through the `Icon` component (`components/core/Icon.jsx`) — never an inline `<svg>` or `<img src=".svg">`. **⚠ Substitution flagged** — the set is independent of the product's egui draw code. Of the 79 icons, 35 carry a Lucide attribution and 44 have no source entry. Seventeen have the same shape as icons in `lucide-static` 0.460.0. Another 18 carry the `Adapted from` label as a precaution based on shape comparisons with that release. The `source` fields in [`icons.json`](icons.json) name the corresponding Lucide icons. See the [Lucide ISC License](icons/LICENSE-lucide.txt) and the [MIT License for the Feather portions](icons/LICENSE-feather.txt).
 - **Unicode as glyphs:** Tasty uses bare unicode for some affordances — `❯` prompt, `◑` theme, `✓ ✗ ⚠` status, `+ −` toggles, `↑ ↓ ↵` palette hints. Reuse these rather than inventing icons for them.
-- **Logo:** a watermelon slice (coral-red flesh `#f25d6b`, deep-green rind `#1e7d4f`, dark seeds) — the single playful brand element. Pair with the lowercase monospace wordmark `tasty.` (the `.` in flesh red). Assets in [`assets/icons/`](https://github.com/zilhak/tasty/tree/develop/assets/icons) of the Tasty repository.
+- **Logo:** a watermelon slice (coral-red flesh `#f25d6b`, deep-green rind `#1e7d4f`, dark seeds) — the single playful brand element. Pair with the lowercase monospace wordmark `tasty.` (the `.` in flesh red). Assets in [`assets/icons/`](https://github.com/tasty-terminal/tasty/tree/develop/assets/icons) of the Tasty repository.
 - **No emoji as UI icons.**
 
 ---

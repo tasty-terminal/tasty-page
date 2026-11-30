@@ -15,7 +15,7 @@ import { popupBorderColor, popupFocusAttr } from "./shared.jsx";
 // (button or ⋯ menu row) has no TTL. × is not an action. TTL shows a top-right countdown that flips to an X on hover (and pauses while hovered
 // or backgrounded). Mouse-capture always has its ⋯ (2026-11-03 — also with an unknown program name, where
 // the menu shows its rows disabled), so it has no TTL under the normal rule; no exception. One banner shown per scope; the rest wait in a queue (max 5).
-// Mirrors the proposed zilhak/tasty Banner manager. Standalone preview: banner.html
+// Mirrors the proposed tasty-terminal/tasty Banner manager. Standalone preview: banner.html
 
 
 

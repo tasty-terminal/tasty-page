@@ -13,7 +13,7 @@ import { tt } from "./remote_tool_copy.js";
 // Redesign of the former single-SSH ssh_tool into a TYPE-AGNOSTIC remote-profile
 // store + an Attach (tasty-attach) store + a separate credential (Passkey) store,
 // behind three top tabs (Remote profiles · Attach · Passkeys).
-// Mirrors (planned) zilhak/tasty → src/adapters/ui/popup/remote_tool.rs
+// Mirrors (planned) tasty-terminal/tasty → src/adapters/ui/popup/remote_tool.rs
 //   Popup: id "remote_tool", headless (content-drawn header),
 //   close_on_outside_click: false (×/Close/Esc only), sticky_focus: false.
 //   Size = 520×460. Shown over the modal Scrim.

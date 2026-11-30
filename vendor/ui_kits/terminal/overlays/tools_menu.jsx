@@ -3,7 +3,7 @@ import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { gt } from "./graph_copy.js";
 
 // Tasty UI kit — tools menu popup (sidebar "Tools" button).
-// Mirrors zilhak/tasty → src/adapters/ui/tools_menu.rs (+ sidebar/tools.rs anchor math).
+// Mirrors tasty-terminal/tasty → src/adapters/ui/tools_menu.rs (+ sidebar/tools.rs anchor math).
 //   PopupDef: id "tools_menu", as wide as its longest row (160 to 240), headless, close_on_outside_click.
 
 
