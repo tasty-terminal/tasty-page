@@ -153,6 +153,31 @@ function mergeRow(t, rules, res, page, viewport) {
   });
 }
 
+// Aims at one alternative of a pointer row, puts the pointer there (and holds it down for a press row) and reads the row
+// (measureAimed in contrast-page.mjs). Null when the page has nothing to aim at; otherwise rec.found counts the element.
+export async function measurePointer(tab, rec, row, alt, rules, theme) {
+  const point = await tab.evaluate((a) => window.__contrast.aim(a), alt);
+  if (!point) return null;
+  rec.found += 1;
+  await tab.mouse.move(point.x, point.y);
+  if (row.state === "press") await tab.mouse.down();
+  await stylesSettled(tab);
+  const r = await tab.evaluate(({ row: x, tokens, name }) => window.__contrast.measureAimed(x, tokens, name), { row, tokens: rules.tokens, name: theme });
+  if (row.state === "press") { await tab.mouse.move(0, 0); await tab.mouse.up(); }
+  return r;
+}
+
+// Adds one measured reading of a pointer or focus row to its row. raw keeps the reading's own fields in the records, as
+// the drawer and language list passes write them.
+export function recordReading(t, row, r, page, viewport, raw = false) {
+  const rec = t.rows[row.id];
+  rec.measured += 1;
+  if (r.inkOk) rec.inkHits += 1;
+  const at = { ...r, page, viewport };
+  if (r.below) rec.below.push(raw ? at : belowRecord(at));
+  if (!r.inkOk) rec.mismatch.push(raw ? at : mismatchRecord(at));
+}
+
 const needsScanArgs = (rules, theme) => ({ exemptIds: rules.exemptIds, noGradeInks: rules.noGrade(theme), grades: rules.grades });
 const restRows = (rules) => rules.rows.filter((r) => r.state === "rest" || r.state === "selected");
 
@@ -315,20 +340,11 @@ async function pointerPass(env, origin, t, rules, theme) {
           await installPageLib(tab);
           at = page;
         }
-        const point = await tab.evaluate((a) => window.__contrast.aim(a), alt);
-        if (!point) continue;
-        rec.found += 1;
-        await tab.mouse.move(point.x, point.y);
-        if (row.state === "press") await tab.mouse.down();
-        await stylesSettled(tab);
-        const r = await tab.evaluate(({ row: x, tokens, name }) => window.__contrast.measureAimed(x, tokens, name), { row, tokens: rules.tokens, name: theme });
-        if (row.state === "press") { await tab.mouse.move(0, 0); await tab.mouse.up(); }
+        const r = await measurePointer(tab, rec, row, alt, rules, theme);
+        if (!r) continue;
         if (!r.reached) rec.notes.push(`pointer did not reach ${alt} on ${page}`);
         if (!r.measured) continue;
-        rec.measured += 1;
-        if (r.inkOk) rec.inkHits += 1;
-        if (r.below) rec.below.push(belowRecord({ ...r, page, viewport: row.state }));
-        if (!r.inkOk) rec.mismatch.push(mismatchRecord({ ...r, page, viewport: row.state }));
+        recordReading(t, row, r, page, row.state);
       }
     }
     await tab.close();
@@ -352,10 +368,7 @@ export async function walkFocus(tab, t, rules, theme, page, where = {}) {
     if (!r || (framesOnly && !r.frame)) continue;
     if (r.frame) left.delete(r.frame);
     rec.found += 1;
-    rec.measured += 1;
-    if (r.inkOk) rec.inkHits += 1;
-    if (r.below) rec.below.push(belowRecord({ ...r, page, viewport: "focus" }));
-    if (!r.inkOk) rec.mismatch.push(mismatchRecord({ ...r, page, viewport: "focus" }));
+    recordReading(t, row, r, page, "focus");
   }
   left.forEach((selector) => t.focusMissing.push({ page, selector, stops: Math.max(TAB_STOPS, FRAME_TAB_LIMIT) }));
 }
@@ -395,18 +408,11 @@ async function drawerPass(env, origin, t, rules, theme) {
       for (const row of rows.filter((r) => r.state === "hover")) {
         const rec = t.rows[row.id];
         where.at = `drawer ${placeOf(page)} ${row.id}`;
-        const point = await tab.evaluate((a) => window.__contrast.aim(a), row.selector);
-        if (!point) continue;
-        rec.found += 1;
-        await tab.mouse.move(point.x, point.y);
-        await stylesSettled(tab);
-        const r = await tab.evaluate(({ row: x, tokens, name }) => window.__contrast.measureAimed(x, tokens, name), { row, tokens: rules.tokens, name: theme });
+        const r = await measurePointer(tab, rec, row, row.selector, rules, theme);
+        if (!r) continue;
         if (!r.reached) rec.notes.push(`pointer did not reach ${row.selector}`);
         if (!r.measured) continue;
-        rec.measured += 1;
-        if (r.inkOk) rec.inkHits += 1;
-        if (r.below) rec.below.push({ ...r, page, viewport: "drawer, pointer over" });
-        if (!r.inkOk) rec.mismatch.push({ ...r, page, viewport: "drawer, pointer over" });
+        recordReading(t, row, r, page, "drawer, pointer over", true);
       }
       await tab.close();
     });
@@ -464,20 +470,11 @@ async function langPass(env, origin, t, rules, theme) {
     for (const row of rows.filter((r) => r.state === "hover" || r.state === "press")) {
       const rec = t.rows[row.id];
       where.at = `language list ${placeOf(LANGS[0].landing)} ${row.id}`;
-      const point = await tab.evaluate((a) => window.__contrast.aim(a), row.selector);
-      if (!point) continue;
-      rec.found += 1;
-      await tab.mouse.move(point.x, point.y);
-      if (row.state === "press") await tab.mouse.down();
-      await stylesSettled(tab);
-      const r = await tab.evaluate(({ row: x, tokens, name }) => window.__contrast.measureAimed(x, tokens, name), { row, tokens: rules.tokens, name: theme });
-      if (row.state === "press") { await tab.mouse.move(0, 0); await tab.mouse.up(); }
+      const r = await measurePointer(tab, rec, row, row.selector, rules, theme);
+      if (!r) continue;
       if (!r.reached) rec.notes.push(`pointer did not reach ${row.selector}`);
       if (!r.measured) continue;
-      rec.measured += 1;
-      if (r.inkOk) rec.inkHits += 1;
-      if (r.below) rec.below.push({ ...r, page: LANGS[0].landing, viewport: row.state });
-      if (!r.inkOk) rec.mismatch.push({ ...r, page: LANGS[0].landing, viewport: row.state });
+      recordReading(t, row, r, LANGS[0].landing, row.state, true);
     }
     await tab.close();
   });
