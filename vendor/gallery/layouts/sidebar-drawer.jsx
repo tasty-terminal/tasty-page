@@ -126,7 +126,7 @@ function showActiveRow(root) {
 }
 
 // The live picture at 390. It carries the whole contract (Spec below): on open the active row is shown and focus goes
-// to the panel; Tab and Shift+Tab wrap over the toggle and the drawer; Esc, the toggle and every press outside the
+// to the panel; Tab and Shift+Tab wrap over the toggle and the drawer; Esc, the toggle and every click outside the
 // panel close it and return focus to the toggle; Tools opens the kit Tools menu over the drawer, which holds the keys
 // until it closes. It opens on the landing's mixed tab (620 tall); pick another tab while closed for the 400 picture,
 // where the rows scroll.
@@ -179,26 +179,29 @@ function LiveDrawer() {
       const box = el.closest(".tasty-scroll");
       if (box) showInScroll(box, el, focusRingPad(el));
     };
-    // Every press outside the panel closes the drawer and returns focus to the toggle; the press itself moves no
-    // focus. The toggle's own press is its click. While the Tools menu is open, a press outside the menu closes the
-    // menu only.
+    // Every click outside the panel closes the drawer and returns focus to the toggle. A click is a press that ends
+    // where it began without a scroll: a touch that starts a swipe or a pan scrolls the page and leaves the drawer
+    // open. The click is swallowed (caught before it reaches its target, its default and its handlers stopped), so a
+    // control outside does not run: the press only closes the drawer, and the next press reaches the control. The
+    // toggle's own click is its toggle. While the Tools menu is open, a click outside the menu closes the menu only.
+    const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
     const press = (e) => {
       const t = e.target;
       if (menuNow.current) {
         if (t.closest && t.closest(".tasty-toolsmenu")) return;
-        e.preventDefault();
+        swallow(e);
         closeMenu();
         return;
       }
       if (panel()?.contains(t) || toggle()?.contains(t)) return;
-      e.preventDefault();
-      const why = t.closest && t.closest(".tasty-sidebar-drawer__scrim") ? "a press on the scrim"
-        : body.current && body.current.closest("[data-live-drawer]")?.contains(t) ? "a press outside the panel" : "a press outside the picture";
+      swallow(e);
+      const why = t.closest && t.closest(".tasty-sidebar-drawer__scrim") ? "a click on the scrim"
+        : body.current && body.current.closest("[data-live-drawer]")?.contains(t) ? "a click outside the panel" : "a click outside the picture";
       close(why);
     };
     document.addEventListener("keydown", key);
-    document.addEventListener("pointerdown", press);
-    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", press); };
+    document.addEventListener("click", press, true);
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("click", press, true); };
   }, [open]);
   return (
     <div data-live-drawer="" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
@@ -285,10 +288,10 @@ export function SidebarDrawerSpec() {
         <View name="sidebar-drawer-390-focus-toggle" label="390 · open, Shift+Tab from the panel or the first control — focus on the toggle" wide>
           <Frozen><FocusOn pick={toggleButton}><NarrowWindow w={340} h={400} open panelId="g-sd-390-focus-toggle" /></FocusOn></Frozen>
         </View>
-        <View name="sidebar-drawer-390-tools-menu" label="390 · open, Tools pressed — the Tools menu over the drawer, anchored to Tools; the rows the landing cannot run disabled" wide>
+        <View name="sidebar-drawer-390-tools-menu" label="390 · open, Tools pressed — the Tools menu over the drawer; the rows the landing cannot run disabled. The picture's room is its body, too short for the menu above Tools, so the menu is pushed to the body's top and covers Tools and the tab row; on the site the room is the window below its header and the menu sits above Tools" wide>
           <Frozen><ToolsOpen w={340} h={400} panelId="g-sd-390-tools" /></Frozen>
         </View>
-        <View name="sidebar-drawer-390-closed-focus" label="390 · closed by Esc, the toggle or a press outside the panel — focus back on the toggle" wide>
+        <View name="sidebar-drawer-390-closed-focus" label="390 · closed by Esc, the toggle or a click outside the panel — focus back on the toggle" wide>
           <Frozen><FocusOn pick={toggleButton}><NarrowWindow w={340} h={400} panelId="g-sd-390-closed-focus" /></FocusOn></Frozen>
         </View>
         <View name="sidebar-drawer-600-open" label="600 · first screen, open" wide>
@@ -320,13 +323,14 @@ export function SidebarDrawerSpec() {
           ["terminal content", "never moves or animates (0ms) · the scrim and the panel are chrome over it"],
           ["focus on open", "the panel itself (tabindex -1, no ring: the drawer appearing shows where focus went)"],
           ["active row on open", "every open scrolls the region the least that shows the active row (the region keeps its scroll while closed) · the kit Sidebar itself scrolls only when the active workspace changes, as the app"],
-          ["Tab order", "from the panel: Tab → its first control (New Workspace), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open"],
+          ["Tab order", "from the panel: Tab → its first control (New Workspace), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open (the host's key handling; outside the picture's body the page is not inert)"],
           ["reveal on Tab", "the region scrolls the least that shows the control and its focus ring (ring width + offset), in the region's own CSS px (UI scale divided out) · the page never moves"],
-          ["close", "the toggle · Esc · any press outside the panel: the scrim, the title bar, the toggle cell's padding, anywhere on the page"],
-          ["focus on close", "the toggle, every way it closes · a press outside the panel moves no focus of its own"],
+          ["close", "the toggle · Esc · any click outside the panel: the scrim, the title bar, the toggle cell's padding, anywhere on the page · a click is a press released without a scroll, so a touch that swipes or pans the page scrolls it and leaves the drawer open"],
+          ["click outside", "swallowed: it closes the drawer and nothing else · a link or control outside the picture does not run; the next click reaches it · under the scrim nothing can be clicked (inert)"],
+          ["focus on close", "the toggle, every way it closes, a click outside included (where the press put focus, the toggle takes it back)"],
           ["workspace row", "switches the workspace and closes the drawer · focus to the toggle"],
           ["Settings, Plugins", "the drawer closes and the window opens · when the window closes, focus goes to the toggle"],
-          ["Tools", "the kit Tools menu opens over the drawer, anchored to the Tools button, which is its opener · the drawer stays · the menu holds Tab and Esc while open · Esc or a press outside the menu closes the menu only, focus back on Tools · the next Esc closes the drawer · a menu row closes both and opens its window; when that window closes, focus goes to the toggle · room: the site's (the window below its header); the picture uses its body"],
+          ["Tools", "the kit Tools menu opens over the drawer, anchored to the Tools button, which is its opener · the drawer stays · the menu holds Tab and Esc while open · Esc or a click outside the menu closes the menu only, focus back on Tools · the next Esc closes the drawer · a menu row closes both and opens its window; when that window closes, focus goes to the toggle · room: the site's (the window below its header), where the menu sits above Tools; the picture's room is its body, so at 400 the menu is pushed to the body's top over Tools and the tab row"],
           ["701 and wider", "no toggle and no drawer · the inline sidebar as before · the drawer is always the full sidebar: it never takes the desktop's collapsed state, which the inline sidebar keeps"],
           ["crossing 700", "open at 700 and widened past it: the drawer closes, and focus, if it was in the drawer or on the toggle, goes to the active tab (New tab when no tab is left) · narrowed to 700: the drawer starts closed"],
           ["heights", "picture 620 (first screen) → panel 560: no scroll · picture 400 (other tabs) → panel 340: heading, rows and New Workspace scroll"],
@@ -349,7 +353,7 @@ export function SidebarDrawerSpec() {
         ]} />
       <Note><b>Parts.</b> <code>SidebarDrawerToggle</code> and <code>SidebarDrawer</code> in <code>ui_kits/terminal/sidebar_drawer.jsx</code>. They draw and move; they hold no focus logic and set no inert outside the panel. The live picture above carries the whole contract and is the reference for a host: the inert body, the reveal on open, the Tab ring, the closes and the Tools menu. <code>showInScroll</code> and <code>focusRingPad</code> in <code>chrome.jsx</code> do the reveal. No new token: every value is an existing semantic or component token.</Note>
       <Note><b>Why below the tab row.</b> A drawer that started under the title bar would cover the toggle, and closing by the same button would need a second close button inside it. Under the tab row the toggle never moves. The sidebar's own Collapse button is left out because a drawer has no rail to collapse to.</Note>
-      <Note><b>Why not aria-modal.</b> The toggle that closes the drawer is in the tab row, outside the dialog, and stays in the Tab ring. A modal dialog would hide it from assistive technology while focus can reach it. So the dialog is not modal, and the host makes what the scrim covers inert: the ring, the pointer and assistive technology then see the same two things, the toggle and the panel.</Note>
+      <Note><b>Why not aria-modal.</b> The toggle that closes the drawer is in the tab row, outside the dialog, and stays in the Tab ring. A modal dialog would hide it from assistive technology while focus can reach it. So the dialog is not modal, and the host makes what the scrim covers inert: within the window picture's body, the ring, the pointer and assistive technology then see the same two things, the toggle and the panel. The title bar and the page outside the picture are not inert: assistive technology still reads them, the Tab ring keeps keys off them by the host's own handling, and a click there closes the drawer and is swallowed. Making the rest of the page inert is not part of this contract.</Note>
       <Do>Keep the scrim and make what is under it inert while the drawer is open. The drawer takes the keyboard, so nothing under it can take focus or a press, and a press there closes the drawer rather than reaching a tab or a pane.</Do>
       <Dont>Do not shrink the panes to make room for the sidebar at this width, and do not fall back to the 52px rail: the rail's single letters do not name the workspaces, and the panes are already one column.</Dont>
     </Spec>
