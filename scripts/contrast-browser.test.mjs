@@ -21,9 +21,11 @@ async function fixture(t, html) {
 test("scan reads each computed gradient stop on the text's ground", async (t) => {
   const tab = await fixture(t, "<body style='background: white; color: black'></body>");
   const cases = [
-    ["rgb(32 64 128)", "#204080"], ["rgba(0, 0, 0, 0.5)", "#808080"],
+    // The white end makes the gradient interpolate in oklab, premultiplied: near a translucent stop it paints a darker
+    // color than the stop over white.
+    ["rgb(32 64 128)", "#204080"], ["rgba(0, 0, 0, 0.5)", "#7a7a7a"],
     ["hsl(120 100% 25%)", "#008000"], ["hwb(120 0% 50%)", "#008000"],
-    ["oklch(0 0 0 / 0.25)", "#bfbfbf"], ["oklch(from #204080 l c h)", "#204080"],
+    ["oklch(0 0 0 / 0.25)", "#bbbbbb"], ["oklch(from #204080 l c h)", "#204080"],
     ["oklab(from #204080 l a b)", "#204080"], ["lab(from #204080 l a b)", "#204080"],
     ["lch(from #204080 l c h)", "#204080"],
     ["color(display-p3 1 0 0)", "#ff0000"],
@@ -81,15 +83,18 @@ test("scan reads a none hue of a color without chroma as hue 0, and reports any 
   assert.match(result[2][2], /^linear-gradient\(lch\([^)]* none\)\)$/);
 });
 
-test("scan reads stops after a rectangular interpolation or a shape, and reports polar interpolation", async (t) => {
+test("scan reads a gradient after its direction, shape or interpolation method", async (t) => {
   const tab = await fixture(t, "<body style='background: white; color: black'></body>");
-  const read = [
-    "linear-gradient(in oklab, rgb(32 64 128), white)", "linear-gradient(to right in srgb-linear, rgb(32 64 128), white)",
-    "radial-gradient(circle at 50% 50%, rgb(32 64 128), white)", "conic-gradient(from 90deg, rgb(32 64 128), white)",
-  ];
-  const polar = [
-    "linear-gradient(in hsl, rgb(32 64 128), white)", "linear-gradient(in oklch longer hue, rgb(32 64 128), white)",
-    "radial-gradient(circle in lch, rgb(32 64 128), white)", "conic-gradient(from 90deg in hwb, rgb(32 64 128), white)",
+  // Each shape reads as the linear gradient of the same stops and method.
+  const pairs = [
+    ["linear-gradient(in oklab, rgb(32 64 128), white)", "linear-gradient(to right in oklab, rgb(32 64 128), white)"],
+    ["linear-gradient(to right in srgb-linear, rgb(32 64 128), white)", "linear-gradient(in srgb-linear, rgb(32 64 128), white)"],
+    ["radial-gradient(circle at 50% 50%, rgb(32 64 128), white)", "linear-gradient(rgb(32 64 128), white)"],
+    ["conic-gradient(from 90deg, rgb(32 64 128), white)", "linear-gradient(rgb(32 64 128), white)"],
+    ["linear-gradient(in hsl, rgb(32 64 128), rgb(200 180 40))", "linear-gradient(to right in hsl shorter hue, rgb(32 64 128), rgb(200 180 40))"],
+    ["linear-gradient(in oklch longer hue, rgb(32 64 128), rgb(200 180 40))", "linear-gradient(to right in oklch longer hue, rgb(32 64 128), rgb(200 180 40))"],
+    ["radial-gradient(circle in lch, rgb(32 64 128), rgb(200 180 40))", "linear-gradient(in lch, rgb(32 64 128), rgb(200 180 40))"],
+    ["conic-gradient(from 90deg in hwb, rgb(32 64 128), rgb(200 180 40))", "linear-gradient(in hwb, rgb(32 64 128), rgb(200 180 40))"],
   ];
   const result = await tab.evaluate((images) => images.map((image) => {
     document.body.replaceChildren();
@@ -99,9 +104,111 @@ test("scan reads stops after a rectangular interpolation or a shape, and reports
     document.body.append(p);
     if (getComputedStyle(p).backgroundImage === "none") throw new Error(`Invalid gradient ${image}`);
     const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
-    return scan.picture.length ? "picture" : scan.below[0].ground;
-  }), [...read, ...polar]);
-  assert.deepEqual(result, [...read.map(() => "#204080"), ...polar.map(() => "picture")]);
+    return scan.picture.length ? "picture" : `${scan.below[0].ground} ${scan.below[0].ratio}`;
+  }), pairs.flat());
+  const got = pairs.map((_, i) => [result[2 * i], result[2 * i + 1]]);
+  assert.deepEqual(got.map(([a]) => a === "picture"), pairs.map(() => false), JSON.stringify(got));
+  assert.deepEqual(got.map(([a]) => a), got.map(([, b]) => b));
+});
+
+// The lowest ratio of ink on what a gradient paints along a 1000px strip, read from a screenshot over white.
+async function paintedLowest(tab, image, ink) {
+  await tab.evaluate((img) => {
+    const strip = document.createElement("div");
+    strip.id = "strip";
+    strip.style.cssText = "width: 1000px; height: 4px; background-color: white";
+    strip.style.backgroundImage = img;
+    document.body.append(strip);
+  }, image);
+  const png = await tab.locator("#strip").screenshot();
+  return tab.evaluate(async ({ b64, ink }) => {
+    document.getElementById("strip").remove();
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 1, img.width, 1).data;
+    const lum = (c) => {
+      const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const li = lum(ink);
+    let low = Infinity;
+    for (let x = 0; x < img.width; x += 1) {
+      const l = lum([px[4 * x], px[4 * x + 1], px[4 * x + 2]]);
+      low = Math.min(low, (Math.max(l, li) + 0.05) / (Math.min(l, li) + 0.05));
+    }
+    return low;
+  }, { b64: png.toString("base64"), ink });
+}
+
+test("scan reads the colors a gradient paints between two stops", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black; margin: 0'></body>");
+  // [image, whether the lowest ratio is below 4.5]. Every stop here is above 4.5 on black; the colors between them
+  // need not be.
+  const cases = [
+    // sRGB, the default for legacy stops: both stops 5.04, painted (149, 71, 37) 3.21.
+    ["linear-gradient(to right, rgb(249 1 48), rgb(7 172 22))", true],
+    // Stops 5.25 and 5.24, middle #804a00 2.89.
+    ["linear-gradient(to right, red, rgb(0 148 0))", true],
+    ["linear-gradient(to right in srgb, color(srgb 0.976 0.004 0.188), rgb(7 172 22))", true],
+    ["linear-gradient(to right in display-p3, rgb(249 1 48), rgb(7 172 22))", true],
+    // A stop that is not legacy makes the default oklab.
+    ["linear-gradient(to right, color(srgb 0.976 0.004 0.188), rgb(7 172 22))", false],
+    // A polar space turns the hue through colors neither stop holds.
+    ["linear-gradient(to right in hsl longer hue, red, rgb(0 148 0))", true],
+    ["linear-gradient(to right in oklch longer hue, red, rgb(0 148 0))", false],
+    ["linear-gradient(to right in hwb increasing hue, rgb(0 148 0), red)", true],
+    ["linear-gradient(to right in lch decreasing hue, red, rgb(0 148 0))", false],
+    ["linear-gradient(to right in oklch longer hue, rgb(0 148 0), rgb(0 148 0))", true],
+    // A hint moves the colors along the box; translucent stops interpolate premultiplied.
+    ["linear-gradient(to right, rgb(249 1 48), 20%, rgb(7 172 22))", true],
+    ["linear-gradient(to right, rgb(249 1 48 / 0.7), rgb(7 172 22))", false],
+    ["linear-gradient(to right in oklch, rgb(249 1 48), rgb(7 172 22 / 0.5))", false],
+    ["linear-gradient(to right, oklch(1 0 0), rgba(0, 0, 0, 0.5))", false],
+    // A hard edge, a stop at zero after a later one, and a hint on a stop paint nothing between the two.
+    ["linear-gradient(to right, rgb(249 1 48) 50%, rgb(7 172 22) 50%)", false],
+    ["linear-gradient(to right, rgb(249 1 48) 40%, rgb(7 172 22) 0)", false],
+    ["linear-gradient(to right, rgb(249 1 48) 30%, 30%, rgb(7 172 22) 70%)", false],
+    ["linear-gradient(to right, rgb(249 1 48) 30%, 70%, rgb(7 172 22) 70%)", false],
+  ];
+  // In oklch and lch, next to a stop of little chroma Chromium paints other colors than color-mix() mixes.
+  const pictures = [
+    "linear-gradient(to right in oklch, white, blue)", "linear-gradient(to right in lch, rgb(150 150 150), blue)",
+    "linear-gradient(to right in oklch increasing hue, rgb(138 138 150), blue)", "linear-gradient(to right in oklch, oklch(0.7 0 30), blue)",
+  ];
+  const black = [0, 0, 0];
+  const rows = [];
+  for (const [image, low] of cases) {
+    const scanned = await tab.evaluate((img) => {
+      document.body.replaceChildren();
+      const p = document.createElement("p");
+      p.textContent = "sample";
+      p.style.backgroundImage = img;
+      document.body.append(p);
+      if (getComputedStyle(p).backgroundImage === "none") throw new Error(`Invalid gradient ${img}`);
+      // A grade above 21 records the lowest ground.
+      const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+      if (scan.picture.length) return null;
+      document.body.replaceChildren();
+      return scan.below[0].ratio;
+    }, image);
+    rows.push({ image, low, scanned, painted: await paintedLowest(tab, image, black) });
+  }
+  const all = JSON.stringify(rows, null, 1);
+  // The scan reads the way at steps, so it may sit a little above the lowest painted pixel, never well below it.
+  assert.deepEqual(rows.filter((r) => !(r.scanned >= r.painted * 0.97 && r.scanned <= r.painted * 1.03)), [], all);
+  assert.deepEqual(rows.filter((r) => (r.painted < 4.5) !== r.low), [], all);
+  const reported = await tab.evaluate((images) => images.map((img) => {
+    document.body.replaceChildren();
+    const p = document.createElement("p");
+    p.textContent = "sample";
+    p.style.backgroundImage = img;
+    document.body.append(p);
+    return window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } }).picture.length;
+  }), pictures);
+  assert.deepEqual(reported, pictures.map(() => 1));
 });
 
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {

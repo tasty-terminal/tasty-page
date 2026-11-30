@@ -215,6 +215,19 @@ export function pageLib() {
   const GRADIENT = /^(repeating-)?(linear|radial|conic)-gradient$/;
   const STOP = /^(?:rgba?|color|oklch|oklab|lab|lch|hsla?|hwb)\([^()]*\)(?=\s|$)/;
   let colorContext;
+  // A color the canvas can resolve, as rgba in sRGB with each channel clipped to the gamut, or null. A rejected
+  // fillStyle keeps its old value; a successful conversion serializes as color(srgb ...).
+  const viaCanvas = (value) => {
+    if (typeof OffscreenCanvas === "undefined") return null;
+    colorContext ??= new OffscreenCanvas(1, 1).getContext("2d");
+    if (!colorContext) return null;
+    colorContext.fillStyle = "#000";
+    colorContext.fillStyle = `color(from ${value} srgb r g b / alpha)`;
+    if (!colorContext.fillStyle.startsWith("color(srgb ")) return null;
+    const rgba = parse(colorContext.fillStyle);
+    if (!rgba?.every(Number.isFinite)) return null;
+    return rgba.map((v, i) => i === 3 ? v : Math.min(255, Math.max(0, v)));
+  };
   // A hue is powerless when a polar color has no chroma, and Chromium then writes it as none: color-mix(in oklch, white,
   // black) computes to oklch(0.499997 0.0000248993 none). Below these limits (oklch chroma 0.0002, lch chroma 0.05) any
   // hue moves an 8-bit sRGB channel by under 0.3, inside near()'s 1, so the hue is read as 0. A percentage takes the
@@ -236,50 +249,106 @@ export function pageLib() {
     const value = powerlessHue(stop);
     // Any other missing component can take its value from the adjacent stop.
     if (/\bnone\b/.test(value)) return null;
-    let rgba = parse(value);
-    if (!rgba) {
-      if (typeof OffscreenCanvas === "undefined") return null;
-      colorContext ??= new OffscreenCanvas(1, 1).getContext("2d");
-      if (!colorContext) return null;
-      // A rejected fillStyle keeps its old value. A successful conversion serializes as color(srgb ...).
-      colorContext.fillStyle = "#000";
-      colorContext.fillStyle = `color(from ${value} srgb r g b / alpha)`;
-      if (!colorContext.fillStyle.startsWith("color(srgb ")) return null;
-      rgba = parse(colorContext.fillStyle);
-    }
-    if (!rgba?.every(Number.isFinite)) return null;
+    const rgba = parse(value);
+    if (!rgba) return viaCanvas(value);
+    if (!rgba.every(Number.isFinite)) return null;
     return rgba.map((v, i) => i === 3 ? v : Math.min(255, Math.max(0, v)));
   };
-  // In a rectangular space (srgb, the linear and wide rgb spaces, xyz, lab, oklab) each channel moves straight between
-  // two stops. In the rgb and xyz spaces luminance is a sum of channels that each move one way, so it stays between the
-  // two stops' and the stops bound the ratio. In lab and oklab it can leave that range a little (measured under 5% of the
-  // ratio for colors in sRGB); the stops stand for those too.
-  const POLAR_MIX = /(^|\s)in\s+(hsl|hwb|lch|oklch)(\s|$)/;
-  const gradientStops = (image) => {
+  // Between two neighbouring stops a gradient paints every color on the way from one to the other in its color
+  // interpolation method. Stops alone do not bound that way: in srgb and the other gamma-encoded rgb spaces each
+  // channel moves straight in encoded values, so luminance can fall far below both stops (rgb(249 1 48) to
+  // rgb(7 172 22) paints rgb(149 71 37), 3.21 against black, where both stops are above 5), and a polar space turns the
+  // hue through colors neither stop holds. So the way is read as color-mix() in the same method at MID_STEPS points
+  // per pair. color-mix() interpolates as a gradient does: premultiplied alpha, the hue method, and a missing or
+  // powerless component taken from the other color.
+  // Without a method, a gradient whose stops are all legacy colors (rgb() once computed) interpolates in srgb and any
+  // other in oklab (CSS Color 4, "Color Space for Interpolation"), and Chromium paints them so.
+  // Positions and hints only move where on the box each color of the way falls, not which colors it holds, so the
+  // whole way is read even where a position puts part of it outside the box, as its stops are. Only where nothing of
+  // it is painted is it left out: the second stop at or before the first (a hard edge), or a hint on either stop.
+  // Steps: against 3000 random pairs of sRGB colors per space, the lowest ratio read at 16 points per pair was at most
+  // 1.7% above the lowest along the way (srgb, srgb-linear, display-p3, oklab, oklch shorter and longer hue), and at
+  // 128 points at most 1.9% for hsl and hwb, whose hue walks the edges of the RGB cube. 8-bit rounding alone makes
+  // about 1.2%. A pair that is one color takes no points, except along the longer hue, which turns a full circle.
+  const MID_STEPS = 16;
+  const MID_STEPS_RGB_HUE = 128;
+  // In oklch and lch Chromium 149 does not paint next to a stop of little chroma what color-mix() mixes: from white,
+  // rgb(150 150 150) or oklch(0.7 0 30) to blue, from rgb(138 138 150) (oklch chroma 0.018) along an increasing hue,
+  // channels differ by up to 230 of 255. From these chromas up (oklch 0.022, lch 4.4) every pair measured stayed within
+  // 1.5, so below them a pair is a picture. hsl and hwb matched color-mix() for grays and white too.
+  const HUE_CHROMA = { oklch: 0.03, lch: 8 };
+  const chromaIn = (space, text) => {
+    if (!viaCanvas(text)) return NaN;
+    colorContext.fillStyle = `${space}(from ${text} l c h)`;
+    const m = /^[a-z]+\((\S+) (\S+) /.exec(colorContext.fillStyle);
+    return m && colorContext.fillStyle.startsWith(`${space}(`) ? Number(m[2]) : NaN;
+  };
+  const METHOD = /(?:^|\s)in\s+([a-z0-9-]+)(?:\s+(shorter|longer|increasing|decreasing)\s+hue)?(?=\s|$)/;
+  const LEGACY = /^(?:rgba?|hsla?|hwb)\(/;
+  // A computed position, or null where it is not one number and unit (a calc(), for one).
+  const position = (token) => {
+    const m = token === undefined ? null : /^(-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(token);
+    return m ? { v: Number(m[1]), unit: m[2].toLowerCase() } : null;
+  };
+  // b surely at or before a: the same unit, or b at zero after a position that is not negative.
+  const notAfter = (b, a) => !!a && !!b && ((a.unit === b.unit && b.v <= a.v) || (b.v === 0 && a.v >= 0));
+  const samePlace = (a, b) => notAfter(a, b) && notAfter(b, a);
+  const sameColor4 = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+  const readGradient = (image) => {
     const open = image.indexOf("(");
     const kind = image.slice(0, open);
     if (!GRADIENT.test(kind)) return null;
-    const colors = [];
+    const stops = [];
+    let method = null, hint = null;
     const accepts = (args) => globalThis.CSS?.supports("background-image", `${kind}(${args})`);
     for (const [i, part] of splitLayers(image.slice(open + 1, -1)).entries()) {
       const stop = STOP.exec(part);
       if (stop) {
         const color = stopColor(stop[0]);
         if (!color) return null;
-        colors.push(color);
+        const rest = part.slice(stop[0].length).trim();
+        const places = rest && !/[()]/.test(rest) ? rest.split(/\s+/) : [];
+        stops.push({ text: stop[0], color, hint, first: places.length ? position(places[0]) : null, last: places.length ? position(places.at(-1)) : null, placed: rest !== "" });
+        hint = null;
       } else {
         // A hint fits after a color. A gradient's direction, shape or interpolation method fits only at the start.
-        if (accepts(`red ${part}, blue`)) continue;
-        if (i === 0 && accepts(`${part}, red, blue`) && !accepts(`red, ${part}, blue`)) {
-          // Interpolating in a polar space turns the hue between two stops through colors neither holds, so the layer is a picture.
-          if (POLAR_MIX.test(part)) return null;
-          continue;
-        }
+        if (accepts(`red ${part}, blue`)) { hint = position(part); continue; }
+        if (i === 0 && accepts(`${part}, red, blue`) && !accepts(`red, ${part}, blue`)) { method = METHOD.exec(part); continue; }
         return null;
       }
     }
     // A gradient of one stop, such as linear-gradient(red), paints that one color.
-    return colors.length ? colors : null;
+    if (stops.length === 0) return null;
+    // The first stop without a position is at 0%, the last at 100%.
+    const ends = [stops[0], stops.at(-1)];
+    if (!ends[0].placed) ends[0].first = ends[0].last = { v: 0, unit: "%" };
+    if (!ends[1].placed) ends[1].first = ends[1].last = { v: 100, unit: "%" };
+    const space = method ? method[1] : stops.every((s) => LEGACY.test(s.text)) ? "srgb" : "oklab";
+    const how = method?.[2] ? `${space} ${method[2]} hue` : space;
+    const steps = /^(hsl|hwb)$/.test(space) ? MID_STEPS_RGB_HUE : MID_STEPS;
+    const colors = [stops[0].color];
+    for (let k = 1; k < stops.length; k += 1) {
+      const a = stops[k - 1], b = stops[k];
+      const edge = notAfter(b.first, a.last) || (b.hint && (samePlace(b.hint, a.last) || samePlace(b.hint, b.first)));
+      if (!edge && (method?.[2] === "longer" || !sameColor4(a.color, b.color))) {
+        const least = HUE_CHROMA[space];
+        if (least !== undefined && !(chromaIn(space, a.text) >= least && chromaIn(space, b.text) >= least)) return null;
+        for (let j = 1; j < steps; j += 1) {
+          const p = (j / steps) * 100;
+          const mid = viaCanvas(`color-mix(in ${how}, ${a.text} ${100 - p}%, ${b.text})`);
+          if (!mid) return null;
+          colors.push(mid);
+        }
+      }
+      colors.push(b.color);
+    }
+    return colors;
+  };
+  // Many elements read the same computed gradient, through their ancestors. The result is not changed by its readers.
+  const gradientCache = new Map();
+  const gradientStops = (image) => {
+    if (!gradientCache.has(image)) gradientCache.set(image, readGradient(image));
+    return gradientCache.get(image);
   };
   // What one element paints, top layer first: a covering pseudo-element, each background image, then the background
   // color. A picture is null; any other layer is its colors and whether it hides what lies below it. underBorder keeps
