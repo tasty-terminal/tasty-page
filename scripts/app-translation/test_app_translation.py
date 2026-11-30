@@ -191,7 +191,7 @@ class Base(unittest.TestCase):
             "public": {"local_guide_dir": 0, "account_example": 0},
         }
         with open(os.path.join(cls.tool, "catalog.py"), "a", encoding="utf-8") as f:
-            f.write(f"\nBASELINES[{cls.sha!r}] = {baseline!r}\n")
+            f.write(f"\nBASELINE_COMMIT = {cls.sha!r}\nBASELINES[BASELINE_COMMIT] = {baseline!r}\n")
         cls.expected_items = baseline["items"]
         cls.fake = os.path.join(cls.root, "fake-codex")
         write(cls.fake, FAKE)
@@ -317,6 +317,17 @@ class Prepare(Base):
         r = self.run_tool("prepare", "--tasty", self.repo, "--commit", self.sha, "--state", self.state)
         self.assertEqual(r.returncode, 2)
         self.assertIn("already holds", r.stderr)
+
+    def test_reusing_a_state_refreshes_public_check(self):
+        self.prepare()
+        path = os.path.join(self.state, "public-check.json")
+        expected = load(path)
+        write(path, json.dumps({**expected, "account_example": 99}))
+
+        r = self.prepare()
+
+        self.assertIn("already prepared:", r.stdout)
+        self.assertEqual(load(path), expected)
 
 
 HEADER_ID = "lang:cli.passkey.list_header"
@@ -876,6 +887,43 @@ class PublicScan(unittest.TestCase):
 
         self.assertEqual(result["account_example"], 2)
         self.assertEqual(problems, ["account name outside the known example: ['lang/ja.toml:2']"])
+
+    def test_baseline_names_are_checked_without_counting_baseline_examples(self):
+        sources = {"lang": {
+            "en": 'help = "`--account alice`"',
+            "ko": 'help = "`account:alice`"\nold_help = "`account:former-user`"',
+            "ja": 'label = "former-user"',
+        }}
+
+        result, problems = public_scan(sources, commit_is_baseline=False, expected={},
+                                       baseline_en=['help = "`account:former-user`"'])
+
+        self.assertEqual(result["account_example"], 2)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ja.toml:1']"])
+
+    def test_account_examples_require_the_full_argument(self):
+        sources = {"lang": {
+            "en": 'help = "`--account alice`"',
+            "ko": 'help = "`--account alice.example`"',
+            "ja": 'help = "`account:alice.example`"',
+        }}
+
+        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
+
+        self.assertEqual(result["account_example"], 1)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:1', 'lang/ja.toml:1']"])
+
+    def test_account_examples_must_be_inside_backticks(self):
+        sources = {"lang": {
+            "en": 'help = "Use --account with a scope."\nalias = "`account:alice`"',
+            "ko": 'label = "with"\nhelp = "Use --account alice with a scope."',
+            "ja": 'label = "with"\nhelp = "Use account:alice with a scope."',
+        }}
+
+        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
+
+        self.assertEqual(result["account_example"], 1)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:2', 'lang/ja.toml:2']"])
 
     def test_account_names_are_empty_without_english_examples(self):
         sources = {"lang": {

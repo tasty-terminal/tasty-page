@@ -57,8 +57,8 @@ PUBLIC_ZERO = {
     "adr": r"\bADR\b",
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
-ACCOUNT_EXAMPLE_PREFIX = r"(?<![\w-])(?:--account[ \t]+|account:)"
-ACCOUNT_EXAMPLE = re.compile(rf"{ACCOUNT_EXAMPLE_PREFIX}([\w-]+)(?![\w-])")
+BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
+ACCOUNT_EXAMPLE = re.compile(r"(?<![\w-])(?:--account\s+|account:)([^\s`]+)")
 
 
 class Stop(Exception):
@@ -423,13 +423,18 @@ class State:
 # --- prepare ---
 
 
-def public_scan(sources, commit_is_baseline, expected):
+def account_examples(text):
+    for span in BACKTICK_SPAN.finditer(text):
+        yield from ACCOUNT_EXAMPLE.finditer(text, *span.span(2))
+
+
+def public_scan(sources, commit_is_baseline, expected, baseline_en=()):
     """Search every line of en, ko and ja, comments included."""
-    account_names = {name for langs in sources.values() for name in ACCOUNT_EXAMPLE.findall(langs["en"])}
-    known_example = None
+    example_names = {match[1] for langs in sources.values() for match in account_examples(langs["en"])}
+    account_names = example_names | {match[1] for text in baseline_en for match in account_examples(text)}
+    account_name = None
     if account_names:
         names = "(?:" + "|".join(re.escape(name) for name in sorted(account_names)) + ")"
-        known_example = re.compile(rf"{ACCOUNT_EXAMPLE_PREFIX}{names}(?![\w-])")
         account_name = re.compile(rf"(?<!\w){names}(?!\w)")
 
     hits = {name: [] for name in PUBLIC_ZERO}
@@ -446,11 +451,13 @@ def public_scan(sources, commit_is_baseline, expected):
                     guide.append(where)
                     if any(not line[: m.start()].endswith(rules.USER_CONFIG_PREFIXES) for m in GUIDE_DIR.finditer(line)):
                         bad_guide.append(where)
-                if known_example is not None:
-                    outside_examples, example_count = known_example.subn(" ", line)
-                    if example_count:
+                if account_name is not None:
+                    examples = [match for match in account_examples(line) if match[1] in account_names]
+                    if any(match[1] in example_names for match in examples):
                         account.append(where)
-                    if account_name.search(outside_examples):
+                    for match in reversed(examples):
+                        line = line[:match.start()] + " " + line[match.end():]
+                    if account_name.search(line):
                         bad_account.append(where)
     result = {
         "zero_patterns": {k: len(v) for k, v in hits.items()},
@@ -548,7 +555,12 @@ def cmd_prepare(args):
             problems.append(f"catalogs not in the table: {sorted(extra)}")
         if total != baseline["items"] or dotted != baseline["dotted"]:
             problems.append(f"{total} entries and {dotted} dotted keys, measured {baseline['items']} and {baseline['dotted']}")
-    public, public_problems = public_scan(sources, bool(baseline) and not base, baseline["public"] if baseline else {})
+    baseline_en = []
+    if commit != cat.BASELINE_COMMIT:
+        baseline_en = [cat.git(tasty, "show", f"{cat.BASELINE_COMMIT}:{rel}/en.toml")
+                       for rel in cat.discover(tasty, cat.BASELINE_COMMIT).values()]
+    public, public_problems = public_scan(sources, bool(baseline) and not base,
+                                          baseline["public"] if baseline else {}, baseline_en)
     problems += public_problems
     if problems:
         raise Stop("prepare stopped:\n  " + "\n  ".join(problems))
@@ -601,6 +613,7 @@ def cmd_prepare(args):
     if existing:
         if canonical(existing) != canonical(manifest):
             raise Stop(f"{state} was prepared differently for this commit; use a new folder")
+        write_json(os.path.join(state, "public-check.json"), public)
         print(f"already prepared: {state}")
     else:
         for sub in ("runs", "input", "locks", "tmp", "quarantine", "glossary"):
