@@ -58,7 +58,7 @@ PUBLIC_ZERO = {
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
 BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
-ACCOUNT_EXAMPLE = re.compile(r"(?<![\w-])(?:--account\s+|account:)(?!<)([^\s`]+)")
+ACCOUNT_EXAMPLE = re.compile(r"(?<![\w-])(?:--account\s+|account:)(?![<{])([^\s`]+)")
 
 
 class Stop(Exception):
@@ -435,7 +435,7 @@ def public_scan(sources, commit_is_baseline, expected, baseline_en=()):
     account_name = None
     if account_names:
         names = "(?:" + "|".join(re.escape(name) for name in sorted(account_names)) + ")"
-        account_name = re.compile(rf"(?<![A-Za-z0-9_-]){names}(?![A-Za-z0-9_-])")
+        account_name = re.compile(rf"(?<![A-Za-z0-9_]){names}(?![A-Za-z0-9_])")
 
     hits = {name: [] for name in PUBLIC_ZERO}
     guide, account = [], []

@@ -907,22 +907,28 @@ class PublicScan(unittest.TestCase):
 
         self.assertEqual(result["account_example"], 1)
         self.assertEqual(problems, [
-            "account name outside the known example: ['lang/ja.toml:1', 'lang/ja.toml:2']",
+            "account name outside the known example: ['lang/ja.toml:1', 'lang/ja.toml:2', 'lang/ja.toml:3']",
         ])
 
     def test_account_name_boundaries_use_ascii(self):
-        sources = {"lang": {
-            "en": 'help = "`--account alice`"\nlabel = "chalice alice2 alice_extra other-alice"',
-            "ko": 'label = "alice님"',
-            "ja": 'label = "aliceの設定"\nother = "設定alice"',
-        }}
+        for label, flagged in (
+            ("chalice", False), ("alice2", False), ("alice_extra", False),
+            ("alice님", True), ("aliceの設定", True), ("設定alice", True),
+            ("alice-님", True), ("alice-extra", True), ("other-alice", True),
+        ):
+            with self.subTest(label=label):
+                sources = {"lang": {
+                    "en": 'help = "`--account alice`"',
+                    "ko": f'label = "{label}"',
+                    "ja": "",
+                }}
 
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
+                result, problems = public_scan(sources, commit_is_baseline=False, expected={})
 
-        self.assertEqual(result["account_example"], 1)
-        self.assertEqual(problems, [
-            "account name outside the known example: ['lang/ko.toml:1', 'lang/ja.toml:1', 'lang/ja.toml:2']",
-        ])
+                self.assertEqual(result["account_example"], 1)
+                self.assertEqual(problems, [
+                    "account name outside the known example: ['lang/ko.toml:1']",
+                ] if flagged else [])
 
     def test_account_name_with_a_digit_is_learned_from_english(self):
         sources = {"lang": {
@@ -975,8 +981,11 @@ class PublicScan(unittest.TestCase):
 
     def test_account_placeholders_are_excluded_from_examples_and_names(self):
         sources = {"lang": {
-            "en": 'help = "`--account <userid>`"\nalias = "`account:<scope>`"\nexample = "`account:alice`"',
-            "ko": 'help = "--account <userid>"\nalias = "account:<scope>"',
+            "en": (
+                'help = "`--account <userid>`"\nalias = "`account:<scope>`"\nexample = "`account:alice`"\n'
+                'named = "`--account {userid}`"\nnumbered = "`account:{0}`"\nauto = "`--account {}`"'
+            ),
+            "ko": 'help = "--account <userid>"\nalias = "account:<scope>"\nplaceholders = "{userid} {0} {}"',
             "ja": 'help = "`account:<tenant>`"\nlabel = "<tenant>"\nexample = "`--account alice`"',
         }}
 
