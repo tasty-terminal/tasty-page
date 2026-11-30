@@ -73,6 +73,11 @@ jobs:
 
       - run: npm run check-contrast
 
+      - name: Test contrast measurements in Chromium
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/contrast-browser.test.mjs
+
       - name: Check that the ground-ink token list matches the token CSS
         run: python3 scripts/design-tokens/verify_ground_ink_tokens.py vendor vendor/tokens/ground-ink-rules.json
 

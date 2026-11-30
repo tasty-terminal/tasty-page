@@ -139,7 +139,6 @@ export function pageLib() {
 
   // The ground under an element as every value it can read: a gradient contributes each of its stops, so the lowest
   // ratio across the result is the lower end. A picture has no value, so it is reported.
-  const STOP = /rgba?\([^)]+\)|color\(srgb [^)]+\)/g;
   const groundsOf = (el, includeSelf = true) => {
     const layers = [];
     let picture = false;
@@ -147,8 +146,13 @@ export function pageLib() {
       const s = getComputedStyle(e);
       overlays(e).forEach((c) => layers.push([c]));
       if (s.backgroundImage !== "none") {
-        if (s.backgroundImage.includes("url(")) picture = true;
-        const stops = (s.backgroundImage.match(STOP) || []).map(parse).filter(Boolean);
+        const stops = [];
+        for (const image of splitLayers(s.backgroundImage)) {
+          if (image === "none") continue;
+          const colors = gradientStops(image);
+          if (colors) stops.push(...colors);
+          else picture = true;
+        }
         if (stops.length) layers.push(stops);
       }
       const c = parse(s.backgroundColor);
@@ -209,12 +213,52 @@ export function pageLib() {
   };
   const listAt = (v, i, fallback) => { const l = v ? splitLayers(v) : [fallback]; return l[i % l.length]; };
   const GRADIENT = /^(repeating-)?(linear|radial|conic)-gradient$/;
+  const STOP = /^(?:rgba?|color|oklch|oklab|lab|lch|hsla?|hwb)\([^()]*\)(?=\s|$)/;
+  let colorContext;
+  const stopColor = (value) => {
+    // Missing components can take their value from the adjacent stop.
+    if (/\bnone\b/.test(value)) return null;
+    let rgba = parse(value);
+    if (!rgba) {
+      if (typeof OffscreenCanvas === "undefined") return null;
+      colorContext ??= new OffscreenCanvas(1, 1).getContext("2d");
+      if (!colorContext) return null;
+      // A rejected fillStyle keeps its old value. A successful conversion serializes as color(srgb ...).
+      colorContext.fillStyle = "#000";
+      colorContext.fillStyle = `color(from ${value} srgb r g b / alpha)`;
+      if (!colorContext.fillStyle.startsWith("color(srgb ")) return null;
+      rgba = parse(colorContext.fillStyle);
+    }
+    if (!rgba?.every(Number.isFinite)) return null;
+    return rgba.map((v, i) => i === 3 ? v : Math.min(255, Math.max(0, v)));
+  };
+  const gradientStops = (image) => {
+    const open = image.indexOf("(");
+    const kind = image.slice(0, open);
+    if (!GRADIENT.test(kind)) return null;
+    const colors = [];
+    const accepts = (args) => globalThis.CSS?.supports("background-image", `${kind}(${args})`);
+    for (const [i, part] of splitLayers(image.slice(open + 1, -1)).entries()) {
+      const stop = STOP.exec(part);
+      if (stop) {
+        const color = stopColor(stop[0]);
+        if (!color) return null;
+        colors.push(color);
+      } else {
+        // A hint fits after a color. A gradient's direction, shape or interpolation method fits only at the start.
+        if (accepts(`red ${part}, blue`)) continue;
+        if (i === 0 && accepts(`${part}, red, blue`) && !accepts(`red, ${part}, blue`)) continue;
+        return null;
+      }
+    }
+    return colors.length >= 2 ? colors : null;
+  };
   // What one element paints, top layer first: a covering pseudo-element, each background image, then the background
   // color. A picture is null; any other layer is its colors and whether it hides what lies below it. underBorder keeps
   // only the layers clipped to the border box (the color takes the clip of the last layer, as CSS does) and leaves out
   // the element's own pseudo-elements, which a box inset from the border does not put under it. An image layer hides
   // only when it surely covers the line in opaque color: clipped to the border box, auto-sized and repeated, and with
-  // every color in it read and opaque. A color this reads no stop from (oklch(), say) leaves the layer not hiding.
+  // every stop read and opaque.
   const markLayers = (e, underBorder) => {
     const s = getComputedStyle(e);
     const images = s.backgroundImage && s.backgroundImage !== "none" ? splitLayers(s.backgroundImage) : [];
@@ -223,12 +267,10 @@ export function pageLib() {
     const out = underBorder ? [] : overlays(e).map((c) => ({ colors: [c], hides: c[3] >= 1 }));
     images.forEach((img, i) => {
       if (img === "none" || !reaches(i)) return;
-      if (img.includes("url(")) { out.push(null); return; }
-      const colors = (img.match(STOP) || []).map(parse).filter(Boolean);
-      if (!colors.length) return;
-      const read = [...img.replace(STOP, "").matchAll(/([a-z-]+)\(/g)].every((m) => GRADIENT.test(m[1]));
+      const colors = gradientStops(img);
+      if (!colors) { out.push(null); return; }
       const covers = clipAt(i) === "border-box" && /^auto( auto)?$/.test(listAt(s.backgroundSize, i, "auto")) && /^repeat( repeat)?$/.test(listAt(s.backgroundRepeat, i, "repeat"));
-      out.push({ colors, hides: read && covers && colors.every((c) => c[3] >= 1) });
+      out.push({ colors, hides: covers && colors.every((c) => c[3] >= 1) });
     });
     const c = parse(s.backgroundColor);
     if (c && c[3] > 0 && reaches(Math.max(images.length - 1, 0))) out.push({ colors: [c], hides: c[3] >= 1 });
@@ -407,7 +449,7 @@ export function pageLib() {
         if (!r) continue;
         res.measured += 1;
         if (r.inkOk) res.inkHits += 1;
-        if (r.below || !r.inkOk) {
+        if (r.below || !r.inkOk || r.picture) {
           // Another row may name this element: .site-nav a also matches the current link. Only a row that reads the same paint
           // in the same state counts: the same kind and pseudo element, and the same state, or a selected row for an element a
           // rest row reads. A selected item's own ink is not excused by the rest ink. The focus row does not count: its ring is

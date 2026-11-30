@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright-core";
+import { browserPath } from "./lib/browser-test.mjs";
+import { installPageLib } from "./contrast-page.mjs";
+
+let browser;
+before(async () => { browser = await chromium.launch({ executablePath: browserPath() }); });
+after(() => browser?.close());
+
+async function fixture(t, html) {
+  const tab = await browser.newPage();
+  t.after(() => tab.close());
+  await tab.setContent(html);
+  await installPageLib(tab);
+  return tab;
+}
+
+test("scan reads each computed gradient stop on the text's ground", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const cases = [
+    ["rgb(32 64 128)", "#204080"], ["rgba(0, 0, 0, 0.5)", "#808080"],
+    ["hsl(120 100% 25%)", "#008000"], ["hwb(120 0% 50%)", "#008000"],
+    ["oklch(0 0 0 / 0.25)", "#bfbfbf"], ["oklch(from #204080 l c h)", "#204080"],
+    ["oklab(from #204080 l a b)", "#204080"], ["lab(from #204080 l a b)", "#204080"],
+    ["lch(from #204080 l c h)", "#204080"],
+    ["color(display-p3 1 0 0)", "#ff0000"],
+  ];
+  for (const space of ["srgb", "srgb-linear", "display-p3", "display-p3-linear", "a98-rgb", "prophoto-rgb", "rec2020", "xyz", "xyz-d50", "xyz-d65"]) {
+    cases.push([`color(from #204080 ${space} ${space.startsWith("xyz") ? "x y z" : "r g b"})`, "#204080"]);
+  }
+  const result = await tab.evaluate((colors) => {
+    for (const color of colors) {
+      const p = document.createElement("p");
+      p.textContent = color;
+      p.style.backgroundImage = `linear-gradient(to right, oklch(1 0 0), 40%, ${color} 75% 100%)`;
+      document.body.append(p);
+      if (getComputedStyle(p).backgroundImage === "none") throw new Error(`Invalid gradient for ${color}`);
+    }
+    // A grade above 21 records the lowest ground for every sample.
+    return window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+  }, cases.map(([color]) => color));
+  assert.deepEqual(result.picture, []);
+  assert.deepEqual(result.below.map((r) => [r.text, r.ground]), cases.map(([color, ground]) => [color.slice(0, 40), ground]));
+});
+
+test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
+  const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
+    outline: 1px dashed #204080; outline-offset: -1px;
+    background-image: linear-gradient(oklch(from #204080 l c h), color(from #204080 display-p3 r g b)),
+      linear-gradient(black, white)">mark</p>`);
+  const r = await tab.evaluate(() => window.__contrast.measureMarks(document.body, () => false, () => "mark"));
+  assert.deepEqual([r.marks, r.judged, r.picture, r.below[0]?.ground], [1, 1, 0, "#204080"]);
+});
+
+test("scan and measureMarks report an unreadable gradient stop with a missing component", async (t) => {
+  const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: black;
+    outline: 1px dashed black; outline-offset: -1px;
+    background-image: linear-gradient(in srgb, red, color(srgb none 0 0))">sample</p>`);
+  const result = await tab.evaluate(() => {
+    const lib = window.__contrast;
+    const scan = lib.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 4.5 } });
+    const marks = lib.measureMarks(document.body, () => false, () => "mark");
+    const row = { id: "sample", kind: "text", selector: "p", token: "ink", grade: 4.5, state: "rest" };
+    const [measured] = lib.measureRows([row], [row], [], { ink: { mocha: "#000000" } }, "mocha");
+    return [scan.picture.map((r) => r.text), scan.below, marks.picture, marks.judged, measured.results.map((r) => r.picture)];
+  });
+  assert.deepEqual(result, [["sample"], [], 1, 0, [true]]);
+});

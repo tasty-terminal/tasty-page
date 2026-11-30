@@ -948,6 +948,18 @@ test("measureMarks: a gradient of one color is a ground, a gradient of two color
   assert.deepEqual([p.marks, p.judged, p.picture], [1, 0, 1]);
 });
 
+test("scan and measureMarks report an unreadable gradient stop as a picture", () => {
+  const white = "rgb(255, 255, 255)";
+  const unknown = "future-color(rgb(0, 0, 0))";
+  for (const stops of [[unknown, white, white], [white, unknown], [unknown, unknown]]) {
+    const style = { backgroundImage: `linear-gradient(${stops.join(", ")})` };
+    const scan = scanPage([el("p", { style, text: "sample" })]);
+    assert.deepEqual([scan.picture.map((r) => r.text), scan.below], [["sample"], []]);
+    const mark = runMarks(markTree([el("div", { style }, [el("div", dashedOutline())])]));
+    assert.deepEqual([mark.judged, mark.picture, mark.below], [0, 1, []]);
+  }
+});
+
 test("measureMarks: under a border only the layers clipped to the border box count, each by its own clip", () => {
   // On white the mark #949494 is 3.03; the fill #9399b2 under it would be 1.07.
   const W = { bg: "rgb(255, 255, 255)", vars: { [TOKEN_VAR]: "rgb(148, 148, 148)" } };
@@ -996,9 +1008,9 @@ test("measureMarks: a layer hides what is below only when it surely covers the l
     const r = inside(extra);
     assert.deepEqual([r.judged, r.picture], [0, 1], name);
   }
-  // A stop this does not read may be transparent.
-  const unread = runMarks(markTree([el("div", dashedOutline("-1px", "rgb(148, 148, 148)", { backgroundImage: "linear-gradient(oklch(0 0 0 / 0), rgb(255, 255, 255)), url(x.png)" }))], W));
-  assert.deepEqual([unread.judged, unread.picture], [0, 1]);
+  // A transparent stop lets the image through.
+  const clear = runMarks(markTree([el("div", dashedOutline("-1px", "rgb(148, 148, 148)", { backgroundImage: "linear-gradient(oklch(0 0 0 / 0), rgb(255, 255, 255)), url(x.png)" }))], W));
+  assert.deepEqual([clear.judged, clear.picture], [0, 1]);
   // Under an element at half opacity what lies below shows through.
   const faded = runMarks(markTree([el("div", { style: { backgroundImage: "url(x.png)" } }, [el("div", { style: { opacity: "0.5", backgroundImage: white } }, [el("div", dashedOutline("0px", "rgb(148, 148, 148)"))])])], W));
   assert.deepEqual([faded.judged, faded.picture], [0, 1]);
