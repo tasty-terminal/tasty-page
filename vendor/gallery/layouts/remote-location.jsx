@@ -55,7 +55,7 @@ function RemoteItem({ host, state = "connected", dropHost = false, lang = "en" }
 }
 
 // The page theme, read after mount (the server markup draws Mocha) and kept in step with the site's theme switch.
-function usePageTheme() {
+export function usePageTheme() {
   const [theme, setTheme] = React.useState("mocha");
   React.useEffect(() => {
     const read = () => setTheme(document.documentElement.getAttribute("data-theme") === "latte" ? "latte" : "mocha");

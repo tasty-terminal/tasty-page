@@ -7,7 +7,7 @@ import { GalleryLoadingOverlay } from "./loading-overlay.jsx";
 import { GalleryMoveSource } from "./move-source.jsx";
 import { GalleryTabStrip } from "./tab-strip.jsx";
 import { GalleryTitleBar, GalleryTitleBarLinux, GalleryTitleBarWindows } from "./title-bar.jsx";
-import { RemoteStatusBarSpec, RemoteLinkSpec } from "./remote-location.jsx";
+import { RemoteStatusBarSpec, RemoteLinkSpec, usePageTheme } from "./remote-location.jsx";
 import { StatusBarKitSpec } from "./status-bar-kit.jsx";
 import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec } from "./remote-row.jsx";
 import { RunningCountSpec } from "./running-count.jsx";
@@ -52,7 +52,6 @@ const ic = {
   md: <GIcon d={<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 15V9l2.5 3L12 9v6M16 9v4m0 0 2-2m-2 2-2-2" /></>} />,
   plus: <GIcon d={<path d="M12 5v14M5 12h14" />} />,
   branch: <GIcon d={<><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7M8.5 7H14a2 2 0 0 1 2 2v0" /></>} size={12} />,
-  sun: <GIcon d={<><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M2 12h2m16 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /></>} size={12} />,
   settings: <GIcon d={<><circle cx="12" cy="12" r="3" /><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>} />,
   plug: <GIcon d={<path d="M9 2v6M15 2v6M7 8h10v3a5 5 0 0 1-10 0V8zM12 16v6" />} />,
   tools: <GIcon d={<path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 1 5.4-5.4l-2.7 2.7-2-2 2.7-2.7z" />} />,
@@ -63,6 +62,13 @@ const ic = {
   lock: <GIcon d={<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>} />,
   close: <GIcon d={<path d="M18 6 6 18M6 6l12 12" />} />,
 };
+
+// The status bar's theme cell in the page's theme: sun in Latte, theme in Mocha, the shared Icon in the bar's glyph box
+// (Theme cell specimen below; the remote item bars draw it the same way).
+function StatusBarThemeGlyph() {
+  const glyph = usePageTheme() === "latte" ? "sun" : "theme";
+  return <span data-statusbar-theme-glyph={glyph} style={{ display: "inline-flex", flex: "none", color: "var(--tasty-statusbar-theme-glyph)" }}><Icon name={glyph} size="var(--tasty-statusbar-glyph-size)" /></span>;
+}
 
 // floating dimension badge (only visible in Specs mode via parent .anno)
 function Dim({ children, style }) {
@@ -1028,7 +1034,7 @@ function Layouts() {
                   {(o.drop || 0) < 1 && <span style={{ fontFamily: "var(--tasty-font-mono)", flex: "none" }}>120×32</span>}
                   <div style={{ flex: 1 }} />
                   {(o.drop || 0) < 4 && <span style={{ flex: "none" }}><Kbd keys="Ctrl+K" /></span>}
-                  <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-statusbar-theme-glyph)" }}>{ic.sun}</span>
+                  <StatusBarThemeGlyph />
                 </div>
               </div>
             ))}
