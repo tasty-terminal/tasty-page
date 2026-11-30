@@ -340,20 +340,40 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
 // The workspace part of the full sidebar, as the app draws it: the head above and the notification summary and the
 // Tools, Plugins and Settings footer below are pinned, and the part between them (the heading or the categories, the
 // rows and New Workspace) scrolls when the column is shorter than the sidebar. When the active workspace changes, the
-// part scrolls just enough to show its row, as the app scrolls to the active workspace. Without scroll it adds no
-// element and a short column clips the footer.
+// part scrolls just enough to show its row, as the app does (sidebar view.rs should_scroll_to_active_workspace): not on
+// the first render, only on a change. A host that shows the sidebar again after hiding it (the landing's drawer) shows
+// the active row itself on each show (showInScroll). The part ends in space-xs below New Workspace, so a focus ring
+// on it is never cut at the end of the scroll. Without scroll it adds no element and a short column clips the footer.
 function WorkspacePart({ scroll, activeWs, children }) {
   const ref = React.useRef(null);
+  const prev = React.useRef(activeWs);
   React.useEffect(() => {
+    if (prev.current === activeWs) return;
+    prev.current = activeWs;
     const box = ref.current;
     const row = box && box.querySelector("[data-ws-active]");
-    if (!row) return;
-    const b = box.getBoundingClientRect(), r = row.getBoundingClientRect();
-    if (r.top < b.top) box.scrollTop -= b.top - r.top;
-    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
-  }, [activeWs, scroll]);
+    if (row) showInScroll(box, row);
+  }, [activeWs]);
   if (!scroll) return <>{children}</>;
-  return <div ref={ref} className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>{children}</div>;
+  return <div ref={ref} className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto",
+    paddingBottom: "var(--tasty-space-xs)" }}>{children}</div>;
+}
+
+// Scrolls box the least that shows el whole, with pad around it (a focus ring's width and offset), and moves nothing
+// else. It works in the box's own CSS px: the sidebar is drawn under the UI scale (zoom), so a distance read from
+// getBoundingClientRect is in screen px and is divided by the box's scale before it meets scrollTop.
+function showInScroll(box, el, pad = 0) {
+  const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const k = box.offsetHeight > 0 ? b.height / box.offsetHeight : 1;
+  const top = (r.top - b.top) / k + box.scrollTop - pad;
+  const bottom = (r.bottom - b.top) / k + box.scrollTop + pad;
+  if (top < box.scrollTop) box.scrollTop = top;
+  else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+}
+// The pad a focus ring needs around el: its outline width and offset, in el's own CSS px.
+function focusRingPad(el) {
+  const cs = getComputedStyle(el);
+  return (parseFloat(cs.outlineWidth) || 0) + Math.max(0, parseFloat(cs.outlineOffset) || 0);
 }
 
 // onTools(rect, button): the Tools button's client rect, where the menu anchors, and the button element that was
@@ -450,4 +470,4 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
 }
 
-export { Icon, ic, TitleBar, Sidebar, WorkspaceRunningCount, WorkspaceRow };
+export { Icon, ic, TitleBar, Sidebar, WorkspaceRunningCount, WorkspaceRow, showInScroll, focusRingPad };
