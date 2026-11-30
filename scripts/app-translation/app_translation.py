@@ -57,7 +57,8 @@ PUBLIC_ZERO = {
     "adr": r"\bADR\b",
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
-ACCOUNT_EXAMPLE_NAME = "alice"
+ACCOUNT_EXAMPLE_PREFIX = r"(?<![\w-])(?:--account[ \t]+|account:)"
+ACCOUNT_EXAMPLE = re.compile(rf"{ACCOUNT_EXAMPLE_PREFIX}([\w-]+)(?![\w-])")
 
 
 class Stop(Exception):
@@ -424,6 +425,13 @@ class State:
 
 def public_scan(sources, commit_is_baseline, expected):
     """Search every line of en, ko and ja, comments included."""
+    account_names = {name for langs in sources.values() for name in ACCOUNT_EXAMPLE.findall(langs["en"])}
+    known_example = None
+    if account_names:
+        names = "(?:" + "|".join(re.escape(name) for name in sorted(account_names)) + ")"
+        known_example = re.compile(rf"{ACCOUNT_EXAMPLE_PREFIX}{names}(?![\w-])")
+        account_name = re.compile(rf"(?<!\w){names}(?!\w)")
+
     hits = {name: [] for name in PUBLIC_ZERO}
     guide, account = [], []
     bad_guide, bad_account = [], []
@@ -438,13 +446,11 @@ def public_scan(sources, commit_is_baseline, expected):
                     guide.append(where)
                     if any(not line[: m.start()].endswith(rules.USER_CONFIG_PREFIXES) for m in GUIDE_DIR.finditer(line)):
                         bad_guide.append(where)
-                if ACCOUNT_EXAMPLE_NAME in line:
-                    account.append(where)
-                    example_mentions = (
-                        line.count(f"--account {ACCOUNT_EXAMPLE_NAME}")
-                        + line.count(f"account:{ACCOUNT_EXAMPLE_NAME}")
-                    )
-                    if line.count(ACCOUNT_EXAMPLE_NAME) != example_mentions:
+                if known_example is not None:
+                    outside_examples, example_count = known_example.subn(" ", line)
+                    if example_count:
+                        account.append(where)
+                    if account_name.search(outside_examples):
                         bad_account.append(where)
     result = {
         "zero_patterns": {k: len(v) for k, v in hits.items()},

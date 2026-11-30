@@ -29,7 +29,7 @@ BASELINES = {
         },
         "items": 4400,
         "dotted": 4399,
-        "public": {"local_guide_dir": 12, "account_example": 0},
+        "public": {"local_guide_dir": 12, "account_example": 48},
     }
 }
 
