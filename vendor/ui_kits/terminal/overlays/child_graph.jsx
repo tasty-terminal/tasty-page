@@ -135,11 +135,17 @@ const CHILD_HOP = [
   S("s_b3", { parent: "s_a7", nickname: "linux-lint", role: "checker", state: "needs_input", evidence: "hook_needs_input", workspace: "ci" }),
 ];
 const CHILD_HOP_BASE = "s_b1";
-// before the summary arrives: the parent's place holds the pending gap (Checking…), machine unnamed
-const CHILD_HOP_PENDING = [
-  GAP("g_hop", "pending", { host: "", lastReached: "linux-build · s_b1" }),
+// before the summary arrives: the parent's place holds the pending gap (Checking…), machine unnamed. hop marks a
+// gap in a summary parent's place: there timeout and unsupported take their _hop captions (no automatic re-ask,
+// asked again on open, Refresh and re-attach; an update shows this parent only); the other reasons keep theirs
+const hopGap = (reason) => [
+  GAP("g_hop", reason, { host: "", hop: true, lastReached: "linux-build · s_b1" }),
   ...CHILD_HOP.filter((n) => n.kind === "surface").map((n) => (n.parent === "s_a7" ? { ...n, parent: "g_hop" } : n)),
 ];
+const CHILD_HOP_PENDING = hopGap("pending");
+// no summary ever came: the pending gap ended as an existing reason
+const CHILD_HOP_TIMEOUT = hopGap("timeout");
+const CHILD_HOP_UNSUPPORTED = hopGap("unsupported");
 // reasons, in the order the specs list them; stale and malformed share one label
 const GAP_REASONS = ["disconnected", "timeout", "unsupported", "refused", "limit", "stale", "malformed", "gone", "pending", "cycle"];
 const GAP_LOOK = {
@@ -173,7 +179,7 @@ const nameOf = (n) => (n.kind === "external" ? n.id : n.kind === "gap" ? gt(`chi
 //   meta row  the machine the broken link leads to (host text), muted
 //   compact: name row only · block: the dashed box with the glyph centred. Selectable: its drawer
 //   says why and what is around it, and has no actions (user decision 11-24: no Retry).
-function GapNode({ node, lod, selected, lang, onSelect }) {
+function GapNode({ node, lod, selected, lang, onSelect, focusable = true }) {
   const look = gapLook(node.reason);
   const label = gt(`child_graph.gap.${look.key}`, lang);
   const host = node.host || gt("attach.mirror_pill_label", lang);
@@ -190,7 +196,7 @@ function GapNode({ node, lod, selected, lang, onSelect }) {
   };
   return (
     <span style={{ position: "relative", display: "block" }}>
-      <button type="button" aria-label={tip} title={tip} onClick={() => onSelect && onSelect(node.id)} style={box}>
+      <button type="button" aria-label={tip} title={tip} tabIndex={focusable ? undefined : -1} onClick={() => onSelect && onSelect(node.id)} style={box}>
         {lod === "block" ? (
           <span style={{ display: "inline-flex", alignItems: "center", color: ink }}>{glyph}</span>
         ) : (
@@ -215,10 +221,11 @@ function GapNode({ node, lod, selected, lang, onSelect }) {
   );
 }
 
-function ChildNode({ node, lod = "full", selected = false, base = false, hover, lang = "en", onSelect }) {
+// focusable = false: a frozen gallery card (a held state, no onSelect) stays out of Tab order
+function ChildNode({ node, lod = "full", selected = false, base = false, hover, lang = "en", onSelect, focusable = true }) {
   const [hotState, setHot] = React.useState(false);
   const hot = hover != null ? hover : hotState;
-  if (node.kind === "gap") return <GapNode node={node} lod={lod} selected={selected} lang={lang} onSelect={onSelect} />;
+  if (node.kind === "gap") return <GapNode node={node} lod={lod} selected={selected} lang={lang} onSelect={onSelect} focusable={focusable} />;
   const special = node.kind && node.kind !== "surface";
   const st = special ? null : childTone(node.state);
   const accent = special ? "var(--tasty-dag-node-border)" : st.tok;
@@ -257,7 +264,8 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
       {gt("child_graph.base_badge", lang)}
     </span>
   );
-  const handlers = { onClick: () => onSelect && onSelect(node.id), onMouseEnter: () => setHot(true), onMouseLeave: () => setHot(false) };
+  const handlers = { onClick: () => onSelect && onSelect(node.id), onMouseEnter: () => setHot(true), onMouseLeave: () => setHot(false),
+    tabIndex: focusable ? undefined : -1 };
   if (lod === "block") {
     return (
       <span style={{ position: "relative", display: "block" }}>
@@ -321,7 +329,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
     const key = gapLook(node.reason).key;
     return (
       <GraphDrawer title={gt(`child_graph.gap.${key}`, lang)} onClose={onClose} closeLabel={closeLabel} cover={cover}>
-        <DrawerCaption>{gt(`child_graph.gap.${key}_note`, lang)}</DrawerCaption>
+        <DrawerCaption>{gt(`child_graph.gap.${key}_note${node.hop && (key === "timeout" || key === "unsupported") ? "_hop" : ""}`, lang)}</DrawerCaption>
         <DrawerRows>
           {node.lastReached && <DrawerRow k={gt("child_graph.drawer.last_reached", lang)} v={node.lastReached} mono />}
           {node.pointsBack && <DrawerRow k={gt("child_graph.drawer.points_back_to", lang)} v={node.pointsBack} mono />}
@@ -714,4 +722,4 @@ function ChildGraphSettings({ lang = "en", checked = false }) {
 
 export { ChildNode, ChildDetail, ChildGraphView, MirrorBanner, RestartNotice, ChildGraphWindow, ChildGraphSurface, ChildGraphSettings, nameOf,
   CHILD_SMALL, CHILD_SMALL_BASE, CHILD_LARGE, CHILD_LARGE_BASE, CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST,
-  CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL, CHILD_HOP, CHILD_HOP_BASE, CHILD_HOP_PENDING };
+  CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL, CHILD_HOP, CHILD_HOP_BASE, CHILD_HOP_PENDING, CHILD_HOP_TIMEOUT, CHILD_HOP_UNSUPPORTED };
