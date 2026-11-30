@@ -125,3 +125,22 @@ export function gt(key, lang = "en", ...args) {
   let i = 0;
   return (row[lang] || row.en).replace(/\{\}/g, () => String(args[i++] ?? ""));
 }
+
+// CLI help for `tasty terminal tree` (2026-11-30). Values for tasty lang/*.toml, tables [cli.help._root.terminal.tree]
+// (about, long) and [cli.help._root.terminal.tree.arg.<name>] (help); each key here is that table path plus the field.
+// Written by Codex (ko, ja, zh-Hans; zh-Hans follows i18n/zh-Hans/glossary.json) and checked by script (backtick spans,
+// line breaks, final periods, script mixing, glossary avoid terms). Terms follow GRAPH_COPY: base surface, full tree, child graph.
+// The en of long and arg.parent_external.help is proposed and differs from the app: long says "a parent on another machine"
+// for "a remote origin parent" and "JSON output" for "JSON reply"; arg.parent_external.help gains the
+// "(see `spawn --parent-external`)" pointer its neighbors carry. The other three keys keep the app's en.
+// long keeps its "\n\n" paragraph break in every language. CLI help is not drawn in the gallery.
+export const CLI_HELP_COPY = {
+  "cli.help._root.terminal.tree.about": {"en": "Show the child tree around a surface: its ancestors and every descendant", "ko": "기준 서피스의 조상과 모든 자손을 포함한 자식 트리 표시", "ja": "基準サーフェスの祖先とすべての子孫を含む子ツリーを表示", "zh-Hans": "显示包含基准 Surface 的祖先和所有后代的父子关系树"},
+  "cli.help._root.terminal.tree.long": {"en": "Show the child tree around a surface: its ancestors and every descendant.\n\nWith `--full-tree`, show everything under the root, including siblings. A parent that is not a surface, such as a Codex thread, is one row and is not followed further. The tree stops at a parent on another machine (`attach:o<n>`), omitting everything beyond that parent on that machine. A child whose parent surface is closed is shown as a root. The JSON output also lists the parent links that were not drawn and why (`diagnostics`).", "ko": "기준 서피스의 조상과 모든 자손을 포함한 자식 트리를 표시합니다.\n\n`--full-tree`를 지정하면 형제를 포함해 루트 아래의 전체 트리를 표시합니다. Codex 스레드처럼 서피스가 아닌 부모는 한 행으로 표시하고, 그 부모 너머는 탐색하지 않습니다. 다른 머신의 부모(`attach:o<n>`)에서 트리가 끝나며, 해당 머신에서 그 부모 너머에 있는 항목은 표시하지 않습니다. 부모 서피스가 닫힌 자식은 루트로 표시합니다. JSON 출력에는 표시하지 않은 부모 링크와 그 이유도 나열합니다(`diagnostics`).", "ja": "基準サーフェスの祖先とすべての子孫を含む子ツリーを表示します。\n\n`--full-tree` を指定すると、兄弟を含むルート配下のツリー全体を表示します。Codex スレッドのようにサーフェスではない親は1行で表示し、その先はたどりません。ツリーは別のマシン上の親（`attach:o<n>`）で終わり、そのマシン上で親より先にある項目は表示しません。親サーフェスが閉じられた子はルートとして表示します。JSON 出力には、表示しなかった親リンクとその理由も一覧で示します（`diagnostics`）。", "zh-Hans": "显示包含基准 Surface 的祖先和所有后代的父子关系树。\n\n指定 `--full-tree` 时，显示根下的完整树，包括同级节点。Codex 线程等非 Surface 的父对象只占一行，不再沿该父对象继续追溯。树在另一台机器上的父对象（`attach:o<n>`）处截断，不显示该机器上此边界之外的节点。父 Surface 已关闭的子节点显示为根。JSON 输出还列出未显示的父链接及其原因（`diagnostics`）。"},
+  "cli.help._root.terminal.tree.arg.surface.help": {"en": "Base surface ID (defaults to caller's TASTY_SURFACE_ID)", "ko": "기준 서피스 ID(기본값: 호출자의 TASTY_SURFACE_ID)", "ja": "基準サーフェスID（既定値：呼び出し元のTASTY_SURFACE_ID）", "zh-Hans": "基准 Surface ID（默认为调用方的 TASTY_SURFACE_ID）"},
+  "cli.help._root.terminal.tree.arg.parent_external.help": {"en": "External parent key to use as the base instead of a surface (see `spawn --parent-external`)", "ko": "서피스 대신 기준으로 사용할 외부 부모 키(`spawn --parent-external` 참고)", "ja": "サーフェスの代わりに基準として使う外部親キー（`spawn --parent-external` を参照）", "zh-Hans": "代替 Surface 用作基准的外部父对象键（参见 `spawn --parent-external`）"},
+  "cli.help._root.terminal.tree.arg.full_tree.help": {"en": "Show the whole tree under the root, including siblings", "ko": "형제를 포함해 루트 아래의 전체 트리 표시", "ja": "兄弟を含むルート配下のツリー全体を表示", "zh-Hans": "显示根下的完整树，包括同级节点"},
+  // Kept as the lane copied them from terminal.children: the en is the same and the meaning holds for tree.
+  "cli.help._root.terminal.tree.arg.workspace.help": {"en": "Workspace (ID or name) holding the children; needed with --parent-external when several windows are open", "ko": "자식이 있는 워크스페이스(ID 또는 이름). 윈도우가 여러 개 열려 있으면 --parent-external과 함께 지정해야 합니다", "ja": "子があるワークスペース（IDまたは名前）。複数のウィンドウが開いている場合は --parent-external と一緒に指定する必要があります", "zh-Hans": "子终端所在的工作区（ID 或名称）；打开多个窗口时，需与 --parent-external 一同指定"},
+  "cli.help._root.terminal.tree.arg.format.help": {"en": "Format: table | json. Default: table (parent ID table)", "ko": "형식: table | json. 기본값: table (부모 ID 표)", "ja": "形式: table | json。デフォルト: table（親 ID 表）", "zh-Hans": "格式：table | json。默认值：table（父 ID 表）"},
+};
