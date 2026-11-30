@@ -1170,6 +1170,10 @@ function CollapsedPopupButton({ kind = "label", ring = false, focused = ring, sc
 // outside. focused, keyAt and invalid as SearchBarFrame below; count is the cur/total counter. Inert with no pointer.
 // As the app's row (search_bar.rs), the counter, buttons and divider keep their widths and the field takes what is left,
 // at least 60; a bar narrower than that sum is cut at its right edge, never squeezing a button.
+// SB_FIELD_MIN, SB_COUNTER_W and SB_DIVIDER_MARGIN are the row's own widths; SB_BAR_MIN sums them into the narrowest bar
+// that holds the whole row (with the bar's margin and border), for frames that must keep the row.
+const SB_FIELD_MIN = 60, SB_COUNTER_W = 40, SB_DIVIDER_MARGIN = 2;
+const SB_BAR_MIN = `calc(${SB_FIELD_MIN + SB_COUNTER_W + 2 * SB_DIVIDER_MARGIN}px + 6 * var(--tasty-icon-button-size-sm) + 8 * var(--tasty-space-xs) + 3 * var(--tasty-border-width) + 2 * var(--tasty-popup-content-margin))`;
 function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid = false, count = "2/3" } = {}) {
   const Toggle = ({ label, active }) => (
     <IconButton size="sm" active={active} aria-label={label} style={{ flex: "none" }}>
@@ -1181,13 +1185,13 @@ function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid
     <div role="search" inert="" {...popupFocusAttr(focused)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", left: "var(--tasty-space-sm)", marginLeft: "auto", maxWidth: 360,
       display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "var(--tasty-popup-content-margin)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-ui)", pointerEvents: "none",
       border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
-      <span style={{ flex: 1, minWidth: 60, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
-      <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : count}</span>
+      <span style={{ flex: 1, minWidth: SB_FIELD_MIN, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
+      <span style={{ flex: "none", width: SB_COUNTER_W, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : count}</span>
       <IconButton size="sm" aria-label="Previous" style={{ flex: "none" }}><Icon name="chevronUp" size={14} /></IconButton>
       <IconButton size="sm" aria-label="Next" style={{ flex: "none", ...(focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : null) }}><Icon name="chevronDown" size={14} /></IconButton>
       <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
       {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. */}
-      <span style={{ flex: "none", width: "var(--tasty-border-width)", alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
+      <span style={{ flex: "none", width: "var(--tasty-border-width)", alignSelf: "stretch", margin: `0 ${SB_DIVIDER_MARGIN}px`, background: "var(--tasty-border-strong)" }} />
       <IconButton size="sm" aria-label="Close" style={{ flex: "none" }}>{ic.x}</IconButton>
     </div>
   );
@@ -1201,11 +1205,14 @@ function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid
 //   invalid (regex error, counter 0/0 red, .* on) · height of the faux terminal.
 // A frame is a picture: inert with no pointer, so its field and buttons take no Tab stop, focus or keys (the live bar is
 // SearchBarLiveDemo). Focus is drawn from the props above.
+// The frame keeps room for the whole row (SB_BAR_MIN plus the 8 inset each side); a narrower column scrolls the outer box
+// sideways instead of cutting the Close button, as the stage rule for 390 asks (gallery/README.md).
 function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", invalid = false, height = 240 } = {}) {
   // The bar holding key focus leaves the terminal unfocused (RULES.md "Surface focus"); focus back in the terminal lights it.
   const term = focused ? "unfocused" : "focused";
   return (
-    <div inert="" style={{ position: "relative", width: "100%", height, borderRadius: "var(--tasty-radius)", overflow: "hidden", pointerEvents: "none",
+    <div style={{ width: "100%", maxWidth: "100%", overflowX: "auto" }}>
+    <div inert="" style={{ position: "relative", width: "100%", minWidth: `calc(${SB_BAR_MIN} + 2 * var(--tasty-space-sm) + 2px)`, boxSizing: "border-box", height, borderRadius: "var(--tasty-radius)", overflow: "hidden", pointerEvents: "none",
       border: "1px solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${term}-bg)` }}>
       {/* faux terminal text */}
       <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${term}-fg)` }}>
@@ -1216,6 +1223,7 @@ function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", inv
         <div>    Finished release [optimized] target(s)</div>
       </div>
       <SearchBarG value={value} focused={focused} keyAt={keyAt} invalid={invalid} />
+    </div>
     </div>
   );
 }
