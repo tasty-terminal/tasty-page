@@ -6355,6 +6355,10 @@
       "$type": "dimension",
       "$value": "{semantic.font-size-caption}"
     },
+    "search-bar-divider-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-16}"
+    },
     "popup-content-margin": {
       "$type": "dimension",
       "$value": "{semantic.space-xs}"

@@ -1192,8 +1192,9 @@ function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid
       <IconButton size="sm" aria-label="Previous" style={{ flex: "none" }}><Icon name="chevronUp" size={14} /></IconButton>
       <IconButton size="sm" aria-label="Next" style={{ flex: "none", ...(focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : null) }}><Icon name="chevronDown" size={14} /></IconButton>
       <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
-      {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. */}
-      <span style={{ flex: "none", width: "var(--tasty-border-width)", alignSelf: "stretch", background: "var(--tasty-border-strong)" }} />
+      {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. It is
+          search-bar-divider-height tall, centered in the row. */}
+      <span style={{ flex: "none", width: "var(--tasty-border-width)", height: "var(--tasty-search-bar-divider-height)", alignSelf: "center", background: "var(--tasty-border-strong)" }} />
       <IconButton size="sm" aria-label="Close" style={{ flex: "none" }}>{ic.x}</IconButton>
     </div>
   );

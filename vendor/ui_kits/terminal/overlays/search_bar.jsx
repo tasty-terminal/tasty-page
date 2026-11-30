@@ -122,8 +122,9 @@ function SearchBar({ lines = [], onClose }) {
       <SearchToggle label=".*" active={regex} title="Regular expression" onClick={() => setRegex((v) => !v)} />
       <SearchToggle label="ab" active={wholeWord} title="Match whole word" onClick={() => setWholeWord((v) => !v)} />
       {/* A divider on the raised bar reads the raised cell of the separator role (RULES.md section 6). It takes no margin:
-          the row's gap on each side is its room, as in the app (search_bar.rs draw_divider). */}
-      <span style={{ flex: "none", width: 1, alignSelf: "stretch",
+          the row's gap on each side is its room, as in the app (search_bar.rs draw_divider). It is
+          search-bar-divider-height tall, centered in the row. */}
+      <span style={{ flex: "none", width: 1, height: "var(--tasty-search-bar-divider-height)", alignSelf: "center",
         background: "var(--tasty-border-strong)" }}></span>
       <IconButton size="sm" aria-label="Close search" title="Close (Esc)" onClick={onClose}>
         <Icon name="close" size={14} />
