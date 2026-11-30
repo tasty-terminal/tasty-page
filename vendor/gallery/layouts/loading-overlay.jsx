@@ -141,17 +141,22 @@ function LAv({ ch = "B", state = "idle", notif, ring, mirror, move, refused, loa
 const RailBed = ({ children }) => <div style={{ display: "inline-flex", padding: "var(--tasty-space-sm)", background: "var(--tasty-bg-sidebar)" }}>{children}</div>;
 
 // ── surfaces ──
-// The terminal holds key focus (it draws its cursor, and the small search bar below shows popup-border-unfocused), so it
-// paints the focused terminal bed and ink, as the app's terminal does. With the search bar open, its one match
-// ("handshake", 1/1) is the active match: the active-match fill under the active-match ink of a focused terminal, as
-// the search bar frames draw it.
+// focused (default): the terminal holds key focus (it draws its cursor, and the small search bar below shows
+// popup-border-unfocused), so it paints the focused terminal bed and ink, as the app's terminal does. A frame with more
+// than one terminal passes focused={false} for every terminal but the one with key focus: that one paints the unfocused
+// bed and ink and drops the trailing cursor cell, because a terminal draws its cursor only while its bed paints focused
+// (RULES.md section 4, One focus and Terminal cursor). With the search bar open, its one match ("handshake", 1/1) is
+// the active match: the active-match fill under the active-match ink for the bed's focus, as the search bar frames
+// draw it and as the app picks it (search_paint.rs SearchHighlights::for_theme).
 const TERM = ["$ tasty remote attach build-01", "connecting to build-01:7420 …", "handshake ok · tasty 0.9.4", "requesting workspace layout", "$ ▌"];
-const TERM_MATCH = <><mark style={{ background: "var(--tasty-search-match-active-bg)", color: "var(--tasty-search-match-active-fg)" }}>handshake</mark> ok · tasty 0.9.4</>;
-function TermSurface({ loading, search, moveRing, boxes, rm, w = "var(--tasty-size-288)", h = "var(--tasty-size-140)" }) {
+const termMatch = (focused) => <><mark style={{ background: "var(--tasty-search-match-active-bg)", color: focused ? "var(--tasty-search-match-active-fg)" : "var(--tasty-search-match-active-unfocused-fg)" }}>handshake</mark> ok · tasty 0.9.4</>;
+function TermSurface({ loading, search, moveRing, boxes, rm, focused = true, w = "var(--tasty-size-288)", h = "var(--tasty-size-140)" }) {
+  const bed = focused ? "focused" : "unfocused";
+  const lines = focused ? TERM : TERM.map((l) => l.replace(/▌$/, ""));
   return (
-    <div style={{ position: "relative", width: w, height: h, boxSizing: "border-box", padding: "var(--tasty-space-sm)", overflow: "hidden", background: "var(--tasty-surface-terminal-focused-bg)",
-      border: "var(--tasty-border-width) solid var(--tasty-border-default)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: "var(--tasty-surface-terminal-focused-fg)" }}>
-      {TERM.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{search && i === 2 ? TERM_MATCH : l}</div>)}
+    <div style={{ position: "relative", width: w, height: h, boxSizing: "border-box", padding: "var(--tasty-space-sm)", overflow: "hidden", background: `var(--tasty-surface-terminal-${bed}-bg)`,
+      border: "var(--tasty-border-width) solid var(--tasty-border-default)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
+      {lines.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{search && i === 2 ? termMatch(focused) : l}</div>)}
       {moveRing && <span style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 var(--tasty-move-source-ring-width) var(--tasty-move-source-ring)", pointerEvents: "none" }} />}
       <LoadingOverlay kind="surface" visible={!!loading} reducedMotion={rm} style={boxes ? BOX : undefined} />
       {/* the open search bar, drawn small: it shows no field focus edge, so key focus is back in the terminal and the bar

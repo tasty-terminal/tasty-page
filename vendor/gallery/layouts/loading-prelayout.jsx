@@ -28,20 +28,25 @@ const Arrow = () => <span aria-hidden style={{ alignSelf: "center", ...mono, fon
 function Empty({ loading, rm }) {
   return <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, background: "var(--tasty-bg-panel)" }}>{LoadingOverlay && <LoadingOverlay kind="surface" visible={!!loading} reducedMotion={rm} label="Attaching…" />}</div>;
 }
-function Surf({ s, rm }) {
+// focused: this surface holds key focus, so its terminal paints the focused bed and draws its cursor; every other
+// terminal in the frame paints unfocused (RULES.md section 4, One focus).
+function Surf({ s, rm, focused }) {
   if (s.type === "empty") return <Empty loading={s.loading} rm={rm} />;
-  return <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", outline: s.selected ? "var(--tasty-border-width) solid var(--tasty-border-focus)" : "none", outlineOffset: "calc(-1 * var(--tasty-border-width))" }}><TermSurface w="100%" h="100%" loading={s.loading} rm={rm} /></div>;
+  return <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", outline: s.selected ? "var(--tasty-border-width) solid var(--tasty-border-focus)" : "none", outlineOffset: "calc(-1 * var(--tasty-border-width))" }}><TermSurface w="100%" h="100%" loading={s.loading} rm={rm} focused={focused} /></div>;
 }
 // One pane holds the focus in a frame, and that one value picks its strip and its cells' ground, as the app's tab bar
 // does (tab_bar/view.rs: the focused pane's strip is raised, the rest bg-sidebar). focused: the strip is raised.
+// Inside the focused pane one surface holds key focus: pane.focus, its index, or the first surface. No frame here says
+// which side of a surface split has it, so the first (the side that was there before the split) keeps it.
 function Pane({ pane, rm, first, focused }) {
+  const at = pane.focus ?? 0;
   return (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: first ? "none" : "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <div style={{ display: "flex", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", overflow: "hidden", flex: "none" }}>
         {pane.tabs.map((t, i) => <LTab key={i} label={t.label} kind={t.kind || "terminal"} active={t.active} loading={t.loading} rm={rm} ground={focused ? "raised" : "mantle"} width={t.w || "var(--tasty-size-120)"} />)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: pane.dir === "column" ? "column" : "row", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>
-        {pane.surfaces.map((s, i) => <Surf key={i} s={s} rm={rm} />)}
+        {pane.surfaces.map((s, i) => <Surf key={i} s={s} rm={rm} focused={focused && i === at} />)}
       </div>
     </div>
   );
