@@ -46,7 +46,8 @@ export function pageLib() {
   const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   const near = (a, b) => [0, 1, 2].every((i) => Math.abs(a[i] - b[i]) <= 1);
 
-  const overlays = (e) => ["::before", "::after"].map((pseudo) => {
+  // Covering pseudo-elements, top first: ::after paints over ::before.
+  const overlays = (e) => ["::after", "::before"].map((pseudo) => {
     const p = getComputedStyle(e, pseudo);
     if (p.content === "none" || p.position !== "absolute") return null;
     // A bar or a ring is not the ground. Only a pseudo-element that covers its box is.

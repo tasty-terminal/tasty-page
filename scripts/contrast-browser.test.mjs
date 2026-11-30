@@ -291,6 +291,32 @@ test("scan and measureMarks read the ground beside an image that does not cover 
   assert.deepEqual(result, result.map(() => [0, "#666666", 3.66, 0, 1]));
 });
 
+// ::after paints over ::before. Black at 0.5 under white at 0.25 reads rgb(160 160 160) (Chromium paints 159); the
+// other way round it would be rgb(128 128 128).
+test("scan composites a covering ::after over a covering ::before", async (t) => {
+  const tab = await fixture(t, `<style>body { background: white; color: black; margin: 0 }
+    .pair { position: relative; margin: 0; height: 20px }
+    .pair::before, .pair::after { content: ""; position: absolute; inset: 0 }
+    .pair::before { background: rgb(0 0 0 / 0.5) } .pair::after { background: rgb(255 255 255 / 0.25) }</style>
+    <p class="pair">sample</p><div class="pair" id="bare"></div>`);
+  const png = await tab.locator("#bare").screenshot();
+  const painted = await tab.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(1, 1, 1, 1).data.slice(0, 3)];
+  }, png.toString("base64"));
+  const ground = await tab.evaluate(() => {
+    document.getElementById("bare").remove();
+    // A grade above 21 records the lowest ground.
+    return window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } }).below.map((r) => r.ground);
+  });
+  assert.ok(painted.every((v) => Math.abs(v - 160) <= 1), `painted ${painted}`);
+  assert.deepEqual(ground, ["#a0a0a0"]);
+});
+
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
     outline: 1px dashed #204080; outline-offset: -1px;
