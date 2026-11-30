@@ -117,10 +117,12 @@ const CHILD_GAP_CYCLE = [
   R("s_m2", { parent: "s_m1", nickname: "worker-a", role: "worker" }),
 ];
 // graph hop, step 1 (2026-11-30): this computer runs linux-build, a child that a surface on another machine
-// started there through its attach to here. This computer does not query that machine, so the parent is drawn
-// from the summary it sent: a read-only ancestor (the 4-9 card) with source "summary". The summary may carry
-// nickname, role, state and workspace; received is when this computer got it (stamped here). This computer
-// has no attach profile for that machine, so its host text is the Remote word. Nothing above it is drawn.
+// started there through its attach to here. The parent is drawn from what that machine sent: the summary that
+// comes with each attach of the child, and the answer when the graph asks it (one Control request), whichever
+// arrived last; an ask that fails or times out leaves the last received details as they are. A read-only
+// ancestor (the 4-9 card) with source "summary". The details may carry nickname, role, state and workspace;
+// received is when this computer last got them (stamped here). This computer has no attach profile for that
+// machine, so its host text is the Remote word. Nothing above it is drawn.
 const SUMMARY = (id, over) => ({ id, kind: "remote-ancestor", source: "summary", profile: "", received: "10:41:52 · 2m ago", ...over });
 const CHILD_HOP = [
   SUMMARY("s_a7", { nickname: "conductor", role: "director", state: "active", workspace: "tasty" }),
@@ -337,9 +339,9 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
   // the attach profile name (R-57); with no profile name the row is absent (the card's
   // remote glyph says remote); never 127.0.0.1:<port>
   const attach = node.remote || ancestor ? node.profile : null;
-  // a read-only ancestor drawn from the summary another machine sent (graph hop): the caption says where the
-  // details came from and that they may be out of date; the summary's state is a row, in the row ink, never the
-  // live state line in state ink; the rows the summary left out are absent
+  // a read-only ancestor drawn from the details another machine sent (graph hop: its attach summary or a later
+  // answer, the newest): the caption says where they came from and that they may be out of date; their state is
+  // a row, in the row ink, never the live state line in state ink; the rows the details left out are absent
   const summary = ancestor && node.source === "summary";
   const note = summary ? (attach ? gt("child_graph.drawer.summary_note", lang, attach) : gt("child_graph.drawer.summary_note_no_host", lang))
     : gt("child_graph.drawer.read_only_note", lang);
