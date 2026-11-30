@@ -20,7 +20,7 @@ import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 const PAGE_MS = 17000;
 // How long the test waits, side by side, for the browser's and the server's close to answer before it goes on; a
 // close still running then is not stopped.
-const CLOSE_MS = 2000;
+const CLOSE_MS = 5000;
 const REFIT_MS = 2000;
 // How long an open menu gets to take the focus, or the room its target height; well under PAGE_MS, so a wait that
 // never ends is named as such.
