@@ -38,7 +38,7 @@ export const REMOTE_ROW_COPY = {
   "remote.row.reason.chain": {"en": "Workspace {} is a mirror from another machine. A mirror cannot be mirrored again.", "ko": "{} 워크스페이스는 다른 컴퓨터의 미러입니다. 미러는 다시 미러링할 수 없습니다.", "ja": "ワークスペース {} は別のマシンのミラーです。ミラーをさらにミラーリングすることはできません。", "zh-Hans": "工作区 {} 是另一台计算机上工作区的镜像。无法再次镜像。"},
   "remote.row.reason.endpoint": {"en": "Could not prepare the local tunnel endpoint for profile {}.", "ko": "{} 프로필의 로컬 터널 엔드포인트를 준비하지 못했습니다.", "ja": "プロファイル {} のローカルトンネルエンドポイントを準備できませんでした。", "zh-Hans": "无法为配置档 {} 准备本地隧道端点。"},
   "remote.row.reason.self": {"en": "Profile {} points at this Tasty, so it was not connected.", "ko": "{} 프로필은 지금 실행 중인 Tasty를 가리키므로 연결하지 않았습니다.", "ja": "プロファイル {} は実行中の Tasty 自身を指しているため、接続しませんでした。", "zh-Hans": "配置档 {} 指向当前 Tasty，因此未连接。"},
-  "remote.row.reason.incompatible": {"en": "Profile {} points at a Tasty incompatible with this one, so it was not connected.", "ko": "{} 프로필이 가리키는 Tasty가 이 Tasty와 호환되지 않아 연결하지 않았습니다.", "ja": "プロファイル {} が指す Tasty はこの Tasty と互換性がないため、接続しませんでした。", "zh-Hans": "配置档 {} 指向的 Tasty 与当前 Tasty 不兼容，因此未建立连接。"},
+  "remote.row.reason.incompatible": {"en": "Profile {} points at a Tasty incompatible with this one, so it was not connected.", "ko": "{} 프로필이 가리키는 Tasty가 이 Tasty와 호환되지 않아 연결하지 않았습니다.", "ja": "プロファイル {} が指す Tasty はこの Tasty と互換性がないため、接続しませんでした。", "zh-Hans": "配置档 {} 指向的 Tasty 与当前 Tasty 不兼容，因此未连接。"},
   "remote.row.menu.disconnect": {"en": "Disconnect", "ko": "연결 끊기", "ja": "接続を切る", "zh-Hans": "断开连接"},
   "remote.row.menu.close_local": {"en": "Close locally", "ko": "로컬에서 닫기", "ja": "ローカルで閉じる", "zh-Hans": "在本地关闭"},
   "remote.row.menu.close_remote": {"en": "Close remote workspace…", "ko": "원격 워크스페이스 닫기…", "ja": "リモートワークスペースを閉じる…", "zh-Hans": "关闭远程工作区…"},
