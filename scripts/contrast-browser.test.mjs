@@ -359,6 +359,31 @@ test("scan composites a covering ::after over a covering ::before", async (t) =>
   assert.deepEqual(ground, ["#a0a0a0"]);
 });
 
+// Text that a position or a negative margin puts outside a layer's clip box stands beside that layer, on what lies
+// below: here the black of the padding beside white clipped to the content box, or the black of an ancestor beside a
+// white box the text is moved out of. Text in the content box stands on the white.
+test("scan reads the ground beside a layer whose clip box the text stands outside", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const white = "linear-gradient(white, white) content-box, black";
+  const result = await tab.evaluate((cases) => cases.map((html) => {
+    document.body.innerHTML = html;
+    // A grade above 21 records the lowest ground.
+    const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    return [scan.picture.length, ...scan.below.map((r) => `${r.text} ${r.ground} ${r.ratio}`)];
+  }), [
+    `<div style="position: relative; padding: 20px; background: ${white}"><span style="position: absolute; top: 2px; left: 2px">x</span></div>`,
+    `<div style="background: black"><div style="position: relative; padding: 20px; background: white content-box"><span style="position: absolute; top: 2px; left: 2px">x</span></div></div>`,
+    `<div style="padding: 20px; background: ${white}"><p style="margin: 0 0 0 -16px">x</p></div>`,
+    `<div style="background: black; padding-bottom: 40px"><div style="height: 10px; background: white"><span style="position: relative; top: 20px">x</span></div></div>`,
+    `<div style="position: relative; padding: 20px; background: ${white}"><span>x</span></div>`,
+    `<div style="background: black"><div style="padding: 20px; background: white content-box"><span>x</span></div></div>`,
+  ]);
+  assert.deepEqual(result, [
+    [0, "x #000000 1"], [0, "x #000000 1"], [0, "x #000000 1"], [0, "x #000000 1"],
+    [0, "x #ffffff 21"], [0, "x #ffffff 21"],
+  ]);
+});
+
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
     outline: 1px dashed #204080; outline-offset: -1px;

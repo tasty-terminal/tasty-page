@@ -120,14 +120,15 @@ test("a scoped theme value other than latte maps to Mocha", () => {
 // [attributes]; a node's computed style is its style object over the defaults below. As in a browser a shape fills
 // black unless its style says otherwise, and a shape under a display: none svg has no box. A node given rendered has
 // checkVisibility() returning it, and one given text holds that text node before its children; a node given neither
-// has no checkVisibility and no text, as before.
+// has no checkVisibility and no text, as before. A node's one box and its text's lines all lie at its box, at 0 0.
 const SVG_NS = "http://www.w3.org/2000/svg";
-const DEFAULT_STYLE = { display: "inline", visibility: "visible", opacity: "1", stroke: "none", strokeWidth: "1px", strokeOpacity: "1", fill: "rgb(0, 0, 0)", fillOpacity: "1", color: "rgb(0, 0, 0)", backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", content: "none", position: "static" };
+const DEFAULT_STYLE = { display: "inline", visibility: "visible", opacity: "1", stroke: "none", strokeWidth: "1px", strokeOpacity: "1", fill: "rgb(0, 0, 0)", fillOpacity: "1", color: "rgb(0, 0, 0)", backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", content: "none", position: "static", overflowX: "visible", overflowY: "visible", lineHeight: "normal", direction: "ltr", ...Object.fromEntries(["Top", "Right", "Bottom", "Left"].flatMap((d) => [[`border${d}Width`, "0px"], [`padding${d}`, "0px"]])) };
 class Node_ {
   constructor(tag, { style = {}, cls = [], attrs = {}, box = [10, 10], ns, pseudo = {}, rendered, text } = {}, children = []) {
     this.tagName = tag.toUpperCase();
     if (rendered !== undefined) this.checkVisibility = () => rendered;
-    this.text = text === undefined ? null : { textContent: text, parentElement: this };
+    const range = { setStart() {}, setEnd() {}, getClientRects: () => this.getClientRects() };
+    this.text = text === undefined ? null : { textContent: text, parentElement: this, ownerDocument: { createRange: () => range } };
     // A pseudo element's computed style, by name. One not given reads the node's own style.
     this.pseudoStyle = Object.fromEntries(Object.entries(pseudo).map(([name, st]) => [name, { ...DEFAULT_STYLE, ...st }]));
     this.namespaceURI = ns ?? (["svg", "path", "rect", "line", "circle", "g", "defs", "text", "use", "polyline", "polygon", "ellipse"].includes(tag) ? SVG_NS : "html");
@@ -154,7 +155,8 @@ class Node_ {
   descendants() { return this.children.flatMap((c) => [c, ...c.descendants()]); }
   querySelectorAll(sel) { return this.descendants().filter((e) => e.matches(sel)); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
-  getBoundingClientRect() { return { width: this.box[0], height: this.box[1], left: 0, top: 0 }; }
+  getBoundingClientRect() { return { width: this.box[0], height: this.box[1], left: 0, top: 0, right: this.box[0], bottom: this.box[1] }; }
+  getClientRects() { return this.box[0] || this.box[1] ? [this.getBoundingClientRect()] : []; }
   getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; }
   get dataset() { return Object.fromEntries(Object.entries(this.attrs).filter(([k]) => k.startsWith("data-")).map(([k, v]) => [k.slice(5), v])); }
   get ownerDocument() { return globalThis.document; }
