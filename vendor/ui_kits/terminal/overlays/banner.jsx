@@ -102,8 +102,9 @@ function MoreLabel({ text, app, after }) {
 // Dismiss or the menu box leaves no row active. ↑↓ move focus over the enabled rows and ↵ runs the focused row.
 // Disabled rows take no focus. The trigger and Dismiss draw their own rings. Esc closes the menu wherever widget
 // focus is in the banner card and lets the focus go, as the app's Esc releases the popup's key focus to the surface
-// (escape_gate.rs); it does not move focus to the trigger. A row run gives focus back to the trigger while the banner
-// is still there.
+// (escape_gate.rs); it does not move focus to the trigger. A row run that leaves the banner there gives focus back to
+// the trigger while the column is shown (the card hovered); with the pointer off the card the column hides as the menu
+// closes, and the focus is let go as on Esc.
 // A press outside the menu box closes it, the trigger included. As in the app, where the popup layer closes the menu on
 // the press before the banner sees the click, the pointer click that press ends in on the trigger opens the menu again
 // and gives it focus; a release off the trigger leaves it closed. Any other activation of the trigger (keyboard,
@@ -180,7 +181,7 @@ function useBannerMoreMenu({ open, setOpen, rowCount, onRun }) {
 
 function BannerMore({ app, open, setOpen, onAction, hidden = false }) {
   const rowCount = app ? 2 : 0;
-  // a row run returns focus to the trigger unless it closes the banner ("notice")
+  // a row run returns focus to the trigger unless it closes the banner ("notice"); a hidden column lets that focus go
   const { anchor: wrap, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount,
     onRun: (i) => { const which = i === 0 ? "notice" : "capture"; onAction && onAction(which); return which !== "notice"; } });
   const act = (which) => run(which === "notice" ? 0 : 1);
