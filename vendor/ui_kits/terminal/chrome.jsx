@@ -107,7 +107,7 @@ function WorkspaceRow({ ws, active, onClick, onContextMenu, lang = "en" }) {
   const remoteTip = ws.mirror ? (isSavedRemoteRow(ws) ? remoteRowTip(ws, lang) : (ws.mirrorTarget ? `Mirror of remote → ${ws.mirrorTarget}` : "Mirror of a remote workspace")) : undefined;
   const running = remoteLive ? (ws.running ?? (ws.status === "idle" ? 0 : 1)) : 0;
   return (
-    <div onClick={onClick} onContextMenu={onContextMenu} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+    <div data-ws-active={active ? "" : undefined} onClick={onClick} onContextMenu={onContextMenu} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-workspace-dot-gap)",
         padding: "var(--tasty-space-sm) var(--tasty-space-sm) var(--tasty-space-sm) var(--tasty-workspace-row-padding-x)",
         cursor: "pointer", position: "relative",
@@ -337,22 +337,32 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
   );
 }
 
-// The workspace part of the full sidebar. scroll: the part shrinks first and scrolls, so the head above it and the
-// summary and footer below it stay whole. Without scroll it adds no element.
-function WorkspacePart({ scroll, children }) {
+// The workspace part of the full sidebar, as the app draws it: the head above and the notification summary and the
+// Tools, Plugins and Settings footer below are pinned, and the part between them (the heading or the categories, the
+// rows and New Workspace) scrolls when the column is shorter than the sidebar. When the active workspace changes, the
+// part scrolls just enough to show its row, as the app scrolls to the active workspace. Without scroll it adds no
+// element and a short column clips the footer.
+function WorkspacePart({ scroll, activeWs, children }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const box = ref.current;
+    const row = box && box.querySelector("[data-ws-active]");
+    if (!row) return;
+    const b = box.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  }, [activeWs, scroll]);
   if (!scroll) return <>{children}</>;
-  return <div className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>{children}</div>;
+  return <div ref={ref} className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>{children}</div>;
 }
 
 // onTools(rect, button): the Tools button's client rect, where the menu anchors, and the button element that was
 // clicked, so a host can return focus to that button when the menu closes. Both sidebar forms pass both.
 // collapsible: false leaves the Collapse button out and keeps its 24px slot, so the head row keeps its height. A host
 // whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
-// scrollList: true lets the workspace part (the heading or the categories, and the rows) scroll between the pinned head
-// and the pinned New Workspace button, notification summary and footer when the column is shorter than the sidebar.
-// New Workspace stays out of the scroll so the first Tab stop is always in view. Off, the DOM is as before and a short
-// column clips the footer.
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = false }) {
+// scrollList (default on, the app's form): the workspace part scrolls between the pinned head and the pinned summary and
+// footer (WorkspacePart). false keeps the old unscrolled DOM.
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -393,7 +403,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
         </span>
       </div>
 
-      <WorkspacePart scroll={scrollList}>
+      <WorkspacePart scroll={scrollList} activeWs={activeWs}>
       {categories ? (
         <div onContextMenu={(e) => { if (e.target === e.currentTarget) openMenu(e, { kind: "background" }); }}
           style={{ display: "flex", flexDirection: "column", paddingTop: "var(--tasty-space-sm)", paddingBottom: "var(--tasty-space-xs)" }}>
@@ -412,13 +422,13 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
           {rowList(workspaces, null)}
         </>
       )}
-      </WorkspacePart>
       {!categories && (
         <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-sm) 0" }}>
           <Button variant="ghost" size="sm" block leadingIcon={ic.plus}
             style={{ justifyContent: "flex-start" }}>New Workspace</Button>
         </div>
       )}
+      </WorkspacePart>
 
       <div style={{ marginTop: "auto" }}>
         {NotifSummary && <NotifSummary counts={notifications.counts} latest={notifications.latest} open={notifications.open} onOpen={onNotifications} />}
