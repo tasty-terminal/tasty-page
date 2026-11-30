@@ -27,7 +27,7 @@ const PwSpinner = Spinner || TastyKit_Spinner;
 const PLUGIN_LIST = [
   { id: "git-helper", name: "git-helper", author: "tasty-labs", version: "1.4.2", cat: "Source control",
     installed: true, status: "running", agent: false, installs: "126k", rating: "4.9", builtin: true,
-    homepage: "https://github.com/zilhak/tasty-git-helper", kinds: ["git-blame", "git-branches"],
+    homepage: "https://github.com/example/tasty-git-helper", kinds: ["git-blame", "git-branches"],
     desc: "Inline git status, blame, and one-key staging inside any terminal surface. Adds a gutter ribbon and a compact branch switcher to the tab strip.",
     cmd: "git-helper: open panel", key: "Ctrl+Alt+G" },
   { id: "ai-review", name: "ai-review", author: "tasty-labs", version: "0.9.0", cat: "AI",
@@ -89,7 +89,7 @@ const SEV_INK = { danger: "var(--tasty-accent-danger-raised)", warning: "var(--t
 // Rejected / unregistered plugins — these never made it into the installed list.
 const ATTENTION_LIST = [
   { id: "fleet-sync", name: "fleet-sync", author: "tasty-labs", version: "1.2.0", cat: "DevOps",
-    reason: "unknown-key", builtin: true, homepage: "https://github.com/zilhak/tasty-fleet-sync",
+    reason: "unknown-key", builtin: true, homepage: "https://github.com/example/tasty-fleet-sync",
     desc: "Bundled cluster fleet sync. Its publisher key was rotated and the signature no longer matches a trusted key.",
     detail: { fingerprint: "a13c 4e7f 2b08 9d51  ·  ed25519",
       note: "The built-in publisher key rotated this release; the bundled signature was made with a key not yet in your trust store. Update Tasty or import the new key to restore it." } },
