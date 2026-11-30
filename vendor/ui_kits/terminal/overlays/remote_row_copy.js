@@ -13,6 +13,9 @@
 // cli.help._root.port.arg.record.help is the help line of the --record argument of `tasty port`, a new key under
 // [cli.help._root.port.arg.record] in lang/*.toml for the same protocol change. The app's `tasty port` takes no
 // arguments yet; the en value goes as it is into the app doc of the new record argument.
+// cli.help._root.remote.attach.arg.record.help is the help line of the --record <PATH> argument of `tasty remote attach`,
+// a new key under [cli.help._root.remote.attach.arg.record] in lang/*.toml: the connection record file of the
+// remote tasty server for --target-port, looked up in the current user's known Tasty home directories if omitted.
 import { GRAPH_COPY } from "./graph_copy.js";
 
 export const REMOTE_ROW_COPY = {
@@ -57,6 +60,7 @@ export const REMOTE_ROW_COPY = {
   "attach.path_format_guessed": {"en": "Path format guessed as {} (remote Tasty didn't report it).", "ko": "원격 Tasty가 경로 형식을 알려 주지 않아 {}로 추정했습니다.", "ja": "リモートの Tasty がパス形式を通知しなかったため、{} と推定しました。", "zh-Hans": "远程 Tasty 未报告路径格式，因此推测为 {}。"},
   "cli.attach.incompatible": {"en": "the remote Tasty is incompatible with this Tasty, so it was not attached", "ko": "원격 Tasty가 현재 Tasty와 호환되지 않아 attach하지 않았습니다", "ja": "リモートの Tasty は実行中の Tasty と互換性がないため、attach しませんでした", "zh-Hans": "远程 Tasty 与当前 Tasty 不兼容，因此未附加"},
   "cli.help._root.port.arg.record.help": {"en": "Print the connection record (one JSON line with the port, token and instance ID) instead of just the port number", "ko": "포트 번호만 출력하는 대신 연결 레코드 출력(포트, 토큰, 인스턴스 ID가 담긴 JSON 한 줄)", "ja": "ポート番号だけを出力する代わりに、接続レコードを出力（ポート、トークン、インスタンスIDを含む1行のJSON）", "zh-Hans": "输出连接记录（单行 JSON，包含端口、令牌和实例 ID），替代仅含端口号的输出"},
+  "cli.help._root.remote.attach.arg.record.help": {"en": "Connection record file of the remote tasty server for `--target-port`. If omitted, the record is looked up in the current user's known Tasty home directories", "ko": "`--target-port`용 원격 tasty 서버의 연결 레코드 파일. 생략하면 현재 사용자의 알려진 Tasty 홈 디렉토리에서 레코드를 찾습니다", "ja": "`--target-port` 用のリモートtastyサーバーの接続レコードファイル。省略時は、現在のユーザーの既知の Tasty のホームディレクトリからレコードを検索します", "zh-Hans": "供 `--target-port` 使用的远程 tasty 服务器连接记录文件。省略时，在当前用户的已知 Tasty 主目录中查找记录"},
   "child_graph.reconnect": GRAPH_COPY["child_graph.reconnect"],
   "child_graph.reconnecting": GRAPH_COPY["child_graph.reconnecting"],
 };
