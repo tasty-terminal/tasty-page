@@ -56,10 +56,12 @@ function Banner({ text }) {
   );
 }
 // Window: LNB strip (summary dot) · work area with panes. The notice column is relative to the WORK AREA.
-function Win({ w = 640, h = 300, split, search, banner, notifErr, children, annotate, focus = 0, colTop = "var(--tasty-tab-height)" }) {
+// fixed: the window keeps its width on a narrow page (the caller puts it in a box that scrolls sideways), for a frame
+// whose content needs the room, as the split with the search bar open does.
+function Win({ w = 640, h = 300, split, search, banner, notifErr, children, annotate, focus = 0, colTop = "var(--tasty-tab-height)", fixed = false }) {
   const NoticeColumn = K().NoticeColumn || (({ children }) => <div>{children}</div>);
   return (
-    <div style={{ width: w, maxWidth: "100%", height: h, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", background: "var(--tasty-bg-app)" }}>
+    <div style={{ width: w, ...(fixed ? { flex: "none" } : { maxWidth: "100%" }), height: h, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", background: "var(--tasty-bg-app)" }}>
       <div style={{ width: 120, flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <div style={{ padding: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)", background: "var(--tasty-surface-active)" }}>Default</div>
         <div style={{ flex: 1 }} />
@@ -115,7 +117,12 @@ function GalleryNoticeColumn() {
               <span style={mono}>narrow window (work area ≈ 260) · long path · corrupt</span>
               <Win w={380} h={420}><RN cause="corrupt" path={LONG} /></Win>
               <span style={mono}>split · search bar open in the top-right pane → column below it</span>
-              <Win w={720} h={340} split search focus={1} colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
+              {/* 760 wide, so the top-right pane (≈ 320) holds the whole search row at the app's fixed widths: field 60 + counter
+                  40 + six 24 buttons + eight space-xs gaps + divider, about 291 with the bar's margin and border. A narrow page
+                  scrolls this box sideways instead of squeezing the row. */}
+              <div style={{ maxWidth: "100%", overflowX: "auto" }}>
+                <Win w={760} h={340} split search focus={1} fixed colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
+              </div>
               <span style={mono}>running · save halt variant</span>
               <Win w={640} h={330} split><RN variant="halt" cause="write" /></Win>
             </Themed>

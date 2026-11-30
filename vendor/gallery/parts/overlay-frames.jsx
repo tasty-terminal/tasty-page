@@ -1168,9 +1168,11 @@ function CollapsedPopupButton({ kind = "label", ring = false, focused = ring, sc
 // ── The search bar itself, as a picture: the 360 bar at the top right of the surface its parent box draws, inset 8.
 // Its height is the app's (search_bar_default_size): input-height plus two popup-content-margin bands, with the border
 // outside. focused, keyAt and invalid as SearchBarFrame below; count is the cur/total counter. Inert with no pointer.
+// As the app's row (search_bar.rs), the counter, buttons and divider keep their widths and the field takes what is left,
+// at least 60; a bar narrower than that sum is cut at its right edge, never squeezing a button.
 function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid = false, count = "2/3" } = {}) {
   const Toggle = ({ label, active }) => (
-    <IconButton size="sm" active={active} aria-label={label}>
+    <IconButton size="sm" active={active} aria-label={label} style={{ flex: "none" }}>
       <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, fontWeight: 600,
         color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted-raised)" }}>{label}</span>
     </IconButton>
@@ -1181,12 +1183,12 @@ function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid
       border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
       <span style={{ flex: 1, minWidth: 60, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
       <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : count}</span>
-      <IconButton size="sm" aria-label="Previous"><Icon name="chevronUp" size={14} /></IconButton>
-      <IconButton size="sm" aria-label="Next" style={focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : undefined}><Icon name="chevronDown" size={14} /></IconButton>
+      <IconButton size="sm" aria-label="Previous" style={{ flex: "none" }}><Icon name="chevronUp" size={14} /></IconButton>
+      <IconButton size="sm" aria-label="Next" style={{ flex: "none", ...(focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : null) }}><Icon name="chevronDown" size={14} /></IconButton>
       <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
       {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. */}
-      <span style={{ width: "var(--tasty-border-width)", alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
-      <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
+      <span style={{ flex: "none", width: "var(--tasty-border-width)", alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
+      <IconButton size="sm" aria-label="Close" style={{ flex: "none" }}>{ic.x}</IconButton>
     </div>
   );
 }
