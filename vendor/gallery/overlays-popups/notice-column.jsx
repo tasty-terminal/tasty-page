@@ -22,10 +22,13 @@ const LINES = ["~ $ ls", "Cargo.toml  crates  docs  src", "~ $ cargo build", "  
 const ANNOT = { position: "absolute", inset: 0, zIndex: 1, pointerEvents: "none",
   outline: "var(--tasty-border-width) dashed var(--tasty-specimen-annotation-border)", outlineOffset: "calc(-1 * var(--tasty-border-width))" };
 
+// A terminal draws its cursor only while its bed paints focused (RULES.md section 4, Terminal cursor), so an unfocused
+// one drops the trailing cursor cell and keeps the prompt.
 function Term({ lines = LINES, search, focused = true }) {
+  const shown = focused ? lines : lines.map((l) => (typeof l === "string" ? l.replace(/▌$/, "") : l));
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, padding: "var(--tasty-space-sm)", background: focused ? "var(--tasty-surface-terminal-focused-bg, var(--tasty-bg-panel))" : "var(--tasty-surface-terminal-unfocused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)", overflow: "hidden" }}>
-      {lines.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
+      {shown.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
       {/* the common search bar, open in this pane and holding key focus while the user types in it: popup-border-focused
           and the field's focus edge (the app focuses the field when the bar takes the keys, search_bar.rs). A picture, inert. */}
       {search && <SearchBarG value="health" count="1/1" focused />}
