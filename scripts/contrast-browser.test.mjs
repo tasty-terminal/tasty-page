@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright-core";
 import { browserPath } from "./lib/browser-test.mjs";
 import { installPageLib } from "./contrast-page.mjs";
+import { measureGallery } from "./contrast-gallery.mjs";
 
 let browser;
 before(async () => { browser = await chromium.launch({ executablePath: browserPath() }); });
@@ -66,4 +67,15 @@ test("scan and measureMarks report an unreadable gradient stop with a missing co
     return [scan.picture.map((r) => r.text), scan.below, marks.picture, marks.judged, measured.results.map((r) => r.picture)];
   });
   assert.deepEqual(result, [["sample"], [], 1, 0, [true]]);
+});
+
+test("measureGallery counts the direct text of a details when its body opens", async (t) => {
+  const tab = await fixture(t, `<main data-gallery-page style="color: #ccc; background: white">
+    <details><summary>Title</summary>Body</details></main>`);
+  const args = { rows: [], tokens: {}, grades: {}, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" };
+  const closed = await tab.evaluate(measureGallery, args);
+  assert.deepEqual([closed.text, closed.below.map((r) => r.text)], [1, ["Title"]]);
+  await tab.locator("details").evaluate((el) => { el.open = true; });
+  const open = await tab.evaluate(measureGallery, args);
+  assert.deepEqual([open.text, open.below.map((r) => r.text)], [2, ["Title", "Body"]]);
 });
