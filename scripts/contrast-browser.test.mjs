@@ -60,6 +60,7 @@ test("scan reads a none hue of a color without chroma as hue 0, and reports any 
   const cases = [
     ["color-mix(in oklch, white, black)", "#636363"], ["oklch(0.5 0 none)", "#636363"],
     ["color-mix(in lch, white, black)", "#777777"], ["lch(50 0 none / 0.5)", "#bbbbbb"],
+    // Chromium computes these two to color(srgb 0.5 0.5 0.5), so they keep no none and do not reach the none path.
     ["color-mix(in hsl, white, black)", "#808080"], ["color-mix(in hwb, white, black)", "#808080"],
     ["oklch(0.5 0.1 none)", null], ["lch(50 10 none)", null], ["oklch(none 0 0)", null],
   ];
@@ -77,6 +78,7 @@ test("scan reads a none hue of a color without chroma as hue 0, and reports any 
   assert.deepEqual(result.map(([color, ground]) => [color, ground]), cases, JSON.stringify(result));
   // The fixture reaches the none path only if Chromium writes the none it reads.
   assert.match(result[0][2], /^linear-gradient\(oklch\([^)]* none\)\)$/);
+  assert.match(result[2][2], /^linear-gradient\(lch\([^)]* none\)\)$/);
 });
 
 test("scan reads stops after a rectangular interpolation or a shape, and reports polar interpolation", async (t) => {

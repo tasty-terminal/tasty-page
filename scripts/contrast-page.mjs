@@ -216,23 +216,20 @@ export function pageLib() {
   const STOP = /^(?:rgba?|color|oklch|oklab|lab|lch|hsla?|hwb)\([^()]*\)(?=\s|$)/;
   let colorContext;
   // A hue is powerless when a polar color has no chroma, and Chromium then writes it as none: color-mix(in oklch, white,
-  // black) computes to oklch(0.499997 0.0000248993 none). Below these limits (oklch chroma 0.0002, lch chroma 0.05, hsl
-  // saturation 0.1%, hwb whiteness plus blackness 99.9%) any hue moves an 8-bit sRGB channel by under 0.3, inside near()'s
-  // 1, so the hue is read as 0. A percentage takes the reference range of its component (oklch 0.4, lch 150, others 100).
-  const POLAR = /^(oklch|lch|hsla?|hwb)\(([^()/]*)(\/[^()]*)?\)$/;
+  // black) computes to oklch(0.499997 0.0000248993 none). Below these limits (oklch chroma 0.0002, lch chroma 0.05) any
+  // hue moves an 8-bit sRGB channel by under 0.3, inside near()'s 1, so the hue is read as 0. A percentage takes the
+  // reference range of its component (oklch 0.4, lch 150). Chromium computes hsl() and hwb(), and a color-mix() in either
+  // space, to an sRGB form (rgb() or color(srgb ...)), so a computed stop holds no hsl or hwb hue to read.
+  const POLAR = /^(oklch|lch)\(([^()/]*)(\/[^()]*)?\)$/;
   const powerlessHue = (value) => {
     const m = POLAR.exec(value);
     if (!m) return value;
     const parts = m[2].trim().split(/\s+/);
-    const hueAt = m[1].endsWith("lch") ? 2 : 0;
-    if (parts.length !== 3 || parts[hueAt] !== "none") return value;
+    if (parts.length !== 3 || parts[2] !== "none") return value;
     const num = (part, range) => (part.endsWith("%") ? (parseFloat(part) / 100) * range : Number(part));
-    const flat = m[1] === "oklch" ? num(parts[1], 0.4) < 0.0002
-      : m[1] === "lch" ? num(parts[1], 150) < 0.05
-      : m[1] === "hwb" ? num(parts[1], 100) + num(parts[2], 100) > 99.9
-      : num(parts[1], 100) < 0.1;
+    const flat = m[1] === "oklch" ? num(parts[1], 0.4) < 0.0002 : num(parts[1], 150) < 0.05;
     if (!flat) return value;
-    parts[hueAt] = "0";
+    parts[2] = "0";
     return `${m[1]}(${parts.join(" ")}${m[3] ? ` ${m[3].trim()}` : ""})`;
   };
   const stopColor = (stop) => {
