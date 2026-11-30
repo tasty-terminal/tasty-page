@@ -173,26 +173,30 @@ function ToolsMenuLiveDemo() {
 // repeat, as holding Enter in the field does; Space steps once on release. Esc anywhere in the bar (the field, an arrow,
 // an option), or close, puts the button back; Esc while the terminal holds the focus does not reach the bar.
 const SEARCH_LIVE_LINES = ["~/work/tasty", "$ tasty list surfaces", "tasty: 3 surfaces", "$ tasty read since-mark", "tasty-agent ok"];
+// The bar belongs to the terminal box it searches, so closing it (Esc in the bar, or ×) gives key focus back to that
+// box, as the app gives it back to the surface (RULES.md section 4, When the popup lets go). The box takes focus but
+// is no Tab stop, and draws no ring: in the app the surface's bed shows its focus. Open search stands in for the find
+// shortcut and the tab strip button.
 function SearchBarLiveDemo() {
   const [open, setOpen] = React.useState(false);
-  const btnRef = React.useRef(null);
+  const termRef = React.useRef(null);
   const close = () => {
     setOpen(false);
-    requestAnimationFrame(() => { const b = btnRef.current && btnRef.current.querySelector("button"); if (b) b.focus({ preventScroll: true }); });
+    if (termRef.current) termRef.current.focus({ preventScroll: true });
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: 420, maxWidth: "100%" }}>
-      <div data-search-live="" style={{ position: "relative", height: 120, boxSizing: "border-box", padding: "var(--tasty-space-sm)",
+      <div ref={termRef} tabIndex={-1} data-search-live="" style={{ outline: "none", position: "relative", height: 120, boxSizing: "border-box", padding: "var(--tasty-space-sm)",
         background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)",
         fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
         {/* the terminal's lines are terminal content; the kit bar drawn over them is UI, so it is the wrapper's sibling */}
         <div data-terminal-content="">{SEARCH_LIVE_LINES.map((l) => <div key={l}>{l}</div>)}</div>
         {open && <SearchBar lines={SEARCH_LIVE_LINES} onClose={close} />}
       </div>
-      <div ref={btnRef} style={{ display: "flex" }}>
+      <div style={{ display: "flex" }}>
         {!open && <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>Open search</Button>}
       </div>
-      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>click Open search · type tasty → 1/5 · Tab to ▲ or ▼ · press Enter → one step · hold Enter → one more step per repeat, wrapping 5/5 → 1/5 · release and press Space → one step on release · press Esc on ▲ or ▼ → closes, and the focus returns to Open search · click Open search again · click the terminal lines → bar stays open, border turns unfocused · press Esc → bar stays open · click bar padding → the field takes key focus, border turns focused again</span>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>click Open search · type tasty → 1/5 · Tab to ▲ or ▼ · press Enter → one step · hold Enter → one more step per repeat, wrapping 5/5 → 1/5 · release and press Space → one step on release · press Esc on ▲ or ▼ → closes, and key focus returns to the terminal box the bar searched · Tab → Open search · click it again · click the terminal lines → bar stays open, border turns unfocused · press Esc → bar stays open · click bar padding → the field takes key focus, border turns focused again</span>
     </div>
   );
 }
@@ -234,7 +238,7 @@ function Page() {
           <Stage variant="solo center"><SearchBarFrame /></Stage>
           <Stage variant="solo center"><SearchBarLiveDemo /></Stage>
           <Meta
-            specs={[["frame", "360 × 28 row"], ["anchor", "top-right of focused surface"], ["counter", "cur/total · red on 0"], ["toggles", "Aa · .* · ab"], ["▲ ▼ keys", "keep the focus · one step per click · Enter steps on press and again on each repeat of that press (keyRepeat) · Space one step on release · an Enter that began elsewhere does nothing until a new press"], ["dismiss", "Esc with key focus on the field, ▲ ▼, an option toggle or × → close the bar and return key focus to the control that opened it · Esc with key focus in the terminal → bar stays open · press × → close the bar"], ["outside press", "Press the terminal outside the bar → bar stays open, query stays, terminal takes key focus, border turns popup-border-unfocused"], ["frame press", "Press bar padding, counter, divider or a disabled arrow · key focus outside the bar → the field takes key focus · key focus in the bar → the focused control keeps it · either way → popup-border-focused"]]}
+            specs={[["frame", "360 × 28 row"], ["anchor", "top-right of focused surface"], ["counter", "cur/total · red on 0"], ["toggles", "Aa · .* · ab"], ["▲ ▼ keys", "keep the focus · one step per click · Enter steps on press and again on each repeat of that press (keyRepeat) · Space one step on release · an Enter that began elsewhere does nothing until a new press"], ["dismiss", "Esc with key focus on the field, ▲ ▼, an option toggle or ×, or a press of × → close the bar · key focus goes to the surface the bar belongs to · Esc with key focus in the terminal → bar stays open"], ["outside press", "Press the terminal outside the bar → bar stays open, query stays, terminal takes key focus, border turns popup-border-unfocused"], ["frame press", "Press bar padding, counter, divider or a disabled arrow · key focus outside the bar → the field takes key focus · key focus in the bar → the focused control keeps it · either way → popup-border-focused"]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "bar fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-popup-border-focused", use: "bar edge while the bar holds key focus", color: "var(--tasty-popup-border-focused)" }, { tok: "--tasty-popup-border-unfocused", use: "bar edge while key focus is elsewhere", color: "var(--tasty-popup-border-unfocused)" }, { tok: "--tasty-border-strong", use: "divider between option toggles and close button", color: "var(--tasty-border-strong)" }, { tok: "--tasty-accent-danger-raised", use: "no-match counter", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-search-bar-counter-width", use: "40 counter slot · the buttons never move" }, { tok: "--tasty-search-bar-counter-font-size", use: "12 counter → font-size-counter" }, { tok: "--tasty-search-bar-toggle-font-size", use: "11 Aa · .* · ab, mono, regular weight" }, { tok: "--tasty-search-bar-divider-height", use: "16 divider, centered in the row" }, { tok: "--tasty-shadow-popover", use: "lift" }]} />
           <Note>Pressing the terminal leaves the bar open, keeps the query, and sends typing to the terminal. The border uses popup-border-focused when a control in the bar has key focus and popup-border-unfocused otherwise. Pressing the bar frame gives key focus to the field if focus is outside the bar. If a control in the bar already has key focus, it keeps it. Pressing an enabled arrow or an option toggle gives that button key focus. The bar closes on Esc while it has key focus or on a press of ×.</Note>
         </Spec>

@@ -80,7 +80,8 @@ function SearchBar({ lines = [], onClose }) {
   };
   // Esc closes the bar wherever its key focus is (the field, an arrow, an option or close), as the app's focused popup
   // takes Esc in its own step. The bar reads it only while it holds the focus, so an Esc pressed elsewhere (the
-  // terminal) never reaches it. The caller puts the focus back where the bar was opened from.
+  // terminal) never reaches it. The bar belongs to one surface, so the caller gives key focus back to that surface when
+  // the bar closes, as the app's surface-scope popup does (RULES.md section 4, When the popup lets go).
   const onBarKey = (e) => {
     if (e.key !== "Escape") return;
     e.preventDefault();
