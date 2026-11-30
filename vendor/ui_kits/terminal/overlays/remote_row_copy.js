@@ -55,7 +55,7 @@ export const REMOTE_ROW_COPY = {
   "attach.mirror_workspace": {"en": "Mirror of a remote workspace", "ko": "원격 워크스페이스의 미러 화면", "ja": "リモートワークスペースのミラー", "zh-Hans": "远程工作区的镜像"},
   "attach.path_format_guessed": {"en": "Path format guessed as {} (remote Tasty didn't report it).", "ko": "원격 Tasty가 경로 형식을 알려 주지 않아 {}로 추정했습니다.", "ja": "リモートの Tasty がパス形式を通知しなかったため、{} と推定しました。", "zh-Hans": "远程 Tasty 未报告路径格式，因此推测为 {}。"},
   "cli.attach.incompatible": {"en": "the remote Tasty is incompatible with this Tasty, so it was not attached", "ko": "원격 Tasty가 현재 Tasty와 호환되지 않아 attach하지 않았습니다", "ja": "リモートの Tasty は実行中の Tasty と互換性がないため、attach しませんでした", "zh-Hans": "远程 Tasty 与当前 Tasty 不兼容，因此未附加"},
-  "cli.help._root.port.arg.record.help": {"en": "Print the versioned connection record (one JSON line with the port, token and instance ID) instead of the bare port", "ko": "포트 번호만 출력하는 대신 형식 버전이 포함된 연결 레코드 출력(포트, 토큰, 인스턴스 ID가 담긴 JSON 한 줄)", "ja": "ポート番号だけを出力する代わりに、フォーマットバージョン付きの接続レコードを出力（ポート、トークン、インスタンスIDを含む1行のJSON）", "zh-Hans": "输出带格式版本的连接记录（单行 JSON，包含端口、令牌和实例 ID），替代仅含端口号的输出"},
+  "cli.help._root.port.arg.record.help": {"en": "Print the connection record (one JSON line with the port, token and instance ID) instead of just the port number", "ko": "포트 번호만 출력하는 대신 연결 레코드 출력(포트, 토큰, 인스턴스 ID가 담긴 JSON 한 줄)", "ja": "ポート番号だけを出力する代わりに、接続レコードを出力（ポート、トークン、インスタンスIDを含む1行のJSON）", "zh-Hans": "输出连接记录（单行 JSON，包含端口、令牌和实例 ID），替代仅含端口号的输出"},
   "child_graph.reconnect": GRAPH_COPY["child_graph.reconnect"],
   "child_graph.reconnecting": GRAPH_COPY["child_graph.reconnecting"],
 };
