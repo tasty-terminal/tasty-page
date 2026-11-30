@@ -155,6 +155,7 @@ export default {
     ctaInstall: "インストールガイド",
     shellHeading: "ワークスペース",
     shellTask: "次のリリースの準備",
+    shellSidebar: "サイドバー",
     shellDoc: {
       splitTitle: "実行は左、文書は右",
       splitBody: "1 つのタブ内にターミナルと文書を並べてください。コマンドを実行しながら、必要な説明をすぐに確認できます。",
