@@ -79,6 +79,29 @@ test("scan reads a none hue of a color without chroma as hue 0, and reports any 
   assert.match(result[0][2], /^linear-gradient\(oklch\([^)]* none\)\)$/);
 });
 
+test("scan reads stops after a rectangular interpolation or a shape, and reports polar interpolation", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const read = [
+    "linear-gradient(in oklab, rgb(32 64 128), white)", "linear-gradient(to right in srgb-linear, rgb(32 64 128), white)",
+    "radial-gradient(circle at 50% 50%, rgb(32 64 128), white)", "conic-gradient(from 90deg, rgb(32 64 128), white)",
+  ];
+  const polar = [
+    "linear-gradient(in hsl, rgb(32 64 128), white)", "linear-gradient(in oklch longer hue, rgb(32 64 128), white)",
+    "radial-gradient(circle in lch, rgb(32 64 128), white)", "conic-gradient(from 90deg in hwb, rgb(32 64 128), white)",
+  ];
+  const result = await tab.evaluate((images) => images.map((image) => {
+    document.body.replaceChildren();
+    const p = document.createElement("p");
+    p.textContent = "sample";
+    p.style.backgroundImage = image;
+    document.body.append(p);
+    if (getComputedStyle(p).backgroundImage === "none") throw new Error(`Invalid gradient ${image}`);
+    const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    return scan.picture.length ? "picture" : scan.below[0].ground;
+  }), [...read, ...polar]);
+  assert.deepEqual(result, [...read.map(() => "#204080"), ...polar.map(() => "picture")]);
+});
+
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {
   const tab = await fixture(t, `<p style="--tasty-specimen-annotation-border: #204080;
     outline: 1px dashed #204080; outline-offset: -1px;

@@ -253,6 +253,11 @@ export function pageLib() {
     if (!rgba?.every(Number.isFinite)) return null;
     return rgba.map((v, i) => i === 3 ? v : Math.min(255, Math.max(0, v)));
   };
+  // In a rectangular space (srgb, the linear and wide rgb spaces, xyz, lab, oklab) each channel moves straight between
+  // two stops. In the rgb and xyz spaces luminance is a sum of channels that each move one way, so it stays between the
+  // two stops' and the stops bound the ratio. In lab and oklab it can leave that range a little (measured under 5% of the
+  // ratio for colors in sRGB); the stops stand for those too.
+  const POLAR_MIX = /(^|\s)in\s+(hsl|hwb|lch|oklch)(\s|$)/;
   const gradientStops = (image) => {
     const open = image.indexOf("(");
     const kind = image.slice(0, open);
@@ -268,7 +273,11 @@ export function pageLib() {
       } else {
         // A hint fits after a color. A gradient's direction, shape or interpolation method fits only at the start.
         if (accepts(`red ${part}, blue`)) continue;
-        if (i === 0 && accepts(`${part}, red, blue`) && !accepts(`red, ${part}, blue`)) continue;
+        if (i === 0 && accepts(`${part}, red, blue`) && !accepts(`red, ${part}, blue`)) {
+          // Interpolating in a polar space turns the hue between two stops through colors neither holds, so the layer is a picture.
+          if (POLAR_MIX.test(part)) return null;
+          continue;
+        }
         return null;
       }
     }
