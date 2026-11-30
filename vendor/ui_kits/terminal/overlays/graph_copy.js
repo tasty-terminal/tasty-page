@@ -120,6 +120,7 @@ export const APP_COPY = {
   "attach.toast.mirror_disconnected": {"en": "The remote connection was lost. The mirror workspace has been closed.", "ko": "원격 연결이 끊어졌습니다. 미러 워크스페이스를 닫았습니다.", "ja": "リモート接続が切断されました。ミラーワークスペースを閉じました。", "zh-Hans": "远程连接已断开。镜像工作区已关闭。"},
   "attach.toast.workspace_closed_on_server": {"en": "Closed the workspace on the remote Tasty.", "ko": "원격 Tasty에서 워크스페이스를 닫았습니다.", "ja": "リモートの Tasty でワークスペースを閉じました。", "zh-Hans": "已关闭远程 Tasty 上的工作区。"},
   "attach.mirror_pill_label": {"en": "Remote", "ko": "원격", "ja": "リモート", "zh-Hans": "远程"},
+  "explorer.nav.refresh": {"en": "Refresh", "ko": "새로고침", "ja": "更新", "zh-Hans": "刷新"},
   "settings.keybindings.toggle_dag_list_label": {"en": "Toggle DAG list:", "ko": "DAG 목록 열기/닫기:", "ja": "DAG 一覧の切替:", "zh-Hans": "打开/关闭 DAG 列表："},
 };
 

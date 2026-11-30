@@ -686,7 +686,9 @@ function ChildGraphSurface({ nodes = CHILD_LARGE, baseId = CHILD_LARGE_BASE, lan
       {narrow && <span style={{ flexBasis: "100%", height: 0 }} />}
       <Checkbox checked={full} onChange={(e) => setFull(e.target.checked)} label={gt("child_graph.show_full_tree", lang)} />
       <div style={{ flex: 1 }} />
-      <IconButton aria-label="Refresh" title="Refresh"><Icon name="refresh" /></IconButton>
+      {/* the app's existing Refresh word (explorer.nav.refresh), so the button carries the very name the
+          summary parent's timeout caption tells the user to press (child_graph.gap.timeout_note_hop) */}
+      <IconButton aria-label={gt("explorer.nav.refresh", lang)} title={gt("explorer.nav.refresh", lang)}><Icon name="refresh" /></IconButton>
     </div>
   );
   return (
