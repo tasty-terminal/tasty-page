@@ -344,7 +344,9 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
 // the first render, only on a change. The last active workspace is kept by the Sidebar (prevActive), which stays
 // mounted while it draws the rail, so a workspace picked on the rail is a change when the full sidebar comes back,
 // as the app keeps its value under a fixed id through the rail. A host that shows the sidebar again after hiding it
-// (the landing's drawer) shows the active row itself on each show (showInScroll). Only
+// (the landing's drawer) shows the active row itself on each show (showInScroll). The part's scroll position is kept
+// by the Sidebar too (scrollPos) and put back before anything else when the full sidebar returns from the rail, so
+// the rows stand where they stood, as the app's scroll area keeps its offset under its id through the rail. Only
 // while the part overflows is it a scroll box, and only then does it end in space-sm below New Workspace, so a focus
 // ring on it (the kit's 3px, the site's 4px) is never cut at the end of the scroll, a browser's own focus scroll
 // included, which shows the control and not its ring. A part that fits neither scrolls nor clips: no space, no
@@ -352,10 +354,14 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
 // markup) the part is a scroll box, so a short column never spills over the footer. Without scroll it adds no element
 // and a short column clips the footer.
 const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
-function WorkspacePart({ scroll, activeWs, prevActive, children }) {
+function WorkspacePart({ scroll, activeWs, prevActive, scrollPos, children }) {
   const ref = React.useRef(null);
   const own = React.useRef(activeWs);
   const prev = prevActive || own;
+  const ownPos = React.useRef(0);
+  const pos = scrollPos || ownPos;
+  // Back from the rail: the old offset first, so the active-row check below starts from where the rows stood.
+  useBeforePaint(() => { if (ref.current && pos.current) ref.current.scrollTop = pos.current; }, []);
   React.useEffect(() => {
     if (prev.current === activeWs) return;
     prev.current = activeWs;
@@ -381,7 +387,7 @@ function WorkspacePart({ scroll, activeWs, prevActive, children }) {
     return () => ro.disconnect();
   });
   if (!scroll) return <>{children}</>;
-  return <div ref={ref} className="tasty-scroll"
+  return <div ref={ref} className="tasty-scroll" onScroll={(e) => { pos.current = e.currentTarget.scrollTop; }}
     style={{ flex: "0 1 auto", minHeight: 0, overflowY: over === false ? "visible" : "auto",
       paddingBottom: over ? "var(--tasty-space-sm)" : 0 }}>{children}</div>;
 }
@@ -420,6 +426,8 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   const [menu, setMenu] = React.useState(null); // { x, y, target }
   // The last active workspace the workspace part has seen, kept here so it lives through the rail (WorkspacePart).
   const prevActive = React.useRef(activeWs);
+  // The workspace part's scroll offset, kept here so it lives through the rail too (WorkspacePart).
+  const scrollPos = React.useRef(0);
   const Menu = SidebarContextMenu;
   const openMenu = (e, target) => { e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, target }); };
   const rowList = (items, cat, bottomBorder = true, topBorder = true) => (
@@ -453,7 +461,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
         </span>
       </div>
 
-      <WorkspacePart scroll={scrollList} activeWs={activeWs} prevActive={prevActive}>
+      <WorkspacePart scroll={scrollList} activeWs={activeWs} prevActive={prevActive} scrollPos={scrollPos}>
       {categories ? (
         <div onContextMenu={(e) => { if (e.target === e.currentTarget) openMenu(e, { kind: "background" }); }}
           style={{ display: "flex", flexDirection: "column", paddingTop: "var(--tasty-space-sm)", paddingBottom: "var(--tasty-space-xs)" }}>
