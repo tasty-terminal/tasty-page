@@ -377,6 +377,7 @@ const childColor = (n) => (n.kind && n.kind !== "surface" ? "var(--tasty-dag-min
 
 // Tidy left → right tree: depth = column, leaves take rows in order, a parent centres on its
 // children. Shape only (ids + parent), never state, so a poll repaints without moving a card.
+// The poll is the Task DAG's 0.5s (dag_view.jsx): one graph component, one cadence.
 // The layout runs before any element exists, so it holds the token values as numbers; each one
 // repeats its token (no token of its own):
 //   LAYER_GAP  --tasty-dag-layer-gap 32, between columns (the DAG's gap along the flow)
