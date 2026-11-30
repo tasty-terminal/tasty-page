@@ -58,7 +58,7 @@ PUBLIC_ZERO = {
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
 BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
-ACCOUNT_EXAMPLE = re.compile(r"(?<![\w-])(?:--account\s+|account:)(?![<{])([^\s`]+)")
+ACCOUNT_EXAMPLE = re.compile(r"(?<![\w/.:-])(?:--account\s+|account:)(?![<{])([^\s`]+)")
 
 
 class Stop(Exception):
@@ -423,19 +423,23 @@ class State:
 # --- prepare ---
 
 
-def account_examples(text):
-    for span in BACKTICK_SPAN.finditer(text):
-        yield from ACCOUNT_EXAMPLE.finditer(text, *span.span(2))
+def account_example_names(text):
+    """Account names in the examples of an en catalog: `--account <name>` and `account:<name>` in code spans.
+
+    Placeholders such as <userid> or {0} are not names."""
+    return {m[1] for span in BACKTICK_SPAN.finditer(text) for m in ACCOUNT_EXAMPLE.finditer(text, *span.span(2))}
 
 
-def public_scan(sources, commit_is_baseline, expected, baseline_en=()):
-    """Search every line of en, ko and ja, comments included."""
-    example_names = {match[1] for langs in sources.values() for match in account_examples(langs["en"])}
-    account_names = example_names | {match[1] for text in baseline_en for match in account_examples(text)}
-    account_name = None
-    if account_names:
-        names = "(?:" + "|".join(re.escape(name) for name in sorted(account_names)) + ")"
-        account_name = re.compile(rf"(?<![A-Za-z0-9_]){names}(?![A-Za-z0-9_])")
+def public_scan(sources, commit_is_baseline, expected, earlier_en=()):
+    """Search every line of en, ko and ja, comments included.
+
+    Account names come from the en examples of the scanned commit and of earlier_en (the
+    baseline and the states a delta is built on), so this repo never spells one out. A line
+    that contains a name counts toward account_example; the name may appear there only as
+    `--account <name>` or `account:<name>`, matched as plain substrings."""
+    account_names = set()
+    for text in [langs["en"] for langs in sources.values()] + list(earlier_en):
+        account_names |= account_example_names(text)
 
     hits = {name: [] for name in PUBLIC_ZERO}
     guide, account = [], []
@@ -451,13 +455,11 @@ def public_scan(sources, commit_is_baseline, expected, baseline_en=()):
                     guide.append(where)
                     if any(not line[: m.start()].endswith(rules.USER_CONFIG_PREFIXES) for m in GUIDE_DIR.finditer(line)):
                         bad_guide.append(where)
-                if account_name is not None:
-                    examples = [match for match in account_examples(line) if match[1] in account_names]
-                    if any(match[1] in example_names for match in examples):
-                        account.append(where)
-                    for match in reversed(examples):
-                        line = line[:match.start()] + " " + line[match.end():]
-                    if account_name.search(line):
+                used = [name for name in sorted(account_names) if name in line]
+                if used:
+                    account.append(where)
+                    if any(line.count(name) != line.count(f"--account {name}") + line.count(f"account:{name}")
+                           for name in used):
                         bad_account.append(where)
     result = {
         "zero_patterns": {k: len(v) for k, v in hits.items()},
@@ -555,18 +557,16 @@ def cmd_prepare(args):
             problems.append(f"catalogs not in the table: {sorted(extra)}")
         if total != baseline["items"] or dotted != baseline["dotted"]:
             problems.append(f"{total} entries and {dotted} dotted keys, measured {baseline['items']} and {baseline['dotted']}")
-    baseline_en = []
-    if commit != cat.BASELINE_COMMIT:
-        baseline_state = base
-        while baseline_state and baseline_state.manifest["commit"] != cat.BASELINE_COMMIT:
-            baseline_state = baseline_state.base
-        if baseline_state:
-            baseline_en = [langs["en"] for langs in baseline_state.sources.values()]
-        else:
-            baseline_en = [cat.git(tasty, "show", f"{cat.BASELINE_COMMIT}:{rel}/en.toml")
-                           for rel in cat.discover(tasty, cat.BASELINE_COMMIT).values()]
+    earlier_en, has_baseline, earlier = [], commit == cat.BASELINE_COMMIT, base
+    while earlier:
+        earlier_en += [langs["en"] for langs in earlier.sources.values()]
+        has_baseline = has_baseline or earlier.manifest["commit"] == cat.BASELINE_COMMIT
+        earlier = earlier.base
+    if not has_baseline:
+        earlier_en += [cat.git(tasty, "show", f"{cat.BASELINE_COMMIT}:{rel}/en.toml")
+                       for rel in cat.discover(tasty, cat.BASELINE_COMMIT).values()]
     public, public_problems = public_scan(sources, bool(baseline) and not base,
-                                          baseline["public"] if baseline else {}, baseline_en)
+                                          baseline["public"] if baseline else {}, earlier_en)
     problems += public_problems
     if problems:
         raise Stop("prepare stopped:\n  " + "\n  ".join(problems))

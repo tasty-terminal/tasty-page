@@ -874,135 +874,56 @@ class Unit(unittest.TestCase):
 
 
 class PublicScan(unittest.TestCase):
+    def scan(self, en, ko="", ja="", earlier_en=()):
+        return public_scan({"lang": {"en": en, "ko": ko, "ja": ja}}, commit_is_baseline=False,
+                           expected={}, earlier_en=earlier_en)
+
     def test_account_name_is_allowed_only_in_examples(self):
-        sources = {
-            "lang": {
-                "en": 'help = "Alias: `--account alice` → `account:alice`"\nlabel = "alice"',
-                "ko": 'label = "chalice"',
-                "ja": 'help = "alice: `account:alice`"',
-            },
-            "plugin": {
-                "en": 'help = "`account:bob`"',
-                "ko": 'help = "`--account alice`"\nlabel = "bob"',
-                "ja": 'label = "alice"',
-            },
-        }
+        result, problems = self.scan('help = "Alias: `--account alice` → `account:alice`"\nlabel = "alice"')
 
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
+        self.assertEqual(result["account_example"], 2)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/en.toml:2']"])
 
-        self.assertEqual(result["account_example"], 4)
+    def test_account_name_is_matched_as_a_substring(self):
+        # Like the plain substring check before the example name was read from en:
+        # anything that contains the name is a use, so a joined particle or suffix cannot hide it.
+        result, problems = self.scan(
+            'help = "`--account alice`"',
+            ko='a = "alice님"\nb = "alice-님"\nc = "chalice"',
+            ja='a = "aliceの設定"\nb = "alice3"\nc = "`--account alice`"',
+        )
+
+        self.assertEqual(result["account_example"], 7)
         self.assertEqual(problems, [
             "account name outside the known example: "
-            "['lang/en.toml:2', 'lang/ja.toml:1', 'plugin/ko.toml:2', 'plugin/ja.toml:1']",
+            "['lang/ko.toml:1', 'lang/ko.toml:2', 'lang/ko.toml:3', 'lang/ja.toml:1', 'lang/ja.toml:2']",
         ])
 
-    def test_account_examples_require_token_boundaries(self):
-        sources = {"lang": {
-            "en": 'help = "`--account alice`"',
-            "ko": 'help = "`--account alice2`"',
-            "ja": 'alias = "`subaccount:alice`"\nflag = "`---account alice`"\nsuffix = "`account:alice-extra`"',
-        }}
+    def test_earlier_names_are_checked_after_the_example_changes(self):
+        result, problems = self.scan(
+            'help = "`--account alice`"',
+            ko='help = "`account:alice`"',
+            ja='label = "former-user"\nold = "`--account former-user`"',
+            earlier_en=['help = "`account:former-user`"', 'help = "`--account bob`"\nx = "bob"'],
+        )
 
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
-
-        self.assertEqual(result["account_example"], 1)
-        self.assertEqual(problems, [
-            "account name outside the known example: ['lang/ja.toml:1', 'lang/ja.toml:2', 'lang/ja.toml:3']",
-        ])
-
-    def test_account_name_boundaries_use_ascii(self):
-        for label, flagged in (
-            ("chalice", False), ("alice2", False), ("alice_extra", False),
-            ("alice님", True), ("aliceの設定", True), ("設定alice", True),
-            ("alice-님", True), ("alice-extra", True), ("other-alice", True),
-        ):
-            with self.subTest(label=label):
-                sources = {"lang": {
-                    "en": 'help = "`--account alice`"',
-                    "ko": f'label = "{label}"',
-                    "ja": "",
-                }}
-
-                result, problems = public_scan(sources, commit_is_baseline=False, expected={})
-
-                self.assertEqual(result["account_example"], 1)
-                self.assertEqual(problems, [
-                    "account name outside the known example: ['lang/ko.toml:1']",
-                ] if flagged else [])
-
-    def test_account_name_with_a_digit_is_learned_from_english(self):
-        sources = {"lang": {
-            "en": 'help = "`--account alice2`"',
-            "ko": 'help = "`account:alice2`"',
-            "ja": 'help = "`--account alice`"\nlabel = "alice2"',
-        }}
-
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
-
-        self.assertEqual(result["account_example"], 2)
-        self.assertEqual(problems, ["account name outside the known example: ['lang/ja.toml:2']"])
-
-    def test_baseline_names_are_checked_without_counting_baseline_examples(self):
-        sources = {"lang": {
-            "en": 'help = "`--account alice`"',
-            "ko": 'help = "`account:alice`"\nold_help = "`account:former-user`"',
-            "ja": 'label = "former-user"',
-        }}
-
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={},
-                                       baseline_en=['help = "`account:former-user`"'])
-
-        self.assertEqual(result["account_example"], 2)
+        self.assertEqual(result["account_example"], 4)
         self.assertEqual(problems, ["account name outside the known example: ['lang/ja.toml:1']"])
 
-    def test_account_examples_require_the_full_argument(self):
-        sources = {"lang": {
-            "en": 'help = "`--account alice`"',
-            "ko": 'help = "`--account alice.example`"',
-            "ja": 'help = "`account:alice.example`"',
-        }}
+    def test_names_come_only_from_english_code_spans(self):
+        result, problems = self.scan(
+            'help = "Use --account with a scope."\nurl = "`https://example.invalid/account:carol`"',
+            ko='label = "with"\nname = "carol"\nx = "`--account dave`"\ny = "dave"',
+        )
 
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
-
-        self.assertEqual(result["account_example"], 1)
-        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:1', 'lang/ja.toml:1']"])
-
-    def test_account_examples_must_be_inside_backticks(self):
-        sources = {"lang": {
-            "en": 'help = "Use --account with a scope."\nalias = "`account:alice`"',
-            "ko": 'label = "with"\nhelp = "Use --account alice with a scope."',
-            "ja": 'label = "with"\nhelp = "Use account:alice with a scope."',
-        }}
-
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
-
-        self.assertEqual(result["account_example"], 1)
-        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:2', 'lang/ja.toml:2']"])
-
-    def test_account_placeholders_are_excluded_from_examples_and_names(self):
-        sources = {"lang": {
-            "en": (
-                'help = "`--account <userid>`"\nalias = "`account:<scope>`"\nexample = "`account:alice`"\n'
-                'named = "`--account {userid}`"\nnumbered = "`account:{0}`"\nauto = "`--account {}`"'
-            ),
-            "ko": 'help = "--account <userid>"\nalias = "account:<scope>"\nplaceholders = "{userid} {0} {}"',
-            "ja": 'help = "`account:<tenant>`"\nlabel = "<tenant>"\nexample = "`--account alice`"',
-        }}
-
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={},
-                                       baseline_en=['help = "`account:<tenant>`"'])
-
-        self.assertEqual(result["account_example"], 2)
+        self.assertEqual(result["account_example"], 0)
         self.assertEqual(problems, [])
 
-    def test_account_names_are_empty_without_english_examples(self):
-        sources = {"lang": {
-            "en": 'label = "alice"\nhelp = "`subaccount:alice` `---account alice`"',
-            "ko": 'help = "`--account alice`"',
-            "ja": 'help = "`account:alice`"\nlabel = "alice"',
-        }}
-
-        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
+    def test_placeholders_are_not_names(self):
+        result, problems = self.scan(
+            'a = "`--account <userid>`"\nb = "`account:{0}`"\nc = "`--account {}`"\nd = "`account:{userid}`"',
+            ko='a = "<userid>"\nb = "{0}"\nc = "{}"\nd = "{userid}"',
+        )
 
         self.assertEqual(result["account_example"], 0)
         self.assertEqual(problems, [])
