@@ -540,6 +540,12 @@ test("a workspace picked in the drawer shows in the inline list when the page wi
     await page.locator(`${PANEL} div`, { hasText: /^scratch$/ }).last().click();
     await frames(page);
     await page.setViewportSize({ width: 701, height: 844 });
+    // The kit makes the inline list a scroll box once it has measured it, and the shell shows the active row in the
+    // frame after that (it tries again for up to 10 frames).
+    await page.waitForFunction(() => {
+      const box = document.querySelector(".window .shell__side .tasty-scroll");
+      return box !== null && getComputedStyle(box).overflowY !== "visible";
+    });
     await frames(page);
     assert.equal(await shownInList(page, ".window .shell__side", "scratch"), true, "the inline list shows the active row");
   });
