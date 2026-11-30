@@ -226,12 +226,14 @@ Every `<Spec>` carries three things, in this order:
 3. **Layout spec + Tokens used** — fixed dimensions and the exact tokens it
    consumes, each annotated with its job.
 
-## Controls (top bar)
-- **Theme** — Mocha (dark, default) / Latte (light). Flips `data-theme`, persists.
-- **Specs** — overlays the 4px grid and width/height rails on demos that opt in.
-
-Both persist in `localStorage` (`tasty-gallery-theme`, `tasty-gallery-specs`)
-and are shared across all pages.
+## Controls
+- **Theme** — the site theme: Mocha (dark, default) / Latte (light). The site
+  header flips it and keeps it in `localStorage` under `tasty-theme`
+  (`src/scripts/site.js`), so every site page, the gallery included, shares it.
+- **Specs** — always shown, so there is no toggle and nothing is stored. A stage
+  with a `grid` or `anno` part has its own **Grid** button for the 4px grid and
+  the width/height rails; it is off on each load and not stored
+  (`Stage` in `parts/specimen.jsx`).
 
 The left nav is **grouped** (Foundations / Components / Overlays / Layouts /
 Surfaces / Chrome / Plugins) in
