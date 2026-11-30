@@ -111,15 +111,17 @@ test("scan reads a gradient after its direction, shape or interpolation method",
   assert.deepEqual(got.map(([a]) => a), got.map(([, b]) => b));
 });
 
-// The lowest ratio of ink on what a gradient paints along a 1000px strip, read from a screenshot over white.
-async function paintedLowest(tab, image, ink) {
-  await tab.evaluate((img) => {
+// The lowest ratio of ink on what a gradient paints along a 1000px strip, read from a screenshot over a background
+// color, white unless color names another.
+async function paintedLowest(tab, image, ink, color = "white") {
+  await tab.evaluate(({ img, color }) => {
     const strip = document.createElement("div");
     strip.id = "strip";
-    strip.style.cssText = "width: 1000px; height: 4px; background-color: white";
+    strip.style.cssText = "width: 1000px; height: 4px";
+    strip.style.backgroundColor = color;
     strip.style.backgroundImage = img;
     document.body.append(strip);
-  }, image);
+  }, { img: image, color });
   const png = await tab.locator("#strip").screenshot();
   return tab.evaluate(async ({ b64, ink }) => {
     document.getElementById("strip").remove();
@@ -209,6 +211,62 @@ test("scan reads the colors a gradient paints between two stops", async (t) => {
     return window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } }).picture.length;
   }), pictures);
   assert.deepEqual(reported, pictures.map(() => 1));
+});
+
+// Each background image is a layer of its own, painted over the ones after it and the background color: a translucent
+// gradient darkens the gradient under it, and an opaque one that covers the box leaves nothing below it to read.
+test("scan composites each background image over the layers under it", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black; margin: 0'></body>");
+  // [background image, background color, whether the lowest ratio is below 4.5]
+  const cases = [
+    // Black at 0.3 to 0.4 over grays 160 to 150: each image over white alone reads above 7, the two together
+    // paint rgb(90 90 90) at the right end, 3.04. The scan pairs every color of one layer with every color of the
+    // other, so the darkest ends meet here to keep it level with the pixels.
+    ["linear-gradient(to right, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.4)), linear-gradient(to left, rgb(150 150 150), rgb(160 160 160))", "white", true],
+    // An opaque near-white gradient covers a translucent black one and a dark background color: read alone on the
+    // dark color, the translucent one makes grounds near rgb(20 20 20).
+    ["linear-gradient(to right, white, rgb(240 240 240)), linear-gradient(to right, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.3))", "rgb(20 20 20)", false],
+  ];
+  const black = [0, 0, 0];
+  const rows = [];
+  for (const [image, color, low] of cases) {
+    const scanned = await tab.evaluate(({ img, color }) => {
+      document.body.replaceChildren();
+      const p = document.createElement("p");
+      p.textContent = "sample";
+      p.style.backgroundColor = color;
+      p.style.backgroundImage = img;
+      document.body.append(p);
+      if (getComputedStyle(p).backgroundImage === "none") throw new Error(`Invalid gradient ${img}`);
+      // A grade above 21 records the lowest ground.
+      const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+      document.body.replaceChildren();
+      return scan.picture.length ? null : scan.below[0].ratio;
+    }, { img: image, color });
+    rows.push({ image, color, low, scanned, painted: await paintedLowest(tab, image, black, color) });
+  }
+  const all = JSON.stringify(rows, null, 1);
+  assert.deepEqual(rows.filter((r) => !(r.scanned >= r.painted * 0.97 && r.scanned <= r.painted * 1.03)), [], all);
+  assert.deepEqual(rows.filter((r) => (r.scanned < 4.5) !== r.low || (r.painted < 4.5) !== r.low), [], all);
+});
+
+// Below an opaque gradient that covers the box nothing is read, so a picture under it is not reported. A ground past
+// the limit is: two translucent gradients over an opaque one pair 4913 colors, a third pairs more than 8192.
+test("scan stops at an opaque covering image and reports grounds past the limit", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const translucent = (n) => `linear-gradient(to right, rgb(${n} 0 0 / 0.3), rgb(0 ${n} 255 / 0.6))`;
+  const result = await tab.evaluate((images) => images.map((img) => {
+    document.body.innerHTML = `<div style="background-image: url(x.png)"><p>sample</p></div>`;
+    document.querySelector("p").style.backgroundImage = img;
+    const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    return [scan.picture.length, scan.below.length];
+  }), [
+    "linear-gradient(to right, white, rgb(240 240 240)), linear-gradient(to right, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.3))",
+    "linear-gradient(to right, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.3)), linear-gradient(to right, white, rgb(240 240 240))",
+    `${translucent(255)}, ${translucent(128)}, linear-gradient(to right, white, rgb(240 240 240))`,
+    `${translucent(255)}, ${translucent(128)}, ${translucent(64)}, linear-gradient(to right, white, rgb(240 240 240))`,
+  ]);
+  assert.deepEqual(result, [[0, 1], [0, 1], [0, 1], [1, 0]]);
 });
 
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {

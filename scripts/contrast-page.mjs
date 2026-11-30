@@ -137,36 +137,6 @@ export function pageLib() {
   const rowShown = (el) => (isShape(el) ? shapeShown(el) : visible(el));
   const inkOn = (ink, el, ground) => over([ink[0], ink[1], ink[2], ink[3] * opacityOf(el)], ground);
 
-  // The ground under an element as every value it can read: a gradient contributes each color it paints, its stops
-  // and the way between them as readGradient() reads it, so the lowest ratio across the result is the lowest it
-  // paints. A picture has no value, so it is reported.
-  const groundsOf = (el, includeSelf = true) => {
-    const layers = [];
-    let picture = false;
-    for (let e = includeSelf ? el : el.parentElement; e; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      overlays(e).forEach((c) => layers.push([c]));
-      if (s.backgroundImage !== "none") {
-        const stops = [];
-        for (const image of splitLayers(s.backgroundImage)) {
-          if (image === "none") continue;
-          const colors = gradientStops(image);
-          if (colors) stops.push(...colors);
-          else picture = true;
-        }
-        if (stops.length) layers.push(stops);
-      }
-      const c = parse(s.backgroundColor);
-      if (c && c[3] > 0) { layers.push([c]); if (c[3] >= 1) break; }
-    }
-    let grounds = [[255, 255, 255, 1]];
-    for (let i = layers.length - 1; i >= 0; i -= 1) {
-      const next = new Map();
-      for (const g of grounds) for (const layer of layers[i]) { const v = over(layer, g); next.set(hex(v), v); }
-      grounds = [...next.values()];
-    }
-    return { grounds, picture };
-  };
   const lowest = (ink, el, grounds) => grounds.reduce((best, ground) => {
     const got = inkOn(ink, el, ground);
     const rt = ratio(got, ground);
@@ -355,9 +325,9 @@ export function pageLib() {
   // color. A picture is null; any other layer is its colors and whether it hides what lies below it. underBorder keeps
   // only the layers clipped to the border box (the color takes the clip of the last layer, as CSS does) and leaves out
   // the element's own pseudo-elements, which a box inset from the border does not put under it. An image layer hides
-  // only when it surely covers the line in opaque color: clipped to the border box, auto-sized and repeated, and with
-  // every stop read and opaque.
-  const markLayers = (e, underBorder) => {
+  // only when it surely covers the box in opaque color: clipped to the border box, auto-sized and repeated, and with
+  // every stop read and opaque. Both the ground under text (groundsOf) and the ground under a mark (markGrounds) read it.
+  const layersOf = (e, underBorder) => {
     const s = getComputedStyle(e);
     const images = s.backgroundImage && s.backgroundImage !== "none" ? splitLayers(s.backgroundImage) : [];
     const clipAt = (i) => listAt(s.backgroundClip, i, "border-box");
@@ -374,29 +344,57 @@ export function pageLib() {
     if (c && c[3] > 0 && reaches(Math.max(images.length - 1, 0))) out.push({ colors: [c], hides: c[3] >= 1 });
     return out;
   };
-  // The ground under a mark: the element's own layers when own (only those reaching under a border for a border), then
-  // its ancestors', down to the first layer that hides the rest. Under an element that is not fully opaque, or one
-  // inside such an element, what lies below shows through, so no layer there hides it. A picture above that layer
-  // makes the ground a picture.
-  const markGrounds = (el, own, border) => {
+  // Every ground the layers make (top first), each composited source-over from white up: a layer of several colors
+  // puts each of them on each ground below, so layers of several translucent colors multiply the grounds. Equal 8-bit
+  // grounds count once, and an opaque layer paints the same colors on any ground, but across translucent layers the
+  // count still multiplies: a two-stop gradient reads 17 colors (129 in hsl or hwb), so two translucent ones over a
+  // third gradient pair up to 4913 colors and three up to 83521. A layer pairs its colors with at most MAX_PAIRS
+  // grounds; past that it is put on the first of them only and the ground is reported as a picture, unless an opaque
+  // layer above paints over them all again. Scan time per text on such grounds, Chromium 149 on the build machine,
+  // without the limit: two translucent gradients over a third 9.5 ms, three 87 ms, a translucent hsl gradient over
+  // another 360 ms. A page has hundreds of texts and is scanned in two themes and two widths, so the limit keeps the
+  // first case and reports the other two, which then take 19 ms and 18 ms.
+  const MAX_PAIRS = 8192;
+  const compose = (layers) => {
+    let grounds = [[255, 255, 255, 1]], capped = false;
+    for (let i = layers.length - 1; i >= 0; i -= 1) {
+      const layer = layers[i];
+      let under = grounds;
+      if (layer.every((c) => c[3] >= 1)) { under = grounds.slice(0, 1); capped = false; }
+      else if (grounds.length * layer.length > MAX_PAIRS) {
+        under = grounds.slice(0, Math.max(1, Math.floor(MAX_PAIRS / layer.length)));
+        if (under.length < grounds.length) capped = true;
+      }
+      const next = new Map();
+      for (const g of under) for (const c of layer) { const v = over(c, g); next.set(hex(v), v); }
+      grounds = [...next.values()];
+    }
+    return { grounds, capped };
+  };
+  // The ground under el in CSS paint order: its own layers when own (only those reaching under a border for a border),
+  // then its ancestors', down to the first layer that hides the rest. faded: under an element that is not fully opaque,
+  // or one inside such an element, what lies below shows through, so no layer there hides it. A picture above that
+  // layer, or more pairs than MAX_PAIRS (compose()), makes the ground a picture.
+  const groundUnder = (el, own, border, faded) => {
     const layers = [];
     let picture = false;
     walk: for (let e = own ? el : el.parentElement; e; e = e.parentElement) {
-      const opaque = opacityOf(e) === 1;
-      for (const layer of markLayers(e, border && e === el)) {
+      const opaque = !faded || opacityOf(e) === 1;
+      for (const layer of layersOf(e, border && e === el)) {
         if (layer === null) { picture = true; continue; }
         layers.push(layer.colors);
         if (layer.hides && opaque) break walk;
       }
     }
-    let grounds = [[255, 255, 255, 1]];
-    for (let i = layers.length - 1; i >= 0; i -= 1) {
-      const next = new Map();
-      for (const g of grounds) for (const layer of layers[i]) { const v = over(layer, g); next.set(hex(v), v); }
-      grounds = [...next.values()];
-    }
-    return { grounds, picture };
+    const { grounds, capped } = compose(layers);
+    return { grounds, picture: picture || capped };
   };
+  // The ground under an element as every value it can read: a gradient contributes each color it paints, its stops
+  // and the way between them as readGradient() reads it, so the lowest ratio across the result is the lowest it
+  // paints. A picture has no value, so it is reported. A layer hides what lies below it whatever the opacity above it,
+  // since inkOn() composites the ink, not the ground, through that opacity.
+  const groundsOf = (el, includeSelf = true) => groundUnder(el, includeSelf, false, false);
+  const markGrounds = (el, own, border) => groundUnder(el, own, border, true);
   const measureMarks = (scope, left, label) => {
     const res = { marks: 0, judged: 0, picture: 0, below: [] };
     for (const el of scope.querySelectorAll("*")) {
