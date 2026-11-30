@@ -2552,7 +2552,7 @@ The site's landing, guide and design pages use the same grounds, roles and table
 - The mark keeps its colors, through `brand-melon-*`. Exception id `brand`. The wordmark dot is the mark, not text: the word reads without it.
 - `brand-ink` is the brand hue as text or a glyph. It is the flesh in Mocha and `color-melon-flesh-deep` in Latte: the same hue, deepened without going through black, so it reads as melon and not brick. It holds 4.5 on `crust`, `mantle` and `base`. On `raised` it holds 3, for a glyph only.
 - The call to action keeps the flesh as its ground in both themes, and its label is the seed: `brand-on-fill`, as in the mark. Hover and press are tints of the same flesh. Rind is not a hover ground, the label reads 3.66 on it.
-- A gradient paints its stops and every color between them. Measure the ink on each of those colors and take the lowest: the browser mixes the stops in gamma-encoded sRGB, so a color between two stops can read lower than either end. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
+- A gradient paints its stops and every color between them. Measure the ink on each of those colors and take the lowest: a color between two stops can read lower than either stop. Without an interpolation method the browser mixes the stops in srgb when every stop is a legacy color and in oklab otherwise, and the check reads the colors between in the same space. The closing band's first stop computes as a `color(srgb …)` value, so the band mixes in oklab. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
 
 **Code blocks.** One dark palette in both themes, from `code-fixed-*`. A comment is read to act, so it takes `site-code-comment` and a grade. The other highlighter inks stay under the `code-highlight` exception.
 
@@ -2584,7 +2584,7 @@ The site's landing, guide and design pages use the same grounds, roles and table
 | `site-quote` | `site-quote-bg` | #2b2232 | #efe8ed | Block quote. |
 | `site-tile-hover` | `site-tile-hover-bg` | #2b2232 | #efe8ed | Former design home tile hover ground. No page uses it. |
 | `site-card-icon` | `site-card-icon-bg` | #3c2737 | #efdce2 | Icon box on a landing card. |
-| `site-band` | `site-band-glow` | #372635 | #efdfe4 | Closing band. A radial glow over base, so it has two ends. values is the strong end. |
+| `site-band` | `site-band-glow` | #372635 | #efdfe4 | Closing band. A radial glow over base, so it paints the strong stop, base and every color between. values is the strong stop. |
 
 ### Places
 
