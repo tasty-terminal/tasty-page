@@ -106,7 +106,7 @@ const CHILD_GAP_SIDES = [
   GAP("g_up", "unverified", { host: "lab-build", lastReached: "linux-build · s_B1" }),
   R("s_B1", { parent: "g_up", nickname: "linux-build", role: "worker", profile: "lab-build", workspace: "ci" }),
   R("s_B2", { parent: "s_B1", nickname: "linux-test", role: "tester", state: "idle", profile: "lab-build", workspace: "ci", evidence: "hook_idle" }),
-  GAP("g_dn", "timeout", { parent: "s_B1", host: "gpu-box", via: ["lab-build"], lastReached: "linux-build · s_B1", nextTry: "in 8s" }),
+  GAP("g_dn", "timeout", { parent: "s_B1", host: "gpu-box", via: ["lab-build"], lastReached: "linux-build · s_B1" }),
 ];
 // a loop in the parents (diagnostic only): following worker-a's parents comes back to worker-a, so the
 // chain is cut with a cycle gap at the top instead of a line back
@@ -299,7 +299,6 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
           {node.pointsBack && <DrawerRow k={gt("child_graph.drawer.points_back_to", lang)} v={node.pointsBack} mono />}
           {node.host && <DrawerRow k={gt("child_graph.drawer.attach_profile", lang)} v={node.host} mono />}
           {node.via && node.via.length > 0 && <DrawerRow k={gt("child_graph.drawer.via", lang)} v={node.via.join(" › ")} mono />}
-          {node.nextTry && <DrawerRow k={gt("child_graph.drawer.next_try", lang)} v={node.nextTry} mono />}
         </DrawerRows>
       </GraphDrawer>
     );
