@@ -940,6 +940,15 @@ class PublicScan(unittest.TestCase):
         self.assertEqual(result["account_example"], 0)
         self.assertEqual(problems, [])
 
+    def test_scope_arguments_count_and_double_spaces_do_not_name(self):
+        result, problems = self.scan(
+            'a = "`tasty memory list --scope=account:grace`"\nb = "`--account  henry`"\nc = "henry"',
+            ko='x = "`--scope=account:grace`"\ny = "grace"',
+        )
+
+        self.assertEqual(result["account_example"], 3)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:2']"])
+
     def test_placeholders_are_not_names(self):
         result, problems = self.scan(
             'a = "`--account <userid>`"\nb = "`account:{0}`"\nc = "`--account {}`"\nd = "`account:{userid}`"',

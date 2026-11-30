@@ -59,7 +59,8 @@ PUBLIC_ZERO = {
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
 BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
 # An example starts a CLI argument: at the start of a code span or after whitespace.
-ACCOUNT_EXAMPLE = re.compile(r"(?<![^\s`])(?:--account\s+|account:)(?![<{])([^\s`]+)")
+# `--account` takes one space, the same separator the per-line check counts.
+ACCOUNT_EXAMPLE = re.compile(r"(?<![^\s`])(?:--account |(?:--scope=)?account:)(?![<{])([^\s`]+)")
 
 
 class Stop(Exception):
