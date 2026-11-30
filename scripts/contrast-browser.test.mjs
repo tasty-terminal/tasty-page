@@ -190,3 +190,12 @@ test("walkFocus records a picture ground under a focused element", async (t) => 
   assert.ok(tally.rows.focus.measured > 0);
   assert.deepEqual(tally.picture, Array.from({ length: tally.rows.focus.measured }, () => ({ at: "div > button", text: "focus", page: "fixture/", viewport: "focus" })));
 });
+
+test("recordAlts keeps a hidden first summary that its closed details shows on hover", async (t) => {
+  const tab = await fixture(t, `<style>.on-hover { display: none } :hover > .on-hover { display: block }</style>
+    <details style="padding: 8px"><summary id="first" class="on-hover">Title</summary><summary id="later" class="on-hover">Later</summary></details>`);
+  const rules = { rows: [{ id: "pointer", state: "hover", selector: "#first:hover, #later:hover" }] };
+  const tally = { altsFound: {} };
+  await recordAlts(tab, tally, rules, "fixture/", () => 0);
+  assert.deepEqual(Object.keys(tally.altsFound), ["pointer\n#first:hover"]);
+});
