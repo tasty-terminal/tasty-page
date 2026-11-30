@@ -840,6 +840,26 @@ class DeltaBaseline(Base):
         self.assertIn("account name outside the known example: ['lang/en.toml:", r.stderr)
         self.assertFalse(os.path.exists(next_state))
 
+    def test_delta_keeps_names_that_first_appeared_after_the_baseline(self):
+        self.prepare()
+        repo = os.path.join(self.dir, "target-repo")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        states, en = [self.state], self.baseline_en
+        for old, new in (("former-user", "alice"), ("alice", "bob")):
+            en = en.replace(old, new)
+            sha = commit_catalogs(repo, en, PLUGIN_EN, f"account example {new}")
+            states.append(os.path.join(self.dir, f"delta-{new}"))
+            r = self.run_tool("prepare", "--tasty", repo, "--commit", sha, "--state", states[-1],
+                              "--delta-from", states[-2])
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+        sha = commit_catalogs(repo, en + 'label = "alice"\n', PLUGIN_EN, "middle name in a label")
+        r = self.run_tool("prepare", "--tasty", repo, "--commit", sha, "--state", os.path.join(self.dir, "last"),
+                          "--delta-from", states[-1])
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("account name outside the known example: ['lang/en.toml:", r.stderr)
+
 
 class Unit(unittest.TestCase):
     def test_toml_strings_read_back(self):
@@ -912,8 +932,9 @@ class PublicScan(unittest.TestCase):
 
     def test_names_come_only_from_english_code_spans(self):
         result, problems = self.scan(
-            'help = "Use --account with a scope."\nurl = "`https://example.invalid/account:carol`"',
-            ko='label = "with"\nname = "carol"\nx = "`--account dave`"\ny = "dave"',
+            'help = "Use --account with a scope."\nurl = "`https://example.invalid/account:carol`"\n'
+            'q = "`https://example.invalid/?scope=account:erin`"\nf = "`https://example.invalid/#account:frank`"',
+            ko='label = "with"\nname = "carol erin frank"\nx = "`--account dave`"\ny = "dave"',
         )
 
         self.assertEqual(result["account_example"], 0)
