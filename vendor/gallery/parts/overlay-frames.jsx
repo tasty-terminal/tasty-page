@@ -2356,8 +2356,9 @@ tasty read screen --surface 3 --json
   const ids = CB_SETS[state] || CB_SETS.data;
   const cur = state === "html" || state === "htmlPretty" ? "html" : state === "other" ? "other" : "text";
   const compact = ids.length >= 5;
-  const meta = cur === "html" ? "312 chars · 1 line" : cur === "other" ? "4 formats" : "284 chars · 6 lines · UTF-8";
-  const mime = cur === "html" ? "text/html · 312 chars · 1 line" : cur === "other" ? "4 unrecognized formats" : "text/plain";
+  const htmlMeta = cbHtmlMeta(CB_HTML_RAW);
+  const meta = cur === "html" ? htmlMeta : cur === "other" ? "4 formats" : "284 chars · 6 lines · UTF-8";
+  const mime = cur === "html" ? `text/html · ${htmlMeta}` : cur === "other" ? "4 unrecognized formats" : "text/plain";
   const mono = { fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: "var(--tasty-text-primary)" };
   const metaMono = { fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" };
   const well = { flex: 1, minHeight: 0, overflow: "auto", margin: "8px 14px 14px", borderRadius: "var(--tasty-radius)",
@@ -2416,6 +2417,15 @@ tasty read screen --surface 3 --json
 const TYPE_DEF = { text: ["Text", "textLeft"], image: ["Image", "image"], files: ["Files", "file"], html: ["HTML", "html"], other: ["Other", "layers"] };
 const CB_SETS = { data: ["text"], multi: ["text", "image", "files"], html: ["text", "html"], htmlPretty: ["text", "html"],
   other: ["text", "other"], five: ["text", "image", "files", "html", "other"] };
+// The HTML footer counts the clipboard text the way the viewer does (format_html_meta): characters, not bytes, and
+// lines as str::lines() counts them (a trailing newline adds none), at least 1, with the one-line form at 1.
+function cbHtmlMeta(html) {
+  const chars = [...html].length;
+  const parts = html.split("\n");
+  if (parts.length > 1 && parts[parts.length - 1] === "") parts.pop();
+  const lines = Math.max(1, html === "" ? 0 : parts.length);
+  return `${chars} chars · ${lines} ${lines === 1 ? "line" : "lines"}`;
+}
 const CB_HTML_RAW = `<div class="release"><h3>tasty 0.9.4</h3><ul><li><a href="https://github.com/tasty-terminal/tasty/pull/812">#812</a> clipboard viewer: HTML type</li><li>#815 port scanner: refresh throttle</li></ul></div>`;
 const CB_HTML_PRETTY = `<div class="release">
   <h3>
