@@ -348,9 +348,10 @@ function WorkspacePart({ scroll, children }) {
 // clicked, so a host can return focus to that button when the menu closes. Both sidebar forms pass both.
 // collapsible: false leaves the Collapse button out and keeps its 24px slot, so the head row keeps its height. A host
 // whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
-// scrollList: true lets the workspace part (heading or categories, rows, New Workspace) scroll between the pinned head
-// and the pinned notification summary and footer when the column is shorter than the sidebar. Off, the DOM is as
-// before and a short column clips the footer.
+// scrollList: true lets the workspace part (the heading or the categories, and the rows) scroll between the pinned head
+// and the pinned New Workspace button, notification summary and footer when the column is shorter than the sidebar.
+// New Workspace stays out of the scroll so the first Tab stop is always in view. Off, the DOM is as before and a short
+// column clips the footer.
 function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = false }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
@@ -411,13 +412,13 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
           {rowList(workspaces, null)}
         </>
       )}
+      </WorkspacePart>
       {!categories && (
         <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-sm) 0" }}>
           <Button variant="ghost" size="sm" block leadingIcon={ic.plus}
             style={{ justifyContent: "flex-start" }}>New Workspace</Button>
         </div>
       )}
-      </WorkspacePart>
 
       <div style={{ marginTop: "auto" }}>
         {NotifSummary && <NotifSummary counts={notifications.counts} latest={notifications.latest} open={notifications.open} onOpen={onNotifications} />}
