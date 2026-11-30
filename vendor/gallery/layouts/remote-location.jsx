@@ -222,8 +222,10 @@ function TermLine({ children }) {
   return <div data-terminal-content="" style={{ whiteSpace: "pre" }}>{children}</div>;
 }
 function LinkRun({ children }) {
-  // the link under the pointer, unchanged: selection fill, text-on-active, blue underline
-  return <span style={{ background: "var(--tasty-selection-bg)", color: "var(--tasty-text-on-active)", textDecoration: "underline", textDecorationColor: "var(--tasty-accent-primary-raised)", textUnderlineOffset: 2 }}>{children}</span>;
+  // the link under the pointer, unchanged: selection fill, text-on-active, blue underline. The underline is the line a
+  // cell draws (RULES.md "Lines a cell draws"): thickness T one T under the baseline, no token of its own, drawn as
+  // Foundations draws it at T 1.
+  return <span style={{ background: "var(--tasty-selection-bg)", color: "var(--tasty-text-on-active)", textDecoration: "underline", textDecorationColor: "var(--tasty-accent-primary-raised)", textDecorationThickness: "var(--tasty-border-width)", textUnderlineOffset: "var(--tasty-border-width)" }}>{children}</span>;
 }
 // reconnecting: the status bar's reconnecting form on the tooltip's raised ground —
 // glyph glyph-dim-raised, host text-muted-raised, then the status word (label font,
