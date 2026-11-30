@@ -9,8 +9,7 @@ import { Scrim, Spinner } from "./shared.jsx";
 // Tasty UI kit — Clipboard Viewer popup (Tools › Clipboard Viewer / toggle shortcut).
 // NEW visual design (no prior design existed — replaces the reverse-transcribed
 // master-detail mock with a giant accent "Text" button). Mirrors (planned)
-//   tasty-terminal/tasty → crates/tasty-plugin-clipboard-viewer/src/view.rs
-//   host paint  → src/plugin_bridge/ui_tree_render.rs
+//   tasty-terminal/tasty-official-plugins → crates/tasty-plugin-clipboard-viewer/src/view.rs
 //   Popup: id "com.tasty.clipboard-viewer", read-only SNAPSHOT (not history),
 //   single-instance guarded, close_on_outside_click. Size = 480×360 (canonical).
 //
