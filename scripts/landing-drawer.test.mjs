@@ -1,0 +1,539 @@
+// Browser tests for the landing window's sidebar drawer at 700px and below (src/components/AppShell.jsx, the kit's
+// vendor/ui_kits/terminal/sidebar_drawer.jsx). The contract is the gallery's live drawer, LiveDrawer in
+// vendor/gallery/layouts/sidebar-drawer.jsx: the toggle before the tab strip, focus on the panel at each open, the Tab
+// ring over the toggle and the panel, what closes it and where focus goes, the Tools menu over it, the windows it hands
+// over to, the search bar under its scrim and what happens when the page crosses 700px. The tests open the built
+// landing at 390px wide unless a test says otherwise. They need the build (npm run build) and Chromium
+// (playwright-core's, or CHROMIUM_PATH).
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { chromium } from "playwright-core";
+import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
+
+// Each test has a node:test timeout of PAGE_MS, so a stuck page fails by name and the runner goes on. The CI step's own
+// limit bounds the whole file.
+const PAGE_MS = 40000;
+const LIMIT_MS = 10000;
+const PANEL = "#shell-sidebar-drawer";
+const TOGGLE = ".window .tasty-sidebar-drawer-toggle button";
+const UNDER = [".window .shell__tabs", ".window .shell__panes", ".window .shell__status"];
+
+// Opens path at the given size and motion setting, waits for the landing's app shell to hydrate, centres the window
+// picture in the viewport and hands run the page and its context. The browser and the server close after the test.
+async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce" } = {}, run) {
+  assert.ok(existsSync(join(dist, path, "index.html")), `No built ${path}index.html. Run npm run build first.`);
+  const server = await serve();
+  let browser = null;
+  t.after(async () => {
+    const closed = new Promise((resolve) => server.close(resolve));
+    server.closeAllConnections();
+    await Promise.all([closed, browser?.close()]);
+  }, { timeout: LIMIT_MS });
+  browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(LIMIT_MS);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(urlFor(server, path), { waitUntil: "load", timeout: LIMIT_MS });
+  await page.waitForFunction(() => {
+    const island = document.querySelector(".shell")?.closest("astro-island");
+    return island && !island.hasAttribute("ssr");
+  });
+  // The shell reads the width after it mounts, so the toggle comes a render after hydration.
+  if (width <= 700) await page.locator(TOGGLE).waitFor({ state: "attached" });
+  await frames(page);
+  await page.evaluate(() => document.querySelector(".window").scrollIntoView({ block: "center" }));
+  await run(page, context);
+  assert.deepEqual(errors, [], "page errors");
+}
+
+// Let React commit and run the effects a change scheduled.
+const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+// What has the focus: the panel, the toggle, the Tools menu, a tab, or a control by its name.
+const focused = (page) => page.evaluate(([panel, toggle]) => {
+  const a = document.activeElement;
+  if (!a || a === document.body) return "body";
+  if (a.matches(panel)) return "panel";
+  if (a.matches(toggle)) return "toggle";
+  if (a.getAttribute("role") === "menu") return `menu:${a.getAttribute("aria-label")}`;
+  if (a.getAttribute("role") === "tab") return `tab:${a.id}`;
+  if (a.id === "site-search") return "site-search";
+  return `${a.tagName.toLowerCase()}:${a.getAttribute("aria-label") || a.textContent.trim()}`;
+}, [PANEL, TOGGLE]);
+
+// The drawer's state: open by aria-expanded, the panel inert or not, and the scrim's cover (each wrapper inert and
+// marked under-scrim, the toggle cell not inert).
+const drawerState = (page) => page.evaluate(([panel, toggle, under]) => {
+  const button = document.querySelector(toggle);
+  const p = document.querySelector(panel);
+  return {
+    expanded: button?.getAttribute("aria-expanded") ?? null,
+    panelInert: p ? p.hasAttribute("inert") : null,
+    under: under.map((s) => {
+      const el = document.querySelector(s);
+      return `${el.hasAttribute("inert") ? "inert" : "live"}:${el.getAttribute("data-audit-exempt") ?? "-"}`;
+    }),
+    toggleInert: button ? button.closest("[inert]") !== null : null,
+  };
+}, [PANEL, TOGGLE, UNDER]);
+const OPEN = { expanded: "true", panelInert: false, under: ["inert:under-scrim", "inert:under-scrim", "inert:under-scrim"], toggleInert: false };
+const CLOSED = { expanded: "false", panelInert: true, under: ["live:-", "live:-", "live:-"], toggleInert: false };
+
+async function openDrawer(page) {
+  await page.locator(TOGGLE).click();
+  await frames(page);
+  assert.deepEqual(await drawerState(page), OPEN, "the drawer after the toggle opened it");
+}
+
+// A drawer button by its label; Plugins carries its attention count after the label.
+const panelButton = (page, name) => page.locator(`${PANEL} button`, { hasText: new RegExp(`^${name}\\d*$`) });
+// A point outside the picture: the page's gutter left of the window, at the height of el's centre (default: the window).
+const gutter = (page, sel = ".window") => page.evaluate((s) => {
+  const r = document.querySelector(s).getBoundingClientRect();
+  const w = document.querySelector(".window").getBoundingClientRect();
+  return { x: Math.max(1, w.left / 2), y: r.top + r.height / 2 };
+}, sel);
+const workspace = (page) => page.evaluate(() => document.querySelector(".window .shell").textContent.match(/agents-prod|infra|api-gateway|scratch/)?.[0]);
+const overlayCount = (page) => page.evaluate(() => document.querySelectorAll(".shell-overlays > :not(.shell-overlays__toast)").length);
+// Whether el lies whole inside the drawer's scroll region, the region inside the panel.
+const shownInList = (page, root, rowText) => page.evaluate(([r, text]) => {
+  const box = document.querySelector(r).querySelector(".tasty-scroll");
+  const row = Array.from(box.querySelectorAll("[data-ws-active], button")).find((el) => el.textContent.includes(text));
+  const b = box.getBoundingClientRect();
+  const e = row.getBoundingClientRect();
+  return e.top >= b.top - 0.5 && e.bottom <= b.bottom + 0.5 && e.height > 0;
+}, [root, rowText]);
+
+test("the toggle takes the tab row's first cell at 700px and below, and is gone at 701", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const facts = await page.evaluate(([toggle, panel]) => {
+      const b = document.querySelector(toggle);
+      const r = b.getBoundingClientRect();
+      const list = document.querySelector(".window .shell__tabs [role=tablist]").getBoundingClientRect();
+      const status = document.querySelector(".window .shell__status").getBoundingClientRect();
+      const doc = document.documentElement;
+      const frame = document.querySelector(".window");
+      const shell = document.querySelector(".window .shell");
+      return {
+        size: [r.width, r.height], beforeTabs: r.right <= list.left, sameRow: Math.abs(r.top - list.top) <= 0.5,
+        label: b.getAttribute("aria-label"), title: b.getAttribute("title"), controls: b.getAttribute("aria-controls"),
+        panel: document.querySelector(panel) !== null, status: status.height > 0,
+        overflow: [doc.scrollWidth - doc.clientWidth, frame.scrollWidth - frame.clientWidth, shell.scrollWidth - shell.clientWidth],
+        side: getComputedStyle(document.querySelector(".window .shell__side")).display,
+      };
+    }, [TOGGLE, PANEL]);
+    assert.deepEqual(facts, {
+      size: [24, 24], beforeTabs: true, sameRow: true, label: "Sidebar", title: "Sidebar", controls: "shell-sidebar-drawer",
+      panel: true, status: true, overflow: [0, 0, 0], side: "none",
+    });
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer at load");
+    await page.setViewportSize({ width: 701, height: 844 });
+    await frames(page);
+    assert.equal(await page.locator(TOGGLE).count(), 0, "a toggle at 701");
+    assert.equal(await page.locator(PANEL).count(), 0, "a drawer at 701");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".window .shell__side")).display), "flex", "the inline sidebar at 701");
+  });
+});
+
+test("the toggle and the panel take the page language's name", { timeout: PAGE_MS }, async (t) => {
+  const names = { "/ko/": "사이드바", "/ja/": "サイドバー", "/zh-hans/": "侧边栏" };
+  for (const [path, name] of Object.entries(names)) {
+    if (!existsSync(join(dist, path, "index.html"))) continue;
+    await withLanding(t, { path }, async (page) => {
+      const got = await page.evaluate(([toggle, panel]) => [document.querySelector(toggle).getAttribute("aria-label"),
+        document.querySelector(toggle).getAttribute("title"), document.querySelector(panel).getAttribute("aria-label")], [TOGGLE, PANEL]);
+      assert.deepEqual(got, [name, name, name], path);
+    });
+  }
+});
+
+test("opening focuses the panel and shows the active row; Tab and Shift+Tab wrap over the toggle and the panel", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    // The one-pane tab: 400 tall, so the drawer's rows scroll.
+    await page.locator(".window [role=tab]", { hasText: "README.md" }).click();
+    await openDrawer(page);
+    assert.equal(await focused(page), "panel", "the focus on open");
+    const y = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press("Tab");
+    assert.equal(await focused(page), "button:New Workspace", "the first Tab from the panel");
+    assert.equal(await shownInList(page, PANEL, "New Workspace"), true, "New Workspace shown in the list");
+    assert.equal(await page.evaluate(() => window.scrollY), y, "the page moved on Tab");
+    const ring = [];
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press("Tab");
+      ring.push(await focused(page));
+    }
+    const NOTIFS = "button:Notifications — no unread";
+    assert.deepEqual(ring, [NOTIFS, "button:Tools", "button:Plugins4", "button:Settings", "toggle", "button:New Workspace", NOTIFS, "button:Tools"], "the Tab ring");
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press("Shift+Tab");
+    assert.equal(await focused(page), "toggle", "Shift+Tab back to the toggle");
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await focused(page), "button:Settings", "Shift+Tab from the toggle wraps to the last control");
+
+    // A fresh open: Shift+Tab from the panel reaches the toggle.
+    await page.keyboard.press("Escape");
+    await openDrawer(page);
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await focused(page), "toggle", "the first Shift+Tab from the panel");
+
+    // The last workspace picked in the drawer, then reopened: its row is shown.
+    await page.locator(`${PANEL} [data-ws-active]`).waitFor();
+    await page.locator(`${PANEL} div`, { hasText: /^scratch$/ }).last().click();
+    await frames(page);
+    assert.equal(await workspace(page), "scratch", "the workspace after its row was picked");
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer after a workspace row");
+    assert.equal(await focused(page), "toggle", "the focus after a workspace row");
+    await page.evaluate((p) => { document.querySelector(p).querySelector(".tasty-scroll").scrollTop = 0; }, PANEL);
+    await openDrawer(page);
+    assert.equal(await shownInList(page, PANEL, "scratch"), true, "the active row shown on reopen");
+  });
+});
+
+test("Esc, the toggle and a press on the scrim close the drawer and focus the toggle", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    await openDrawer(page);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc");
+    assert.equal(await focused(page), "toggle", "the focus after Esc");
+
+    await openDrawer(page);
+    await page.locator(TOGGLE).click();
+    assert.deepEqual(await drawerState(page), CLOSED, "after the toggle");
+    assert.equal(await focused(page), "toggle", "the focus after the toggle");
+
+    await openDrawer(page);
+    const at = await page.evaluate((p) => {
+      const r = document.querySelector(p).getBoundingClientRect();
+      return { x: r.right + 40, y: r.top + 60 };
+    }, PANEL);
+    assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).className, at), "tasty-sidebar-drawer__scrim", "the point pressed");
+    await page.mouse.click(at.x, at.y);
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a press on the scrim");
+    assert.equal(await focused(page), "toggle", "the focus after a press on the scrim");
+
+    // Closed by a key right after a press: the toggle opens again.
+    await page.keyboard.press("Enter");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "Enter on the toggle right after a press closed the drawer");
+  });
+});
+
+test("closing takes the panel out of the Tab order at once, while it still slides", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { motion: "no-preference" }, async (page) => {
+    await openDrawer(page);
+    await page.waitForFunction((p) => getComputedStyle(document.querySelector(p)).transform === "none", PANEL);
+    const during = await page.evaluate((p) => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      return new Promise((r) => requestAnimationFrame(() => {
+        const panel = document.querySelector(p);
+        r({ inert: panel.hasAttribute("inert"), visible: getComputedStyle(panel).visibility,
+          stops: Array.from(panel.querySelectorAll("button")).filter((b) => !b.closest("[inert]")).length });
+      }));
+    }, PANEL);
+    assert.deepEqual(during, { inert: true, visible: "visible", stops: 0 }, "the panel in the frame after Esc");
+    assert.equal(await focused(page), "toggle", "the focus after Esc");
+  });
+});
+
+test("a press outside is judged where it starts, with any button, and its click is swallowed", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page, context) => {
+    let popups = 0;
+    context.on("page", () => { popups += 1; });
+    const url = page.url();
+    const link = page.locator(".hero .cta-row a").nth(1);
+
+    // A drag from inside to outside leaves it open; from outside to inside closes it and picks no row.
+    await openDrawer(page);
+    const box = await panelButton(page, "Settings").boundingBox();
+    const settings = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const out = await gutter(page);
+    await page.mouse.move(settings.x, settings.y);
+    await page.mouse.down();
+    await page.mouse.move(out.x, out.y, { steps: 4 });
+    await page.mouse.up();
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after a drag from inside to outside");
+    const row = await page.evaluate((p) => {
+      const r = Array.from(document.querySelectorAll(`${p} *`)).find((el) => el.textContent.trim() === "infra").getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, PANEL);
+    await page.mouse.move(out.x, row.y);
+    await page.mouse.down();
+    await page.mouse.move(row.x, row.y, { steps: 4 });
+    await page.mouse.up();
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a drag from outside to inside");
+    assert.equal(await focused(page), "toggle", "the focus after a drag from outside to inside");
+    assert.equal(await workspace(page), "agents-prod", "the workspace after a drag from outside onto a row");
+
+    // Every button and modifier on a link outside: closed, focus on the toggle, no new tab, no navigation.
+    for (const [what, opts] of [["a primary press", {}], ["a middle press", { button: "middle" }], ["a right press", { button: "right" }],
+      ["a Ctrl press", { modifiers: ["Control"] }], ["a Shift press", { modifiers: ["Shift"] }]]) {
+      await openDrawer(page);
+      await link.click(opts);
+      await frames(page);
+      assert.deepEqual(await drawerState(page), CLOSED, `after ${what} on a link outside`);
+      assert.equal(await focused(page), "toggle", `the focus after ${what} on a link outside`);
+      assert.equal(page.url(), url, `the page after ${what} on a link outside`);
+    }
+    assert.equal(popups, 0, "new tabs or windows");
+
+    // A right press with no release ends at its contextmenu.
+    await openDrawer(page);
+    await page.mouse.move(out.x, out.y);
+    await page.mouse.down({ button: "right" });
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a right press with no release yet");
+    assert.equal(await focused(page), "toggle", "the focus after a right press with no release yet");
+    await page.mouse.up({ button: "right" });
+
+    // Focus a script moves outside closes it and stays there.
+    await openDrawer(page);
+    await link.evaluate((a) => a.focus({ preventScroll: true }));
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after focus moved outside");
+    assert.equal(await page.evaluate(() => document.activeElement.matches(".hero .cta-row a")), true, "the focus stayed where the script put it");
+  });
+});
+
+test("the Tools menu opens over the drawer, Esc and a press outside it close the menu first, and its rows close both", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const menu = page.locator('[role="menu"][aria-label="Tools"]');
+    const openTools = async () => {
+      await panelButton(page, "Tools").click();
+      await menu.waitFor({ state: "visible" });
+      await frames(page);
+      assert.equal(await focused(page), "menu:Tools", "the focus after Tools opened");
+    };
+    await openDrawer(page);
+    await openTools();
+    const place = await page.evaluate((p) => {
+      const m = document.querySelector('[role="menu"][aria-label="Tools"]').getBoundingClientRect();
+      const tools = Array.from(document.querySelectorAll(`${p} button`)).find((b) => b.textContent.trim() === "Tools").getBoundingClientRect();
+      const header = document.querySelector(".site-header").getBoundingClientRect();
+      // The kit's placement (tools_menu.jsx placeToolsMenu) in the site's room, the window below its header.
+      const top = Math.max(0, header.bottom);
+      const wantTop = Math.max(top, Math.min(tools.top - m.height, window.innerHeight - m.height));
+      const wantLeft = Math.max(0, Math.min(tools.left, window.innerWidth - m.width));
+      return { top: Math.abs(m.top - wantTop) <= 0.5, left: Math.abs(m.left - wantLeft) <= 0.5,
+        room: m.top >= top - 0.5 && m.bottom <= window.innerHeight + 0.5 && m.right <= window.innerWidth + 0.5 };
+    }, PANEL);
+    assert.deepEqual(place, { top: true, left: true, room: true }, "the menu at the drawer's Tools button, inside the room below the header");
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+    assert.deepEqual(await drawerState(page), OPEN, "the drawer after Esc closed the menu");
+    assert.equal(await focused(page), "button:Tools", "the focus after Esc closed the menu");
+    await page.keyboard.press("Escape");
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer after the second Esc");
+    assert.equal(await focused(page), "toggle", "the focus after the second Esc");
+
+    // A press on the menu's backdrop, left or right: the menu closes, the drawer stays.
+    for (const button of ["left", "right"]) {
+      await openDrawer(page);
+      await openTools();
+      const out = await gutter(page);
+      await page.mouse.click(out.x, out.y, { button });
+      await menu.waitFor({ state: "detached" });
+      await frames(page);
+      assert.deepEqual(await drawerState(page), OPEN, `the drawer after a ${button} press outside the menu`);
+      assert.equal(await focused(page), "button:Tools", `the focus after a ${button} press outside the menu`);
+      await page.keyboard.press("Escape");
+    }
+
+    // A row that only shows a toast closes both, focus on the toggle.
+    await openDrawer(page);
+    await openTools();
+    await menu.locator('[role="menuitem"]', { hasText: "Presets" }).click();
+    await frames(page);
+    assert.equal(await menu.count(), 0, "the menu after Presets");
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer after Presets");
+    assert.equal(await focused(page), "toggle", "the focus after Presets");
+
+    // A row that opens a window closes both; closing the window focuses the toggle.
+    await openDrawer(page);
+    await openTools();
+    await menu.locator('[role="menuitem"]', { hasText: "Listening ports…" }).click();
+    await page.locator("[data-ports-window]").waitFor({ state: "visible" });
+    assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", "the drawer under the ports window");
+    await page.keyboard.press("Escape");
+    await page.locator("[data-ports-window]").waitFor({ state: "detached" });
+    await frames(page);
+    assert.equal(await focused(page), "toggle", "the focus after the ports window closed");
+
+    // Tools, then the palette from its row, then the palette closes: the toggle.
+    await openDrawer(page);
+    await openTools();
+    await menu.locator('[role="menuitem"]', { hasText: "Command palette…" }).click();
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the palette after its Tools row");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await overlayCount(page), 0, "the palette after Esc");
+    assert.equal(await focused(page), "toggle", "the focus after the palette from Tools closed");
+  });
+});
+
+test("Settings, Plugins and the palette shortcut close the drawer and give focus back to the toggle", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    for (const name of ["Settings", "Plugins"]) {
+      await openDrawer(page);
+      await panelButton(page, name).click();
+      await frames(page);
+      assert.equal(await overlayCount(page), 1, `${name} window`);
+      assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", `the drawer under ${name}`);
+      await page.keyboard.press("Escape");
+      await frames(page);
+      assert.equal(await overlayCount(page), 0, `${name} after Esc`);
+      assert.equal(await focused(page), "toggle", `the focus after ${name} closed`);
+    }
+    await openDrawer(page);
+    await page.keyboard.press("Control+k");
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the palette from its shortcut");
+    assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", "the drawer under the palette");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await focused(page), "toggle", "the focus after the palette closed");
+  });
+});
+
+test("an open search bar stays under the drawer's scrim, inert, and Esc closes the drawer", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const bar = page.locator(".window [role=search]");
+    await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await bar.waitFor({ state: "visible" });
+    await openDrawer(page);
+    const under = await page.evaluate(() => {
+      const b = document.querySelector(".window [role=search]");
+      const r = b.getBoundingClientRect();
+      const top = document.elementFromPoint(r.right - 4, r.top + r.height / 2);
+      return { inert: b.closest("[inert]") !== null, topmost: top.closest(".tasty-sidebar-drawer") !== null };
+    });
+    assert.deepEqual(under, { inert: true, topmost: true }, "the bar under the open drawer");
+    await page.keyboard.press("Escape");
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer after Esc");
+    assert.equal(await focused(page), "toggle", "the focus after Esc");
+    assert.equal(await bar.count(), 1, "the bar after the drawer closed");
+  });
+});
+
+test("the site search takes the focus from the drawer: by its key it stays there, and a press on it ends on the toggle", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    await openDrawer(page);
+    await page.keyboard.press("/");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after /");
+    assert.equal(await focused(page), "site-search", "the focus after /");
+
+    // With the drawer's Tools menu open: both close, the page scrolls again and the search keeps the focus.
+    await page.locator(TOGGLE).click();
+    await frames(page);
+    await panelButton(page, "Tools").click();
+    await page.locator('[role="menu"][aria-label="Tools"]').waitFor({ state: "visible" });
+    await frames(page);
+    await page.keyboard.press("/");
+    await frames(page);
+    assert.equal(await page.locator('[role="menu"][aria-label="Tools"]').count(), 0, "the menu after /");
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer after / from the menu");
+    assert.equal(await focused(page), "site-search", "the focus after / from the menu");
+    assert.equal(await page.evaluate(() => document.body.style.overflow), "", "the page scroll lock after / from the menu");
+
+    // A press on the search field is a press outside: the field takes the focus on the press and loads its index, then
+    // the release closes the drawer and the focus goes to the toggle, with no results open.
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => document.querySelector(".window").scrollIntoView({ block: "center" }));
+    await openDrawer(page);
+    await page.locator("#site-search").click();
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a press on the site search");
+    assert.equal(await focused(page), "toggle", "the focus after a press on the site search");
+    assert.equal(await page.locator(".search__results[data-open]").count(), 0, "search results after a press on the site search");
+  });
+});
+
+test("crossing 700px closes the drawer and the Tools menu and moves focus to what the new width draws", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const menu = page.locator('[role="menu"][aria-label="Tools"]');
+    // Open at 390 with focus in the panel, then widened: closed, focus on the active tab.
+    await openDrawer(page);
+    await page.keyboard.press("Tab");
+    await page.setViewportSize({ width: 701, height: 844 });
+    await frames(page);
+    assert.equal(await page.locator(TOGGLE).count(), 0, "a toggle at 701");
+    assert.equal(await focused(page), "tab:shell-tab-t3", "the focus after widening from the drawer");
+
+    // The inline Tools menu open, then narrowed: the menu closes and the toggle takes the focus.
+    await page.locator(".window .shell__side button", { hasText: /^Tools$/ }).click();
+    await menu.waitFor({ state: "visible" });
+    await frames(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await frames(page);
+    assert.equal(await menu.count(), 0, "the menu after narrowing");
+    assert.equal(await focused(page), "toggle", "the focus after narrowing with the Tools menu open");
+
+    // The drawer's Tools menu open, then widened: both close, focus on the active tab.
+    await openDrawer(page);
+    await panelButton(page, "Tools").click();
+    await menu.waitFor({ state: "visible" });
+    await frames(page);
+    await page.setViewportSize({ width: 701, height: 844 });
+    await frames(page);
+    assert.equal(await menu.count(), 0, "the menu after widening");
+    assert.equal(await page.evaluate(() => document.body.style.overflow), "", "the page scroll lock after widening");
+    assert.equal(await focused(page), "tab:shell-tab-t3", "the focus after widening with the drawer's Tools menu open");
+
+    // Focus outside the picture stays where it is.
+    await page.locator(".hero .cta-row a").nth(1).focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await frames(page);
+    assert.equal(await page.evaluate(() => document.activeElement.matches(".hero .cta-row a")), true, "focus outside the picture after narrowing");
+  });
+});
+
+test("the drawer holds the whole sidebar after a collapse while wide", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    await page.locator(".window .shell__side button[aria-label=Collapse]").click();
+    await frames(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await frames(page);
+    await openDrawer(page);
+    assert.equal(await panelButton(page, "New Workspace").count(), 1, "New Workspace in the drawer");
+    assert.equal(await page.locator(`${PANEL} button[aria-label=Collapse]`).count(), 0, "a Collapse button in the drawer");
+    assert.equal(await page.locator(PANEL).evaluate((p) => Math.round(p.getBoundingClientRect().width)), 212, "the panel width");
+  });
+});
+
+test("a workspace picked in the drawer shows in the inline list when the page widens", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    await page.locator(".window [role=tab]", { hasText: "README.md" }).click();
+    await openDrawer(page);
+    await page.locator(`${PANEL} div`, { hasText: /^scratch$/ }).last().click();
+    await frames(page);
+    await page.setViewportSize({ width: 701, height: 844 });
+    await frames(page);
+    assert.equal(await shownInList(page, ".window .shell__side", "scratch"), true, "the inline list shows the active row");
+  });
+});
+
+test("the panes are the tab panel of the active tab, and lose the reference when no tab is left", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const ref = () => page.evaluate(() => {
+      const panes = document.querySelector(".window .shell__panes");
+      const id = panes.getAttribute("aria-labelledby");
+      return { role: panes.getAttribute("role"), labelledBy: id, selected: id ? document.getElementById(id)?.getAttribute("aria-selected") ?? "missing" : null };
+    });
+    assert.deepEqual(await ref(), { role: "tabpanel", labelledBy: "shell-tab-t3", selected: "true" });
+    await page.locator(".window [role=tab]", { hasText: "README.md" }).click();
+    assert.deepEqual(await ref(), { role: "tabpanel", labelledBy: "shell-tab-t2", selected: "true" });
+    for (let i = 0; i < 3; i += 1) {
+      await page.locator(".window [role=tab][aria-selected=true] .tasty-tab__close").click();
+      await frames(page);
+    }
+    assert.deepEqual(await ref(), { role: "tabpanel", labelledBy: null, selected: null });
+  });
+});

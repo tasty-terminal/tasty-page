@@ -99,3 +99,10 @@ jobs:
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         timeout-minutes: 3
         run: node --test scripts/reduce-keys.test.mjs
+
+      # Drives the landing window's sidebar drawer at 700px and below in Chromium (scripts/landing-drawer.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the landing sidebar drawer
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node --test scripts/landing-drawer.test.mjs
