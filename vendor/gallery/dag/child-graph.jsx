@@ -207,8 +207,8 @@ export function ChildGraphSection() {
             <Frame label="large — full tree on: depth 5, six siblings, a mirrored remote branch" w={760} h={460}><ChildView nodes={CHILD_LARGE} baseId={CHILD_LARGE_BASE} full /></Frame>
           </>)}
         </Stage>
-        <Meta specs={[["off", "base + ancestors to the root + all descendants"], ["on", "every node under that root"], ["layout", "column = depth (168 + 32) · row = leaf (48 + 24) · parent centred on its children · 20 top room for the base chip"], ["fit on open", "≤ 100%; a large tree lands in compact or block"]]}
-          tokens={[{ tok: "--tasty-dag-layer-gap", use: "32" }, { tok: "--tasty-dag-sibling-gap", use: "24" }]} />
+        <Meta specs={[["off", "base + ancestors to the root + all descendants"], ["on", "every node under that root"], ["layout", "column = depth (168 + 32) · row = leaf (48 + 24) · parent centred on its children · top room for the base chip"], ["chip room", "above row 0: graph-base-chip-height 16 + graph-base-chip-gap 4 = 20 · no token of its own · rows below take the chip inside the 24 sibling gap"], ["fit on open", "≤ 100%; a large tree lands in compact or block"]]}
+          tokens={[{ tok: "--tasty-dag-layer-gap", use: "32 between columns" }, { tok: "--tasty-dag-sibling-gap", use: "24 between rows" }, { tok: "--tasty-graph-base-chip-height", use: "16 + gap = top room" }, { tok: "--tasty-graph-base-chip-gap", use: "4 + chip = top room" }]} />
       </Spec>
 
       <Spec id="child-edges-one-relation" title="Edges — one relation"
