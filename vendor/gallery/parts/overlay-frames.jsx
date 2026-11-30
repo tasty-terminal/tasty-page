@@ -2379,9 +2379,12 @@ tasty read screen --surface 3 --json
   const ids = CB_SETS[state] || CB_SETS.data;
   const cur = state === "html" || state === "htmlPretty" ? "html" : state === "other" ? "other" : "text";
   const compact = ids.length >= 5;
+  // As the viewer (view.rs data_state): the type bar's right slot holds the Pretty print checkbox for HTML and the
+  // content's own meta otherwise, which only an image has (clipboard.rs meta_text), so a text or other type leaves it
+  // empty. The footer names the MIME, adds the HTML count (html_footer_meta) and, for other formats, gives the count
+  // in place of a MIME (other_footer_meta). Every count is taken from the content the frame shows.
   const htmlMeta = cbHtmlMeta(CB_HTML_RAW);
-  const meta = cur === "html" ? htmlMeta : cur === "other" ? "4 formats" : "284 chars · 6 lines · UTF-8";
-  const mime = cur === "html" ? `text/html · ${htmlMeta}` : cur === "other" ? "4 unrecognized formats" : "text/plain";
+  const mime = cur === "html" ? `text/html · ${htmlMeta}` : cur === "other" ? `${CB_FORMATS.length} unrecognized formats` : "text/plain";
   const mono = { fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: "var(--tasty-text-primary)" };
   const metaMono = { fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" };
   const well = { flex: 1, minHeight: 0, overflow: "auto", margin: "8px 14px 14px", borderRadius: "var(--tasty-radius)",
@@ -2423,9 +2426,7 @@ tasty read screen --surface 3 --json
           </span>
         )}
         <span style={{ flex: 1 }} />
-        {cur === "html"
-          ? <Checkbox label="Pretty print" checked={state === "htmlPretty"} readOnly />
-          : <span style={metaMono}>{meta}</span>}
+        {cur === "html" && <Checkbox label="Pretty print" checked={state === "htmlPretty"} readOnly />}
       </div>
       {body}
       {/* footer */}
