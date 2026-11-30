@@ -120,11 +120,11 @@ function GalleryNoticeColumn() {
               <span style={mono}>narrow window (work area ≈ 260) · long path · corrupt</span>
               <Win w={380} h={420}><RN cause="corrupt" path={LONG} /></Win>
               <span style={mono}>split · search bar open in the top-right pane → column below it</span>
-              {/* 760 wide, so the top-right pane (≈ 320) holds the whole search row at the app's fixed widths: field 60 + counter
-                  40 + six 24 buttons + eight space-xs gaps + divider, about 291 with the bar's margin and border. A narrow page
-                  scrolls this box sideways instead of squeezing the row. */}
+              {/* notice-split-specimen-width (760), so the top-right pane (≈ 320) holds the whole search row at the app's fixed
+                  widths: field 60 + counter 40 + six 24 buttons + eight space-xs gaps + divider, about 291 with the bar's margin
+                  and border. A narrow page scrolls this box sideways instead of squeezing the row. */}
               <div style={{ maxWidth: "100%", overflowX: "auto" }}>
-                <Win w={760} h={340} split search focus={1} fixed colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
+                <Win w="var(--tasty-notice-split-specimen-width)" h={340} split search focus={1} fixed colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
               </div>
               <span style={mono}>running · save halt variant</span>
               <Win w={640} h={330} split><RN variant="halt" cause="write" /></Win>

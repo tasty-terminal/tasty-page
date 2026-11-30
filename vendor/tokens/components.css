@@ -1018,6 +1018,7 @@
   --tasty-git-viewer-specimen-width:  var(--tasty-size-640); /* git worktree viewer, list and diff */
   --tasty-clipboard-specimen-width:   var(--tasty-size-460); /* clipboard viewer, every content state */
   --tasty-mod-hint-specimen-width:    var(--tasty-size-560); /* Overlays › Popups: the modifier hint hold demo's faux app window */
+  --tasty-notice-split-specimen-width: var(--tasty-size-760); /* 2026-11-30 Overlays › Popups › Notice column: the split window with the search bar open, wide enough that the top-right pane holds the whole search row */
   --tasty-explorer-full-specimen-width: var(--tasty-size-760); /* Plugin surfaces: the Explorer full layout and its focus views (internal tabs, toolbar, sidebar, Detail) */
   --tasty-short-screen-specimen-height: var(--tasty-size-240); /* 2026-11-27 Command palette: the room a short screen leaves the card, so the list shrinks and scrolls while search and footer stay whole */
   --tasty-narrow-window-specimen-width: var(--tasty-size-400); /* 2026-11-27 Listening ports and Plugins: a window cut to a narrow screen, so the header shows how its two groups share the width. 400 leaves the Plugins tabs' scrolling group room for its widest tab with the ring */

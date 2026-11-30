@@ -4836,6 +4836,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-560}"
     },
+    "notice-split-specimen-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-760}"
+    },
     "explorer-full-specimen-width": {
       "$type": "dimension",
       "$value": "{primitive.size-760}"
