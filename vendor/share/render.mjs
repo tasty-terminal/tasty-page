@@ -2,7 +2,8 @@
 //
 // Each tasty-share-<lang>.html becomes a 1200x630 PNG beside it. The PNG is committed, so the site needs no browser or font.
 // The title must come from its language's named font. Any other face means the machine lacks it, and the run stops without writing.
-// Each line of the title is one span and must stay one line: a wrap or an overflow stops the run too.
+// Each line of the title is one span and must stay one line inside the title pane: a wrap, or a line whose text runs past the
+// pane's content edge, stops the run too. The edge is the pane's, not the title's, because the title box grows with a line it cannot break.
 // Browser: CHROMIUM_PATH, else the Playwright browser.
 
 import { dirname, join } from "node:path";
@@ -41,11 +42,18 @@ try {
     }
 
     const lines = await page.evaluate(() => {
-      const lineHeight = parseFloat(getComputedStyle(document.querySelector("h1")).lineHeight);
-      return [...document.querySelectorAll("h1 > span")].map((s) => ({
-        text: s.textContent,
-        fits: s.getBoundingClientRect().height === lineHeight && s.scrollWidth <= s.clientWidth,
-      }));
+      const h1 = document.querySelector("h1");
+      const lineHeight = parseFloat(getComputedStyle(h1).lineHeight);
+      const pane = h1.closest(".title-pane");
+      const paneStyle = getComputedStyle(pane);
+      const edge = pane.getBoundingClientRect().right - parseFloat(paneStyle.borderRightWidth) - parseFloat(paneStyle.paddingRight);
+      return [...h1.querySelectorAll(":scope > span")].map((s) => {
+        const text = document.createRange();
+        text.selectNodeContents(s);
+        const height = s.getBoundingClientRect().height;
+        const right = text.getBoundingClientRect().right;
+        return { text: s.textContent, height, right, edge, fits: height === lineHeight && right <= edge };
+      });
     });
     const broken = lines.filter((l) => !l.fits);
     if (lines.length === 0 || broken.length > 0) throw new Error(`${lang}: each title line must fit on one line, got ${JSON.stringify(broken)}`);
