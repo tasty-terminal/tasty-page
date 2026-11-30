@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { browserPath } from "./lib/browser-test.mjs";
 import { installPageLib } from "./contrast-page.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
-import { recordAlts } from "./contrast-site.mjs";
+import { emptySiteTally, measurePointer, recordAlts, recordReading, walkFocus } from "./contrast-site.mjs";
 
 let browser;
 before(async () => { browser = await chromium.launch({ executablePath: browserPath() }); });
@@ -131,4 +131,39 @@ test("recordAlts skips direct children in a closed details body", async (t) => {
   await tab.addStyleTag({ content: "details::details-content { content-visibility: visible }" });
   await tab.locator("details").evaluate((el) => { el.open = false; });
   assert.deepEqual(await found(), all);
+});
+
+// A ground that is a picture only while the pointer is on the element or the element has focus: the stop has a missing
+// component, so it cannot be read.
+const UNREADABLE = "linear-gradient(color(srgb none 0 0), red)";
+
+test("a hover and a press reading record a picture ground", async (t) => {
+  // In quirks mode a bare :hover matches no button, so measureAimed would not see the pointer arrive.
+  const tab = await fixture(t, `<!doctype html><style>button { background: white; color: black; font-size: 32px }
+    #hover:hover, #press:active { background-image: ${UNREADABLE} }</style>
+    <button id="hover">Hover</button> <button id="press">Press</button>`);
+  const row = (id, state) => ({ id, kind: "text", selector: `#${id}:${state === "press" ? "active" : "hover"}`, token: "ink", grade: 4.5, state });
+  const rules = { rows: [row("hover", "hover"), row("press", "press")], tokens: { ink: { mocha: "#000000" } } };
+  const tally = emptySiteTally(rules);
+  for (const r of rules.rows) {
+    const reading = await measurePointer(tab, tally.rows[r.id], r, r.selector, rules, "mocha");
+    assert.deepEqual([reading.reached, reading.measured, reading.picture], [true, true, true], r.id);
+    recordReading(tally, r, reading, "fixture/", r.state, r.id === "press");
+  }
+  assert.deepEqual(tally.picture, [
+    { at: "body > button", text: "hover", page: "fixture/", viewport: "hover" },
+    { at: "body > button", text: "press", page: "fixture/", viewport: "press" },
+  ]);
+  assert.deepEqual(rules.rows.map((r) => tally.rows[r.id].measured), [1, 1]);
+});
+
+test("walkFocus records a picture ground under a focused element", async (t) => {
+  const tab = await fixture(t, `<style>#ring { background: white; padding: 8px } #ring:focus-within { background-image: ${UNREADABLE} }
+    #ring button:focus { outline: 2px solid black }</style>
+    <div id="ring"><button id="focus">Focus</button></div>`);
+  const rules = { rows: [{ id: "focus", kind: "edge", selector: "#focus", token: "ring", grade: 3, state: "focus" }], tokens: { ring: { mocha: "#000000" } } };
+  const tally = emptySiteTally(rules);
+  await walkFocus(tab, tally, rules, "mocha", "fixture/");
+  assert.ok(tally.rows.focus.measured > 0);
+  assert.deepEqual(tally.picture, Array.from({ length: tally.rows.focus.measured }, () => ({ at: "div > button", text: "focus", page: "fixture/", viewport: "focus" })));
 });

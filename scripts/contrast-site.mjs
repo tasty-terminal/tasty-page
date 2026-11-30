@@ -168,7 +168,7 @@ export async function measurePointer(tab, rec, row, alt, rules, theme) {
 }
 
 // Adds one measured reading of a pointer or focus row to its row. raw keeps the reading's own fields in the records, as
-// the drawer and language list passes write them.
+// the drawer and language list passes write them. A ground with a picture in it is recorded as a rest row's is (mergeRow).
 export function recordReading(t, row, r, page, viewport, raw = false) {
   const rec = t.rows[row.id];
   rec.measured += 1;
@@ -176,6 +176,7 @@ export function recordReading(t, row, r, page, viewport, raw = false) {
   const at = { ...r, page, viewport };
   if (r.below) rec.below.push(raw ? at : belowRecord(at));
   if (!r.inkOk) rec.mismatch.push(raw ? at : mismatchRecord(at));
+  if (r.picture) t.picture.push({ at: r.at, text: row.id, page, viewport });
 }
 
 const needsScanArgs = (rules, theme) => ({ exemptIds: rules.exemptIds, noGradeInks: rules.noGrade(theme), grades: rules.grades });
