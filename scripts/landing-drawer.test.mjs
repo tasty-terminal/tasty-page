@@ -22,7 +22,7 @@ const UNDER = [".window .shell__tabs", ".window .shell__panes", ".window .shell_
 
 // Opens path at the given size and motion setting, waits for the landing's app shell to hydrate, centres the window
 // picture in the viewport and hands run the page and its context. The browser and the server close after the test.
-async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce" } = {}, run) {
+async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce", touch = false } = {}, run) {
   assert.ok(existsSync(join(dist, path, "index.html")), `No built ${path}index.html. Run npm run build first.`);
   const server = await serve();
   let browser = null;
@@ -32,7 +32,7 @@ async function withLanding(t, { path = "/", width = 390, height = 844, motion = 
     await Promise.all([closed, browser?.close()]);
   }, { timeout: LIMIT_MS });
   browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US" });
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US", hasTouch: touch });
   const page = await context.newPage();
   page.setDefaultTimeout(LIMIT_MS);
   const errors = [];
@@ -323,6 +323,112 @@ test("a press outside is judged where it starts, with any button, and its click 
     await frames(page);
     assert.deepEqual(await drawerState(page), CLOSED, "after focus moved outside");
     assert.equal(await page.evaluate(() => document.activeElement.matches(".hero .cta-row a")), true, "the focus stayed where the script put it");
+  });
+});
+
+// The next test sends from the page the events it cannot have the browser make on cue: a press the browser cancels,
+// with focus left where the test puts it, and a click with detail 0 that no keydown comes before (a key's keydown ends
+// the swallow first). The test after it taps for real.
+const sendPointer = (page, sel, type) => page.evaluate(([s, ty]) => {
+  document.querySelector(s).dispatchEvent(new PointerEvent(ty, { bubbles: true, cancelable: true, pointerType: "touch" }));
+}, [sel, type]);
+const SCRIM = ".window .tasty-sidebar-drawer__scrim";
+
+test("a cancelled press closes nothing, a key's click is never swallowed and a touch's mouse press keeps the focus", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const link = page.locator(".hero .cta-row a").nth(1);
+    const menu = page.locator('[role="menu"][aria-label="Tools"]');
+
+    // A press outside the browser cancels, with focus left on nothing: open, focus back on the panel, and its release
+    // closes nothing.
+    await openDrawer(page);
+    await sendPointer(page, SCRIM, "pointerdown");
+    await page.evaluate(() => document.activeElement.blur());
+    await sendPointer(page, SCRIM, "pointercancel");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after a cancelled press");
+    assert.equal(await focused(page), "panel", "the focus after a cancelled press left it on nothing");
+    await sendPointer(page, SCRIM, "pointerup");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after a release that follows the cancel");
+
+    // The same with the Tools menu open: the menu takes the focus back.
+    await panelButton(page, "Tools").click();
+    await menu.waitFor({ state: "visible" });
+    await frames(page);
+    await sendPointer(page, "body", "pointerdown");
+    await page.evaluate(() => document.activeElement.blur());
+    await sendPointer(page, "body", "pointercancel");
+    await frames(page);
+    assert.equal(await menu.count(), 1, "the menu after a cancelled press");
+    assert.equal(await focused(page), "menu:Tools", "the focus after a cancelled press with the menu open");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await menu.count(), 0, "the menu after Esc");
+
+    // A cancelled press that left focus outside closes the drawer and the focus stays there.
+    await sendPointer(page, SCRIM, "pointerdown");
+    await link.evaluate((a) => a.focus({ preventScroll: true }));
+    await sendPointer(page, SCRIM, "pointercancel");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a cancelled press that left focus outside");
+    assert.equal(await page.evaluate(() => document.activeElement.matches(".hero .cta-row a")), true, "the focus after a cancelled press that left it outside");
+
+    // After a press outside closes it: a mouse press is kept from moving the focus and a pointer's click is swallowed
+    // (the toggle stays closed), until a key.
+    await openDrawer(page);
+    await sendPointer(page, SCRIM, "pointerdown");
+    await sendPointer(page, SCRIM, "pointerup");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a press on the scrim");
+    assert.equal(await focused(page), "toggle", "the focus after a press on the scrim");
+    const mouseDown = () => link.evaluate((a) => !a.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, detail: 1 })));
+    assert.equal(await mouseDown(), true, "a mouse press right after the press is prevented");
+    await page.locator(TOGGLE).evaluate((b) => b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a pointer's click right after the press");
+
+    // A click with detail 0 (a key on the button) right after a press is not swallowed: the toggle opens the drawer.
+    await openDrawer(page);
+    await sendPointer(page, SCRIM, "pointerdown");
+    await sendPointer(page, SCRIM, "pointerup");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a second press on the scrim");
+    await page.locator(TOGGLE).evaluate((b) => b.click());
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after a click with detail 0 right after the press");
+
+    // A key ends the swallow: a mouse press after it is a plain press.
+    await sendPointer(page, SCRIM, "pointerdown");
+    await sendPointer(page, SCRIM, "pointerup");
+    await frames(page);
+    await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true })));
+    assert.equal(await mouseDown(), false, "whether a mouse press after a key is prevented");
+  });
+});
+
+test("a tap on the scrim closes the drawer and its mouse press leaves the focus on the toggle", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { touch: true }, async (page) => {
+    await openDrawer(page);
+    await page.evaluate(() => {
+      window.__seen = [];
+      for (const type of ["pointerdown", "pointerup", "mousedown", "click"]) {
+        window.addEventListener(type, (e) => window.__seen.push(`${type}${e.defaultPrevented ? ":prevented" : ""}`));
+      }
+    });
+    const at = await page.evaluate((p) => {
+      const r = document.querySelector(p).getBoundingClientRect();
+      return { x: r.right + 40, y: r.top + 60 };
+    }, PANEL);
+    const before = await workspace(page);
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForFunction(() => window.__seen.some((s) => s.startsWith("mousedown")));
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a tap on the scrim");
+    assert.equal(await focused(page), "toggle", "the focus after a tap on the scrim");
+    assert.equal(await workspace(page), before, "the workspace after a tap on the scrim");
+    // The tap's mouse press is prevented and its click swallowed, so the window listeners see the press but no click.
+    assert.deepEqual(await page.evaluate(() => window.__seen), ["pointerdown", "pointerup", "mousedown:prevented"], "the events the window saw");
   });
 });
 
