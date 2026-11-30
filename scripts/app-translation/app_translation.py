@@ -57,7 +57,7 @@ PUBLIC_ZERO = {
     "adr": r"\bADR\b",
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
-ACCOUNT_NAME = "zilhak"
+ACCOUNT_EXAMPLE_NAME = "alice"
 
 
 class Stop(Exception):
@@ -438,9 +438,13 @@ def public_scan(sources, commit_is_baseline, expected):
                     guide.append(where)
                     if any(not line[: m.start()].endswith(rules.USER_CONFIG_PREFIXES) for m in GUIDE_DIR.finditer(line)):
                         bad_guide.append(where)
-                if ACCOUNT_NAME in line:
+                if ACCOUNT_EXAMPLE_NAME in line:
                     account.append(where)
-                    if line.count(ACCOUNT_NAME) != line.count(f"--account {ACCOUNT_NAME}") + line.count(f"account:{ACCOUNT_NAME}"):
+                    example_mentions = (
+                        line.count(f"--account {ACCOUNT_EXAMPLE_NAME}")
+                        + line.count(f"account:{ACCOUNT_EXAMPLE_NAME}")
+                    )
+                    if line.count(ACCOUNT_EXAMPLE_NAME) != example_mentions:
                         bad_account.append(where)
     result = {
         "zero_patterns": {k: len(v) for k, v in hits.items()},

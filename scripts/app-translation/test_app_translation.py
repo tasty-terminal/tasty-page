@@ -21,6 +21,7 @@ TOOL = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOL)
 import catalog as cat
 import rules
+from app_translation import public_scan
 
 FILLER = "\u4e00"
 
@@ -825,6 +826,20 @@ class Unit(unittest.TestCase):
         self.assertEqual(rules.local_path_violations("/ho" + "me/me/x"), [])
         self.assertEqual(rules.local_path_violations("~/" + rules.LOCAL_GUIDE_DIR + "settings.json"), [])
         self.assertTrue(rules.local_path_violations("see " + rules.LOCAL_GUIDE_DIR + "x"))
+
+
+class PublicScan(unittest.TestCase):
+    def test_account_name_is_allowed_only_in_examples(self):
+        sources = {"lang": {
+            "en": 'help = "Alias: `--account alice` → `account:alice`"\nlabel = "alice"',
+            "ko": "",
+            "ja": "",
+        }}
+
+        result, problems = public_scan(sources, commit_is_baseline=False, expected={})
+
+        self.assertEqual(result["account_example"], 2)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/en.toml:2']"])
 
 
 @unittest.skipUnless(os.environ.get("TASTY_REPO"), "TASTY_REPO is not set")

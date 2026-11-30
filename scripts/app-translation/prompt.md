@@ -9,7 +9,7 @@ Everything you need is in this message. Do not run commands and do not read or w
 ## What must stay exactly as in en
 
 - Placeholders. `{}`, `{name}` and `{0}` keep the same slots and names. Use one form per value: never mix `{}` with `{0}`. Numbered `{0} {1}` may replace `{} {}` when the word order has to change.
-- Command names, flags, argument IDs, allowed-value tokens, file paths, URLs and `<token>` names. This includes `tasty <command>`, `--flag`, and `~/.claude/settings.json`, which must keep `~/` directly in front of it. The example `--account zilhak` and its `account:zilhak` stay word for word.
+- Command names, flags, argument IDs, allowed-value tokens, file paths, URLs and `<token>` names. This includes `tasty <command>`, `--flag`, and `~/.claude/settings.json`, which must keep `~/` directly in front of it. The example `--account alice` and its `account:alice` stay word for word.
 - Backtick spans. UI sentences wrap CLI fragments in backticks; keep every pair, with the same text inside.
 - Structure. Keep the same line breaks, blank lines, list lines (`- `, `* `) and leading or trailing spaces.
 - Product and format names, as the glossary lists them.
