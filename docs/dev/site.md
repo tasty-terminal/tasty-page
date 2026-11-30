@@ -152,7 +152,7 @@
 
 사이트 페이지는 기본 언어의 갤러리 밖에 있는 빌드된 페이지 전부(랜딩, 가이드, 디자인, privacy, 모든 언어)다. 다른 언어의 `design/gallery/*`도 여기에 들어가며, 사이트 패스는 `[data-gallery-page]` 안을 재지 않으므로 그 페이지에서는 표본을 뺀 공통 부분만 잰다. 기본 언어가 아닌 언어마다 갤러리 페이지 수가 맞지 않거나, 표본 페이지에 `[data-gallery-page]`가 정확히 1개가 아니면 실패한다. 언어 하나당 15페이지 × 2폭 × 2테마가 는다. 기준은 `vendor/tokens/ground-ink-rules.json`의 `site.places`이고 `vendor/RULES.md` 15절이 같은 내용을 설명한다. 검사 브라우저 컨텍스트의 언어는 기본 언어(`CHECK_LOCALE`, `en-US`)로 고정한다. 루트 랜딩은 저장된 언어 선택이 없으면 브라우저 언어에 맞는 다른 언어의 랜딩으로 보낼 수 있기 때문이다. 사이트 패스는 요청한 경로와 열린 문서의 경로가 다르면 실패한다(`scripts/contrast-site.mjs`의 `openPage()`).
 
-- 패스: 각 페이지를 넓은 화면(1440px)과 좁은 화면(390px)에서 잰다. 넓은 화면에서는 랜딩 창의 나머지 탭, 포인터 올림과 누름, 키보드 포커스, 검색 결과도 잰다. 포인터 패스는 행의 선택자 대안마다 그 대안이 나타나는 페이지 중 사이트 페이지 목록에서 가장 앞선 페이지를 고른다. 사이트 페이지 목록과 해당 대안이 나타나는 페이지 집합이 실행 간에 각각 같으면 같은 페이지를 기록한다(`scripts/contrast-site.mjs`의 `recordFound()`·`orderFound()`).
+- 패스: 각 페이지를 넓은 화면(1440px)과 좁은 화면(390px)에서 잰다. 좁은 화면에서는 사이트 머리글의 메뉴 서랍(`drawerPass()`)과 모든 언어 랜딩 창의 사이드바 서랍(`landingDrawerPass()`)을 열어서도 잰다. 랜딩 서랍이 열린 동안 scrim 아래는 페이지가 `under-scrim`으로 표시한다. 넓은 화면에서는 랜딩 창의 나머지 탭, 포인터 올림과 누름, 키보드 포커스, 검색 결과도 잰다. 포인터 패스는 행의 선택자 대안마다 그 대안이 나타나는 페이지 중 사이트 페이지 목록에서 가장 앞선 페이지를 고른다. 사이트 페이지 목록과 해당 대안이 나타나는 페이지 집합이 실행 간에 각각 같으면 같은 페이지를 기록한다(`scripts/contrast-site.mjs`의 `recordFound()`·`orderFound()`).
 - 키보드 포커스 패스는 랜딩, first-look 가이드, 설정 가이드를 연다. 처음 14번의 Tab에서는 `focus` 행에 해당하는 정지점을 모두 잰다. 그 뒤에는 `FOCUS_FRAMES`가 페이지마다 정한 스크롤 틀만 재고, 모든 종류를 한 번 이상 재거나 Tab을 총 120번 누르면 멈춘다. 틀은 `:focus-visible`에 맞고 윤곽선(`outline`)이 보여야 한다. `:focus-visible`에 맞지 않거나 윤곽선 스타일이 `none`이거나 폭이 0이거나 칠이 없으면 잉크 불일치(`wrong ink`)로 실패한다. 그 밖의 정지점은 행이 정한 속성을 읽는다(입력은 테두리). 정한 틀 종류를 한 번도 재지 못하면 사이트 검사가 실패하고, 페이지와 선택자를 실패 상세 줄과 `--json` 사이트 결과의 `focusMissing`에 남긴다([`scripts/contrast-site.mjs`](../../scripts/contrast-site.mjs)의 `walkFocus()`, [`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `measureFocus()`, [`scripts/contrast-page.test.mjs`](../../scripts/contrast-page.test.mjs) 참조).
 - 행: 선택자가 어느 페이지에서도 요소를 찾지 못하면 실패한다. 요소를 하나도 재지 못해도, 등급에 못 미쳐도, 어떤 행도 지정하지 않은 잉크를 보여도 실패한다. 행이 읽는 SVG 칠마다 그 행에 적용되는 기준(토큰·대비 등급)으로 판정하고, 실패 상세에 읽은 칠 수와 토큰과 다른 칠 수를 붙인다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `rowInks()`·`judgeInks()`와 `scripts/contrast-page.test.mjs` 참조). 행이 토큰과 다른 잉크를 읽었을 때, 같은 요소를 가리키는 다른 행이 자기 토큰에 맞는 잉크를 읽으면 그 건의 잉크 불일치(`wrong ink`)를 면제한다. 이 면제는 사이트 패스의 일반 측정·랜딩 탭·메뉴·검색·언어 단계와 갤러리 페이지 공통 부분에서 `measureRows()`로 머문 상태를 재는 행에만 적용한다. 포인터 올림·누름은 `measureAimed()`로, 포커스는 `measureFocus()`로 잰다. 두 행은 같은 종류여야 하고 의사 요소(`::before`·`::after`·`::placeholder` 또는 없음)도 같아야 한다. 다른 행의 상태는 `focus`를 제외한 같은 상태이거나, 측정한 행이 일반(`rest`)일 때 선택(`selected`)이어야 한다. 대비 미달(`below`)과 지정 잉크 출현 수는 면제와 관계없이 센다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `measureRows()`와 `scripts/contrast-page.test.mjs` 참조).
 - 여러 잉크를 묶는 행: 한 선택자를 여러 행이 나눠 쓰거나 `a`처럼 범위가 넓거나 `.shell`처럼 창 그림 전체를 가리키는 행이다. 해당 잉크가 한 번 이상 나타나면 되고, 요소마다 등급은 그대로 잰다.
@@ -181,16 +181,17 @@
   합성 값의 재료와 토큰의 의미는 리뷰에서 판단한다.
   변수 함수 표기와 토큰 이름 문법은 별개의 규칙이며, 세부 기준은 [`vendor/TOKENS.md`의 Adding a token](../../vendor/TOKENS.md#adding-a-token)과 검사기 docstring에 있다.
 - `scripts/design-tokens/gen_tokens_json.py`로 `vendor/tokens/tasty.tokens.json`을 다시 만들고 `git diff --exit-code`로 커밋된 파일과 차이가 없는지 확인한다. 이어 `scripts/design-tokens/verify_tokens_json.py`로 이름, 값, 별칭, Latte 값과 CSS에서 추론한 `$type`을 대조한다. 최상위 `$description` 한 필드를 제외하면 JSON은 손으로 고치지 않는다.
-- `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L56-L57)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험(Linux 전용), 배너 더보기 메뉴 시험, 모션 감소 설정의 팝업 키 입력 시험, 대비 측정 브라우저 시험도 자동으로 찾아 실행하므로 빌드 결과(`dist`)와 Chromium이 필요하다.
+- `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L56-L57)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험(Linux 전용), 배너 더보기 메뉴 시험, 모션 감소 설정의 팝업 키 입력 시험, 랜딩 사이드바 서랍 시험, 대비 측정 브라우저 시험도 자동으로 찾아 실행하므로 빌드 결과(`dist`)와 Chromium이 필요하다.
 - `npm ci`와 `npm run build`를 실행한다. 빌드 직후 `node --test scripts/contrast-cli.test.mjs`를 별도 단계로 실행한다. 이 시험은 Linux 전용이며 `/proc`를 읽고 `mkfifo`로 FIFO를 만든다. 이어 Chromium을 설치하고 `npm run check-contrast`를 실행한다(위 "렌더링 대비 검사").
 - Chromium에서 작은 HTML을 측정하는 시험은 `scan()`·`measureMarks()`·`measureRows()`·`measureGallery()`·`recordAlts()`·`measurePointer()`·`recordReading()`·`walkFocus()`를 검증한다. [contrast-browser.test.mjs](../../scripts/contrast-browser.test.mjs)
 - `scripts/design-tokens/verify_ground_ink_tokens.py`로 `vendor/tokens/ground-ink-rules.json`의 토큰 목록을 토큰 CSS와 대조한다.
 - `npm run check-tokens-copy`로 `vendor/tokens.css`가 되풀이하는 1단계 값이 `vendor/tokens/primitives.css`와 같은지 확인한다.
 - `npm run check-icons`로 `vendor/icons/*.svg`와 `vendor/components/core/Icon.jsx`가 같은 글리프를 그리는지 원문을 비교한다.
 - 배너 더보기 메뉴 단계는 워크플로가 취소되지 않았고 Chromium 설치에 성공했으면 앞 검사가 실패해도 [`scripts/banner-more.test.mjs`](../../scripts/banner-more.test.mjs)를 3분 제한으로 실행한다. 빌드된 갤러리에서 한 JS 작업 안에 트리거의 `click()`을 두 번 호출하거나, 다른 컨트롤에서 누른 Space를 트리거에서 뗄 때 문서의 `keyup` 핸들러에서 트리거의 `click()`을 0·1·2회 호출해 메뉴 토글을 확인한다. 포인터 시험은 열린 메뉴의 트리거를 눌러 닫는 동작, 트리거와 터미널 본문에서 각각 뗄 때의 메뉴 상태, 다시 열릴 때의 포커스를 확인한다.
-- 마지막 단계는 같은 조건과 3분 제한으로 [`scripts/reduce-keys.test.mjs`](../../scripts/reduce-keys.test.mjs)를 실행한다. 모션 감소 설정을 켠 상태와 기본 상태에서 Tools 메뉴를 열었을 때의 포커스와 첫 ↓ 입력, 갤러리 방 크기가 바뀔 때의 메뉴 크기 조정을 확인한다. 모션 감소 설정에서는 메뉴가 포커스를 받는 순간의 ↓ 입력과 Columns 선택기의 첫 Tab·Esc 동작도 확인한다. 세부 판정은 시험 파일에 있다.
+- 다음 단계는 같은 조건과 3분 제한으로 [`scripts/reduce-keys.test.mjs`](../../scripts/reduce-keys.test.mjs)를 실행한다. 모션 감소 설정을 켠 상태와 기본 상태에서 Tools 메뉴를 열었을 때의 포커스와 첫 ↓ 입력, 갤러리 방 크기가 바뀔 때의 메뉴 크기 조정을 확인한다. 모션 감소 설정에서는 메뉴가 포커스를 받는 순간의 ↓ 입력과 Columns 선택기의 첫 Tab·Esc 동작도 확인한다. 세부 판정은 시험 파일에 있다.
   랜딩 검색의 포커스는 [`searchCloseFocus`](../../scripts/reduce-keys.test.mjs#L195)와 [`searchTabFocus`](../../scripts/reduce-keys.test.mjs#L244)에서 확인한다.
-  두 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
+- 마지막 단계는 같은 조건과 5분 제한으로 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)를 실행한다. 700px 이하 랜딩 창의 사이드바 서랍을 확인한다. 세부 판정은 시험 파일에 있다.
+- 세 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
 
 ## 빌드
 
@@ -269,7 +270,7 @@ npm run stamp content/en/index.md
 - 언어 행이 아직 없는 사전도 등록하면 대조한다. 번역을 끝낸 뒤 행을 더할 수 있다.
 - 없는 언어를 다른 언어로 대체하지 않는다. `langRow`, `dictionaryFor`는 예외를 던진다.
 - 사전에 넣지 않는 곳: 영어로 고정한 `src/lib/design.ts`의 `GALLERY_INTROS`, `DESIGN_GROUPS`, `TokenSystem.astro`, `vendor/gallery/`.
-- `AppShell`은 `client:visible` 섬이다. 섬에서 사전을 import하면 모든 언어 문구가 브라우저로 가므로 현재 언어의 값(`landing.shellDoc`)만 props로 넘긴다.
+- `AppShell`은 `client:load` 섬이다. 섬에서 사전을 import하면 모든 언어 문구가 브라우저로 가므로 현재 언어의 값(`landing.shellDoc`, `landing.shellSidebar` 등)만 props로 넘긴다.
 - `privacy`의 본문 값은 HTML로 출력한다.
 
 Astro 내장 i18n은 쓰지 않는다. 7.3.1에서 확인한 결과 `i18n` 설정은 페이지를 만들어 주지 않고(경로는 어차피 `getStaticPaths`가 만든다), `Astro.preferredLocale`은 정적 빌드에서 `undefined`이며, `astro:i18n`은 `scripts/`와 Markdown 처리기에서 읽지 못해 언어 목록이 둘이 된다. `fallback`은 번역이 빠져도 빌드를 통과시켜 위 규칙과 반대다.
@@ -645,7 +646,7 @@ mocha 로 시작한다. 첫 페인트 전에 인라인 스크립트가 적용해
 
 **동작한다.** 탭을 고르고 닫고 열 수 있고(마크다운 탭은 패인을 마크다운 서피스로 바꾼다. 키보드는 활성 탭에 Tab 정지점 하나를 두고 좌우 방향키, Home, End로 탭을 고른다. 활성 탭의 닫기 단추가 다음 정지점이고, 닫으면 포커스는 활성 탭으로, 탭이 없으면 새 탭 단추로 간다. 키트의 `Tab`을 바꾸지 않고 `AppShell.jsx`가 밖에서 속성을 붙인다),
 워크스페이스를 옮기고, 사이드바를 접고, 터미널 검색을 열고, 사이드바 버튼으로 Settings ·
-Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때문에 킷 프리뷰와 다른 점이 둘 있다.
+Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때문에 킷 프리뷰와 다른 점이 셋 있다.
 
 - **테마는 페이지의 것이다.** `site.js` 가 `window.tastyTheme` 로 getter/setter 를 내주고
   셸의 상태바와 Settings 창이 그것을 통해서만 테마를 읽고 쓴다 — 헤더 토글과 어긋날 수 없고
@@ -653,6 +654,10 @@ Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때
 - **오버레이는 `<body>` 끝의 고정 레이어로 나간다.** Settings 는 1100×700 이라 hero 가 셸에
   주는 프레임보다 크고, 도구 메뉴는 뷰포트 좌표에 앵커한다. 그림 안에 욱여넣어 줄이는 대신
   제 크기로 페이지 위에 띄운다.
+- **700px 이하에서는 사이드바가 서랍이다.** 인라인 사이드바를 그리지 않고, 탭 줄 첫 칸의 토글이 사이드바
+  전체를 그림 위에 서랍으로 연다. 상태바는 모든 폭에서 보인다. 앱에는 없는 사이트 전용 형태이며 모양과 동작의
+  정본은 갤러리 Layouts › Sidebar & rail의 서랍 표본(`vendor/gallery/layouts/sidebar-drawer.jsx`의 `LiveDrawer`)이다.
+  부품은 킷 `sidebar_drawer.jsx`, 동작 확인은 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)다.
 
 랜딩의 AppShell과 갤러리처럼 상호작용이 필요한 곳은 React를 실행한다.
 일반 가이드는 React 앱을 띄우지 않지만 테마·내비게이션을 위한 공용 사이트 스크립트는 사용한다.
