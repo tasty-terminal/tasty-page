@@ -345,7 +345,8 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
 // mounted while it draws the rail, so a workspace picked on the rail is a change when the full sidebar comes back,
 // as the app keeps its value under a fixed id through the rail. A host that shows the sidebar again after hiding it
 // (the landing's drawer) shows the active row itself on each show (showInScroll). Only while the part overflows does
-// it end in space-xs below New Workspace, so a focus ring on it is never cut at the end of the scroll; a part that
+// it end in space-sm below New Workspace, so a focus ring on it (the kit's 3px, the site's 4px) is never cut at the
+// end of the scroll, a browser's own focus scroll included, which shows the control and not its ring; a part that
 // fits draws as before, with no space and no scrollbar. Without scroll it adds no element and a short column clips
 // the footer.
 function WorkspacePart({ scroll, activeWs, prevActive, children }) {
@@ -376,7 +377,7 @@ function WorkspacePart({ scroll, activeWs, prevActive, children }) {
   });
   if (!scroll) return <>{children}</>;
   return <div ref={ref} className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto",
-    paddingBottom: over ? "var(--tasty-space-xs)" : 0 }}>{children}</div>;
+    paddingBottom: over ? "var(--tasty-space-sm)" : 0 }}>{children}</div>;
 }
 
 // Scrolls box the least that shows el whole, with pad around it (a focus ring's width and offset), and moves nothing

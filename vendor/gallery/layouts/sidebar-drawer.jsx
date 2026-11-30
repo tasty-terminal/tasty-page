@@ -349,7 +349,7 @@ export function SidebarDrawerSpec() {
           { tok: "--tasty-motion-ui", use: "120, slide and fade" },
           { tok: "--tasty-ease-ui", use: "slide and fade curve" },
           { tok: "--tasty-control-height-tab", use: "24, the tab row the panel starts under" },
-          { tok: "--tasty-space-xs", use: "after New Workspace at the end of the scroll region, room for its focus ring" },
+          { tok: "--tasty-space-sm", use: "after New Workspace at the end of an overflowing scroll region, room for its focus ring" },
         ]} />
       <Note><b>Parts.</b> <code>SidebarDrawerToggle</code> and <code>SidebarDrawer</code> in <code>ui_kits/terminal/sidebar_drawer.jsx</code>. They draw and move; they hold no focus logic and set no inert outside the panel. The live picture above carries the whole contract and is the reference for a host: the inert body, the reveal on open, the Tab ring, the closes and the Tools menu. <code>showInScroll</code> and <code>focusRingPad</code> in <code>chrome.jsx</code> do the reveal. No new token: every value is an existing semantic or component token.</Note>
       <Note><b>Why below the tab row.</b> A drawer that started under the title bar would cover the toggle, and closing by the same button would need a second close button inside it. Under the tab row the toggle never moves. The sidebar's own Collapse button is left out because a drawer has no rail to collapse to.</Note>
