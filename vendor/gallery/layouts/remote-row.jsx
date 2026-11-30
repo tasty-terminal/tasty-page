@@ -8,6 +8,8 @@ import { WorkspaceRow } from "../../ui_kits/terminal/chrome.jsx";
 import { RemoteConnectionPopup, RemoteWorkspaceContent, RemoteRailMarks, REMOTE_REASONS, remoteRowTip } from "../../ui_kits/terminal/overlays/remote_row.jsx";
 
 const LANGS = ["en", "ko", "ja", "zh-Hans"];
+// the failed reason whose body draws longest in each language (most lines, then the longest last line), with this page's sample names
+const LONGEST_REASON = { en: "chain", ko: "occupied", ja: "chain", "zh-Hans": "chain" };
 const cap = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
 const Labelled = ({ label, children }) => (
   <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
@@ -46,7 +48,7 @@ export function RemoteRowEmptySpec() {
         <View name="remote-row-popup-languages" label="Every language — connecting, the longest reason and held">
           {row(LANGS.flatMap((lang) => [
             <Labelled key={lang + "c"} label={lang + " · connecting"}><Frame><Pop lang={lang} kind="connecting" /></Frame></Labelled>,
-            <Labelled key={lang + "f"} label={lang + " · failed · chain"}><Frame><Pop lang={lang} kind="failed" reason="chain" /></Frame></Labelled>,
+            <Labelled key={lang + "f"} label={lang + " · failed · " + LONGEST_REASON[lang]}><Frame><Pop lang={lang} kind="failed" reason={LONGEST_REASON[lang]} /></Frame></Labelled>,
             <Labelled key={lang + "h"} label={lang + " · held"}><Frame><Pop lang={lang} kind="held" /></Frame></Labelled>,
           ]))}
         </View>
