@@ -32,8 +32,10 @@
 }
 /* The app clips a tab row that does not fit. On a page narrower than the row that would
    hide the active tab with no way to reach it, so the landing's row scrolls. The kit sets
-   overflow inline, and only !important beats that. */
-.shell__tabs { flex: none; }
+   overflow inline, and only !important beats that. The drawer toggle takes the row's first cell at
+   700px and below, and the tab strip takes the rest of the row. */
+.shell__tabrow { display: flex; flex: none; }
+.shell__tabs { flex: 1; min-width: 0; }
 .window .shell__tabs > div > div:first-child {
   overflow-x: auto !important;
   overscroll-behavior-x: contain;

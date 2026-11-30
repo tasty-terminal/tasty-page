@@ -330,10 +330,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const moveFocus = React.useRef(false);
   React.useEffect(() => {
     const row = tabsRef.current.firstElementChild.firstElementChild;
-    const panes = tabsRef.current.nextElementSibling;
     row.setAttribute("role", "tablist");
-    panes.setAttribute("role", "tabpanel");
-    panes.removeAttribute("aria-labelledby");
     Array.from(row.children).forEach((el, i) => {
       const selected = tabs[i].id === activeTab;
       el.id = `shell-tab-${tabs[i].id}`;
@@ -341,7 +338,6 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
       el.setAttribute("aria-selected", String(selected));
       el.tabIndex = selected ? 0 : -1;
       el.querySelector(".tasty-tab__close").tabIndex = selected ? 0 : -1;
-      if (selected) panes.setAttribute("aria-labelledby", el.id);
     });
     if (moveFocus.current) {
       moveFocus.current = false;
@@ -424,15 +420,19 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
             onTools={(rect, button) => { noteTrigger(button); setToolsAnchor((a) => (a ? null : rect)); }} />
         </div>
         <div className="shell__work">
-          {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
-          <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey}>
-            <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab}
-              onNew={() => {
-                moveFocus.current = true;
-                newTab();
-              }} onSearch={toggleSearch} />
+          {/* The row keeps one DOM at every width; only the drawer toggle comes and goes before the strip. */}
+          <div className="shell__tabrow">
+            {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
+            <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey}>
+              <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab}
+                onNew={() => {
+                  moveFocus.current = true;
+                  newTab();
+                }} onSearch={toggleSearch} />
+            </div>
           </div>
-          <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`}>
+          <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`} role="tabpanel"
+            aria-labelledby={tab ? `shell-tab-${tab.id}` : undefined}>
             {tab && tab.kind === "markdown" ? (
               <div className="shell__pane"><MarkdownSurface focused /></div>
             ) : tab?.kind === "split" ? (
