@@ -337,9 +337,21 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
   );
 }
 
+// The workspace part of the full sidebar. scroll: the part shrinks first and scrolls, so the head above it and the
+// summary and footer below it stay whole. Without scroll it adds no element.
+function WorkspacePart({ scroll, children }) {
+  if (!scroll) return <>{children}</>;
+  return <div className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>{children}</div>;
+}
+
 // onTools(rect, button): the Tools button's client rect, where the menu anchors, and the button element that was
 // clicked, so a host can return focus to that button when the menu closes. Both sidebar forms pass both.
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications }) {
+// collapsible: false leaves the Collapse button out and keeps its 24px slot, so the head row keeps its height. A host
+// whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
+// scrollList: true lets the workspace part (heading or categories, rows, New Workspace) scroll between the pinned head
+// and the pinned notification summary and footer when the column is shorter than the sidebar. Off, the DOM is as
+// before and a short column clips the footer.
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = false }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -374,10 +386,13 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-sidebar-wordmark-font-size)", color: "var(--tasty-text-primary)",
           letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
         <span style={{ marginLeft: "auto" }}>
-          <IconButton size="sm" aria-label="Collapse" onClick={onToggle}>{ic.chevrons}</IconButton>
+          {collapsible
+            ? <IconButton size="sm" aria-label="Collapse" onClick={onToggle}>{ic.chevrons}</IconButton>
+            : <span aria-hidden style={{ display: "block", width: "var(--tasty-icon-button-size-sm)", height: "var(--tasty-icon-button-size-sm)" }} />}
         </span>
       </div>
 
+      <WorkspacePart scroll={scrollList}>
       {categories ? (
         <div onContextMenu={(e) => { if (e.target === e.currentTarget) openMenu(e, { kind: "background" }); }}
           style={{ display: "flex", flexDirection: "column", paddingTop: "var(--tasty-space-sm)", paddingBottom: "var(--tasty-space-xs)" }}>
@@ -402,6 +417,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
             style={{ justifyContent: "flex-start" }}>New Workspace</Button>
         </div>
       )}
+      </WorkspacePart>
 
       <div style={{ marginTop: "auto" }}>
         {NotifSummary && <NotifSummary counts={notifications.counts} latest={notifications.latest} open={notifications.open} onOpen={onNotifications} />}
