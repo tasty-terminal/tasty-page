@@ -26,9 +26,9 @@ function Term({ lines = LINES, search, focused = true }) {
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, padding: "var(--tasty-space-sm)", background: focused ? "var(--tasty-surface-terminal-focused-bg, var(--tasty-bg-panel))" : "var(--tasty-surface-terminal-unfocused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)", overflow: "hidden" }}>
       {lines.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
-      {/* the common search bar, open in this pane while its terminal holds key focus: popup-border-unfocused (RULES.md
-          "Popup focus"), the search bar frames' resting state. A picture, inert. */}
-      {search && <SearchBarG value="health" count="1/1" />}
+      {/* the common search bar, open in this pane and holding key focus while the user types in it: popup-border-focused
+          and the field's focus edge (the app focuses the field when the bar takes the keys, search_bar.rs). A picture, inert. */}
+      {search && <SearchBarG value="health" count="1/1" focused />}
     </div>
   );
 }
@@ -56,6 +56,9 @@ function Banner({ text }) {
   );
 }
 // Window: LNB strip (summary dot) · work area with panes. The notice column is relative to the WORK AREA.
+// search: the top-right pane's search bar is open and holds key focus (the user is typing in it), so that pane's
+// terminal paints unfocused like every surface (RULES.md "One focus") and draws the one match in the active-match pair
+// for an unfocused terminal, as the search bar frames do. The pane stays the focused pane, so its strip is unchanged.
 // fixed: the window keeps its width on a narrow page (the caller puts it in a box that scrolls sideways), for a frame
 // whose content needs the room, as the split with the search bar open does.
 function Win({ w = 640, h = 300, split, search, banner, notifErr, children, annotate, focus = 0, colTop = "var(--tasty-tab-height)", fixed = false }) {
@@ -71,7 +74,7 @@ function Win({ w = 640, h = 300, split, search, banner, notifErr, children, anno
       </div>
       <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
         <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}><Strip tabs={["main"]} focused={focus === 0} /><Term focused={focus === 0} />{annotate && <div aria-hidden="true" style={ANNOT} />}</div>
-        {split && <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}><Strip tabs={["logs"]} focused={focus === 1} /><Term lines={["$ tail -f app.log", "INFO listening on :8080", "INFO GET /health 200"]} search={search} focused={focus === 1} /></div>}
+        {split && <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}><Strip tabs={["logs"]} focused={focus === 1} /><Term lines={["$ tail -f app.log", "INFO listening on :8080", search ? <>INFO GET /<mark style={{ background: "var(--tasty-search-match-active-bg)", color: "var(--tasty-search-match-active-unfocused-fg)" }}>health</mark> 200</> : "INFO GET /health 200"]} search={search} focused={focus === 1 && !search} /></div>}
         {banner && <Banner text={banner} />}
         {children && <NoticeColumn topOffset={colTop}>{children}</NoticeColumn>}
       </div>
