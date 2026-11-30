@@ -152,7 +152,7 @@ export function pageLib() {
   // fill when the background reaches under it (background-clip border-box), else on the ground under the element.
   // Each paint is judged at 3:1 on its ground, a border on the side with the lowest ratio. A ground that is a picture, or
   // of more than one color, is counted, not judged: a line across a gradient meets colors no stop holds, and a line
-  // across a layer that does not cover the box meets it and what it leaves bare (compose()).
+  // across a layer that leaves part of the line bare (layersOf()) meets it and the ground beside it (compose()).
   // The ground is read layer by layer (markGrounds): under a border only the background layers whose own clip is
   // border-box count, and a layer that surely covers the line in opaque color hides every layer and ancestor below it.
   const MARK_TOKEN = "var(--tasty-specimen-annotation-border)";
@@ -324,37 +324,59 @@ export function pageLib() {
     return gradientCache.get(image);
   };
   // What one element paints, top layer first: a covering pseudo-element, each background image, then the background
-  // color. A picture is null; any other layer is its colors, whether it covers the box and whether it hides what lies
-  // below it. underBorder keeps only the layers clipped to the border box (the color takes the clip of the last layer,
-  // as CSS does) and leaves out the element's own pseudo-elements, which a box inset from the border does not put under
-  // it. An image layer covers the box only when it is clipped to the border box, auto-sized and repeated, and hides
-  // only when it also has every stop read and opaque. The color and a covering pseudo-element count as covering. Both
-  // the ground under text (groundsOf) and the ground under a mark (markGrounds) read it.
-  const layersOf = (e, underBorder) => {
+  // color. A picture is null; any other layer is its colors, whether it leaves bare part of the place it is read for
+  // and whether it hides what lies below it. underBorder keeps only the layers clipped to the border box (the color
+  // takes the clip of the last layer, as CSS does) and leaves out the element's own pseudo-elements, which a box inset
+  // from the border does not put under it.
+  // An image layer hides only when it surely covers the box in opaque color: clipped to the border box, auto-sized and
+  // repeated, and with every stop read and opaque. Whether it leaves a place bare is told apart from that, since a
+  // layer that leaves nothing bare but does not hide is read over the grounds below and not beside them. Along each
+  // axis a gradient paints its whole clip area when it repeats (repeat or round), and its whole positioning area
+  // (background-origin) when it is as large as that area (auto, 100%, cover or contain, a gradient having no size of
+  // its own) and placed at a percentage or 0. Text stands in the content box, which every clip and origin box holds,
+  // so for text a layer that paints its whole positioning area or repeats both ways leaves nothing bare, unless it is
+  // clipped to the text. A mark (line) may lie on the border or the padding, so for a mark the layer must also be
+  // clipped to the border box and, unless it repeats, placed from it. The color and a covering pseudo-element leave
+  // nothing bare. Both the ground under text (groundsOf) and the ground under a mark (markGrounds) read it.
+  const axes = (v) => {
+    const t = v.split(/\s+/);
+    if (t.length === 2) return t;
+    return t[0] === "repeat-x" ? ["repeat", "no-repeat"] : t[0] === "repeat-y" ? ["no-repeat", "repeat"] : [t[0], t[0]];
+  };
+  const layersOf = (e, underBorder, line) => {
     const s = getComputedStyle(e);
     const images = s.backgroundImage && s.backgroundImage !== "none" ? splitLayers(s.backgroundImage) : [];
     const clipAt = (i) => listAt(s.backgroundClip, i, "border-box");
     const reaches = (i) => !underBorder || clipAt(i) === "border-box";
-    const out = underBorder ? [] : overlays(e).map((c) => ({ colors: [c], covers: true, hides: c[3] >= 1 }));
+    const paintsAll = (i) => {
+      const size = listAt(s.backgroundSize, i, "auto");
+      const full = /^(cover|contain)$/.test(size) ? [true, true] : [...size.split(/\s+/), "auto"].slice(0, 2).map((t) => t === "auto" || t === "100%");
+      const repeat = axes(listAt(s.backgroundRepeat, i, "repeat")).map((t) => /^(repeat|round)$/.test(t));
+      const flush = [listAt(s.backgroundPositionX, i, "0%"), listAt(s.backgroundPositionY, i, "0%")].map((t) => /^-?(\d+\.?\d*|\.\d+)%$/.test(t) || t === "0px");
+      const fromBorder = !line || listAt(s.backgroundOrigin, i, "padding-box") === "border-box";
+      const clip = line ? clipAt(i) === "border-box" : clipAt(i) !== "text";
+      return clip && [0, 1].every((k) => repeat[k] || (full[k] && flush[k] && fromBorder));
+    };
+    const out = underBorder ? [] : overlays(e).map((c) => ({ colors: [c], bare: false, hides: c[3] >= 1 }));
     images.forEach((img, i) => {
       if (img === "none" || !reaches(i)) return;
       const colors = gradientStops(img);
       if (!colors) { out.push(null); return; }
       const covers = clipAt(i) === "border-box" && /^auto( auto)?$/.test(listAt(s.backgroundSize, i, "auto")) && /^repeat( repeat)?$/.test(listAt(s.backgroundRepeat, i, "repeat"));
-      out.push({ colors, covers, hides: covers && colors.every((c) => c[3] >= 1) });
+      out.push({ colors, bare: !covers && !paintsAll(i), hides: covers && colors.every((c) => c[3] >= 1) });
     });
     const c = parse(s.backgroundColor);
-    if (c && c[3] > 0 && reaches(Math.max(images.length - 1, 0))) out.push({ colors: [c], covers: true, hides: c[3] >= 1 });
+    if (c && c[3] > 0 && reaches(Math.max(images.length - 1, 0))) out.push({ colors: [c], bare: false, hides: c[3] >= 1 });
     return out;
   };
   // Every ground the layers make (top first), each composited source-over from white up: a layer of several colors
   // puts each of them on each ground below, so layers of several translucent colors multiply the grounds. A layer that
-  // does not cover the box also keeps each ground below as it is, for the places it leaves bare. Equal 8-bit grounds
+  // leaves part of the place bare (layersOf()) also keeps each ground below as it is. Equal 8-bit grounds
   // count once, and an opaque layer paints the same colors on any ground, but across translucent layers the count
   // still multiplies: a two-stop gradient reads 17 colors (129 in hsl or hwb), so two translucent ones over a third
   // gradient pair up to 4913 colors and three up to 83521. A layer makes at most MAX_PAIRS grounds, those it paints
   // and those it leaves bare: past that it is put on as many of the grounds below as fit, the first of them, and the
-  // ground is reported as a picture, unless an opaque layer that covers the box paints over them all again. Scan time
+  // ground is reported as a picture, unless an opaque layer that leaves nothing bare paints over them all again. Scan time
   // per text on such grounds, Chromium 149 on the build machine, without the limit: two translucent gradients over a
   // third 9.5 ms, three 87 ms, a translucent hsl gradient over another 360 ms. A page has hundreds of texts and is
   // scanned in two themes and two widths, so the limit keeps the first case and reports the other two, which then
@@ -363,21 +385,21 @@ export function pageLib() {
   const compose = (layers) => {
     let grounds = [[255, 255, 255, 1]], capped = false;
     for (let i = layers.length - 1; i >= 0; i -= 1) {
-      const { colors, covers } = layers[i];
+      const { colors, bare } = layers[i];
       const opaque = colors.every((c) => c[3] >= 1);
       // Grounds each kept ground adds, and those the layer adds once whatever lies below.
-      const each = (opaque ? 0 : colors.length) + (covers ? 0 : 1);
+      const each = (opaque ? 0 : colors.length) + (bare ? 1 : 0);
       const once = opaque ? colors.length : 0;
       let under = grounds;
       if (once + grounds.length * each > MAX_PAIRS) {
         under = grounds.slice(0, Math.max(1, Math.floor((MAX_PAIRS - once) / Math.max(each, 1))));
         if (under.length < grounds.length) capped = true;
       }
-      if (opaque && covers) capped = false;
+      if (opaque && !bare) capped = false;
       const next = new Map();
       const add = (v) => next.set(hex(v), v);
       for (const c of opaque ? colors : []) add(over(c, under[0]));
-      for (const g of covers ? [] : under) add(g);
+      for (const g of bare ? under : []) add(g);
       for (const g of opaque ? [] : under) for (const c of colors) add(over(c, g));
       grounds = [...next.values()];
     }
@@ -392,7 +414,7 @@ export function pageLib() {
     let picture = false;
     walk: for (let e = own ? el : el.parentElement; e; e = e.parentElement) {
       const opaque = !faded || opacityOf(e) === 1;
-      for (const layer of layersOf(e, border && e === el)) {
+      for (const layer of layersOf(e, border && e === el, faded)) {
         if (layer === null) { picture = true; continue; }
         layers.push(layer);
         if (layer.hides && opaque) break walk;

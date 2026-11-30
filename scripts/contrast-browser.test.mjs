@@ -291,6 +291,48 @@ test("scan and measureMarks read the ground beside an image that does not cover 
   assert.deepEqual(result, result.map(() => [0, "#666666", 3.66, 0, 1]));
 });
 
+// A gradient as large as its positioning area and placed at its start paints all of it whatever its repeat, and the
+// text stands in the content box whatever the clip, so nothing beside it is read: white over black reads white. Moved
+// off its start by a length, it leaves a strip of black.
+test("scan reads nothing beside a gradient that paints the whole text box", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const result = await tab.evaluate((images) => images.map((img) => {
+    document.body.innerHTML = `<p style="padding: 8px; background: ${img}, black">sample</p>`;
+    if (getComputedStyle(document.querySelector("p")).backgroundImage === "none") throw new Error(`Invalid background ${img}`);
+    // A grade above 21 records the lowest ground.
+    const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    return [scan.picture.length, scan.below[0]?.ground, scan.below[0]?.ratio];
+  }), [
+    "linear-gradient(white, white) no-repeat",
+    "linear-gradient(white, white) padding-box",
+    "linear-gradient(white, white) 0 0 / cover no-repeat",
+    "linear-gradient(white, white) 0 0 / 100% 100% no-repeat",
+    "linear-gradient(white, white) 10px 0 / 100% 100% no-repeat",
+  ]);
+  assert.deepEqual(result, [[0, "#ffffff", 21], [0, "#ffffff", 21], [0, "#ffffff", 21], [0, "#ffffff", 21], [0, "#000000", 1]]);
+});
+
+// Past the limit an opaque layer that leaves the text box partly bare keeps the ground a picture: beside it lie the
+// grounds cut off below, which it does not paint over.
+test("scan keeps a picture under an opaque layer that leaves the box partly bare past the limit", async (t) => {
+  const tab = await fixture(t, "<body style='background: white; color: black'></body>");
+  const translucent = (n) => `linear-gradient(to right, rgb(${n} 0 0 / 0.3), rgb(0 ${n} 255 / 0.6))`;
+  const opaque = "linear-gradient(to right, white, rgb(240 240 240))";
+  const result = await tab.evaluate((cases) => cases.map(([tile, below]) => {
+    document.body.innerHTML = "<p>sample</p>";
+    const p = document.querySelector("p");
+    p.style.backgroundImage = [tile, ...below].join(", ");
+    p.style.backgroundSize = ["10px 10px", ...below.map(() => "auto")].join(", ");
+    p.style.backgroundRepeat = ["no-repeat", ...below.map(() => "repeat")].join(", ");
+    if (getComputedStyle(p).backgroundImage === "none") throw new Error(`Invalid gradient ${tile}`);
+    const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
+    return [scan.picture.length, scan.below.length];
+  }), [
+    ["linear-gradient(white, white)", [translucent(255), translucent(128), translucent(64), opaque]],
+  ]);
+  assert.deepEqual(result, [[1, 0]]);
+});
+
 // ::after paints over ::before. Black at 0.5 under white at 0.25 reads rgb(160 160 160) (Chromium paints 159); the
 // other way round it would be rgb(128 128 128).
 test("scan composites a covering ::after over a covering ::before", async (t) => {
