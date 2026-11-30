@@ -1,14 +1,17 @@
 import React from "react";
 import { Spec, Stage, Meta, Views, View, Note, Do, Dont } from "../parts/specimen.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
-import { TitleBar, Sidebar } from "../../ui_kits/terminal/chrome.jsx";
+import { TitleBar, Sidebar, showInScroll, focusRingPad } from "../../ui_kits/terminal/chrome.jsx";
 import { SidebarDrawer, SidebarDrawerToggle } from "../../ui_kits/terminal/sidebar_drawer.jsx";
-import { TabStrip, TerminalPane, StatusBar, C } from "../../ui_kits/terminal/work.jsx";
+import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, C } from "../../ui_kits/terminal/work.jsx";
+import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 
 // Layouts › Sidebar & rail: the landing page's sidebar drawer at 700px and below. Site only: the app keeps the full
 // sidebar or the rail at every window width. The window is the landing picture as the site lays it out at that
-// width: the agent pane hidden (1000 and below), one pane, the status bar shown, the sidebar replaced by the toggle and
-// the drawer. Frame widths are the picture's width at each viewport (the page leaves 25px each side).
+// width: the agent pane hidden (1000 and below), the status bar shown, the sidebar replaced by the toggle and the
+// drawer. The landing opens on its mixed tab (terminal + docs), a terminal over a document, 620 tall; its other tabs
+// draw one pane, 400 tall. Frame widths are the picture's width at each viewport (the page leaves 25px each side);
+// frame heights are the window inside its 1px border, as on the page.
 
 const WORKSPACES = [
   { id: "prod", name: "agents-prod", status: "running", notif: 0 },
@@ -16,20 +19,27 @@ const WORKSPACES = [
   { id: "api", name: "api-gateway", description: "deploy to staging on every push to main", status: "agent", notif: 2, attached: true },
   { id: "scratch", name: "scratch", status: "idle", notif: 0 },
 ];
+// The landing's tabs; t3 is the one it opens on.
 const TABS = [
   { id: "t1", title: "claude · release", kind: "terminal", owner: "agent", activity: "running", attached: true },
   { id: "t2", title: "README.md", kind: "markdown", owner: "user", activity: "idle", notif: true },
+  { id: "t3", title: "terminal + docs", kind: "split", owner: "user", activity: "idle" },
 ];
-const SESSION = {
-  id: "2",
-  lines: [
+const MIXED = "tasty split --level surface --surface 4 --type markdown --file notes/split-layout.md";
+const SESSIONS = {
+  t1: { id: "s_02JK", lines: [
     <span style={{ color: C.dim }}>~/tasty main</span>,
-    <><span style={{ color: C.mauve }}>❯</span> tasty list surfaces</>,
-    <span style={{ color: C.green }}>2 terminal · 1 markdown</span>,
-  ],
+    <><span style={{ color: C.mauve }}>❯</span> tasty list surfaces | jq '.[].type'</>,
+    <span style={{ color: C.green }}>"Terminal"</span>,
+    <span style={{ color: C.green }}>"Explorer"</span>,
+  ] },
+  t3: { id: "4", lines: [<span style={{ color: C.dim }}>~/work/tasty</span>, <><span style={{ color: C.mauve }}>❯</span> {MIXED}</>] },
 };
+const heightOf = (tab) => (tab === "t3" ? 620 : 400);
 // The label the landing passes: landing.shellSidebar in the site dictionaries (Spec below has all four values).
 const LABEL = "Sidebar";
+// The Tools rows the landing runs (its ToolsMenu hostRuns); the others draw disabled.
+const TOOLS_RUNS = ["palette", "ports", "remote", "presets", "clipboard", "git"];
 const noop = () => {};
 // The page theme, read after mount (the server markup draws Mocha), so the status bar names the theme it is drawn in.
 function usePageTheme() {
@@ -46,59 +56,115 @@ function usePageTheme() {
 const TABBABLE = "a[href], button, input, select, textarea, [tabindex]";
 const stops = (root) => Array.from(root.querySelectorAll(TABBABLE)).filter((el) =>
   el.tabIndex >= 0 && !el.disabled && !el.closest("[inert]") && el.getClientRects().length > 0);
+const toolsButtonIn = (root) => Array.from(root.querySelectorAll(".tasty-sidebar-drawer__panel button"))
+  .find((b) => b.textContent.trim() === "Tools");
+// A rect in box's coordinates, for the Tools menu, which the picture draws inside its body.
+const rectIn = (el, box) => {
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  return { top: r.top - b.top, bottom: r.bottom - b.top, left: r.left - b.left, right: r.right - b.left, width: r.width, height: r.height };
+};
+const roomOf = (box) => () => ({ top: 0, left: 0, right: box.current ? box.current.clientWidth : 0, bottom: box.current ? box.current.clientHeight : 0 });
 
-// One window picture. open: the drawer state. under: what the scrim covers is marked for the contrast check.
-function NarrowWindow({ w, h, open = false, onToggle = noop, onScrim = noop, onWs = noop, onAction = noop, panelId, activeWs = "prod", bodyRef }) {
-  const under = open ? { "data-audit-exempt": "under-scrim" } : {};
-  const theme = usePageTheme();
+// The landing's panes for a tab: the mixed tab stacks a terminal over a document (the site's column at 700 and
+// below); the others draw one terminal (their agent pane is hidden at 1000 and below).
+function Panes({ tab, focused }) {
+  if (tab !== "t3") return <TerminalPane session={SESSIONS.t1} focused={focused} />;
+  const pane = { flex: 1, minHeight: 0, minWidth: 0, display: "flex", overflowWrap: "anywhere" };
   return (
-    <div style={{ width: w, height: h, flex: "none", display: "flex", flexDirection: "column", overflow: "hidden",
-      background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
-      <TitleBar workspace={WORKSPACES.find((x) => x.id === activeWs).name} />
-      <div ref={bodyRef} style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", flex: "none" }}>
-          <SidebarDrawerToggle open={open} onToggle={onToggle} label={LABEL} controls={panelId} />
-          <div {...under} style={{ flex: 1, minWidth: 0 }}>
-            <TabStrip tabs={TABS} active="t1" onSelect={noop} onClose={noop} onNew={noop} onSearch={noop} />
-          </div>
-        </div>
-        <div {...under} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: 1, minHeight: 0, display: "flex", padding: "var(--tasty-space-xs)", background: "var(--tasty-bg-panel)" }}>
-            <TerminalPane session={SESSION} focused />
-          </div>
-          <StatusBar surfaceId="2" theme={theme} paletteKeys="Ctrl+K" />
-        </div>
-        <SidebarDrawer open={open} id={panelId} label={LABEL} onScrim={onScrim}>
-          <Sidebar workspaces={WORKSPACES} activeWs={activeWs} workspacesHeading="Workspaces" collapsible={false} scrollList
-            onWs={onWs} onTools={() => onAction("Tools")} onPlugins={() => onAction("Plugins")} onSettings={() => onAction("Settings")} />
-        </SidebarDrawer>
+    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <div style={pane}><TerminalPane session={SESSIONS.t3} focused={focused} /></div>
+      <div style={pane}>
+        <MarkdownSurface path="~/work/tasty/notes/split-layout.md">
+          <h2 style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-prose-h1)", margin: "0 0 var(--tasty-space-sm)" }}>Run it left, read it right</h2>
+          <p style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>Keep a terminal and a document side by side in one tab. Run a command while keeping its instructions in view.</p>
+        </MarkdownSurface>
       </div>
     </div>
   );
 }
 
-// The live picture at 390. It carries the whole contract: focus into the drawer on open, Tab and Shift+Tab wrap over
-// the toggle and the drawer, Esc and the toggle and the scrim close it and return focus to the toggle, a press outside
-// the picture closes it and leaves focus to the press.
+// One window picture, w × h inside its 1px border. open: the drawer state. While open, everything under the scrim but
+// the toggle cell is inert and marked for the contrast check, and nothing under it holds key focus: the strip and the
+// terminal draw unfocused, as under any popup that takes the keys. children: drawn in the body, over the drawer (the
+// Tools menu).
+function NarrowWindow({ w, h, tab = "t1", open = false, onToggle = noop, onTab = noop, onWs = noop, onTools = noop, onAction = noop,
+  panelId, activeWs = "prod", bodyRef, children }) {
+  const under = open ? { "data-audit-exempt": "under-scrim", inert: "" } : {};
+  const theme = usePageTheme();
+  return (
+    <div style={{ width: w, height: h, boxSizing: "content-box", flex: "none", display: "flex", flexDirection: "column", overflow: "hidden",
+      background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
+      <TitleBar workspace={WORKSPACES.find((x) => x.id === activeWs).name} />
+      <div ref={bodyRef} style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flex: "none" }}>
+          <SidebarDrawerToggle open={open} onToggle={onToggle} label={LABEL} controls={panelId} focused={!open} />
+          <div {...under} style={{ flex: 1, minWidth: 0 }}>
+            <TabStrip tabs={TABS} active={tab} onSelect={onTab} onClose={noop} onNew={noop} onSearch={noop} focused={!open} />
+          </div>
+        </div>
+        <div {...under} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div style={{ flex: 1, minHeight: 0, display: "flex", padding: "var(--tasty-space-xs)", background: "var(--tasty-bg-panel)" }}>
+            <Panes tab={tab} focused={!open} />
+          </div>
+          <StatusBar surfaceId={tab === "t3" ? "4" : "2"} theme={theme} paletteKeys="Ctrl+K" />
+        </div>
+        <SidebarDrawer open={open} id={panelId} label={LABEL}>
+          <Sidebar workspaces={WORKSPACES} activeWs={activeWs} workspacesHeading="Workspaces" collapsible={false}
+            onWs={onWs} onTools={onTools} onPlugins={() => onAction("Plugins")} onSettings={() => onAction("Settings")} />
+        </SidebarDrawer>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Shows the active row in the panel's scroll region, as the host does on every open.
+function showActiveRow(root) {
+  const box = root && root.querySelector(".tasty-sidebar-drawer__panel .tasty-scroll");
+  const row = box && box.querySelector("[data-ws-active]");
+  if (row) showInScroll(box, row);
+}
+
+// The live picture at 390. It carries the whole contract (Spec below): on open the active row is shown and focus goes
+// to the panel; Tab and Shift+Tab wrap over the toggle and the drawer; Esc, the toggle and every press outside the
+// panel close it and return focus to the toggle; Tools opens the kit Tools menu over the drawer, which holds the keys
+// until it closes. It opens on the landing's mixed tab (620 tall); pick another tab while closed for the 400 picture,
+// where the rows scroll.
 function LiveDrawer() {
   const [open, setOpen] = React.useState(false);
   const [ws, setWs] = React.useState("prod");
+  const [tab, setTab] = React.useState("t3");
+  const [menu, setMenu] = React.useState(null); // { anchor, opener }
   const [log, setLog] = React.useState("closed");
   const body = React.useRef(null);
+  const menuNow = React.useRef(null);
+  menuNow.current = menu;
   const toggle = () => body.current && body.current.querySelector(".tasty-sidebar-drawer-toggle button");
   const panel = () => body.current && body.current.querySelector(".tasty-sidebar-drawer__panel");
-  const close = (why, refocus = true) => {
+  const close = (why, note = "focus back on the toggle") => {
+    setMenu(null);
     setOpen(false);
-    setLog(`closed by ${why}`);
-    if (refocus) toggle()?.focus({ preventScroll: true });
+    setLog(`closed by ${why} · ${note}`);
+    toggle()?.focus({ preventScroll: true });
+  };
+  const closeMenu = () => {
+    if (!menuNow.current) return;
+    const opener = menuNow.current.opener;
+    setMenu(null);
+    setLog("open · Tools menu closed · focus back on Tools");
+    opener?.focus({ preventScroll: true });
   };
   React.useEffect(() => {
+    if (!open) return;
+    // Every open shows the active row (the region keeps its scroll while closed), then focus goes to the panel
+    // itself, which is no Tab stop: the next Tab reaches its first control.
+    showActiveRow(body.current);
+    panel()?.focus({ preventScroll: true });
+  }, [open]);
+  React.useEffect(() => {
     if (!open) return undefined;
-    // Focus goes to the panel itself, which is no Tab stop: the next Tab reaches its first control (New Workspace),
-    // and the panel's scroll region scrolls just enough to show it.
-    const p = panel();
-    if (p) p.focus({ preventScroll: true });
     const key = (e) => {
+      if (menuNow.current) return; // the Tools menu holds the keys, Esc included, until it closes
       if (e.key === "Escape") { e.preventDefault(); close("Esc"); return; }
       if (e.key !== "Tab") return;
       const ring = [toggle(), ...stops(panel())].filter(Boolean);
@@ -109,29 +175,42 @@ function LiveDrawer() {
       e.preventDefault();
       const el = ring[next];
       el.focus({ preventScroll: true });
-      // Scroll only the region, so the page never moves.
+      // Scroll only the region, the ring included, so the page never moves.
       const box = el.closest(".tasty-scroll");
-      if (box) {
-        const bb = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-        if (r.bottom > bb.bottom) box.scrollTop += r.bottom - bb.bottom;
-        else if (r.top < bb.top) box.scrollTop -= bb.top - r.top;
-      }
+      if (box) showInScroll(box, el, focusRingPad(el));
     };
+    // Every press outside the panel closes the drawer and returns focus to the toggle; the press itself moves no
+    // focus. The toggle's own press is its click. While the Tools menu is open, a press outside the menu closes the
+    // menu only.
     const press = (e) => {
-      if (body.current && body.current.contains(e.target)) return;
-      close("a press outside the picture", false);
+      const t = e.target;
+      if (menuNow.current) {
+        if (t.closest && t.closest(".tasty-toolsmenu")) return;
+        e.preventDefault();
+        closeMenu();
+        return;
+      }
+      if (panel()?.contains(t) || toggle()?.contains(t)) return;
+      e.preventDefault();
+      const why = t.closest && t.closest(".tasty-sidebar-drawer__scrim") ? "a press on the scrim"
+        : body.current && body.current.closest("[data-live-drawer]")?.contains(t) ? "a press outside the panel" : "a press outside the picture";
+      close(why);
     };
     document.addEventListener("keydown", key);
     document.addEventListener("pointerdown", press);
     return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", press); };
   }, [open]);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
-      <NarrowWindow w={340} h={400} open={open} bodyRef={body} panelId="g-sidebar-drawer-live" activeWs={ws}
-        onToggle={() => { if (open) close("the toggle"); else { setOpen(true); setLog("open"); } }}
-        onScrim={() => close("the scrim")}
+    <div data-live-drawer="" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+      <NarrowWindow w={340} h={heightOf(tab)} tab={tab} open={open} bodyRef={body} panelId="g-sidebar-drawer-live" activeWs={ws}
+        onTab={(id) => { setTab(id); setLog(`closed · tab ${id === "t3" ? "terminal + docs, 620 tall" : "one pane, 400 tall"}`); }}
+        onToggle={() => { if (open) close("the toggle"); else { setOpen(true); setLog("open · focus on the panel"); } }}
         onWs={(id) => { setWs(id); close("a workspace row"); }}
-        onAction={(what) => { if (what === "Tools") setLog("Tools: the menu opens over the drawer; the drawer stays"); else close(`${what}: its window opens`); }} />
+        onTools={(rect, btn) => { setMenu({ anchor: rectIn(btn, body.current), opener: btn }); setLog("open · Tools menu over the drawer · Esc closes the menu first"); }}
+        onAction={(what) => close(what, `its window opens · closing it returns focus to the toggle`)}>
+        {menu && <ToolsMenu anchor={menu.anchor} bounds={roomOf(body)} hostRuns={TOOLS_RUNS} onClose={closeMenu}
+          onAction={(id) => close(`the Tools menu (${id})`, "its window opens · closing it returns focus to the toggle")} />}
+      </NarrowWindow>
       <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{log}</span>
     </div>
   );
@@ -146,18 +225,36 @@ function FocusOn({ pick, children }) {
     if (!el) return;
     el.setAttribute("tabindex", "-1");
     el.setAttribute("data-force", "focus");
-    // A control inside the scroll region is shown the way focus shows it: the region scrolls just enough.
+    // A control inside the scroll region is shown the way focus shows it: the region scrolls just enough, ring included.
     const box = el.closest(".tasty-scroll");
-    if (box) {
-      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-      if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
-    }
+    if (box) showInScroll(box, el, focusRingPad(el));
   });
   return <div ref={ref}>{children}</div>;
 }
+// A frozen frame of an open drawer as every open draws it: the active row shown.
+function Opened({ children }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => { showActiveRow(ref.current); });
+  return <div ref={ref}>{children}</div>;
+}
+// A frozen frame with the Tools menu open over the drawer, anchored to the Tools button.
+function ToolsOpen(props) {
+  const body = React.useRef(null);
+  const [anchor, setAnchor] = React.useState(null);
+  React.useEffect(() => {
+    const btn = body.current && toolsButtonIn(body.current);
+    if (btn) setAnchor(rectIn(btn, body.current));
+  }, []);
+  return (
+    <NarrowWindow {...props} open bodyRef={body}>
+      {anchor && <ToolsMenu anchor={anchor} bounds={roomOf(body)} hostRuns={TOOLS_RUNS} onClose={noop} onAction={noop} />}
+    </NarrowWindow>
+  );
+}
 const toggleButton = (root) => root.querySelector(".tasty-sidebar-drawer-toggle button");
 const firstPanelButton = (root) => root.querySelector(".tasty-sidebar-drawer__panel button");
-const Frozen = ({ children }) => <div inert="" style={{ pointerEvents: "none", overflowX: "auto", maxWidth: "100%" }}>{children}</div>;
+// A frame is a picture: its controls are inert. The View around it scrolls sideways when the picture is wider.
+const Frozen = ({ children }) => <div inert="" style={{ pointerEvents: "none", width: "max-content" }}>{children}</div>;
 
 export function SidebarDrawerSpec() {
   return (
@@ -167,37 +264,44 @@ export function SidebarDrawerSpec() {
         <LiveDrawer />
       </Stage>
       <Views>
-        <View name="sidebar-drawer-390-closed" label="390 · closed — the toggle before the tabs, the status bar shown" wide>
+        <View name="sidebar-drawer-390-first-screen" label="390 · the landing's first screen, closed — terminal + docs, 620 tall; the toggle before the tabs, the status bar shown" wide>
+          <Frozen><NarrowWindow w={340} h={620} tab="t3" panelId="g-sd-390-first" /></Frozen>
+        </View>
+        <View name="sidebar-drawer-390-first-screen-open" label="390 · first screen, open — panel 560: the whole sidebar fits, nothing scrolls" wide>
+          <Frozen><NarrowWindow w={340} h={620} tab="t3" open panelId="g-sd-390-first-open" /></Frozen>
+        </View>
+        <View name="sidebar-drawer-390-closed" label="390 · one-pane tab, closed — 400 tall" wide>
           <Frozen><NarrowWindow w={340} h={400} panelId="g-sd-390-closed" /></Frozen>
         </View>
-        <View name="sidebar-drawer-390-open" label="390 · open — heading, rows and New Workspace scroll; head and footer stay" wide>
-          <Frozen><NarrowWindow w={340} h={400} open panelId="g-sd-390-open" /></Frozen>
+        <View name="sidebar-drawer-390-open" label="390 · one-pane tab, just opened — panel 340: heading, rows and New Workspace scroll, head and footer stay; focus on the panel itself, no control ringed; the strip and terminal unfocused" wide>
+          <Frozen><Opened><NarrowWindow w={340} h={400} open panelId="g-sd-390-open" /></Opened></Frozen>
         </View>
-        <View name="sidebar-drawer-390-just-opened" label="390 · just opened — focus on the panel itself, no control ringed, the active row in view" wide>
-          <Frozen><NarrowWindow w={340} h={400} open panelId="g-sd-390-just-opened" /></Frozen>
+        <View name="sidebar-drawer-390-reopened-last-active" label="390 · opened with the last workspace active — the rows scrolled just enough to show its row" wide>
+          <Frozen><Opened><NarrowWindow w={340} h={400} open activeWs="scratch" panelId="g-sd-390-reopened" /></Opened></Frozen>
         </View>
-        <View name="sidebar-drawer-390-focus-first" label="390 · one Tab after opening — New Workspace, the rows scrolled to show it" wide>
+        <View name="sidebar-drawer-390-focus-first" label="390 · one Tab after opening — New Workspace, the rows scrolled to show it and its whole ring" wide>
           <Frozen><FocusOn pick={firstPanelButton}><NarrowWindow w={340} h={400} open panelId="g-sd-390-focus-first" /></FocusOn></Frozen>
         </View>
         <View name="sidebar-drawer-390-focus-toggle" label="390 · open, Shift+Tab from the panel or the first control — focus on the toggle" wide>
           <Frozen><FocusOn pick={toggleButton}><NarrowWindow w={340} h={400} open panelId="g-sd-390-focus-toggle" /></FocusOn></Frozen>
         </View>
-        <View name="sidebar-drawer-390-closed-focus" label="390 · closed by Esc, the toggle or the scrim — focus back on the toggle" wide>
+        <View name="sidebar-drawer-390-tools-menu" label="390 · open, Tools pressed — the Tools menu over the drawer, anchored to Tools; the rows the landing cannot run disabled" wide>
+          <Frozen><ToolsOpen w={340} h={400} panelId="g-sd-390-tools" /></Frozen>
+        </View>
+        <View name="sidebar-drawer-390-closed-focus" label="390 · closed by Esc, the toggle or a press outside the panel — focus back on the toggle" wide>
           <Frozen><FocusOn pick={toggleButton}><NarrowWindow w={340} h={400} panelId="g-sd-390-closed-focus" /></FocusOn></Frozen>
         </View>
-        <View name="sidebar-drawer-390-tall-open" label="390 · mixed tab, picture 620 tall — the whole sidebar fits, nothing scrolls" wide>
-          <Frozen><NarrowWindow w={340} h={620} open panelId="g-sd-390-tall" /></Frozen>
+        <View name="sidebar-drawer-600-open" label="600 · first screen, open" wide>
+          <Frozen><NarrowWindow w={550} h={620} tab="t3" open panelId="g-sd-600" /></Frozen>
         </View>
-        <View name="sidebar-drawer-600-open" label="600 · open" wide>
-          <Frozen><NarrowWindow w={550} h={400} open panelId="g-sd-600" /></Frozen>
-        </View>
-        <View name="sidebar-drawer-700-open" label="700 · open — the last width with the drawer; 701 draws the sidebar inline" wide>
-          <Frozen><NarrowWindow w={650} h={400} open panelId="g-sd-700" /></Frozen>
+        <View name="sidebar-drawer-700-open" label="700 · first screen, open — the last width with the drawer; 701 draws the sidebar inline" wide>
+          <Frozen><NarrowWindow w={650} h={620} tab="t3" open panelId="g-sd-700" /></Frozen>
         </View>
       </Views>
       <Meta
         specs={[
           ["scope", "site only — the landing window picture at a viewport of 700 or less · the app has no drawer"],
+          ["picture", "first screen: terminal + docs, the terminal over the document, 620 tall · other tabs: one pane, 400 tall · width: viewport − 50"],
           ["toggle place", "first cell of the tab row, before the kit TabStrip · the strip's ground and height"],
           ["toggle cell padding", "--tasty-space-sm"],
           ["toggle button", <>IconButton sm, the same as <b>+</b> · rest, hover, press and focus from its contract</>],
@@ -205,39 +309,48 @@ export function SidebarDrawerSpec() {
           ["toggle glyph", "chevronsRight closed · chevronsLeft open (the sidebar's own Collapse glyph)"],
           ["toggle name", "landing.shellSidebar · aria-label and title · aria-expanded true / false · aria-controls the panel id"],
           ["name values", "en Sidebar · ko 사이드바 · ja サイドバー · zh-Hans 侧边栏"],
-          ["toggle while open", "above the scrim (z-index 2), not dimmed · a second press closes"],
+          ["toggle while open", "above the scrim (z-index 2), not dimmed · a second press closes · its cell takes the strip's unfocused ground, as the strip does"],
           ["scrim", "scrim-bg over the whole body below the title bar, the tab row included, except the toggle cell"],
+          ["under the scrim", "inert while open (inert attribute on the tab strip cell and on the panes and status bar) · drawn unfocused: the strip on tab-bg, the terminal on its unfocused bed with no cursor (RULES, Under a popup that holds key focus)"],
           ["panel top", "--tasty-control-height-tab"],
-          ["panel", "left 0 to the body's bottom · as wide as the sidebar (212 × UI scale) · role dialog, aria-modal, named by landing.shellSidebar"],
-          ["panel content", "kit Sidebar, collapsible false (no Collapse button, slot kept); its scroll region is the app's (default scrollList)"],
-          ["panel ground and edge", "bg-sidebar and the sidebar's 1px separator on the right · shadow-modal (it floats over a scrim)"],
+          ["panel", "left 0 to the body's bottom · as wide as the sidebar (212 × UI scale) · role dialog, not aria-modal (the toggle stays outside it and in the ring), named by landing.shellSidebar"],
+          ["panel content", "kit Sidebar, collapsible false (no Collapse button, slot kept); its workspace part scrolls, the kit's default"],
+          ["panel ground and edge", "the frame on the scrim is base (bg-panel), the ground a scrim takes · the Sidebar fills it with bg-sidebar and its 1px separator on the right · shadow-modal (it floats over a scrim)"],
           ["open and close", "panel slides from the left edge, scrim fades · motion-ui 120 · ease-ui · reduced motion: instant · focus and inert change at once"],
           ["terminal content", "never moves or animates (0ms) · the scrim and the panel are chrome over it"],
-          ["focus on open", "the panel itself (tabindex -1, no ring: the drawer appearing shows where focus went) · the active row in view"],
-          ["Tab order", "from the panel: Tab → its first control (New Workspace, the region scrolls to show it), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open"],
-          ["close", "the toggle · Esc · a press on the scrim · a press anywhere outside the picture"],
-          ["focus on close", "the toggle · after a press outside the picture, where that press put it"],
+          ["focus on open", "the panel itself (tabindex -1, no ring: the drawer appearing shows where focus went)"],
+          ["active row on open", "every open scrolls the region the least that shows the active row (the region keeps its scroll while closed) · the kit Sidebar itself scrolls only when the active workspace changes, as the app"],
+          ["Tab order", "from the panel: Tab → its first control (New Workspace), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open"],
+          ["reveal on Tab", "the region scrolls the least that shows the control and its focus ring (ring width + offset), in the region's own CSS px (UI scale divided out) · the page never moves"],
+          ["close", "the toggle · Esc · any press outside the panel: the scrim, the title bar, the toggle cell's padding, anywhere on the page"],
+          ["focus on close", "the toggle, every way it closes · a press outside the panel moves no focus of its own"],
           ["workspace row", "switches the workspace and closes the drawer · focus to the toggle"],
-          ["Settings, Plugins, palette", "the drawer closes and the window opens · when the window closes, focus goes to the toggle"],
-          ["Tools", "the menu opens over the drawer, anchored to the Tools button · the drawer stays · Esc closes the menu first, the next Esc the drawer · a menu action closes both"],
-          ["701 and wider", "no toggle and no drawer · the inline sidebar as before · crossing 700 while open closes the drawer"],
-          ["heights", "picture 400 → panel 340: heading, rows and New Workspace scroll · picture 620 (mixed tab) → panel 560: no scroll"],
+          ["Settings, Plugins", "the drawer closes and the window opens · when the window closes, focus goes to the toggle"],
+          ["Tools", "the kit Tools menu opens over the drawer, anchored to the Tools button, which is its opener · the drawer stays · the menu holds Tab and Esc while open · Esc or a press outside the menu closes the menu only, focus back on Tools · the next Esc closes the drawer · a menu row closes both and opens its window; when that window closes, focus goes to the toggle · room: the site's (the window below its header); the picture uses its body"],
+          ["701 and wider", "no toggle and no drawer · the inline sidebar as before · the drawer is always the full sidebar: it never takes the desktop's collapsed state, which the inline sidebar keeps"],
+          ["crossing 700", "open at 700 and widened past it: the drawer closes, and focus, if it was in the drawer or on the toggle, goes to the active tab (New tab when no tab is left) · narrowed to 700: the drawer starts closed"],
+          ["heights", "picture 620 (first screen) → panel 560: no scroll · picture 400 (other tabs) → panel 340: heading, rows and New Workspace scroll"],
           ["status bar", "shown at every width · its items take 296 of the 340 picture at 390"],
+          ["scrollbar", "the kit's thin scrollbar (tasty-scroll), as every kit scroll region: with classic scrollbars it takes 10 of the 212 while the part scrolls (rows 202 wide), with overlay scrollbars none · accepted, no value changes"],
         ]}
         tokens={[
           { tok: "--tasty-scrim-bg", use: "the scrim over the body", color: "var(--tasty-scrim-bg)" },
           { tok: "--tasty-shadow-modal", use: "the panel, floating over the scrim" },
-          { tok: "--tasty-bg-sidebar", use: "the panel's ground (the sidebar's own)", color: "var(--tasty-bg-sidebar)" },
+          { tok: "--tasty-bg-panel", use: "the panel frame on the scrim (base), under the Sidebar", color: "var(--tasty-bg-panel)" },
+          { tok: "--tasty-bg-sidebar", use: "the Sidebar's own ground in the panel", color: "var(--tasty-bg-sidebar)" },
           { tok: "--tasty-separator", use: "the panel's right edge (the sidebar's own)", color: "var(--tasty-separator)" },
-          { tok: "--tasty-tab-bg-raised", use: "the toggle cell, the focused strip's ground", color: "var(--tasty-tab-bg-raised)" },
+          { tok: "--tasty-tab-bg-raised", use: "the toggle cell while the strip is focused (closed)", color: "var(--tasty-tab-bg-raised)" },
+          { tok: "--tasty-tab-bg", use: "the toggle cell and the strip while open (unfocused)", color: "var(--tasty-tab-bg)" },
           { tok: "--tasty-icon-button-fg", use: "the toggle glyph at rest", color: "var(--tasty-icon-button-fg)" },
           { tok: "--tasty-motion-ui", use: "120, slide and fade" },
           { tok: "--tasty-ease-ui", use: "slide and fade curve" },
           { tok: "--tasty-control-height-tab", use: "24, the tab row the panel starts under" },
+          { tok: "--tasty-space-xs", use: "after New Workspace at the end of the scroll region, room for its focus ring" },
         ]} />
-      <Note><b>Parts.</b> <code>SidebarDrawerToggle</code> and <code>SidebarDrawer</code> in <code>ui_kits/terminal/sidebar_drawer.jsx</code>. They draw and move; they hold no focus logic. The live picture above carries the whole focus contract and is the reference for a host. No new token: every value is an existing semantic or component token.</Note>
+      <Note><b>Parts.</b> <code>SidebarDrawerToggle</code> and <code>SidebarDrawer</code> in <code>ui_kits/terminal/sidebar_drawer.jsx</code>. They draw and move; they hold no focus logic and set no inert outside the panel. The live picture above carries the whole contract and is the reference for a host: the inert body, the reveal on open, the Tab ring, the closes and the Tools menu. <code>showInScroll</code> and <code>focusRingPad</code> in <code>chrome.jsx</code> do the reveal. No new token: every value is an existing semantic or component token.</Note>
       <Note><b>Why below the tab row.</b> A drawer that started under the title bar would cover the toggle, and closing by the same button would need a second close button inside it. Under the tab row the toggle never moves. The sidebar's own Collapse button is left out because a drawer has no rail to collapse to.</Note>
-      <Do>Keep the scrim. The drawer takes the keyboard while it is open, so what is under it is inert, and a press there closes it rather than reaching a tab or a pane.</Do>
+      <Note><b>Why not aria-modal.</b> The toggle that closes the drawer is in the tab row, outside the dialog, and stays in the Tab ring. A modal dialog would hide it from assistive technology while focus can reach it. So the dialog is not modal, and the host makes what the scrim covers inert: the ring, the pointer and assistive technology then see the same two things, the toggle and the panel.</Note>
+      <Do>Keep the scrim and make what is under it inert while the drawer is open. The drawer takes the keyboard, so nothing under it can take focus or a press, and a press there closes the drawer rather than reaching a tab or a pane.</Do>
       <Dont>Do not shrink the panes to make room for the sidebar at this width, and do not fall back to the 52px rail: the rail's single letters do not name the workspaces, and the panes are already one column.</Dont>
     </Spec>
   );

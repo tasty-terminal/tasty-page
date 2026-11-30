@@ -367,8 +367,9 @@ function showInScroll(box, el, pad = 0) {
   const k = box.offsetHeight > 0 ? b.height / box.offsetHeight : 1;
   const top = (r.top - b.top) / k + box.scrollTop - pad;
   const bottom = (r.bottom - b.top) / k + box.scrollTop + pad;
-  if (top < box.scrollTop) box.scrollTop = top;
-  else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+  // scrollTop lands on whole px, so the target rounds outward: a fraction left over would cut the ring's last row.
+  if (top < box.scrollTop) box.scrollTop = Math.floor(top);
+  else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = Math.ceil(bottom - box.clientHeight);
 }
 // The pad a focus ring needs around el: its outline width and offset, in el's own CSS px.
 function focusRingPad(el) {

@@ -3,7 +3,7 @@ import { View } from "../parts/specimen.jsx";
 import { Sidebar } from "../../ui_kits/terminal/chrome.jsx";
 
 // The full sidebar in a column shorter than itself: the landing picture is 440 tall from a viewport of 701 to 1000px
-// (above 1000 it is 44vw, up to 600), so there the sidebar gets 404 under the 36 title bar, and its content is 459. The
+// (above 1000 it is 44vw, up to 600), so there the sidebar gets 404 under the 36 title bar, and its content is 451. The
 // app keeps the head and the summary and footer pinned and scrolls the part between them (heading, rows, New
 // Workspace); the kit Sidebar does the same. A change of active workspace scrolls the part just enough to show the
 // new row, as the app does; the first render does not scroll.

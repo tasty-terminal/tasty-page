@@ -14,15 +14,20 @@ import { IconButton } from "../../components/core/IconButton.jsx";
 // - SidebarDrawer: the scrim and the panel, laid over the window body (everything below the title bar). The host gives
 //   it a positioned container that is the body. The scrim covers the whole body (z-index 1); the panel starts below
 //   the tab row (top: the tab height), runs to the body's bottom, is as wide as the sidebar inside it, and takes
-//   shadow-modal because it floats over a scrim. The panel is a dialog, aria-modal, named by label. It takes focus when
-//   the drawer opens (tabindex -1, so it is no Tab stop) and draws no ring: it is a container, not a control, and its
-//   arrival shows where focus went. Closed, the panel is inert and hidden and the scrim takes no press.
+//   shadow-modal because it floats over a scrim. The panel is the frame on the scrim, so its ground is base
+//   (bg-panel), the only ground that sits on a scrim (RULES, Scrim and Modal dialog); the Sidebar fills it with its
+//   own mantle. The panel is a dialog named by label, not aria-modal: the toggle that closes it stays outside it in
+//   the tab row and in the Tab ring, so the host makes the rest of the body inert instead (the tab strip, the panes,
+//   the status bar: everything under the scrim but the toggle cell). It takes focus when the drawer opens (tabindex
+//   -1, so it is no Tab stop) and draws no ring: it is a container, not a control, and its arrival shows where focus
+//   went. Closed, the panel is inert and hidden and the scrim takes no press.
 //
 // Motion: the panel slides in from the left edge and the scrim fades, both motion-ui (120ms) with ease-ui; reduced
 // motion, both are instant. Focus and inert change at once, not at the end of the slide. Terminal content under the
 // scrim never moves or animates.
 //
-// The parts hold no focus logic. The host moves focus, wraps Tab and closes the drawer as the specimen's contract says.
+// The parts hold no focus logic and set no inert outside the panel. The host moves focus, wraps Tab, makes what is
+// under the scrim inert, shows the active row on each open and closes the drawer as the specimen's contract says.
 
 const CSS = `
 .tasty-sidebar-drawer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
@@ -32,7 +37,7 @@ const CSS = `
 }
 .tasty-sidebar-drawer__panel {
   position: absolute; top: var(--tasty-control-height-tab); left: 0; bottom: 0; display: flex;
-  box-shadow: var(--tasty-shadow-modal); transform: translateX(-100%); visibility: hidden;
+  background: var(--tasty-bg-panel); box-shadow: var(--tasty-shadow-modal); transform: translateX(-100%); visibility: hidden;
   transition: transform var(--tasty-motion-ui) var(--tasty-ease-ui), visibility 0s linear var(--tasty-motion-ui);
 }
 .tasty-sidebar-drawer__panel:focus { outline: none; }
@@ -73,13 +78,14 @@ export function SidebarDrawerToggle({ open = false, onToggle, label = "Sidebar",
   );
 }
 
-// onScrim: a press on the scrim. children: the kit Sidebar with collapsible={false} and scrollList.
+// onScrim: a press on the scrim (a host that closes on every press outside the panel can handle it there instead).
+// children: the kit Sidebar with collapsible={false}; its workspace part scrolls by default.
 export function SidebarDrawer({ open = false, id, label = "Sidebar", onScrim, children }) {
   ensureCss();
   return (
     <div className={`tasty-sidebar-drawer${open ? " tasty-sidebar-drawer--open" : ""}`}>
       <div className="tasty-sidebar-drawer__scrim" aria-hidden="true" onClick={onScrim} />
-      <div id={id} className="tasty-sidebar-drawer__panel" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+      <div id={id} className="tasty-sidebar-drawer__panel" role="dialog" aria-label={label} tabIndex={-1}
         {...(open ? {} : { inert: "" })}>
         {children}
       </div>
