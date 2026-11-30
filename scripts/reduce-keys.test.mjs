@@ -192,7 +192,7 @@ async function paneTakesFocus(page, pane, what) {
     `Tab from ${what} did not reach the next Tab stop in page order`);
 }
 
-test("Closing landing search gives key focus to its pane and two activations leave it closed", { timeout: PAGE_MS }, async function searchCloseFocus() {
+test("Closing landing search gives key focus to its pane and two activations in one task toggle twice", { timeout: PAGE_MS }, async function searchCloseFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
     const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
@@ -223,13 +223,21 @@ test("Closing landing search gives key focus to its pane and two activations lea
     await bar.waitFor({ state: "detached" });
     await paneTakesFocus(page, againPane, "the release tab's terminal pane after a second Search click");
 
-    await page.evaluate(() => {
+    // Two click() calls in one task toggle twice from either state, so each must read the state the one before left.
+    const clickTwice = () => page.evaluate(() => {
       const button = document.querySelector('.shell__tabs button[aria-label="Search"]');
       button.click();
       button.click();
     });
+    await clickTwice();
     await frames(page);
     assert.equal(await bar.count(), 0, "Two Search click() calls in one task left the bar open");
+
+    await search.click();
+    await bar.waitFor({ state: "visible" });
+    await clickTwice();
+    await frames(page);
+    assert.equal(await bar.count(), 1, "Two Search click() calls in one task left an open bar closed");
   });
 });
 

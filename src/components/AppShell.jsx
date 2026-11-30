@@ -285,18 +285,25 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   // focus without being a Tab stop. Search again also covers a pointer press that leaves focus on the body (Safari
   // does not focus a clicked button). A tab change that closes the bar leaves focus on the tab the reader picked.
   const searchPane = React.useRef(null);
+  // The search state as the last change left it, ahead of the render: two Search activations in one task read the same
+  // render, so each toggle reads this instead and the second undoes the first from either state.
+  const searchNow = React.useRef(null);
+  const putSearch = (value) => {
+    searchNow.current = value;
+    setSearch(value);
+  };
   const closeSearch = () => {
-    setSearch(null);
+    putSearch(null);
     focusIf(searchPane.current, true);
   };
   const toggleSearch = () => {
     if (tabId === undefined) return;
-    if (searchOpen) closeSearch();
-    else setSearch((current) => current === tabId ? null : tabId);
+    if (searchNow.current === tabId) closeSearch();
+    else putSearch(tabId);
   };
 
   React.useEffect(() => {
-    setSearch((current) => current === tabId ? current : null);
+    if (searchNow.current !== tabId) putSearch(null);
   }, [tabId]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
