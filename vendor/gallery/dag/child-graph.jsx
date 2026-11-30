@@ -72,7 +72,9 @@ function CopyTable() {
 // the scrim, the popup centred, or fitted to the window's top left when the window is smaller than the popup.
 // Over the window the whole window is the popup's scope, so a press on the scrim outside the frame belongs to the
 // popup: it keeps key focus there (blurring and refocusing the frame so its key routing hears it), and Esc still reaches it.
-function OverWindow({ w = 760, h = 560, fitted = false, lang, children }) {
+// held: a fixed View frame is a picture, inert with no pointer, so its shrink, close and canvas controls take neither
+// focus nor keys (the held frames' convention below).
+function OverWindow({ w = 760, h = 560, fitted = false, held = false, lang, children }) {
   const layer = React.useRef(null);
   const scrimPress = (e) => {
     const frame = layer.current && layer.current.firstElementChild;
@@ -82,7 +84,7 @@ function OverWindow({ w = 760, h = 560, fitted = false, lang, children }) {
     frame.focus();
   };
   return (
-    <div lang={lang} onMouseDown={scrimPress} style={{ position: "relative", width: w, height: h, flex: "none" }}>
+    <div lang={lang} {...(held ? { inert: "" } : { onMouseDown: scrimPress })} style={{ position: "relative", width: w, height: h, flex: "none", ...(held ? { pointerEvents: "none" } : null) }}>
       <div data-audit-exempt="under-scrim"><ShellMock size={[w, h]} under /></div>
       <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", borderRadius: "var(--tasty-radius)" }} />
       <div ref={layer} style={{ position: "absolute", inset: 0, display: "flex", alignItems: fitted ? "flex-start" : "center", justifyContent: fitted ? "flex-start" : "center" }}>{children}</div>
@@ -278,23 +280,23 @@ export function ChildGraphSection() {
           </View>
           <View name="child-popup-over-window" label="Shown over the window — plain, a card selected, the DAG list step, the DAG graph step" wide>
             {row(<>
-              <Labelled label="shown over the window — shrink button before close" tag="decided"><OverWindow><ChildGraphWindow collapse /></OverWindow></Labelled>
-              <Labelled label="over the window — a card selected, the drawer over the canvas" tag="decided"><OverWindow><ChildGraphWindow collapse initial={{ selected: "s_01HX7Q" }} /></OverWindow></Labelled>
-              <Labelled label="over the window — the DAG list step" tag="decided"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
-              <Labelled label="over the window — the DAG graph step" tag="decided"><OverWindow><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
+              <Labelled label="shown over the window — shrink button before close" tag="decided"><OverWindow held><ChildGraphWindow collapse /></OverWindow></Labelled>
+              <Labelled label="over the window — a card selected, the drawer over the canvas" tag="decided"><OverWindow held><ChildGraphWindow collapse initial={{ selected: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="over the window — the DAG list step" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="over the window — the DAG graph step" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-fitted" label="Window smaller than the popup — fitted, content cut; with the drawer open" wide>
             {row(<>
-              <Labelled label="window smaller than the popup — fitted from the top left, title bar whole, the content cut at the right and bottom (zoom cluster cut)" tag="decided"><OverWindow w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} /></OverWindow></Labelled>
-              <Labelled label="window smaller, drawer open — the drawer sits at the popup's right edge, so its right part is cut too" tag="decided"><OverWindow w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} initial={{ selected: "s_01HX9A" }} /></OverWindow></Labelled>
+              <Labelled label="window smaller than the popup — fitted from the top left, title bar whole, the content cut at the right and bottom (zoom cluster cut)" tag="decided"><OverWindow held w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} /></OverWindow></Labelled>
+              <Labelled label="window smaller, drawer open — the drawer sits at the popup's right edge, so its right part is cut too" tag="decided"><OverWindow held w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} initial={{ selected: "s_01HX9A" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-round-trip-graph" label="Round trip on the DAG graph step — shrink pressed, collapsed, shown again on the same step" wide>
             {row(<>
-              <Labelled label="round trip · 1 · on the DAG graph step, shrink pressed" tag="decided"><OverWindow><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
+              <Labelled label="round trip · 1 · on the DAG graph step, shrink pressed" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
               <Labelled label="round trip · 2 · collapsed — the same button; the step is kept, not drawn" tag="decided"><ShellMock scope="surface" narrow collapsed="label" ring label={gt("popup.collapsed_button.label", "en")} /></Labelled>
-              <Labelled label="round trip · 3 · show pressed — the same DAG graph step, no motion" tag="decided"><OverWindow><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
+              <Labelled label="round trip · 3 · show pressed — the same DAG graph step, no motion" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-closed" label="After × — the popup is closed, nothing of it stays (the live demo adds a button to start again)" wide>
@@ -302,20 +304,20 @@ export function ChildGraphSection() {
           </View>
           <View name="child-popup-round-trip-list" label="Round trip on the DAG list step — shrink pressed, collapsed, shown again on the same list" wide>
             {row(<>
-              <Labelled label="1 · on the DAG list step, shrink pressed"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="1 · on the DAG list step, shrink pressed"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
               <Labelled label="2 · collapsed — the same button; the step is kept, not drawn"><ShellMock scope="surface" narrow collapsed="label" ring label={gt("popup.collapsed_button.label", "en")} /></Labelled>
-              <Labelled label="3 · show pressed — the same list step, no motion"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="3 · show pressed — the same list step, no motion"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-round-trip-mid-push" label="Collapsed during a push — the push ends at once, shown again on the step it was going to" wide>
             {row(<>
-              <Labelled label="1 · View DAG pressed, the push half way, shrink pressed"><OverWindow><ChildGraphWindow collapse still push={0.5} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="1 · View DAG pressed, the push half way, shrink pressed"><OverWindow held><ChildGraphWindow collapse still push={0.5} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
               <Labelled label="2 · collapsed — the push has ended where it was going"><ShellMock scope="surface" narrow collapsed="label" ring label={gt("popup.collapsed_button.label", "en")} /></Labelled>
-              <Labelled label="3 · show pressed — the list step, complete, no motion replayed"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="3 · show pressed — the list step, complete, no motion replayed"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-fitted-resized" label="Resized to 640 × 480, window smaller — the content keeps the resized body (638 × 450) and is cut at the right and bottom" wide>
-            <OverWindow w={520} h={380} fitted><ChildGraphWindow collapse width={640} height={480} cut={{ w: 520, h: 380 }} /></OverWindow>
+            <OverWindow held w={520} h={380} fitted><ChildGraphWindow collapse width={640} height={480} cut={{ w: 520, h: 380 }} /></OverWindow>
           </View>
           <View name="child-popup-collapsed-locales" label="ko, ja, zh-Hans — collapsed, the common show button with its label, and icon only" wide>
             {row(["ko", "ja", "zh-Hans"].map((l) => (
@@ -327,7 +329,7 @@ export function ChildGraphSection() {
           </View>
           <View name="child-popup-over-window-locales" label="ko, ja, zh-Hans — over the window">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-              {["ko", "ja", "zh-Hans"].map((l) => <OverWindow key={l} lang={l}><ChildGraphWindow collapse lang={l} initial={{ selected: "s_01HX7Q" }} /></OverWindow>)}
+              {["ko", "ja", "zh-Hans"].map((l) => <OverWindow held key={l} lang={l}><ChildGraphWindow collapse lang={l} initial={{ selected: "s_01HX7Q" }} /></OverWindow>)}
             </div>
           </View>
         </Views>
