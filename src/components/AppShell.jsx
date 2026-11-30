@@ -280,17 +280,19 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const tabId = tab?.id;
   // The search input takes focus on mount, so only the tab that opened it renders the bar.
   const searchOpen = search !== null && search === tabId;
-  const toggleSearch = () => {
-    if (tabId === undefined) return;
-    setSearch((current) => current === tabId ? null : tabId);
-  };
-  // The bar belongs to its pane, so closing it from inside (Esc, or ×) gives key focus to that pane, as the kit app and
-  // the app's surface-scope popup do (vendor/RULES.md section 4, When the popup lets go). The pane takes focus without
-  // being a Tab stop. A tab change that closes the bar leaves focus on the tab the reader picked.
+  // The bar belongs to its pane, so closing it (Esc or × inside it, or Search again) gives key focus to that pane, as
+  // the kit app and the app's surface-scope popup do (vendor/RULES.md section 4, When the popup lets go). The pane takes
+  // focus without being a Tab stop. Search again also covers a pointer press that leaves focus on the body (Safari
+  // does not focus a clicked button). A tab change that closes the bar leaves focus on the tab the reader picked.
   const searchPane = React.useRef(null);
   const closeSearch = () => {
     setSearch(null);
     focusIf(searchPane.current, true);
+  };
+  const toggleSearch = () => {
+    if (tabId === undefined) return;
+    if (searchOpen) closeSearch();
+    else setSearch((current) => current === tabId ? null : tabId);
   };
 
   React.useEffect(() => {

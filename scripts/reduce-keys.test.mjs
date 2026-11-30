@@ -216,6 +216,13 @@ test("Closing landing search gives key focus to its pane and two activations lea
     await bar.waitFor({ state: "detached" });
     await paneTakesFocus(page, releasePane, "the release tab's terminal pane after Close search");
 
+    await search.click();
+    await bar.waitFor({ state: "visible" });
+    const againPane = await barPane();
+    await search.click();
+    await bar.waitFor({ state: "detached" });
+    await paneTakesFocus(page, againPane, "the release tab's terminal pane after a second Search click");
+
     await page.evaluate(() => {
       const button = document.querySelector('.shell__tabs button[aria-label="Search"]');
       button.click();
