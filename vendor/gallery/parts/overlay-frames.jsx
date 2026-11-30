@@ -1177,7 +1177,7 @@ function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid
   );
   return (
     <div role="search" inert="" {...popupFocusAttr(focused)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", left: "var(--tasty-space-sm)", marginLeft: "auto", maxWidth: 360,
-      display: "flex", alignItems: "center", gap: 4, padding: "var(--tasty-popup-content-margin)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-ui)", pointerEvents: "none",
+      display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "var(--tasty-popup-content-margin)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-ui)", pointerEvents: "none",
       border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
       <span style={{ flex: 1, minWidth: 60, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
       <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : count}</span>
@@ -1185,7 +1185,7 @@ function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid
       <IconButton size="sm" aria-label="Next" style={focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : undefined}><Icon name="chevronDown" size={14} /></IconButton>
       <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
       {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. */}
-      <span style={{ width: 1, alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
+      <span style={{ width: "var(--tasty-border-width)", alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-border-strong)" }} />
       <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
     </div>
   );
