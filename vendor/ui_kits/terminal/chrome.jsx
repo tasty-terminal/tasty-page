@@ -380,12 +380,20 @@ function WorkspacePart({ scroll, activeWs, prevActive, scrollPos, children }) {
       const end = parseFloat(getComputedStyle(box).paddingBottom) || 0;
       setOver(box.scrollHeight - end > box.clientHeight + 0.5);
     };
+    // Set up once per box: the box and its children are watched for size, and a child added or removed (a category
+    // shown or hidden) is picked up by the mutation watch, so no render has to set the watch up again.
     const ro = new ResizeObserver(check);
-    ro.observe(box);
-    Array.from(box.children).forEach((c) => ro.observe(c));
-    check();
-    return () => ro.disconnect();
-  });
+    const watch = () => {
+      ro.disconnect();
+      ro.observe(box);
+      Array.from(box.children).forEach((c) => ro.observe(c));
+      check();
+    };
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(watch);
+    if (mo) mo.observe(box, { childList: true });
+    watch();
+    return () => { ro.disconnect(); if (mo) mo.disconnect(); };
+  }, [scroll]);
   if (!scroll) return <>{children}</>;
   return <div ref={ref} className="tasty-scroll" onScroll={(e) => { pos.current = e.currentTarget.scrollTop; }}
     style={{ flex: "0 1 auto", minHeight: 0, overflowY: over === false ? "visible" : "auto",
