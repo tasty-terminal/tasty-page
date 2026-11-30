@@ -116,6 +116,7 @@ How Tasty writes. Match this voice in any copy you produce.
 **UI kit** (`ui_kits/terminal/`)
 
 - An interactive recreation of the Tasty main window — sidebar (+ context menus), tab strip, split terminal/markdown surfaces, command palette, search bar, and overlays, plus CSD title-bar explorations under `titlebar/`.
+- `sidebar_drawer.jsx` is the landing page's sidebar drawer at 700px and below. It is a site-only form: the app keeps the full sidebar or the rail at every window width.
 - `app.jsx` writes its own theme state to `document.documentElement.dataset.theme` when it mounts. The site mounts it through a wrapper that passes the theme as props, so it does not fight the site's theme toggle.
 
 **Gallery** (`gallery/`)
