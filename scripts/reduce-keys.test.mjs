@@ -3,8 +3,8 @@
 // element's transition-duration and declares no transition-property, so an element that declares no transition of its
 // own keeps the initial all and its inherited visibility change becomes a transition. A popup hidden until placed must
 // be visible when it or a child takes the focus, and the Tools menu must refit to its host room's final size, both when
-// the room alone changes size and after a window resize. The tests open the English landing and the gallery's live Tools room on Overlays > Popups. They need the
-// build (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
+// the room alone changes size and after a window resize. The landing tests also cover search focus. The tests need
+// the build (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -83,17 +83,20 @@ async function withPage(path, reducedMotion, run) {
   assert.ok(serverClosed, `the server for ${path} (${reducedMotion}) did not close in ${CLOSE_MS}ms`);
 }
 
-// The landing's Tools button, once the app shell around it is hydrated (Astro drops the island's ssr mark), so a
-// failure to open is not taken for a page that was not ready. sent is the path the browser was sent to; the root must
-// stay there, on the English landing.
-async function landingTools(page, sent) {
+// Wait for the English landing's app shell to hydrate.
+async function landingShell(page, sent) {
   assert.equal(new URL(page.url()).pathname, sent, "the root did not stay on the English landing");
-  const tools = page.locator(".shell button", { hasText: /^Tools$/ });
-  await ready("the landing's Tools button never showed", tools.waitFor({ state: "visible" }));
   await ready("the landing's app shell never hydrated", page.waitForFunction(() => {
     const island = document.querySelector(".shell")?.closest("astro-island");
     return island && !island.hasAttribute("ssr");
   }));
+  return page.locator(".shell");
+}
+
+async function landingTools(page, sent) {
+  const shell = await landingShell(page, sent);
+  const tools = shell.locator("button", { hasText: /^Tools$/ });
+  await ready("the landing's Tools button never showed", tools.waitFor({ state: "visible" }));
   return tools;
 }
 
@@ -165,6 +168,47 @@ test("the first Tab from Columns reaches Proto and Esc returns to Columns (reduc
     assert.equal(await focused(page), "button:Columns", "the focus after Esc");
     assert.equal(await page.locator('[role="dialog"][aria-label="Show columns"]').count(), 0, "the chooser stayed open after Esc");
     assert.equal(await page.locator("[data-ports-window]").count(), 1, "Esc closed the ports window too");
+  });
+});
+
+test("Enter opens the landing search and Escape returns focus to Search", { timeout: PAGE_MS }, async () => {
+  await withPage(LANDING, "reduce", async (page, sent) => {
+    const shell = await landingShell(page, sent);
+    const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
+    const bar = shell.getByRole("search");
+    await search.focus();
+    await page.keyboard.press("Enter");
+    await bar.waitFor({ state: "visible" });
+    await page.keyboard.press("Escape");
+    await bar.waitFor({ state: "detached" });
+    assert.equal(await search.evaluate((button) => document.activeElement === button), true, "Search did not regain focus after Escape");
+  });
+});
+
+test("Clicking Close search returns focus to Search on the landing", { timeout: PAGE_MS }, async () => {
+  await withPage(LANDING, "reduce", async (page, sent) => {
+    const shell = await landingShell(page, sent);
+    await shell.getByRole("tab", { name: "claude · release" }).click();
+    const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
+    const bar = shell.getByRole("search");
+    await search.click();
+    await bar.getByRole("button", { name: "Close search" }).click();
+    await bar.waitFor({ state: "detached" });
+    assert.equal(await search.evaluate((button) => document.activeElement === button), true, "Search did not regain focus after clicking Close search");
+  });
+});
+
+test("Switching landing tabs closes search and keeps focus on the selected tab", { timeout: PAGE_MS }, async () => {
+  await withPage(LANDING, "reduce", async (page, sent) => {
+    const shell = await landingShell(page, sent);
+    const bar = shell.getByRole("search");
+    await shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await bar.waitFor({ state: "visible" });
+    await shell.getByRole("tab", { selected: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await bar.waitFor({ state: "detached" });
+    const tab = shell.getByRole("tab", { name: "claude · release", selected: true });
+    assert.equal(await tab.evaluate((element) => document.activeElement === element), true, "The selected tab lost focus when search closed");
   });
 });
 

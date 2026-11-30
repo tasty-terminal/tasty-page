@@ -276,8 +276,23 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
     return () => window.removeEventListener("keydown", h);
   }, [anyOverlay]);
 
-  // Search is scoped to the focused surface — close it when the tab changes.
-  React.useEffect(() => { setSearchOpen(false); }, [activeTab]);
+  const searchTrigger = React.useRef(null);
+  const toggleSearch = (e) => {
+    searchTrigger.current = searchOpen ? null : e.currentTarget;
+    setSearchOpen(!searchOpen);
+  };
+  const closeSearch = () => {
+    const opener = searchTrigger.current;
+    searchTrigger.current = null;
+    setSearchOpen(false);
+    focusIf(opener, true);
+  };
+
+  // Close search when the tab changes and leave focus where it is.
+  React.useEffect(() => {
+    searchTrigger.current = null;
+    setSearchOpen(false);
+  }, [activeTab]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
   const tabsRef = React.useRef(null);
@@ -401,7 +416,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
           {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
           <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey}>
             <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab}
-              onNew={newTab} onSearch={() => setSearchOpen((v) => !v)} />
+              onNew={newTab} onSearch={toggleSearch} />
           </div>
           <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`}>
             {tab && tab.kind === "markdown" ? (
@@ -410,7 +425,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
               <>
                 <div className="shell__pane">
                   <TerminalPane session={mixedSession} focused
-                    searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)} />
+                    searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
                 <div className="shell__pane">
                   <MarkdownSurface path="~/work/tasty/notes/split-layout.md">
@@ -436,7 +451,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
                 </div>
                 <div className="shell__pane">
                   <TerminalPane session={userSession} focused
-                    searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)} />
+                    searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
               </>
             )}
