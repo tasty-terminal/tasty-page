@@ -117,12 +117,15 @@ const CHILD_GAP_CYCLE = [
   R("s_m2", { parent: "s_m1", nickname: "worker-a", role: "worker" }),
 ];
 // graph hop, step 1 (2026-11-30): this computer runs linux-build, a child that a surface on another machine
-// started there through its attach to here. The parent is drawn from what that machine sent: the summary that
-// comes with each attach of the child, and the answer when the graph asks it (one Control request), whichever
-// arrived last; an ask that fails or times out leaves the last received details as they are. A read-only
-// ancestor (the 4-9 card) with source "summary". The details may carry nickname, role, state and workspace;
-// received is when this computer last got them (stamped here). This computer has no attach profile for that
-// machine, so its host text is the Remote word. Nothing above it is drawn.
+// started there through its attach to here. The parent is drawn from what that machine sent: a summary with each
+// attach of the child (re-attach included) and the answer to one Control request the graph sends on open, on
+// Refresh and when a re-attach brings a new summary. The 0.5s poll reads this computer only and never asks that
+// machine. Both carry the surface id and, each optional, nickname, role, state and workspace, merged field by
+// field: a field received overwrites, a field not received keeps its earlier value; a row is absent only for a
+// field never received. received is when this computer last got a summary or an answer (stamped here). Once
+// anything was received, a failed or timed-out ask keeps it all; with no summary ever, the pending gap below ends
+// as unsupported, disconnected or timeout. A read-only ancestor (the 4-9 card) with source "summary". Step 1 pairs
+// no profile with that machine, so its host text is the Remote word. Nothing above it is drawn.
 const SUMMARY = (id, over) => ({ id, kind: "remote-ancestor", source: "summary", profile: "", received: "10:41:52 · 2m ago", ...over });
 const CHILD_HOP = [
   SUMMARY("s_a7", { nickname: "conductor", role: "director", state: "active", workspace: "tasty" }),
@@ -224,6 +227,9 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
   const monoName = node.kind === "external" || ((!special || node.kind === "remote-ancestor") && !node.nickname && !node.role);
   const icon = node.kind === "external" ? "link" : node.remote || node.kind === "remote-ancestor" ? "remote" : "terminal";
   const iconInk = node.remote || node.kind === "remote-ancestor" ? "var(--tasty-accent-remote-raised)" : special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)";
+  // a card that is not a surface (external, read-only ancestor) keeps the DAG card's plain inks; on its hover wash
+  // the name and meta take text-on-active, as the DAG node's hover row in RULES.md does
+  const plainInk = hot ? "var(--tasty-text-on-active)" : null;
   const label = special ? (node.kind === "external" ? gt("child_graph.card.external", lang) : node.kind === "remote-ancestor" ? gt("child_graph.card.not_attached", lang) : null) : gt(st.key, lang);
   const other = node.remote || node.kind === "remote-ancestor";
   const host = other ? (node.profile || null) : null;
@@ -276,14 +282,14 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
               fontFamily: monoName ? "var(--tasty-font-mono)" : "var(--tasty-font-ui)",
               fontSize: monoName ? "var(--tasty-font-size-caption)" : "var(--tasty-dag-node-name-font-size)",
               fontWeight: monoName ? "var(--tasty-font-weight-regular)" : "var(--tasty-font-weight-medium)",
-              color: special ? "var(--tasty-dag-node-fg)" : "inherit" }}>{name}</span>
+              color: special ? plainInk || "var(--tasty-dag-node-fg)" : "inherit" }}>{name}</span>
           </span>
           {lod === "full" && label && (
             <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0,
               fontSize: "var(--tasty-dag-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
               {!special && <span aria-hidden="true" style={{ flex: "none", color: st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>}
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? "var(--tasty-dag-node-meta-fg)" : st.lbl }}>{label}</span>
+                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? plainInk || "var(--tasty-dag-node-meta-fg)" : st.lbl }}>{label}</span>
               {node.kind !== "external" && !other && (
                 <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", letterSpacing: "var(--tasty-letter-spacing-ui)",
                   color: special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{node.id.replace(/^s_/, "s_").slice(0, 8)}</span>
@@ -292,7 +298,7 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
                 <span style={{ flex: "0 0 auto", maxWidth: "50%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   textTransform: "none", letterSpacing: host ? "var(--tasty-letter-spacing-ui)" : "normal",
                   fontFamily: host ? "var(--tasty-font-mono)" : "var(--tasty-font-label)",
-                  color: special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{host || gt("attach.mirror_pill_label", lang)}</span>
+                  color: special ? plainInk || "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{host || gt("attach.mirror_pill_label", lang)}</span>
               )}
             </span>
           )}
@@ -339,9 +345,10 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
   // the attach profile name (R-57); with no profile name the row is absent (the card's
   // remote glyph says remote); never 127.0.0.1:<port>
   const attach = node.remote || ancestor ? node.profile : null;
-  // a read-only ancestor drawn from the details another machine sent (graph hop: its attach summary or a later
-  // answer, the newest): the caption says where they came from and that they may be out of date; their state is
-  // a row, in the row ink, never the live state line in state ink; the rows the details left out are absent
+  // a read-only ancestor drawn from the details another machine sent (graph hop: its attach summaries and the
+  // answers to the graph's asks, merged field by field): the caption says where they came from and that they may
+  // be out of date; their state is a row, in the row ink, never the live state line in state ink; a row is absent
+  // only for a field never received
   const summary = ancestor && node.source === "summary";
   const note = summary ? (attach ? gt("child_graph.drawer.summary_note", lang, attach) : gt("child_graph.drawer.summary_note_no_host", lang))
     : gt("child_graph.drawer.read_only_note", lang);
