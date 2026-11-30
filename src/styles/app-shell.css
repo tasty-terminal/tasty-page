@@ -21,6 +21,8 @@
   overflow: hidden;
 }
 .shell__body { flex: 1; display: flex; min-height: 0; }
+/* The landing's sidebar drawer (kit sidebar_drawer.jsx) lies over the body, its scrim from the tab row down. */
+.window .shell__body { position: relative; }
 .shell__work { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .shell__panes {
   flex: 1;
@@ -30,6 +32,8 @@
   min-height: 0;
   background: var(--tasty-bg-panel);
 }
+/* A search bar inside a pane (z-index 20 in the kit) stays under the drawer's scrim (z-index 1). */
+.window .shell__panes { isolation: isolate; }
 /* The app clips a tab row that does not fit. On a page narrower than the row that would
    hide the active tab with no way to reach it, so the landing's row scrolls. The kit sets
    overflow inline, and only !important beats that. The drawer toggle takes the row's first cell at
@@ -131,8 +135,9 @@
   .window .shell__pane--agent { display: none; }
 }
 
+/* At 700px and below the sidebar opens as a drawer over the picture (AppShell); the status bar stays. */
 @media (max-width: 700px) {
-  .window .shell__side, .window .shell__status { display: none; }
+  .window .shell__side { display: none; }
   .window .shell { height: 400px; }
 }
 

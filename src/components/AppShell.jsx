@@ -1,7 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { Toast } from "../../vendor/components/feedback/Toast.jsx";
-import { TitleBar, Sidebar } from "../../vendor/ui_kits/terminal/chrome.jsx";
+import { TitleBar, Sidebar, showInScroll, focusRingPad } from "../../vendor/ui_kits/terminal/chrome.jsx";
+import { SidebarDrawer, SidebarDrawerToggle } from "../../vendor/ui_kits/terminal/sidebar_drawer.jsx";
 import { CommandPalette } from "../../vendor/ui_kits/terminal/overlays/command_palette.jsx";
 import { PluginsWindow, pluginAttentionCount } from "../../vendor/ui_kits/terminal/overlays/plugins_window.jsx";
 import { PortsWindow } from "../../vendor/ui_kits/terminal/overlays/port_scanner.jsx";
@@ -124,6 +125,22 @@ function tabStops(root) {
     el.tabIndex >= 0 && !el.disabled && !el.closest("[inert]") && el.getClientRects().length > 0);
 }
 
+// The width at and below which the sidebar is a drawer (app-shell.css hides the inline one there).
+const NARROW = "(max-width: 700px)";
+// The drawer panel's id, for the toggle's aria-controls. The landing draws one AppShell.
+const DRAWER_ID = "shell-sidebar-drawer";
+// The opener record that stands for the drawer toggle: a window or menu that closed the drawer returns focus to the
+// toggle, which is drawn again by then, and not to the drawer button that opened it, which is inert once closed.
+const TOGGLE = "toggle";
+
+// Scrolls the sidebar's workspace part in root the least that shows the active row. The drawer does it on each open,
+// and the inline sidebar when the page widens past 700px (the part keeps its scroll while it is not drawn).
+function showActiveRow(root) {
+  const box = root?.querySelector(".tasty-scroll");
+  const row = box?.querySelector("[data-ws-active]");
+  if (row) showInScroll(box, row);
+}
+
 // Focus el and report whether it took focus. A control in a hidden region stays connected but cannot take it.
 // keepScroll: focus without scrolling the page to el.
 function focusIf(el, keepScroll = false) {
@@ -203,7 +220,7 @@ function OverlayLayer({ open, lock, trap, windowKey, restoreTo, scale, children 
 }
 
 /** A client island, so `doc` holds only the current language's copy. Do not import the dictionaries here. */
-export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
+export function AppShell({ heading = "Workspaces", task = "run tests", doc, sidebarLabel = "Sidebar" }) {
   const [theme, setTheme] = usePageTheme();
   const [overlay, setOverlay] = React.useState(null);
   const [toolsAnchor, setToolsAnchor] = React.useState(null);
@@ -212,6 +229,10 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const [activeTab, setActiveTab] = React.useState("t3");
   const [tabs, setTabs] = React.useState(INITIAL_TABS);
   const [collapsed, setCollapsed] = React.useState(false);
+  // narrow: the page is 700px wide or less, read after mount so the first render matches the server markup.
+  // drawer: the sidebar drawer is open (narrow only).
+  const [narrow, setNarrow] = React.useState(false);
+  const [drawer, setDrawer] = React.useState(false);
   const [uiScale, setUiScale] = React.useState("md");
   const [toast, setToast] = React.useState(null);
   // The settings the window saved last. Save keeps the draft and closes, as the kit app and the app do;
@@ -235,11 +256,23 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
     if (at instanceof HTMLElement && at !== document.body && !at.closest(`.${LAYER_CLASS}`)) trigger.current = at;
     else if (!anyOverlay) trigger.current = null;
   };
-  const openWindow = (kind, e) => { noteTrigger(e?.currentTarget); setToolsAnchor(null); setOverlay(kind); };
+  // Closes the drawer when it is open, for a window or a menu row that takes over from it, and records the toggle as
+  // the opener, which keeps through a chain of windows (Tools to the palette to Settings). Returns whether it was open.
+  const leaveDrawer = () => {
+    if (!drawerNow.current) return false;
+    trigger.current = TOGGLE;
+    setDrawer(false);
+    return true;
+  };
+  const openWindow = (kind, e) => {
+    if (!leaveDrawer()) noteTrigger(e?.currentTarget);
+    setToolsAnchor(null);
+    setOverlay(kind);
+  };
   // The opener first, then the demo's active tab, then its New tab button when every tab is closed: the
   // opener can sit in a region a narrow page hides.
   const restoreTo = () => {
-    const opener = trigger.current;
+    const opener = trigger.current === TOGGLE ? toggleButton() : trigger.current;
     trigger.current = null;
     const strip = tabsRef.current;
     return [opener, strip?.querySelector('[role="tab"][aria-selected="true"]'), strip?.querySelector('[aria-label="New tab"]')];
@@ -252,7 +285,8 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   const openPalette = React.useRef(null);
   openPalette.current = (at) => {
     const opener = at instanceof HTMLElement && at !== document.body && at.isConnected && !at.closest(`.${LAYER_CLASS}`) ? at : null;
-    if (opener) trigger.current = opener;
+    if (leaveDrawer()) { /* the toggle is the opener */ }
+    else if (opener) trigger.current = opener;
     else if (!anyOverlay) trigger.current = null;
     setToolsAnchor(null);
     setOverlay("palette");
@@ -395,6 +429,9 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
   };
   const runTool = (id) => {
     setToolsAnchor(null);
+    // A row run from the drawer's Tools menu closes the drawer too. Focus goes to the toggle at once for a row that only
+    // shows a toast, and when the window closes for a row that opens one.
+    leaveDrawer();
     if (id === "palette") setOverlay("palette");
     else if (id === "ports") setOverlay("ports");
     else if (id === "remote") setOverlay("remote");
@@ -403,12 +440,200 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
     else if (id === "git") flash("git-helper: open panel");
   };
 
+  // The sidebar drawer at 700px and below (kit sidebar_drawer.jsx). It follows the contract of the gallery's live
+  // drawer (LiveDrawer in vendor/gallery/layouts/sidebar-drawer.jsx): every open shows the active row and focuses the
+  // panel; Tab and Shift+Tab wrap over the toggle and the panel's controls; Esc, the toggle, a workspace row and a press
+  // that starts outside the panel and the toggle close it and focus the toggle; focus that lands outside another way
+  // closes it and stays where it landed. The Tools menu opens over the drawer and holds the keys until it closes.
+  const bodyRef = React.useRef(null);
+  const drawerNow = React.useRef(false);
+  drawerNow.current = drawer;
+  const toolsNow = React.useRef(null);
+  toolsNow.current = toolsAnchor;
+  const toggleButton = () => bodyRef.current?.querySelector(".tasty-sidebar-drawer-toggle button") ?? null;
+  const drawerPanel = () => bodyRef.current?.querySelector(".tasty-sidebar-drawer__panel") ?? null;
+  const closeDrawer = (refocus = true) => {
+    setToolsAnchor(null);
+    setDrawer(false);
+    if (refocus) focusIf(toggleButton(), true);
+  };
+  // Closes the Tools menu the drawer opened and leaves the drawer open, focus back on its Tools button.
+  const closeToolsMenu = () => {
+    const opener = trigger.current;
+    setToolsAnchor(null);
+    if (opener !== TOGGLE) focusIf(opener, true);
+  };
+
+  // Where the current press started ("in", "out", or "menu-out": outside while the Tools menu was open), and until
+  // when the click or auxclick a press outside makes is swallowed. The swallow listens while the demo is mounted: the
+  // press that closes the drawer ends before its click, so a listener that left with the open drawer would miss it.
+  const pressFrom = React.useRef(null);
+  const swallowUntil = React.useRef(0);
+  React.useEffect(() => {
+    const click = (e) => {
+      // A click from a key (Enter or Space on a button, detail 0) is no press: it never meets a swallow.
+      if (e.type === "click" && e.detail === 0) return;
+      if (performance.now() > swallowUntil.current) return;
+      swallowUntil.current = 0;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    // A touch makes its mousedown after pointerup: within the swallow it must not move focus off the toggle.
+    const mouse = (e) => { if (performance.now() <= swallowUntil.current) e.preventDefault(); };
+    // A new press or a key never inherits an old swallow (a browser may make no click for a press whose target left).
+    const fresh = () => { swallowUntil.current = 0; };
+    document.addEventListener("pointerdown", fresh, true);
+    document.addEventListener("keydown", fresh, true);
+    document.addEventListener("mousedown", mouse, true);
+    document.addEventListener("click", click, true);
+    document.addEventListener("auxclick", click, true);
+    return () => {
+      document.removeEventListener("pointerdown", fresh, true);
+      document.removeEventListener("keydown", fresh, true);
+      document.removeEventListener("mousedown", mouse, true);
+      document.removeEventListener("click", click, true);
+      document.removeEventListener("auxclick", click, true);
+    };
+  }, []);
+
+  // Every open shows the active row (the drawer's list keeps its scroll while closed), then focus goes to the panel
+  // itself, which is no Tab stop: the next Tab reaches its first control.
+  React.useEffect(() => {
+    if (!drawer) return;
+    const panel = drawerPanel();
+    showActiveRow(panel);
+    focusIf(panel, true);
+  }, [drawer]);
+
+  React.useEffect(() => {
+    if (!drawer) return undefined;
+    const key = (e) => {
+      if (toolsNow.current) return; // the Tools menu holds the keys, Esc included, until it closes
+      if (e.key === "Escape") { e.preventDefault(); closeDrawer(); return; }
+      if (e.key !== "Tab") return;
+      const ring = [toggleButton(), ...tabStops(drawerPanel())].filter(Boolean);
+      const at = ring.indexOf(document.activeElement);
+      // From the panel itself: Tab to its first control, Shift+Tab to the toggle.
+      const next = at === -1 ? (e.shiftKey ? 0 : Math.min(1, ring.length - 1))
+        : e.shiftKey ? (at === 0 ? ring.length - 1 : at - 1) : (at === ring.length - 1 ? 0 : at + 1);
+      e.preventDefault();
+      const el = ring[next];
+      el.focus({ preventScroll: true });
+      // Scroll only the list, the ring included, so the page never moves.
+      const box = el.closest(".tasty-scroll");
+      if (box) showInScroll(box, el, focusRingPad(el));
+    };
+    const inside = (t) => t instanceof Element && !!(drawerPanel()?.contains(t) || toggleButton()?.contains(t)
+      || (toolsNow.current && t.closest(".tasty-toolsmenu")));
+    // A press is judged by where it starts and acts once, at its release or at its contextmenu, whichever comes first.
+    const down = (e) => { pressFrom.current = inside(e.target) ? "in" : toolsNow.current ? "menu-out" : "out"; };
+    // A press the browser cancels (a swipe, a pan, a dragged link or selection) closes nothing. Focus it left outside
+    // is focus moving outside; focus it left nowhere goes back to the Tools menu while it is open, else the panel.
+    const cancel = () => {
+      const from = pressFrom.current;
+      pressFrom.current = null;
+      if (from !== "out" && from !== "menu-out") return;
+      const at = document.activeElement;
+      if (!at || at === document.body) {
+        const menu = toolsNow.current && document.querySelector(`.${LAYER_CLASS} .tasty-toolsmenu`);
+        focusIf(menu || drawerPanel(), true);
+      } else if (!inside(at)) {
+        closeDrawer(false);
+      }
+    };
+    const up = () => {
+      const from = pressFrom.current;
+      pressFrom.current = null;
+      if (from !== "out" && from !== "menu-out") return;
+      swallowUntil.current = performance.now() + 1000;
+      if (from === "menu-out") closeToolsMenu();
+      else closeDrawer();
+    };
+    const focusIn = (e) => {
+      if (pressFrom.current || inside(e.target)) return;
+      closeDrawer(false);
+    };
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointercancel", cancel, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("contextmenu", up, true);
+    document.addEventListener("focusin", focusIn, true);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointercancel", cancel, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("contextmenu", up, true);
+      document.removeEventListener("focusin", focusIn, true);
+    };
+  }, [drawer]);
+
+  // The width. Crossing 700px closes the drawer and a Tools menu whose button the new width no longer draws. Focus in a
+  // part that goes (the drawer or its toggle when the page widens, the inline sidebar or the menu when it narrows) moves
+  // to what the new width draws in its place: the active tab (the New tab button when no tab is left) when it widens,
+  // the toggle when it narrows. Focus elsewhere stays.
+  const narrowNow = React.useRef(false);
+  const widthMove = React.useRef(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const read = () => {
+      const next = mq.matches;
+      if (next === narrowNow.current) return;
+      narrowNow.current = next;
+      const at = document.activeElement;
+      const going = next ? bodyRef.current?.querySelector(".shell__side")
+        : bodyRef.current?.querySelector(".tasty-sidebar-drawer");
+      const inMenu = !!(toolsNow.current && at?.closest?.(".tasty-toolsmenu"));
+      widthMove.current = inMenu || !!going?.contains(at) || (!next && !!toggleButton()?.contains(at));
+      if (toolsNow.current) {
+        trigger.current = next ? TOGGLE : null;
+        setToolsAnchor(null);
+      }
+      setDrawer(false);
+      setNarrow(next);
+    };
+    read();
+    mq.addEventListener("change", read);
+    return () => mq.removeEventListener("change", read);
+  }, []);
+  React.useEffect(() => {
+    // The inline sidebar is drawn again: its list shows the active row, which may have changed in the drawer. The kit
+    // makes the list a scroll box only once it has measured it overflowing, a frame or more after it is drawn, so this
+    // waits for that, a few frames at most (a list that fits never scrolls).
+    let frame = 0;
+    if (!narrow) {
+      let left = 10;
+      const show = () => {
+        const side = bodyRef.current?.querySelector(".shell__side");
+        const box = side?.querySelector(".tasty-scroll");
+        if (box && getComputedStyle(box).overflowY !== "visible") { showActiveRow(side); return; }
+        if (--left > 0) frame = requestAnimationFrame(show);
+      };
+      show();
+    }
+    if (!widthMove.current) return () => cancelAnimationFrame(frame);
+    widthMove.current = false;
+    const strip = tabsRef.current;
+    const targets = narrow ? [toggleButton()]
+      : [strip?.querySelector('[role="tab"][aria-selected="true"]'), strip?.querySelector('[aria-label="New tab"]')];
+    for (const el of targets) if (focusIf(el, true)) break;
+    return () => cancelAnimationFrame(frame);
+  }, [narrow]);
+
+  // While the drawer is open, what its scrim covers is inert and drawn without key focus (the strip on its unfocused
+  // ground, the terminal on its unfocused bed), and the contrast check skips it (vendor/RULES.md, under-scrim). A
+  // terminal with its search bar open keeps it: the kit draws the bar only in a focused terminal, and the bar stays
+  // open under the drawer.
+  const under = drawer ? { inert: "", "data-audit-exempt": "under-scrim" } : {};
+  const paneKeys = !drawer || searchOpen;
+
   const ws = workspaces.find((w) => w.id === activeWs);
 
   return (
     <div className="shell" style={scale}>
       <TitleBar workspace={ws ? ws.name : "tasty"} />
-      <div className="shell__body">
+      <div className="shell__body" ref={bodyRef}>
         {/* Wrapped because the kit styles its own root inline, and an inline
             style beats any class rule the page could write to drop it. */}
         <div className="shell__side">
@@ -422,9 +647,11 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
         <div className="shell__work">
           {/* The row keeps one DOM at every width; only the drawer toggle comes and goes before the strip. */}
           <div className="shell__tabrow">
+            {narrow && <SidebarDrawerToggle open={drawer} label={sidebarLabel} controls={DRAWER_ID} focused={!drawer}
+              onToggle={() => { if (drawerNow.current) closeDrawer(); else setDrawer(true); }} />}
             {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
-            <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey}>
-              <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab}
+            <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey} {...under}>
+              <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} focused={!drawer}
                 onNew={() => {
                   moveFocus.current = true;
                   newTab();
@@ -432,13 +659,13 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
             </div>
           </div>
           <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`} role="tabpanel"
-            aria-labelledby={tab ? `shell-tab-${tab.id}` : undefined}>
+            aria-labelledby={tab ? `shell-tab-${tab.id}` : undefined} {...under}>
             {tab && tab.kind === "markdown" ? (
-              <div className="shell__pane"><MarkdownSurface focused /></div>
+              <div className="shell__pane"><MarkdownSurface focused={!drawer} /></div>
             ) : tab?.kind === "split" ? (
               <>
                 <div className="shell__pane" ref={searchPane} tabIndex={-1}>
-                  <TerminalPane session={mixedSession} focused
+                  <TerminalPane session={mixedSession} focused={paneKeys}
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
                 <div className="shell__pane">
@@ -464,18 +691,27 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc }) {
                   <TerminalPane session={agentSession(task)} focused={false} />
                 </div>
                 <div className="shell__pane" ref={searchPane} tabIndex={-1}>
-                  <TerminalPane session={userSession} focused
+                  <TerminalPane session={userSession} focused={paneKeys}
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
               </>
             )}
           </div>
-          <div className="shell__status">
+          <div className="shell__status" {...under}>
             <StatusBar surfaceId={tab?.kind === "markdown" ? "3" : tab?.kind === "split" ? "4" : "2"} theme={theme}
               onTheme={() => setTheme(theme === "latte" ? "mocha" : "latte")}
               onPalette={(e) => openWindow("palette", e)} paletteKeys={PALETTE_KEYS} />
           </div>
         </div>
+        {narrow && (
+          <SidebarDrawer open={drawer} id={DRAWER_ID} label={sidebarLabel}>
+            <Sidebar workspaces={workspaces} activeWs={activeWs} workspacesHeading={heading}
+              collapsible={false} collapsed={false} pluginAlert={pluginAttentionCount || 0}
+              onWs={(id) => { setActiveWs(id); closeDrawer(); }}
+              onSettings={(e) => openWindow("settings", e)} onPlugins={(e) => openWindow("plugins", e)}
+              onTools={(rect, button) => { noteTrigger(button); setToolsAnchor((a) => (a ? null : rect)); }} />
+          </SidebarDrawer>
+        )}
       </div>
 
       <OverlayLayer open={anyOverlay || toast !== null} lock={anyOverlay} trap={overlay !== null}
