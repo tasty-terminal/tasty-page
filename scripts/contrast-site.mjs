@@ -70,7 +70,7 @@ const isFile = (path) => statOrNull(path)?.isFile() === true;
 // index.html file is listed in missing. pages is null when design/gallery itself is not built.
 export function galleryPages(dist) {
   const dir = join(dist, "design/gallery");
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) return { pages: null, missing: [] };
+  if (!statOrNull(dir)?.isDirectory()) return { pages: null, missing: [] };
   const required = [{ key: "foundations", path: "design/gallery/" }, ...SPECIMEN_ROUTES];
   const missing = required.filter((p) => !isFile(join(dist, p.path, "index.html"))).map((p) => p.path);
   const sub = [];

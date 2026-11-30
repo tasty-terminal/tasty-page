@@ -158,6 +158,9 @@ test("galleryPages and sitePages throw an error other than the three they skip",
   mkdirSync(join(outside, "inner"));
   chmodSync(outside, 0o000);
   try {
+    withLinks([], [["design/gallery", join(outside, "inner")]], (dist) => {
+      assert.throws(() => galleryPages(dist), (e) => e.code === "EACCES" && e.path === join(dist, "design/gallery"));
+    });
     withLinks([...FULL], [["design/gallery/locked", join(outside, "inner")]], (dist) => {
       assert.throws(() => galleryPages(dist), (e) => e.code === "EACCES" && e.path === join(dist, "design/gallery/locked"));
     });
