@@ -182,7 +182,7 @@ python3 $T assemble --state <상태 폴더>/$N --out <출력 폴더>
 
 en과 같은 값은 세 갈래다. ① `is_language_neutral` 통과 ② 기준 커밋의 허용 목록에 ko, ja로 있음 ③ 그 밖. ③만 결정이 필요하다. 세 갈래 목록은 `MANIFEST.json`에 남고 ③에는 사유가 함께 적힌다. 허용 목록에 넣을지는 tasty 등록 쪽이 정한다.
 
-`prepare`의 공개 검사는 en, ko, ja 전체를 줄 단위로 본다. `account_example`은 검사 대상 커밋의 en에서 읽은 이름이 백틱 안의 `--account <이름>` 또는 `account:<이름>`에 인자 전체로 들어간 줄을 센다. 검사 대상과 기준 커밋의 en에서 모은 이름이 허용된 예시 밖에 나오면 `prepare`가 중단된다. [계정 예시 검사 시험](test_app_translation.py#L891)이 집계와 중단 조건을 확인한다.
+`prepare`의 공개 검사는 en, ko, ja 전체를 줄 단위로 본다. `account_example`은 검사 대상 커밋의 en에서 읽은 이름이 백틱 안의 `--account <이름>` 또는 `account:<이름>`에 인자 전체로 들어간 줄을 센다. `<`로 시작하는 자리표시자는 예시에서 제외한다. 검사 대상과 기준 커밋의 en에서 모은 이름이 허용된 예시 밖에 나오면 `prepare`가 중단된다. [계정 예시 검사 시험](test_app_translation.py#L939)은 `public_scan`의 예시 집계와 오류 반환을 확인한다.
 
 기준 커밋에는 `~/.claude/`가 12줄, 계정 예시가 48줄 있다. Tasty 커밋 `926c4151a0`부터 예시 이름으로 `alice`를 쓴다. `~/.claude/`는 번역에서 `~/` 바로 뒤에 그대로 둔다.
 
@@ -208,4 +208,4 @@ python3 -B scripts/app-translation/test_app_translation.py
 
 가짜 Codex로 도는 합성 시험이다. 번역문을 쓰지 않고 채움 글자 하나로 값을 표시한다. `TASTY_REPO`에 tasty 경로를 주면 기준 커밋의 `prepare`와 ko, ja 보정도 함께 돈다. 실제 Codex 호출은 없다.
 
-[공개 검사 시험 함수 `PublicScan.test_account_name_is_allowed_only_in_examples`](test_app_translation.py#L832)를 참고한다.
+[공개 검사 시험 함수 `PublicScan.test_account_name_is_allowed_only_in_examples`](test_app_translation.py#L877)를 참고한다.

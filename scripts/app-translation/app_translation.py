@@ -58,7 +58,7 @@ PUBLIC_ZERO = {
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
 BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
-ACCOUNT_EXAMPLE = re.compile(r"(?<![\w-])(?:--account\s+|account:)([^\s`]+)")
+ACCOUNT_EXAMPLE = re.compile(r"(?<![\w-])(?:--account\s+|account:)(?!<)([^\s`]+)")
 
 
 class Stop(Exception):
@@ -435,7 +435,7 @@ def public_scan(sources, commit_is_baseline, expected, baseline_en=()):
     account_name = None
     if account_names:
         names = "(?:" + "|".join(re.escape(name) for name in sorted(account_names)) + ")"
-        account_name = re.compile(rf"(?<!\w){names}(?!\w)")
+        account_name = re.compile(rf"(?<![A-Za-z0-9_-]){names}(?![A-Za-z0-9_-])")
 
     hits = {name: [] for name in PUBLIC_ZERO}
     guide, account = [], []
@@ -557,8 +557,14 @@ def cmd_prepare(args):
             problems.append(f"{total} entries and {dotted} dotted keys, measured {baseline['items']} and {baseline['dotted']}")
     baseline_en = []
     if commit != cat.BASELINE_COMMIT:
-        baseline_en = [cat.git(tasty, "show", f"{cat.BASELINE_COMMIT}:{rel}/en.toml")
-                       for rel in cat.discover(tasty, cat.BASELINE_COMMIT).values()]
+        baseline_state = base
+        while baseline_state and baseline_state.manifest["commit"] != cat.BASELINE_COMMIT:
+            baseline_state = baseline_state.base
+        if baseline_state:
+            baseline_en = [langs["en"] for langs in baseline_state.sources.values()]
+        else:
+            baseline_en = [cat.git(tasty, "show", f"{cat.BASELINE_COMMIT}:{rel}/en.toml")
+                           for rel in cat.discover(tasty, cat.BASELINE_COMMIT).values()]
     public, public_problems = public_scan(sources, bool(baseline) and not base,
                                           baseline["public"] if baseline else {}, baseline_en)
     problems += public_problems
