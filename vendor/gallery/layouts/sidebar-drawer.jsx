@@ -146,7 +146,9 @@ function LiveDrawer() {
   menuNow.current = menu;
   // Where the current press started ("in" or "out"), and until when the click or auxclick a press outside makes is
   // swallowed. The swallow listens for as long as the picture is mounted: the press that closes the drawer ends
-  // before its click, so a listener that left with the open drawer would miss it.
+  // before its click, so a listener that left with the open drawer would miss it. The press record leaves with the
+  // open drawer: a press still held when the drawer closes another way (Esc) has no release to clear it, and the next
+  // open must not take it for a press in progress.
   const pressFrom = React.useRef(null);
   const swallowUntil = React.useRef(0);
   React.useEffect(() => {
@@ -278,6 +280,7 @@ function LiveDrawer() {
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("contextmenu", up, true);
       document.removeEventListener("focusin", focusIn, true);
+      pressFrom.current = null;
     };
   }, [open]);
   return (
@@ -409,7 +412,7 @@ export function SidebarDrawerSpec() {
           ["Tab order", "from the panel: Tab → its first control (New Workspace), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open (the host's key handling; outside the picture's body the page is not inert)"],
           ["reveal on Tab", "the region scrolls the least that shows the control and its focus ring (ring width + offset), in the region's own CSS px (UI scale divided out) · the page never moves"],
           ["close", "the toggle · Esc · a press outside · focus moving outside"],
-          ["press outside", "a press that starts outside the panel and the toggle (the scrim, the title bar, the toggle cell's padding, anywhere on the page) · it closes the drawer when released, wherever released, the panel included · a press that starts inside never closes it, wherever it ends (text selection, a drag from a row) · a press the browser cancels (a touch turned into a swipe or a pan, a link or a selection dragged) closes nothing by itself; if it left focus on something outside (a press on a link focuses it), that is focus moving outside; if it left focus nowhere (the body, as after dragging selected text), focus goes back to the panel, or to the Tools menu while it is open · what a press closes is decided by the state at its start (the drawer, or the Tools menu only)"],
+          ["press outside", "a press that starts outside the panel and the toggle (the scrim, the title bar, the toggle cell's padding, anywhere on the page) · it closes the drawer when released, wherever released, the panel included · a press that starts inside never closes it, wherever it ends (text selection, a drag from a row) · a press the browser cancels (a touch turned into a swipe or a pan, a link or a selection dragged) closes nothing by itself; if it left focus on something outside (a press on a link focuses it), that is focus moving outside; if it left focus nowhere (the body, as after dragging selected text), focus goes back to the panel, or to the Tools menu while it is open · what a press closes is decided by the state at its start (the drawer, or the Tools menu only) · a press still held when the drawer closes another way (Esc) ends with it: its release closes nothing, and the next open starts with no press in progress"],
           ["buttons", "the same for every button and modifier: primary, middle, Ctrl or Meta or Shift held · the click or auxclick it makes is swallowed, so a link or control outside does not run, open a new tab or take its modifier action; the next press reaches it · only the click or auxclick is swallowed: what the browser does on the press itself (focus, a text field, a select's list, a selection start) still happens, then focus is taken back to the toggle, so nothing outside should act on the press itself · a right press closes too, at its contextmenu or its release, whichever comes first (Linux and macOS raise contextmenu on the press, and a browser menu may take the release), and the browser's menu is not stopped · under the scrim nothing can be pressed (inert)"],
           ["focus moving outside", "focus that lands outside the panel and the toggle by any way but a press (assistive technology, a page script) closes the drawer and stays where it landed (the dialog is not modal; the Tab ring alone never leaves it)"],
           ["focus on close", "the toggle, every way it closes but focus moving outside (where the press put focus, the toggle takes it back)"],
