@@ -218,14 +218,14 @@ function MarkdownSurface({ focused, path = "~/work/tasty/README.md", remote = fa
 }
 
 // paletteKeys: the palette shortcut the chip shows. A host passes the key it binds, so the chip never names a key that
-// does not open the palette: the kit app passes "Ctrl+Shift+P", the app's toggle_command_palette (it opens the palette
-// on every platform); the landing, which still binds Cmd+K on macOS and Ctrl+K elsewhere, passes those. The default
-// Cmd+K is the landing's form, kept until the landing takes the app's key.
+// does not open the palette. The default is Ctrl+Shift+P, the app's toggle_command_palette, which opens the palette on
+// every platform: the kit app passes it, and the landing, which takes the same key, passes it as keys with the
+// modifier its page script picks for the platform (Cmd on macOS).
 // It is a Kbd keys value: a chord string, or an array of keys when the host draws a key itself (the landing page draws
 // the modifier for both platforms and lets the page's platform pick one, so its first paint already names the right key).
 const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
-function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Cmd+K" }) {
+function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Ctrl+Shift+P" }) {
   const cell = { display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)", height: "100%",
     fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
   const btn = { ...cell, flex: "none", whiteSpace: "nowrap", border: 0, background: "transparent", cursor: "pointer" };
