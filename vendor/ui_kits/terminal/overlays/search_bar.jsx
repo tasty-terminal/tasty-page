@@ -40,7 +40,9 @@ function SearchToggle({ label, active, title, onClick }) {
 // takeFocus: the field takes key focus when the bar mounts. A host mounts the bar with it only on a focused terminal;
 // a bar drawn on a terminal without key focus (a frame, or a host that mounts it under a popup) passes false, so the
 // field does not take the focus from where it is. defaultQuery: the query the bar starts with, for such a frame.
-function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "" }) {
+// onKeyFocus: told true when key focus enters the bar (the field or one of its buttons) and false when it leaves, in
+// the same event, so the terminal under the bar changes its paint in the frame the bar's border does (TerminalPane).
+function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", onKeyFocus }) {
   const [q, setQ] = React.useState(defaultQuery);
   const [matchCase, setMatchCase] = React.useState(false);   // "Aa" — default off (case-insensitive)
   const [regex, setRegex] = React.useState(false);           // ".*"
@@ -65,8 +67,8 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "" })
   // Key focus: inside the bar (the field or one of its buttons) or elsewhere. The field takes it on open (autoFocus),
   // unless the host passes takeFocus false.
   const [focusIn, setFocusIn] = React.useState(false);
-  const onBarFocus = () => setFocusIn(true);
-  const onBarBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocusIn(false); };
+  const onBarFocus = () => { setFocusIn(true); onKeyFocus?.(true); };
+  const onBarBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setFocusIn(false); onKeyFocus?.(false); } };
   const onBarPress = (e) => {
     if (e.button !== 0 || e.target.closest("button:not(:disabled), input")) return;
     e.preventDefault();

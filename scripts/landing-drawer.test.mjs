@@ -580,7 +580,7 @@ test("an open search bar stays under the drawer's scrim on an unfocused terminal
     await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
     await bar.waitFor({ state: "visible" });
     await bar.locator("input").fill("split");
-    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "focused", query: "split" }, "the terminal and the bar before the drawer opened");
+    assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split" }, "the terminal and the bar before the drawer opened");
 
     // Open: the terminal under the scrim is drawn unfocused with no cursor, the bar stays with its query and an
     // unfocused border, and the panel keeps the focus.
@@ -596,7 +596,7 @@ test("an open search bar stays under the drawer's scrim on an unfocused terminal
     assert.deepEqual(under, { inert: true, topmost: true }, "the bar under the open drawer");
 
     // Closed: the terminal has its focused bed and cursor again, the bar is the same bar and its field does not take
-    // the focus from the toggle; a press on the bar gives it the keys.
+    // the focus from the toggle; a press on the bar gives it the keys and draws the terminal unfocused again.
     await page.keyboard.press("Escape");
     await frames(page);
     assert.deepEqual(await drawerState(page), CLOSED, "the drawer after Esc");
@@ -604,7 +604,7 @@ test("an open search bar stays under the drawer's scrim on an unfocused terminal
     assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split" }, "the terminal and the bar after the drawer closed");
     await bar.locator("input").click();
     assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".window [role=search] input")), true, "the focus after a press on the bar");
-    assert.equal((await searchPane(page)).bar, "focused", "the bar's border after a press on it");
+    assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split" }, "the terminal and the bar after a press on the bar");
   });
 });
 
@@ -650,7 +650,7 @@ test("an open search bar stays on its unfocused terminal under a window, keeps i
     await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
     await bar.waitFor({ state: "visible" });
     await bar.locator("input").fill("split");
-    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "focused", query: "split" }, "the terminal and the bar before Settings opened");
+    assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split" }, "the terminal and the bar before Settings opened");
 
     // Open: the window takes the focus, the terminal is drawn unfocused with no cursor, and the bar stays with its query
     // and an unfocused border.
@@ -667,6 +667,58 @@ test("an open search bar stays on its unfocused terminal under a window, keeps i
     assert.equal(await overlayCount(page), 0, "the Settings window after Esc");
     assert.equal(await focused(page), "button:Settings", "the focus after Settings closed");
     assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split" }, "the terminal and the bar after Settings closed");
+  });
+});
+
+// Key focus is in one place on the split tab while its search bar is open: the bar holds it (its field, or a button Tab
+// moved to) on popup-border-focused over its terminal drawn unfocused with no cursor; a press in the terminal takes it
+// back to the pane, drawn focused under the bar left on popup-border-unfocused; Esc closes the bar and gives it to the
+// pane (vendor/RULES.md section 4, Under a popup that holds key focus; Popup focus, One focus).
+test("the search bar and its terminal never both draw key focus, from the field, a press in the terminal, a bar button and Esc", { timeout: PAGE_MS }, async function searchKeyFocus(t) {
+  await withLanding(t, {}, async (page) => {
+    const bar = page.locator(".window [role=search]");
+    // Where key focus is: the bar's field, a bar button by its name, the pane the bar sits on, or another element.
+    const keys = () => page.evaluate(() => {
+      const a = document.activeElement;
+      const b = document.querySelector(".window [role=search]");
+      if (b && a === b.querySelector("input")) return "field";
+      if (b?.contains(a)) return `bar:${a.getAttribute("aria-label")}`;
+      if (a?.matches(".window .shell__panes > .shell__pane")) return "pane";
+      return a ? a.tagName.toLowerCase() : "none";
+    });
+    // The bar's border colour token, beside its data-popup-focus.
+    const border = () => page.evaluate(() => document.querySelector(".window [role=search]").style.border.match(/popup-border-(focused|unfocused)/)?.[1] ?? null);
+    const step = async () => ({ ...(await searchPane(page)), border: await border(), keys: await keys() });
+    assert.deepEqual(await paneFocus(page), SPLIT_KEYS, "the split tab before the bar opened");
+
+    await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await bar.waitFor({ state: "visible" });
+    await bar.locator("input").fill("split");
+    await frames(page);
+    assert.deepEqual(await step(), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split", border: "focused", keys: "field" }, "a query typed in the field");
+
+    // A press in the terminal's text, clear of the bar.
+    const at = await page.evaluate(() => {
+      const r = document.querySelector(".window [role=search]").parentElement.querySelector("[data-terminal-content]").getBoundingClientRect();
+      return { x: r.left + 20, y: r.bottom - 10 };
+    });
+    await page.mouse.click(at.x, at.y);
+    await frames(page);
+    assert.deepEqual(await step(), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split", border: "unfocused", keys: "pane" }, "a press in the terminal");
+
+    await bar.locator("input").click();
+    await frames(page);
+    assert.deepEqual(await step(), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split", border: "focused", keys: "field" }, "a press on the field again");
+
+    await page.keyboard.press("Tab");
+    await frames(page);
+    assert.deepEqual(await step(), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split", border: "focused", keys: "bar:Previous match" }, "Tab to a bar button");
+
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await bar.count(), 0, "the bar after Esc");
+    assert.equal(await keys(), "pane", "the focus after Esc");
+    assert.deepEqual(await paneFocus(page), SPLIT_KEYS, "the split tab after Esc");
   });
 });
 

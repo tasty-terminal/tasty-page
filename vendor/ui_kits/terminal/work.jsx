@@ -91,23 +91,34 @@ function Prompt({ branch }) {
 // a bar mounted on an unfocused terminal (a frame) leaves the focus where it is. searchDefaultQuery: the query such a
 // frame starts with. The pane is its own stacking context (isolation), so the bar never rises above a scrim, a drawer
 // or a popup over the pane.
+// focused: the host's key focus for the pane. While the open bar holds key focus (its field, or a button Tab moved to)
+// the pane paints unfocused with no cursor, as a surface under a popup that holds key focus does (RULES.md section 4,
+// Under a popup that holds key focus; Popup focus, One focus). The bar tells the pane itself (SearchBar onKeyFocus), so
+// a host passes nothing more. A press in the terminal takes key focus out of the bar and the pane paints focused in
+// that frame, with the bar open on popup-border-unfocused. Once the bar closes, the pane paints from focused alone.
 function TerminalPane({ session, focused, searchOpen, onSearchClose, searchDefaultQuery }) {
+  const [barKeys, setBarKeys] = React.useState(false);
+  // A closed bar holds no keys. Its unmount sends no blur, so the flag is cleared here, and paint never reads it while
+  // the bar is closed.
+  React.useEffect(() => { if (!searchOpen) setBarKeys(false); }, [searchOpen]);
+  const paintFocused = !!focused && !(searchOpen && barKeys);
   return (
     <div style={{
       flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative", isolation: "isolate",
-      background: focused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
-      color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)",
+      background: paintFocused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
+      color: paintFocused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)",
       fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-body)", lineHeight: 1.6,
       border: "var(--tasty-border-width) solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
     }}>
       {searchOpen && (
-        <SearchBar lines={session.plainLines || []} onClose={onSearchClose} takeFocus={!!focused} defaultQuery={searchDefaultQuery} />
+        <SearchBar lines={session.plainLines || []} onClose={onSearchClose} takeFocus={!!focused} defaultQuery={searchDefaultQuery}
+          onKeyFocus={setBarKeys} />
       )}
       <div data-terminal-content="" className="tasty-scroll" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", overflow: "auto", flex: 1 }}>
         {session.lines.map((ln, i) => <div key={i}>{ln}</div>)}
         <div style={{ display: "flex", alignItems: "center" }}>
           <span style={{ color: C.mauve }}>❯&nbsp;</span>
-          {focused && <span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-16)", background: "var(--tasty-surface-terminal-focused-fg)",
+          {paintFocused && <span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-16)", background: "var(--tasty-surface-terminal-focused-fg)",
             display: "inline-block", animation: "tasty-blink 1.1s step-end infinite" }} />}
         </div>
       </div>
