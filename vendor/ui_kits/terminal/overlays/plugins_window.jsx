@@ -377,6 +377,21 @@ function RegisterAnyway({ name, onFlash }) {
 // Remove (reserved id only) — secondary with danger ink at rest; the confirm replaces the bar in place
 // (Installed Uninstall recipe), Cancel holds focus, Esc / a new selection cancels. Busy → both disabled, and
 // Esc / a new selection are ignored (no cancel path once removing has started). busy lives in AttentionPanel.
+// A confirm canceled before it is confirmed (its Cancel, or Esc) leaves the action bar as it was before it opened, so
+// the focus goes back to the button that opened it (data-confirm-opener), where it falls to the page body otherwise
+// with the confirm's Cancel gone (vendor/RULES.md section 4, Keyboard focus inside the popup). Only a cancel does this,
+// and only while the focus is lost: a new selection or a confirmed action leaves the focus where it went.
+function useConfirmReturn(barRef, open) {
+  const back = React.useRef(false);
+  React.useEffect(() => {
+    if (open || !back.current) return;
+    back.current = false;
+    const at = document.activeElement;
+    if (at && at !== document.body && at.isConnected) return;
+    barRef.current?.querySelector("[data-confirm-opener]")?.focus({ preventScroll: true });
+  }, [open]);
+  return () => { back.current = true; };
+}
 function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, onRemove, onFlash }) {
   if (!confirming)
     return (
@@ -386,7 +401,7 @@ function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, o
           Not registered
         </span>
         <div style={{ flex: 1 }} />
-        <Button variant="secondary" onClick={onConfirm} style={{ color: "var(--tasty-accent-danger-raised)" }}>Remove</Button>
+        <Button variant="secondary" data-confirm-opener="" onClick={onConfirm} style={{ color: "var(--tasty-accent-danger-raised)" }}>Remove</Button>
       </>
     );
   return (
@@ -415,7 +430,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
     if (!confirmId) return;
     // While the removal runs the confirm has no cancel path, but it still ends every Esc, so a modified Esc cannot
     // reach the window's Esc and close Plugins mid-removal; only the close is locked (endChildEscape).
-    const onKey = (e) => { endChildEscape(e, () => { if (!removing) setConfirmId(null); }); };
+    const onKey = (e) => { endChildEscape(e, () => { if (!removing) { cancelBack(); setConfirmId(null); } }); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId, removing]);
@@ -429,6 +444,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   // default is held back), as the selection does not move then, so the focus stays on the confirm's question.
   const listRef = React.useRef(null);
   const barRef = React.useRef(null);
+  const cancelBack = useConfirmReturn(barRef, !!confirmId);
   const focusAfter = React.useRef(null);
   React.useEffect(() => { if (removing) barRef.current?.querySelector("[data-remove-confirm]")?.focus({ preventScroll: true }); }, [removing]);
   React.useEffect(() => {
@@ -599,7 +615,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {meta.removeOnly ? (
             <RemoveReserved item={sel} confirming={confirmId === sel.id} busy={removing} onBusy={setRemoving} onConfirm={() => setConfirmId(sel.id)}
-              onCancel={() => setConfirmId(null)} onRemove={removed} onFlash={onFlash} />
+              onCancel={() => { cancelBack(); setConfirmId(null); }} onRemove={removed} onFlash={onFlash} />
           ) : (<>
           <span style={{ fontSize: "var(--tasty-font-size-term-sm)", color: ink, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%", background: c }} />
@@ -662,9 +678,11 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const [confirmId, setConfirmId] = React.useState(null); // uninstall confirm is bound to one plugin id
   // 2026-10-09 b10 — changing the selection cancels the confirm; Esc cancels it; focus lands on Cancel when it opens.
   const pick = (id) => { setSelId(id); setConfirmId(null); };
+  const barRef = React.useRef(null);
+  const cancelBack = useConfirmReturn(barRef, !!confirmId);
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { endChildEscape(e, () => setConfirmId(null)); };
+    const onKey = (e) => { endChildEscape(e, () => { cancelBack(); setConfirmId(null); }); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId]);
@@ -805,7 +823,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
         </div>
 
         {/* action bar */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
+        <div ref={barRef} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {isInstalled && confirmId === sel.id && (
             <>
@@ -817,7 +835,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                   {sel.builtin ? "Built-in — it won't be installed again on the next launch." : "Its files are removed. Settings stay until you delete them."}
                 </span>
               </div>
-              <Button variant="ghost" autoFocus onClick={() => setConfirmId(null)}>Cancel</Button>
+              <Button variant="ghost" autoFocus onClick={() => { cancelBack(); setConfirmId(null); }}>Cancel</Button>
               <Button variant="danger" onClick={() => { setConfirmId(null); uninstall(sel); }}>Uninstall</Button>
             </>
           )}
@@ -830,7 +848,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
               <div style={{ flex: 1 }} />
               <Button variant="ghost" leadingIcon={ic.settings}
                 onClick={() => onConfigure && onConfigure()}>Configure</Button>
-              <Button variant="secondary" onClick={() => setConfirmId(sel.id)}
+              <Button variant="secondary" data-confirm-opener="" onClick={() => setConfirmId(sel.id)}
                 style={{ color: "var(--tasty-accent-danger-raised)" }}>Uninstall</Button>
             </>
           )}
