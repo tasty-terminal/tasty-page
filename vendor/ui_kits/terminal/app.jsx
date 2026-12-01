@@ -264,6 +264,9 @@ function App() {
   // where it started. A press the browser cancels (a touch that turns into a scroll ends in pointercancel) moves no
   // focus and fires no click, so it is dropped and the owner stays as it was, as a cancelled press changes nothing on a
   // surface either (the surface rule below; RULES.md section 4, Key focus, not selection).
+  // The focus wins over a press: a focus move made while the press is held (Tab, or a tap with another pointer, onto a
+  // control in the popup or out of it) has already placed the keys, so that press's pointerup moves nothing. The
+  // press decides only when the focus has not moved since it began, as a press on a spot that takes no focus.
   const notifRef = React.useRef(null);
   React.useEffect(() => {
     if (notifAnchor === null) return undefined;
@@ -272,16 +275,18 @@ function App() {
       setNotifKeys(inside);
     };
     const presses = new Map();
-    const down = (e) => { presses.set(e.pointerId, e.target); };
+    let moves = 0; // focus moves so far; a press keeps the count it began with
+    const down = (e) => { presses.set(e.pointerId, { target: e.target, moves }); };
     const cancel = (e) => { presses.delete(e.pointerId); };
     const up = (e) => {
       if (!presses.has(e.pointerId)) return;
-      const t = presses.get(e.pointerId);
+      const { target: t, moves: at } = presses.get(e.pointerId);
       presses.delete(e.pointerId);
+      if (at !== moves) return;
       if (t instanceof Element && t.closest("[data-keeps-focus]")) return;
       place(t);
     };
-    const focus = (e) => place(e.target);
+    const focus = (e) => { moves++; place(e.target); };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointercancel", cancel, true);
     document.addEventListener("pointerup", up, true);
