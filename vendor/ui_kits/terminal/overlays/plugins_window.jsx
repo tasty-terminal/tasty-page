@@ -256,9 +256,18 @@ function AddPluginForm({ onAdded, onCancel }) {
   };
   // explicit choice → busy (no double add) → the existing result path (onAdded / toast)
   const add = () => { if (busy) return; setBusy(true); setTimeout(() => { setBusy(false); onAdded(manifest); }, 900); };
-  // While the add runs it has no cancel path, but the bar still ends every Esc, so a modified Esc cannot reach the
-  // window's Esc behind it and close Plugins mid-add; only the close is locked (endChildEscape).
+  // The bar ends every Esc that reaches it and an unmodified one cancels (endChildEscape). While the add runs it has
+  // no cancel path, and its Cancel and Add are disabled, so the focus leaves the bar for the page body and no key
+  // reaches the bar. For that time a window capture listener takes every Esc, as the Attention panel's Remove confirm
+  // does, ends it and closes nothing, so no Esc, modified or not, reaches the window's Esc behind it and closes Plugins
+  // mid-add. It goes when the add ends or the form goes.
   const onBarKey = (e) => { endChildEscape(e, () => { if (!busy && onCancel) onCancel(); }); };
+  React.useEffect(() => {
+    if (!busy) return undefined;
+    const onKey = (e) => { endChildEscape(e, () => {}); };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [busy]);
   const pick = () => setPathReset("~/dev/tasty-logwatch"); // stands in for the native rfd folder picker
 
   const Mono = ({ children }) => (
