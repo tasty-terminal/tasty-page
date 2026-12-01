@@ -403,7 +403,9 @@ function App() {
   // while a popup that does not cover the window stays open: the notifications popup lets go of the keys to the surface
   // pressed, not to the one that had them before (RULES.md section 4, When the popup lets go). A press the browser
   // cancels (a touch that turns into a scroll ends in pointercancel) moves no focus and fires no click, so it changes
-  // nothing. The box draws no ring: the surface shows focus with its bed, as the app's does.
+  // nothing. A click records its surface only while the focus is in that surface's box: a Tab pressed between the
+  // press and the release has already moved the focus, and the record follows the focus (RULES.md section 4, Key
+  // focus, not selection). The box draws no ring: the surface shows focus with its bed, as the app's does.
   const surfaces = surfacesOf(tab);
   const focusKey = (tab && picked[tab.id]) || FIRST_FOCUS[tab?.kind] || "user";
   const surfRefs = React.useRef({});
@@ -413,7 +415,7 @@ function App() {
   };
   const surfaceBox = (key, el) => (
     <div key={key} ref={(n) => { surfRefs.current[key] = n; }} data-kit-surface={key} data-kit-focused={String(paneKeys && focusKey === key)}
-      tabIndex={-1} onFocus={() => pick(key)} onClick={() => pick(key)}
+      tabIndex={-1} onFocus={() => pick(key)} onClick={(e) => { if (e.currentTarget.contains(document.activeElement)) pick(key); }}
       style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{el}</div>
   );
   const keysOn = (key) => paneKeys && focusKey === key;
