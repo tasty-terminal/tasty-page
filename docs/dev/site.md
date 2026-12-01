@@ -191,7 +191,7 @@
 - 다음 단계는 같은 조건과 3분 제한으로 [`scripts/reduce-keys.test.mjs`](../../scripts/reduce-keys.test.mjs)를 실행한다. 모션 감소 설정을 켠 상태와 기본 상태에서 Tools 메뉴를 열었을 때의 포커스와 첫 ↓ 입력, 갤러리 방 크기가 바뀔 때의 메뉴 크기 조정을 확인한다. 모션 감소 설정에서는 메뉴가 포커스를 받는 순간의 ↓ 입력과 Columns 선택기의 첫 Tab·Esc 동작도 확인한다. 세부 판정은 시험 파일에 있다.
   랜딩 검색의 포커스는 [`searchCloseFocus`](../../scripts/reduce-keys.test.mjs#L203)와 [`searchTabFocus`](../../scripts/reduce-keys.test.mjs#L263)에서 확인한다.
 - 마지막 단계는 같은 조건과 5분 제한으로 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)를 실행한다. 700px 이하 랜딩 창의 사이드바 서랍을 확인한다. 세부 판정은 시험 파일에 있다.
-  키 포커스를 가진 팝업 아래 랜딩 창의 그림은 [`popupKeyFocus`](../../scripts/landing-drawer.test.mjs#L1059)와 [`searchUnderWindow`](../../scripts/landing-drawer.test.mjs#L1092)에서, 검색 바와 그 터미널의 키 포커스 그림은 [`searchKeyFocus`](../../scripts/landing-drawer.test.mjs#L1122)에서 확인한다.
+  키 포커스를 가진 팝업 아래 랜딩 창의 그림은 [`popupKeyFocus`](../../scripts/landing-drawer.test.mjs#L1195)와 [`searchUnderWindow`](../../scripts/landing-drawer.test.mjs#L1228)에서, 검색 바와 그 터미널의 키 포커스 그림은 [`searchKeyFocus`](../../scripts/landing-drawer.test.mjs#L1258)에서 확인한다.
 - 세 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
 
 ## 빌드

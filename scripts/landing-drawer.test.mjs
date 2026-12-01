@@ -269,7 +269,7 @@ test("a press held while Esc closes the drawer leaves nothing behind for the nex
 
 // Records on the link itself the clicks and auxclicks that reach it, and keeps them from navigating, so a click the
 // drawer let through shows in window.__reached and the page stays. window.__seen takes every press event the window
-// sees first, before the demo's own listeners, with its button and whether it was made on the link; window.__through
+// sees first, before the demo's own listeners, with its button, whether it was made on the link and its target's id; window.__through
 // records every click and auxclick that bubbles back up to the window, wherever it was made (one the drawer swallows
 // never does), and leaves it alone.
 const watchLink = (link) => link.evaluate((a) => {
@@ -278,17 +278,35 @@ const watchLink = (link) => link.evaluate((a) => {
   window.__through = [];
   for (const type of ["click", "auxclick"]) a.addEventListener(type, (e) => { window.__reached.push(type); e.preventDefault(); });
   for (const type of ["pointerdown", "pointerup", "mousedown", "contextmenu", "click", "auxclick"]) {
-    window.addEventListener(type, (e) => window.__seen.push({ type, button: e.button, link: a.contains(e.target) }), true);
+    window.addEventListener(type, (e) => window.__seen.push({ type, button: e.button, link: a.contains(e.target), on: e.target.id }), true);
   }
   for (const type of ["click", "auxclick"]) window.addEventListener(type, () => window.__through.push(type));
 });
 const resetSeen = (page) => page.evaluate(() => { window.__reached = []; window.__seen = []; window.__through = []; });
 const reached = (page) => page.evaluate(() => window.__reached);
 const through = (page) => page.evaluate(() => window.__through);
-// Waits until the window has seen an event of type since the last resetSeen, of the given button and on the link or
-// not when those are given: the browser made it.
-const seen = (page, type, { button, link } = {}) => page.waitForFunction(([ty, b, l]) => window.__seen.some((e) => e.type === ty
-  && (b === null || e.button === b) && (l === null || e.link === l)), [type, button ?? null, link ?? null]);
+// Waits until the window has seen an event of type since the last resetSeen, of the given button, on the link or not,
+// and on the element of the given id, when those are given: the browser made it.
+const seen = (page, type, { button, link, on } = {}) => page.waitForFunction(([ty, b, l, o]) => window.__seen.some((e) => e.type === ty
+  && (b === null || e.button === b) && (l === null || e.link === l) && (o === null || e.on === o)), [type, button ?? null, link ?? null, on ?? null]);
+// A plain element outside the picture that takes no focus (#plain-out), and a text field outside it (#out-field), both
+// fixed at the viewport's bottom right. The clicks and auxclicks that reach the plain element go to window.__plain.
+// Gives the centres of both.
+const outsideTargets = (page) => page.evaluate(() => {
+  const plain = document.createElement("div");
+  plain.id = "plain-out";
+  plain.style.cssText = "position:fixed;right:8px;bottom:8px;width:48px;height:48px;z-index:9999;background:#888";
+  const field = document.createElement("input");
+  field.id = "out-field";
+  field.setAttribute("aria-label", "outside field");
+  field.style.cssText = "position:fixed;right:64px;bottom:8px;width:64px;height:32px;z-index:9999";
+  document.body.append(plain, field);
+  window.__plain = [];
+  for (const type of ["click", "auxclick"]) plain.addEventListener(type, (e) => { window.__plain.push(type); e.preventDefault(); });
+  const centre = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; };
+  return { plain: centre(plain), field: centre(field) };
+});
+const plainReached = (page) => page.evaluate(() => window.__plain);
 // The centre of the link, scrolled into view, in viewport pixels.
 const centreOf = async (link) => {
   await link.scrollIntoViewIfNeeded();
@@ -518,18 +536,23 @@ test("a mouse button added to one held through Esc is a press of its own in the 
   await withLanding(t, { touch: true }, async (page, context) => {
     const link = page.locator(".hero .cta-row a").nth(1);
     await watchLink(link);
+    const { plain } = await outsideTargets(page);
     const at = await centreOf(link);
     const out = await gutter(page, ".hero .cta-row");
     const cdp = await context.newCDPSession(page);
-    for (const [what, touch] of [["alone", false], ["with a touch held outside", true]]) {
+    // Alone, on a plain element that takes no focus, so only the press itself can close the drawer; with a touch held
+    // outside, on the link.
+    for (const [what, touch] of [["alone, on a plain element", false], ["with a touch held outside, on the link", true]]) {
+      const where = touch ? at : plain;
       await openByKey(page);
-      await page.mouse.move(at.x, at.y);
+      await page.mouse.move(where.x, where.y);
       await page.mouse.down();
       await page.keyboard.press("Escape");
       await frames(page);
-      assert.deepEqual(await drawerState(page), CLOSED, `after Esc with a primary press held on the link, ${what}`);
+      assert.deepEqual(await drawerState(page), CLOSED, `after Esc with a primary press held, ${what}`);
       await openByKey(page);
       await resetSeen(page);
+      await page.evaluate(() => { window.__plain = []; });
       if (touch) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: Math.round(out.x), y: Math.round(out.y) }] });
         await seen(page, "pointerdown", { link: false });
@@ -537,13 +560,14 @@ test("a mouse button added to one held through Esc is a press of its own in the 
       // The right button added to the held primary one: a press outside of this open, which closes it at its
       // contextmenu and whose auxclick is swallowed.
       await page.mouse.down({ button: "right" });
-      await seen(page, "contextmenu", { link: true });
+      await seen(page, "contextmenu", touch ? { link: true } : { on: "plain-out" });
       await frames(page);
-      assert.deepEqual(await drawerState(page), CLOSED, `after a right button added on the link, ${what}`);
+      assert.deepEqual(await drawerState(page), CLOSED, `after a right button added, ${what}`);
       await page.mouse.up({ button: "right" });
+      if (!touch) await seen(page, "auxclick", { button: 2, on: "plain-out" });
       await page.mouse.up();
       await frames(page);
-      assert.deepEqual(await reached(page), [], `the clicks that reached the link after both buttons were released, ${what}`);
+      assert.deepEqual(await (touch ? reached(page) : plainReached(page)), [], `the clicks that reached the target after both buttons were released, ${what}`);
       if (touch) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await frames(page);
@@ -588,6 +612,99 @@ test("focus a key or a script moves outside closes the drawer while a press is h
     await page.mouse.up();
     await frames(page);
     assert.equal(await focused(page), "site-search", "the focus after the press held on the link was released");
+
+    // A click in the panel whose handler moves focus outside: the press has ended, so that focus closes the drawer.
+    // The page's handler stands in for the control's own and keeps Settings from acting.
+    await outsideTargets(page);
+    await openDrawer(page);
+    await page.evaluate((p) => window.addEventListener("click", (e) => {
+      if (!e.target.closest(p)) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      document.getElementById("out-field").focus();
+    }, { capture: true, once: true }), PANEL);
+    await settings.click();
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a click in the panel whose handler moved focus outside");
+    assert.equal(await focused(page), "input:outside field", "the focus after a click handler moved it outside");
+  });
+});
+
+test("a press is read from the event that names its button: the menu key, a lost release, a pen's eraser and a new tap", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { touch: true }, async (page, context) => {
+    const link = page.locator(".hero .cta-row a").nth(1);
+    await watchLink(link);
+    const { plain, field } = await outsideTargets(page);
+    const out = await gutter(page);
+
+    // A primary press held on a plain element outside, then the menu key in the panel: the keyboard's contextmenu
+    // (no button) is no press's, so the drawer stays open until the press's release.
+    await openByKey(page);
+    await page.mouse.move(plain.x, plain.y);
+    await resetSeen(page);
+    await page.mouse.down();
+    await seen(page, "pointerdown", { on: "plain-out" });
+    await page.locator(PANEL).focus();
+    await page.keyboard.press("Shift+F10");
+    await seen(page, "contextmenu", { button: -1 });
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after Shift+F10 with a primary press held outside");
+    await page.mouse.up();
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after the release of the primary press held outside");
+
+    // A right press that closes the drawer at its contextmenu, its release taken before the page sees it: the next
+    // right press on the same spot, in the drawer opened again, is a new press and closes it at its contextmenu.
+    await openByKey(page);
+    await resetSeen(page);
+    await page.mouse.down({ button: "right" });
+    await seen(page, "contextmenu", { on: "plain-out" });
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a right press outside, at its contextmenu");
+    await page.evaluate(() => window.addEventListener("pointerup", (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
+    await page.mouse.up({ button: "right" });
+    await seen(page, "auxclick", { button: 2, on: "plain-out" });
+    await openByKey(page);
+    await resetSeen(page);
+    await page.mouse.down({ button: "right" });
+    await seen(page, "contextmenu", { on: "plain-out" });
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after the next right press outside, its last release lost, at its contextmenu");
+    await page.mouse.up({ button: "right" });
+    await frames(page);
+
+    // A pen's eraser pressed and lifted outside (the page sends it, as the browser cannot be made to): it closes the
+    // drawer at its release and its click is swallowed.
+    await openByKey(page);
+    await resetSeen(page);
+    await link.evaluate((a) => {
+      for (const [type, buttons] of [["pointerdown", 32], ["pointerup", 0]]) {
+        a.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 90, pointerType: "pen", button: 5, buttons }));
+      }
+    });
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a pen's eraser pressed and lifted on the link");
+    await link.evaluate((a) => a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, detail: 1 })));
+    await frames(page);
+    assert.deepEqual(await reached(page), [], "the clicks that reached the link after the eraser's release");
+
+    // Two touches held outside through Esc and lifted, then a new tap on a field outside: the new touch owes nothing,
+    // so its mouse press focuses the field.
+    await openByKey(page);
+    const cdp = await context.newCDPSession(page);
+    const two = [{ x: Math.round(out.x), y: Math.round(out.y), id: 0 }, { x: Math.round(out.x), y: Math.round(out.y) + 40, id: 1 }];
+    await resetSeen(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two });
+    await page.waitForFunction(() => window.__seen.filter((e) => e.type === "pointerdown").length === 2);
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc with two touches held outside");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.touchscreen.tap(field.x, field.y);
+    await seen(page, "mousedown", { on: "out-field" });
+    await frames(page);
+    assert.equal(await focused(page), "input:outside field", "the focus after a new tap on a field, two touches lifted after Esc");
+    await cdp.detach();
   });
 });
 
@@ -635,6 +752,25 @@ test("clicks and contextmenus with no pointer id find their own press", { timeou
     await frames(page);
     assert.deepEqual(await reached(page), [], "the clicks that reached the link after the touch held through Esc was lifted");
     assert.equal(await focused(page), "toggle", "the focus after the touch held through Esc was lifted");
+    // The same touch sent by the page, its touch-marked click in the dispatch of its release, then after the 0 ms
+    // timers that release set have run: swallowed either way.
+    for (const [what, wait] of [["in the dispatch of its release", false], ["after its release's 0 ms timers", true]]) {
+      await openByKey(page);
+      await send([["pointerdown", 51, "touch", 0, 1]]);
+      await page.keyboard.press("Escape");
+      await frames(page);
+      assert.deepEqual(await drawerState(page), CLOSED, `after Esc with a sent touch held on the link, its click ${what}`);
+      await resetSeen(page);
+      if (wait) {
+        await send([["pointerup", 51, "touch", 0, 0]]);
+        await page.evaluate(() => new Promise((r) => setTimeout(() => setTimeout(r, 0), 0)));
+        await send([["click", 51, "touch", 0, 0]]);
+      } else {
+        await send([["pointerup", 51, "touch", 0, 0], ["click", 51, "touch", 0, 0]]);
+      }
+      await frames(page);
+      assert.deepEqual(await reached(page), [], `the clicks that reached the link, a touch's click ${what}`);
+    }
 
     // A middle press held on the link through Esc, the primary button added, the middle one released first.
     await openDrawer(page);
