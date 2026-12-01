@@ -62,16 +62,34 @@ function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true, onPa
   const empty = (e) => e.target instanceof Element && !e.target.closest(".tasty-tab, button");
   // A press counts on the empty area only when it starts there and ends there: a press that starts on the + or a tab
   // and is released on the empty area, or the other way round, is not a press on the empty area (the browser sends
-  // its click to the strip, the nearest box holding both ends). So each end is read where the pointer is, at
-  // pointerdown and at pointerup; the click's own target can be the strip itself.
-  const downEmpty = React.useRef(false);
-  const upEmpty = React.useRef(false);
+  // its click to the strip, the nearest box holding both ends). Each press is kept by its pointer and button, so a
+  // second pointer's press never stands in for the first's, and a cancelled press is dropped. Where it ends is read
+  // from the element under the pointer at pointerup: a touch's pointerup still targets the element it started on.
+  // The browser's own menu is held back on a right press from the empty area; the pane menu opens when that same
+  // right press ends on the empty area.
+  const stripRef = React.useRef(null);
+  const presses = React.useRef(new Map());
+  const leftDone = React.useRef(false);
+  const emptyAt = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return !!el && !!stripRef.current?.contains(el) && !el.closest(".tasty-tab, button");
+  };
+  const press = onPane || onPaneMenu ? {
+    onPointerDown: (e) => { presses.current.set(e.pointerId, { button: e.button, empty: empty(e) }); leftDone.current = false; },
+    onPointerCancel: (e) => { presses.current.delete(e.pointerId); },
+    onPointerUp: (e) => {
+      const p = presses.current.get(e.pointerId);
+      presses.current.delete(e.pointerId);
+      const ok = !!p && p.button === e.button && p.empty && emptyAt(e.clientX, e.clientY);
+      if (e.button === 0) leftDone.current = ok;
+      else if (e.button === 2 && ok && onPaneMenu) onPaneMenu(e);
+    },
+    onClick: onPane ? () => { if (leftDone.current) onPane(); leftDone.current = false; } : undefined,
+    onContextMenu: onPaneMenu ? (e) => { if (empty(e)) e.preventDefault(); } : undefined,
+  } : {};
   return (
-    <div data-tab-strip="" style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}
-      onPointerDown={onPane || onPaneMenu ? (e) => { downEmpty.current = empty(e); upEmpty.current = false; } : undefined}
-      onPointerUp={onPane ? (e) => { upEmpty.current = empty(e); } : undefined}
-      onClick={onPane ? (e) => { if (downEmpty.current && upEmpty.current && empty(e)) onPane(); downEmpty.current = false; upEmpty.current = false; } : undefined}
-      onContextMenu={onPaneMenu ? (e) => { if (downEmpty.current && empty(e)) { e.preventDefault(); onPaneMenu(e); } } : undefined}>
+    <div ref={stripRef} data-tab-strip="" style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}
+      {...press}>
       <div style={{ display: "flex", minWidth: 0, overflow: "hidden" }}>
         {tabs.map((t) => (
           <Tab key={t.id} label={t.title} icon={t.kind === "markdown" ? ic.md : ic.term}
