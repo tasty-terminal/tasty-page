@@ -139,6 +139,8 @@ const DRAWER_ID = "shell-sidebar-drawer";
 // The opener record that stands for the drawer toggle: a window or menu that closed the drawer returns focus to the
 // toggle, which is drawn again by then, and not to the drawer button that opened it, which is inert once closed.
 const TOGGLE = "toggle";
+// A pointer's buttons mask bit → the button number its events carry.
+const BITS = [[1, 0], [2, 2], [4, 1], [8, 3], [16, 4]];
 
 // Scrolls the sidebar's workspace part in root the least that shows the active row. The drawer does it on each open,
 // and the inline sidebar when the page widens past 700px (the part keeps its scroll while it is not drawn).
@@ -501,15 +503,15 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     if (opener !== TOGGLE) focusIf(opener, true);
   };
 
-  // Where the current press started ("in", "out", or "menu-out": outside while the Tools menu was open), and until
-  // when the click or auxclick a press outside makes is swallowed. The swallow listens while the demo is mounted: the
-  // press that closes the drawer ends before its click, so a listener that left with the open drawer would miss it.
-  // A press still held when the drawer closes another way (Esc, a window or the palette taking over, a width change)
+  // Until when the click or auxclick a press outside makes at its release is swallowed. The swallow listens while the
+  // demo is mounted: the press that closes the drawer ends before its click, so a listener that left with the open
+  // drawer would miss it. Where each press started is kept by the open drawer (starts, below) and leaves with it. A
+  // press still held when the drawer closes another way (Esc, a window or the palette taking over, a width change)
   // stays the drawer's: its release closes nothing and the click or auxclick it makes is swallowed, as the app sends a
-  // release where its press went and never below a popup that took the press and has since closed (LiveDrawer). Each
-  // press is told by its pointer and button, so another pointer or button pressed or released in between neither ends
-  // it nor takes its swallow.
-  const pressFrom = React.useRef(null);
+  // release where its press went and never below a popup that took the press and has since closed (LiveDrawer). A
+  // press that closes the drawer at its contextmenu, still held, is held through that close the same way. Each press
+  // is told by its pointer and button, so another pointer or button pressed or released in between neither ends it
+  // nor takes its swallow.
   const swallowUntil = React.useRef(0);
   // The buttons each pointer holds now (pointerId → buttons mask). A mouse chords its buttons on one pointer: a second
   // button's press or release comes as a pointermove, so presses and releases are read from the change in the mask.
@@ -518,19 +520,32 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   const openPresses = React.useRef(new Set());
   const heldThrough = React.useRef(new Set());
   // Released presses held through a close whose click or auxclick is still to come: [{ id, touch, button, until }]. A
-  // mouse makes the click of a release in the same task as the release, so its debt ends with that task; a touch or pen
-  // makes its mousedown and click in a later task, so its debt waits for them, up to a second.
+  // mouse makes the click of a release in the same task as the release, so its debt ends with that task. A touch makes
+  // its mousedown and click in a later task, after its pointerup; a pen makes its mousedown at its press and its click
+  // in the task of its pointerup. Both are kept, the same way, up to a second.
   const owed = React.useRef([]);
   // The pointer of the last touch or pen release: the mousedown a touch makes after its release carries no pointer id.
   const lastTouchUp = React.useRef(null);
   // Set from a mouse or pen pointerdown to the end of its task: the mousedown that comes then is that new press's own,
   // not one a held touch makes later, so no touch debt takes it.
   const pressNow = React.useRef(false);
+  // The pointer of a release, from its pointerup to the end of that task: a mouse or pen makes the click of its release
+  // in that task.
+  const releaseNow = React.useRef(null);
   React.useEffect(() => {
     // The debt a click or auxclick pays: one of its own pointer and button. A click with no pointer id (a browser whose
-    // click is not a PointerEvent) is matched by its button alone.
-    const debtOf = (e, at) => owed.current.findIndex((o) => o.button === e.button && at <= o.until
-      && (typeof e.pointerId !== "number" || e.pointerId < 0 || o.id === e.pointerId));
+    // click is not a PointerEvent) is tied to the release it follows: in the task of a release it is that release's (a
+    // mouse or pen clicks there), in no release's task it is the last touch's (a touch clicks in a later task, after
+    // its mousedown). The browser's mark of a touch (sourceCapabilities), when it gives one, rules out the other.
+    const debtOf = (e, at) => {
+      let id = typeof e.pointerId === "number" && e.pointerId >= 0 ? e.pointerId : null;
+      if (id === null) {
+        const touch = e.sourceCapabilities?.firesTouchEvents;
+        if (releaseNow.current !== null && touch !== true) id = releaseNow.current;
+        else if (releaseNow.current === null && touch !== false) id = lastTouchUp.current;
+      }
+      return id === null ? -1 : owed.current.findIndex((o) => o.id === id && o.button === e.button && at <= o.until);
+    };
     const click = (e) => {
       // A click from a key (Enter or Space on a button, detail 0) is no press: it never meets a swallow.
       if (e.type === "click" && e.detail === 0) return;
@@ -559,7 +574,6 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
         setTimeout(() => { pressNow.current = false; }, 0);
       }
     };
-    const BITS = [[1, 0], [2, 2], [4, 1], [8, 3], [16, 4]]; // buttons mask bit → button number
     const track = (e) => {
       const id = e.pointerId;
       const before = held.current.get(id) || 0;
@@ -583,7 +597,11 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
           }
         }
       }
-      if (e.type === "pointerup" && e.pointerType !== "mouse") lastTouchUp.current = id;
+      if (e.type === "pointerup") {
+        if (e.pointerType !== "mouse") lastTouchUp.current = id;
+        releaseNow.current = id;
+        setTimeout(() => { if (releaseNow.current === id) releaseNow.current = null; }, 0);
+      }
       if (now) held.current.set(id, now);
       else held.current.delete(id);
     };
@@ -634,12 +652,24 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     const inside = (t) => t instanceof Element && !!(drawerPanel()?.contains(t) || toggleButton()?.contains(t)
       || (toolsNow.current && t.closest(".tasty-toolsmenu")));
     // A press is judged by where it starts and acts once, at its release or at its contextmenu, whichever comes first.
-    const down = (e) => { pressFrom.current = inside(e.target) ? "in" : toolsNow.current ? "menu-out" : "out"; };
+    // Where each press of this open started, by its pointer ("in", "out", or "menu-out": outside while the Tools menu
+    // was open): only a press's own release, cancel or contextmenu acts on it, so a press held through an earlier close
+    // closes nothing when it is released into this open, and another pointer's press in between keeps its own start.
+    const starts = new Map();
+    // The pointer an event is of: its pointer id, or for a contextmenu that carries none, the pointer that holds its
+    // button.
+    const pointerOf = (e) => {
+      if (typeof e.pointerId === "number" && e.pointerId >= 0) return e.pointerId;
+      const bit = BITS.find(([, button]) => button === e.button)?.[0] ?? 0;
+      for (const [id, mask] of held.current) if (mask & bit) return id;
+      return null;
+    };
+    const down = (e) => { starts.set(e.pointerId, inside(e.target) ? "in" : toolsNow.current ? "menu-out" : "out"); };
     // A press the browser cancels (a swipe, a pan, a dragged link or selection) closes nothing. Focus it left outside
     // is focus moving outside; focus it left nowhere goes back to the Tools menu while it is open, else the panel.
-    const cancel = () => {
-      const from = pressFrom.current;
-      pressFrom.current = null;
+    const cancel = (e) => {
+      const from = starts.get(e.pointerId);
+      starts.delete(e.pointerId);
       if (from !== "out" && from !== "menu-out") return;
       const at = document.activeElement;
       if (!at || at === document.body) {
@@ -649,16 +679,24 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
         closeDrawer(false);
       }
     };
-    const up = () => {
-      const from = pressFrom.current;
-      pressFrom.current = null;
+    const up = (e) => {
+      const id = pointerOf(e);
+      const from = starts.get(id);
+      starts.delete(id);
       if (from !== "out" && from !== "menu-out") return;
-      swallowUntil.current = performance.now() + 1000;
+      // At its contextmenu the press's buttons are still held: each is held through, and its release owes its click.
+      const still = e.type === "contextmenu" ? held.current.get(id) || 0 : 0;
+      for (const [bit, button] of BITS) {
+        if (!(still & bit)) continue;
+        openPresses.current.delete(`${id}:${button}`);
+        heldThrough.current.add(`${id}:${button}`);
+      }
+      if (!still) swallowUntil.current = performance.now() + 1000;
       if (from === "menu-out") closeToolsMenu();
       else closeDrawer();
     };
     const focusIn = (e) => {
-      if (pressFrom.current || inside(e.target)) return;
+      if (starts.size || inside(e.target)) return;
       closeDrawer(false);
     };
     document.addEventListener("keydown", key);
@@ -668,12 +706,12 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     document.addEventListener("contextmenu", up, true);
     document.addEventListener("focusin", focusIn, true);
     return () => {
-      // A press still held when the drawer closes (Esc, a width change) ends with no listener: forget where it started,
-      // or the next open would take its focus that leaves for a press and stay open. Every press that began while the
-      // drawer was open and is still held is held through the close: its own release is swallowed above.
+      // Only the listeners of the open drawer leave here; the swallow's, above, stay while the demo is mounted. A press
+      // still held when the drawer closes (Esc, a width change) has its start forgotten with this open (starts), so the
+      // next open neither acts at its release nor takes its focus for a press of its own. Every press that began while
+      // the drawer was open and is still held is held through the close: the click its release makes is swallowed.
       for (const k of openPresses.current) heldThrough.current.add(k);
       openPresses.current.clear();
-      pressFrom.current = null;
       document.removeEventListener("keydown", key);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointercancel", cancel, true);

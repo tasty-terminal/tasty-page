@@ -269,15 +269,34 @@ test("a press held while Esc closes the drawer leaves nothing behind for the nex
 
 // Records on the link itself the clicks and auxclicks that reach it, and keeps them from navigating, so a click the
 // drawer let through shows in window.__reached and the page stays. window.__seen takes every press event the window
-// sees first, before the demo's own listeners.
+// sees first, before the demo's own listeners; window.__through every click and auxclick that bubbles back up to the
+// window, wherever it was made (one the drawer swallows never does).
 const watchLink = (link) => link.evaluate((a) => {
   window.__reached = [];
   window.__seen = [];
+  window.__through = [];
   for (const type of ["click", "auxclick"]) a.addEventListener(type, (e) => { window.__reached.push(type); e.preventDefault(); });
-  for (const type of ["pointerdown", "pointerup", "mousedown", "click"]) window.addEventListener(type, () => window.__seen.push(type), true);
+  for (const type of ["pointerdown", "pointerup", "mousedown", "contextmenu", "click", "auxclick"]) window.addEventListener(type, () => window.__seen.push(type), true);
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, (e) => { window.__through.push(type); e.preventDefault(); });
 });
-const resetSeen = (page) => page.evaluate(() => { window.__reached = []; window.__seen = []; });
+const resetSeen = (page) => page.evaluate(() => { window.__reached = []; window.__seen = []; window.__through = []; });
 const reached = (page) => page.evaluate(() => window.__reached);
+const through = (page) => page.evaluate(() => window.__through);
+// Waits until the window has seen an event of type since the last resetSeen: the browser made it.
+const seen = (page, type) => page.waitForFunction((ty) => window.__seen.includes(ty), type);
+// The centre of the link, scrolled into view, in viewport pixels.
+const centreOf = async (link) => {
+  await link.scrollIntoViewIfNeeded();
+  const box = await link.boundingBox();
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+};
+// Opens the drawer from the keyboard, the toggle focused first, so no pointer is pressed for it.
+async function openByKey(page) {
+  await page.locator(TOGGLE).focus();
+  await page.keyboard.press("Enter");
+  await frames(page);
+  assert.deepEqual(await drawerState(page), OPEN, "the drawer after Enter on the toggle");
+}
 
 test("a mouse press held on a link outside while Esc closes the drawer makes no click there, and the next press does", { timeout: PAGE_MS }, async (t) => {
   await withLanding(t, {}, async (page, context) => {
@@ -286,7 +305,7 @@ test("a mouse press held on a link outside while Esc closes the drawer makes no 
     const url = page.url();
     const link = page.locator(".hero .cta-row a").nth(1);
     await watchLink(link);
-    for (const [what, button] of [["a primary press", "left"], ["a middle press", "middle"]]) {
+    for (const [what, button, made] of [["a primary press", "left", "click"], ["a middle press", "middle", "auxclick"]]) {
       await openDrawer(page);
       await link.hover();
       await resetSeen(page);
@@ -297,15 +316,16 @@ test("a mouse press held on a link outside while Esc closes the drawer makes no 
       assert.equal(await focused(page), "toggle", `the focus after Esc with ${what} held`);
       // Released where it was pressed: the link makes its click or auxclick, which the drawer swallows.
       await page.mouse.up({ button });
+      await seen(page, made);
       await frames(page);
       assert.deepEqual(await reached(page), [], `the clicks that reached the link after ${what} held through Esc`);
       assert.deepEqual(await drawerState(page), CLOSED, `the drawer after the release of ${what}`);
       assert.equal(await focused(page), "toggle", `the focus after the release of ${what}`);
       assert.equal(page.url(), url, `the page after the release of ${what}`);
-      // The next press is a new one and reaches the link.
-      await link.click();
+      // The next press of the same button is a new one and reaches the link.
+      await link.click({ button });
       await frames(page);
-      assert.deepEqual(await reached(page), ["click"], `the next click on the link after ${what}`);
+      assert.deepEqual(await reached(page), [made], `the next ${made} on the link after ${what}`);
     }
     assert.equal(popups, 0, "new tabs or windows");
   });
@@ -330,7 +350,7 @@ test("a touch held on a link outside while Esc closes the drawer makes no click 
     assert.equal(await focused(page), "toggle", "the focus after Esc with a touch held");
     // Lifted where it touched: the tap's mouse press is kept from focusing the link and its click is swallowed.
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.waitForFunction(() => window.__seen.includes("mousedown"));
+    await seen(page, "click");
     await frames(page);
     assert.deepEqual(await reached(page), [], "the clicks that reached the link after a touch held through Esc");
     assert.equal(await focused(page), "toggle", "the focus after the touch was lifted");
@@ -340,6 +360,152 @@ test("a touch held on a link outside while Esc closes the drawer makes no click 
     await page.waitForFunction(() => window.__reached.includes("click"));
     assert.deepEqual(await reached(page), ["click"], "the next tap on the link");
     await cdp.detach();
+  });
+});
+
+test("a right press that closes the drawer at its contextmenu swallows only its own auxclick, across a key", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { touch: true }, async (page, context) => {
+    let popups = 0;
+    context.on("page", () => { popups += 1; });
+    const url = page.url();
+    const link = page.locator(".hero .cta-row a").nth(1);
+    await watchLink(link);
+    const at = await centreOf(link);
+    const cdp = await context.newCDPSession(page);
+
+    // A touch held on the link since before the drawer opened, then a right press on the same link: the right press
+    // closes the drawer at its contextmenu and its auxclick is swallowed; the touch is no press of the drawer's, so its
+    // tap reaches the link.
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    await seen(page, "pointerdown");
+    await openByKey(page);
+    await resetSeen(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down({ button: "right" });
+    await seen(page, "contextmenu");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a right press on the link, at its contextmenu");
+    await page.mouse.up({ button: "right" });
+    await seen(page, "auxclick");
+    assert.deepEqual(await reached(page), [], "the clicks that reached the link after the right press's release");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await seen(page, "click");
+    await frames(page);
+    assert.deepEqual(await reached(page), ["click"], "the clicks that reached the link after the touch held since before the open was lifted");
+
+    // A right press on the link that closes the drawer at its contextmenu, then Esc before its release: its auxclick
+    // is still swallowed.
+    await openByKey(page);
+    await resetSeen(page);
+    await page.mouse.down({ button: "right" });
+    await seen(page, "contextmenu");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a second right press on the link, at its contextmenu");
+    await page.keyboard.press("Escape");
+    await page.mouse.up({ button: "right" });
+    await seen(page, "auxclick");
+    await frames(page);
+    assert.deepEqual(await reached(page), [], "the clicks that reached the link after Esc and the right press's release");
+    assert.deepEqual(await through(page), [], "the clicks that went through after Esc and the right press's release");
+
+    // A right press in the panel, then Esc before its release: the press is held through Esc and its auxclick, made
+    // wherever it is released, is swallowed.
+    await openByKey(page);
+    await panelButton(page, "Settings").scrollIntoViewIfNeeded();
+    const box = await panelButton(page, "Settings").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await resetSeen(page);
+    await page.mouse.down({ button: "right" });
+    await seen(page, "contextmenu");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after a right press in the panel");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc with a right press held in the panel");
+    await page.mouse.up({ button: "right" });
+    await seen(page, "auxclick");
+    await frames(page);
+    assert.deepEqual(await through(page), [], "the clicks that went through after the release of the right press held through Esc");
+
+    // The next right press on the link is a new one: its auxclick reaches the link.
+    await resetSeen(page);
+    await link.click({ button: "right" });
+    await seen(page, "auxclick");
+    await frames(page);
+    assert.deepEqual(await reached(page), ["auxclick"], "the next right press on the link");
+    assert.equal(page.url(), url, "the page after the right presses");
+    assert.equal(popups, 0, "new tabs or windows");
+    await cdp.detach();
+  });
+});
+
+test("a press held through Esc closes nothing when it is released into the drawer opened again", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { touch: true }, async (page, context) => {
+    const link = page.locator(".hero .cta-row a").nth(1);
+    await watchLink(link);
+    const at = await centreOf(link);
+    const cdp = await context.newCDPSession(page);
+    await openDrawer(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc with a mouse press held on the link");
+    await openByKey(page);
+    // A touch outside the drawer opened again, held while the old mouse press is released: in the gutter, level with
+    // the link (the window's own middle may be below the viewport once the link is shown).
+    const out = await gutter(page, ".hero .cta-row");
+    await resetSeen(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: Math.round(out.x), y: Math.round(out.y) }] });
+    await seen(page, "pointerdown");
+    await page.mouse.up();
+    await seen(page, "click");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), OPEN, "after the release of the press held through Esc, a touch still held outside");
+    assert.deepEqual(await reached(page), [], "the clicks that reached the link after the release of the press held through Esc");
+    // The touch's own release closes the drawer.
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForFunction((s) => document.querySelector(s).getAttribute("aria-expanded") === "false", TOGGLE);
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after the touch outside was lifted");
+    assert.equal(await focused(page), "toggle", "the focus after the touch outside was lifted");
+    await cdp.detach();
+  });
+});
+
+// A browser whose click is no PointerEvent: the page sends the events, as the browser cannot be made to. A touch held
+// through Esc owes its click; a new mouse press then clicks before that touch's late click comes.
+test("a click with no pointer is the click of its own release: a new mouse's reaches the link, a held touch's late one does not", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const link = page.locator(".hero .cta-row a").nth(1);
+    await watchLink(link);
+    for (const [what, marked] of [["with the browser's touch mark", true], ["with no touch mark", false]]) {
+      await openDrawer(page);
+      await link.evaluate((a) => a.dispatchEvent(new PointerEvent("pointerdown",
+        { bubbles: true, cancelable: true, pointerId: 44, pointerType: "touch", button: 0, buttons: 1 })));
+      await page.keyboard.press("Escape");
+      await frames(page);
+      assert.deepEqual(await drawerState(page), CLOSED, `after Esc with a touch held on the link, ${what}`);
+      await resetSeen(page);
+      const send = (steps) => link.evaluate((a, [list, mark]) => {
+        const caps = (touch) => (mark ? { sourceCapabilities: new InputDeviceCapabilities({ firesTouchEvents: touch }) } : {});
+        for (const [type, id, kind, buttons] of list) {
+          const init = { bubbles: true, cancelable: true, button: 0, buttons, detail: 1, ...caps(kind === "touch") };
+          a.dispatchEvent(type === "click" || type === "mousedown" ? new MouseEvent(type, init)
+            : new PointerEvent(type, { ...init, pointerId: id, pointerType: kind }));
+        }
+      }, [steps, marked]);
+      await send([["pointerup", 44, "touch", 0]]);
+      await frames(page);
+      // A new mouse press and release, with its click in the task of the release.
+      await send([["pointerdown", 1, "mouse", 1], ["mousedown", 1, "mouse", 1], ["pointerup", 1, "mouse", 0], ["click", 1, "mouse", 0]]);
+      await frames(page);
+      assert.deepEqual(await reached(page), ["click"], `the new mouse's click, ${what}`);
+      // The held touch's late click, in a task of its own.
+      await send([["click", 44, "touch", 0]]);
+      await frames(page);
+      assert.deepEqual(await reached(page), ["click"], `the held touch's late click, ${what}`);
+    }
   });
 });
 
