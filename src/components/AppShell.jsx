@@ -334,14 +334,17 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   };
   // The opener first, then the demo's active tab, then its New tab button when every tab is closed: the
   // opener can sit in a region a narrow page hides. When the active tab changed while the menu or window was open (the
-  // palette's New Terminal or Close Tab), the new tab's surface that holds key focus takes the place of the opener, as
-  // in the kit app (vendor/ui_kits/terminal/app.jsx:569): the opener belongs to the tab that was left, and a surface
-  // box with the same key in the new tab is the same element, so focusing it would pick that surface there.
+  // palette's New Terminal) and the opener is in the demo, the new tab's surface that holds key focus takes the place of
+  // the opener, as in the kit app (vendor/ui_kits/terminal/app.jsx:569): the opener belongs to the tab that was left,
+  // and a surface box with the same key in the new tab is the same element, so focusing it would pick that surface
+  // there. An opener on the page around the demo (a link the palette key was pressed on) belongs to no tab and gets
+  // the focus back, so the page does not jump to a demo scrolled out of view; the new tab keeps its record.
   const restoreTo = () => {
     const opener = trigger.current === TOGGLE ? toggleButton() : trigger.current;
     trigger.current = null;
     const strip = tabsRef.current;
-    const moved = openTab.current !== activeTabNow.current;
+    const outside = opener instanceof Element && !shellRef.current?.contains(opener);
+    const moved = openTab.current !== activeTabNow.current && !outside;
     return [moved ? null : opener, moved ? surfRefs.current[focusKeyNow.current] : null,
       strip?.querySelector('[role="tab"][aria-selected="true"]'), strip?.querySelector('[aria-label="New tab"]')];
   };
@@ -482,6 +485,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
   const tabsRef = React.useRef(null);
+  const shellRef = React.useRef(null);
   const tabCount = tabs.length;
   React.useEffect(() => {
     const row = tabsRef.current.firstElementChild.firstElementChild;
@@ -569,9 +573,10 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     setOverlay(null);
     // Find opens the bar as the find key does, on the surface that holds key focus when the command runs, when it has
     // a terminal to search, whatever had the focus when the palette opened: the app's palette reads its command target
-    // as it runs the chosen command (tasty src/adapters/ui/popup/command_palette.rs:472), as the kit app's runCmd. The bar mounts in the render that closes the palette, while the panes are still
-    // inert, so its field cannot take the focus then and the palette's close would hand it to the opener: the field
-    // takes it once the palette has let go (findFocus).
+    // as it runs the chosen command (tasty src/adapters/ui/popup/command_palette.rs:472), as the kit app's runCmd. The
+    // bar mounts in the render that closes the palette, while the panes are still inert, so its field cannot take the
+    // focus then and the palette's close would hand it to the opener: the field takes it once the palette has let go
+    // (findFocus).
     if (label === "Find") {
       const target = findTarget();
       if (target) {
@@ -1010,10 +1015,12 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // their unfocused ground, each pane on its unfocused bed, a terminal with no cursor (vendor/RULES.md section 4, Under a
   // popup that holds key focus). Those popups are the drawer, a window or the palette, and the Tools menu, inline or in
   // the drawer. The toast takes no focus and changes nothing. When the last of them closes, the focus goes back to the
-  // opener (restoreTo), and the demo is drawn focused again only when that place is the panes: a surface or the tab row,
-  // as for the palette its key or the status bar chip opened over a surface. An opener that is a shell control (a
-  // sidebar button for Settings or Tools) holds the focus, so shellFocus keeps the demo unfocused. An open search bar stays open on its unfocused terminal with its query: the kit draws it whether
-  // or not the terminal is focused, never mounts it again and leaves the focus where it is.
+  // opener (restoreTo; the new tab's surface instead when a palette command opened from the demo moved to a new tab),
+  // and the demo is drawn focused again only when that place is the panes: a surface or the tab row, as for the palette
+  // its key or the status bar chip opened over a surface. An opener that is a shell control (a sidebar button for
+  // Settings or Tools) holds the focus, so shellFocus keeps the demo unfocused. An open search bar stays open on its
+  // unfocused terminal with its query: the kit draws it whether or not the terminal is focused, never mounts it again
+  // and leaves the focus where it is.
   const popupKeys = drawer || anyOverlay;
   // The panes hold the keys while no popup does and the focus is not on a shell control (shellFocus).
   const paneKeys = !popupKeys && !shellFocus;
@@ -1066,7 +1073,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   const ws = workspaces.find((w) => w.id === activeWs);
 
   return (
-    <div className="shell" style={scale} onKeyDown={onFindKey}>
+    <div className="shell" ref={shellRef} style={scale} onKeyDown={onFindKey}>
       <TitleBar workspace={ws ? ws.name : "tasty"} />
       <div className="shell__body" ref={bodyRef}>
         {/* Wrapped because the kit styles its own root inline, and an inline

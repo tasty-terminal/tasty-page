@@ -1837,6 +1837,27 @@ test("a closed palette gives the focus back to the surface or the chip that held
   });
 });
 
+// A palette the key opened from a link on the page around the demo gives the focus back to that link when its command
+// moved the demo to a new tab (New Terminal): the link belongs to no tab, and the page stays where it was scrolled.
+test("a palette opened from a page link gives the link the focus back after New Terminal", { timeout: PAGE_MS }, async function paletteOutsideReturn(t) {
+  await withLanding(t, { width: 1440 }, async (page) => {
+    const link = page.locator(".cta-band a").first();
+    await link.focus();
+    const y = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press("Control+Shift+P");
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the palette the key opened from the link");
+    await page.getByPlaceholder(/^Type to search commands/).fill("New Terminal");
+    await page.keyboard.press("Enter");
+    await frames(page);
+    await frames(page);
+    assert.equal(await overlayCount(page), 0, "the palette after New Terminal");
+    assert.match(await page.locator('.window [role=tab][aria-selected="true"]').innerText(), /terminal \d+/, "the active tab after New Terminal");
+    assert.equal(await link.evaluate((el) => document.activeElement === el), true, "the focus after New Terminal");
+    assert.equal(await page.evaluate(() => window.scrollY), y, "the page scroll after New Terminal");
+  });
+});
+
 // A left click on the tab strip's empty area gives the DOM focus to the surface that holds key focus, as the kit app's
 // onPane, so the find key reaches it after the focus sat on a shell control. The find key reads the F by its place, as
 // the kit app's bindingKey: the key whose code is KeyF opens the bar whatever character it types, a key on another place
