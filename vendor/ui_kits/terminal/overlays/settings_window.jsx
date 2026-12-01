@@ -312,7 +312,8 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
   // A rename that ends in its own row (Esc, Enter in the field, Save, Cancel) takes its field and buttons off the page,
   // so the focus goes to this row's Rename button, the control that opened it, and stays in the Settings window instead
   // of falling to the page body (vendor/RULES.md section 4, Keyboard focus inside the popup: a press that moves focus).
-  // A rename ended from elsewhere (another row's Rename, Add script) leaves the focus where that press put it.
+  // A rename ended from elsewhere (another row's Rename, Add script) leaves the focus where that press put it. Enter in
+  // the field ends there: its default is taken, so the same press does not go on to Rename and open the row again.
   const rowRef = React.useRef(null);
   const backToRename = React.useRef(false);
   const endRename = (end) => (...args) => { backToRename.current = true; end(...args); };
@@ -336,7 +337,7 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}
             onKeyDown={(e) => { endChildEscape(e, cancelRename); }}>
             <Input block autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") commitRename(name); }} />
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitRename(name); } }} />
             <Button variant="primary" size="sm" onClick={() => commitRename(name)}>Save</Button>
             <Button variant="ghost" size="sm" onClick={cancelRename}>Cancel</Button>
           </div>
