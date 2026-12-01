@@ -260,20 +260,37 @@ function App() {
   // owner that holds the focus, whichever way the focus got there (RULES.md section 4, Popup focus, One focus).
   // A press on a control that keeps the focus where it is (the status bar's chip and theme toggle, data-keeps-focus)
   // moves no focus, so it moves no keys either: the popup that holds the focus keeps them.
+  // A press moves the keys only once it has ended: it is kept by its pointer from pointerdown, and its pointerup reads
+  // where it started. A press the browser cancels (a touch that turns into a scroll ends in pointercancel) moves no
+  // focus and fires no click, so it is dropped and the owner stays as it was, as a cancelled press changes nothing on a
+  // surface either (the surface rule below; RULES.md section 4, Key focus, not selection).
   const notifRef = React.useRef(null);
   React.useEffect(() => {
     if (notifAnchor === null) return undefined;
-    const take = (e) => {
-      const t = e.target;
-      if (e.type === "pointerdown" && t instanceof Element && t.closest("[data-keeps-focus]")) return;
+    const place = (t) => {
       const inside = t instanceof Element && (notifRef.current?.contains(t) || !!t.closest("[data-notification-summary]"));
       setNotifKeys(inside);
     };
-    document.addEventListener("pointerdown", take, true);
-    document.addEventListener("focusin", take, true);
+    const presses = new Map();
+    const down = (e) => { presses.set(e.pointerId, e.target); };
+    const cancel = (e) => { presses.delete(e.pointerId); };
+    const up = (e) => {
+      if (!presses.has(e.pointerId)) return;
+      const t = presses.get(e.pointerId);
+      presses.delete(e.pointerId);
+      if (t instanceof Element && t.closest("[data-keeps-focus]")) return;
+      place(t);
+    };
+    const focus = (e) => place(e.target);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointercancel", cancel, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("focusin", focus, true);
     return () => {
-      document.removeEventListener("pointerdown", take, true);
-      document.removeEventListener("focusin", take, true);
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointercancel", cancel, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("focusin", focus, true);
     };
   }, [notifAnchor]);
 
