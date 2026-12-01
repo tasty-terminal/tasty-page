@@ -631,7 +631,7 @@ const KB_PRESETS = [
   { id: "default", name: "Default", desc: "Tasty stock bindings", rows: [
     { action: "Copy", cur: "Ctrl+C", next: "Ctrl+C" },
     { action: "Paste", cur: "Ctrl+V", next: "Ctrl+V" },
-    { action: "New tab", cur: "Ctrl+T", next: "Ctrl+T" },
+    { action: "New tab", cur: "Alt+T", next: "Alt+T" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+Shift+P" },
     { action: "Split vertical", cur: "Alt+E", next: "Alt+E" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
@@ -639,7 +639,7 @@ const KB_PRESETS = [
   { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
     { action: "Copy", cur: "Ctrl+C", next: "⌘C" },
     { action: "Paste", cur: "Ctrl+V", next: "⌘V" },
-    { action: "New tab", cur: "Ctrl+T", next: "⌘T" },
+    { action: "New tab", cur: "Alt+T", next: "⌘T" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "⌘⇧P" },
     { action: "Split vertical", cur: "Alt+E", next: "⌘E" },
     { action: "Find", cur: "Ctrl+F", next: "⌘F" },
@@ -647,7 +647,7 @@ const KB_PRESETS = [
   { id: "emacs", name: "Emacs", desc: "C-x / C-c prefix chords", rows: [
     { action: "Copy", cur: "Ctrl+C", next: "Alt+W" },
     { action: "Paste", cur: "Ctrl+V", next: "Ctrl+Y" },
-    { action: "New tab", cur: "Ctrl+T", next: "Ctrl+X 2" },
+    { action: "New tab", cur: "Alt+T", next: "Ctrl+X 2" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "Alt+X" },
     { action: "Split vertical", cur: "Alt+E", next: "Ctrl+X 3" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+S" },
@@ -655,7 +655,7 @@ const KB_PRESETS = [
   { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
     { action: "Copy", cur: "Ctrl+C", next: "y" },
     { action: "Paste", cur: "Ctrl+V", next: "p" },
-    { action: "New tab", cur: "Ctrl+T", next: ":tabnew" },
+    { action: "New tab", cur: "Alt+T", next: ":tabnew" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: ":" },
     { action: "Split vertical", cur: "Alt+E", next: "Ctrl+W v" },
     { action: "Find", cur: "Ctrl+F", next: "/" },
@@ -1140,15 +1140,15 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     if (l1 === "Keybindings")
       return (
         <>
-          {l2 === "General" && <><KeyRow os={os} action="New workspace" keys="Ctrl+Shift+N" /><KeyRow os={os} action="Toggle settings" keys="Ctrl+," /><KeyRow os={os} action="Command palette" keys="Ctrl+Shift+P" /></>}
-          {l2 === "Workspace" && <><KeyRow os={os} action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow os={os} action="Rename workspace" keys="F2" /><KeyRow os={os} action="Switch workspace" keys="Ctrl+1" /></>}
+          {l2 === "General" && <><KeyRow os={os} action="New workspace" keys="Alt+N" /><KeyRow os={os} action="Toggle settings" keys="Ctrl+," /><KeyRow os={os} action="Command palette" keys="Ctrl+Shift+P" /></>}
+          {l2 === "Workspace" && <><KeyRow os={os} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={os} action="Rename workspace" keys="F3" /><KeyRow os={os} action="Switch workspace" keys="Alt+1" /></>}
           {l2 === "Pane" && <><KeyRow os={os} action="Split vertical" keys="Alt+E" /><KeyRow os={os} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={os} action="Focus next pane" keys="Ctrl+]" /></>}
-          {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Ctrl+T" /><KeyRow os={os} action="Next tab" keys="Ctrl+Tab" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
+          {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Alt+T" /><KeyRow os={os} action="Next tab" keys="None" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Alt+'" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
           {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
           {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+C" /><KeyRow os={os} action="Paste" keys="Ctrl+V" /></>}
-          {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
+          {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {/* The app has no reveal action to bind, so Explorer lists only actions it has (no stand-in row). */}
           {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="None" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={os} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={os} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}

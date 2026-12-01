@@ -567,13 +567,13 @@ function attPane(kind) {
 const DD_PRESETS = [
   { id: "default", name: "Default", desc: "Tasty stock bindings", rows: [
     ["Copy", "Ctrl+C", "Ctrl+C"], ["Paste", "Ctrl+V", "Ctrl+V"],
-    ["New tab", "Ctrl+T", "Ctrl+T"], ["Find", "Ctrl+F", "Ctrl+F"] ] },
+    ["New tab", "Alt+T", "Alt+T"], ["Find", "Ctrl+F", "Ctrl+F"] ] },
   { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
     ["Copy", "Ctrl+C", "⌘C"], ["Paste", "Ctrl+V", "⌘V"],
-    ["New tab", "Ctrl+T", "⌘T"], ["Find", "Ctrl+F", "⌘F"] ] },
+    ["New tab", "Alt+T", "⌘T"], ["Find", "Ctrl+F", "⌘F"] ] },
   { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
     ["Copy", "Ctrl+C", "y"], ["Paste", "Ctrl+V", "p"],
-    ["New tab", "Ctrl+T", ":tabnew"], ["Find", "Ctrl+F", "/"] ] },
+    ["New tab", "Alt+T", ":tabnew"], ["Find", "Ctrl+F", "/"] ] },
 ];
 function DrillDownDemo({ initial = null }) {
   const [active, setActive] = React.useState("default");
