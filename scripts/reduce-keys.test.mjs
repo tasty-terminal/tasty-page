@@ -248,7 +248,7 @@ test("Landing find opens search only from inside the demo on a tab with a termin
     await paneTakesFocus(page, releasePane, "the release tab's terminal pane after Close search");
 
     // The palette's Find opens the same bar, and its field holds the keys once the palette has closed.
-    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.press("Control+Shift+P");
     const palette = page.getByPlaceholder(/^Type to search commands/);
     await palette.waitFor({ state: "visible" });
     await palette.fill("Find");

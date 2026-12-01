@@ -111,19 +111,25 @@ function toolsRoom() {
 }
 const TABBABLE = "a[href], button, input, select, textarea, [tabindex]";
 
-// The palette chip's chord. The page script in Landing.astro sets data-palette-mod on <html> while the page parses, and
-// the CSS shows the matching modifier, so the server markup and the first paint carry both and the page shows the one
-// its shortcut takes (Cmd on macOS, Ctrl elsewhere). Without the script the chip reads Cmd+K, the kit default.
+// The palette chip's chord, the app's palette key (the page script in Landing.astro). The script sets data-palette-mod on
+// <html> while the page parses, and the CSS shows the matching modifier, so the server markup and the first paint carry
+// both and the page shows the platform's own: Cmd+Shift+P on macOS, Ctrl+Shift+P elsewhere. Without the script the chip
+// reads Ctrl+Shift+P, the chord the app binds on every platform.
 const PALETTE_KEYS = [
   <span className="shell-mod"><span data-mod="cmd">Cmd</span><span data-mod="ctrl">Ctrl</span></span>,
-  "K",
+  "Shift",
+  "P",
 ];
 
-// The palette's rows. Its Find row shows the find key the demo takes (onFindKey): Cmd+F on macOS, Ctrl+F elsewhere.
-// The palette mounts only on the client, after the page script has set window.tastyPalette.
+// The palette's rows. Its Find row shows the find key the demo takes (onFindKey): Cmd+F on macOS, Ctrl+F elsewhere. A
+// row bound to the app's alt token (Split Pane Vertical, Alt+E) reads Cmd on macOS, where that token is Command (tasty
+// docs/design/policies/key-mapping.md). The palette mounts only on the client, after the page script has set
+// window.tastyPalette.
 function paletteCommands() {
-  const find = window.tastyPalette?.mac ? "Cmd+F" : "Ctrl+F";
-  return PALETTE_COMMANDS.map((c) => (c.label === "Find" ? { ...c, sc: find } : c));
+  const mac = !!window.tastyPalette?.mac;
+  const find = mac ? "Cmd+F" : "Ctrl+F";
+  return PALETTE_COMMANDS.map((c) => (c.label === "Find" ? { ...c, sc: find }
+    : mac && c.sc.startsWith("Alt+") ? { ...c, sc: `Cmd+${c.sc.slice(4)}` } : c));
 }
 
 // The layer's controls that Tab reaches, in document order: enabled, in the Tab order, and drawn.
@@ -286,10 +292,10 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     const strip = tabsRef.current;
     return [opener, strip?.querySelector('[role="tab"][aria-selected="true"]'), strip?.querySelector('[aria-label="New tab"]')];
   };
-  // The palette shortcut. The page script in Landing.astro takes Cmd+K on macOS and Ctrl+K elsewhere, with no Alt or
-  // Shift, anywhere on the page, and the palette opens over an open Tools menu or window and replaces it. The kit shell
-  // differs: it takes either modifier, does nothing while a window holds the keys, and keeps a menu open under the
-  // palette. The page script listens from the start and calls this with the element
+  // The palette shortcut. The page script in Landing.astro takes the app's key, Ctrl+Shift+P everywhere, Alt+Shift+P off
+  // macOS and Cmd+Shift+P on macOS, anywhere on the page, and the palette opens over an open Tools menu or window and
+  // replaces it. The kit shell takes the same keys and closes its menus for the palette too, but does nothing while a
+  // window holds the keys. The page script listens from the start and calls this with the element
   // that had the focus at the press, kept with a press made before the demo mounted. That element is the opener. One
   // that has left the page, or a press made with nothing focused, leaves no record, so closing takes the stand-in
   // path (the active tab, without scrolling); one that cannot take the focus back on close falls to the same path.

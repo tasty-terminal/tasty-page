@@ -1173,7 +1173,7 @@ test("Settings, Plugins and the palette shortcut close the drawer and give focus
       assert.deepEqual(await paneFocus(page), SPLIT_KEYS, `the demo after ${name} closed`);
     }
     await openDrawer(page);
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("Control+Shift+P");
     await frames(page);
     assert.equal(await overlayCount(page), 1, "the palette from its shortcut");
     assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", "the drawer under the palette");
@@ -1260,7 +1260,7 @@ test("a window, the palette and the inline Tools menu draw the demo without key 
     const side = (name) => page.locator(".window .shell__side button", { hasText: new RegExp(`^${name}$`) });
     const popups = [
       ["Settings", () => side("Settings").click()],
-      ["the palette", () => page.keyboard.press("Control+k")],
+      ["the palette", () => page.keyboard.press("Control+Shift+P")],
       ["the Tools menu", () => side("Tools").click()],
     ];
     // Each tab with its panes drawn with key focus and under a popup: the split tab's terminal, the release tab's two
@@ -1502,5 +1502,26 @@ test("the panes are the tab panel of the active tab, and lose the reference when
       await frames(page);
     }
     assert.deepEqual(await ref(), { role: "tabpanel", labelledBy: null, selected: null });
+  });
+});
+
+// The palette key is the app's default binding (Landing.astro): Ctrl+Shift+P on every platform and Alt+Shift+P off
+// macOS, each with no other modifier. Ctrl+K, the landing's old key, and a chord with an extra modifier open nothing,
+// and the status bar chip names Ctrl+Shift+P off macOS.
+test("the palette opens on Ctrl+Shift+P and Alt+Shift+P and not on Ctrl+K or with another modifier", { timeout: PAGE_MS }, async function paletteKey(t) {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    const chip = await page.locator('.window .shell__status button[aria-label="Command palette"]').innerText();
+    assert.equal(chip.replace(/\s+/g, ""), "Ctrl+Shift+Ppalette", "the chip off macOS");
+    for (const [key, opens] of [["Control+k", 0], ["Control+Shift+P", 1], ["Alt+Shift+P", 1], ["Control+Alt+Shift+P", 0], ["Control+Shift+K", 0]]) {
+      await page.locator(".window .shell").getByRole("tab", { selected: true }).focus();
+      await page.keyboard.press(key);
+      await frames(page);
+      assert.equal(await overlayCount(page), opens, `the palette after ${key}`);
+      if (opens) {
+        await page.keyboard.press("Escape");
+        await frames(page);
+        assert.equal(await overlayCount(page), 0, `the palette after Esc from ${key}`);
+      }
+    }
   });
 });
