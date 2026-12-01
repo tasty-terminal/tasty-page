@@ -200,7 +200,7 @@ async function openSearch(page, shell) {
   await page.keyboard.press("ControlOrMeta+f");
 }
 
-test("Landing find opens search only from inside the demo, and closing gives key focus to its pane", { timeout: PAGE_MS }, async function searchCloseFocus() {
+test("Landing find opens search only from inside the demo on a tab with a terminal, and closing gives key focus to its pane", { timeout: PAGE_MS }, async function searchCloseFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
     const bar = shell.getByRole("search");
@@ -225,6 +225,19 @@ test("Landing find opens search only from inside the demo, and closing gives key
     await page.keyboard.press("Escape");
     await bar.waitFor({ state: "detached" });
     await paneTakesFocus(page, splitPane, "the split tab's terminal pane after Escape");
+
+    // The markdown tab has no terminal to search: the key opens nothing and is left to the browser, as the app's find
+    // runs only on a kind that has one (surface_actions.rs find_on). The listener on window hears the key after the
+    // demo's root has.
+    await shell.getByRole("tab", { name: /^README\.md/ }).click();
+    await page.evaluate(() => {
+      window.__findTaken = null;
+      window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "f") window.__findTaken = e.defaultPrevented; });
+    });
+    await openSearch(page, shell);
+    await frames(page);
+    assert.equal(await page.evaluate(() => window.__findTaken), false, "the find key on the markdown tab was taken from the browser");
+    assert.equal(await bar.count(), 0, "the find key on the markdown tab opened a search bar");
 
     await shell.getByRole("tab", { name: "claude · release" }).click();
     await openSearch(page, shell);

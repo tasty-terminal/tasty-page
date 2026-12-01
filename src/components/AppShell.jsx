@@ -277,8 +277,10 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     const strip = tabsRef.current;
     return [opener, strip?.querySelector('[role="tab"][aria-selected="true"]'), strip?.querySelector('[aria-label="New tab"]')];
   };
-  // The palette shortcut, as the kit shell binds it: it opens the palette from anywhere on the page and replaces an
-  // open Tools menu or window. The page script in Landing.astro listens from the start and calls this with the element
+  // The palette shortcut. The page script in Landing.astro takes Cmd+K on macOS and Ctrl+K elsewhere, with no Alt or
+  // Shift, anywhere on the page, and the palette opens over an open Tools menu or window and replaces it. The kit shell
+  // differs: it takes either modifier, does nothing while a window holds the keys, and keeps a menu open under the
+  // palette. The page script listens from the start and calls this with the element
   // that had the focus at the press, kept with a press made before the demo mounted. That element is the opener. One
   // that has left the page, or a press made with nothing focused, leaves no record, so closing takes the stand-in
   // path (the active tab, without scrolling); one that cannot take the focus back on close falls to the same path.
@@ -322,17 +324,22 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     setSearch(null);
     focusIf(searchPane.current, true);
   };
-  // Find opens the bar on the active tab, as the kit shell binds it (Cmd on macOS, Ctrl elsewhere). The tab strip has
-  // no Search button, so this is the demo's way in. It listens on the demo alone, so the browser's own find stays on
-  // the rest of the page. While the drawer or an overlay holds the keys the surface is not on the key path, and the
-  // key opens nothing behind it.
+  // The find key: Cmd+F on macOS and Ctrl+F elsewhere, with no Alt or Shift (the kit shell takes either modifier). It
+  // is read on the demo's root alone, from an element inside the demo, so on the rest of the page the browser's own
+  // find stays. The tab strip has no Search button, so this is the demo's way in. It opens the bar on the active tab
+  // when that tab has a terminal to search; a tab with none (the markdown tab) leaves the key to the browser, as the
+  // app's find runs only on a kind that has a find (surface_actions.rs find_on) and leaves the key otherwise. While
+  // the drawer or an overlay holds the keys the surface is not on the key path: the key is taken and opens nothing
+  // behind it.
   const onFindKey = (e) => {
     const mac = !!window.tastyPalette?.mac;
     if (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
     if (e.altKey || e.shiftKey) return;
     if (!(/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "f" : e.code === "KeyF")) return;
+    if (!paneKeys) { e.preventDefault(); return; }
+    if (!tab || tab.kind === "markdown") return;
     e.preventDefault();
-    if (paneKeys && tabId !== undefined) setSearch(tabId);
+    setSearch(tab.id);
   };
 
   React.useEffect(() => {
@@ -420,6 +427,8 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   };
   const runCmd = (label) => {
     setOverlay(null);
+    // Find opens the bar as the find key does, on the active tab when it has a terminal to search.
+    if (label === "Find") { if (tab && tab.kind !== "markdown") setSearch(tab.id); return; }
     if (label.startsWith("Toggle Theme")) setTheme(theme === "latte" ? "mocha" : "latte");
     else if (label === "Settings") setOverlay("settings");
     else if (label.startsWith("Listening ports")) setOverlay("ports");

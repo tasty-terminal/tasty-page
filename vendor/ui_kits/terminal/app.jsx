@@ -138,10 +138,12 @@ function App() {
       }
       // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
       // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
-      // is Surface). The browser's own find stays off too, as everywhere in the shell.
+      // is Surface). On a surface it opens the bar only where there is a terminal to search (openFind). The
+      // browser's own find stays off everywhere in the shell, a tab with no terminal included: the kit stands for the
+      // app's window, where no browser find runs.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
-        if (!owner) setSearch(keysNow.current.activeTab);
+        if (!owner) openFind(keysNow.current.activeTab);
       }
       // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
       // step: a popup open under it without the keys (the notifications popup under a window or a menu) stays. An Esc
@@ -218,8 +220,20 @@ function App() {
       return next;
     });
   };
+  // Opens the search bar on a tab, as the app's find runs on a surface (surface_actions.rs find_on): a tab with a
+  // terminal (a terminal tab, the split's terminal) gets its bar; the markdown tab has no terminal and nothing opens.
+  // The shortcut and the palette's Find both call this.
+  const tabsNow = React.useRef(tabs);
+  tabsNow.current = tabs;
+  function openFind(tabId) {
+    const t = tabsNow.current.find((x) => x.id === tabId);
+    if (t && t.kind !== "markdown") setSearch(tabId);
+  }
   const runCmd = (label) => {
     setOverlay(null);
+    // Find hands the keys to the bar it opens, so a menu left under the palette closes, as a menu closes when the keys
+    // move to a surface, and the notifications popup keeps no keys. The bar takes the focus as it does from the key.
+    if (label === "Find") { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); openFind(activeTab); return; }
     if (label.startsWith("Toggle Theme")) setTheme((t) => (t === "latte" ? "mocha" : "latte"));
     else if (label === "Settings") setOverlay("settings");
     else if (label.startsWith("Listening ports")) setOverlay("ports");

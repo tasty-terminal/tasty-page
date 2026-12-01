@@ -37,6 +37,9 @@ const PALETTE_COMMANDS = [
   { label: "New Markdown…", sc: "Ctrl+Shift+M", icon: ic.md, bound: true },
   { label: "Split Pane Vertical", sc: "Ctrl+D", icon: ic.split, bound: true },
   { label: "Clipboard History", sc: "Ctrl+Shift+V", icon: <Icon name="copy" />, bound: true },
+  // the app's find binding field (label "Find", keybindings/crud.rs), in its palette as every general binding is
+  // (command_palette.rs all_commands); no specific icon, so the fallback glyph. The kit binds it to Ctrl/Cmd+F.
+  { label: "Find", sc: "Ctrl+F", icon: icCommand, bound: true },
   { label: "Settings", sc: "Ctrl+,", icon: ic.settings, bound: true },
   // illustrative-only (no binding field — not in the live palette):
   { label: "Toggle Theme (Mocha / Latte)", sc: "", icon: <Icon name="theme" />, bound: false },
