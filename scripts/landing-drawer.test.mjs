@@ -1695,3 +1695,69 @@ test("the agent's terminal holds no key focus or search bar where the page hides
     assert.deepEqual(await bar(), { in: 1, shown: true }, "the bar the find key opens at 1000px");
   });
 });
+
+// A window gives the focus back where the keys were when it opened. The status bar chip keeps the focus where it is on
+// a pointer press (data-keeps-focus), so the palette it opens hands the focus back to the surface that held it, and a
+// chip the keyboard reached gets the focus back itself. A palette command that moved to another tab (New Terminal)
+// gives the focus to that tab's surface that holds key focus, never to the opener left in the old tab, as the kit app.
+test("a closed palette gives the focus back to the surface or the chip that held it, or to the new tab's surface", { timeout: PAGE_MS }, async function paletteFocusReturn(t) {
+  await withLanding(t, { width: 1440 }, async (page) => {
+    const pane = (i) => page.locator(".window .shell__panes > .shell__pane").nth(i);
+    const chip = page.locator('.window .shell__status button[aria-label="Command palette"]');
+    const focused = (loc) => loc.evaluate((el) => document.activeElement === el);
+    const status = () => page.evaluate(() => document.querySelector(".window .shell__status").textContent.match(/main(\d+)/)?.[1] ?? null);
+    const press = async (i) => {
+      const r = await pane(i).boundingBox();
+      await page.mouse.click(r.x + 30, r.y + r.height - 20);
+      await frames(page);
+    };
+    const esc = async () => {
+      await page.keyboard.press("Escape");
+      await frames(page);
+      assert.equal(await overlayCount(page), 0, "the palette after Esc");
+    };
+
+    // The split tab's document, then the chip pressed with the pointer.
+    await press(1);
+    await chip.click();
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the palette the chip opened");
+    await esc();
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "bed:focused"] }, "the split tab after the chip's palette closed");
+    assert.equal(await focused(pane(1)), true, "the focus after the chip's palette closed");
+
+    // The chip reached by the keyboard holds the focus, and gets it back.
+    await chip.focus();
+    await page.keyboard.press("Enter");
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the palette Enter on the chip opened");
+    await esc();
+    assert.equal(await focused(chip), true, "the focus after the palette the focused chip opened closed");
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: MANTLE, panes: ["terminal:unfocused", "bed:unfocused"] }, "the split tab with the focus on the chip");
+
+    // The release tab's agent: the palette closed in the same tab gives it the focus back.
+    await page.locator(".window [role=tab]", { hasText: "claude · release" }).click();
+    await press(0);
+    await page.keyboard.press("Control+Shift+P");
+    await frames(page);
+    await esc();
+    assert.equal(await focused(pane(0)), true, "the focus after the palette closed in the same tab");
+    assert.equal(await status(), "1", "the status bar after the palette closed in the same tab");
+
+    // New Terminal from the palette: the new tab's user terminal holds key focus and the DOM focus, and find opens there.
+    await page.keyboard.press("Control+Shift+P");
+    await frames(page);
+    await page.getByPlaceholder(/^Type to search commands/).fill("New Terminal");
+    await page.keyboard.press("Enter");
+    await frames(page);
+    await frames(page);
+    assert.match(await page.locator('.window [role=tab][aria-selected="true"]').innerText(), /terminal \d+/, "the active tab after New Terminal");
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "terminal:focused+cursor"] }, "the new tab");
+    assert.equal(await focused(pane(1)), true, "the focus in the new tab");
+    assert.equal(await status(), "2", "the status bar in the new tab");
+    await page.keyboard.press("Control+f");
+    await frames(page);
+    assert.equal(await pane(1).locator("[role=search]").count(), 1, "the bar find opens in the new tab");
+    assert.equal(await pane(0).locator("[role=search]").count(), 0, "a bar on the new tab's agent");
+  });
+});
