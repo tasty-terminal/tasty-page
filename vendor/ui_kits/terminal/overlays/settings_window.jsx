@@ -309,8 +309,22 @@ function ScriptPath({ path }) {
 function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onCancelRename, onDelete, onConfirmDelete, onCancelDelete, onAddTrigger, onRemoveTrigger, triggerOpen, onTriggerOpen }) {
   const [name, setName] = React.useState(s.name);
   React.useEffect(() => { if (renaming) setName(s.name); }, [renaming, s.name]);
+  // A rename that ends in its own row (Esc, Enter in the field, Save, Cancel) takes its field and buttons off the page,
+  // so the focus goes to this row's Rename button, the control that opened it, and stays in the Settings window instead
+  // of falling to the page body (vendor/RULES.md section 4, Keyboard focus inside the popup: a press that moves focus).
+  // A rename ended from elsewhere (another row's Rename, Add script) leaves the focus where that press put it.
+  const rowRef = React.useRef(null);
+  const backToRename = React.useRef(false);
+  const endRename = (end) => (...args) => { backToRename.current = true; end(...args); };
+  const commitRename = endRename(onCommitRename);
+  const cancelRename = endRename(onCancelRename);
+  React.useEffect(() => {
+    if (renaming || !backToRename.current) return;
+    backToRename.current = false;
+    rowRef.current?.querySelector('button[aria-label="Rename"]')?.focus({ preventScroll: true });
+  }, [renaming]);
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-space-xs)",
+    <div ref={rowRef} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-space-xs)",
       borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <span style={{ display: "inline-flex", flex: "none", marginTop: 2, color: "var(--tasty-text-muted)" }}><Icon name={SD.script} size={16} /></span>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -320,11 +334,11 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
           // Esc on Save or Cancel closes neither the row nor the window and the draft stays (endChildEscape). Enter
           // commits from the field only; on a button it is that button's own press.
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}
-            onKeyDown={(e) => { endChildEscape(e, onCancelRename); }}>
+            onKeyDown={(e) => { endChildEscape(e, cancelRename); }}>
             <Input block autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") onCommitRename(name); }} />
-            <Button variant="primary" size="sm" onClick={() => onCommitRename(name)}>Save</Button>
-            <Button variant="ghost" size="sm" onClick={onCancelRename}>Cancel</Button>
+              onKeyDown={(e) => { if (e.key === "Enter") commitRename(name); }} />
+            <Button variant="primary" size="sm" onClick={() => commitRename(name)}>Save</Button>
+            <Button variant="ghost" size="sm" onClick={cancelRename}>Cancel</Button>
           </div>
         ) : (
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
