@@ -78,6 +78,10 @@ function App() {
   const [removedAttention, setRemovedAttention] = React.useState([]); // reserved-id folders removed from Plugins › Attention
   const notifs = useNotifications();
   const [notifAnchor, setNotifAnchor] = React.useState(null); // DOMRect of the LNB notification summary
+  // Whether the open notifications popup holds key focus. It takes the keys when it opens and gives them up to a press
+  // outside it while it stays open, as the app's notifications popup does (outside click Unfocus, not covering).
+  const [notifKeys, setNotifKeys] = React.useState(false);
+  const [railMenu, setRailMenu] = React.useState(null); // the collapsed rail's category menu: { anchor, cat }, or null
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [uiScale, setUiScale] = React.useState("md"); // sm | md | lg — chrome zoom
   // The settings the window saved last. Save writes the draft here and closes the window, as the app does; the next
@@ -98,35 +102,72 @@ function App() {
 
   React.useEffect(() => { document.documentElement.dataset.theme = theme === "latte" ? "latte" : ""; }, [theme]);
 
-  // A popup that holds key focus is open: a window (Settings, Plugins, Listening ports, Remote connections), the
-  // palette, the Tools menu or the notifications popup. Each takes the keys when it opens, as the app's do. While one is
-  // open nothing under it is drawn with key focus (RULES.md section 4, Under a popup that holds key focus, and Popup
-  // focus, One focus): the strip on its unfocused ground, each surface on its unfocused bed, a terminal with no cursor.
-  // The toast takes no focus and changes nothing. The shell is drawn focused again in the render that closes the last
-  // of them. An open search bar stays open on its unfocused terminal with its query (TerminalPane).
-  const popupKeys = overlay !== null || toolsAnchor !== null || notifAnchor !== null;
+  // The popup that holds key focus, if any. One place has the keys (RULES.md section 4, Popup focus, One focus), and
+  // the app picks it by the focus node, not by z order. Top down: a window or the palette (they cover the window, under
+  // a scrim, and hold the keys while open), the Tools menu, the collapsed rail's category menu (each closes on a press
+  // outside, so it holds the keys while open), then the notifications popup only while it holds them. The toast and
+  // the passive context menu take no keys and are not here.
+  const keyOwner = overlay !== null ? "window" : toolsAnchor !== null ? "tools" : railMenu !== null && sidebarCollapsed ? "rail"
+    : notifAnchor !== null && notifKeys ? "notifications" : null;
+  // While a popup holds the keys nothing under it is drawn with key focus (RULES.md section 4, Under a popup that holds
+  // key focus): the strip on its unfocused ground, each surface on its unfocused bed, a terminal with no cursor. The
+  // shell is drawn focused again in the render the popup lets go, by closing or, for the notifications popup, by a
+  // press outside it that leaves it open (When the popup lets go). An open search bar stays open on its unfocused
+  // terminal with its query (TerminalPane).
+  const popupKeys = keyOwner !== null;
   const paneKeys = !popupKeys;
-  // The state the keys read, as the last render left it (the listener below is bound once).
-  const keysNow = React.useRef({ popupKeys, activeTab });
-  keysNow.current = { popupKeys, activeTab };
+  // The state the keys read, as the last render left it (the listeners below are bound once).
+  const keysNow = React.useRef({ keyOwner, activeTab });
+  keysNow.current = { keyOwner, activeTab };
   React.useEffect(() => {
     const h = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOverlay("palette"); setToolsAnchor(null); setNotifAnchor(null); }
+      const owner = keysNow.current.keyOwner;
+      // The palette is a Window shortcut (the app's key_level.rs, toggle_command_palette is Window). A window or the
+      // palette covers the window, so the Window level is off the key path while it holds the keys and the key does
+      // nothing there (key_path.rs, a covering popup's path starts above its scope). The Tools menu, the rail's
+      // category menu and the notifications popup do not cover it, so the key runs from them and opens the palette,
+      // as from a surface. The notifications popup stays open and gives up the keys, as the app's toggle opens only the
+      // palette. The two menus close: the kit has no way to hand the keys back to a menu left under the palette.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (owner === "window") return;
+        setOverlay("palette"); setToolsAnchor(null); setRailMenu(null); setNotifKeys(false);
+      }
       // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
-      // focuses nothing behind the popup, as the app filters a covered level's shortcuts (key_level.rs, find is
-      // Surface). The browser's own find stays off too, as everywhere in the shell.
+      // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
+      // is Surface). The browser's own find stays off too, as everywhere in the shell.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
-        if (!keysNow.current.popupKeys) putSearch(keysNow.current.activeTab);
+        if (!owner) putSearch(keysNow.current.activeTab);
       }
       // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
-      // step. A search bar open under it stays open with its query; the bar takes its own Esc while it holds the focus,
-      // and an Esc in the terminal leaves it open.
-      if (e.key === "Escape" && keysNow.current.popupKeys) { setOverlay(null); setToolsAnchor(null); setNotifAnchor(null); }
+      // step: a popup open under it without the keys (the notifications popup under a window or a menu) stays. An Esc
+      // a control inside the popup already handled (a menu or list in a window, marked by preventDefault) closes only
+      // that control. A search bar under the popup stays open with its query; the bar takes its own Esc while it holds
+      // the focus, and an Esc in the terminal leaves it open.
+      if (e.key === "Escape" && owner && !e.defaultPrevented) {
+        if (owner === "window") setOverlay(null);
+        else if (owner === "tools") setToolsAnchor(null);
+        else if (owner === "rail") setRailMenu(null);
+        else setNotifAnchor(null);
+      }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
+  // The notifications popup takes the keys back from a press inside it or on its summary button, and gives them up to
+  // a press anywhere else, which leaves it open (the app's outside click Unfocus).
+  const notifRef = React.useRef(null);
+  React.useEffect(() => {
+    if (notifAnchor === null) return undefined;
+    const down = (e) => {
+      const t = e.target;
+      const inside = t instanceof Element && (notifRef.current?.contains(t) || !!t.closest('[aria-haspopup="dialog"]'));
+      setNotifKeys(inside);
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, [notifAnchor]);
 
   // Workspace = title (name) + optional subtitle + optional description.
   // All four field combinations shown here on purpose (see chrome.jsx WorkspaceRow).
@@ -235,12 +276,13 @@ function App() {
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         <Sidebar workspaces={workspaces} activeWs={activeWs} onWs={setActiveWs}
           categories={categories} workspacesHeading="Workspaces"
-          collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((v) => !v)}
+          collapsed={sidebarCollapsed} onToggle={() => { setRailMenu(null); setSidebarCollapsed((v) => !v); }}
           pluginAlert={(pluginAttentionCount - removedAttention.length) || 0}
           onSettings={() => setOverlay("settings")} onPlugins={() => setOverlay("plugins")}
           onTools={(rect) => setToolsAnchor((a) => (a ? null : rect))}
           notifications={{ counts: notifs.counts, latest: notifs.latest, open: !!notifAnchor }}
-          onNotifications={(rect) => setNotifAnchor((a) => (a ? null : rect))} />
+          onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
+          railMenu={railMenu} onRailMenu={setRailMenu} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab}
             onSearch={toggleSearch} focused={paneKeys} />
@@ -279,7 +321,7 @@ function App() {
       </div>
 
       {notifAnchor && (
-        <div style={{ position: "absolute", left: notifAnchor.right + 4, bottom: Math.max(8, window.innerHeight - notifAnchor.bottom), zIndex: 50 }}>
+        <div ref={notifRef} style={{ position: "absolute", left: notifAnchor.right + 4, bottom: Math.max(8, window.innerHeight - notifAnchor.bottom), zIndex: 50 }}>
           <NotificationsPopup items={notifs.items} expandedId={notifs.expandedId}
             onToggle={notifs.onToggle} onMarkRead={notifs.onMarkRead} onMarkAllRead={notifs.onMarkAllRead}
             onJump={(n) => { setNotifAnchor(null); flash("Jump → " + n.source); }} />

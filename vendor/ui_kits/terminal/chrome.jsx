@@ -259,10 +259,14 @@ function useCategoryCollapse(categories) {
 // notifications = { counts: {error, warning, info}, latest, open } — LNB summary block above Tools
 // (notification_summary.jsx, 2026-10-17). Always drawn; all-zero = muted label / bell only.
 const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null, open: false };
-function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications }) {
+// railMenu, onRailMenu: a host that tracks which popup holds the keys (the kit app) keeps the category menu's state
+// ({ anchor, cat } or null) and passes both; without them the rail keeps it itself.
+function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, railMenu, onRailMenu }) {
   const RailNotif = RailNotificationSummary;
   const { isCollapsed, toggle } = useCategoryCollapse(categories);
-  const [popup, setPopup] = React.useState(null); // { anchor, cat }
+  const [ownPopup, setOwnPopup] = React.useState(null); // { anchor, cat }
+  const popup = onRailMenu ? railMenu : ownPopup;
+  const setPopup = onRailMenu || setOwnPopup;
   const Popup = RailCategoryPopup;
   const Avatar = (w) => (
     <div key={w.id} style={{ position: "relative", display: "flex", justifyContent: "center" }}>
@@ -426,7 +430,7 @@ function focusRingPad(el) {
 // whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
 // scrollList (default on, the app's form): the workspace part scrolls between the pinned head and the pinned summary and
 // footer (WorkspacePart). false keeps the old unscrolled DOM.
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true }) {
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, railMenu, onRailMenu }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -455,7 +459,8 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
   if (collapsed) return <CollapsedSidebar workspaces={workspaces} activeWs={activeWs} onWs={onWs}
     onSettings={onSettings} onPlugins={onPlugins} onTools={onTools} onToggle={onToggle} pluginAlert={pluginAlert}
-    categories={categories} workspacesHeading={workspacesHeading} notifications={notifications} onNotifications={onNotifications} />;
+    categories={categories} workspacesHeading={workspacesHeading} notifications={notifications} onNotifications={onNotifications}
+    railMenu={railMenu} onRailMenu={onRailMenu} />;
   return (
     <div style={{ width: 212, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
       display: "flex", flexDirection: "column",
