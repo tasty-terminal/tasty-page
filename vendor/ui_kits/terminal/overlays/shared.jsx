@@ -53,9 +53,11 @@ function endChildEscape(e, close) {
 // binding's alt token reads as Command (tasty docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd
 // style, and the modifiers sort Ctrl, Option, Shift, Cmd before the key, the order of the Settings keybinding rows and
 // the plugin command keycaps (gallery overlays-windows, plugin command keycap). The app draws the alt token as the
-// text Alt by default and lets the user pick another style (key-mapping.md:379); the kit draws Cmd. A chord's steps,
+// text Alt by default and lets the user pick another style (key-mapping.md:379); the kit draws Cmd. A modifier is read
+// without regard to case (ctrl+ALT+g draws as ctrl+alt+g does), as the app reads it. A chord's steps,
 // split on spaces, are each drawn so. "None" and an empty value stay as they are.
 const KEYCAP_ORDER = ["Ctrl", "Option", "Shift", "Cmd"];
+const KEYCAP_MODS = { ctrl: "Ctrl", option: "Option", shift: "Shift", cmd: "Cmd", alt: "Cmd" };
 function bindingKeycap(combo, os) {
   if (os !== "macos" || !combo || combo === "None") return combo;
   return String(combo).split(" ").map((step) => {
@@ -63,7 +65,7 @@ function bindingKeycap(combo, os) {
     if (body.endsWith("++")) { key = "+"; body = body.slice(0, -2); }
     const parts = body.split("+");
     if (key === null) key = parts.pop();
-    const mods = parts.map((m) => (m === "Alt" ? "Cmd" : m));
+    const mods = parts.map((m) => KEYCAP_MODS[m.toLowerCase()] ?? m);
     const rank = (m) => { const i = KEYCAP_ORDER.indexOf(m); return i < 0 ? KEYCAP_ORDER.length : i; };
     mods.sort((a, b) => rank(a) - rank(b));
     return [...mods, key].join("+");
