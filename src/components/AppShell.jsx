@@ -345,6 +345,14 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   React.useEffect(() => {
     setSearch((s) => (s === tabId ? s : null));
   }, [tabId]);
+  // A bar the palette's Find opened takes the focus here, after the palette's close has run (an effect's cleanup runs
+  // before any effect of the same render) and the panes are no longer inert.
+  const findFocus = React.useRef(false);
+  React.useEffect(() => {
+    if (!findFocus.current || !searchOpen || drawer || anyOverlay) return;
+    findFocus.current = false;
+    searchPane.current?.querySelector('[role="search"] input')?.focus({ preventScroll: true });
+  }, [searchOpen, drawer, anyOverlay]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
   const tabsRef = React.useRef(null);
@@ -427,8 +435,13 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   };
   const runCmd = (label) => {
     setOverlay(null);
-    // Find opens the bar as the find key does, on the active tab when it has a terminal to search.
-    if (label === "Find") { if (tab && tab.kind !== "markdown") setSearch(tab.id); return; }
+    // Find opens the bar as the find key does, on the active tab when it has a terminal to search. The bar mounts in
+    // the render that closes the palette, while the panes are still inert, so its field cannot take the focus then and
+    // the palette's close would hand it to the opener: the field takes it once the palette has let go (findFocus).
+    if (label === "Find") {
+      if (tab && tab.kind !== "markdown") { findFocus.current = true; setSearch(tab.id); }
+      return;
+    }
     if (label.startsWith("Toggle Theme")) setTheme(theme === "latte" ? "mocha" : "latte");
     else if (label === "Settings") setOverlay("settings");
     else if (label.startsWith("Listening ports")) setOverlay("ports");

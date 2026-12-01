@@ -246,6 +246,17 @@ test("Landing find opens search only from inside the demo on a tab with a termin
     await bar.getByRole("button", { name: "Close search" }).click();
     await bar.waitFor({ state: "detached" });
     await paneTakesFocus(page, releasePane, "the release tab's terminal pane after Close search");
+
+    // The palette's Find opens the same bar, and its field holds the keys once the palette has closed.
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByPlaceholder(/^Type to search commands/);
+    await palette.waitFor({ state: "visible" });
+    await palette.fill("Find");
+    await page.keyboard.press("Enter");
+    await bar.waitFor({ state: "visible" });
+    await frames(page);
+    assert.equal(await bar.locator("input").evaluate((el) => document.activeElement === el), true,
+      "the field of the bar the palette's Find opened did not take the focus");
   });
 });
 
