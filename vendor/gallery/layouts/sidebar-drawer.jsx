@@ -148,47 +148,74 @@ function LiveDrawer() {
   // swallowed. The swallow listens for as long as the picture is mounted: the press that closes the drawer ends
   // before its click, so a listener that left with the open drawer would miss it. The press record leaves with the
   // open drawer: a press still held when the drawer closes another way (Esc) has no release to clear it, and the next
-  // open must not take it for a press in progress. Such a press stays the drawer's (heldThrough): its release closes
-  // nothing and its click or auxclick is swallowed, as the app sends a release where its press went and never below a
-  // popup that took the press and has since closed (tasty docs/architecture/input-layer.md, Order 2,
-  // blocked_press_buttons).
+  // open must not take it for a press in progress. Such a press stays the drawer's: its release closes nothing and its
+  // click or auxclick is swallowed, as the app sends a release where its press went and never below a popup that took
+  // the press and has since closed (tasty docs/architecture/input-layer.md, order 2, blocked_press_buttons). Each press
+  // is its own: it is told by its pointer and button, so another pointer or button pressed or released in between
+  // neither ends it nor takes its swallow.
   const pressFrom = React.useRef(null);
   const swallowUntil = React.useRef(0);
-  const heldThrough = React.useRef(false);
+  const openNow = React.useRef(false);
+  openNow.current = open;
+  // The buttons each pointer holds now (pointerId → buttons mask). A mouse chords its buttons on one pointer: a second
+  // button's press or release comes as a pointermove, so presses and releases are read from the change in the mask.
+  const held = React.useRef(new Map());
+  // Presses that began while the drawer was open ("pointerId:button"), and those held through a close.
+  const openPresses = React.useRef(new Set());
+  const heldThrough = React.useRef(new Set());
+  // Released presses held through a close whose click or auxclick is still to come: [{ button, until }].
+  const owed = React.useRef([]);
   React.useEffect(() => {
     const click = (e) => {
       // A click from a key (Enter or Space on a button, detail 0) is no press: it never meets a swallow.
       if (e.type === "click" && e.detail === 0) return;
-      if (performance.now() > swallowUntil.current) return;
-      swallowUntil.current = 0;
+      const t = performance.now();
+      const i = owed.current.findIndex((o) => o.button === e.button && t <= o.until);
+      if (i >= 0) owed.current.splice(i, 1);
+      else if (t <= swallowUntil.current) swallowUntil.current = 0;
+      else return;
       e.preventDefault();
       e.stopPropagation();
     };
     // A touch makes its mousedown after pointerup: within the swallow it must not move focus off the toggle.
-    const mouse = (e) => { if (performance.now() <= swallowUntil.current) e.preventDefault(); };
-    // A new press or a key never inherits an old swallow (a browser may make no click for a press whose target left).
-    // A new press also ends a press held through a close.
-    const fresh = () => { swallowUntil.current = 0; };
-    const press = () => { fresh(); heldThrough.current = false; };
-    // The release of a press held through a close: its click or auxclick is swallowed, wherever it lands. A cancelled
-    // press makes no click and leaves nothing to swallow.
-    const release = () => {
-      if (!heldThrough.current) return;
-      heldThrough.current = false;
-      swallowUntil.current = performance.now() + 1000;
+    const mouse = (e) => {
+      const t = performance.now();
+      if (t <= swallowUntil.current || owed.current.some((o) => o.button === e.button && t <= o.until)) e.preventDefault();
     };
-    const dropHeld = () => { heldThrough.current = false; };
-    document.addEventListener("pointerdown", press, true);
-    document.addEventListener("pointerup", release, true);
-    document.addEventListener("pointercancel", dropHeld, true);
+    // A new press or a key never inherits an old swallow (a browser may make no click for a press whose target left).
+    const fresh = () => { swallowUntil.current = 0; };
+    const BITS = [[1, 0], [2, 2], [4, 1], [8, 3], [16, 4]]; // buttons mask bit → button number
+    const track = (e) => {
+      const id = e.pointerId;
+      const before = held.current.get(id) || 0;
+      const cancelled = e.type === "pointercancel";
+      const now = cancelled ? 0 : e.buttons;
+      for (const [bit, button] of BITS) {
+        const key = `${id}:${button}`;
+        if (!(before & bit) && (now & bit)) {
+          // A new press of this button ends whatever an older one of it left owed.
+          owed.current = owed.current.filter((o) => o.button !== button);
+          heldThrough.current.delete(key);
+          if (openNow.current) openPresses.current.add(key);
+        } else if ((before & bit) && !(now & bit)) {
+          // Its release. A cancelled press makes no click and owes nothing.
+          openPresses.current.delete(key);
+          if (heldThrough.current.delete(key) && !cancelled) owed.current.push({ button, until: performance.now() + 1000 });
+        }
+      }
+      if (now) held.current.set(id, now);
+      else held.current.delete(id);
+    };
+    const tracked = ["pointerdown", "pointermove", "pointerup", "pointercancel"];
+    for (const type of tracked) document.addEventListener(type, track, true);
+    document.addEventListener("pointerdown", fresh, true);
     document.addEventListener("keydown", fresh, true);
     document.addEventListener("mousedown", mouse, true);
     document.addEventListener("click", click, true);
     document.addEventListener("auxclick", click, true);
     return () => {
-      document.removeEventListener("pointerdown", press, true);
-      document.removeEventListener("pointerup", release, true);
-      document.removeEventListener("pointercancel", dropHeld, true);
+      for (const type of tracked) document.removeEventListener(type, track, true);
+      document.removeEventListener("pointerdown", fresh, true);
       document.removeEventListener("keydown", fresh, true);
       document.removeEventListener("mousedown", mouse, true);
       document.removeEventListener("click", click, true);
@@ -298,8 +325,10 @@ function LiveDrawer() {
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("contextmenu", up, true);
       document.removeEventListener("focusin", focusIn, true);
-      // A press still held as the drawer closes (Esc) is held through the close: its release is swallowed above.
-      if (pressFrom.current) heldThrough.current = true;
+      // Every press that began while the drawer was open and is still held as it closes (Esc) is held through the
+      // close: its own release is swallowed above.
+      for (const key of openPresses.current) heldThrough.current.add(key);
+      openPresses.current.clear();
       pressFrom.current = null;
     };
   }, [open]);
@@ -432,7 +461,7 @@ export function SidebarDrawerSpec() {
           ["Tab order", "from the panel: Tab → its first control (New Workspace), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open (the host's key handling; outside the picture's body the page is not inert)"],
           ["reveal on Tab", "the region scrolls the least that shows the control and its focus ring (ring width + offset), in the region's own CSS px (UI scale divided out) · the page never moves"],
           ["close", "the toggle · Esc · a press outside · focus moving outside"],
-          ["press outside", "a press that starts outside the panel and the toggle (the scrim, the title bar, the toggle cell's padding, anywhere on the page) · it closes the drawer when released, wherever released, the panel included · a press that starts inside never closes it, wherever it ends (text selection, a drag from a row) · a press the browser cancels (a touch turned into a swipe or a pan, a link or a selection dragged) closes nothing by itself; if it left focus on something outside (a press on a link focuses it), that is focus moving outside; if it left focus nowhere (the body, as after dragging selected text), focus goes back to the panel, or to the Tools menu while it is open · what a press closes is decided by the state at its start (the drawer, or the Tools menu only) · a press still held when the drawer closes another way (Esc), from inside or outside the panel, stays the drawer's: its release closes nothing, the click or auxclick it makes is swallowed wherever it is released (the toggle, a tab, a link on the page), as the app's release goes where its press went and never below a popup that took it and has since closed · the next press is a new one, and the next open starts with no press in progress"],
+          ["press outside", "a press that starts outside the panel and the toggle (the scrim, the title bar, the toggle cell's padding, anywhere on the page) · it closes the drawer when released, wherever released, the panel included · a press that starts inside never closes it, wherever it ends (text selection, a drag from a row) · a press the browser cancels (a touch turned into a swipe or a pan, a link or a selection dragged) closes nothing by itself; if it left focus on something outside (a press on a link focuses it), that is focus moving outside; if it left focus nowhere (the body, as after dragging selected text), focus goes back to the panel, or to the Tools menu while it is open · what a press closes is decided by the state at its start (the drawer, or the Tools menu only) · a press still held when the drawer closes another way (Esc), from inside or outside the panel, stays the drawer's: its release closes nothing, the click or auxclick it makes is swallowed wherever it is released (the toggle, a tab, a link on the page), as the app's release goes where its press went and never below a popup that took it and has since closed · each such press is told by its pointer and button: another touch, pen or mouse button pressed, cancelled or released in between neither ends it nor takes its swallow · the next press of the same button is a new one, and the next open starts with no press in progress"],
           ["buttons", "the same for every button and modifier: primary, middle, Ctrl or Meta or Shift held · the click or auxclick it makes is swallowed, so a link or control outside does not run, open a new tab or take its modifier action; the next press reaches it · only the click or auxclick is swallowed: what the browser does on the press itself (focus, a text field, a select's list, a selection start) still happens, then focus is taken back to the toggle, so nothing outside should act on the press itself · a right press closes too, at its contextmenu or its release, whichever comes first (Linux and macOS raise contextmenu on the press, and a browser menu may take the release), and the browser's menu is not stopped · under the scrim nothing can be pressed (inert)"],
           ["focus moving outside", "focus that lands outside the panel and the toggle by any way but a press (assistive technology, a page script) closes the drawer and stays where it landed (the dialog is not modal; the Tab ring alone never leaves it)"],
           ["focus on close", "the toggle, every way it closes but focus moving outside (where the press put focus, the toggle takes it back)"],
