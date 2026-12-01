@@ -303,4 +303,4 @@ function CommandPalette({ onClose, onRun, commands, hostRuns = null }) {
   );
 }
 
-export { CommandPalette, PaletteCard };
+export { CommandPalette, PaletteCard, PALETTE_COMMANDS };

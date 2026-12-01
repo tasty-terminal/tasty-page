@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Toast } from "../../vendor/components/feedback/Toast.jsx";
 import { TitleBar, Sidebar, showInScroll, focusRingPad } from "../../vendor/ui_kits/terminal/chrome.jsx";
 import { SidebarDrawer, SidebarDrawerToggle } from "../../vendor/ui_kits/terminal/sidebar_drawer.jsx";
-import { CommandPalette } from "../../vendor/ui_kits/terminal/overlays/command_palette.jsx";
+import { CommandPalette, PALETTE_COMMANDS } from "../../vendor/ui_kits/terminal/overlays/command_palette.jsx";
 import { PluginsWindow, pluginAttentionCount } from "../../vendor/ui_kits/terminal/overlays/plugins_window.jsx";
 import { PortsWindow } from "../../vendor/ui_kits/terminal/overlays/port_scanner.jsx";
 import { RemoteTool } from "../../vendor/ui_kits/terminal/overlays/remote_tool.jsx";
@@ -118,6 +118,13 @@ const PALETTE_KEYS = [
   <span className="shell-mod"><span data-mod="cmd">Cmd</span><span data-mod="ctrl">Ctrl</span></span>,
   "K",
 ];
+
+// The palette's rows. Its Find row shows the find key the demo takes (onFindKey): Cmd+F on macOS, Ctrl+F elsewhere.
+// The palette mounts only on the client, after the page script has set window.tastyPalette.
+function paletteCommands() {
+  const find = window.tastyPalette?.mac ? "Cmd+F" : "Ctrl+F";
+  return PALETTE_COMMANDS.map((c) => (c.label === "Find" ? { ...c, sc: find } : c));
+}
 
 // The layer's controls that Tab reaches, in document order: enabled, in the Tab order, and drawn.
 function tabStops(root) {
@@ -346,12 +353,14 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     setSearch((s) => (s === tabId ? s : null));
   }, [tabId]);
   // A bar the palette's Find opened takes the focus here, after the palette's close has run (an effect's cleanup runs
-  // before any effect of the same render) and the panes are no longer inert.
+  // before any effect of the same render) and the panes are no longer inert. The palette is fixed over the page, so
+  // it can run while the demo is scrolled away: the focus scrolls the field into view, as the find key is pressed only
+  // from inside the demo.
   const findFocus = React.useRef(false);
   React.useEffect(() => {
     if (!findFocus.current || !searchOpen || drawer || anyOverlay) return;
     findFocus.current = false;
-    searchPane.current?.querySelector('[role="search"] input')?.focus({ preventScroll: true });
+    searchPane.current?.querySelector('[role="search"] input')?.focus();
   }, [searchOpen, drawer, anyOverlay]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
@@ -745,7 +754,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
       <OverlayLayer open={anyOverlay || toast !== null} lock={anyOverlay} trap={overlay !== null}
         windowKey={overlay} restoreTo={restoreTo} scale={scale}>
         {toolsAnchor && <ToolsMenu anchor={toolsAnchor} bounds={toolsRoom} hostRuns={TOOLS_RUNS} onClose={() => setToolsAnchor(null)} onAction={runTool} />}
-        {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} />}
+        {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} commands={paletteCommands()} />}
         {overlay === "settings" && <SettingsWindow theme={theme} onTheme={setTheme}
           uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}
           saved={savedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
