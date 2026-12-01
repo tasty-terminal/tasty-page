@@ -230,6 +230,7 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
   // Room runs out on the left first, in the status bar's drop order (gallery Layouts, status bar: grid, then shell,
   // then surface id, then branch text): each left cell clips its own text, the shell and grid cell first, then the
   // surface id, then the branch, and the palette chip and the theme toggle on the right keep their full width.
+  // Only those left text cells clip: the bar itself does not, so the focus ring outside a full-height button draws whole.
   const shrink = (n) => ({ ...cell, flex: `0 ${n} auto`, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" });
   // The palette chip opens a popup that hands the focus back to it, so it clicks only on a new press (fresh-press.js).
   const palettePress = useFreshPress({ onClick: onPalette });
@@ -239,7 +240,7 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
   // data-keeps-focus tells a host's popup that a press there leaves the focus, and so the keys, where they are.
   const keepFocus = (e) => e.preventDefault();
   return (
-    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0, overflow: "hidden",
+    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0,
       background: "var(--tasty-bg-app)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <div style={{ ...shrink(1), color: "var(--tasty-accent-success-raised)" }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
         borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} /> main</div>
