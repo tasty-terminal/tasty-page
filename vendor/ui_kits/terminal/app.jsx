@@ -423,7 +423,10 @@ function App() {
   //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup). A control
   //   that went with the window (a Tools row) leaves the focus to the surface that holds key focus, so it never falls to
   //   the page body under a shell drawn focused (When the popup lets go: a popup that closes gives key focus back to the
-  //   selected surface). A bar that Find opens takes the focus after this (the findAsk effect runs after the close).
+  //   selected surface). So does a window that changed the active tab (the palette's New Terminal): the control that
+  //   had the focus belongs to the tab left behind, and a surface box of the same key is the same element in the new
+  //   tab, so the focus goes to the surface the new tab starts on. A bar that Find opens takes the focus after this (the
+  //   findAsk effect runs after the close).
   // The landing's overlay layer does the same (src/components/AppShell.jsx OverlayLayer).
   const rootRef = React.useRef(null);
   const layerRef = React.useRef(null);
@@ -481,6 +484,7 @@ function App() {
     const layer = layerRef.current;
     if (!root || !layer) return undefined;
     const opener = lastFocus.current;
+    const openerTab = keysNow.current.activeTab;
     const made = [];
     for (const el of root.children) {
       if (el === layer || el.inert) continue;
@@ -504,7 +508,7 @@ function App() {
       for (const el of made) el.inert = false;
       const at = document.activeElement;
       if (at instanceof HTMLElement && at !== document.body && at.isConnected && !layer.contains(at)) return;
-      if (!focusIf(opener)) focusIf(surfRefs.current[focusKeyNow.current]);
+      if (keysNow.current.activeTab !== openerTab || !focusIf(opener)) focusIf(surfRefs.current[focusKeyNow.current]);
     };
   }, [windowOpen]);
   React.useEffect(() => {
