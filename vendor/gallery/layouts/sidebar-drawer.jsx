@@ -5,6 +5,7 @@ import { TitleBar, Sidebar, showInScroll, focusRingPad } from "../../ui_kits/ter
 import { SidebarDrawer, SidebarDrawerToggle } from "../../ui_kits/terminal/sidebar_drawer.jsx";
 import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, C } from "../../ui_kits/terminal/work.jsx";
 import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
+import { isCloseEscape } from "../../ui_kits/terminal/overlays/shared.jsx";
 
 // Layouts › Sidebar & rail: the landing page's sidebar drawer at 700px and below. Site only: the app keeps the full
 // sidebar or the rail at every window width. The window is the landing picture as the site lays it out at that
@@ -341,7 +342,8 @@ function LiveDrawer() {
     if (!open) return undefined;
     const key = (e) => {
       if (menuNow.current) return; // the Tools menu holds the keys, Esc included, until it closes
-      if (e.key === "Escape") { e.preventDefault(); close("Esc"); return; }
+      // Only an Esc with no modifier closes the drawer, the test the kit shell and every popup read (isCloseEscape).
+      if (isCloseEscape(e)) { e.preventDefault(); close("Esc"); return; }
       if (e.key !== "Tab") return;
       const ring = [toggle(), ...stops(panel())].filter(Boolean);
       const at = ring.indexOf(document.activeElement);
