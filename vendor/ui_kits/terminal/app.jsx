@@ -670,7 +670,10 @@ function App() {
       {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE}
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
-      {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC} />}
+      {/* The palette reads the keybindings Settings saved last, so a binding saved there (an import applied and saved)
+          shows on its row, as the app's palette reads the current settings. */}
+      {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC}
+        bindings={savedSettings?.["keybindings.bindings"] ?? null} />}
       {/* The window takes the same host test as the palette's keycaps (MAC), so both show one platform's keys. Off
           macOS it keeps its default form. */}
       {overlay === "settings" && <SettingsWindow os={MAC ? "macos" : undefined} theme={theme} onTheme={setTheme}

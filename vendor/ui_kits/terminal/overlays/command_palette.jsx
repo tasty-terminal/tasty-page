@@ -4,7 +4,7 @@ import { Input } from "../../../components/forms/Input.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { Tooltip } from "../../../components/feedback/Tooltip.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim } from "./shared.jsx";
+import { Scrim, bindingKeycap } from "./shared.jsx";
 
 // Tasty UI kit — command palette popup (Ctrl+Shift+P, and Alt+Shift+P off macOS or Cmd+Shift+P on macOS, as the app's
 // toggle_command_palette; also Tools › Command palette…).
@@ -38,14 +38,15 @@ const PALETTE_COMMANDS = [
   { label: "New Markdown…", sc: "Ctrl+Shift+M", icon: ic.md, bound: true },
   // The app's split_pane_vertical, bound to alt+e in its tasty preset (presets.rs). alt+d is split_surface_vertical, a
   // different command. The keycap reads as the app's palette shows the first binding. The alt token is Command on
-  // macOS (tasty docs/design/policies/key-mapping.md), so a host on macOS shows macSc (PaletteCard mac).
-  { label: "Split Pane Vertical", sc: "Alt+E", macSc: "Cmd+E", icon: ic.split, bound: true },
+  // macOS (tasty docs/design/policies/key-mapping.md), so a host on macOS shows macSc (PaletteCard mac). binding: the
+  // action's name in Settings › Keybindings, where a saved binding for it is found (PaletteCard bindings).
+  { label: "Split Pane Vertical", sc: "Alt+E", macSc: "Cmd+E", binding: "Split vertical", icon: ic.split, bound: true },
   { label: "Clipboard History", sc: "Ctrl+Shift+V", icon: <Icon name="copy" />, bound: true },
   // the app's find binding field (label "Find", keybindings/crud.rs), in its palette as a general binding the
   // palette's exclusion list leaves in (command_palette.rs PALETTE_EXCLUDED, all_commands); no specific icon, so the
   // fallback glyph. The app's tasty preset
   // binds ctrl+f and alt+f (presets.rs; alt is Alt off macOS and Cmd on macOS), and the kit shell takes the same keys.
-  { label: "Find", sc: "Ctrl+F", icon: icCommand, bound: true },
+  { label: "Find", sc: "Ctrl+F", binding: "Find", icon: icCommand, bound: true },
   { label: "Settings", sc: "Ctrl+,", icon: ic.settings, bound: true },
   // illustrative-only (no binding field — not in the live palette):
   { label: "Toggle Theme (Mocha / Latte)", sc: "", icon: <Icon name="theme" />, bound: false },
@@ -96,7 +97,17 @@ const PALETTE_COMMANDS = [
 // whose press the field did not see types nothing, and an Enter that ends an IME composition runs nothing.
 // mac: the host runs on macOS, so a row's keycap reads its macSc where it has one (a binding with the alt token, which
 // is Command there). It is the host's to pass, read where the palette mounts, so a server render keeps the default.
-function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null, mac = false }) {
+// bindings: the keybindings the host's Settings saved last (its keybindings.bindings, action name to combo), or null.
+// As the app's palette shows the first binding of the current settings (tasty src/adapters/ui/popup/command_palette.rs
+// :406), a row whose binding has a saved value draws that value's first combo by the same platform rule as the
+// Settings rows (bindingKeycap), and a saved None draws no keycap. A row with no saved value keeps sc or macSc.
+function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null, mac = false, bindings = null }) {
+  const keycap = (i) => {
+    const saved = i.binding && bindings ? bindings[i.binding] : undefined;
+    if (saved === undefined) return mac && i.macSc ? i.macSc : i.sc;
+    const first = String(saved).split(",")[0].trim();
+    return first && first !== "None" ? bindingKeycap(first, mac ? "macos" : undefined) : "";
+  };
   const can = (c) => !c.unavailable && (!hostRuns || hostRuns.includes(c.label));
   const items = commands.filter((i) => i.label.toLowerCase().includes(query.toLowerCase())).map((i) => (can(i) ? i : { ...i, unavailable: true }));
   const runnable = items.map((r, n) => (r.unavailable ? -1 : n)).filter((n) => n >= 0);
@@ -279,7 +290,7 @@ function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands =
             onMouseEnter={i.unavailable ? () => openTip(i.label, i.reason) : undefined} onMouseLeave={i.unavailable ? closeTip : undefined}
             onMouseDown={i.unavailable ? (e) => e.preventDefault() : undefined}>
             <MenuItem label={i.label} icon={i.icon} disabled={!!i.unavailable}
-              shortcut={i.sc ? <Kbd keys={mac && i.macSc ? i.macSc : i.sc} /> : null} active={n === selected && query !== ""}
+              shortcut={keycap(i) ? <Kbd keys={keycap(i)} /> : null} active={n === selected && query !== ""}
               onClick={i.unavailable ? undefined : () => onRun && onRun(i.label)} />
           </div>
         ))}
@@ -301,12 +312,13 @@ function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands =
   );
 }
 
-// hostRuns: as PaletteCard's, the labels the host's onRun runs; the others draw as rows that cannot run.
-function CommandPalette({ onClose, onRun, commands, hostRuns = null, mac = false }) {
+// hostRuns: as PaletteCard's, the labels the host's onRun runs; the others draw as rows that cannot run. bindings: as
+// PaletteCard's.
+function CommandPalette({ onClose, onRun, commands, hostRuns = null, mac = false, bindings = null }) {
   const [q, setQ] = React.useState("");
   return (
     <Scrim onClose={onClose} align="top">
-      <PaletteCard query={q} onQuery={setQ} onRun={onRun} autoFocus commands={commands} hostRuns={hostRuns} mac={mac} />
+      <PaletteCard query={q} onQuery={setQ} onRun={onRun} autoFocus commands={commands} hostRuns={hostRuns} mac={mac} bindings={bindings} />
     </Scrim>
   );
 }
