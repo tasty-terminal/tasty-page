@@ -191,8 +191,10 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // Shift+Tab go round its own controls, so no key reaches Import…, Export… or another control behind its scrim
 // (vendor/RULES.md section 4, Under a popup that holds key focus), as a window does in the kit shell (app.jsx).
 // The picker holds the keys of the Settings window that opened it, not of the page around it: it takes a Tab whose
-// source is inside that window (its data-settings-window box, or the subtab's own box where no window is drawn) or on
-// the page body, and leaves a Tab from a page control outside the window (a gallery header, say) to the page.
+// source is inside that window (its data-settings-window box, or the subtab's own box where no window is drawn), and
+// leaves a Tab from a page control outside the window (a gallery header, say) to the page. A Tab from the page body is
+// the window's only while the last pointer press or focus was inside the window; after a press on the page outside it
+// (a gallery heading, say) the body's Tab is the page's.
 // A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
 // opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
 // the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
@@ -206,7 +208,9 @@ function IePickerPopup({ mode, onClose, onPick }) {
   React.useEffect(() => {
     const opener = document.activeElement;
     const host = ref.current?.closest("[data-settings-window]") ?? ref.current?.parentElement;
-    const inHost = (t) => !(t instanceof Node) || t === document.body || t === document.documentElement || !!host?.contains(t);
+    let lastIn = true; // the picker opens from inside the window
+    const mark = (e) => { lastIn = e.target instanceof Node && !!host?.contains(e.target); };
+    const inHost = (t) => (t instanceof Node && t !== document.body && t !== document.documentElement ? !!host?.contains(t) : lastIn);
     if (!ref.current?.closest("[inert]")) ieStops(ref.current)[0]?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (ref.current?.closest("[inert]")) return;
@@ -222,8 +226,12 @@ function IePickerPopup({ mode, onClose, onPick }) {
       endChildEscape(e, () => close.current());
     };
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", mark, true);
+    window.addEventListener("focusin", mark, true);
     return () => {
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", mark, true);
+      window.removeEventListener("focusin", mark, true);
       const at = document.activeElement;
       const lost = !at || at === document.body || !at.isConnected;
       if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected && !opener.closest("[inert]")) {
