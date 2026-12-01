@@ -392,7 +392,7 @@ function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, o
   return (
     <>
       <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
-      <div style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
+      <div data-remove-confirm="" tabIndex={busy ? -1 : undefined} style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
         <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>Remove {item.name}?</span>
         <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Its folder is deleted from your plugins folder.</span>
       </div>
@@ -419,6 +419,37 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId, removing]);
+  // Where the focus goes while a removal runs and after it (vendor/RULES.md section 4, Keyboard focus inside the popup:
+  // a press that moves focus). The confirmed Remove and Cancel turn disabled and would drop the focus to the page body,
+  // so the confirm's question, in the action bar, takes it (a focus target only, never a Tab stop, its ring inside the
+  // bar's padding) and keeps it in the window until the removal ends. Then the removed row is gone with its confirm:
+  // the focus and the selection go to the next row in the list, else the row before it, else, with the list empty, to
+  // the window's first control. A row is a focus target the same way (tabIndex -1), so it is no new Tab stop; the
+  // focus moves into view with it.
+  const listRef = React.useRef(null);
+  const barRef = React.useRef(null);
+  const focusAfter = React.useRef(null);
+  React.useEffect(() => { if (removing) barRef.current?.querySelector("[data-remove-confirm]")?.focus({ preventScroll: true }); }, [removing]);
+  React.useEffect(() => {
+    const to = focusAfter.current;
+    if (!to || removing) return;
+    focusAfter.current = null;
+    const list = listRef.current;
+    const row = to.id && list?.querySelector(`[data-attn-row="${CSS.escape(to.id)}"]`);
+    if (row) { row.focus(); return; }
+    const win = list?.closest("[data-plugins-window]");
+    const first = win && Array.from(win.querySelectorAll("a[href], button, input, select, textarea, [tabindex]"))
+      .find((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
+    first?.focus({ preventScroll: true });
+  });
+  const removed = (it) => {
+    const at = items.findIndex((p) => p.id === it.id);
+    const next = items[at + 1] || items[at - 1] || null;
+    focusAfter.current = { id: next ? next.id : null };
+    setSelIdRaw(next ? next.id : null);
+    setConfirmId(null);
+    onRemove && onRemove(it);
+  };
 
   const Mono = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -432,7 +463,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
         {/* The app keeps the (empty) list panel and draws two lines of text, no glyph, on the default
             panel (mantle): the title 8 + 2 × space-xl (56) below the detail panel edge, the lines
             8 apart (item spacing 4 + space-xs 4), no width cap: [plugins] attn_empty_title, attn_empty_body. */}
-        <div style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
+        <div ref={listRef} style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
           borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }} />
         <div lang={emptyLang} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--tasty-bg-sidebar)",
           gap: "var(--tasty-space-sm)", color: "var(--tasty-text-muted)", padding: "calc(var(--tasty-space-sm) + 2 * var(--tasty-space-xl)) var(--tasty-space-sm) 0" }}>
@@ -449,14 +480,14 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   return (
     <React.Fragment>
       {/* list */}
-      <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
+      <div ref={listRef} className="tasty-scroll" style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
         background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
         {items.map((p) => {
           const on = p.id === sel.id;
           const pc = SEV_COLOR[ATTN[p.reason].sev];
           return (
-            <div key={p.id} onClick={() => setSelId(p.id)} style={{ display: "flex", alignItems: "center",
+            <div key={p.id} data-attn-row={p.id} tabIndex={-1} onClick={() => setSelId(p.id)} style={{ display: "flex", alignItems: "center",
               gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius)", cursor: "pointer",
               background: on ? "var(--tasty-surface-active)" : "transparent",
               boxShadow: on ? `inset var(--tasty-selection-edge-width) 0 0 ${pc}` : "none" }}>
@@ -562,11 +593,11 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
         </div>
 
         {/* action bar */}
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
+        <div ref={barRef} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {meta.removeOnly ? (
             <RemoveReserved item={sel} confirming={confirmId === sel.id} busy={removing} onBusy={setRemoving} onConfirm={() => setConfirmId(sel.id)}
-              onCancel={() => setConfirmId(null)} onRemove={(it) => { setConfirmId(null); onRemove && onRemove(it); }} onFlash={onFlash} />
+              onCancel={() => setConfirmId(null)} onRemove={removed} onFlash={onFlash} />
           ) : (<>
           <span style={{ fontSize: "var(--tasty-font-size-term-sm)", color: ink, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%", background: c }} />
@@ -808,7 +839,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
   return (
     <Scrim onClose={onClose}>
-      <div style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div data-plugins-window="" style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
         {/* header */}
