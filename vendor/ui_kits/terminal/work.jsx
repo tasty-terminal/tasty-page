@@ -43,12 +43,13 @@ const shouldPulse = (status) => status === "running" || status === "agent" || st
 
 // focused: the pane holds key focus, and the app paints its strip raised (tab_bar/view.rs), mantle otherwise. The kit
 // window has one pane and it is focused, so true is the default; a picture of an unfocused pane passes false. Each tab
-// takes the same ground (Tab's ground), and the + and pane action IconButtons sit on it (IconButton on raised). The app
+// takes the same ground (Tab's ground), and the + IconButton sits on it (IconButton on raised). The rest of the strip
+// stays empty: split and search have no button on it and run from their shortcuts and the palette. The app
 // draws no line under the strip (tab_bar/view.rs fills the strip and draws only the separators between and after tabs),
 // so the strip ends at its own fill. A tab keeps its full width, as the app's (tab_bar/view.rs lays every tab at
 // tab_width and clips the row to its viewport, which scrolls): when the tabs pass the room, the row clips them and a host
 // scrolls it (scrollLeft) to show the active tab; no tab shrinks.
-function TabStrip({ tabs, active, onSelect, onClose, onNew, onSearch, focused = true }) {
+function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true }) {
   const ground = focused ? "raised" : "mantle";
   return (
     <div style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}>
@@ -63,10 +64,6 @@ function TabStrip({ tabs, active, onSelect, onClose, onNew, onSearch, focused = 
         <IconButton size="sm" aria-label="New tab" onClick={onNew}>{ic.plus}</IconButton>
       </div>
       <div style={{ flex: 1 }} />
-      <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", gap: "var(--tasty-size-2)" }}>
-        <IconButton size="sm" aria-label="Split">{ic.split}</IconButton>
-        <IconButton size="sm" aria-label="Search" onClick={onSearch}>{ic.search}</IconButton>
-      </div>
     </div>
   );
 }

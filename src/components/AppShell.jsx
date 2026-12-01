@@ -314,30 +314,29 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   const tabId = tab?.id;
   // The search input takes focus on mount, so only the tab that opened it renders the bar.
   const searchOpen = search !== null && search === tabId;
-  // The bar belongs to its pane, so closing it (Esc or × inside it, or Search again) gives key focus to that pane, as
-  // the kit app and the app's surface-scope popup do (vendor/RULES.md section 4, When the popup lets go). The pane takes
-  // focus without being a Tab stop. Search again also covers a pointer press that leaves focus on the body (Safari
-  // does not focus a clicked button). A tab change that closes the bar leaves focus on the tab the reader picked.
+  // The bar belongs to its pane, so closing it (Esc or × inside it) gives key focus to that pane, as the kit app and
+  // the app's surface-scope popup do (vendor/RULES.md section 4, When the popup lets go). The pane takes focus without
+  // being a Tab stop. A tab change that closes the bar leaves focus on the tab the reader picked.
   const searchPane = React.useRef(null);
-  // The search state as the last change left it, ahead of the render: two Search activations in one task read the same
-  // render, so each toggle reads this instead and the second undoes the first from either state.
-  const searchNow = React.useRef(null);
-  const putSearch = (value) => {
-    searchNow.current = value;
-    setSearch(value);
-  };
   const closeSearch = () => {
-    putSearch(null);
+    setSearch(null);
     focusIf(searchPane.current, true);
   };
-  const toggleSearch = () => {
-    if (tabId === undefined) return;
-    if (searchNow.current === tabId) closeSearch();
-    else putSearch(tabId);
+  // Find opens the bar on the active tab, as the kit shell binds it (Cmd on macOS, Ctrl elsewhere). The tab strip has
+  // no Search button, so this is the demo's way in. It listens on the demo alone, so the browser's own find stays on
+  // the rest of the page. While the drawer or an overlay holds the keys the surface is not on the key path, and the
+  // key opens nothing behind it.
+  const onFindKey = (e) => {
+    const mac = !!window.tastyPalette?.mac;
+    if (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.shiftKey) return;
+    if (!(/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "f" : e.code === "KeyF")) return;
+    e.preventDefault();
+    if (paneKeys && tabId !== undefined) setSearch(tabId);
   };
 
   React.useEffect(() => {
-    if (searchNow.current !== tabId) putSearch(null);
+    setSearch((s) => (s === tabId ? s : null));
   }, [tabId]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.
@@ -638,7 +637,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   const ws = workspaces.find((w) => w.id === activeWs);
 
   return (
-    <div className="shell" style={scale}>
+    <div className="shell" style={scale} onKeyDown={onFindKey}>
       <TitleBar workspace={ws ? ws.name : "tasty"} />
       <div className="shell__body" ref={bodyRef}>
         {/* Wrapped because the kit styles its own root inline, and an inline
@@ -662,7 +661,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
                 onNew={() => {
                   moveFocus.current = true;
                   newTab();
-                }} onSearch={toggleSearch} />
+                }} />
             </div>
           </div>
           <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`} role="tabpanel"

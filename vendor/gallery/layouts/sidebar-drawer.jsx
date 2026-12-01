@@ -103,7 +103,7 @@ function NarrowWindow({ w, h, tab = "t1", open = false, onToggle = noop, onTab =
         <div style={{ display: "flex", flex: "none" }}>
           <SidebarDrawerToggle open={open} onToggle={onToggle} label={LABEL} controls={panelId} focused={!open} />
           <div {...under} style={{ flex: 1, minWidth: 0 }}>
-            <TabStrip tabs={TABS} active={tab} onSelect={onTab} onClose={noop} onNew={noop} onSearch={noop} focused={!open} />
+            <TabStrip tabs={TABS} active={tab} onSelect={onTab} onClose={noop} onNew={noop} focused={!open} />
           </div>
         </div>
         <div {...under} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>

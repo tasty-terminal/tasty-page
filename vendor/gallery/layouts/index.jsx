@@ -699,7 +699,7 @@ function Layouts() {
       {/* TAB BAR */}
       <Section id="tabbar" title="Pane tab strip">
         <Spec id="tab-strip-fixed-24px-row" title="Tab strip — fixed 24px row"
-          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs, and pane actions (split, search) pin to the right.</>}>
+          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs. The rest of the strip stays empty, in the strip fill: split and search have no button on it and run from their shortcuts and the palette.</>}>
           <Stage variant="tight" grid>
             <div className="anno" style={{ display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)" }}>
               <Dim style={{ top: 28, left: 0 }}>24px tall</Dim>
@@ -710,10 +710,6 @@ function Layouts() {
               </div>
               <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></div>
               <div style={{ flex: 1 }} />
-              <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", gap: "var(--tasty-tab-strip-action-gap)" }}>
-                <IconButton size="sm" aria-label="Split">{ic.split}</IconButton>
-                <IconButton size="sm" aria-label="Search">{ic.search}</IconButton>
-              </div>
             </div>
           </Stage>
           <Meta

@@ -192,16 +192,34 @@ async function paneTakesFocus(page, pane, what) {
     `Tab from ${what} did not reach the next Tab stop in page order`);
 }
 
-test("Closing landing search gives key focus to its pane and two activations in one task toggle twice", { timeout: PAGE_MS }, async function searchCloseFocus() {
+// Opens the landing search bar with the find key (Cmd+F on macOS, Ctrl+F elsewhere; ControlOrMeta follows the same
+// platform), from the element in the demo that has the focus, or from the selected tab when the focus is outside it.
+// The tab strip has no Search button; the find key is how the landing opens search.
+async function openSearch(page, shell) {
+  if (!(await shell.evaluate((el) => el.contains(document.activeElement)))) await shell.getByRole("tab", { selected: true }).focus();
+  await page.keyboard.press("ControlOrMeta+f");
+}
+
+test("Landing find opens search only from inside the demo, and closing gives key focus to its pane", { timeout: PAGE_MS }, async function searchCloseFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
-    const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
     const bar = shell.getByRole("search");
     // The pane the bar is open in: the split tab's terminal, not its document pane; the release tab's own terminal,
     // not the agent pane beside it. The handle keeps that pane after the bar has gone.
     const barPane = () => bar.evaluateHandle((el) => el.closest(".shell__pane"));
-    await search.focus();
-    await page.keyboard.press("Enter");
+    // The demo listens for the find key alone, so a press with the focus elsewhere on the page opens nothing there
+    // and leaves the browser's own find to the page.
+    await page.evaluate(() => document.activeElement?.blur());
+    const outside = await page.evaluate(() => {
+      const e = new KeyboardEvent("keydown", { key: "f", code: "KeyF", ctrlKey: !window.tastyPalette?.mac, metaKey: !!window.tastyPalette?.mac, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    await frames(page);
+    assert.equal(outside, false, "the find key outside the demo was taken from the browser");
+    assert.equal(await bar.count(), 0, "the find key outside the demo opened the landing search bar");
+
+    await openSearch(page, shell);
     await bar.waitFor({ state: "visible" });
     const splitPane = await barPane();
     await page.keyboard.press("Escape");
@@ -209,60 +227,36 @@ test("Closing landing search gives key focus to its pane and two activations in 
     await paneTakesFocus(page, splitPane, "the split tab's terminal pane after Escape");
 
     await shell.getByRole("tab", { name: "claude · release" }).click();
-    await search.click();
+    await openSearch(page, shell);
     await bar.waitFor({ state: "visible" });
     const releasePane = await barPane();
     await bar.getByRole("button", { name: "Close search" }).click();
     await bar.waitFor({ state: "detached" });
     await paneTakesFocus(page, releasePane, "the release tab's terminal pane after Close search");
-
-    await search.click();
-    await bar.waitFor({ state: "visible" });
-    const againPane = await barPane();
-    await search.click();
-    await bar.waitFor({ state: "detached" });
-    await paneTakesFocus(page, againPane, "the release tab's terminal pane after a second Search click");
-
-    // Two click() calls in one task toggle twice from either state, so each must read the state the one before left.
-    const clickTwice = () => page.evaluate(() => {
-      const button = document.querySelector('.shell__tabs button[aria-label="Search"]');
-      button.click();
-      button.click();
-    });
-    await clickTwice();
-    await frames(page);
-    assert.equal(await bar.count(), 0, "Two Search click() calls in one task left the bar open");
-
-    await search.click();
-    await bar.waitFor({ state: "visible" });
-    await clickTwice();
-    await frames(page);
-    assert.equal(await bar.count(), 1, "Two Search click() calls in one task left an open bar closed");
   });
 });
 
 test("Switching or creating landing tabs closes search and focuses the selected tab", { timeout: PAGE_MS }, async function searchTabFocus() {
   await withPage(LANDING, "reduce", async (page, sent) => {
     const shell = await landingShell(page, sent);
-    const search = shell.locator(".shell__tabs").getByRole("button", { name: "Search", exact: true });
     const bar = shell.getByRole("search");
     const split = shell.getByRole("tab", { name: /^terminal \+ docs/ });
     const release = shell.getByRole("tab", { name: "claude · release" });
     const newTab = shell.getByRole("button", { name: "New tab" });
 
-    await search.click();
+    await openSearch(page, shell);
     await bar.waitFor({ state: "visible" });
     await release.click();
     await bar.waitFor({ state: "detached" });
     assert.equal(await release.evaluate((tab) => document.activeElement === tab), true, "The tab clicked by pointer lost focus when search closed");
 
-    await search.click();
+    await openSearch(page, shell);
     await bar.waitFor({ state: "visible" });
     await release.press("ArrowLeft");
     await bar.waitFor({ state: "detached" });
     assert.equal(await split.evaluate((tab) => document.activeElement === tab), true, "The tab selected by ArrowLeft lost focus when search closed");
 
-    await search.click();
+    await openSearch(page, shell);
     await bar.waitFor({ state: "visible" });
     await newTab.press("Enter");
     await bar.waitFor({ state: "detached" });
@@ -270,7 +264,7 @@ test("Switching or creating landing tabs closes search and focuses the selected 
     assert.equal(await fourth.evaluate((tab) => document.activeElement === tab), true, "The tab created with Enter did not get focus");
 
     await split.click();
-    await search.click();
+    await openSearch(page, shell);
     await bar.waitFor({ state: "visible" });
     await newTab.click();
     await bar.waitFor({ state: "detached" });

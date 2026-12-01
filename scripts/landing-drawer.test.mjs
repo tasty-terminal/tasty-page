@@ -562,6 +562,25 @@ test("Settings, Plugins and the palette shortcut close the drawer and give focus
 
 // The terminal the search bar sits on and the bar's own state: the terminal's bed and cursor, the bar's popup focus
 // and its query.
+// Opens the demo's search bar with the find key (Cmd+F on macOS, Ctrl+F elsewhere; ControlOrMeta follows the same
+// platform) from the selected tab. The tab strip has no Search button; the demo takes the find key from inside itself.
+// It first waits for the page scroll to hold still for three frames: withLanding's scrollIntoView may still be moving
+// the page, and a key press, unlike a click, does not wait for that, so a point read afterwards would be stale.
+async function openSearch(page) {
+  await page.evaluate(() => new Promise((done) => {
+    let y = window.scrollY;
+    let still = 0;
+    const tick = () => {
+      if (window.scrollY === y) still += 1;
+      else { still = 0; y = window.scrollY; }
+      if (still >= 3) done();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  await page.locator(".window .shell").getByRole("tab", { selected: true }).focus();
+  await page.keyboard.press("ControlOrMeta+f");
+}
 const searchPane = (page) => page.evaluate(() => {
   const bar = document.querySelector(".window [role=search]");
   let pane = bar.parentElement;
@@ -577,7 +596,7 @@ const UNFOCUSED_BED = "var(--tasty-surface-terminal-unfocused-bg)";
 test("an open search bar stays under the drawer's scrim on an unfocused terminal, keeps its query and takes no focus", { timeout: PAGE_MS }, async (t) => {
   await withLanding(t, {}, async (page) => {
     const bar = page.locator(".window [role=search]");
-    await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await openSearch(page);
     await bar.waitFor({ state: "visible" });
     await bar.locator("input").fill("split");
     assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split" }, "the terminal and the bar before the drawer opened");
@@ -647,7 +666,7 @@ test("a window, the palette and the inline Tools menu draw the demo without key 
 test("an open search bar stays on its unfocused terminal under a window, keeps its query and takes no focus", { timeout: PAGE_MS }, async function searchUnderWindow(t) {
   await withLanding(t, { width: 1280 }, async (page) => {
     const bar = page.locator(".window [role=search]");
-    await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await openSearch(page);
     await bar.waitFor({ state: "visible" });
     await bar.locator("input").fill("split");
     assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split" }, "the terminal and the bar before Settings opened");
@@ -691,7 +710,7 @@ test("the search bar and its terminal never both draw key focus, from the field,
     const step = async () => ({ ...(await searchPane(page)), border: await border(), keys: await keys() });
     assert.deepEqual(await paneFocus(page), SPLIT_KEYS, "the split tab before the bar opened");
 
-    await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await openSearch(page);
     await bar.waitFor({ state: "visible" });
     await bar.locator("input").fill("split");
     await frames(page);

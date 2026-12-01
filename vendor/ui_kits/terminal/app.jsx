@@ -138,7 +138,7 @@ function App() {
       // is Surface). The browser's own find stays off too, as everywhere in the shell.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
-        if (!owner) putSearch(keysNow.current.activeTab);
+        if (!owner) setSearch(keysNow.current.activeTab);
       }
       // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
       // step: a popup open under it without the keys (the notifications popup under a window or a menu) stays. An Esc
@@ -243,27 +243,16 @@ function App() {
   // one, so a tab change or New tab never draws it on the new tab, not even for one render: its field would take the
   // focus and leave it on the page body as the bar went. The record is dropped once the tab has changed.
   const searchOpen = search !== null && search === activeTab;
-  // The search state as the last change left it, ahead of the render: two Search presses in one task read the same
-  // render, so each toggle reads this instead.
-  const searchNow = React.useRef(null);
-  function putSearch(value) {
-    searchNow.current = value;
-    setSearch(value);
-  }
-  React.useEffect(() => { if (searchNow.current !== activeTab) putSearch(null); }, [activeTab]);
-  // Every close of the bar (Esc or × inside it, or Search pressed again on the strip) gives key focus to the terminal
-  // it searched, as the app's surface-scope popup lets go (RULES.md section 4, When the popup lets go), and the user's
-  // decision for the bar: it belongs to its surface, so closing it hands the keys to that surface. The pane holding the
-  // bar takes the focus, so it does not stay on the Search button or fall to the page body. The pane shows that focus
-  // with its bed, as the app's surface does, so it draws no ring.
+  React.useEffect(() => { setSearch((s) => (s === activeTab ? s : null)); }, [activeTab]);
+  // Every close of the bar (Esc or × inside it) gives key focus to the terminal it searched, as the app's
+  // surface-scope popup lets go (RULES.md section 4, When the popup lets go), and the user's decision for the bar: it
+  // belongs to its surface, so closing it hands the keys to that surface. The pane holding the bar takes the focus, so
+  // it does not fall to the page body. The pane shows that focus with its bed, as the app's surface does, so it draws
+  // no ring.
   const searchPaneRef = React.useRef(null);
   const closeSearch = () => {
-    putSearch(null);
+    setSearch(null);
     if (searchPaneRef.current) searchPaneRef.current.focus({ preventScroll: true });
-  };
-  const toggleSearch = () => {
-    if (searchNow.current === activeTab) closeSearch();
-    else putSearch(activeTab);
   };
   const searchPane = (pane) => (
     <div ref={searchPaneRef} tabIndex={-1} style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{pane}</div>
@@ -284,8 +273,7 @@ function App() {
           onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
           railMenu={railMenu} onRailMenu={setRailMenu} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab}
-            onSearch={toggleSearch} focused={paneKeys} />
+          <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab} focused={paneKeys} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
             background: "var(--tasty-bg-panel)" }}>
             {tab && tab.kind === "markdown" ? (
