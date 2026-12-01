@@ -238,6 +238,16 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
                                 seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true }) {
   const [view, setView] = React.useState(variant === "ready" || variant === "exportfailed" ? "list" : "detail");
   const [picker, setPicker] = React.useState(null);
+  // An import pick swaps the screen: the control that opened the picker (Import…, Choose another file) leaves the page
+  // with the old screen, so the picker has nothing to give the focus back to. The focus goes to the new screen's Back
+  // instead, its first control, so it stays in the Settings window and does not fall to the page body.
+  const rootRef = React.useRef(null);
+  const focusBack = React.useRef(false);
+  React.useEffect(() => {
+    if (!focusBack.current || picker || view !== "detail") return;
+    focusBack.current = false;
+    rootRef.current?.querySelector(".tasty-drilldown__backbar button")?.focus({ preventScroll: true });
+  });
   const [changedOnly, setChangedOnly] = React.useState(changedOnly0);
   const [collapsed, setCollapsed] = React.useState({});
   const [sel, setSel] = React.useState(seedSel || {});
@@ -318,7 +328,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
   );
 
   return (
-    <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <div ref={rootRef} style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <DrillDown
         view={view}
         title="Import keybindings"
@@ -381,7 +391,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           // §6-7 — export feedback is the window's own TOAST carrying the
           // resolved path; there is no result screen to return to.
           if (m === "export") onFlash && onFlash("Exported to ~/tasty/" + IE_FILE);
-          else { setFailed(false); setView("detail"); }
+          else { focusBack.current = true; setFailed(false); setView("detail"); }
         }} />
       )}
     </div>
