@@ -528,7 +528,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // The latest touch released, by button (button → pointerId), one with nothing owed included: a touch's late
   // mousedown is told by it, so only that touch's own debt keeps it from moving focus.
   const lastTouch = React.useRef(new Map());
-  // The press ("pointerId:button") a mouse or pen pointerdown has just made, until a 0 ms timer set at it runs: the
+  // The press ("pointerId:button") a mouse or pen has just made (a pointerdown, or a button added by a pointermove), until a 0 ms timer set at it runs: the
   // mousedown in its dispatch is that press's own, not one a held touch makes later.
   const pressNow = React.useRef(null);
   // The focus a press moves itself ({ key, el }: the press and its mousedown's target), until that press's release or
@@ -566,8 +566,16 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
       if (e.type === "click" && e.detail === 0) return;
       const at = performance.now();
       const i = debtOf(e, at);
-      if (i >= 0) owed.current.splice(i, 1);
-      else if (at <= swallowUntil.current) swallowUntil.current = 0;
+      // A press closed at its contextmenu (or held through a close) whose release the page never saw still owes the
+      // click of its pointer and button: the first one is swallowed.
+      const lost = typeof e.pointerId === "number" && `${e.pointerId}:${e.button}`;
+      if (i >= 0) {
+        // The release the debt was paid for is used up too.
+        const [o] = owed.current.splice(i, 1);
+        releasedNow.current = releasedNow.current.filter((r) => !(r.id === o.id && r.button === o.button));
+      } else if (lost && heldThrough.current.delete(lost)) {
+        // swallowed
+      } else if (at <= swallowUntil.current) swallowUntil.current = 0;
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -587,8 +595,8 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     const fresh = () => { swallowUntil.current = 0; };
     // Presses and releases are read only from the events that name a button: a pointerdown presses its button, a
     // pointermove with a button (not -1) adds it to a pointer already pressed or releases it, a pointerup releases it.
-    // A pointerdown comes only from a pointer with no button held: what an earlier press of it left is dropped, owing
-    // nothing. A button that shows up in the mask with no such event makes no press; one that leaves it with no such
+    // A pointerdown comes only from a pointer with no button held: what an earlier press of it left is dropped; debts
+    // of buttons it already released stay. A button that shows up in the mask with no such event makes no press; one that leaves it with no such
     // event (and every button at a pointercancel) is cancelled: no click, nothing owed.
     const track = (e) => {
       const id = e.pointerId;
@@ -596,10 +604,12 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
       const cancelled = e.type === "pointercancel";
       const named = BITS.find(([, b]) => b === e.button)?.[0] ?? 0;
       if (down) {
-        owed.current = owed.current.filter((o) => o.id !== id);
+        // Its debts for buttons already released (their clicks still to come) stay.
         for (const set of [openPresses.current, heldThrough.current]) for (const key of [...set]) if (key.startsWith(`${id}:`)) set.delete(key);
         if (pressFocus.current?.key.startsWith(`${id}:`)) pressFocus.current = null;
       }
+      // A touch's pointerup names its touch and button even where its start went unseen: the latest touch released.
+      if (e.type === "pointerup" && e.pointerType === "touch" && e.button >= 0) lastTouch.current.set(e.button, id);
       const before = down ? 0 : held.current.get(id) || 0;
       const now = cancelled ? 0 : e.buttons | (down ? named : 0);
       for (const [bit, button] of BITS) {
@@ -609,7 +619,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
           heldThrough.current.delete(key);
           owed.current = owed.current.filter((o) => !(o.id === id && o.button === button));
           if (drawerNow.current) openPresses.current.add(key);
-          if (down && e.pointerType !== "touch") {
+          if (e.pointerType !== "touch") {
             pressNow.current = key;
             setTimeout(() => { if (pressNow.current === key) pressNow.current = null; }, 0);
           }
@@ -622,7 +632,6 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
             const rel = { id, kind: e.pointerType, button };
             releasedNow.current = [...releasedNow.current, rel];
             setTimeout(() => { releasedNow.current = releasedNow.current.filter((r) => r !== rel); }, 0);
-            if (e.pointerType === "touch") lastTouch.current.set(button, id);
           }
           if (heldThrough.current.delete(key) && released) {
             const debt = { id, kind: e.pointerType, button, until: performance.now() + 1000 };
@@ -723,23 +732,24 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
       },
     };
     // The press a contextmenu is of. One with no button (-1: the menu key, Shift+F10) is of no press. With a pointer
-    // id: that pointer's press of its button, or, for a touch held long, that touch's press. With no pointer id: the
-    // latest touch press when marked as a touch's; else the latest mouse or pen press of its button; else, unless
-    // marked as no touch's, the one touch pressed on its target holding its buttons, if there is only one. A press
+    // id: that pointer's press of its button, or, for a touch or pen held long, its press. With no pointer id: the
+    // latest touch press when marked as a touch's; else the latest mouse or pen press of its button; else the one
+    // touch or pen pressed on its target holding its buttons (a pen only, when marked as no touch's), if only one. A press
     // that began before this open is no candidate.
     const menuPress = (e) => {
       if (e.button < 0) return undefined;
       const list = [...starts.values()].reverse();
       if (typeof e.pointerId === "number" && e.pointerId >= 0) {
         const own = list.filter((s) => s.id === e.pointerId);
-        return own.find((s) => s.button === e.button) ?? own.find((s) => s.kind === "touch");
+        return own.find((s) => s.button === e.button) ?? own.find((s) => s.kind !== "mouse");
       }
       const touch = e.sourceCapabilities?.firesTouchEvents;
       if (touch === true) return list.find((s) => s.kind === "touch");
       const own = list.find((s) => s.kind !== "touch" && s.button === e.button);
-      if (own || touch === false) return own;
-      const touches = list.filter((s) => s.kind === "touch" && s.target === e.target && held.current.get(s.id) === e.buttons);
-      return touches.length === 1 ? touches[0] : undefined;
+      if (own) return own;
+      const alike = list.filter((s) => s.kind !== "mouse" && (touch !== false || s.kind !== "touch")
+        && s.target === e.target && held.current.get(s.id) === e.buttons);
+      return alike.length === 1 ? alike[0] : undefined;
     };
     const contextMenu = (e) => {
       const s = menuPress(e);
@@ -758,7 +768,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     // also while a press is held.
     const focusIn = (e) => {
       const f = pressFocus.current;
-      if (inside(e.target) || (f && e.target instanceof Node && e.target.contains(f.el))) return;
+      if (inside(e.target) || (f && starts.has(f.key) && e.target instanceof Node && e.target.contains(f.el))) return;
       closeDrawer(false);
     };
     document.addEventListener("keydown", key);

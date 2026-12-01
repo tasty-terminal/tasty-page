@@ -654,9 +654,11 @@ test("a press is read from the event that names its button: the menu key, a lost
     assert.deepEqual(await drawerState(page), CLOSED, "after the release of the primary press held outside");
 
     // A right press that closes the drawer at its contextmenu, its release taken before the page sees it: the next
-    // right press on the same spot, in the drawer opened again, is a new press and closes it at its contextmenu.
+    // right press on the same spot, in the drawer opened again, is a new press and closes it at its contextmenu. The
+    // auxclick of the lost release is still swallowed.
     await openByKey(page);
     await resetSeen(page);
+    await page.evaluate(() => { window.__plain = []; });
     await page.mouse.down({ button: "right" });
     await seen(page, "contextmenu", { on: "plain-out" });
     await frames(page);
@@ -664,6 +666,8 @@ test("a press is read from the event that names its button: the menu key, a lost
     await page.evaluate(() => window.addEventListener("pointerup", (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
     await page.mouse.up({ button: "right" });
     await seen(page, "auxclick", { button: 2, on: "plain-out" });
+    await frames(page);
+    assert.deepEqual(await plainReached(page), [], "the clicks that reached the plain element after a right press closed at its contextmenu, its release lost");
     await openByKey(page);
     await resetSeen(page);
     await page.mouse.down({ button: "right" });
@@ -704,7 +708,66 @@ test("a press is read from the event that names its button: the menu key, a lost
     await seen(page, "mousedown", { on: "out-field" });
     await frames(page);
     assert.equal(await focused(page), "input:outside field", "the focus after a new tap on a field, two touches lifted after Esc");
+
+    // The same, the new tap's pointerdown kept from the page: its pointerup still names it, so its mouse press
+    // focuses the field.
+    await openByKey(page);
+    await resetSeen(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two });
+    await page.waitForFunction(() => window.__seen.filter((e) => e.type === "pointerdown").length === 2);
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc with two touches held outside, again");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await resetSeen(page);
+    await page.evaluate(() => window.addEventListener("pointerdown", (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
+    await page.touchscreen.tap(field.x, field.y);
+    await seen(page, "mousedown", { on: "out-field" });
+    await frames(page);
+    assert.equal(await focused(page), "input:outside field", "the focus after a new tap on a field whose pointerdown the page never saw");
     await cdp.detach();
+  });
+});
+
+test("focus a press moves waits only for a press of this open, a mouse button added to a held one included", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, {}, async (page) => {
+    const link = page.locator(".hero .cta-row a").nth(1);
+    await watchLink(link);
+    const { plain, field } = await outsideTargets(page);
+
+    // A primary press held on a plain element outside, the right button added on a field outside: the right press's
+    // own mousedown focuses the field and waits; the press closes the drawer at its contextmenu and the toggle takes
+    // the focus back.
+    await openByKey(page);
+    await page.mouse.move(plain.x, plain.y);
+    await resetSeen(page);
+    await page.mouse.down();
+    await page.mouse.move(field.x, field.y);
+    await page.mouse.down({ button: "right" });
+    await seen(page, "contextmenu", { on: "out-field" });
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a right button added on a field outside, at its contextmenu");
+    assert.equal(await focused(page), "toggle", "the focus after a right button added on a field outside closed the drawer");
+    await page.mouse.up({ button: "right" });
+    await page.mouse.up();
+    await frames(page);
+
+    // A primary press held on the field through Esc, the drawer opened again, then a script focuses the field: that
+    // press is no press of this open, so the focus closes the drawer and stays on the field.
+    await openByKey(page);
+    await resetSeen(page);
+    await page.mouse.down();
+    await seen(page, "mousedown", { on: "out-field" });
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after Esc with a primary press held on the field");
+    await openByKey(page);
+    await page.evaluate(() => document.getElementById("out-field").focus());
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "after a script focused the field, its press held since the last open");
+    assert.equal(await focused(page), "input:outside field", "the focus after a script focused the field");
+    await page.mouse.up();
+    await frames(page);
   });
 });
 

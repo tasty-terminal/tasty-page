@@ -176,7 +176,7 @@ function LiveDrawer() {
   // The latest touch released, by button (button → pointerId), a touch with nothing owed included: the mousedown a
   // touch makes after its release is told by it, so only that touch's own debt keeps its mousedown from moving focus.
   const lastTouch = React.useRef(new Map());
-  // The press ("pointerId:button") a mouse or pen pointerdown has just made, until a 0 ms timer set at it runs: the
+  // The press ("pointerId:button") a mouse or pen has just made (a pointerdown, or a button added by a pointermove), until a 0 ms timer set at it runs: the
   // mousedown that comes in its dispatch is that press's own, not one a held touch makes later.
   const pressNow = React.useRef(null);
   // The focus a press moves itself: { key, el }, the press and its mousedown's target, until that press's release or
@@ -217,8 +217,16 @@ function LiveDrawer() {
       if (e.type === "click" && e.detail === 0) return;
       const t = performance.now();
       const i = debtOf(e, t);
-      if (i >= 0) owed.current.splice(i, 1);
-      else if (t <= swallowUntil.current) swallowUntil.current = 0;
+      // A press closed at its contextmenu (or held through a close) whose release the page never saw still owes the
+      // click of its pointer and button: the first one is swallowed.
+      const lost = typeof e.pointerId === "number" && `${e.pointerId}:${e.button}`;
+      if (i >= 0) {
+        // The release the debt was paid for is used up too.
+        const [o] = owed.current.splice(i, 1);
+        releasedNow.current = releasedNow.current.filter((r) => !(r.id === o.id && r.button === o.button));
+      } else if (lost && heldThrough.current.delete(lost)) {
+        // swallowed
+      } else if (t <= swallowUntil.current) swallowUntil.current = 0;
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -226,7 +234,7 @@ function LiveDrawer() {
     // A touch makes its mousedown after pointerup: within the swallow, or while that touch (the latest touch released
     // with its button, lastTouch) owes the click of its button, it must not move focus off the toggle. A mouse's own
     // mousedown comes before its release, so it never meets a debt. A mousedown that a new mouse or pen press makes (in
-    // the dispatch of its pointerdown, pressNow) is that press's own: no touch debt takes it, and the focus it moves
+    // the dispatch of the event that pressed it, pressNow) is that press's own: no touch debt takes it, and the focus it moves
     // waits for that press's end (pressFocus). One the browser marks as from no touch is left alone too.
     const mouse = (e) => {
       const t = performance.now();
@@ -240,7 +248,7 @@ function LiveDrawer() {
     // Presses and releases are read only from the events that name a button: a pointerdown presses its button, a
     // pointermove with a button (not -1) adds that button to a pointer already pressed or releases it, and a pointerup
     // releases its button. A pointerdown comes only from a pointer with no button held, so whatever an earlier press
-    // of that pointer left (a release a browser menu took) is dropped then, owing nothing. A button that shows up in
+    // of that pointer left (a release a browser menu took) is dropped then; debts of buttons it already released stay. A button that shows up in
     // the mask with no such event (a pointer first seen held, a move with button -1) makes no press; one that leaves it
     // with no such event (and every button at a pointercancel) is cancelled: it makes no click and owes nothing.
     const track = (e) => {
@@ -249,10 +257,12 @@ function LiveDrawer() {
       const cancelled = e.type === "pointercancel";
       const named = BITS.find(([, b]) => b === e.button)?.[0] ?? 0;
       if (down) {
-        owed.current = owed.current.filter((o) => o.id !== id);
+        // Its debts for buttons already released (their clicks still to come) stay.
         for (const set of [openPresses.current, heldThrough.current]) for (const key of [...set]) if (key.startsWith(`${id}:`)) set.delete(key);
         if (pressFocus.current?.key.startsWith(`${id}:`)) pressFocus.current = null;
       }
+      // A touch's pointerup names its touch and button even where its start went unseen: the latest touch released.
+      if (e.type === "pointerup" && e.pointerType === "touch" && e.button >= 0) lastTouch.current.set(e.button, id);
       const before = down ? 0 : held.current.get(id) || 0;
       const now = cancelled ? 0 : e.buttons | (down ? named : 0);
       for (const [bit, button] of BITS) {
@@ -262,7 +272,7 @@ function LiveDrawer() {
           heldThrough.current.delete(key);
           owed.current = owed.current.filter((o) => !(o.id === id && o.button === button));
           if (openNow.current) openPresses.current.add(key);
-          if (down && e.pointerType !== "touch") {
+          if (e.pointerType !== "touch") {
             pressNow.current = key;
             setTimeout(() => { if (pressNow.current === key) pressNow.current = null; }, 0);
           }
@@ -275,7 +285,6 @@ function LiveDrawer() {
             const rel = { id, kind: e.pointerType, button };
             releasedNow.current = [...releasedNow.current, rel];
             setTimeout(() => { releasedNow.current = releasedNow.current.filter((r) => r !== rel); }, 0);
-            if (e.pointerType === "touch") lastTouch.current.set(button, id);
           }
           if (heldThrough.current.delete(key) && released) {
             const debt = { id, kind: e.pointerType, button, until: performance.now() + 1000 };
@@ -413,23 +422,24 @@ function LiveDrawer() {
       },
     };
     // The press a contextmenu is of. One with no button (-1: the menu key, Shift+F10) is of no press. With a pointer
-    // id: that pointer's press of its button, or, for a touch (held long, its menu names another button), that
-    // touch's press. With no pointer id: the latest touch press when the browser marks it as a touch's; else the latest
-    // mouse or pen press of its button; else, unless the browser marks it as no touch's, the touch pressed on its
-    // target holding its buttons, when there is exactly one. A press that began before this open is no candidate.
+    // id: that pointer's press of its button, or, for a touch or pen (held long, its menu names another button),
+    // that pointer's press. With no pointer id: the latest touch press when the browser marks it as a touch's; else the latest
+    // mouse or pen press of its button; else the touch or pen pressed on its target holding its buttons (a pen
+    // only, when marked as no touch's), when there is exactly one. A press that began before this open is no candidate.
     const menuPress = (e) => {
       if (e.button < 0) return undefined;
       const list = [...starts.values()].reverse();
       if (typeof e.pointerId === "number" && e.pointerId >= 0) {
         const own = list.filter((s) => s.id === e.pointerId);
-        return own.find((s) => s.button === e.button) ?? own.find((s) => s.kind === "touch");
+        return own.find((s) => s.button === e.button) ?? own.find((s) => s.kind !== "mouse");
       }
       const touch = e.sourceCapabilities?.firesTouchEvents;
       if (touch === true) return list.find((s) => s.kind === "touch");
       const own = list.find((s) => s.kind !== "touch" && s.button === e.button);
-      if (own || touch === false) return own;
-      const touches = list.filter((s) => s.kind === "touch" && s.target === e.target && held.current.get(s.id) === e.buttons);
-      return touches.length === 1 ? touches[0] : undefined;
+      if (own) return own;
+      const alike = list.filter((s) => s.kind !== "mouse" && (touch !== false || s.kind !== "touch")
+        && s.target === e.target && held.current.get(s.id) === e.buttons);
+      return alike.length === 1 ? alike[0] : undefined;
     };
     const contextMenu = (e) => {
       const s = menuPress(e);
@@ -448,7 +458,7 @@ function LiveDrawer() {
     // also while a press is held.
     const focusIn = (e) => {
       const f = pressFocus.current;
-      if (inside(e.target) || (f && e.target instanceof Node && e.target.contains(f.el))) return;
+      if (inside(e.target) || (f && starts.has(f.key) && e.target instanceof Node && e.target.contains(f.el))) return;
       close("focus moving outside", "focus stays where it went", false);
     };
     document.addEventListener("keydown", key);
@@ -595,7 +605,7 @@ export function SidebarDrawerSpec() {
           ["Tab order", "from the panel: Tab → its first control (New Workspace), Shift+Tab → toggle · then toggle → the panel's controls → toggle, Shift+Tab the other way · nothing else on the page while open (the host's key handling; outside the picture's body the page is not inert)"],
           ["reveal on Tab", "the region scrolls the least that shows the control and its focus ring (ring width + offset), in the region's own CSS px (UI scale divided out) · the page never moves"],
           ["close", "the toggle · Esc · a press outside · focus moving outside"],
-          ["press outside", "a press that starts outside the panel and the toggle (the scrim, the title bar, the toggle cell's padding, anywhere on the page) · it closes the drawer when released, wherever released, the panel included · a press that starts inside never closes it, wherever it ends (text selection, a drag from a row) · a press the browser cancels (a touch turned into a swipe or a pan, a link or a selection dragged) closes nothing by itself; if it left focus on something outside (a press on a link focuses it), that is focus moving outside; if it left focus nowhere (the body, as after dragging selected text), focus goes back to the panel, or to the Tools menu while it is open · what a press closes is decided by the state at its start (the drawer, or the Tools menu only) · a press is a pointerdown, or a mouse button added to one already held (a pointermove naming it); a button the page first sees already held makes no press · each press is kept by its pointer and button and acts only at its own release, contextmenu or cancel: a touch, another pointer or another button pressed in between (a mouse button added to a held one included) keeps its own start and acts at its own end · a pointerdown is always a new press: whatever an earlier press of that pointer left (a release a browser menu took) is dropped and owes nothing · a press still held when the drawer closes another way (Esc), from inside or outside the panel, stays the drawer's: its release closes nothing, not even a drawer opened again since (Enter on the toggle) while another press is held in it, and the click or auxclick it makes is swallowed wherever it is released (the toggle, a tab, a link on the page), as the app's release goes where its press went and never below a popup that took it and has since closed · a press that closes at its contextmenu while still held is held through that close the same way · each such press is told by its pointer and button: another touch, pen or mouse button pressed, cancelled or released in between neither ends it nor takes its swallow, and its swallow takes only the click its own release makes (a mouse release that makes none, released over another element, leaves nothing to swallow) · a click or auxclick that carries no pointer (a browser whose click is no PointerEvent) is told by the browser's mark and the releases around it: marked as a touch's, it pays a touch's swallow of its button; else it is the latest release of its button just before it (a mouse or pen clicks in the dispatch of its release), uses that release up and takes only that release's swallow; else, marked as no touch's, a mouse's or pen's; with nothing to tell it by, it takes the first swallow of its button, so a held press never clicks for want of a pointer · the side taken: with no touch mark the latest release wins, so a touch's late click after a mouse or pen release of its button that made no click passes · a contextmenu with no button (the menu key, Shift+F10) is of no press; a mouse's is only that of its own button; a touch held long takes its touch's press; one that carries no pointer is that of the latest press of this open its mark and button allow (a touch held long, a mouse or pen button), and with no mark and no mouse or pen press of its button, of the one touch held on its target, if there is only one · the next press of the same button is a new one, and the next open starts with no press in progress"],
+          ["press outside", "a press that starts outside the panel and the toggle (the scrim, the title bar, the toggle cell's padding, anywhere on the page) · it closes the drawer when released, wherever released, the panel included · a press that starts inside never closes it, wherever it ends (text selection, a drag from a row) · a press the browser cancels (a touch turned into a swipe or a pan, a link or a selection dragged) closes nothing by itself; if it left focus on something outside (a press on a link focuses it), that is focus moving outside; if it left focus nowhere (the body, as after dragging selected text), focus goes back to the panel, or to the Tools menu while it is open · what a press closes is decided by the state at its start (the drawer, or the Tools menu only) · a press is a pointerdown, or a mouse button added to one already held (a pointermove naming it); a button the page first sees already held makes no press · each press is kept by its pointer and button and acts only at its own release, contextmenu or cancel: a touch, another pointer or another button pressed in between (a mouse button added to a held one included) keeps its own start and acts at its own end · a pointerdown is always a new press: whatever an earlier press of that pointer left (a release a browser menu took) is dropped and owes nothing · a press still held when the drawer closes another way (Esc), from inside or outside the panel, stays the drawer's: its release closes nothing, not even a drawer opened again since (Enter on the toggle) while another press is held in it, and the click or auxclick it makes is swallowed wherever it is released (the toggle, a tab, a link on the page), as the app's release goes where its press went and never below a popup that took it and has since closed · a press that closes at its contextmenu while still held is held through that close the same way · each such press is told by its pointer and button: another touch, pen or mouse button pressed, cancelled or released in between neither ends it nor takes its swallow, and its swallow takes only the click its own release makes (a mouse release that makes none, released over another element, leaves nothing to swallow) · a click or auxclick that carries no pointer (a browser whose click is no PointerEvent) is told by the browser's mark and the releases around it: marked as a touch's, it pays a touch's swallow of its button; else it is the latest release of its button just before it (a mouse or pen clicks in the dispatch of its release), uses that release up and takes only that release's swallow; else, marked as no touch's, a mouse's or pen's; with nothing to tell it by, it takes the first swallow of its button, so a held press never clicks for want of a pointer · the side taken: with no touch mark the latest release wins, so a touch's late click after a mouse or pen release of its button that made no click passes · a contextmenu with no button (the menu key, Shift+F10) is of no press; a mouse's is only that of its own button; a touch or pen held long takes its own press; one that carries no pointer is that of the latest press of this open its mark and button allow (a touch held long, a mouse or pen button), and with no mouse or pen press of its button, of the one touch or pen held on its target, if there is only one · the next press of the same button is a new one, and the next open starts with no press in progress"],
           ["buttons", "the same for every button and modifier: primary, middle, a pen's eraser, Ctrl or Meta or Shift held · the click or auxclick it makes is swallowed, so a link or control outside does not run, open a new tab or take its modifier action; the next press reaches it · only the click or auxclick is swallowed: what the browser does on the press itself (focus, a text field, a select's list, a selection start) still happens, then focus is taken back to the toggle, so nothing outside should act on the press itself · a right press closes too, at its contextmenu or its release, whichever comes first (Linux and macOS raise contextmenu on the press, and a browser menu may take the release), and the browser's menu is not stopped · closed at its contextmenu, the right press is still held: only the auxclick or click its own release makes is swallowed, even after an Esc or another key in between, and it takes no other pointer's or button's click (a touch held on a link since before the drawer opened still clicks it) · under the scrim nothing can be pressed (inert)"],
           ["focus moving outside", "focus that lands outside the panel and the toggle by any way but a press's own mousedown (a key such as / for the site search, assistive technology, a page script, a click handler) closes the drawer and stays where it landed, also while a press is held in or outside the panel · only the focus a press's mousedown moves itself (onto its target or what holds it) waits for that press's release or cancel (the dialog is not modal; the Tab ring alone never leaves it)"],
           ["focus on close", "the toggle, every way it closes but focus moving outside (where the press put focus, the toggle takes it back)"],
