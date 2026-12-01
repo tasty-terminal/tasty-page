@@ -102,12 +102,21 @@ const PALETTE_COMMANDS = [
 // bindings: the keybindings the host's Settings saved last (its keybindings.bindings, action name to combo), or null.
 // As the app's palette shows the first binding of the current settings (tasty src/adapters/ui/popup/command_palette.rs
 // :406), a row whose binding has a saved value draws that value's first combo by the same platform rule as the
-// Settings rows (bindingKeycap), and a saved None draws no keycap. A row with no saved value keeps sc or macSc.
+// Settings rows (bindingKeycap), and a saved None draws no keycap. A comma key in that combo stays the key
+// (firstBinding). A row with no saved value keeps sc or macSc.
+// The first combo of a saved binding list (an array, or the combos joined by commas as an import writes them). A comma
+// right after a modifier, or alone, is the comma key, not a separator, so alt+, stays alt+, and ctrl++ stays ctrl++.
+const FIRST_COMBO = /^\s*((?:[^,+]+\+)*(?:\+|,|[^,]*))/;
+function firstBinding(saved) {
+  if (Array.isArray(saved)) return String(saved[0] ?? "").trim();
+  const m = FIRST_COMBO.exec(String(saved));
+  return m ? m[1].trim() : "";
+}
 function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null, mac = false, bindings = null }) {
   const keycap = (i) => {
     const saved = i.binding && bindings ? bindings[i.binding] : undefined;
     if (saved === undefined) return mac && i.macSc ? i.macSc : i.sc;
-    const first = String(saved).split(",")[0].trim();
+    const first = firstBinding(saved);
     return first && first !== "None" ? bindingKeycap(first, mac ? "macos" : undefined) : "";
   };
   const can = (c) => !c.unavailable && (!hostRuns || hostRuns.includes(c.label));
