@@ -180,12 +180,16 @@ function App() {
       }
       // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
       // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
-      // is Surface). On a surface it opens the bar only where there is a terminal to search (openFind). The keys are
-      // the app's default find binding (isFindKey). The browser's own find stays off everywhere in the shell, a tab
-      // with no terminal included: the kit stands for the app's window, where no browser find runs.
+      // is Surface); the kit takes the key there so the browser's find does not open over the popup either. With no
+      // popup it opens the bar on the surface that holds key focus when that surface has a terminal to search
+      // (findTarget), and only then takes the key. On a surface with no find (a markdown document) or with no tab, the
+      // kit leaves the key alone and the browser's own find runs, as the app's find handles no other kind and passes
+      // the key on (surface_actions.rs find_on returns false), and as the landing does. The keys are the app's default
+      // find binding (isFindKey).
       if (isFindKey(e)) {
-        e.preventDefault();
-        if (!owner) openFind(findTarget());
+        if (owner) { e.preventDefault(); return; }
+        const target = findTarget();
+        if (target) { e.preventDefault(); openFind(target); }
       }
       // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
       // step: a popup open under it without the keys (the notifications popup under a window or a menu) stays. An Esc
