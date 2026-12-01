@@ -354,13 +354,20 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   }, [tabId]);
   // A bar the palette's Find opened takes the focus here, after the palette's close has run (an effect's cleanup runs
   // before any effect of the same render) and the panes are no longer inert. The palette is fixed over the page, so
-  // it can run while the demo is scrolled away: the focus scrolls the field into view, as the find key is pressed only
-  // from inside the demo.
+  // it can run while the demo is scrolled away (from the footer): the field is brought to the middle of the view, as
+  // the find key is pressed only from inside the demo. The page scrolls smoothly, so with reduced motion the move is
+  // instant.
   const findFocus = React.useRef(false);
   React.useEffect(() => {
     if (!findFocus.current || !searchOpen || drawer || anyOverlay) return;
     findFocus.current = false;
-    searchPane.current?.querySelector('[role="search"] input')?.focus();
+    const field = searchPane.current?.querySelector('[role="search"] input');
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    const r = field.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    field.scrollIntoView({ block: "center", behavior: reduce ? "instant" : "smooth" });
   }, [searchOpen, drawer, anyOverlay]);
 
   // A narrow window shows only part of the tab row: keep the active tab inside it.

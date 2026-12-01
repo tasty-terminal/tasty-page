@@ -172,6 +172,9 @@ function LiveDrawer() {
   // The pointer of the last touch or pen release: the mousedown a touch makes after its release carries no pointer id,
   // so it is told by this.
   const lastTouchUp = React.useRef(null);
+  // Set from a mouse or pen pointerdown to the end of its task: the mousedown that comes then is that new press's own,
+  // not one a held touch makes later, so no touch debt takes it.
+  const pressNow = React.useRef(false);
   React.useEffect(() => {
     // The debt a click or auxclick pays: one of its own pointer and button. A click with no pointer id (a browser whose
     // click is not a PointerEvent) is matched by its button alone.
@@ -189,14 +192,23 @@ function LiveDrawer() {
       e.stopPropagation();
     };
     // A touch makes its mousedown after pointerup: within the swallow, or while that touch owes its click, it must not
-    // move focus off the toggle. A mouse's own mousedown comes before its release, so it never meets a debt.
+    // move focus off the toggle. A mouse's own mousedown comes before its release, so it never meets a debt. A
+    // mousedown that a new mouse or pen press makes (in the task of its pointerdown, pressNow) is that press's own, so a
+    // touch debt still waiting leaves it alone; one the browser marks as from no touch is left alone too.
     const mouse = (e) => {
       const t = performance.now();
-      const touchOwes = owed.current.some((o) => o.touch && o.id === lastTouchUp.current && o.button === e.button && t <= o.until);
+      const fromTouch = !pressNow.current && e.sourceCapabilities?.firesTouchEvents !== false;
+      const touchOwes = fromTouch && owed.current.some((o) => o.touch && o.id === lastTouchUp.current && o.button === e.button && t <= o.until);
       if (t <= swallowUntil.current || touchOwes) e.preventDefault();
     };
     // A new press or a key never inherits an old swallow (a browser may make no click for a press whose target left).
-    const fresh = () => { swallowUntil.current = 0; };
+    const fresh = (e) => {
+      swallowUntil.current = 0;
+      if (e.type === "pointerdown" && e.pointerType !== "touch") {
+        pressNow.current = true;
+        setTimeout(() => { pressNow.current = false; }, 0);
+      }
+    };
     const BITS = [[1, 0], [2, 2], [4, 1], [8, 3], [16, 4]]; // buttons mask bit → button number
     const track = (e) => {
       const id = e.pointerId;
@@ -217,8 +229,9 @@ function LiveDrawer() {
           if (heldThrough.current.delete(key) && !cancelled) {
             const debt = { id, touch: e.pointerType !== "mouse", button, until: performance.now() + 1000 };
             owed.current.push(debt);
-            // A mouse release's click, if it makes one, has come by the end of this task.
-            if (!debt.touch) setTimeout(() => { owed.current = owed.current.filter((o) => o !== debt); }, 0);
+            // A mouse release's click, if it makes one, has come by the end of this task; a touch or pen debt ends at
+            // its deadline if its click never comes.
+            setTimeout(() => { owed.current = owed.current.filter((o) => o !== debt); }, debt.touch ? 1000 : 0);
           }
         }
       }
