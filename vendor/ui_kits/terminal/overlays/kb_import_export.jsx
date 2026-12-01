@@ -190,6 +190,9 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // While it is open the picker holds the keys: it takes the focus on its first control when it opens, and Tab and
 // Shift+Tab go round its own controls, so no key reaches Import…, Export… or another control behind its scrim
 // (vendor/RULES.md section 4, Under a popup that holds key focus), as a window does in the kit shell (app.jsx).
+// The picker holds the keys of the Settings window that opened it, not of the page around it: it takes a Tab whose
+// source is inside that window (its data-settings-window box, or the subtab's own box where no window is drawn) or on
+// the page body, and leaves a Tab from a page control outside the window (a gallery header, say) to the page.
 // A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
 // opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
 // the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
@@ -202,10 +205,12 @@ function IePickerPopup({ mode, onClose, onPick }) {
   close.current = onClose;
   React.useEffect(() => {
     const opener = document.activeElement;
+    const host = ref.current?.closest("[data-settings-window]") ?? ref.current?.parentElement;
+    const inHost = (t) => !(t instanceof Node) || t === document.body || t === document.documentElement || !!host?.contains(t);
     if (!ref.current?.closest("[inert]")) ieStops(ref.current)[0]?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (ref.current?.closest("[inert]")) return;
-      if (e.key === "Tab") {
+      if (e.key === "Tab" && inHost(e.target)) {
         const stops = ieStops(ref.current);
         e.preventDefault();
         if (stops.length === 0) return;
