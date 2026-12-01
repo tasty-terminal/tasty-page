@@ -21,14 +21,19 @@ const TOOLS_RUNNABLE = ["palette", "ports", "remote", "presets", "clipboard", "g
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 // The find key, as the app's default tasty preset binds it: ctrl+f and alt+f (crates/tasty-settings/src/keybindings/
 // presets.rs, find). So Ctrl+F everywhere, Alt+F off macOS and Cmd+F on macOS, each with no other modifier: a binding
-// matches only its exact modifiers, so Ctrl+Shift+F, Ctrl+Alt+F and, off macOS, Cmd+F are not find. The letter is read
-// from the key, or from the key's place when a modifier changes the character it types.
+// matches only its exact modifiers, so Ctrl+Shift+F, Ctrl+Alt+F and, off macOS, Cmd+F are not find. With Ctrl, Alt or
+// Cmd held the app looks the key up by its place, the US layout character of the physical key, and by the character it
+// typed only when the place names no character (tasty crates/tasty-key-match shortcut_lookup_key,
+// physical_key_to_logical; docs/design/policies/key-mapping.md). So the key is the one in F's place (code KeyF) on any
+// layout: on Dvorak the key that types u, not the one that types f. Only a code the browser leaves out or names no
+// character key falls back to the character.
+const CHAR_CODE = /^(Key[A-Z]|Digit[0-9]|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/;
 function isFindKey(e) {
   if (e.shiftKey) return false;
-  if (!(/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "f" : e.code === "KeyF")) return false;
   const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
   const alt = MAC ? e.metaKey && !e.ctrlKey && !e.altKey : e.altKey && !e.ctrlKey && !e.metaKey;
-  return ctrl || alt;
+  if (!ctrl && !alt) return false;
+  return CHAR_CODE.test(e.code || "") ? e.code === "KeyF" : (e.key || "").toLowerCase() === "f";
 }
 
 const agentSession = {
