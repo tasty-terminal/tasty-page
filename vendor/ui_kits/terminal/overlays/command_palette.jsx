@@ -18,8 +18,8 @@ import { Scrim, bindingKeycap } from "./shared.jsx";
 //
 // ICON SCOPE (design canonical): commands are generated dynamically from ~47
 // binding fields in the real app. Only the 6 commands that map to a real
-// binding field carry a SPECIFIC icon (new workspace / new terminal / new
-// markdown / split pane / clipboard history / settings); every other dynamic
+// binding field or plugin command carry a SPECIFIC icon (new workspace / new terminal / new
+// markdown / split pane / clipboard history, a plugin command / settings); every other dynamic
 // command falls back to `ic.command`. The 2 rows here without a binding field
 // (Toggle Theme / Listening ports…) are ILLUSTRATIVE only
 // — they won't appear in the live palette; they show intended iconography.
@@ -41,7 +41,9 @@ const PALETTE_COMMANDS = [
   // macOS (tasty docs/design/policies/key-mapping.md), so a host on macOS shows macSc (PaletteCard mac). binding: the
   // action's name in Settings › Keybindings, where a saved binding for it is found (PaletteCard bindings).
   { label: "Split Pane Vertical", sc: "Alt+E", macSc: "Cmd+E", binding: "Split vertical", icon: ic.split, bound: true },
-  { label: "Clipboard History", sc: "Ctrl+Shift+V", icon: <Icon name="copy" />, bound: true },
+  // The Clipboard Viewer plugin's open_viewer command, not a host binding field: its keycap is the plugin manifest's
+  // default, ctrl+shift+h (tasty-official-plugins clipboard viewer tasty-plugin.toml), the key the Plugins subtab shows.
+  { label: "Clipboard History", sc: "Ctrl+Shift+H", icon: <Icon name="copy" />, bound: true },
   // the app's find binding field (label "Find", keybindings/crud.rs), in its palette as a general binding the
   // palette's exclusion list leaves in (command_palette.rs PALETTE_EXCLUDED, all_commands); no specific icon, so the
   // fallback glyph. The app's tasty preset
