@@ -629,32 +629,32 @@ function HookHandlers() {
 // settings draft — a different scope, so the two never sit on the same row.
 const KB_PRESETS = [
   { id: "default", name: "Default", desc: "Tasty stock bindings", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
+    { action: "Copy", cur: "Ctrl+C", next: "Ctrl+C" },
+    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+V" },
     { action: "New tab", cur: "Ctrl+T", next: "Ctrl+T" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+Shift+P" },
     { action: "Split vertical", cur: "Alt+E", next: "Alt+E" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
   { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "⌘C" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "⌘V" },
+    { action: "Copy", cur: "Ctrl+C", next: "⌘C" },
+    { action: "Paste", cur: "Ctrl+V", next: "⌘V" },
     { action: "New tab", cur: "Ctrl+T", next: "⌘T" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "⌘⇧P" },
     { action: "Split vertical", cur: "Alt+E", next: "⌘E" },
     { action: "Find", cur: "Ctrl+F", next: "⌘F" },
   ] },
   { id: "emacs", name: "Emacs", desc: "C-x / C-c prefix chords", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "Alt+W" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Y" },
+    { action: "Copy", cur: "Ctrl+C", next: "Alt+W" },
+    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+Y" },
     { action: "New tab", cur: "Ctrl+T", next: "Ctrl+X 2" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "Alt+X" },
     { action: "Split vertical", cur: "Alt+E", next: "Ctrl+X 3" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+S" },
   ] },
   { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "y" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "p" },
+    { action: "Copy", cur: "Ctrl+C", next: "y" },
+    { action: "Paste", cur: "Ctrl+V", next: "p" },
     { action: "New tab", cur: "Ctrl+T", next: ":tabnew" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: ":" },
     { action: "Split vertical", cur: "Alt+E", next: "Ctrl+W v" },
@@ -1145,7 +1145,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Pane" && <><KeyRow os={os} action="Split vertical" keys="Alt+E" /><KeyRow os={os} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={os} action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Ctrl+T" /><KeyRow os={os} action="Next tab" keys="Ctrl+Tab" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Alt+'" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
-          {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+Shift+C" /><KeyRow os={os} action="Paste" keys="Ctrl+Shift+V" /><KeyRow os={os} action="Clipboard history" keys="Ctrl+Alt+V" /></>}
+          {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+C" /><KeyRow os={os} action="Paste" keys="Ctrl+V" /><KeyRow os={os} action="Clipboard history" keys="Ctrl+Alt+V" /></>}
           {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow os={os} action="Explorer: reveal current path" keys="Ctrl+Alt+E" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={os} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={os} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}

@@ -36,8 +36,8 @@ const IE_FILE = "tasty-keybindings-2026-09-09.toml";
 
 const IE_GROUPS = [
   { id: "general", label: "General bindings", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
+    { action: "Copy", cur: "Ctrl+C", next: "Ctrl+C" },
+    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+V" },
     { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+K" },
     { action: "Split vertical", cur: "Alt+E", next: "Ctrl+Alt+D" },
     { action: "Screenshot to clipboard", cur: "None", next: "Ctrl+Shift+4" },

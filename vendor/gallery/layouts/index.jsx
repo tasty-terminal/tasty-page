@@ -566,13 +566,13 @@ function attPane(kind) {
 // ── Drill-down (content-swap) demo — mirrors Settings › Keybindings › Preset ──
 const DD_PRESETS = [
   { id: "default", name: "Default", desc: "Tasty stock bindings", rows: [
-    ["Copy", "Ctrl+Shift+C", "Ctrl+Shift+C"], ["Paste", "Ctrl+Shift+V", "Ctrl+Shift+V"],
+    ["Copy", "Ctrl+C", "Ctrl+C"], ["Paste", "Ctrl+V", "Ctrl+V"],
     ["New tab", "Ctrl+T", "Ctrl+T"], ["Find", "Ctrl+F", "Ctrl+F"] ] },
   { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
-    ["Copy", "Ctrl+Shift+C", "⌘C"], ["Paste", "Ctrl+Shift+V", "⌘V"],
+    ["Copy", "Ctrl+C", "⌘C"], ["Paste", "Ctrl+V", "⌘V"],
     ["New tab", "Ctrl+T", "⌘T"], ["Find", "Ctrl+F", "⌘F"] ] },
   { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
-    ["Copy", "Ctrl+Shift+C", "y"], ["Paste", "Ctrl+Shift+V", "p"],
+    ["Copy", "Ctrl+C", "y"], ["Paste", "Ctrl+V", "p"],
     ["New tab", "Ctrl+T", ":tabnew"], ["Find", "Ctrl+F", "/"] ] },
 ];
 function DrillDownDemo({ initial = null }) {

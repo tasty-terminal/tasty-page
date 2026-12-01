@@ -27,7 +27,7 @@ const KBP_SOURCES = [
   { value: "select_all", label: "select_all" },
 ];
 // resolved host binding per inherit source (null = the host action has no key → "None")
-const KBP_RESOLVED = { "clipboard.copy": "Ctrl+Shift+C", "clipboard.paste": "Ctrl+Shift+V", "clipboard.cut": null, "select_all": "Ctrl+Shift+A" };
+const KBP_RESOLVED = { "clipboard.copy": "Ctrl+C", "clipboard.paste": "Ctrl+V", "clipboard.cut": null, "select_all": "Ctrl+Shift+A" };
 const KBP_MODES = [{ value: "inherit", label: "Inherit" }, { value: "custom", label: "Custom" }, { value: "none", label: "None" }];
 
 const KBP_PLUGINS = [
