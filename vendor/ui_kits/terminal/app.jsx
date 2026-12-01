@@ -71,7 +71,7 @@ function App() {
   const [theme, setTheme] = React.useState("mocha");
   const [overlay, setOverlay] = React.useState(null);
   const [toolsAnchor, setToolsAnchor] = React.useState(null); // DOMRect of the sidebar Tools button
-  const [searchOpen, setSearchOpen] = React.useState(false);  // Ctrl+F search bar on the focused terminal
+  const [search, setSearch] = React.useState(null);  // the id of the tab whose terminal has the Ctrl+F search bar open, or null
   const [activeWs, setActiveWs] = React.useState("prod");
   const [activeTab, setActiveTab] = React.useState("t1");
   const [toast, setToast] = React.useState(null);
@@ -97,11 +97,32 @@ function App() {
   const seq = React.useRef(4);
 
   React.useEffect(() => { document.documentElement.dataset.theme = theme === "latte" ? "latte" : ""; }, [theme]);
+
+  // A popup that holds key focus is open: a window (Settings, Plugins, Listening ports, Remote connections), the
+  // palette, the Tools menu or the notifications popup. Each takes the keys when it opens, as the app's do. While one is
+  // open nothing under it is drawn with key focus (RULES.md section 4, Under a popup that holds key focus, and Popup
+  // focus, One focus): the strip on its unfocused ground, each surface on its unfocused bed, a terminal with no cursor.
+  // The toast takes no focus and changes nothing. The shell is drawn focused again in the render that closes the last
+  // of them. An open search bar stays open on its unfocused terminal with its query (TerminalPane).
+  const popupKeys = overlay !== null || toolsAnchor !== null || notifAnchor !== null;
+  const paneKeys = !popupKeys;
+  // The state the keys read, as the last render left it (the listener below is bound once).
+  const keysNow = React.useRef({ popupKeys, activeTab });
+  keysNow.current = { popupKeys, activeTab };
   React.useEffect(() => {
     const h = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOverlay("palette"); setToolsAnchor(null); }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") { e.preventDefault(); setSearchOpen(true); }
-      if (e.key === "Escape") { setOverlay(null); setToolsAnchor(null); setSearchOpen(false); setNotifAnchor(null); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOverlay("palette"); setToolsAnchor(null); setNotifAnchor(null); }
+      // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
+      // focuses nothing behind the popup, as the app filters a covered level's shortcuts (key_level.rs, find is
+      // Surface). The browser's own find stays off too, as everywhere in the shell.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        if (!keysNow.current.popupKeys) putSearch(keysNow.current.activeTab);
+      }
+      // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
+      // step. A search bar open under it stays open with its query; the bar takes its own Esc while it holds the focus,
+      // and an Esc in the terminal leaves it open.
+      if (e.key === "Escape" && keysNow.current.popupKeys) { setOverlay(null); setToolsAnchor(null); setNotifAnchor(null); }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
@@ -177,15 +198,31 @@ function App() {
 
   const tab = tabs.find((t) => t.id === activeTab);
 
-  // Search is scoped to the focused surface — close it when the tab changes.
-  React.useEffect(() => { setSearchOpen(false); }, [activeTab]);
-  // Closing the bar from inside it (Esc, or ×) gives key focus back to the terminal it searched, as the app's popup
-  // close does (RULES.md section 4, When the popup lets go): the pane holding the bar takes the focus, so it does not
-  // fall to the page body. The pane shows that focus with its bed, as the app's surface does, so it draws no ring.
+  // Search belongs to the surface it was opened on. The bar is drawn only while the tab that opened it is the active
+  // one, so a tab change or New tab never draws it on the new tab, not even for one render: its field would take the
+  // focus and leave it on the page body as the bar went. The record is dropped once the tab has changed.
+  const searchOpen = search !== null && search === activeTab;
+  // The search state as the last change left it, ahead of the render: two Search presses in one task read the same
+  // render, so each toggle reads this instead.
+  const searchNow = React.useRef(null);
+  function putSearch(value) {
+    searchNow.current = value;
+    setSearch(value);
+  }
+  React.useEffect(() => { if (searchNow.current !== activeTab) putSearch(null); }, [activeTab]);
+  // Every close of the bar (Esc or × inside it, or Search pressed again on the strip) gives key focus to the terminal
+  // it searched, as the app's surface-scope popup lets go (RULES.md section 4, When the popup lets go), and the user's
+  // decision for the bar: it belongs to its surface, so closing it hands the keys to that surface. The pane holding the
+  // bar takes the focus, so it does not stay on the Search button or fall to the page body. The pane shows that focus
+  // with its bed, as the app's surface does, so it draws no ring.
   const searchPaneRef = React.useRef(null);
   const closeSearch = () => {
-    setSearchOpen(false);
+    putSearch(null);
     if (searchPaneRef.current) searchPaneRef.current.focus({ preventScroll: true });
+  };
+  const toggleSearch = () => {
+    if (searchNow.current === activeTab) closeSearch();
+    else putSearch(activeTab);
   };
   const searchPane = (pane) => (
     <div ref={searchPaneRef} tabIndex={-1} style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{pane}</div>
@@ -206,14 +243,14 @@ function App() {
           onNotifications={(rect) => setNotifAnchor((a) => (a ? null : rect))} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab}
-            onSearch={() => setSearchOpen((v) => !v)} />
+            onSearch={toggleSearch} focused={paneKeys} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
             background: "var(--tasty-bg-panel)" }}>
             {tab && tab.kind === "markdown" ? (
-              <MarkdownSurface focused />
+              <MarkdownSurface focused={paneKeys} />
             ) : tab && tab.kind === "split" ? (
               <>
-                {searchPane(<TerminalPane session={scratchSession} focused
+                {searchPane(<TerminalPane session={scratchSession} focused={paneKeys}
                   searchOpen={searchOpen} onSearchClose={closeSearch} />)}
                 <MarkdownSurface path="~/work/tasty/notes/split-layout.md">
                   <h1 style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-prose-h1)", margin: "0 0 var(--tasty-space-xs)" }}>Split layout</h1>
@@ -231,7 +268,7 @@ function App() {
             ) : (
               <>
                 <TerminalPane session={agentSession} focused={false} />
-                {searchPane(<TerminalPane session={userSession} focused
+                {searchPane(<TerminalPane session={userSession} focused={paneKeys}
                   searchOpen={searchOpen} onSearchClose={closeSearch} />)}
               </>
             )}
