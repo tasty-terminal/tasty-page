@@ -624,10 +624,15 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     return () => cancelAnimationFrame(frame);
   }, [narrow]);
 
-  // While the drawer is open, what its scrim covers is inert and drawn without key focus (the strip on its unfocused
-  // ground, the terminal on its unfocused bed with no cursor), and the contrast check skips it (vendor/RULES.md,
-  // under-scrim). An open search bar stays open on its unfocused terminal with its query: the kit draws it whether or
-  // not the terminal is focused, never mounts it again and leaves the focus where it is.
+  // While a popup that holds key focus is open, the demo is drawn without key focus: the toggle cell and the strip on
+  // their unfocused ground, each pane on its unfocused bed, a terminal with no cursor (vendor/RULES.md section 4, Under a
+  // popup that holds key focus). Those popups are the drawer, a window or the palette, and the Tools menu, inline or in
+  // the drawer. The toast takes no focus and changes nothing. The demo is drawn focused again in the render that closes
+  // the last of them. An open search bar stays open on its unfocused terminal with its query: the kit draws it whether
+  // or not the terminal is focused, never mounts it again and leaves the focus where it is.
+  const paneKeys = !drawer && !anyOverlay;
+  // While the drawer is open, what its scrim covers is inert, and the contrast check skips it (vendor/RULES.md,
+  // under-scrim).
   const under = drawer ? { inert: "", "data-audit-exempt": "under-scrim" } : {};
 
   const ws = workspaces.find((w) => w.id === activeWs);
@@ -649,11 +654,11 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
         <div className="shell__work">
           {/* The row keeps one DOM at every width; only the drawer toggle comes and goes before the strip. */}
           <div className="shell__tabrow">
-            {narrow && <SidebarDrawerToggle open={drawer} label={sidebarLabel} controls={DRAWER_ID} focused={!drawer}
+            {narrow && <SidebarDrawerToggle open={drawer} label={sidebarLabel} controls={DRAWER_ID} focused={paneKeys}
               onToggle={() => { if (drawerNow.current) closeDrawer(); else setDrawer(true); }} />}
             {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
             <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey} {...under}>
-              <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} focused={!drawer}
+              <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} focused={paneKeys}
                 onNew={() => {
                   moveFocus.current = true;
                   newTab();
@@ -663,11 +668,11 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
           <div className={`shell__panes${tab?.kind === "split" ? " shell__panes--mixed" : ""}`} role="tabpanel"
             aria-labelledby={tab ? `shell-tab-${tab.id}` : undefined} {...under}>
             {tab && tab.kind === "markdown" ? (
-              <div className="shell__pane"><MarkdownSurface focused={!drawer} /></div>
+              <div className="shell__pane"><MarkdownSurface focused={paneKeys} /></div>
             ) : tab?.kind === "split" ? (
               <>
                 <div className="shell__pane" ref={searchPane} tabIndex={-1}>
-                  <TerminalPane session={mixedSession} focused={!drawer}
+                  <TerminalPane session={mixedSession} focused={paneKeys}
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
                 <div className="shell__pane">
@@ -693,7 +698,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
                   <TerminalPane session={agentSession(task)} focused={false} />
                 </div>
                 <div className="shell__pane" ref={searchPane} tabIndex={-1}>
-                  <TerminalPane session={userSession} focused={!drawer}
+                  <TerminalPane session={userSession} focused={paneKeys}
                     searchOpen={searchOpen} onSearchClose={closeSearch} />
                 </div>
               </>

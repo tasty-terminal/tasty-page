@@ -2,9 +2,10 @@
 // vendor/ui_kits/terminal/sidebar_drawer.jsx). The contract is the gallery's live drawer, LiveDrawer in
 // vendor/gallery/layouts/sidebar-drawer.jsx: the toggle before the tab strip, focus on the panel at each open, the Tab
 // ring over the toggle and the panel, what closes it and where focus goes, the Tools menu over it, the windows it hands
-// over to, the search bar under its scrim and what happens when the page crosses 700px. The tests open the built
-// landing at 390px wide unless a test says otherwise. They need the build (npm run build) and Chromium
-// (playwright-core's, or CHROMIUM_PATH).
+// over to, the search bar under its scrim and what happens when the page crosses 700px. They also cover how the demo
+// draws key focus under the other popups that hold it, a window, the palette and the Tools menu, at a wide page too
+// (vendor/RULES.md section 4, Under a popup that holds key focus). The tests open the built landing at 390px wide
+// unless a test says otherwise. They need the build (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -82,6 +83,24 @@ const drawerState = (page) => page.evaluate(([panel, toggle, under]) => {
 }, [PANEL, TOGGLE, UNDER]);
 const OPEN = { expanded: "true", panelInert: false, under: ["inert:under-scrim", "inert:under-scrim", "inert:under-scrim"], toggleInert: false };
 const CLOSED = { expanded: "false", panelInert: true, under: ["live:-", "live:-", "live:-"], toggleInert: false };
+
+// How the demo draws key focus: the toggle cell's and the tab strip's ground (raised while the pane holds key focus),
+// and each pane of the active tab by its bed, a terminal with "+cursor" while it draws its cursor. The toggle is null
+// where the page is wider than 700px.
+const paneFocus = (page) => page.evaluate(() => ({
+  toggle: document.querySelector(".window .tasty-sidebar-drawer-toggle")?.style.background ?? null,
+  strip: document.querySelector(".window .shell__tabs").firstElementChild.style.background,
+  panes: Array.from(document.querySelectorAll(".window .shell__panes > .shell__pane"), (p) => {
+    const s = p.firstElementChild;
+    const bed = s.style.background.match(/--tasty-surface-(terminal|bed)-(focused|unfocused)/);
+    return `${bed[1]}:${bed[2]}${s.querySelector('[style*="tasty-blink"]') ? "+cursor" : ""}`;
+  }),
+}));
+const RAISED = "var(--tasty-tab-bg-raised)";
+const MANTLE = "var(--tasty-tab-bg)";
+// The split tab, active at load: its terminal and its document, which the demo never focuses.
+const SPLIT_KEYS = { toggle: RAISED, strip: RAISED, panes: ["terminal:focused+cursor", "bed:unfocused"] };
+const SPLIT_AWAY = { toggle: MANTLE, strip: MANTLE, panes: ["terminal:unfocused", "bed:unfocused"] };
 
 async function openDrawer(page) {
   await page.locator(TOGGLE).click();
@@ -443,6 +462,7 @@ test("the Tools menu opens over the drawer, Esc and a press outside it close the
     };
     await openDrawer(page);
     await openTools();
+    assert.deepEqual(await paneFocus(page), SPLIT_AWAY, "the demo under the drawer's Tools menu");
     const place = await page.evaluate((p) => {
       const m = document.querySelector('[role="menu"][aria-label="Tools"]').getBoundingClientRect();
       const tools = Array.from(document.querySelectorAll(`${p} button`)).find((b) => b.textContent.trim() === "Tools").getBoundingClientRect();
@@ -490,11 +510,14 @@ test("the Tools menu opens over the drawer, Esc and a press outside it close the
     await openTools();
     await menu.locator('[role="menuitem"]', { hasText: "Listening ports…" }).click();
     await page.locator("[data-ports-window]").waitFor({ state: "visible" });
+    await frames(page);
     assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", "the drawer under the ports window");
+    assert.deepEqual(await paneFocus(page), SPLIT_AWAY, "the demo under the ports window from the drawer's Tools menu");
     await page.keyboard.press("Escape");
     await page.locator("[data-ports-window]").waitFor({ state: "detached" });
     await frames(page);
     assert.equal(await focused(page), "toggle", "the focus after the ports window closed");
+    assert.deepEqual(await paneFocus(page), SPLIT_KEYS, "the demo after the ports window closed");
 
     // Tools, then the palette from its row, then the palette closes: the toggle.
     await openDrawer(page);
@@ -517,19 +540,23 @@ test("Settings, Plugins and the palette shortcut close the drawer and give focus
       await frames(page);
       assert.equal(await overlayCount(page), 1, `${name} window`);
       assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", `the drawer under ${name}`);
+      assert.deepEqual(await paneFocus(page), SPLIT_AWAY, `the demo under ${name}`);
       await page.keyboard.press("Escape");
       await frames(page);
       assert.equal(await overlayCount(page), 0, `${name} after Esc`);
       assert.equal(await focused(page), "toggle", `the focus after ${name} closed`);
+      assert.deepEqual(await paneFocus(page), SPLIT_KEYS, `the demo after ${name} closed`);
     }
     await openDrawer(page);
     await page.keyboard.press("Control+k");
     await frames(page);
     assert.equal(await overlayCount(page), 1, "the palette from its shortcut");
     assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", "the drawer under the palette");
+    assert.deepEqual(await paneFocus(page), SPLIT_AWAY, "the demo under the palette");
     await page.keyboard.press("Escape");
     await frames(page);
     assert.equal(await focused(page), "toggle", "the focus after the palette closed");
+    assert.deepEqual(await paneFocus(page), SPLIT_KEYS, "the demo after the palette closed");
   });
 });
 
@@ -578,6 +605,68 @@ test("an open search bar stays under the drawer's scrim on an unfocused terminal
     await bar.locator("input").click();
     assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".window [role=search] input")), true, "the focus after a press on the bar");
     assert.equal((await searchPane(page)).bar, "focused", "the bar's border after a press on it");
+  });
+});
+
+// The popups over the wide demo that hold key focus, each opened as a reader would: a window (Settings), the palette by
+// its shortcut and the inline Tools menu. Esc closes each, and the panes the active tab shows are drawn focused again
+// at once.
+test("a window, the palette and the inline Tools menu draw the demo without key focus while open, and focused once closed", { timeout: PAGE_MS }, async function popupKeyFocus(t) {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    const side = (name) => page.locator(".window .shell__side button", { hasText: new RegExp(`^${name}$`) });
+    const popups = [
+      ["Settings", () => side("Settings").click()],
+      ["the palette", () => page.keyboard.press("Control+k")],
+      ["the Tools menu", () => side("Tools").click()],
+    ];
+    // Each tab with its panes drawn with key focus and under a popup: the split tab's terminal, the release tab's two
+    // terminals (the agent's is never focused) and the README tab's document.
+    const tabs = [
+      ["terminal + docs", ["terminal:focused+cursor", "bed:unfocused"], ["terminal:unfocused", "bed:unfocused"]],
+      ["claude · release", ["terminal:unfocused", "terminal:focused+cursor"], ["terminal:unfocused", "terminal:unfocused"]],
+      ["README.md", ["bed:focused"], ["bed:unfocused"]],
+    ];
+    for (const [tab, keys, away] of tabs) {
+      await page.locator(".window [role=tab]", { hasText: tab }).click();
+      await frames(page);
+      assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: keys }, `the ${tab} tab before a popup`);
+      for (const [name, open] of popups) {
+        await open();
+        await frames(page);
+        assert.equal(await overlayCount(page), 1, `${name} over the ${tab} tab`);
+        assert.deepEqual(await paneFocus(page), { toggle: null, strip: MANTLE, panes: away }, `the ${tab} tab under ${name}`);
+        await page.keyboard.press("Escape");
+        await frames(page);
+        assert.equal(await overlayCount(page), 0, `${name} after Esc on the ${tab} tab`);
+        assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: keys }, `the ${tab} tab after ${name} closed`);
+      }
+    }
+  });
+});
+
+test("an open search bar stays on its unfocused terminal under a window, keeps its query and takes no focus", { timeout: PAGE_MS }, async function searchUnderWindow(t) {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    const bar = page.locator(".window [role=search]");
+    await page.locator(".window .shell__tabs").getByRole("button", { name: "Search", exact: true }).click();
+    await bar.waitFor({ state: "visible" });
+    await bar.locator("input").fill("split");
+    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "focused", query: "split" }, "the terminal and the bar before Settings opened");
+
+    // Open: the window takes the focus, the terminal is drawn unfocused with no cursor, and the bar stays with its query
+    // and an unfocused border.
+    await page.locator(".window .shell__side button", { hasText: /^Settings$/ }).click();
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the Settings window");
+    assert.equal(await page.evaluate(() => document.activeElement?.closest(".shell-overlays") != null), true, "the focus in the Settings window");
+    assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "unfocused", query: "split" }, "the terminal and the bar under Settings");
+
+    // Closed: focus goes back to the Settings button, the terminal has its focused bed and cursor again, and the bar's
+    // field does not take the focus.
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await overlayCount(page), 0, "the Settings window after Esc");
+    assert.equal(await focused(page), "button:Settings", "the focus after Settings closed");
+    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split" }, "the terminal and the bar after Settings closed");
   });
 });
 
