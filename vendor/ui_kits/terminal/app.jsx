@@ -260,13 +260,14 @@ function App() {
   // owner that holds the focus, whichever way the focus got there (RULES.md section 4, Popup focus, One focus).
   // A press on a control that keeps the focus where it is (the status bar's chip and theme toggle, data-keeps-focus)
   // moves no focus, so it moves no keys either: the popup that holds the focus keeps them.
-  // One owner, set by the latest of two signals: a focus move (focusin) or a finished click (click, or auxclick for
-  // another button). A click moves the keys only if it is the press's own click and nothing set the owner while that
-  // press was held: each press keeps the count of owner settings it began with, and a click whose press has seen a
-  // later setting (a tap or click with another pointer, a Tab) moves nothing. A press that ends as a drag out of where it began moves nothing either:
-  // its click lands on a common ancestor, not on the surface or popup the press began in. A press the browser cancels
-  // (a touch that turns into a scroll ends in pointercancel) fires no click, so it changes nothing, as on a surface
-  // (the surface rule below; RULES.md section 4, Key focus, not selection; One focus).
+  // One owner, set by the latest of a focus move (focusin) and a finished press (pointerup, any button). A press counts
+  // only if it began while the popup was open: one that began before (a press held while Space opened the popup) moves
+  // nothing when it ends. A press that began in the popup keeps the keys in the popup wherever it ends, as the app gives
+  // the popup the focus on the press. A press that began outside it moves the keys only if nothing set the owner while
+  // it was held (each press keeps the count of owner settings it began with) and it ends where it began (the popup, a
+  // surface by its key, or the rest of the shell, read at the release point): a drag out of where it began moves
+  // nothing. A press the browser cancels (a touch that turns into a scroll ends in pointercancel) moves nothing, as on
+  // a surface (the surface rule below; RULES.md section 4, Key focus, not selection; One focus).
   const notifRef = React.useRef(null);
   React.useEffect(() => {
     if (notifAnchor === null) return undefined;
@@ -279,25 +280,24 @@ function App() {
     const presses = new Map();
     const down = (e) => { presses.set(e.pointerId, { target: e.target, at: settings }); };
     const cancel = (e) => { presses.delete(e.pointerId); };
-    const click = (e) => {
+    const up = (e) => {
       const p = presses.get(e.pointerId);
       presses.delete(e.pointerId);
-      const t = p ? p.target : e.target;
-      if (p && (p.at !== settings || region(p.target) !== region(e.target))) return;
-      if (t instanceof Element && t.closest("[data-keeps-focus]")) return;
-      place(t);
+      if (!p) return;
+      if (inNotif(p.target)) { place(p.target); return; }
+      if (p.at !== settings || region(p.target) !== region(document.elementFromPoint(e.clientX, e.clientY))) return;
+      if (p.target instanceof Element && p.target.closest("[data-keeps-focus]")) return;
+      place(p.target);
     };
     const focus = (e) => place(e.target);
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointercancel", cancel, true);
-    document.addEventListener("click", click, true);
-    document.addEventListener("auxclick", click, true);
+    document.addEventListener("pointerup", up, true);
     document.addEventListener("focusin", focus, true);
     return () => {
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointercancel", cancel, true);
-      document.removeEventListener("click", click, true);
-      document.removeEventListener("auxclick", click, true);
+      document.removeEventListener("pointerup", up, true);
       document.removeEventListener("focusin", focus, true);
     };
   }, [notifAnchor]);
