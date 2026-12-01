@@ -23,8 +23,9 @@ const UNDER = [".window .shell__tabs", ".window .shell__panes", ".window .shell_
 
 // Opens path at the given size and motion setting, waits for the landing's app shell to hydrate, centres the window
 // picture in the viewport and hands run the page and its context. The browser and the server close after the test.
-// mac: the page reads a macOS browser (navigator.platform MacIntel, no userAgentData) from before its first script runs.
-async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce", touch = false, mac = false } = {}, run) {
+// mac: true makes the page read a macOS browser (navigator.platform MacIntel) and false a Linux one, from before its
+// first script runs, with no userAgentData either way; left out, the page reads the browser's own platform.
+async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce", touch = false, mac } = {}, run) {
   assert.ok(existsSync(join(dist, path, "index.html")), `No built ${path}index.html. Run npm run build first.`);
   const server = await serve();
   let browser = null;
@@ -35,11 +36,11 @@ async function withLanding(t, { path = "/", width = 390, height = 844, motion = 
   }, { timeout: LIMIT_MS });
   browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US", hasTouch: touch });
-  if (mac) {
-    await context.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" });
+  if (mac !== undefined) {
+    await context.addInitScript((platform) => {
+      Object.defineProperty(Navigator.prototype, "platform", { get: () => platform });
       Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
-    });
+    }, mac ? "MacIntel" : "Linux x86_64");
   }
   const page = await context.newPage();
   page.setDefaultTimeout(LIMIT_MS);
@@ -1195,8 +1196,7 @@ test("Settings, Plugins and the palette shortcut close the drawer and give focus
   });
 });
 
-// Opens the demo's search bar with the find key (Cmd+F on macOS, Ctrl+F elsewhere; ControlOrMeta follows the same
-// platform) from the selected tab. The tab strip has no Search button; the demo takes the find key from inside itself.
+// Opens the demo's search bar with the find key for the platform the page reads (findKey) from the selected tab. The tab strip has no Search button; the demo takes the find key from inside itself.
 // It first waits for the page scroll to hold still for three frames: withLanding's scrollIntoView may still be moving
 // the page, and a key press, unlike a click, does not wait for that, so a point read afterwards would be stale.
 async function openSearch(page) {
@@ -1212,7 +1212,7 @@ async function openSearch(page) {
     requestAnimationFrame(tick);
   }));
   await page.locator(".window .shell").getByRole("tab", { selected: true }).focus();
-  await page.keyboard.press("ControlOrMeta+f");
+  await page.keyboard.press(await findKey(page));
 }
 // The terminal the search bar sits on and the bar's own state: the terminal's bed and cursor, the bar's popup focus
 // and its query.
@@ -1550,11 +1550,17 @@ test("the palette opens on the app's key for the platform and not on Ctrl+K, wit
       };
       const chip = page.locator('.window .shell__status button[aria-label="Command palette"]');
       assert.equal((await chip.innerText()).replace(/\s+/g, ""), "Ctrl+Shift+Ppalette", `the chip ${where}`);
+      // Whether the last P or K press was taken from the browser, read after the page's own listener.
+      await page.evaluate(() => window.addEventListener("keydown", (e) => {
+        if (/^[pk]$/i.test(e.key)) window.__pTaken = e.defaultPrevented;
+      }));
       for (const [key, opens] of keys) {
         await tab.focus();
+        await page.evaluate(() => { window.__pTaken = null; });
         await page.keyboard.press(key);
         await frames(page);
         assert.equal(await overlayCount(page), opens, `the palette after ${key} ${where}`);
+        assert.equal(await page.evaluate(() => window.__pTaken), !!opens, `${key} taken from the browser ${where}`);
         if (opens) await close(key);
       }
       for (const [init, opens] of PLACES) {
@@ -1639,7 +1645,7 @@ test("key focus and find follow the surface pressed last in each tab, and no sur
     });
     const find = async () => {
       await page.evaluate(() => { window.__findTaken = null; });
-      await page.keyboard.press("ControlOrMeta+f");
+      await page.keyboard.press(await findKey(page));
       await frames(page);
       return page.evaluate(() => window.__findTaken);
     };
@@ -1711,7 +1717,7 @@ test("the agent's terminal holds no key focus or search bar where the page hides
     const r = await pane(0).boundingBox();
     await page.mouse.click(r.x + 30, r.y + r.height - 20);
     await frames(page);
-    await page.keyboard.press("ControlOrMeta+f");
+    await page.keyboard.press(await findKey(page));
     await frames(page);
     assert.deepEqual(await bar(), { in: 0, shown: true }, "the bar on the agent's terminal at 1440px");
 
@@ -1723,7 +1729,7 @@ test("the agent's terminal holds no key focus or search bar where the page hides
     assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:focused+cursor", "terminal:unfocused"] }, "the release tab at 1001px");
     assert.equal(await status(), "1", "the status bar at 1001px");
 
-    await page.keyboard.press("ControlOrMeta+f");
+    await page.keyboard.press(await findKey(page));
     await frames(page);
     await resize(1000);
     assert.equal(await agentShown(), false, "the agent's terminal at 1000px");
@@ -1731,7 +1737,7 @@ test("the agent's terminal holds no key focus or search bar where the page hides
     assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "terminal:focused+cursor"] }, "the release tab at 1000px");
     assert.equal(await status(), "2", "the status bar at 1000px");
     assert.equal(await pane(1).evaluate((el) => document.activeElement === el), true, "the focus at 1000px");
-    await page.keyboard.press("ControlOrMeta+f");
+    await page.keyboard.press(await findKey(page));
     await frames(page);
     assert.deepEqual(await bar(), { in: 1, shown: true }, "the bar the find key opens at 1000px");
   });
@@ -1824,7 +1830,7 @@ test("a closed palette gives the focus back to the surface or the chip that held
     assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "terminal:focused+cursor"] }, "the new tab");
     assert.equal(await focused(pane(1)), true, "the focus in the new tab");
     assert.equal(await status(), "2", "the status bar in the new tab");
-    await page.keyboard.press("Control+f");
+    await page.keyboard.press(await findKey(page));
     await frames(page);
     assert.equal(await pane(1).locator("[role=search]").count(), 1, "the bar find opens in the new tab");
     assert.equal(await pane(0).locator("[role=search]").count(), 0, "a bar on the new tab's agent");
@@ -1847,7 +1853,7 @@ test("a click on the tab strip's empty area gives the surface the focus, and the
     await frames(page);
     assert.equal(await pane(0).evaluate((el) => document.activeElement === el), true, "the focus after a click on the strip's empty area");
     assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:focused+cursor", "bed:unfocused"] }, "the split tab after a click on the strip's empty area");
-    await page.keyboard.press("Control+f");
+    await page.keyboard.press(await findKey(page));
     await frames(page);
     assert.equal(await pane(0).locator("[role=search]").count(), 1, "the bar the find key opens after a click on the strip's empty area");
     await page.keyboard.press("Escape");
@@ -1855,10 +1861,12 @@ test("a click on the tab strip's empty area gives the surface the focus, and the
     assert.equal(await bars(), 0, "the bar after Esc");
 
     for (const [init, opens] of [[{ code: "KeyF", key: "u" }, 1], [{ code: "KeyU", key: "f" }, 0], [{ code: "F13", key: "f" }, 0], [{ code: "", key: "f" }, 1]]) {
-      const what = `Ctrl with code ${init.code || "(none)"} key ${init.key}`;
+      const what = `the find modifier with code ${init.code || "(none)"} key ${init.key}`;
       await pane(0).focus();
-      const taken = await pane(0).evaluate((el, i) => !el.dispatchEvent(new KeyboardEvent("keydown",
-        { ...i, ctrlKey: true, bubbles: true, cancelable: true })), init);
+      const taken = await pane(0).evaluate((el, i) => {
+        const mac = !!window.tastyPalette?.mac;
+        return !el.dispatchEvent(new KeyboardEvent("keydown", { ...i, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true }));
+      }, init);
       await frames(page);
       assert.equal(await bars(), opens, `the bar after ${what}`);
       assert.equal(taken, !!opens, `${what} taken from the browser`);
