@@ -187,17 +187,33 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // with its draft, as a child popup takes Esc in its own step, the same way as the window's trigger menu and rename field.
 // The capture listener ends every Esc while the picker is open, a modified one included, before a host's Esc reaches the
 // window (endChildEscape). A gallery frame that draws the picker inside an inert box takes no keys there.
+// While it is open the picker holds the keys: it takes the focus on its first control when it opens, and Tab and
+// Shift+Tab go round its own controls, so no key reaches Import…, Export… or another control behind its scrim
+// (vendor/RULES.md section 4, Under a popup that holds key focus), as a window does in the kit shell (app.jsx).
 // A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
 // opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
 // the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
+const IE_FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+const ieStops = (root) => Array.from(root.querySelectorAll(IE_FOCUSABLE))
+  .filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
 function IePickerPopup({ mode, onClose, onPick }) {
   const ref = React.useRef(null);
   const close = React.useRef(onClose);
   close.current = onClose;
   React.useEffect(() => {
     const opener = document.activeElement;
+    if (!ref.current?.closest("[inert]")) ieStops(ref.current)[0]?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (ref.current?.closest("[inert]")) return;
+      if (e.key === "Tab") {
+        const stops = ieStops(ref.current);
+        e.preventDefault();
+        if (stops.length === 0) return;
+        const at = stops.indexOf(document.activeElement);
+        const to = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
+        stops[to].focus({ preventScroll: true });
+        return;
+      }
       endChildEscape(e, () => close.current());
     };
     window.addEventListener("keydown", onKey, true);
