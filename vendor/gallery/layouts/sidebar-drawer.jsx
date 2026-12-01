@@ -342,7 +342,8 @@ function LiveDrawer() {
     if (!open) return undefined;
     const key = (e) => {
       if (menuNow.current) return; // the Tools menu holds the keys, Esc included, until it closes
-      // Only an Esc with no modifier closes the drawer, the test the kit shell and every popup read (isCloseEscape).
+      // This drawer follows the kit's shared close test (isCloseEscape): only an Esc with no modifier closes it, as the
+      // app's modifiers must match exactly (tasty docs/design/policies/key-mapping.md:362).
       if (isCloseEscape(e)) { e.preventDefault(); close("Esc"); return; }
       if (e.key !== "Tab") return;
       const ring = [toggle(), ...stops(panel())].filter(Boolean);
