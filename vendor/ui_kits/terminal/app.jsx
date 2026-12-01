@@ -365,12 +365,13 @@ function App() {
 
   // The surface of the active tab that holds key focus while no popup holds it, and the boxes the tab's surfaces sit
   // in, by key. Each box takes the focus without being a Tab stop, so a press anywhere in the surface lands key focus
-  // there and not on the page body. A press or a focus moving into a surface, a field or control in its own chrome
-  // included (the bar, the markdown address band), makes it the one that holds key focus: it paints focused, its
-  // terminal draws the cursor, find opens its bar there, and the status bar names it. That holds while a popup that
-  // does not cover the window stays open: the notifications popup lets go of the keys to the surface pressed, not to
-  // the one that had them before (RULES.md section 4, When the popup lets go). The box draws no ring: the surface
-  // shows focus with its bed, as the app's does.
+  // there and not on the page body. The focus moving into a surface, a field or control in its own chrome included
+  // (the bar, the markdown address band), or a finished tap or click on it, makes it the one that holds key focus: it
+  // paints focused, its terminal draws the cursor, find opens its bar there, and the status bar names it. That holds
+  // while a popup that does not cover the window stays open: the notifications popup lets go of the keys to the surface
+  // pressed, not to the one that had them before (RULES.md section 4, When the popup lets go). A press the browser
+  // cancels (a touch that turns into a scroll ends in pointercancel) moves no focus and fires no click, so it changes
+  // nothing. The box draws no ring: the surface shows focus with its bed, as the app's does.
   const surfaces = surfacesOf(tab);
   const focusKey = (tab && picked[tab.id]) || FIRST_FOCUS[tab?.kind] || "user";
   const surfRefs = React.useRef({});
@@ -380,7 +381,7 @@ function App() {
   };
   const surfaceBox = (key, el) => (
     <div key={key} ref={(n) => { surfRefs.current[key] = n; }} data-kit-surface={key} data-kit-focused={String(paneKeys && focusKey === key)}
-      tabIndex={-1} onFocus={() => pick(key)} onPointerDown={() => pick(key)}
+      tabIndex={-1} onFocus={() => pick(key)} onClick={() => pick(key)}
       style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{el}</div>
   );
   const keysOn = (key) => paneKeys && focusKey === key;
