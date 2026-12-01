@@ -229,8 +229,16 @@ function TriggerChip({ event, onRemove }) {
 // events. Empty `triggers` still shows the caption + add control so the affordance
 // is discoverable. 2026-10-07: dashed edge = border-dash / border-dash-gap (4 / 4,
 // corners solid); when every event is bound the control stays, DISABLED (not hidden).
-function TriggerRow({ triggers, onAdd, onRemove }) {
-  const [open, setOpen] = React.useState(false);
+// open, onOpen: the script manager owns which row's menu is open, so one is open at a time: opening another row's menu
+// closes this one, and the one Esc that ends a menu ends the only open one. Without them the row keeps its own state.
+function TriggerRow({ triggers, onAdd, onRemove, open: openIn, onOpen }) {
+  const [ownOpen, setOwnOpen] = React.useState(false);
+  const open = onOpen ? !!openIn : ownOpen;
+  const setOpen = (v) => {
+    const next = typeof v === "function" ? v(open) : v;
+    if (onOpen) onOpen(next);
+    else setOwnOpen(next);
+  };
   const ref = React.useRef(null);
   React.useEffect(() => {
     if (!open) return;
@@ -295,7 +303,7 @@ function ScriptPath({ path }) {
   );
 }
 
-function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onCancelRename, onDelete, onConfirmDelete, onCancelDelete, onAddTrigger, onRemoveTrigger }) {
+function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onCancelRename, onDelete, onConfirmDelete, onCancelDelete, onAddTrigger, onRemoveTrigger, triggerOpen, onTriggerOpen }) {
   const [name, setName] = React.useState(s.name);
   React.useEffect(() => { if (renaming) setName(s.name); }, [renaming, s.name]);
   return (
@@ -326,7 +334,7 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
           </span>
         )}
         {/* row 4 — auto-run triggers (host-lifecycle event bindings) */}
-        {!renaming && <TriggerRow triggers={s.triggers || []} onAdd={onAddTrigger} onRemove={onRemoveTrigger} />}
+        {!renaming && <TriggerRow triggers={s.triggers || []} onAdd={onAddTrigger} onRemove={onRemoveTrigger} open={triggerOpen} onOpen={onTriggerOpen} />}
       </div>
       {/* right — shortcut + actions (or delete confirm) */}
       {!renaming && (confirming ? (
@@ -354,6 +362,8 @@ function ScriptManager() {
   const [adding, setAdding] = React.useState(false);
   const [renameId, setRenameId] = React.useState(null);
   const [confirmId, setConfirmId] = React.useState(null);
+  // The row whose Add trigger menu is open, or null: one menu at a time (TriggerRow open).
+  const [triggerId, setTriggerId] = React.useState(null);
   const [draftPath, setDraftPath] = React.useState("");
   const [draftName, setDraftName] = React.useState("");
 
@@ -421,14 +431,15 @@ function ScriptManager() {
           {scripts.map((s) => (
             <ScriptRow key={s.id} s={s}
               renaming={renameId === s.id} confirming={confirmId === s.id}
-              onStartRename={() => { setRenameId(s.id); setConfirmId(null); }}
+              onStartRename={() => { setRenameId(s.id); setConfirmId(null); setTriggerId(null); }}
               onCommitRename={(name) => commitRename(s.id, name)}
               onCancelRename={() => setRenameId(null)}
               onDelete={() => { setConfirmId(s.id); setRenameId(null); }}
               onConfirmDelete={() => remove(s.id)}
               onCancelDelete={() => setConfirmId(null)}
               onAddTrigger={(ev) => addTrigger(s.id, ev)}
-              onRemoveTrigger={(ev) => removeTrigger(s.id, ev)} />
+              onRemoveTrigger={(ev) => removeTrigger(s.id, ev)}
+              triggerOpen={triggerId === s.id} onTriggerOpen={(v) => setTriggerId((cur) => (v ? s.id : cur === s.id ? null : cur))} />
           ))}
         </div>
       )}
