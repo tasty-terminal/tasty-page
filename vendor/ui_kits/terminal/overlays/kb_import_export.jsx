@@ -86,10 +86,11 @@ const microCaps = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTra
   letterSpacing: "var(--tasty-letter-spacing-caps)" };
 
 // ── Diff grid — 4 columns (select · action · current · imported) ─────────
-// keycap: how a general, quick-switch or script row's combo is drawn, the window's platform rule (bindingKeycap), so
-// Current and Imported read the same as the Keybindings rows above them. It changes only the drawing: the rows compare
-// and apply the combos as written. A plugin row keeps its own line.
+// keycap: how a combo is drawn, the window's platform rule (bindingKeycap), so Current and Imported read the same as
+// the Keybindings rows. A plugin row's line (kbpLabel) is drawn combo by combo the same way; its @source and None stay
+// as they are. It changes only the drawing: the rows compare and apply their values as written.
 function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next, keycap = (v) => v }) {
+  const lineKeycap = (line) => (line === "None" || line.startsWith("@") ? line : line.split(", ").map(keycap).join(", "));
   const head = { ...microCaps, color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
   const cell = { padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
@@ -143,9 +144,9 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                     )}
                     {r.note && <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>{r.note}</span>}
                   </div>
-                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.plugin ? cur(g, r) : keycap(cur(g, r))}</div>
+                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(cur(g, r)) : keycap(cur(g, r))}</div>
                   <div style={{ ...cell, ...mono,
-                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.plugin ? r.next : keycap(r.next)}</div>
+                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(r.next) : keycap(r.next)}</div>
                 </React.Fragment>
               );
             })}
