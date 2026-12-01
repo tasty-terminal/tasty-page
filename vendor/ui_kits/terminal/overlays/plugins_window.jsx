@@ -657,8 +657,11 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const attention = [...ATTENTION_LIST.filter((p) => !removed.includes(p.id)), ...healthErrors];
   const attentionCount = attention.length;
 
+  // A tab change drops the Installed tab's uninstall confirm: the confirm goes with the tab it is drawn in, so a
+  // confirm left on a hidden tab never takes the Esc meant for the one on screen (the Attention tab's Remove confirm).
+  const pickTab = (value) => { setTab(value); setConfirmId(null); };
   const segProps = (value) => ({ value, on: tab === value, hover: tab !== value && (hoverTab || pointerTab) === value,
-    onPick: setTab, onPointer: setPointerTab });
+    onPick: pickTab, onPointer: setPointerTab });
 
   const Mono = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
