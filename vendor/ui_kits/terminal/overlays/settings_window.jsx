@@ -314,9 +314,13 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
         {/* row 1 — name (or inline rename) + changed badge */}
         {renaming ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          // The rename row is one child control: its field, Save and Cancel all end every Esc in the row, so a modified
+          // Esc on Save or Cancel closes neither the row nor the window and the draft stays (endChildEscape). Enter
+          // commits from the field only; on a button it is that button's own press.
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}
+            onKeyDown={(e) => { endChildEscape(e, onCancelRename); }}>
             <Input block autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") onCommitRename(name); endChildEscape(e, onCancelRename); }} />
+              onKeyDown={(e) => { if (e.key === "Enter") onCommitRename(name); }} />
             <Button variant="primary" size="sm" onClick={() => onCommitRename(name)}>Save</Button>
             <Button variant="ghost" size="sm" onClick={onCancelRename}>Cancel</Button>
           </div>
