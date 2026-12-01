@@ -60,10 +60,18 @@ const shouldPulse = (status) => status === "running" || status === "agent" || st
 function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true, onPane, onPaneMenu }) {
   const ground = focused ? "raised" : "mantle";
   const empty = (e) => e.target instanceof Element && !e.target.closest(".tasty-tab, button");
+  // A press counts on the empty area only when it starts there and ends there: a press that starts on the + or a tab
+  // and is released on the empty area, or the other way round, is not a press on the empty area (the browser sends
+  // its click to the strip, the nearest box holding both ends). So each end is read where the pointer is, at
+  // pointerdown and at pointerup; the click's own target can be the strip itself.
+  const downEmpty = React.useRef(false);
+  const upEmpty = React.useRef(false);
   return (
     <div data-tab-strip="" style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}
-      onClick={onPane ? (e) => { if (empty(e)) onPane(); } : undefined}
-      onContextMenu={onPaneMenu ? (e) => { if (empty(e)) { e.preventDefault(); onPaneMenu(e); } } : undefined}>
+      onPointerDown={onPane || onPaneMenu ? (e) => { downEmpty.current = empty(e); upEmpty.current = false; } : undefined}
+      onPointerUp={onPane ? (e) => { upEmpty.current = empty(e); } : undefined}
+      onClick={onPane ? (e) => { if (downEmpty.current && upEmpty.current && empty(e)) onPane(); downEmpty.current = false; upEmpty.current = false; } : undefined}
+      onContextMenu={onPaneMenu ? (e) => { if (downEmpty.current && empty(e)) { e.preventDefault(); onPaneMenu(e); } } : undefined}>
       <div style={{ display: "flex", minWidth: 0, overflow: "hidden" }}>
         {tabs.map((t) => (
           <Tab key={t.id} label={t.title} icon={t.kind === "markdown" ? ic.md : ic.term}
