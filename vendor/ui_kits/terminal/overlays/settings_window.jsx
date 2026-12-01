@@ -1144,7 +1144,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Workspace" && <><KeyRow os={os} action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow os={os} action="Rename workspace" keys="F2" /><KeyRow os={os} action="Switch workspace" keys="Ctrl+1" /></>}
           {l2 === "Pane" && <><KeyRow os={os} action="Split vertical" keys="Alt+E" /><KeyRow os={os} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={os} action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Ctrl+T" /><KeyRow os={os} action="Next tab" keys="Ctrl+Tab" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
-          {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Ctrl+Shift+C" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
+          {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Alt+'" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
           {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+Shift+C" /><KeyRow os={os} action="Paste" keys="Ctrl+Shift+V" /><KeyRow os={os} action="Clipboard history" keys="Ctrl+Alt+V" /></>}
           {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow os={os} action="Explorer: reveal current path" keys="Ctrl+Alt+E" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
