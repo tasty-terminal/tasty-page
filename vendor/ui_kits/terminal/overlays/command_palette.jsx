@@ -39,8 +39,9 @@ const PALETTE_COMMANDS = [
   // different command. The keycap reads as the app's palette shows the first binding.
   { label: "Split Pane Vertical", sc: "Alt+E", icon: ic.split, bound: true },
   { label: "Clipboard History", sc: "Ctrl+Shift+V", icon: <Icon name="copy" />, bound: true },
-  // the app's find binding field (label "Find", keybindings/crud.rs), in its palette as every general binding is
-  // (command_palette.rs all_commands); no specific icon, so the fallback glyph. The app's tasty preset
+  // the app's find binding field (label "Find", keybindings/crud.rs), in its palette as a general binding the
+  // palette's exclusion list leaves in (command_palette.rs PALETTE_EXCLUDED, all_commands); no specific icon, so the
+  // fallback glyph. The app's tasty preset
   // binds ctrl+f and alt+f (presets.rs; alt is Alt off macOS and Cmd on macOS), and the kit shell takes the same keys.
   { label: "Find", sc: "Ctrl+F", icon: icCommand, bound: true },
   { label: "Settings", sc: "Ctrl+,", icon: ic.settings, bound: true },

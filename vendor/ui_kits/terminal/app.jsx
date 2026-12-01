@@ -296,18 +296,24 @@ function App() {
     setTabs((t) => [...t, { id, title: "terminal " + (seq.current - 1), kind: "terminal", owner: "user", activity: "idle" }]);
     setActiveTab(id);
   };
+  // A closed tab's record of the surface that held key focus goes with it (picked).
   const closeTab = (id) => {
     setTabs((t) => {
       const next = t.filter((x) => x.id !== id);
       if (id === activeTab && next.length) setActiveTab(next[0].id);
       return next;
     });
+    setPicked((p) => {
+      if (!(id in p)) return p;
+      const { [id]: _gone, ...rest } = p;
+      return rest;
+    });
   };
   // Opens the search bar on the surface that holds key focus, as the app's find runs on that surface
   // (surface_actions.rs find_on): a terminal gets its bar; a markdown surface has no terminal and nothing opens.
-  // The shortcut and the palette's Find both call this. A bar already open on the tab stays as it is, query and options
-  // included, and its field takes the focus, as the app's open_or_focus focuses an open bar (search_bar.rs): findAsk
-  // counts the asks and the effect below focuses the field once nothing holds the keys over the pane.
+  // The shortcut and the palette's Find both call this. A bar already open on that surface stays as it is, query and
+  // options included, and its field takes the focus, as the app's open_or_focus focuses an open bar (search_bar.rs):
+  // findAsk counts the asks and the effect below focuses the field once nothing holds the keys over the pane.
   const tabsNow = React.useRef(tabs);
   tabsNow.current = tabs;
   const pickedNow = React.useRef(picked);
