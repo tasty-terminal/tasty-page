@@ -399,10 +399,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   const pickedKey = tab && picked[tab.id];
   const focusKey = (pickedKey && shown(pickedKey) ? pickedKey : null) || FIRST_FOCUS[tab?.kind] || "user";
   const surfRefs = React.useRef({});
-  // Read by the width effect (bound once): whether the active tab's record names the agent's terminal, and the surface
-  // that holds key focus.
-  const agentPicked = React.useRef(false);
-  agentPicked.current = pickedKey === "agent";
+  // Read by the width effect (bound once) and restoreTo: the surface that holds key focus.
   const focusKeyNow = React.useRef(focusKey);
   focusKeyNow.current = focusKey;
   const pick = (key) => {
@@ -940,8 +937,12 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     return () => mq.removeEventListener("change", read);
   }, []);
   // The agent's terminal comes and goes at 1000px (AGENT_HIDDEN). When the page hides it, a search bar open on it closes,
-  // and key focus in it, or left on the page body by the browser when the focused box went out of the layout, moves to
-  // the surface that stands in for it, so the keys never stay on a surface the reader cannot see.
+  // and the DOM focus moves to the surface that stands in for it only when the focus is in the agent's terminal or its
+  // search field as the width changes, so the keys never stay on a surface the reader cannot see. The browser may take
+  // that focus to the page body before the width is read (a focusout from the agent with nothing to go to, while the
+  // agent is out of the layout), so that focusout counts too. Focus anywhere else (a page control, the page body after
+  // a press on the text) stays where it is: the record alone falls back to the stand-in (shown), and the find key stays
+  // the browser's.
   const agentMove = React.useRef(false);
   React.useEffect(() => {
     const mq = window.matchMedia(AGENT_HIDDEN);
@@ -949,14 +950,32 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
       const next = mq.matches;
       if (next) {
         const at = document.activeElement;
-        agentMove.current = !!surfRefs.current.agent?.contains(at) || ((!at || at === document.body) && agentPicked.current);
+        if (surfRefs.current.agent?.contains(at)) agentMove.current = true;
         setSearch((s) => (s && s.surf === "agent" ? null : s));
       }
       setAgentHidden(next);
     };
+    let t = 0;
+    const lost = (e) => {
+      const box = surfRefs.current.agent;
+      if (!box?.contains(e.target) || e.relatedTarget || box.getClientRects().length || !mq.matches) return;
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const at = document.activeElement;
+        if (at && at !== document.body) return;
+        // The agent stands only in a terminal tab, where the user's terminal stands in for it (FIRST_FOCUS).
+        const key = focusKeyNow.current === "agent" ? FIRST_FOCUS.terminal : focusKeyNow.current;
+        focusIf(surfRefs.current[key], true);
+      }, 0);
+    };
     read();
     mq.addEventListener("change", read);
-    return () => mq.removeEventListener("change", read);
+    document.addEventListener("focusout", lost, true);
+    return () => {
+      clearTimeout(t);
+      mq.removeEventListener("change", read);
+      document.removeEventListener("focusout", lost, true);
+    };
   }, []);
   React.useEffect(() => {
     if (!agentHidden || !agentMove.current) return;

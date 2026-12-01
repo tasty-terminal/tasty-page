@@ -103,6 +103,9 @@ const paneFocus = (page) => page.evaluate(() => ({
     return `${bed[1]}:${bed[2]}${s.querySelector('[style*="tasty-blink"]') ? "+cursor" : ""}`;
   }),
 }));
+// The demo's find key for the platform the page reads (window.tastyPalette.mac, set by the page script in Landing.astro):
+// Cmd+F on macOS, Ctrl+F elsewhere. Read from the page, it holds wherever the browser runs and whatever platform it reports.
+const findKey = (page) => page.evaluate(() => (window.tastyPalette?.mac ? "Meta+f" : "Control+f"));
 const RAISED = "var(--tasty-tab-bg-raised)";
 const MANTLE = "var(--tasty-tab-bg)";
 // The split tab, active at load: its terminal, the surface it starts on, and its document.
@@ -1731,6 +1734,34 @@ test("the agent's terminal holds no key focus or search bar where the page hides
     await page.keyboard.press("ControlOrMeta+f");
     await frames(page);
     assert.deepEqual(await bar(), { in: 1, shown: true }, "the bar the find key opens at 1000px");
+  });
+});
+
+// A narrower page moves only a DOM focus that is in the agent's terminal. With the focus on the page body (a press on the
+// text below the demo) when the page hides the agent, the focus stays there and the find key stays the browser's.
+test("the focus on the page body stays there when the page hides the agent picked last", { timeout: PAGE_MS }, async function agentHiddenBody(t) {
+  await withLanding(t, { width: 1440 }, async (page) => {
+    await page.locator(".window [role=tab]", { hasText: "claude · release" }).click();
+    const r = await page.locator(".window .shell__panes > .shell__pane").nth(0).boundingBox();
+    await page.mouse.click(r.x + 30, r.y + r.height - 20);
+    await frames(page);
+    const body = () => page.evaluate(() => document.activeElement === document.body);
+    await page.locator(".cta-band h2").click();
+    await frames(page);
+    assert.equal(await body(), true, "the focus after a press on the page text");
+    await page.setViewportSize({ width: 900, height: 844 });
+    await frames(page);
+    await frames(page);
+    assert.equal(await body(), true, "the focus at 900px");
+    await page.evaluate(() => {
+      window.__fTaken = null;
+      window.addEventListener("keydown", (e) => { if (e.key === "f") window.__fTaken = e.defaultPrevented; });
+    });
+    await page.keyboard.press(await findKey(page));
+    await frames(page);
+    assert.equal(await page.evaluate(() => window.__fTaken), false, "the find key at 900px taken from the browser");
+    assert.equal(await page.locator(".window [role=search]").count(), 0, "a bar the find key opened at 900px");
+    assert.equal(await body(), true, "the focus after the find key at 900px");
   });
 });
 
