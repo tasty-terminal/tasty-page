@@ -1144,7 +1144,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Import / Export" && KbImportExportSubtab &&
             <KbImportExportSubtab os={os} onFlash={setToast} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
-          {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab />}
+          {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={os} />}
         </>
       );
 
