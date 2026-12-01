@@ -98,7 +98,7 @@ const paneFocus = (page) => page.evaluate(() => ({
 }));
 const RAISED = "var(--tasty-tab-bg-raised)";
 const MANTLE = "var(--tasty-tab-bg)";
-// The split tab, active at load: its terminal and its document, which the demo never focuses.
+// The split tab, active at load: its terminal, the surface it starts on, and its document.
 const SPLIT_KEYS = { toggle: RAISED, strip: RAISED, panes: ["terminal:focused+cursor", "bed:unfocused"] };
 const SPLIT_AWAY = { toggle: MANTLE, strip: MANTLE, panes: ["terminal:unfocused", "bed:unfocused"] };
 
@@ -1252,29 +1252,30 @@ test("an open search bar stays under the drawer's scrim on an unfocused terminal
   });
 });
 
-// The popups over the wide demo that hold key focus, each opened as a reader would: a window (Settings), the palette by
-// its shortcut and the inline Tools menu. Esc closes each, and the panes the active tab shows are drawn focused again
-// at once.
-test("a window, the palette and the inline Tools menu draw the demo without key focus while open, and focused once closed", { timeout: PAGE_MS }, async function popupKeyFocus(t) {
+// The popups over the wide demo that hold key focus, each opened as a reader would from the active tab: a window
+// (Settings), the palette by its shortcut and the inline Tools menu. Esc closes each, and the focus goes back to what
+// opened it: the palette's to the tab, and the panes the active tab shows are drawn focused again at once; the Settings
+// and Tools buttons' to that button, a shell control, so no pane is drawn focused (shellFocus).
+test("a window, the palette and the inline Tools menu draw the demo without key focus while open, and by where the focus goes once closed", { timeout: PAGE_MS }, async function popupKeyFocus(t) {
   await withLanding(t, { width: 1280 }, async (page) => {
     const side = (name) => page.locator(".window .shell__side button", { hasText: new RegExp(`^${name}$`) });
     const popups = [
-      ["Settings", () => side("Settings").click()],
-      ["the palette", () => page.keyboard.press("Control+Shift+P")],
-      ["the Tools menu", () => side("Tools").click()],
+      ["Settings", () => side("Settings").click(), false],
+      ["the palette", () => page.keyboard.press("Control+Shift+P"), true],
+      ["the Tools menu", () => side("Tools").click(), false],
     ];
     // Each tab with its panes drawn with key focus and under a popup: the split tab's terminal, the release tab's two
-    // terminals (the agent's is never focused) and the README tab's document.
+    // terminals (the user's holds key focus on a new tab) and the README tab's document.
     const tabs = [
       ["terminal + docs", ["terminal:focused+cursor", "bed:unfocused"], ["terminal:unfocused", "bed:unfocused"]],
       ["claude · release", ["terminal:unfocused", "terminal:focused+cursor"], ["terminal:unfocused", "terminal:unfocused"]],
       ["README.md", ["bed:focused"], ["bed:unfocused"]],
     ];
     for (const [tab, keys, away] of tabs) {
-      await page.locator(".window [role=tab]", { hasText: tab }).click();
-      await frames(page);
-      assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: keys }, `the ${tab} tab before a popup`);
-      for (const [name, open] of popups) {
+      for (const [name, open, back] of popups) {
+        await page.locator(".window [role=tab]", { hasText: tab }).click();
+        await frames(page);
+        assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: keys }, `the ${tab} tab before ${name}`);
         await open();
         await frames(page);
         assert.equal(await overlayCount(page), 1, `${name} over the ${tab} tab`);
@@ -1282,7 +1283,8 @@ test("a window, the palette and the inline Tools menu draw the demo without key 
         await page.keyboard.press("Escape");
         await frames(page);
         assert.equal(await overlayCount(page), 0, `${name} after Esc on the ${tab} tab`);
-        assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: keys }, `the ${tab} tab after ${name} closed`);
+        assert.deepEqual(await paneFocus(page), back ? { toggle: null, strip: RAISED, panes: keys } : { toggle: null, strip: MANTLE, panes: away },
+          `the ${tab} tab after ${name} closed`);
       }
     }
   });
@@ -1304,13 +1306,20 @@ test("an open search bar stays on its unfocused terminal under a window, keeps i
     assert.equal(await page.evaluate(() => document.activeElement?.closest(".shell-overlays") != null), true, "the focus in the Settings window");
     assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "unfocused", query: "split" }, "the terminal and the bar under Settings");
 
-    // Closed: focus goes back to the Settings button, the terminal has its focused bed and cursor again, and the bar's
-    // field does not take the focus.
+    // Closed: focus goes back to the Settings button, a shell control, so the terminal stays unfocused with no cursor,
+    // and the bar's field does not take the focus. A press in the terminal gives it key focus again.
     await page.keyboard.press("Escape");
     await frames(page);
     assert.equal(await overlayCount(page), 0, "the Settings window after Esc");
     assert.equal(await focused(page), "button:Settings", "the focus after Settings closed");
-    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split" }, "the terminal and the bar after Settings closed");
+    assert.deepEqual(await searchPane(page), { bed: UNFOCUSED_BED, cursor: false, bar: "unfocused", query: "split" }, "the terminal and the bar after Settings closed");
+    const at = await page.evaluate(() => {
+      const r = document.querySelector(".window [role=search]").parentElement.querySelector("[data-terminal-content]").getBoundingClientRect();
+      return { x: r.left + 20, y: r.bottom - 10 };
+    });
+    await page.mouse.click(at.x, at.y);
+    await frames(page);
+    assert.deepEqual(await searchPane(page), { bed: FOCUSED_BED, cursor: true, bar: "unfocused", query: "split" }, "the terminal and the bar after a press in the terminal");
   });
 });
 
@@ -1567,5 +1576,74 @@ test("an Esc with a modifier closes no window, Tools menu or drawer, and a plain
     await frames(page);
     assert.deepEqual(await drawerState(page), CLOSED, "the drawer after Esc");
     assert.equal(await focused(page), "toggle", "the focus after Esc");
+  });
+});
+
+// Key focus follows the surface the reader focused or clicked last in each tab, as the kit app's record does: on the
+// split tab a click on the document draws it focused, names it in the status bar and leaves the find key to the browser
+// (a document has no find); a click on the terminal takes key focus back and find opens the bar there. On the release
+// tab a click on the agent's terminal gives it key focus and find opens its bar. Each tab keeps its own record, and a
+// shell control holding the focus draws no surface focused and leaves the find key to the browser.
+test("key focus and find follow the surface pressed last in each tab, and no surface holds them under a shell control", { timeout: PAGE_MS }, async function surfaceKeyFocus(t) {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    const pane = (i) => page.locator(".window .shell__panes > .shell__pane").nth(i);
+    const status = () => page.evaluate(() => document.querySelector(".window .shell__status").textContent.match(/main(\d+)/)?.[1] ?? null);
+    const barIn = () => page.evaluate(() => {
+      const b = document.querySelector(".window [role=search]");
+      return b ? Array.from(document.querySelectorAll(".window .shell__panes > .shell__pane")).findIndex((p) => p.contains(b)) : -1;
+    });
+    // Whether the demo took the find key from the browser, heard on window after the demo's root.
+    await page.evaluate(() => {
+      window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "f") window.__findTaken = e.defaultPrevented; });
+    });
+    const find = async () => {
+      await page.evaluate(() => { window.__findTaken = null; });
+      await page.keyboard.press("ControlOrMeta+f");
+      await frames(page);
+      return page.evaluate(() => window.__findTaken);
+    };
+    const press = async (i) => {
+      const r = await pane(i).boundingBox();
+      await page.mouse.click(r.x + 30, r.y + r.height - 20);
+      await frames(page);
+    };
+
+    assert.deepEqual(await paneFocus(page), { ...SPLIT_KEYS, toggle: null }, "the split tab at load");
+    assert.equal(await status(), "4", "the status bar at load");
+    await press(1);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "bed:focused"] }, "the split tab after a click on the document");
+    assert.equal(await status(), "5", "the status bar with the document focused");
+    assert.equal(await find(), false, "the find key on the document was taken from the browser");
+    assert.equal(await barIn(), -1, "the find key on the document opened a bar");
+    await press(0);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:focused+cursor", "bed:unfocused"] }, "the split tab after a click on the terminal");
+    assert.equal(await find(), true, "the find key on the terminal");
+    assert.equal(await barIn(), 0, "the bar on the split tab's terminal");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    await press(1);
+
+    await page.locator(".window [role=tab]", { hasText: "claude · release" }).click();
+    await frames(page);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "terminal:focused+cursor"] }, "the release tab when picked");
+    await press(0);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:focused+cursor", "terminal:unfocused"] }, "the release tab after a click on the agent's terminal");
+    assert.equal(await status(), "1", "the status bar with the agent's terminal focused");
+    assert.equal(await find(), true, "the find key on the agent's terminal");
+    assert.equal(await barIn(), 0, "the bar on the agent's terminal");
+    await page.keyboard.press("Escape");
+    await frames(page);
+
+    // The split tab kept its record: its document holds key focus again.
+    await page.locator(".window [role=tab]", { hasText: "terminal + docs" }).click();
+    await frames(page);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "bed:focused"] }, "the split tab picked again");
+
+    // A shell control: no surface holds the keys and the find key is the browser's.
+    await page.locator(".window .shell__side button", { hasText: /^Settings$/ }).focus();
+    await frames(page);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: MANTLE, panes: ["terminal:unfocused", "bed:unfocused"] }, "the split tab with the focus on Settings");
+    assert.equal(await find(), false, "the find key on a shell control was taken from the browser");
+    assert.equal(await barIn(), -1, "the find key on a shell control opened a bar");
   });
 });
