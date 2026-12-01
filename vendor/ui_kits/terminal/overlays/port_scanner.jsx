@@ -7,7 +7,7 @@ import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner } from "./shared.jsx";
+import { Scrim, Spinner, isCloseEscape } from "./shared.jsx";
 
 // 2026-10-06 — table metrics: header AND body rows = --tasty-table-cell-height (28, on-scale); header pad-x =
 // --tasty-table-cell-padding-x (12); body scroll min height = one row (table-cell-height). No port-scanner-only sizes.
@@ -210,7 +210,7 @@ function ColumnsMenu({ anchor, hidden, onToggle, onClose }) {
     const key = (e) => {
       // A gallery frame draws the chooser open inside an inert box: it takes no keys there.
       if (ref.current?.closest("[inert]")) return;
-      if (e.key === "Escape") {
+      if (isCloseEscape(e)) {
         e.preventDefault(); e.stopImmediatePropagation();
         onClose(); button()?.focus();
         return;

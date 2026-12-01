@@ -17,7 +17,7 @@ import { KbImportExportSubtab } from "./kb_import_export.jsx";
 import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
-import { Scrim } from "./shared.jsx";
+import { Scrim, isCloseEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
@@ -245,7 +245,7 @@ function TriggerRow({ triggers, onAdd, onRemove, open: openIn, onOpen }) {
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     // Esc closes this menu alone: the window it sits in keeps the keys and stays open, as a child popup takes Esc in
     // its own step. The capture listener ends the key here, before the host's Esc reaches the window.
-    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); setOpen(false); } };
+    const onKey = (e) => { if (isCloseEscape(e)) { e.preventDefault(); e.stopImmediatePropagation(); setOpen(false); } };
     document.addEventListener("mousedown", onDoc);
     window.addEventListener("keydown", onKey, true);
     return () => {
@@ -315,7 +315,7 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
         {renaming ? (
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <Input block autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") onCommitRename(name); if (e.key === "Escape") { e.preventDefault(); onCancelRename(); } }} />
+              onKeyDown={(e) => { if (e.key === "Enter") onCommitRename(name); if (isCloseEscape(e)) { e.preventDefault(); onCancelRename(); } }} />
             <Button variant="primary" size="sm" onClick={() => onCommitRename(name)}>Save</Button>
             <Button variant="ghost" size="sm" onClick={onCancelRename}>Cancel</Button>
           </div>

@@ -9,7 +9,7 @@ import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner as TastyKit_Spinner } from "./shared.jsx";
+import { Scrim, Spinner as TastyKit_Spinner, isCloseEscape } from "./shared.jsx";
 import { attnEmpty, installedEmpty } from "./plugins_attention_copy.js";
 
 // Tasty UI kit — Plugins window (lifecycle: install / enable / uninstall).
@@ -256,7 +256,7 @@ function AddPluginForm({ onAdded, onCancel }) {
   };
   // explicit choice → busy (no double add) → the existing result path (onAdded / toast)
   const add = () => { if (busy) return; setBusy(true); setTimeout(() => { setBusy(false); onAdded(manifest); }, 900); };
-  const onBarKey = (e) => { if (e.key === "Escape" && !busy) { e.stopPropagation(); onCancel && onCancel(); } };
+  const onBarKey = (e) => { if (isCloseEscape(e) && !busy) { e.stopPropagation(); onCancel && onCancel(); } };
   const pick = () => setPathReset("~/dev/tasty-logwatch"); // stands in for the native rfd folder picker
 
   const Mono = ({ children }) => (
@@ -402,7 +402,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   const sel = items.find((p) => p.id === selId) || items[0] || null;
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (e.key === "Escape" && !removing) { e.stopPropagation(); setConfirmId(null); } };
+    const onKey = (e) => { if (isCloseEscape(e) && !removing) { e.stopPropagation(); setConfirmId(null); } };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId, removing]);
@@ -618,7 +618,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const pick = (id) => { setSelId(id); setConfirmId(null); };
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); setConfirmId(null); } };
+    const onKey = (e) => { if (isCloseEscape(e)) { e.stopPropagation(); setConfirmId(null); } };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId]);

@@ -6,7 +6,7 @@ import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner } from "./shared.jsx";
+import { Scrim, Spinner, isCloseEscape } from "./shared.jsx";
 import { tt } from "./remote_tool_copy.js";
 
 // Tasty UI kit — Remote connections popup (Tools › Remote connections…).
@@ -588,7 +588,7 @@ function ProtocolFilter({ protocols, hidden, onApply, lang = "en" }) {
 
   React.useEffect(() => {
     if (!open) return;
-    const h = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setOpen(false); } };
+    const h = (e) => { if (isCloseEscape(e)) { e.stopImmediatePropagation(); setOpen(false); } };
     window.addEventListener("keydown", h, true);
     return () => window.removeEventListener("keydown", h, true);
   }, [open]);
@@ -755,7 +755,7 @@ function RemoteTool({ onClose, onFlash }) {
   const shownProfiles = profiles.filter((p) => !hidden.has((p.type || "").trim()));
 
   React.useEffect(() => {
-    const h = (e) => { if (e.key === "Escape") onClose && onClose(); };
+    const h = (e) => { if (isCloseEscape(e)) onClose && onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);

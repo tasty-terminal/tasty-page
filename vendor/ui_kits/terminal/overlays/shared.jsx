@@ -27,6 +27,14 @@ const Spinner = _TDS.Spinner || (() => {
   };
 })();
 
+// The Esc that closes or steps back a popup or a window: Escape with no modifier, as the app reads a popup's basic Esc
+// and a window's Esc (tasty docs/design/policies/key-mapping.md, popup basic keys: the modifiers must match exactly).
+// Shift+Esc, Ctrl+Esc, Alt+Esc and Cmd+Esc close nothing. The kit shell and every popup and child control it opens read
+// this one test, so a child never takes an Esc that the shell would not, and the other way round.
+function isCloseEscape(e) {
+  return e.key === "Escape" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
+}
+
 // ── Popup focus border (vendor/RULES.md "Popup focus"). Only for a shell whose border shows focus: a popup scoped
 // narrower than the window, shown in its scope, that takes key focus, and whose border is not its own mark.
 // focused: the popup holds key focus → popup-border-focused; otherwise popup-border-unfocused. Only the color changes,
@@ -79,4 +87,4 @@ function ScrimRoom({ align = "center", style, children, ...rest }) {
   return <div className="tasty-kit-scrim__room" {...rest} style={{ justifyContent: align === "top" ? "flex-start" : "center", ...style }}>{children}</div>;
 }
 
-export { Scrim, ScrimRoom, Spinner, popupBorderColor, popupFocusAttr };
+export { Scrim, ScrimRoom, Spinner, isCloseEscape, popupBorderColor, popupFocusAttr };

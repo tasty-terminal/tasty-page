@@ -1,6 +1,7 @@
 import React from "react";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { gt } from "./graph_copy.js";
+import { isCloseEscape } from "./shared.jsx";
 
 // Tasty UI kit — tools menu popup (sidebar "Tools" button).
 // Mirrors tasty-terminal/tasty → src/adapters/ui/tools_menu.rs (+ sidebar/tools.rs anchor math).
@@ -89,7 +90,7 @@ const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.u
 function ToolsMenu({ anchor, bounds = null, hostRuns = null, takeFocus = true, keys = true, onClose, onAction }) {
   React.useEffect(() => {
     if (!keys) return undefined;
-    const h = (e) => { if (e.key === "Escape") onClose(); };
+    const h = (e) => { if (isCloseEscape(e)) onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onClose, keys]);

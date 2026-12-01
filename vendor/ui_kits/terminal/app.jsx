@@ -7,6 +7,7 @@ import { PluginsWindow, pluginAttentionCount } from "./overlays/plugins_window.j
 import { PortsWindow } from "./overlays/port_scanner.jsx";
 import { RemoteTool } from "./overlays/remote_tool.jsx";
 import { SettingsWindow } from "./overlays/settings_window.jsx";
+import { isCloseEscape } from "./overlays/shared.jsx";
 import { ToolsMenu } from "./overlays/tools_menu.jsx";
 import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, Prompt, C } from "./work.jsx";
 
@@ -149,8 +150,9 @@ function App() {
       // step: a popup open under it without the keys (the notifications popup under a window or a menu) stays. An Esc
       // a control inside the popup already handled (a menu or list in a window, marked by preventDefault) closes only
       // that control. A search bar under the popup stays open with its query; the bar takes its own Esc while it holds
-      // the focus, and an Esc in the terminal leaves it open.
-      if (e.key === "Escape" && owner && !e.defaultPrevented) {
+      // the focus, and an Esc in the terminal leaves it open. Only an Esc with no modifier closes (isCloseEscape), the
+      // test every child control in a window reads too, so Shift+Esc and the like close neither a child nor the window.
+      if (isCloseEscape(e) && owner && !e.defaultPrevented) {
         if (owner === "window") setOverlay(null);
         else if (owner === "tools") setToolsAnchor(null);
         else if (owner === "rail") setRailMenu(null);

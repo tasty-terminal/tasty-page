@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
+import { isCloseEscape } from "./shared.jsx";
 
 // Tasty UI kit — terminal search bar (Ctrl+F / ⌘F, top-right of the surface it opened on, the focused one).
 // Mirrors tasty-terminal/tasty → src/adapters/ui/search_bar.rs
@@ -132,7 +133,7 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
   // terminal) never reaches it. The bar belongs to one surface, so the caller gives key focus back to that surface when
   // the bar closes, as the app's surface-scope popup does (RULES.md section 4, When the popup lets go).
   const onBarKey = (e) => {
-    if (e.key !== "Escape") return;
+    if (!isCloseEscape(e)) return;
     e.preventDefault();
     e.stopPropagation();
     onClose();

@@ -2,6 +2,7 @@ import React from "react";
 import { Icon as TastyDesignSystem_41fd3f_Icon } from "../../../components/core/Icon.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { RemoteRowMenuItems, isSavedRemoteRow } from "./remote_row.jsx";
+import { isCloseEscape } from "./shared.jsx";
 
 // Tasty UI kit — sidebar workspace-category context menu + collapsed-rail popup.
 // Used by chrome.jsx Sidebar (right-click → SidebarContextMenu) and CollapsedSidebar
@@ -52,7 +53,7 @@ function PopupHeader({ children, meta }) {
 function useDismiss(onClose) {
   React.useEffect(() => {
     if (!onClose) return undefined;
-    const h = (e) => { if (e.key === "Escape") onClose(); };
+    const h = (e) => { if (isCloseEscape(e)) onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
