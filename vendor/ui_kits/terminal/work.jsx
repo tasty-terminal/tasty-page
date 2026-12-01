@@ -219,10 +219,9 @@ function MarkdownSurface({ focused, path = "~/work/tasty/README.md", remote = fa
 
 // paletteKeys: the palette shortcut the chip shows. A host passes the key it binds, so the chip never names a key that
 // does not open the palette. The default is Ctrl+Shift+P, the app's toggle_command_palette, which opens the palette on
-// every platform: the kit app passes it, and the landing, which takes the same key, passes it as keys with the
-// modifier its page script picks for the platform (Cmd on macOS).
-// It is a Kbd keys value: a chord string, or an array of keys when the host draws a key itself (the landing page draws
-// the modifier for both platforms and lets the page's platform pick one, so its first paint already names the right key).
+// every platform, macOS included: the kit app passes it, and the landing, which takes the same key, passes it as the
+// keys array ["Ctrl", "Shift", "P"] on every platform.
+// It is a Kbd keys value: a chord string, or an array of keys.
 const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Ctrl+Shift+P" }) {

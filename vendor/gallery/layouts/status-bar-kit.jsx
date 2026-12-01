@@ -50,7 +50,7 @@ export function StatusBarKitSpec() {
   const theme = usePageTheme();
   return (
     <Spec id="status-bar-kit-palette-chip" title="Kit status bar — palette chip"
-      when={<>The kit <code>StatusBar</code> as the kit shell and the landing page mount it. The palette chip shows the chord the host binds: <b>Ctrl+Shift+P</b> by default, the app's palette key, or what the host passes as <code>paletteKeys</code> (the landing page passes the same key with <b>Cmd</b> in place of Ctrl on macOS). The chip opens the palette and gets the focus back when it closes, so it clicks only on a <b>new press</b> that began on it: the repeats of the key that ran a command do not reopen the palette.</>}>
+      when={<>The kit <code>StatusBar</code> as the kit shell and the landing page mount it. The palette chip shows the chord the host binds: <b>Ctrl+Shift+P</b> by default, the app's palette key, or what the host passes as <code>paletteKeys</code> (the landing page passes the same key, Ctrl+Shift+P, on every platform, macOS included). The chip opens the palette and gets the focus back when it closes, so it clicks only on a <b>new press</b> that began on it: the repeats of the key that ran a command do not reopen the palette.</>}>
       <Stage variant="column" style={{ gap: "var(--tasty-space-md)" }}>
         <LiveKitBar theme={theme} />
       </Stage>
@@ -63,7 +63,7 @@ export function StatusBarKitSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["paletteKeys", "the chord the chip shows · default Ctrl+Shift+P · a host that binds one chord per platform passes that chord · a Kbd keys string or array"], ["chip keys", "Enter on press, Space on release, only for a new press that began on the chip · repeats do nothing · a Space released after a press that began elsewhere does nothing · pointer unchanged"], ["chip cap", "Kbd, as every other keycap"], ["pointer press", "the chip and the theme toggle run with no focus move · key focus stays on the surface · Tab still reaches both"], ["narrow", "items drop whole in the drop order: shell and grid, then surface id, then the chip's keycap (the chip stays), then the branch text (the glyph stays) · the theme toggle never drops · nothing clips"], ["theme cell", "the app's theme, here the page's"]]}
+        specs={[["paletteKeys", "the chord the chip shows · default Ctrl+Shift+P · a host passes the chord it binds · a Kbd keys string or array"], ["chip keys", "Enter on press, Space on release, only for a new press that began on the chip · repeats do nothing · a Space released after a press that began elsewhere does nothing · pointer unchanged"], ["chip cap", "Kbd, as every other keycap"], ["pointer press", "the chip and the theme toggle run with no focus move · key focus stays on the surface · Tab still reaches both"], ["narrow", "items drop whole in the drop order: shell and grid, then surface id, then the chip's keycap (the chip stays), then the branch text (the glyph stays) · the theme toggle never drops · nothing clips"], ["theme cell", "the app's theme, here the page's"]]}
         tokens={[{ tok: "--tasty-text-muted", use: "chip label at rest", color: "var(--tasty-text-muted)" }, { tok: "--tasty-text-secondary", use: "chip label on hover", color: "var(--tasty-text-secondary)" }]} />
     </Spec>
   );
