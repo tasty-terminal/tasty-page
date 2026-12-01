@@ -1125,7 +1125,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         <>
           {l2 === "General" && <><KeyRow action="New workspace" keys="Ctrl+Shift+N" /><KeyRow action="Toggle settings" keys="Ctrl+," /><KeyRow action="Command palette" keys="Ctrl+Shift+P" /></>}
           {l2 === "Workspace" && <><KeyRow action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow action="Rename workspace" keys="F2" /><KeyRow action="Switch workspace" keys="Ctrl+1" /></>}
-          {l2 === "Pane" && <><KeyRow action="Split vertical" keys="Alt+E" /><KeyRow action="Split horizontal" keys="Ctrl+Shift+D" /><KeyRow action="Focus next pane" keys="Ctrl+]" /></>}
+          {l2 === "Pane" && <><KeyRow action="Split vertical" keys={IS_MAC ? "Cmd+E" : "Alt+E"} /><KeyRow action="Split horizontal" keys={IS_MAC ? "Shift+Cmd+E" : "Alt+Shift+E"} /><KeyRow action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow action="New tab" keys="Ctrl+T" /><KeyRow action="Next tab" keys="Ctrl+Tab" /><KeyRow action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow action="Convert surface" keys="Ctrl+Shift+C" /><KeyRow action="Focus next surface" keys="Alt+]" /></>}
           {l2 === "Clipboard" && <><KeyRow action="Copy" keys="Ctrl+Shift+C" /><KeyRow action="Paste" keys="Ctrl+Shift+V" /><KeyRow action="Clipboard history" keys="Ctrl+Alt+V" /></>}

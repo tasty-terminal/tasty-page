@@ -662,7 +662,7 @@ function App() {
       {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE}
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
-      {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} />}
+      {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC} />}
       {overlay === "settings" && <SettingsWindow theme={theme} onTheme={setTheme}
         uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}
         saved={savedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}

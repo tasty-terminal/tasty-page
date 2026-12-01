@@ -37,8 +37,9 @@ const PALETTE_COMMANDS = [
   { label: "New Terminal", sc: "Ctrl+T", icon: ic.term, bound: true },
   { label: "New Markdown…", sc: "Ctrl+Shift+M", icon: ic.md, bound: true },
   // The app's split_pane_vertical, bound to alt+e in its tasty preset (presets.rs). alt+d is split_surface_vertical, a
-  // different command. The keycap reads as the app's palette shows the first binding.
-  { label: "Split Pane Vertical", sc: "Alt+E", icon: ic.split, bound: true },
+  // different command. The keycap reads as the app's palette shows the first binding. The alt token is Command on
+  // macOS (tasty docs/design/policies/key-mapping.md), so a host on macOS shows macSc (PaletteCard mac).
+  { label: "Split Pane Vertical", sc: "Alt+E", macSc: "Cmd+E", icon: ic.split, bound: true },
   { label: "Clipboard History", sc: "Ctrl+Shift+V", icon: <Icon name="copy" />, bound: true },
   // the app's find binding field (label "Find", keybindings/crud.rs), in its palette as a general binding the
   // palette's exclusion list leaves in (command_palette.rs PALETTE_EXCLUDED, all_commands); no specific icon, so the
@@ -93,7 +94,9 @@ const PALETTE_COMMANDS = [
 // out of hostRuns and that carries no reason opens none. Pressing such a row keeps the focus in the search field, so
 // the keys go on working. The keyboard selection stays where it was. The held-key rules above are unchanged: a key
 // whose press the field did not see types nothing, and an Enter that ends an IME composition runs nothing.
-function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null }) {
+// mac: the host runs on macOS, so a row's keycap reads its macSc where it has one (a binding with the alt token, which
+// is Command there). It is the host's to pass, read where the palette mounts, so a server render keeps the default.
+function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null, mac = false }) {
   const can = (c) => !c.unavailable && (!hostRuns || hostRuns.includes(c.label));
   const items = commands.filter((i) => i.label.toLowerCase().includes(query.toLowerCase())).map((i) => (can(i) ? i : { ...i, unavailable: true }));
   const runnable = items.map((r, n) => (r.unavailable ? -1 : n)).filter((n) => n >= 0);
@@ -276,7 +279,7 @@ function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands =
             onMouseEnter={i.unavailable ? () => openTip(i.label, i.reason) : undefined} onMouseLeave={i.unavailable ? closeTip : undefined}
             onMouseDown={i.unavailable ? (e) => e.preventDefault() : undefined}>
             <MenuItem label={i.label} icon={i.icon} disabled={!!i.unavailable}
-              shortcut={i.sc ? <Kbd keys={i.sc} /> : null} active={n === selected && query !== ""}
+              shortcut={i.sc ? <Kbd keys={mac && i.macSc ? i.macSc : i.sc} /> : null} active={n === selected && query !== ""}
               onClick={i.unavailable ? undefined : () => onRun && onRun(i.label)} />
           </div>
         ))}
@@ -299,11 +302,11 @@ function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands =
 }
 
 // hostRuns: as PaletteCard's, the labels the host's onRun runs; the others draw as rows that cannot run.
-function CommandPalette({ onClose, onRun, commands, hostRuns = null }) {
+function CommandPalette({ onClose, onRun, commands, hostRuns = null, mac = false }) {
   const [q, setQ] = React.useState("");
   return (
     <Scrim onClose={onClose} align="top">
-      <PaletteCard query={q} onQuery={setQ} onRun={onRun} autoFocus commands={commands} hostRuns={hostRuns} />
+      <PaletteCard query={q} onQuery={setQ} onRun={onRun} autoFocus commands={commands} hostRuns={hostRuns} mac={mac} />
     </Scrim>
   );
 }
