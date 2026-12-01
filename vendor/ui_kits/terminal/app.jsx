@@ -104,6 +104,21 @@ const SURFACES = {
 const FIRST_FOCUS = { terminal: "user", split: "term", markdown: "doc" };
 const surfacesOf = (t) => SURFACES[t?.kind] || SURFACES.terminal;
 
+// What can hold the focus, and the controls Tab stops at inside root (a gallery frame's inert part and a hidden control
+// are left out).
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+function tabStops(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE)).filter((el) =>
+    el.tabIndex >= 0 && !el.disabled && !el.closest("[inert]") && el.getClientRects().length > 0);
+}
+// Focus el without scrolling and report whether it took the focus: an element gone from the page, inert or the body
+// takes none.
+function focusIf(el) {
+  if (!(el instanceof HTMLElement) || el === document.body || !el.isConnected || el.closest("[inert]")) return false;
+  el.focus({ preventScroll: true });
+  return document.activeElement === el;
+}
+
 function App() {
   const [theme, setTheme] = React.useState("mocha");
   const [overlay, setOverlay] = React.useState(null);
@@ -172,7 +187,9 @@ function App() {
       // and the palette takes the keys from the popup that had them (keybinding.rs toggle_command_palette,
       // intent/popup.rs, popup/focus.rs). A menu left under the palette stays drawn with no row marked, under its
       // scrim (ToolsMenu and RailCategoryPopup keys), and takes the keys back when the palette closes, since it is
-      // then the top of keyOwner again. The notifications popup does not: it takes them back only from a press in it.
+      // then the top of keyOwner again. The notifications popup takes them back only when the focus comes back into
+      // it: the palette's close returns the focus to the control that had it at the key (the window focus rule below),
+      // so a palette opened from inside the popup hands the keys back to it, and one opened from elsewhere does not.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (owner === "window") return;
@@ -383,8 +400,81 @@ function App() {
   const terminal = (key, session) => surfaceBox(key, <TerminalPane session={session} focused={keysOn(key)}
     searchOpen={searchOn(key)} onSearchClose={closeSearch} />);
 
+  // Windows (Settings, Plugins, Listening ports, Remote connections, the palette) cover the whole window under a scrim
+  // and hold the keys while open (RULES.md section 4, Popup focus, Window scope keeps its border; Under a popup that
+  // holds key focus). The DOM focus goes with them, so the first Tab never lands behind the scrim:
+  // - Open: the window takes the focus on its first control, unless a control in it already took it (the palette's
+  //   field), and so does each window opened from another (the palette to Settings, Plugins to Settings).
+  // - While open: the shell behind the scrim is inert, and Tab and Shift+Tab wrap at the window's ends. A control in
+  //   the window that already took the key (the ports Columns chooser) keeps it.
+  // - Close: the focus goes back to the control that had it, or was pressed, when the window opened, if that control
+  //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup or the
+  //   Tools menu left under the palette). A control that went with the window (a Tools row) leaves the focus to the
+  //   surface that holds key focus, so it never falls to the page body under a shell drawn focused (When the popup lets
+  //   go: a popup that closes gives key focus back to the selected surface). A bar that Find opens takes the focus after
+  //   this (the findAsk effect runs after the close).
+  // The landing's overlay layer does the same (src/components/AppShell.jsx OverlayLayer).
+  const rootRef = React.useRef(null);
+  const layerRef = React.useRef(null);
+  const lastFocus = React.useRef(null);
+  const focusKeyNow = React.useRef(focusKey);
+  focusKeyNow.current = focusKey;
+  React.useEffect(() => {
+    // The shell control that has the focus, or that a press is about to give it to (a press on something that cannot
+    // take it names none); a window's own controls are not recorded.
+    const note = (e) => {
+      const t = e.target;
+      if (!(t instanceof Element) || layerRef.current?.contains(t)) return;
+      lastFocus.current = e.type === "focusin" ? t : t.closest(FOCUSABLE);
+    };
+    document.addEventListener("focusin", note, true);
+    document.addEventListener("pointerdown", note, true);
+    return () => {
+      document.removeEventListener("focusin", note, true);
+      document.removeEventListener("pointerdown", note, true);
+    };
+  }, []);
+  const windowOpen = overlay !== null;
+  React.useEffect(() => {
+    if (!windowOpen) return undefined;
+    const root = rootRef.current;
+    const layer = layerRef.current;
+    if (!root || !layer) return undefined;
+    const opener = lastFocus.current;
+    const made = [];
+    for (const el of root.children) {
+      if (el === layer || el.inert) continue;
+      el.inert = true;
+      made.push(el);
+    }
+    const wrap = (e) => {
+      if (e.key !== "Tab" || e.defaultPrevented) return;
+      const stops = tabStops(layer);
+      if (stops.length === 0) { e.preventDefault(); return; }
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const at = document.activeElement;
+      const inside = layer.contains(at);
+      if (e.shiftKey && (at === first || !inside)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || !inside)) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", wrap);
+    return () => {
+      window.removeEventListener("keydown", wrap);
+      for (const el of made) el.inert = false;
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && at !== document.body && at.isConnected && !layer.contains(at)) return;
+      if (!focusIf(opener)) focusIf(surfRefs.current[focusKeyNow.current]);
+    };
+  }, [windowOpen]);
+  React.useEffect(() => {
+    const layer = layerRef.current;
+    if (overlay === null || !layer || layer.contains(document.activeElement)) return;
+    tabStops(layer)[0]?.focus({ preventScroll: true });
+  }, [overlay]);
+
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+    <div ref={rootRef} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column",
       background: "var(--tasty-bg-app)", overflow: "hidden" }}>
       <TitleBar workspace={workspaces.find((w) => w.id === activeWs)?.name || "tasty"} />
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
@@ -440,6 +530,7 @@ function App() {
       )}
       {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE} keys={keyOwner === "tools"}
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
+      <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
       {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} />}
       {overlay === "settings" && <SettingsWindow theme={theme} onTheme={setTheme}
         uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}
@@ -449,6 +540,7 @@ function App() {
       {overlay === "plugins" && <PluginsWindow onClose={() => setOverlay(null)} onFlash={flash}
         onConfigure={() => setOverlay("settings")}
         removedAttention={removedAttention} onRemoveAttention={(id) => setRemovedAttention((r) => r.includes(id) ? r : [...r, id])} />}
+      </div>
 
       {toast && (
         <div style={{ position: "absolute", bottom: "var(--tasty-toast-stack-offset-bottom)", left: "50%", transform: "translateX(-50%)", zIndex: 60 }}>
