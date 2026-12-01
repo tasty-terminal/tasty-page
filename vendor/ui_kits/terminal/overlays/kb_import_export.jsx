@@ -8,7 +8,7 @@ import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { Icon } from "../chrome.jsx";
 import { useDraft } from "./settings_draft.jsx";
-import { endChildEscape } from "./shared.jsx";
+import { bindingKeycap, endChildEscape } from "./shared.jsx";
 import { useKbpDrafts, kbpLabel, KBP_PLUGINS } from "./kb_plugins_subtab.jsx";
 
 // Tasty UI kit — Settings › Keybindings › Import / Export.
@@ -86,7 +86,10 @@ const microCaps = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTra
   letterSpacing: "var(--tasty-letter-spacing-caps)" };
 
 // ── Diff grid — 4 columns (select · action · current · imported) ─────────
-function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next }) {
+// keycap: how a general, quick-switch or script row's combo is drawn, the window's platform rule (bindingKeycap), so
+// Current and Imported read the same as the Keybindings rows above them. It changes only the drawing: the rows compare
+// and apply the combos as written. A plugin row keeps its own line.
+function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next, keycap = (v) => v }) {
   const head = { ...microCaps, color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
   const cell = { padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
@@ -140,9 +143,9 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                     )}
                     {r.note && <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>{r.note}</span>}
                   </div>
-                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{cur(g, r)}</div>
+                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.plugin ? cur(g, r) : keycap(cur(g, r))}</div>
                   <div style={{ ...cell, ...mono,
-                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.next}</div>
+                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.plugin ? r.next : keycap(r.next)}</div>
                 </React.Fragment>
               );
             })}
@@ -233,9 +236,10 @@ function IePickerPopup({ mode, onClose, onPick }) {
 
 // `variant` drives the specimen states: "ready" (entry), "detail", "failed", "exportfailed". Gallery frames outside a
 // SettingsWindow seed the rest: seedBindings (keybindings.bindings already applied), seedSel (row selection by
-// group id + action, false = unselected) and changedOnly (the filter's first value).
+// group id + action, false = unselected) and changedOnly (the filter's first value). os: the Settings window's platform,
+// so the preview draws combos as the window's Keybindings rows do (bindingKeycap); without it they are drawn as written.
 function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCause = "readonly", osError = "os error 28: No space left on device",
-                                seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true }) {
+                                seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true, os }) {
   const [view, setView] = React.useState(variant === "ready" || variant === "exportfailed" ? "list" : "detail");
   const [picker, setPicker] = React.useState(null);
   // An import pick swaps the screen: the control that opened the picker (Import…, Choose another file) leaves the page
@@ -322,7 +326,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
         <span>{IE_DISCARDED.length} plugin overrides were dropped — those plugins aren't installed here
           (<span style={mono}>{IE_DISCARDED.join(", ")}</span>).</span>
       </div>
-      <IeDiffTable groups={IE_GROUPS} changedOnly={changedOnly} collapsed={collapsed}
+      <IeDiffTable groups={IE_GROUPS} changedOnly={changedOnly} collapsed={collapsed} keycap={(v) => bindingKeycap(v, os)}
         onToggleGroup={(id) => setCollapsed((c) => ({ ...c, [id]: !c[id] }))} sel={sel} onSel={onSel} cur={cur} isChanged={isChanged} />
     </div>
   );

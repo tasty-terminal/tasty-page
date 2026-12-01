@@ -49,6 +49,27 @@ function endChildEscape(e, close) {
   return true;
 }
 
+// A binding's keycap as a window on `os` draws it. Off macOS the combo is shown as written. On macOS ("macos") the
+// binding's alt token reads as Command (tasty docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd
+// style, and the modifiers sort Ctrl, Option, Shift, Cmd before the key, the order of the Settings keybinding rows and
+// the plugin command keycaps (gallery overlays-windows, plugin command keycap). The app draws the alt token as the
+// text Alt by default and lets the user pick another style (key-mapping.md:379); the kit draws Cmd. A chord's steps,
+// split on spaces, are each drawn so. "None" and an empty value stay as they are.
+const KEYCAP_ORDER = ["Ctrl", "Option", "Shift", "Cmd"];
+function bindingKeycap(combo, os) {
+  if (os !== "macos" || !combo || combo === "None") return combo;
+  return String(combo).split(" ").map((step) => {
+    let body = step, key = null;
+    if (body.endsWith("++")) { key = "+"; body = body.slice(0, -2); }
+    const parts = body.split("+");
+    if (key === null) key = parts.pop();
+    const mods = parts.map((m) => (m === "Alt" ? "Cmd" : m));
+    const rank = (m) => { const i = KEYCAP_ORDER.indexOf(m); return i < 0 ? KEYCAP_ORDER.length : i; };
+    mods.sort((a, b) => rank(a) - rank(b));
+    return [...mods, key].join("+");
+  }).join(" ");
+}
+
 // ── Popup focus border (vendor/RULES.md "Popup focus"). Only for a shell whose border shows focus: a popup scoped
 // narrower than the window, shown in its scope, that takes key focus, and whose border is not its own mark.
 // focused: the popup holds key focus → popup-border-focused; otherwise popup-border-unfocused. Only the color changes,
@@ -101,4 +122,4 @@ function ScrimRoom({ align = "center", style, children, ...rest }) {
   return <div className="tasty-kit-scrim__room" {...rest} style={{ justifyContent: align === "top" ? "flex-start" : "center", ...style }}>{children}</div>;
 }
 
-export { Scrim, ScrimRoom, Spinner, endChildEscape, isCloseEscape, popupBorderColor, popupFocusAttr };
+export { Scrim, ScrimRoom, Spinner, bindingKeycap, endChildEscape, isCloseEscape, popupBorderColor, popupFocusAttr };

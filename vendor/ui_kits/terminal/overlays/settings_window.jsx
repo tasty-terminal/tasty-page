@@ -17,7 +17,7 @@ import { KbImportExportSubtab } from "./kb_import_export.jsx";
 import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
-import { Scrim, endChildEscape } from "./shared.jsx";
+import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
@@ -42,9 +42,11 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
 
 // keys is the binding as the kit seeds it. Inside a SettingsWindow a combo applied from Import / Export is in the
 // window's draft under keybindings.bindings and shows instead, until Save or Cancel.
-function KeyRow({ action, keys }) {
+// os: the window's platform, so the keycap is drawn as that platform shows a binding (bindingKeycap). The draft keeps
+// the combo as written; only the drawing changes.
+function KeyRow({ action, keys, os }) {
   const [bindings] = useDraft("keybindings.bindings", {});
-  keys = bindings[action] ?? keys;
+  keys = bindingKeycap(bindings[action] ?? keys, os);
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, minHeight: "var(--tasty-settings-row-min-height)",
       /* b10: no divider — rows sit kb-row-gap (8) apart in the parent */ }}>
@@ -1123,15 +1125,15 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     if (l1 === "Keybindings")
       return (
         <>
-          {l2 === "General" && <><KeyRow action="New workspace" keys="Ctrl+Shift+N" /><KeyRow action="Toggle settings" keys="Ctrl+," /><KeyRow action="Command palette" keys="Ctrl+Shift+P" /></>}
-          {l2 === "Workspace" && <><KeyRow action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow action="Rename workspace" keys="F2" /><KeyRow action="Switch workspace" keys="Ctrl+1" /></>}
-          {l2 === "Pane" && <><KeyRow action="Split vertical" keys={IS_MAC ? "Cmd+E" : "Alt+E"} /><KeyRow action="Split horizontal" keys={IS_MAC ? "Shift+Cmd+E" : "Alt+Shift+E"} /><KeyRow action="Focus next pane" keys="Ctrl+]" /></>}
-          {l2 === "Tab" && <><KeyRow action="New tab" keys="Ctrl+T" /><KeyRow action="Next tab" keys="Ctrl+Tab" /><KeyRow action="Close tab" keys="Ctrl+W" /></>}
-          {l2 === "Surface" && <><KeyRow action="Convert surface" keys="Ctrl+Shift+C" /><KeyRow action="Focus next surface" keys="Alt+]" /></>}
-          {l2 === "Clipboard" && <><KeyRow action="Copy" keys="Ctrl+Shift+C" /><KeyRow action="Paste" keys="Ctrl+Shift+V" /><KeyRow action="Clipboard history" keys="Ctrl+Alt+V" /></>}
-          {l2 === "Zoom" && <><KeyRow action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow action="Terminal font: reset" keys="Ctrl+0" /></>}
-          {l2 === "Explorer" && <><KeyRow action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow action="Explorer: reveal current path" keys="Ctrl+Alt+E" /><KeyRow action="Explorer: toggle favorites" keys="None" /></>}
-          {l2 === "Scripts" && <><KeyRow action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
+          {l2 === "General" && <><KeyRow os={os} action="New workspace" keys="Ctrl+Shift+N" /><KeyRow os={os} action="Toggle settings" keys="Ctrl+," /><KeyRow os={os} action="Command palette" keys="Ctrl+Shift+P" /></>}
+          {l2 === "Workspace" && <><KeyRow os={os} action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow os={os} action="Rename workspace" keys="F2" /><KeyRow os={os} action="Switch workspace" keys="Ctrl+1" /></>}
+          {l2 === "Pane" && <><KeyRow os={os} action="Split vertical" keys="Alt+E" /><KeyRow os={os} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={os} action="Focus next pane" keys="Ctrl+]" /></>}
+          {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Ctrl+T" /><KeyRow os={os} action="Next tab" keys="Ctrl+Tab" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
+          {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Ctrl+Shift+C" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
+          {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+Shift+C" /><KeyRow os={os} action="Paste" keys="Ctrl+Shift+V" /><KeyRow os={os} action="Clipboard history" keys="Ctrl+Alt+V" /></>}
+          {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
+          {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow os={os} action="Explorer: reveal current path" keys="Ctrl+Alt+E" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
+          {l2 === "Scripts" && <><KeyRow os={os} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={os} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
           {l2 === "Preset" && <PresetSubtab />}
           {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
               settings.keybindings.alt_key_label / alt_key_cmd / alt_key_option / alt_key_desc. */}
@@ -1140,7 +1142,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               <SSelect options={["Cmd", "Option"]} defaultValue="Cmd" style={{ width: "var(--tasty-field-width-md)" }} />
             </Row>}
           {l2 === "Import / Export" && KbImportExportSubtab &&
-            <KbImportExportSubtab onFlash={setToast} />}
+            <KbImportExportSubtab os={os} onFlash={setToast} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
           {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab />}
         </>
@@ -1203,7 +1205,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Tag mono>clipboard</Tag><Tag mono>fs:read</Tag><Tag mono>{"ipc:" + l2 + ".*"}</Tag>
           </div>
           <Mono>Keybindings</Mono>
-          <KeyRow action={l2 + ": run"} keys="Ctrl+Alt+G" />
+          <KeyRow os={os} action={l2 + ": run"} keys="Ctrl+Alt+G" />
           <Row label="Binding mode:"><SSelect options={["Inherit (manifest)", "Custom", "Disabled"]} style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
         </>
       );
