@@ -38,11 +38,15 @@ function isPaletteKey(e) {
   return e.shiftKey && bindingKey(e, "KeyP", "p");
 }
 // Ctrl alone or the alt token alone (Alt off macOS, Cmd on macOS), Shift aside, on the key in code's place, or on ch
-// when the place names no character key.
+// when the place names no character key. A physical F13 to F24 is that function key whatever character it reports, so
+// it is never read as ch (tasty crates/tasty-key-match/src/lib.rs:420 shortcut_lookup_key, :434
+// physical_function_key); a code the browser leaves out still falls back to the character.
+const HIGH_F_CODE = /^F(1[3-9]|2[0-4])$/;
 function bindingKey(e, code, ch) {
   const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
   const alt = MAC ? e.metaKey && !e.ctrlKey && !e.altKey : e.altKey && !e.ctrlKey && !e.metaKey;
   if (!ctrl && !alt) return false;
+  if (HIGH_F_CODE.test(e.code || "")) return false;
   return CHAR_CODE.test(e.code || "") ? e.code === code : (e.key || "").toLowerCase() === ch;
 }
 
