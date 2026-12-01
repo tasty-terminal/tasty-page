@@ -258,11 +258,14 @@ function App() {
   // keyboard moves the keys the same way: Tab into the popup gives it the keys, and focus that leaves it for the page
   // (Tab on past its last control, Shift+Tab back out) gives them up. So the beds, the cursor, Find and Esc read the
   // owner that holds the focus, whichever way the focus got there (RULES.md section 4, Popup focus, One focus).
+  // A press on a control that keeps the focus where it is (the status bar's chip and theme toggle, data-keeps-focus)
+  // moves no focus, so it moves no keys either: the popup that holds the focus keeps them.
   const notifRef = React.useRef(null);
   React.useEffect(() => {
     if (notifAnchor === null) return undefined;
     const take = (e) => {
       const t = e.target;
+      if (e.type === "pointerdown" && t instanceof Element && t.closest("[data-keeps-focus]")) return;
       const inside = t instanceof Element && (notifRef.current?.contains(t) || !!t.closest("[data-notification-summary]"));
       setNotifKeys(inside);
     };

@@ -218,6 +218,7 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
   // A pointer press on the chip or the theme toggle runs it and moves no focus, so key focus stays on the surface that
   // had it, as the app's status bar is no focus node (tasty src/adapters/ui/status_bar.rs:55; gallery Layouts, status
   // bar: no item moves focus). Tab still reaches both buttons, and a button the keyboard reached holds the focus.
+  // data-keeps-focus tells a host's popup that a press there leaves the focus, and so the keys, where they are.
   const keepFocus = (e) => e.preventDefault();
   return (
     <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0, overflow: "hidden",
@@ -228,12 +229,12 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
       <div style={shrink(10000)}>bash · 80×24</div>
       <div style={{ flex: 1 }} />
       {/* right cluster (B8-J4 canonical: screenshot shows palette chip + theme toggle) */}
-      <button type="button" style={btn} {...palettePress} onMouseDown={keepFocus} aria-label="Command palette"
+      <button type="button" style={btn} {...palettePress} onMouseDown={keepFocus} data-keeps-focus="" aria-label="Command palette"
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tasty-text-secondary)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tasty-text-muted)")}>
         <Kbd keys={paletteKeys} /> palette
       </button>
-      <button type="button" style={btn} onClick={onTheme} onMouseDown={keepFocus} aria-label="Toggle theme"
+      <button type="button" style={btn} onClick={onTheme} onMouseDown={keepFocus} data-keeps-focus="" aria-label="Toggle theme"
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tasty-text-secondary)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tasty-text-muted)")}>
         <span style={{ display: "inline-flex", color: "var(--tasty-statusbar-theme-glyph)" }}>
