@@ -208,16 +208,20 @@ function MarkdownSurface({ focused, path = "~/work/tasty/README.md", remote = fa
 function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Cmd+K" }) {
   const cell = { display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)", height: "100%",
     fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
-  const btn = { ...cell, border: 0, background: "transparent", cursor: "pointer" };
+  const btn = { ...cell, flex: "none", whiteSpace: "nowrap", border: 0, background: "transparent", cursor: "pointer" };
+  // Room runs out on the left first, in the status bar's drop order (gallery Layouts, status bar: grid, then shell,
+  // then surface id, then branch text): each left cell clips its own text, the shell and grid cell first, then the
+  // surface id, then the branch, and the palette chip and the theme toggle on the right keep their full width.
+  const shrink = (n) => ({ ...cell, flex: `0 ${n} auto`, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" });
   // The palette chip opens a popup that hands the focus back to it, so it clicks only on a new press (fresh-press.js).
   const palettePress = useFreshPress({ onClick: onPalette });
   return (
-    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none",
+    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0, overflow: "hidden",
       background: "var(--tasty-bg-app)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      <div style={{ ...cell, color: "var(--tasty-accent-success-raised)" }}><span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
+      <div style={{ ...shrink(1), color: "var(--tasty-accent-success-raised)" }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
         borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} /> main</div>
-      <div style={cell}>{surfaceId}</div>
-      <div style={cell}>bash · 80×24</div>
+      <div style={shrink(100)}>{surfaceId}</div>
+      <div style={shrink(10000)}>bash · 80×24</div>
       <div style={{ flex: 1 }} />
       {/* right cluster (B8-J4 canonical: screenshot shows palette chip + theme toggle) */}
       <button type="button" style={btn} {...palettePress} aria-label="Command palette"
