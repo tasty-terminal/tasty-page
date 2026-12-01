@@ -43,8 +43,10 @@ const shouldPulse = (status) => status === "running" || status === "agent" || st
 
 // focused: the pane holds key focus, and the app paints its strip raised (tab_bar/view.rs), mantle otherwise. The kit
 // window has one pane and it is focused, so true is the default; a picture of an unfocused pane passes false. Each tab
-// takes the same ground (Tab's ground), and the + IconButton sits on it (IconButton on raised). The rest of the strip
-// stays empty: split and search have no button on it and run from their shortcuts and the palette. The app
+// takes the same ground (Tab's ground), and the + IconButton sits on it (IconButton on raised). Split and search have
+// no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their
+// buttons had (tab-strip-action-slot): an empty element, drawn in the strip fill with no hover and no hit target, that
+// never shrinks, so tabs that overflow clip before they push the + into it. The app
 // draws no line under the strip (tab_bar/view.rs fills the strip and draws only the separators between and after tabs),
 // so the strip ends at its own fill. A tab keeps its full width, as the app's (tab_bar/view.rs lays every tab at
 // tab_width and clips the row to its viewport, which scrolls): when the tabs pass the room, the row clips them and a host
@@ -64,6 +66,7 @@ function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true }) {
         <IconButton size="sm" aria-label="New tab" onClick={onNew}>{ic.plus}</IconButton>
       </div>
       <div style={{ flex: 1 }} />
+      <div aria-hidden="true" data-tab-strip-slot="" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)", pointerEvents: "none" }} />
     </div>
   );
 }

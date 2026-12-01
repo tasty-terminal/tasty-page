@@ -3062,6 +3062,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-2}"
     },
+    "tab-strip-action-slot": {
+      "$type": "dimension",
+      "$value": "calc(2 * var(--tasty-space-sm) + 2 * var(--tasty-icon-button-size-sm) + 1 * var(--tasty-tab-strip-action-gap))"
+    },
     "tab-dot-size": {
       "$type": "dimension",
       "$value": "{component.status-dot-size-compact}"
