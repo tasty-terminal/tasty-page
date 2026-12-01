@@ -33,6 +33,15 @@ function isFindKey(e) {
 
 const agentSession = {
   id: "s_01HX", label: "build · cargo", owner: "agent", activity: "idle",
+  // plain-text mirror of `lines`, for the search bar
+  plainLines: [
+    "❯ cargo build --release",
+    "   Compiling tasty-themes v0.7.0",
+    "   Compiling tasty-type-appearance v0.7.0",
+    "   Compiling tasty-agent v0.7.0",
+    "    Finished release [optimized] in 42.18s",
+    "agent.task done id=t_build exit=0",
+  ],
   lines: [
     <><span style={{ color: C.mauve }}>❯</span> cargo build --release</>,
     <span style={{ color: C.dim }}>   Compiling tasty-themes v0.7.0</span>,
@@ -83,11 +92,28 @@ const scratchSession = {
   ],
 };
 
+// The surfaces a tab of each kind draws, left to right, and the one key focus lands in when the tab is new. A terminal
+// tab draws the agent's build beside the user's shell, the split tab its shell beside the doc it follows, the markdown
+// tab one doc. sid is the surface id the status bar reports; find says the surface has a terminal to search (the app's
+// find runs on a terminal or an explorer and on no other kind, surface_actions.rs find_on).
+const SURFACES = {
+  terminal: [{ key: "agent", sid: "s_01HX", find: true }, { key: "user", sid: "s_02JK", find: true }],
+  split: [{ key: "term", sid: "s_04SC", find: true }, { key: "doc", sid: "s_05MD", find: false }],
+  markdown: [{ key: "doc", sid: "s_03MD", find: false }],
+};
+const FIRST_FOCUS = { terminal: "user", split: "term", markdown: "doc" };
+const surfacesOf = (t) => SURFACES[t?.kind] || SURFACES.terminal;
+
 function App() {
   const [theme, setTheme] = React.useState("mocha");
   const [overlay, setOverlay] = React.useState(null);
   const [toolsAnchor, setToolsAnchor] = React.useState(null); // DOMRect of the sidebar Tools button
-  const [search, setSearch] = React.useState(null);  // the id of the tab whose terminal has the Ctrl+F search bar open, or null
+  const [search, setSearch] = React.useState(null);  // where the search bar is open: { tab, surf } (a tab id and a surface key), or null
+  // The surface in each tab that holds key focus while no popup holds it, by tab id: the one pressed or focused last
+  // (RULES.md section 4, Key focus, not selection; When the popup lets go: a click into a surface gives it key focus,
+  // and a popup that stays open, such as the notifications popup, lets go of the keys to it). A tab not in it starts on
+  // FIRST_FOCUS for its kind.
+  const [picked, setPicked] = React.useState({});
   const [activeWs, setActiveWs] = React.useState("prod");
   const [activeTab, setActiveTab] = React.useState("t1");
   const [toast, setToast] = React.useState(null);
@@ -159,7 +185,7 @@ function App() {
       // with no terminal included: the kit stands for the app's window, where no browser find runs.
       if (isFindKey(e)) {
         e.preventDefault();
-        if (!owner) openFind(keysNow.current.activeTab);
+        if (!owner) openFind(findTarget());
       }
       // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
       // step: a popup open under it without the keys (the notifications popup under a window or a menu) stays. An Esc
@@ -237,31 +263,41 @@ function App() {
       return next;
     });
   };
-  // Opens the search bar on a tab, as the app's find runs on a surface (surface_actions.rs find_on): a tab with a
-  // terminal (a terminal tab, the split's terminal) gets its bar; the markdown tab has no terminal and nothing opens.
+  // Opens the search bar on the surface that holds key focus, as the app's find runs on that surface
+  // (surface_actions.rs find_on): a terminal gets its bar; a markdown surface has no terminal and nothing opens.
   // The shortcut and the palette's Find both call this. A bar already open on the tab stays as it is, query and options
   // included, and its field takes the focus, as the app's open_or_focus focuses an open bar (search_bar.rs): findAsk
   // counts the asks and the effect below focuses the field once nothing holds the keys over the pane.
   const tabsNow = React.useRef(tabs);
   tabsNow.current = tabs;
+  const pickedNow = React.useRef(picked);
+  pickedNow.current = picked;
   const [findAsk, setFindAsk] = React.useState(0);
-  const findable = (tabId) => {
-    const t = tabsNow.current.find((x) => x.id === tabId);
-    return !!t && t.kind !== "markdown";
+  // The surface find runs on: the active tab's surface that holds key focus, when it has a terminal to search. Read
+  // from the refs, so the key listener bound once sees the last render.
+  const findTarget = () => {
+    const t = tabsNow.current.find((x) => x.id === keysNow.current.activeTab);
+    if (!t) return null;
+    const key = pickedNow.current[t.id] || FIRST_FOCUS[t.kind];
+    const s = surfacesOf(t).find((x) => x.key === key);
+    return s && s.find ? { tab: t.id, surf: key } : null;
   };
-  function openFind(tabId) {
-    if (!findable(tabId)) return;
-    setSearch(tabId);
+  // The bar is one per window, as the app's: find on another surface moves it there and starts it empty, and find on
+  // the surface that has it keeps it as it is (search_bar.rs open_or_focus_for).
+  function openFind(target) {
+    if (!target) return;
+    setSearch((s) => (s && s.tab === target.tab && s.surf === target.surf ? s : target));
     setFindAsk((n) => n + 1);
   }
   const runCmd = (label) => {
     setOverlay(null);
-    // Find on a tab with a terminal hands the keys to the bar, so a menu left under the palette closes, as a menu closes
-    // when the keys move to a surface, and the notifications popup keeps no keys. On a tab with no terminal nothing
+    // Find on a terminal hands the keys to the bar, so a menu left under the palette closes, as a menu closes
+    // when the keys move to a surface, and the notifications popup keeps no keys. On a surface with no terminal nothing
     // opens and the keys go nowhere new: the palette closes alone and a menu left under it takes the keys back, as
     // after Esc.
     if (label === "Find") {
-      if (findable(activeTab)) { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); openFind(activeTab); }
+      const target = findTarget();
+      if (target) { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); openFind(target); }
       return;
     }
     if (label.startsWith("Toggle Theme")) setTheme((t) => (t === "latte" ? "mocha" : "latte"));
@@ -294,27 +330,47 @@ function App() {
   // one and is still open, so a tab change or New tab never draws it on the new tab, not even for one render (its field
   // would take the focus and leave it on the page body as the bar went), and closing the tab that holds it, the last
   // tab included, leaves no bar with no surface under it. The record is dropped once the tab has changed or closed.
-  const searchOpen = search !== null && search === tabId;
-  React.useEffect(() => { setSearch((s) => (s === tabId ? s : null)); }, [tabId]);
+  const searchOn = (key) => search !== null && search.tab === tabId && search.surf === key;
+  React.useEffect(() => { setSearch((s) => (s && s.tab === tabId ? s : null)); }, [tabId]);
+
+  // The surface of the active tab that holds key focus while no popup holds it, and the boxes the tab's surfaces sit
+  // in, by key. Each box takes the focus without being a Tab stop, so a press anywhere in the surface lands key focus
+  // there and not on the page body. A press or a focus moving into a surface, a field or control in its own chrome
+  // included (the bar, the markdown address band), makes it the one that holds key focus: it paints focused, its
+  // terminal draws the cursor, find opens its bar there, and the status bar names it. That holds while a popup that
+  // does not cover the window stays open: the notifications popup lets go of the keys to the surface pressed, not to
+  // the one that had them before (RULES.md section 4, When the popup lets go). The box draws no ring: the surface
+  // shows focus with its bed, as the app's does.
+  const surfaces = surfacesOf(tab);
+  const focusKey = (tab && picked[tab.id]) || FIRST_FOCUS[tab?.kind] || "user";
+  const surfRefs = React.useRef({});
+  const pick = (key) => {
+    if (!tab) return;
+    setPicked((p) => (p[tab.id] === key ? p : { ...p, [tab.id]: key }));
+  };
+  const surfaceBox = (key, el) => (
+    <div key={key} ref={(n) => { surfRefs.current[key] = n; }} data-kit-surface={key} data-kit-focused={String(paneKeys && focusKey === key)}
+      tabIndex={-1} onFocus={() => pick(key)} onPointerDown={() => pick(key)}
+      style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{el}</div>
+  );
+  const keysOn = (key) => paneKeys && focusKey === key;
   // Every close of the bar (Esc or × inside it) gives key focus to the terminal it searched, as the app's
   // surface-scope popup lets go (RULES.md section 4, When the popup lets go), and the user's decision for the bar: it
-  // belongs to its surface, so closing it hands the keys to that surface. The pane holding the bar takes the focus, so
-  // it does not fall to the page body. The pane shows that focus with its bed, as the app's surface does, so it draws
-  // no ring.
-  const searchPaneRef = React.useRef(null);
+  // belongs to its surface, so closing it hands the keys to that surface. The box holding the bar takes the focus, so
+  // it does not fall to the page body.
   const closeSearch = () => {
+    const at = search && surfRefs.current[search.surf];
     setSearch(null);
-    if (searchPaneRef.current) searchPaneRef.current.focus({ preventScroll: true });
+    if (at) at.focus({ preventScroll: true });
   };
   // Runs after the palette's close in the same commit (an effect cleanup runs before any effect), so the field keeps
   // the focus the close would hand back to its opener.
   React.useEffect(() => {
-    if (!findAsk || keyOwner || !searchOpen) return;
-    searchPaneRef.current?.querySelector('[role="search"] input')?.focus({ preventScroll: true });
+    if (!findAsk || keyOwner || !search || search.tab !== tabId) return;
+    surfRefs.current[search.surf]?.querySelector('[role="search"] input')?.focus({ preventScroll: true });
   }, [findAsk]);
-  const searchPane = (pane) => (
-    <div ref={searchPaneRef} tabIndex={-1} style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{pane}</div>
-  );
+  const terminal = (key, session) => surfaceBox(key, <TerminalPane session={session} focused={keysOn(key)}
+    searchOpen={searchOn(key)} onSearchClose={closeSearch} />);
 
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column",
@@ -335,12 +391,11 @@ function App() {
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
             background: "var(--tasty-bg-panel)" }}>
             {tab && tab.kind === "markdown" ? (
-              <MarkdownSurface focused={paneKeys} />
+              surfaceBox("doc", <MarkdownSurface focused={keysOn("doc")} />)
             ) : tab && tab.kind === "split" ? (
               <>
-                {searchPane(<TerminalPane session={scratchSession} focused={paneKeys}
-                  searchOpen={searchOpen} onSearchClose={closeSearch} />)}
-                <MarkdownSurface path="~/work/tasty/notes/split-layout.md">
+                {terminal("term", scratchSession)}
+                {surfaceBox("doc", <MarkdownSurface focused={keysOn("doc")} path="~/work/tasty/notes/split-layout.md">
                   <h1 style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-prose-h1)", margin: "0 0 var(--tasty-space-xs)" }}>Split layout</h1>
                   <p style={{ color: "var(--tasty-text-secondary)", fontSize: "var(--tasty-font-size-body)", margin: "0 0 var(--tasty-space-lg)" }}>
                     A pane group holds surfaces of different kinds. Terminal and markdown sit side by side
@@ -351,17 +406,16 @@ function App() {
                     <li>Search (Cmd+F) is scoped to the focused surface.</li>
                     <li>A focused terminal or document takes the focused bed, black or white by theme, and the others step back. Html and plugin surfaces show focus on an edge across the top.</li>
                   </ul>
-                </MarkdownSurface>
+                </MarkdownSurface>)}
               </>
             ) : (
               <>
-                <TerminalPane session={agentSession} focused={false} />
-                {searchPane(<TerminalPane session={userSession} focused={paneKeys}
-                  searchOpen={searchOpen} onSearchClose={closeSearch} />)}
+                {terminal("agent", agentSession)}
+                {terminal("user", userSession)}
               </>
             )}
           </div>
-          <StatusBar surfaceId={tab && tab.kind === "markdown" ? "s_03MD" : tab && tab.kind === "split" ? "s_04SC" : "s_02JK"} theme={theme}
+          <StatusBar surfaceId={(surfaces.find((x) => x.key === focusKey) || surfaces[0]).sid} theme={theme}
             onTheme={() => setTheme((t) => (t === "latte" ? "mocha" : "latte"))} onPalette={() => setOverlay("palette")} />
         </div>
       </div>
