@@ -134,6 +134,10 @@ function toolsRoom() {
   return { top, left: 0, right: window.innerWidth, bottom: window.innerHeight };
 }
 const TABBABLE = "a[href], button, input, select, textarea, [tabindex]";
+// The codes of character keys, and the physical F13 to F24, for reading a shortcut's letter by its place (onFindKey),
+// as the kit app's CHAR_CODE and HIGH_F_CODE (vendor/ui_kits/terminal/app.jsx:30 and 44).
+const CHAR_CODE = /^(Key[A-Z]|Digit[0-9]|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/;
+const HIGH_F_CODE = /^F(1[3-9]|2[0-4])$/;
 
 // The palette chip's chord: Ctrl+Shift+P on every platform, macOS included. The app's status bar shows the first binding
 // of toggle_command_palette (tasty src/adapters/ui/status_bar.rs:58), which is ctrl+shift+p, and the page script in
@@ -438,12 +442,17 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // terminal to search; a surface with none (a markdown document), or the focus on a shell control (shellFocus), leaves
   // the key to the browser, as the app's find runs only on a kind that has a find (surface_actions.rs find_on) and
   // leaves the key otherwise. While the drawer or an overlay holds the keys the surface is not on the key path: the key
-  // is taken and opens nothing behind it.
+  // is taken and opens nothing behind it. The F is read by its place, as the kit app's bindingKey
+  // (vendor/ui_kits/terminal/app.jsx:45) and the page script's palette key: the key whose code is KeyF when the code names
+  // a character key, whatever character it types (on Dvorak the key that types u), the character only when the code
+  // names none, and never a physical F13 to F24.
   const onFindKey = (e) => {
     const mac = !!window.tastyPalette?.mac;
     if (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
     if (e.altKey || e.shiftKey) return;
-    if (!(/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "f" : e.code === "KeyF")) return;
+    const code = e.code || "";
+    if (HIGH_F_CODE.test(code)) return;
+    if (!(CHAR_CODE.test(code) ? code === "KeyF" : (e.key || "").toLowerCase() === "f")) return;
     if (popupKeys) { e.preventDefault(); return; }
     if (shellFocus) return;
     const target = findTarget();
@@ -1056,9 +1065,13 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
           <div className="shell__tabrow">
             {narrow && <SidebarDrawerToggle open={drawer} label={sidebarLabel} controls={DRAWER_ID} focused={paneKeys}
               onToggle={() => { if (drawerNow.current) closeDrawer(); else setDrawer(true); }} />}
-            {/* Wrapped so the page can reach the kit's tab row, which it styles inline. */}
+            {/* Wrapped so the page can reach the kit's tab row, which it styles inline. A left click on the strip's empty
+                area gives the DOM focus to the surface that holds key focus, as the kit app's onPane
+                (vendor/ui_kits/terminal/app.jsx:594), so the keys and the find key reach it; the landing has no pane menu,
+                so a right click there stays the browser's. */}
             <div className="shell__tabs" ref={tabsRef} onKeyDown={onTabKey} {...under}>
               <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} focused={paneKeys}
+                onPane={() => focusIf(surfRefs.current[focusKey], true)}
                 onNew={() => {
                   moveFocus.current = true;
                   newTab();

@@ -1799,3 +1799,42 @@ test("a closed palette gives the focus back to the surface or the chip that held
     assert.equal(await pane(0).locator("[role=search]").count(), 0, "a bar on the new tab's agent");
   });
 });
+
+// A left click on the tab strip's empty area gives the DOM focus to the surface that holds key focus, as the kit app's
+// onPane, so the find key reaches it after the focus sat on a shell control. The find key reads the F by its place, as
+// the kit app's bindingKey: the key whose code is KeyF opens the bar whatever character it types, a key on another place
+// that types f does not, nor a physical F13, and a key with no code is read by its character.
+test("a click on the tab strip's empty area gives the surface the focus, and the find key reads F by its place", { timeout: PAGE_MS }, async function stripFindPlace(t) {
+  await withLanding(t, { width: 1440 }, async (page) => {
+    const pane = (i) => page.locator(".window .shell__panes > .shell__pane").nth(i);
+    const bars = () => page.locator(".window [role=search]").count();
+    await page.locator(".window .shell__side button", { hasText: /^Settings$/ }).focus();
+    await frames(page);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: MANTLE, panes: ["terminal:unfocused", "bed:unfocused"] }, "the split tab with the focus on Settings");
+    const slot = await page.locator(".window [data-tab-strip-slot]").boundingBox();
+    await page.mouse.click(slot.x + slot.width / 2, slot.y + slot.height / 2);
+    await frames(page);
+    assert.equal(await pane(0).evaluate((el) => document.activeElement === el), true, "the focus after a click on the strip's empty area");
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:focused+cursor", "bed:unfocused"] }, "the split tab after a click on the strip's empty area");
+    await page.keyboard.press("Control+f");
+    await frames(page);
+    assert.equal(await pane(0).locator("[role=search]").count(), 1, "the bar the find key opens after a click on the strip's empty area");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await bars(), 0, "the bar after Esc");
+
+    for (const [init, opens] of [[{ code: "KeyF", key: "u" }, 1], [{ code: "KeyU", key: "f" }, 0], [{ code: "F13", key: "f" }, 0], [{ code: "", key: "f" }, 1]]) {
+      const what = `Ctrl with code ${init.code || "(none)"} key ${init.key}`;
+      await pane(0).focus();
+      const taken = await pane(0).evaluate((el, i) => !el.dispatchEvent(new KeyboardEvent("keydown",
+        { ...i, ctrlKey: true, bubbles: true, cancelable: true })), init);
+      await frames(page);
+      assert.equal(await bars(), opens, `the bar after ${what}`);
+      assert.equal(taken, !!opens, `${what} taken from the browser`);
+      if (opens) {
+        await page.keyboard.press("Escape");
+        await frames(page);
+      }
+    }
+  });
+});
