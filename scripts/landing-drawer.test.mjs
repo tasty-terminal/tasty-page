@@ -1647,3 +1647,51 @@ test("key focus and find follow the surface pressed last in each tab, and no sur
     assert.equal(await barIn(), -1, "the find key on a shell control opened a bar");
   });
 });
+
+// The page hides the agent's terminal at 1000px and below (app-shell.css), and the shell reads the same width
+// (AppShell AGENT_HIDDEN): a hidden agent never holds key focus or the search bar. At 1001px the agent picked last keeps
+// both; at 1000px the user's terminal holds key focus, takes the DOM focus and gets the bar the find key opens, and a
+// bar left open on the agent closes.
+test("the agent's terminal holds no key focus or search bar where the page hides it, at 1000px and below", { timeout: PAGE_MS }, async function agentHiddenFocus(t) {
+  await withLanding(t, { width: 1440 }, async (page) => {
+    const pane = (i) => page.locator(".window .shell__panes > .shell__pane").nth(i);
+    const agentShown = () => pane(0).evaluate((el) => getComputedStyle(el).display !== "none");
+    const status = () => page.evaluate(() => document.querySelector(".window .shell__status").textContent.match(/main(\d+)/)?.[1] ?? null);
+    const bar = () => page.evaluate(() => {
+      const b = document.querySelector(".window [role=search]");
+      return b ? { in: Array.from(document.querySelectorAll(".window .shell__panes > .shell__pane")).findIndex((p) => p.contains(b)), shown: b.getClientRects().length > 0 } : null;
+    });
+    const resize = async (width) => {
+      await page.setViewportSize({ width, height: 844 });
+      await frames(page);
+      await frames(page);
+    };
+    await page.locator(".window [role=tab]", { hasText: "claude · release" }).click();
+    const r = await pane(0).boundingBox();
+    await page.mouse.click(r.x + 30, r.y + r.height - 20);
+    await frames(page);
+    await page.keyboard.press("ControlOrMeta+f");
+    await frames(page);
+    assert.deepEqual(await bar(), { in: 0, shown: true }, "the bar on the agent's terminal at 1440px");
+
+    await resize(1001);
+    assert.equal(await agentShown(), true, "the agent's terminal at 1001px");
+    assert.deepEqual(await bar(), { in: 0, shown: true }, "the bar on the agent's terminal at 1001px");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:focused+cursor", "terminal:unfocused"] }, "the release tab at 1001px");
+    assert.equal(await status(), "1", "the status bar at 1001px");
+
+    await page.keyboard.press("ControlOrMeta+f");
+    await frames(page);
+    await resize(1000);
+    assert.equal(await agentShown(), false, "the agent's terminal at 1000px");
+    assert.equal(await bar(), null, "the bar left open on the agent's terminal at 1000px");
+    assert.deepEqual(await paneFocus(page), { toggle: null, strip: RAISED, panes: ["terminal:unfocused", "terminal:focused+cursor"] }, "the release tab at 1000px");
+    assert.equal(await status(), "2", "the status bar at 1000px");
+    assert.equal(await pane(1).evaluate((el) => document.activeElement === el), true, "the focus at 1000px");
+    await page.keyboard.press("ControlOrMeta+f");
+    await frames(page);
+    assert.deepEqual(await bar(), { in: 1, shown: true }, "the bar the find key opens at 1000px");
+  });
+});

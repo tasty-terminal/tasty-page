@@ -164,6 +164,10 @@ function tabStops(root) {
 
 // The width at and below which the sidebar is a drawer (app-shell.css hides the inline one there).
 const NARROW = "(max-width: 700px)";
+// The width at and below which the page hides the agent's terminal on a terminal tab. It must name the same width as
+// the media rule on .shell__pane--agent in app-shell.css, which hides the pane before the demo hydrates; the
+// agentHiddenFocus test in scripts/landing-drawer.test.mjs checks the two at 1000px and 1001px.
+const AGENT_HIDDEN = "(max-width: 1000px)";
 // The drawer panel's id, for the toggle's aria-controls. The landing draws one AppShell.
 const DRAWER_ID = "shell-sidebar-drawer";
 // The opener record that stands for the drawer toggle: a window or menu that closed the drawer returns focus to the
@@ -280,6 +284,8 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // narrow: the page is 700px wide or less, read after mount so the first render matches the server markup.
   // drawer: the sidebar drawer is open (narrow only).
   const [narrow, setNarrow] = React.useState(false);
+  // agentHidden: the page is 1000px wide or less and hides the agent's terminal (AGENT_HIDDEN), read after mount.
+  const [agentHidden, setAgentHidden] = React.useState(false);
   const [drawer, setDrawer] = React.useState(false);
   const [uiScale, setUiScale] = React.useState("md");
   const [toast, setToast] = React.useState(null);
@@ -371,13 +377,20 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // chrome included (the search bar), or a finished click on it while the focus is in it, makes it the one that holds
   // key focus: it paints focused, its terminal draws the cursor, find opens its bar there, and the status bar names it,
   // as the kit app does. A press the browser cancels (a touch that turns into a scroll) moves no focus and fires no
-  // click, so it changes nothing. A picture of the surface the page hides (the agent's terminal, 700px and below) is
-  // never the one: the tab's first surface stands in for it.
+  // click, so it changes nothing. A surface the page hides (the agent's terminal, 1000px and below: AGENT_HIDDEN) is
+  // never the one: the tab's first surface stands in for it, and the width effect below moves the focus and the search
+  // bar off it.
   const surfaces = surfacesOf(tab);
-  const shown = (key) => !(narrow && key === "agent");
+  const shown = (key) => !(agentHidden && key === "agent");
   const pickedKey = tab && picked[tab.id];
   const focusKey = (pickedKey && shown(pickedKey) ? pickedKey : null) || FIRST_FOCUS[tab?.kind] || "user";
   const surfRefs = React.useRef({});
+  // Read by the width effect (bound once): whether the active tab's record names the agent's terminal, and the surface
+  // that holds key focus.
+  const agentPicked = React.useRef(false);
+  agentPicked.current = pickedKey === "agent";
+  const focusKeyNow = React.useRef(focusKey);
+  focusKeyNow.current = focusKey;
   const pick = (key) => {
     if (!tab) return;
     setPicked((p) => (p[tab.id] === key ? p : { ...p, [tab.id]: key }));
@@ -907,6 +920,30 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     mq.addEventListener("change", read);
     return () => mq.removeEventListener("change", read);
   }, []);
+  // The agent's terminal comes and goes at 1000px (AGENT_HIDDEN). When the page hides it, a search bar open on it closes,
+  // and key focus in it, or left on the page body by the browser when the focused box went out of the layout, moves to
+  // the surface that stands in for it, so the keys never stay on a surface the reader cannot see.
+  const agentMove = React.useRef(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia(AGENT_HIDDEN);
+    const read = () => {
+      const next = mq.matches;
+      if (next) {
+        const at = document.activeElement;
+        agentMove.current = !!surfRefs.current.agent?.contains(at) || ((!at || at === document.body) && agentPicked.current);
+        setSearch((s) => (s && s.surf === "agent" ? null : s));
+      }
+      setAgentHidden(next);
+    };
+    read();
+    mq.addEventListener("change", read);
+    return () => mq.removeEventListener("change", read);
+  }, []);
+  React.useEffect(() => {
+    if (!agentHidden || !agentMove.current) return;
+    agentMove.current = false;
+    focusIf(surfRefs.current[focusKeyNow.current], true);
+  }, [agentHidden]);
   React.useEffect(() => {
     // The inline sidebar is drawn again: its list shows the active row, which may have changed in the drawer. The kit
     // makes the list a scroll box only once it has measured it overflowing, a frame or more after it is drawn, so this
