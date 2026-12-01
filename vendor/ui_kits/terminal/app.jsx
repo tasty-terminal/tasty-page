@@ -271,12 +271,16 @@ function App() {
   };
 
   const tab = tabs.find((t) => t.id === activeTab);
+  // The active tab as it is in the list: undefined once it is closed. Closing the last tab leaves activeTab on the id
+  // it had (closeTab picks no next tab), so the bar is read against the tab that is there, not against that id.
+  const tabId = tab?.id;
 
   // Search belongs to the surface it was opened on. The bar is drawn only while the tab that opened it is the active
-  // one, so a tab change or New tab never draws it on the new tab, not even for one render: its field would take the
-  // focus and leave it on the page body as the bar went. The record is dropped once the tab has changed.
-  const searchOpen = search !== null && search === activeTab;
-  React.useEffect(() => { setSearch((s) => (s === activeTab ? s : null)); }, [activeTab]);
+  // one and is still open, so a tab change or New tab never draws it on the new tab, not even for one render (its field
+  // would take the focus and leave it on the page body as the bar went), and closing the tab that holds it, the last
+  // tab included, leaves no bar with no surface under it. The record is dropped once the tab has changed or closed.
+  const searchOpen = search !== null && search === tabId;
+  React.useEffect(() => { setSearch((s) => (s === tabId ? s : null)); }, [tabId]);
   // Every close of the bar (Esc or × inside it) gives key focus to the terminal it searched, as the app's
   // surface-scope popup lets go (RULES.md section 4, When the popup lets go), and the user's decision for the bar: it
   // belongs to its surface, so closing it hands the keys to that surface. The pane holding the bar takes the focus, so
