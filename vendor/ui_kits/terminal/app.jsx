@@ -195,16 +195,18 @@ function App() {
       // palette covers the window, so the Window level is off the key path while it holds the keys and the key does
       // nothing there (key_path.rs, a covering popup's path starts above its scope). The Tools menu, the rail's
       // category menu and the notifications popup do not cover it, so the key runs from them and opens the palette,
-      // as from a surface. The Tools menu and the rail's category menu close and the palette opens: the kit is the
-      // canon here, and a menu is never left open under the palette (the landing's palette replaces its Tools menu the
-      // same way). The notifications popup stays open and gives up the keys. It takes them back only when the focus
+      // as from a surface. The Tools menu and the rail's category menu close first and then the palette opens: a
+      // palette the user opens replaces those two menus (the kit is the canon here, and the tasty app does the same for
+      // a palette the user opens, src/intent/popup.rs; one an agent or the system opens leaves them open, and the kit
+      // has no such path). The landing's palette replaces its Tools menu the same way. openPalette is that step, for
+      // the key and the status bar chip; the Tools menu's own Command palette row closes the menu as it runs. The notifications popup stays open and gives up the keys. It takes them back only when the focus
       // comes back into it: the palette's close returns the focus to the control that had it at the key (the window
       // focus rule below), so a palette opened from inside the popup hands the keys back to it, and one opened from
       // elsewhere does not.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (owner === "window") return;
-        setOverlay("palette"); setToolsAnchor(null); setRailMenu(null); setNotifKeys(false);
+        openPalette();
       }
       // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
       // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
@@ -289,6 +291,9 @@ function App() {
     { id: "archived", name: "Archived", collapsed: true, workspaces: [] },
   ];
 
+  // The palette as the user opens it (its key, the status bar chip): the Tools menu and the rail's category menu close
+  // first, and the notifications popup gives up the keys (the key handler above).
+  function openPalette() { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); setOverlay("palette"); }
   const flash = (msg) => { setToast(msg); clearTimeout(flash._t); flash._t = setTimeout(() => setToast(null), 1800); };
 
   const newTab = () => {
@@ -568,7 +573,7 @@ function App() {
             )}
           </div>
           <StatusBar surfaceId={(surfaces.find((x) => x.key === focusKey) || surfaces[0]).sid} theme={theme}
-            onTheme={() => setTheme((t) => (t === "latte" ? "mocha" : "latte"))} onPalette={() => setOverlay("palette")} />
+            onTheme={() => setTheme((t) => (t === "latte" ? "mocha" : "latte"))} onPalette={openPalette} />
         </div>
       </div>
 
