@@ -9,7 +9,7 @@ import { RemoteConnectionPopup, RemoteWorkspaceContent, RemoteRailMarks, REMOTE_
 
 const LANGS = ["en", "ko", "ja", "zh-Hans"];
 // the failed reason whose body draws longest in each language (most lines, then the longest last line), with this page's sample names
-const LONGEST_REASON = { en: "chain", ko: "occupied", ja: "chain", "zh-Hans": "chain" };
+const LONGEST_REASON = { en: "target_changed", ko: "target_changed", ja: "target_changed", "zh-Hans": "target_changed" };
 const cap = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
 const Labelled = ({ label, children }) => (
   <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
