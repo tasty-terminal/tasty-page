@@ -183,17 +183,16 @@ function App() {
       // palette covers the window, so the Window level is off the key path while it holds the keys and the key does
       // nothing there (key_path.rs, a covering popup's path starts above its scope). The Tools menu, the rail's
       // category menu and the notifications popup do not cover it, so the key runs from them and opens the palette,
-      // as from a surface. Each of them stays open and gives up the keys, as the app's toggle opens only the palette
-      // and the palette takes the keys from the popup that had them (keybinding.rs toggle_command_palette,
-      // intent/popup.rs, popup/focus.rs). A menu left under the palette stays drawn with no row marked, under its
-      // scrim (ToolsMenu and RailCategoryPopup keys), and takes the keys back when the palette closes, since it is
-      // then the top of keyOwner again. The notifications popup takes them back only when the focus comes back into
-      // it: the palette's close returns the focus to the control that had it at the key (the window focus rule below),
-      // so a palette opened from inside the popup hands the keys back to it, and one opened from elsewhere does not.
+      // as from a surface. The Tools menu and the rail's category menu close and the palette opens: the kit is the
+      // canon here, and a menu is never left open under the palette (the landing's palette replaces its Tools menu the
+      // same way). The notifications popup stays open and gives up the keys. It takes them back only when the focus
+      // comes back into it: the palette's close returns the focus to the control that had it at the key (the window
+      // focus rule below), so a palette opened from inside the popup hands the keys back to it, and one opened from
+      // elsewhere does not.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (owner === "window") return;
-        setOverlay("palette"); setNotifKeys(false);
+        setOverlay("palette"); setToolsAnchor(null); setRailMenu(null); setNotifKeys(false);
       }
       // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
       // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
@@ -319,13 +318,11 @@ function App() {
   }
   const runCmd = (label) => {
     setOverlay(null);
-    // Find on a terminal hands the keys to the bar, so a menu left under the palette closes, as a menu closes
-    // when the keys move to a surface, and the notifications popup keeps no keys. On a surface with no terminal nothing
-    // opens and the keys go nowhere new: the palette closes alone and a menu left under it takes the keys back, as
-    // after Esc.
+    // Find on a terminal hands the keys to the bar, and the notifications popup keeps no keys. On a surface with no
+    // terminal nothing opens and the keys go nowhere new: the palette closes alone, as after Esc.
     if (label === "Find") {
       const target = findTarget();
-      if (target) { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); openFind(target); }
+      if (target) { setNotifKeys(false); openFind(target); }
       return;
     }
     if (label.startsWith("Toggle Theme")) setTheme((t) => (t === "latte" ? "mocha" : "latte"));
@@ -408,11 +405,10 @@ function App() {
   // - While open: the shell behind the scrim is inert, and Tab and Shift+Tab wrap at the window's ends. A control in
   //   the window that already took the key (the ports Columns chooser) keeps it.
   // - Close: the focus goes back to the control that had it, or was pressed, when the window opened, if that control
-  //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup or the
-  //   Tools menu left under the palette). A control that went with the window (a Tools row) leaves the focus to the
-  //   surface that holds key focus, so it never falls to the page body under a shell drawn focused (When the popup lets
-  //   go: a popup that closes gives key focus back to the selected surface). A bar that Find opens takes the focus after
-  //   this (the findAsk effect runs after the close).
+  //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup). A control
+  //   that went with the window (a Tools row) leaves the focus to the surface that holds key focus, so it never falls to
+  //   the page body under a shell drawn focused (When the popup lets go: a popup that closes gives key focus back to the
+  //   selected surface). A bar that Find opens takes the focus after this (the findAsk effect runs after the close).
   // The landing's overlay layer does the same (src/components/AppShell.jsx OverlayLayer).
   const rootRef = React.useRef(null);
   const layerRef = React.useRef(null);
@@ -486,7 +482,7 @@ function App() {
           onTools={(rect) => setToolsAnchor((a) => (a ? null : rect))}
           notifications={{ counts: notifs.counts, latest: notifs.latest, open: !!notifAnchor }}
           onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
-          railMenu={railMenu} onRailMenu={setRailMenu} railMenuKeys={keyOwner === "rail"} />
+          railMenu={railMenu} onRailMenu={setRailMenu} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab} focused={paneKeys} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
@@ -528,7 +524,7 @@ function App() {
             onJump={(n) => { setNotifAnchor(null); flash("Jump → " + n.source); }} />
         </div>
       )}
-      {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE} keys={keyOwner === "tools"}
+      {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE}
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
       {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} />}

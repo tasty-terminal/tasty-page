@@ -260,10 +260,8 @@ function useCategoryCollapse(categories) {
 // (notification_summary.jsx, 2026-10-17). Always drawn; all-zero = muted label / bell only.
 const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null, open: false };
 // railMenu, onRailMenu: a host that tracks which popup holds the keys (the kit app) keeps the category menu's state
-// ({ anchor, cat } or null) and passes both; without them the rail keeps it itself. railMenuKeys (default true):
-// whether the open menu holds the keys (RailCategoryPopup keys); the kit app passes false while the palette is open
-// over it.
-function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, railMenu, onRailMenu, railMenuKeys = true }) {
+// ({ anchor, cat } or null) and passes both; without them the rail keeps it itself.
+function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, railMenu, onRailMenu }) {
   const RailNotif = RailNotificationSummary;
   const { isCollapsed, toggle } = useCategoryCollapse(categories);
   const [ownPopup, setOwnPopup] = React.useState(null); // { anchor, cat }
@@ -335,7 +333,7 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
       {popup && Popup && (
         <Popup anchor={popup.anchor} reserved={popup.cat.reserved}
           label={popup.cat.reserved ? workspacesHeading : popup.cat.name}
-          collapsed={isCollapsed(popup.cat)} count={popup.cat.workspaces.length} keys={railMenuKeys}
+          collapsed={isCollapsed(popup.cat)} count={popup.cat.workspaces.length}
           onToggleCollapse={() => { toggle(popup.cat); setPopup(null); }}
           onClose={() => setPopup(null)} />
       )}
@@ -432,7 +430,7 @@ function focusRingPad(el) {
 // whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
 // scrollList (default on, the app's form): the workspace part scrolls between the pinned head and the pinned summary and
 // footer (WorkspacePart). false keeps the old unscrolled DOM.
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, railMenu, onRailMenu, railMenuKeys = true }) {
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, railMenu, onRailMenu }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -462,7 +460,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   if (collapsed) return <CollapsedSidebar workspaces={workspaces} activeWs={activeWs} onWs={onWs}
     onSettings={onSettings} onPlugins={onPlugins} onTools={onTools} onToggle={onToggle} pluginAlert={pluginAlert}
     categories={categories} workspacesHeading={workspacesHeading} notifications={notifications} onNotifications={onNotifications}
-    railMenu={railMenu} onRailMenu={onRailMenu} railMenuKeys={railMenuKeys} />;
+    railMenu={railMenu} onRailMenu={onRailMenu} />;
   return (
     <div style={{ width: 212, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
       display: "flex", flexDirection: "column",

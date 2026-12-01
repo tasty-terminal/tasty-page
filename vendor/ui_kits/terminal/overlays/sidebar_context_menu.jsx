@@ -52,7 +52,6 @@ function PopupHeader({ children, meta }) {
 
 function useDismiss(onClose) {
   React.useEffect(() => {
-    if (!onClose) return undefined;
     const h = (e) => { if (isCloseEscape(e)) onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
@@ -134,26 +133,18 @@ function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
 // ── Collapsed-rail category popup — anchored to the RIGHT of the `---` button ──
 // (same anchored pattern as the rail Tools button). Top line = the category name,
 // a NON-clickable header; below it the action items for that category.
-// keys (default true): whether the menu holds the keys. A host that opens the palette over it passes false while the
-// palette holds them, as the app keeps the menu open and hands the keys to the palette: the menu stays drawn under the
-// palette's scrim, so a press there goes to the scrim, and takes no Esc. When the keys come back, the menu takes the
-// focus on its root (no ring), so the keys are its own again and its Esc closes it.
-function RailCategoryPopup({ anchor, label, reserved, collapsed, count = 0, keys = true, onToggleCollapse, onClose }) {
-  useDismiss(keys ? onClose : null);
-  const rootRef = React.useRef(null);
-  const hadKeys = React.useRef(keys);
-  React.useEffect(() => {
-    if (keys && !hadKeys.current && rootRef.current) rootRef.current.focus({ preventScroll: true });
-    hadKeys.current = keys;
-  }, [keys]);
+// The palette's shortcut from the open menu closes it and opens the palette (the kit app), so it always holds the keys
+// while open.
+function RailCategoryPopup({ anchor, label, reserved, collapsed, count = 0, onToggleCollapse, onClose }) {
+  useDismiss(onClose);
   const left = anchor.right + 6;
   const top = Math.min(anchor.top - 6, window.innerHeight - 190);
   const act = () => onClose();
   return (
     <div onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}
-      style={{ position: "fixed", inset: 0, zIndex: keys ? 60 : 49 }}>
-      <div ref={rootRef} tabIndex={-1} onClick={(e) => e.stopPropagation()} role="menu" aria-label={label}
-        style={{ position: "fixed", left, top, ...panelStyle, outline: "none" }}>
+      style={{ position: "fixed", inset: 0, zIndex: 60 }}>
+      <div onClick={(e) => e.stopPropagation()} role="menu" aria-label={label}
+        style={{ position: "fixed", left, top, ...panelStyle }}>
         <PopupHeader>{label}</PopupHeader>
         <MenuItem label="Add workspace" icon={cx.plus} onClick={act} />
         <MenuItem label={collapsed ? "Expand" : "Collapse"}
