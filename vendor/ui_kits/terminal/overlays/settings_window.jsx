@@ -611,32 +611,32 @@ const KB_PRESETS = [
     { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
     { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
     { action: "New tab", cur: "Ctrl+T", next: "Ctrl+T" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Ctrl+K" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+D" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+Shift+P" },
+    { action: "Split vertical", cur: "Alt+E", next: "Alt+E" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
   { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
     { action: "Copy", cur: "Ctrl+Shift+C", next: "⌘C" },
     { action: "Paste", cur: "Ctrl+Shift+V", next: "⌘V" },
     { action: "New tab", cur: "Ctrl+T", next: "⌘T" },
-    { action: "Command palette", cur: "Ctrl+K", next: "⌘K" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "⌘D" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "⌘⇧P" },
+    { action: "Split vertical", cur: "Alt+E", next: "⌘E" },
     { action: "Find", cur: "Ctrl+F", next: "⌘F" },
   ] },
   { id: "emacs", name: "Emacs", desc: "C-x / C-c prefix chords", rows: [
     { action: "Copy", cur: "Ctrl+Shift+C", next: "Alt+W" },
     { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Y" },
     { action: "New tab", cur: "Ctrl+T", next: "Ctrl+X 2" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Alt+X" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+X 3" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Alt+X" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+X 3" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+S" },
   ] },
   { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
     { action: "Copy", cur: "Ctrl+Shift+C", next: "y" },
     { action: "Paste", cur: "Ctrl+Shift+V", next: "p" },
     { action: "New tab", cur: "Ctrl+T", next: ":tabnew" },
-    { action: "Command palette", cur: "Ctrl+K", next: ":" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+W v" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: ":" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+W v" },
     { action: "Find", cur: "Ctrl+F", next: "/" },
   ] },
 ];
@@ -1121,7 +1121,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         <>
           {l2 === "General" && <><KeyRow action="New workspace" keys="Ctrl+Shift+N" /><KeyRow action="Toggle settings" keys="Ctrl+," /><KeyRow action="Command palette" keys="Ctrl+Shift+P" /></>}
           {l2 === "Workspace" && <><KeyRow action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow action="Rename workspace" keys="F2" /><KeyRow action="Switch workspace" keys="Ctrl+1" /></>}
-          {l2 === "Pane" && <><KeyRow action="Split vertical" keys="Ctrl+D" /><KeyRow action="Split horizontal" keys="Ctrl+Shift+D" /><KeyRow action="Focus next pane" keys="Ctrl+]" /></>}
+          {l2 === "Pane" && <><KeyRow action="Split vertical" keys="Alt+E" /><KeyRow action="Split horizontal" keys="Ctrl+Shift+D" /><KeyRow action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow action="New tab" keys="Ctrl+T" /><KeyRow action="Next tab" keys="Ctrl+Tab" /><KeyRow action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow action="Convert surface" keys="Ctrl+Shift+C" /><KeyRow action="Focus next surface" keys="Alt+]" /></>}
           {l2 === "Clipboard" && <><KeyRow action="Copy" keys="Ctrl+Shift+C" /><KeyRow action="Paste" keys="Ctrl+Shift+V" /><KeyRow action="Clipboard history" keys="Ctrl+Alt+V" /></>}

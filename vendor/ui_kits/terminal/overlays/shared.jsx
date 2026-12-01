@@ -30,14 +30,16 @@ const Spinner = _TDS.Spinner || (() => {
 // The Esc that closes or steps back a popup or a window: Escape with no modifier, as the app reads a popup's basic Esc
 // and a window's Esc (tasty docs/design/policies/key-mapping.md, popup basic keys: the modifiers must match exactly).
 // Shift+Esc, Ctrl+Esc, Alt+Esc and Cmd+Esc close nothing. The kit shell and every popup and child control it opens read
-// this one test, so a child never takes an Esc that the shell would not, and the other way round.
+// this one test to decide whether to close, so a child never closes on an Esc that the shell would not close on, and
+// the other way round. This test says nothing about how far the key travels: a child open in a window ends every Esc,
+// modified ones included (endChildEscape below).
 function isCloseEscape(e) {
   return e.key === "Escape" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
 }
 // A child control open in a window (a menu, a chooser, a filter, a confirm, a picker, an add bar, a rename field) takes
 // every Esc while it is open, with or without a modifier, and ends it there, so no host Esc behind it (the kit shell's,
-// the landing's) closes the window and drops its draft. It closes only on the Esc isCloseEscape names; a modified Esc
-// does nothing. Returns whether the key was an Esc, so a handler stops reading it there.
+// the landing's) closes the window and drops its draft. Ending the key and closing are two steps: every Esc ends here,
+// and only the Esc isCloseEscape names closes the child; a modified Esc ends here and closes nothing. Returns whether the key was an Esc, so a handler stops reading it there.
 function endChildEscape(e, close) {
   if (e.key !== "Escape") return false;
   e.preventDefault();

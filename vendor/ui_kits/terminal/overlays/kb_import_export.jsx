@@ -38,8 +38,8 @@ const IE_GROUPS = [
   { id: "general", label: "General bindings", rows: [
     { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
     { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Ctrl+Shift+P" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+Alt+D" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+K" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+Alt+D" },
     { action: "Screenshot to clipboard", cur: "None", next: "Ctrl+Shift+4" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
