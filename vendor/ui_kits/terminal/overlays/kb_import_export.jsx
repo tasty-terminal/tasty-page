@@ -183,17 +183,28 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // with its draft, as a child popup takes Esc in its own step, the same way as the window's trigger menu and rename field.
 // The capture listener ends every Esc while the picker is open, a modified one included, before a host's Esc reaches the
 // window (endChildEscape). A gallery frame that draws the picker inside an inert box takes no keys there.
+// A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
+// opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
+// the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
 function IePickerPopup({ mode, onClose, onPick }) {
   const ref = React.useRef(null);
   const close = React.useRef(onClose);
   close.current = onClose;
   React.useEffect(() => {
+    const opener = document.activeElement;
     const onKey = (e) => {
       if (ref.current?.closest("[inert]")) return;
       endChildEscape(e, () => close.current());
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      const at = document.activeElement;
+      const lost = !at || at === document.body || !at.isConnected;
+      if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected && !opener.closest("[inert]")) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, []);
   return (
     <div ref={ref} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
