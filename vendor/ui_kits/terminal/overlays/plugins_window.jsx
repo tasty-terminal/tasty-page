@@ -659,7 +659,8 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
   // A tab change drops the Installed tab's uninstall confirm: the confirm goes with the tab it is drawn in, so a
   // confirm left on a hidden tab never takes the Esc meant for the one on screen (the Attention tab's Remove confirm).
-  const pickTab = (value) => { setTab(value); setConfirmId(null); };
+  // Picking the tab already shown changes no tab, so its confirm stays.
+  const pickTab = (value) => { if (value !== tab) setConfirmId(null); setTab(value); };
   const segProps = (value) => ({ value, on: tab === value, hover: tab !== value && (hoverTab || pointerTab) === value,
     onPick: pickTab, onPointer: setPointerTab });
 
