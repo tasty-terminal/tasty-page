@@ -49,25 +49,34 @@ function endChildEscape(e, close) {
   return true;
 }
 
-// A binding's keycap as a window on `os` draws it. Off macOS the combo is shown as written. On macOS ("macos") the
-// binding's alt token reads as Command (tasty docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd
-// style, and the modifiers sort Ctrl, Option, Shift, Cmd before the key, the order of the Settings keybinding rows and
-// the plugin command keycaps (gallery overlays-windows, plugin command keycap). The app draws the alt token as the
-// text Alt by default and lets the user pick another style (key-mapping.md:379); the kit draws Cmd. A modifier is read
-// without regard to case (ctrl+ALT+g draws as ctrl+alt+g does), as the app reads it. A chord's steps,
-// split on spaces, are each drawn so. "None" and an empty value stay as they are.
+// A binding's keycap as a window on `os` draws it. A modifier is read without regard to case, as the app reads it, and
+// drawn in one spelling on every platform: Ctrl, Alt, Shift, Option, Cmd (ctrl+ALT+g draws as Ctrl+Alt+G does). A key
+// of one character is drawn in upper case, as the plugin command keycaps and the record slots draw it. Off macOS the
+// modifiers keep the order they are written in. On macOS ("macos") the binding's alt token reads as Command (tasty
+// docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd style, and the modifiers sort Ctrl, Option,
+// Shift, Cmd before the key, the order of the Settings keybinding rows and the plugin command keycaps (gallery
+// overlays-windows, plugin command keycap). The app draws the alt token as the text Alt by default and lets the user
+// pick another style (key-mapping.md:379); the kit draws Cmd. A + that is the key itself stays the key (Ctrl++). A
+// chord's steps, split on spaces, are each drawn so. "None" and an empty value stay as they are.
 const KEYCAP_ORDER = ["Ctrl", "Option", "Shift", "Cmd"];
-const KEYCAP_MODS = { ctrl: "Ctrl", option: "Option", shift: "Shift", cmd: "Cmd", alt: "Cmd" };
+const KEYCAP_MODS = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", option: "Option", cmd: "Cmd" };
+const KEYCAP_MODS_MAC = { ...KEYCAP_MODS, alt: "Cmd" };
 function bindingKeycap(combo, os) {
-  if (os !== "macos" || !combo || combo === "None") return combo;
+  if (!combo || combo === "None") return combo;
+  const mac = os === "macos";
+  const names = mac ? KEYCAP_MODS_MAC : KEYCAP_MODS;
   return String(combo).split(" ").map((step) => {
     let body = step, key = null;
+    if (body === "+") return body;
     if (body.endsWith("++")) { key = "+"; body = body.slice(0, -2); }
     const parts = body.split("+");
     if (key === null) key = parts.pop();
-    const mods = parts.map((m) => KEYCAP_MODS[m.toLowerCase()] ?? m);
-    const rank = (m) => { const i = KEYCAP_ORDER.indexOf(m); return i < 0 ? KEYCAP_ORDER.length : i; };
-    mods.sort((a, b) => rank(a) - rank(b));
+    if (key.length === 1) key = key.toUpperCase();
+    const mods = parts.map((m) => names[m.toLowerCase()] ?? m);
+    if (mac) {
+      const rank = (m) => { const i = KEYCAP_ORDER.indexOf(m); return i < 0 ? KEYCAP_ORDER.length : i; };
+      mods.sort((a, b) => rank(a) - rank(b));
+    }
     return [...mods, key].join("+");
   }).join(" ");
 }
