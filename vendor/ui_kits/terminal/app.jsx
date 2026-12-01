@@ -301,9 +301,26 @@ function App() {
     { id: "archived", name: "Archived", collapsed: true, workspaces: [] },
   ];
 
-  // The palette as the user opens it (its key, the status bar chip): the Tools menu and the rail's category menu close
-  // first, and the notifications popup gives up the keys (the key handler above).
+  // The palette as the user opens it (its key, the status bar chip, the Tools menu's Command palette row): the Tools
+  // menu and the rail's category menu close first, and the notifications popup gives up the keys (the key handler
+  // above).
   function openPalette() { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); setOverlay("palette"); }
+  // The Tools menu and the rail's category menu hold the keys while open, so the focus that leaves them for another
+  // control (Tab or Shift+Tab out of the rail's menu onto a sidebar button) closes them: a menu never stays open over
+  // a control that takes the keys behind it, and that control's Enter acts with no menu left on screen. The focus
+  // going into a window (the palette from a Tools row) closes them too.
+  const menuOpen = toolsAnchor !== null || railMenu !== null;
+  React.useEffect(() => {
+    if (!menuOpen) return undefined;
+    const away = (e) => {
+      const t = e.target;
+      if (!(t instanceof Element) || t.closest('[role="menu"]')) return;
+      setToolsAnchor(null);
+      setRailMenu(null);
+    };
+    document.addEventListener("focusin", away, true);
+    return () => document.removeEventListener("focusin", away, true);
+  }, [menuOpen]);
   const flash = (msg) => { setToast(msg); clearTimeout(flash._t); flash._t = setTimeout(() => setToast(null), 1800); };
 
   const newTab = () => {
@@ -375,7 +392,7 @@ function App() {
   // window here, so those rows draw disabled (ToolsMenu hostRuns).
   const runTool = (id) => {
     setToolsAnchor(null);
-    if (id === "palette") setOverlay("palette");
+    if (id === "palette") openPalette();
     else if (id === "ports") setOverlay("ports");
     else if (id === "remote") setOverlay("remote");
     else if (id === "presets") flash("Layout Presets");
