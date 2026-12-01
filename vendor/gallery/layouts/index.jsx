@@ -698,7 +698,7 @@ function Layouts() {
       {/* TAB BAR */}
       <Section id="tabbar" title="Pane tab strip">
         <Spec id="tab-strip-fixed-24px-row" title="Tab strip — fixed 24px row"
-          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs. Split and search have no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their buttons had, <b>66px</b> (<code>tab-strip-action-slot</code>): empty, in the strip fill, with no hover and no hit target, and it never shrinks, so tabs that overflow clip before they push the <code>+</code> into it.</>}>
+          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs. Split and search have no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their buttons had, <b>66px</b> (<code>tab-strip-action-slot</code>): empty, in the strip fill, with no hover, and it never shrinks, so tabs that overflow clip before they push the <code>+</code> into it. It is part of the strip's empty area: a left click there gives the pane key focus and a right click opens the pane menu, as anywhere else on the strip outside a tab or a button.</>}>
           <Stage variant="tight" grid>
             <div className="anno" style={{ display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)" }}>
               <Dim style={{ top: 28, left: 0 }}>24px tall</Dim>
@@ -709,11 +709,11 @@ function Layouts() {
               </div>
               <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></div>
               <div style={{ flex: 1 }} />
-              <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)", pointerEvents: "none" }} />
+              <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
             </div>
           </Stage>
           <Meta
-            specs={[["tab height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["tab width", <>150px <span className="tok">--tasty-tab-width</span></>], ["strip fill", <span className="tok">--tasty-bg-sidebar</span>], ["active", "strip fill + 2px tab-indicator top bar + active title colour (default Underline)"], ["right slot", <>66 empty, no hover or hit target <span className="tok">--tasty-tab-strip-action-slot</span></>]]}
+            specs={[["tab height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["tab width", <>150px <span className="tok">--tasty-tab-width</span></>], ["strip fill", <span className="tok">--tasty-bg-sidebar</span>], ["active", "strip fill + 2px tab-indicator top bar + active title colour (default Underline)"], ["right slot", <>66 empty, no hover · strip's empty area: left click → pane key focus, right click → pane menu <span className="tok">--tasty-tab-strip-action-slot</span></>], ["empty area", "anything but a tab or a button (after the tabs, around the +, the right slot) · left click → the pane takes key focus · right click → pane menu"]]}
             tokens={[{ tok: "--tasty-bg-sidebar", use: "strip", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-tab-bg-active", use: "active tab with Fill only", color: "var(--tasty-tab-bg-active)" }, { tok: "--tasty-tab-indicator", use: "active bar", color: "var(--tasty-tab-indicator)" }]} />
         </Spec>
         {GalleryTabStrip ? <GalleryTabStrip /> : null}

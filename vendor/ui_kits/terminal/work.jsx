@@ -45,16 +45,25 @@ const shouldPulse = (status) => status === "running" || status === "agent" || st
 // window has one pane and it is focused, so true is the default; a picture of an unfocused pane passes false. Each tab
 // takes the same ground (Tab's ground), and the + IconButton sits on it (IconButton on raised). Split and search have
 // no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their
-// buttons had (tab-strip-action-slot): an empty element, drawn in the strip fill with no hover and no hit target, that
-// never shrinks, so tabs that overflow clip before they push the + into it. The app
+// buttons had (tab-strip-action-slot): an empty element, drawn in the strip fill with no hover, that never shrinks, so
+// tabs that overflow clip before they push the + into it. It is part of the strip's empty area, as the app's tab bar
+// takes a press there like any other empty spot of the strip.
+// onPane, onPaneMenu: a press on the strip's empty area (anything but a tab or a button: the gap after the tabs, the
+// room around the +, the right slot). A left click calls onPane, and the host gives the pane key focus; a right click
+// calls onPaneMenu(event) in place of the browser's menu, and the host opens the pane menu (the app's pane context
+// menu: New terminal, New markdown, New HTML, New image, the preset rows). A host that passes neither leaves the empty
+// area doing nothing. The app
 // draws no line under the strip (tab_bar/view.rs fills the strip and draws only the separators between and after tabs),
 // so the strip ends at its own fill. A tab keeps its full width, as the app's (tab_bar/view.rs lays every tab at
 // tab_width and clips the row to its viewport, which scrolls): when the tabs pass the room, the row clips them and a host
 // scrolls it (scrollLeft) to show the active tab; no tab shrinks.
-function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true }) {
+function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true, onPane, onPaneMenu }) {
   const ground = focused ? "raised" : "mantle";
+  const empty = (e) => e.target instanceof Element && !e.target.closest(".tasty-tab, button");
   return (
-    <div style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}>
+    <div data-tab-strip="" style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}
+      onClick={onPane ? (e) => { if (empty(e)) onPane(); } : undefined}
+      onContextMenu={onPaneMenu ? (e) => { if (empty(e)) { e.preventDefault(); onPaneMenu(e); } } : undefined}>
       <div style={{ display: "flex", minWidth: 0, overflow: "hidden" }}>
         {tabs.map((t) => (
           <Tab key={t.id} label={t.title} icon={t.kind === "markdown" ? ic.md : ic.term}
@@ -66,7 +75,7 @@ function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true }) {
         <IconButton size="sm" aria-label="New tab" onClick={onNew}>{ic.plus}</IconButton>
       </div>
       <div style={{ flex: 1 }} />
-      <div aria-hidden="true" data-tab-strip-slot="" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)", pointerEvents: "none" }} />
+      <div aria-hidden="true" data-tab-strip-slot="" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
     </div>
   );
 }

@@ -490,7 +490,8 @@ function App() {
           onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
           railMenu={railMenu} onRailMenu={setRailMenu} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab} focused={paneKeys} />
+          <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab} focused={paneKeys}
+            onPane={() => focusIf(surfRefs.current[focusKey])} onPaneMenu={() => flash("Pane menu")} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
             background: "var(--tasty-bg-panel)" }}>
             {tab && tab.kind === "markdown" ? (
