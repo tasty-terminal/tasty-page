@@ -265,7 +265,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
   // Back swaps the screen the other way and takes itself off the page, so the focus goes to the list's Import…, the
   // control that leads back to the screen just left. A picker opened from a failure card leaves the card in place
   // until a pick, so Esc, Cancel or close gives the focus back to the card's button. An export picked from the export
-  // failure card clears the card, and the focus goes to the row's Export….
+  // failure card, or its Try again, clears the card, and the focus goes to the row's Export….
   const rootRef = React.useRef(null);
   const focusBack = React.useRef(false);
   const focusTo = React.useRef(null);
@@ -406,7 +406,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
               {/* The actions sit under the tint, on the card's own raised ground: Button has
                   contracts for raised (ground="raised"), none for a tint host. */}
               <div style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
-                <Button variant="secondary" ground="raised" size="sm" onClick={() => setExportError(null)}>Try again</Button>
+                <Button variant="secondary" ground="raised" size="sm" onClick={() => { focusTo.current = "export"; setExportError(null); }}>Try again</Button>
                 <Button variant="ghost" ground="raised" size="sm" onClick={() => setPicker("export")}>Choose another location…</Button>
               </div>
             </>)} />
