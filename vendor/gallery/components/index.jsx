@@ -411,9 +411,9 @@ function Components() {
         </Spec>
 
         <Spec id="kbd" title="Kbd"
-          when={<>Keyboard shortcuts as keycaps, in settings, menus, and the command palette. Pass an array or a <code>"+"</code>-joined string; it splits and caps each key.</>}>
+          when={<>Keyboard shortcuts as keycaps, in settings, menus, and the command palette. Pass an array or a <code>"+"</code>-joined string; it splits and caps each key. A <code>+</code> that is the key itself stays one cap: <code>"Ctrl++"</code> draws Ctrl and +.</>}>
           <Stage>
-            <Cluster label="shortcuts"><Kbd keys="Ctrl+K" /><Kbd keys="Ctrl+Shift+N" /><Kbd keys={["⌘", ","]} /><Kbd keys="Esc" /></Cluster>
+            <Cluster label="shortcuts"><Kbd keys="Ctrl+K" /><Kbd keys="Ctrl+Shift+N" /><Kbd keys={["⌘", ","]} /><Kbd keys="Esc" /><Kbd keys="Ctrl++" /></Cluster>
           </Stage>
           <Meta tokens={[{ tok: "--tasty-font-mono", use: "keycap" }, { tok: "--tasty-surface-raised", use: "cap fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-strong", use: "cap border" }]} />
         <Spec id="one-keycap-no-palette-variant" title="One keycap, no palette variant"

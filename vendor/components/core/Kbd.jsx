@@ -41,9 +41,19 @@ function ensureCss() {
   injected = true;
 }
 
+// A "+"-joined string as its keys. A "+" that is the key itself, at the end after a "+" (Ctrl++) or alone, stays one
+// key, as the app keeps it (tasty crates/tasty-settings/src/keybindings/crud.rs:893), so Ctrl++ draws Ctrl and +.
+function splitKeys(keys) {
+  const text = String(keys);
+  if (text.trim() === "+") return ["+"];
+  const plusKey = text.endsWith("++");
+  const list = (plusKey ? text.slice(0, -2) : text).split("+").map((s) => s.trim());
+  return plusKey ? [...list, "+"] : list;
+}
+
 export function Kbd({ keys = [], ground, className = "", ...rest }) {
   ensureCss();
-  const list = Array.isArray(keys) ? keys : String(keys).split("+").map((s) => s.trim());
+  const list = Array.isArray(keys) ? keys : splitKeys(keys);
   return (
     <span className={["tasty-kbd", className].filter(Boolean).join(" ")} data-ground={ground} {...rest}>
       {list.map((k, i) => (
