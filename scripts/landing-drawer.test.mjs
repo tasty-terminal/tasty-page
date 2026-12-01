@@ -1898,3 +1898,72 @@ test("a click on the tab strip's empty area gives the surface the focus, and the
     }
   });
 });
+
+// Where the palette was opened decides where New Terminal leaves the focus, read when the palette opened: from inside the
+// demo (a surface or the search field the tab change takes away, the tab, a sidebar button) the new tab's user terminal
+// takes the focus and the next Left stays in the new tab. With the focus on the page body the palette gives the demo no
+// focus: Esc leaves it on the body and the find key stays the browser's.
+test("New Terminal from a palette opened in the demo focuses the new tab's terminal, and one opened on the body leaves the body", { timeout: PAGE_MS }, async function paletteOpenerPlace(t) {
+  await withLanding(t, { width: 1440 }, async (page) => {
+    const pane = (i) => page.locator(".window .shell__panes > .shell__pane").nth(i);
+    const selected = () => page.locator('.window [role=tab][aria-selected="true"]').innerText();
+    const newTerminal = async (what) => {
+      await page.keyboard.press("Control+Shift+P");
+      await frames(page);
+      assert.equal(await overlayCount(page), 1, `the palette opened from ${what}`);
+      await page.getByPlaceholder(/^Type to search commands/).fill("New Terminal");
+      await page.keyboard.press("Enter");
+      await frames(page);
+      await frames(page);
+      const tab = await selected();
+      assert.match(tab, /terminal \d+/, `the active tab after New Terminal from ${what}`);
+      assert.equal(await pane(1).evaluate((el) => document.activeElement === el), true, `the focus after New Terminal from ${what}`);
+      await page.keyboard.press("ArrowLeft");
+      await frames(page);
+      assert.equal(await selected(), tab, `the active tab after the first Left from ${what}`);
+    };
+    const back = () => page.locator(".window [role=tab]", { hasText: "terminal + docs" }).click();
+
+    const r = await pane(1).boundingBox();
+    await page.mouse.click(r.x + 30, r.y + r.height - 20);
+    await frames(page);
+    await newTerminal("the split tab's document");
+
+    await back();
+    const term = await pane(0).boundingBox();
+    await page.mouse.click(term.x + 30, term.y + term.height - 20);
+    await frames(page);
+    await page.keyboard.press(await findKey(page));
+    await frames(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest(".window [role=search]") !== null), true, "the focus in the search field");
+    await newTerminal("the search field");
+
+    await back();
+    await page.locator(".window .shell").getByRole("tab", { selected: true }).focus();
+    await newTerminal("the active tab");
+
+    await back();
+    await page.locator(".window .shell__side button", { hasText: /^Settings$/ }).focus();
+    await newTerminal("the Settings button");
+
+    // The page body.
+    await page.locator(".cta-band h2").click();
+    await frames(page);
+    const body = () => page.evaluate(() => document.activeElement === document.body);
+    assert.equal(await body(), true, "the focus after a press on the page text");
+    await page.keyboard.press("Control+Shift+P");
+    await frames(page);
+    assert.equal(await overlayCount(page), 1, "the palette opened on the body");
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await overlayCount(page), 0, "the palette after Esc");
+    assert.equal(await body(), true, "the focus after the palette opened on the body closed");
+    await page.evaluate(() => {
+      window.__fTaken = null;
+      window.addEventListener("keydown", (e) => { if (e.key === "f") window.__fTaken = e.defaultPrevented; });
+    });
+    await page.keyboard.press(await findKey(page));
+    await frames(page);
+    assert.equal(await page.evaluate(() => window.__fTaken), false, "the find key after the palette closed taken from the browser");
+  });
+});

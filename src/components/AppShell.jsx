@@ -309,6 +309,15 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   activeTabNow.current = activeTab;
   const openTab = React.useRef(null);
   React.useEffect(() => { if (anyOverlay) openTab.current = activeTabNow.current; }, [anyOverlay]);
+  // Where the opener stood while the menu or window was open, read then and not on close: "demo" (inside the demo),
+  // "page" (a control on the page around it) or null (no opener: the focus was on the page body). A command that moves
+  // to a new tab takes the opener out of the document, and a node gone from the page would read as outside the demo.
+  const openedIn = React.useRef(null);
+  React.useEffect(() => {
+    if (!anyOverlay) return;
+    const at = trigger.current === TOGGLE ? toggleButton() : trigger.current;
+    openedIn.current = !(at instanceof Element) ? null : shellRef.current?.contains(at) ? "demo" : "page";
+  }, [anyOverlay, overlay]);
   const noteTrigger = (el) => {
     const at = el instanceof HTMLElement ? el : document.activeElement;
     if (at instanceof HTMLElement && at !== document.body && !at.closest(`.${LAYER_CLASS}`)) trigger.current = at;
@@ -338,13 +347,15 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // the opener, as in the kit app (vendor/ui_kits/terminal/app.jsx:569): the opener belongs to the tab that was left,
   // and a surface box with the same key in the new tab is the same element, so focusing it would pick that surface
   // there. An opener on the page around the demo (a link the palette key was pressed on) belongs to no tab and gets
-  // the focus back, so the page does not jump to a demo scrolled out of view; the new tab keeps its record.
+  // the focus back, so the page does not jump to a demo scrolled out of view; the new tab keeps its record. With no
+  // opener (the palette key pressed with the focus on the page body) the focus stays on the body: keys that started
+  // outside the demo do not go into it. Where the opener stood is the record taken while it was open (openedIn).
   const restoreTo = () => {
     const opener = trigger.current === TOGGLE ? toggleButton() : trigger.current;
     trigger.current = null;
+    if (!openedIn.current) return [];
     const strip = tabsRef.current;
-    const outside = opener instanceof Element && !shellRef.current?.contains(opener);
-    const moved = openTab.current !== activeTabNow.current && !outside;
+    const moved = openTab.current !== activeTabNow.current && openedIn.current === "demo";
     return [moved ? null : opener, moved ? surfRefs.current[focusKeyNow.current] : null,
       strip?.querySelector('[role="tab"][aria-selected="true"]'), strip?.querySelector('[aria-label="New tab"]')];
   };
@@ -353,8 +364,9 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // replaces it. The kit shell takes the same keys and closes its menus for the palette too, but does nothing while a
   // window holds the keys. The page script listens from the start and calls this with the element
   // that had the focus at the press, kept with a press made before the demo mounted. That element is the opener. One
-  // that has left the page, or a press made with nothing focused, leaves no record, so closing takes the stand-in
-  // path (the active tab, without scrolling); one that cannot take the focus back on close falls to the same path.
+  // that has left the page, or a press made with nothing focused, leaves no record, so closing leaves the focus on the
+  // page body (restoreTo); one that cannot take the focus back on close falls to the stand-in path (the active tab,
+  // without scrolling).
   const openPalette = React.useRef(null);
   openPalette.current = (at) => {
     const opener = at instanceof HTMLElement && at !== document.body && at.isConnected && !at.closest(`.${LAYER_CLASS}`) ? at : null;
