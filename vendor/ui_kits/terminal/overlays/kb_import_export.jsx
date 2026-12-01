@@ -262,9 +262,18 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
   // An import pick swaps the screen: the control that opened the picker (Import…, Choose another file) leaves the page
   // with the old screen, so the picker has nothing to give the focus back to. The focus goes to the new screen's Back
   // instead, its first control, so it stays in the Settings window and does not fall to the page body.
+  // Back swaps the screen the other way and takes itself off the page, so the focus goes to the list's Import…, the
+  // control that leads back to the screen just left. A picker opened from a failure card leaves the card in place
+  // until a pick, so Esc, Cancel or close gives the focus back to the card's button. An export picked from the export
+  // failure card clears the card, and the focus goes to the row's Export….
   const rootRef = React.useRef(null);
   const focusBack = React.useRef(false);
+  const focusTo = React.useRef(null);
   React.useEffect(() => {
+    if (focusTo.current && !picker) {
+      const el = rootRef.current?.querySelector(`[data-ie-action="${focusTo.current}"]`);
+      if (el && !el.disabled) { focusTo.current = null; el.focus({ preventScroll: true }); }
+    }
     if (!focusBack.current || picker || view !== "detail") return;
     focusBack.current = false;
     rootRef.current?.querySelector(".tasty-drilldown__backbar button")?.focus({ preventScroll: true });
@@ -323,7 +332,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           {failLine ? <> parsing stopped at line {failLine}.</> : <> the file isn't TOML.</>} Nothing was changed.
         </p>
         <div style={{ marginTop: "var(--tasty-space-sm)" }}>
-          <Button variant="secondary" size="sm" onClick={() => { setFailed(false); setPicker("import"); }}>Choose another file</Button>
+          <Button variant="secondary" size="sm" onClick={() => setPicker("import")}>Choose another file</Button>
         </div>
       </div>
     </div>
@@ -353,7 +362,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
       <DrillDown
         view={view}
         title="Import keybindings"
-        onBack={() => setView("list")}
+        onBack={() => { focusTo.current = "import"; setView("list"); }}
         actions={!failed && (
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <Button variant="ghost" size="sm" onClick={() => setChangedOnly((v) => !v)}>
@@ -372,7 +381,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           </p>
           <IeActionRow glyph="download" title="Export"
             desc="Writes every binding — general, quick switch, script bindings and plugin overrides — to one file."
-            action={<Button variant="secondary" size="sm" disabled={!!exportError} onClick={() => setPicker("export")}>Export…</Button>}
+            action={<Button variant="secondary" size="sm" data-ie-action="export" disabled={!!exportError} onClick={() => setPicker("export")}>Export…</Button>}
             notice={exportError && (<>
               <div style={{ borderRadius: "var(--tasty-radius)", padding: "var(--tasty-kb-ie-notice-inset)",
                 background: "var(--tasty-tint-danger-bg)",
@@ -398,12 +407,12 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
                   contracts for raised (ground="raised"), none for a tint host. */}
               <div style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
                 <Button variant="secondary" ground="raised" size="sm" onClick={() => setExportError(null)}>Try again</Button>
-                <Button variant="ghost" ground="raised" size="sm" onClick={() => { setExportError(null); setPicker("export"); }}>Choose another location…</Button>
+                <Button variant="ghost" ground="raised" size="sm" onClick={() => setPicker("export")}>Choose another location…</Button>
               </div>
             </>)} />
           <IeActionRow glyph="file" title="Import"
             desc="Reads a keybinding file and shows the changes against your current bindings before anything is written."
-            action={<Button variant="primary" size="sm" onClick={() => setPicker("import")}>Import…</Button>} />
+            action={<Button variant="primary" size="sm" data-ie-action="import" onClick={() => setPicker("import")}>Import…</Button>} />
         </div>
       </DrillDown>
       {picker && (
@@ -411,8 +420,10 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           const m = picker; setPicker(null);
           // §6-7 — export feedback is the window's own TOAST carrying the
           // resolved path; there is no result screen to return to.
-          if (m === "export") onFlash && onFlash("Exported to ~/tasty/" + IE_FILE);
-          else { focusBack.current = true; setFailed(false); setView("detail"); }
+          if (m === "export") {
+            if (exportError) { focusTo.current = "export"; setExportError(null); }
+            onFlash && onFlash("Exported to ~/tasty/" + IE_FILE);
+          } else { focusBack.current = true; setFailed(false); setView("detail"); }
         }} />
       )}
     </div>
