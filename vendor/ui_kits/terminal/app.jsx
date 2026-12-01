@@ -126,12 +126,15 @@ function App() {
       // palette covers the window, so the Window level is off the key path while it holds the keys and the key does
       // nothing there (key_path.rs, a covering popup's path starts above its scope). The Tools menu, the rail's
       // category menu and the notifications popup do not cover it, so the key runs from them and opens the palette,
-      // as from a surface. The notifications popup stays open and gives up the keys, as the app's toggle opens only the
-      // palette. The two menus close: the kit has no way to hand the keys back to a menu left under the palette.
+      // as from a surface. Each of them stays open and gives up the keys, as the app's toggle opens only the palette
+      // and the palette takes the keys from the popup that had them (keybinding.rs toggle_command_palette,
+      // intent/popup.rs, popup/focus.rs). A menu left under the palette stays drawn with no row marked, under its
+      // scrim (ToolsMenu and RailCategoryPopup keys), and takes the keys back when the palette closes, since it is
+      // then the top of keyOwner again. The notifications popup does not: it takes them back only from a press in it.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (owner === "window") return;
-        setOverlay("palette"); setToolsAnchor(null); setRailMenu(null); setNotifKeys(false);
+        setOverlay("palette"); setNotifKeys(false);
       }
       // Find is a surface key: while a popup holds the keys the surface is not on the key path, so the key opens and
       // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
@@ -155,14 +158,15 @@ function App() {
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
-  // The notifications popup takes the keys back from a press inside it or on its summary button, and gives them up to
-  // a press anywhere else, which leaves it open (the app's outside click Unfocus).
+  // The notifications popup takes the keys back from a press inside it or on its summary button (the sidebar's and the
+  // rail's carry data-notification-summary, so another dialog trigger is not taken for it), and gives them up to a
+  // press anywhere else, which leaves it open (the app's outside click Unfocus).
   const notifRef = React.useRef(null);
   React.useEffect(() => {
     if (notifAnchor === null) return undefined;
     const down = (e) => {
       const t = e.target;
-      const inside = t instanceof Element && (notifRef.current?.contains(t) || !!t.closest('[aria-haspopup="dialog"]'));
+      const inside = t instanceof Element && (notifRef.current?.contains(t) || !!t.closest("[data-notification-summary]"));
       setNotifKeys(inside);
     };
     document.addEventListener("pointerdown", down, true);
@@ -271,7 +275,7 @@ function App() {
           onTools={(rect) => setToolsAnchor((a) => (a ? null : rect))}
           notifications={{ counts: notifs.counts, latest: notifs.latest, open: !!notifAnchor }}
           onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
-          railMenu={railMenu} onRailMenu={setRailMenu} />
+          railMenu={railMenu} onRailMenu={setRailMenu} railMenuKeys={keyOwner === "rail"} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab} focused={paneKeys} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
@@ -315,7 +319,8 @@ function App() {
             onJump={(n) => { setNotifAnchor(null); flash("Jump → " + n.source); }} />
         </div>
       )}
-      {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE} onClose={() => setToolsAnchor(null)} onAction={runTool} />}
+      {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE} keys={keyOwner === "tools"}
+        onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} />}
       {overlay === "settings" && <SettingsWindow theme={theme} onTheme={setTheme}
         uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}

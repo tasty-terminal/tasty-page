@@ -81,12 +81,18 @@ const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.u
 // as in the app. The kit demos and the landing pass their own lists, since they have no window for some tools.
 // takeFocus: the menu takes focus once placed, as the app's menu opens holding the keys. A fixed frame (a picture,
 // inert) passes false, so mounting it moves no focus.
-function ToolsMenu({ anchor, bounds = null, hostRuns = null, takeFocus = true, onClose, onAction }) {
+// keys (default true): whether the menu holds the keys. A host that opens the palette over the menu passes false while
+// the palette holds them, as the app keeps the menu open and hands the keys to the palette (keybinding.rs
+// toggle_command_palette, popup/focus.rs). The menu then stays drawn with no row marked (a row's mark goes with its
+// focus), sits under the palette's scrim, so a press there goes to the scrim, and takes no Esc. When the keys come
+// back, the menu takes the focus on its root again, and Down or Tab marks the first row as at open.
+function ToolsMenu({ anchor, bounds = null, hostRuns = null, takeFocus = true, keys = true, onClose, onAction }) {
   React.useEffect(() => {
+    if (!keys) return undefined;
     const h = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
+  }, [onClose, keys]);
   const can = (r) => !r.disabled && (!hostRuns || hostRuns.includes(r.id));
   const items = [...TOOLS_BUILTIN, null, ...TOOLS_PLUGIN].map((r) => (r && !can(r) ? { ...r, disabled: true } : r));
   const rows = items.filter(Boolean);
@@ -101,6 +107,11 @@ function ToolsMenu({ anchor, bounds = null, hostRuns = null, takeFocus = true, o
   // this focus and leave the keys with the button, and the row the first Down focuses right after would still read
   // hidden and refuse it, leaving the focus on the menu.
   React.useEffect(() => { if (takeFocus && place && menuRef.current) menuRef.current.focus({ preventScroll: true }); }, [!!place]);
+  const hadKeys = React.useRef(keys);
+  React.useEffect(() => {
+    if (keys && !hadKeys.current && takeFocus && menuRef.current) menuRef.current.focus({ preventScroll: true });
+    hadKeys.current = keys;
+  }, [keys]);
   // The menu's own size, measured once while it is drawn uncut and hidden, before the first place: as wide as its
   // longest row, clamped to the min and max width tokens (a label past the max ends in …). A menu cut to a room
   // shorter than it scrolls, and a scrollbar that takes room inside the box (classic scrollbars; an overlay one takes
@@ -197,7 +208,7 @@ function ToolsMenu({ anchor, bounds = null, hostRuns = null, takeFocus = true, o
   let n = -1;
   return (
     <div onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}
-      style={{ position: "absolute", inset: 0, zIndex: 55 }}>
+      style={{ position: "absolute", inset: 0, zIndex: keys ? 55 : 49 }}>
       {/* MenuItem draws every row state, keyboard-active included; the menu only drops the focus ring the fill replaces.
           The transition rule weighs nothing (:where), so a row's own pointer hover fade (a MenuItem class rule, which
           never lists visibility) stays. */}
