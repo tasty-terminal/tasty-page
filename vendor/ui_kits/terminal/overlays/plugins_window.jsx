@@ -425,7 +425,8 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   // bar's padding) and keeps it in the window until the removal ends. Then the removed row is gone with its confirm:
   // the focus and the selection go to the next row in the list, else the row before it, else, with the list empty, to
   // the window's first control. A row is a focus target the same way (tabIndex -1), so it is no new Tab stop; the
-  // focus moves into view with it.
+  // focus moves into view with it. While the removal runs a press on the list takes no focus either (its mousedown
+  // default is held back), as the selection does not move then, so the focus stays on the confirm's question.
   const listRef = React.useRef(null);
   const barRef = React.useRef(null);
   const focusAfter = React.useRef(null);
@@ -480,7 +481,8 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   return (
     <React.Fragment>
       {/* list */}
-      <div ref={listRef} className="tasty-scroll" style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
+      <div ref={listRef} className="tasty-scroll" onMouseDown={(e) => { if (removing) e.preventDefault(); }}
+        style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
         background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
         {items.map((p) => {
