@@ -351,13 +351,15 @@ export function pageLib() {
     return t[0] === "repeat-x" ? ["repeat", "no-repeat"] : t[0] === "repeat-y" ? ["no-repeat", "repeat"] : [t[0], t[0]];
   };
   // The screen scale of e along x and y: the product of the scales its own transform and its ancestors' put on it.
-  // null when one of them also turns, skews, mirrors or zooms it, or moves it in depth, which a scale per axis does not
-  // describe. A translation only moves it.
+  // null when one of them also turns, skews, mirrors or zooms it, or moves it in depth (a z translation, by transform or
+  // by the translate property, which a perspective above draws larger or smaller), which a scale per axis does not
+  // describe. A translation in the plane only moves it.
   const scaleOf = (e) => {
     let sx = 1, sy = 1;
     for (let a = e; a; a = a.parentElement) {
       const s = getComputedStyle(a);
       if ((s.zoom && s.zoom !== "1" && s.zoom !== "normal") || (s.rotate && s.rotate !== "none")) return null;
+      if (s.translate && s.translate !== "none" && parseFloat(s.translate.split(/\s+/)[2] ?? "0") !== 0) return null;
       if (s.scale && s.scale !== "none") {
         const [x, y = x] = s.scale.split(/\s+/).map(Number);
         if (!(x > 0 && y > 0)) return null;
@@ -366,7 +368,7 @@ export function pageLib() {
       if (s.transform && s.transform !== "none") {
         let m;
         try { m = new DOMMatrixReadOnly(s.transform); } catch { return null; }
-        if (m.b || m.c || m.m13 || m.m23 || m.m31 || m.m32 || m.m14 || m.m24 || m.m34 || m.m33 !== 1 || m.m44 !== 1 || !(m.a > 0 && m.d > 0)) return null;
+        if (m.b || m.c || m.m13 || m.m23 || m.m31 || m.m32 || m.m14 || m.m24 || m.m34 || m.m43 || m.m33 !== 1 || m.m44 !== 1 || !(m.a > 0 && m.d > 0)) return null;
         sx *= m.a; sy *= m.d;
       }
     }
@@ -415,14 +417,22 @@ export function pageLib() {
   const holds = (boxes, place, ks = [0, 1]) => boxes.length === 0 || place.every((p) => boxes.some((b) => ks.every((k) => along(p, b, k))));
   // The rectangles of a place that stay on screen, or null when that is not known. el is the element whose text or box
   // the rectangles are, and from the first element whose overflow can clip them. Along an axis whose overflow is not
-  // visible an element shows its content only inside its padding box; with text-overflow other than clip it also cuts
-  // the text of its lines at the end of its content box along the inline axis, where it draws the ellipsis. The
-  // rectangles are measured on screen, so where el or an ancestor is drawn turned or skewed (scaleOf()) the place is
-  // not known. Nor is it when every rectangle is clipped away: such text is not on screen where it is laid out (text
-  // scrolled out of view, or positioned out of an ancestor that is not its containing block, which this does not tell
-  // apart), so the layers are read as before.
+  // visible an element that is not inline shows its content only inside its padding box; with text-overflow other than
+  // clip it also cuts the text on its own lines (not inside a block or an out-of-flow box below it) to its content box
+  // along the inline axis, where it draws the ellipsis. The rectangles are measured on screen, so where el or an
+  // ancestor is drawn turned or skewed (scaleOf()), or clipped by clip or clip-path (visually hidden text among it),
+  // the place is not known. Nor is it when every rectangle is clipped away: such text is not on screen where it is laid
+  // out (text scrolled out of view, or positioned out of an ancestor that is not its containing block, which this does
+  // not tell apart), so the layers are read as before.
+  const inFlowInline = (s) => /^(inline|contents)$/.test(s.display) && !/^(absolute|fixed)$/.test(s.position) && (!s.cssFloat || s.cssFloat === "none");
   const shown = (rects, el, from) => {
     if (!scaleOf(el)) return null;
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if ((s.clip && s.clip !== "auto") || (s.clipPath && s.clipPath !== "none")) return null;
+    }
+    // Whether the rectangles are still on the lines of the element reached: text is, until a block or an out-of-flow box.
+    let onLines = el === from || inFlowInline(getComputedStyle(el)) || /^inline/.test(getComputedStyle(el).display);
     let out = rects.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })).filter((r) => r.right > r.left && r.bottom > r.top);
     const cut = (b, x, y) => {
       out = out.map((r) => ({
@@ -432,13 +442,15 @@ export function pageLib() {
     };
     for (let e = from; e && out.length; e = e.parentElement) {
       const s = getComputedStyle(e);
+      const lines = onLines;
+      onLines = lines && inFlowInline(s);
       const x = s.overflowX !== "visible", y = s.overflowY !== "visible";
-      if (!x && !y) continue;
+      if ((!x && !y) || s.display === "inline") continue;
       const [b] = boxesOf(e, "padding-box") ?? [];
       if (!b) return null;
       cut(b, x, y);
       const vertical = /^(vertical|sideways)/.test(s.writingMode || "");
-      if (s.textOverflow && s.textOverflow !== "clip" && (vertical ? y : x)) {
+      if (lines && s.textOverflow && s.textOverflow !== "clip" && (vertical ? y : x)) {
         const [c] = boxesOf(e, "content-box") ?? [];
         if (!c) return null;
         cut(c, !vertical, vertical);
@@ -506,8 +518,12 @@ export function pageLib() {
     };
     const boxes = new Map();
     // Whether the text lies in the given box along the given axes. Without a place, for the canvas, and where the box is
-    // not known (boxesOf()), it does.
-    const inBox = (which, ks) => {
+    // not known (boxesOf()), it does. An inline box is as tall as its own font's content area, and a child in a larger
+    // font (a sup, a bigger word) reaches past it with glyph space, not ink, so across its lines it is not measured.
+    const across = s.display === "inline" ? (/^(vertical|sideways)/.test(s.writingMode || "") ? 0 : 1) : -1;
+    const inBox = (which, ks = [0, 1]) => {
+      ks = ks.filter((k) => k !== across);
+      if (ks.length === 0) return true;
       if (!place || which === "text") return true;
       if (!boxes.has("canvas")) boxes.set("canvas", onCanvas());
       if (boxes.get("canvas")) return true;
