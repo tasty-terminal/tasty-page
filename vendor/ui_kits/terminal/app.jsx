@@ -222,18 +222,31 @@ function App() {
   };
   // Opens the search bar on a tab, as the app's find runs on a surface (surface_actions.rs find_on): a tab with a
   // terminal (a terminal tab, the split's terminal) gets its bar; the markdown tab has no terminal and nothing opens.
-  // The shortcut and the palette's Find both call this.
+  // The shortcut and the palette's Find both call this. A bar already open on the tab stays as it is, query and options
+  // included, and its field takes the focus, as the app's open_or_focus focuses an open bar (search_bar.rs): findAsk
+  // counts the asks and the effect below focuses the field once nothing holds the keys over the pane.
   const tabsNow = React.useRef(tabs);
   tabsNow.current = tabs;
-  function openFind(tabId) {
+  const [findAsk, setFindAsk] = React.useState(0);
+  const findable = (tabId) => {
     const t = tabsNow.current.find((x) => x.id === tabId);
-    if (t && t.kind !== "markdown") setSearch(tabId);
+    return !!t && t.kind !== "markdown";
+  };
+  function openFind(tabId) {
+    if (!findable(tabId)) return;
+    setSearch(tabId);
+    setFindAsk((n) => n + 1);
   }
   const runCmd = (label) => {
     setOverlay(null);
-    // Find hands the keys to the bar it opens, so a menu left under the palette closes, as a menu closes when the keys
-    // move to a surface, and the notifications popup keeps no keys. The bar takes the focus as it does from the key.
-    if (label === "Find") { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); openFind(activeTab); return; }
+    // Find on a tab with a terminal hands the keys to the bar, so a menu left under the palette closes, as a menu closes
+    // when the keys move to a surface, and the notifications popup keeps no keys. On a tab with no terminal nothing
+    // opens and the keys go nowhere new: the palette closes alone and a menu left under it takes the keys back, as
+    // after Esc.
+    if (label === "Find") {
+      if (findable(activeTab)) { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); openFind(activeTab); }
+      return;
+    }
     if (label.startsWith("Toggle Theme")) setTheme((t) => (t === "latte" ? "mocha" : "latte"));
     else if (label === "Settings") setOverlay("settings");
     else if (label.startsWith("Listening ports")) setOverlay("ports");
@@ -272,6 +285,12 @@ function App() {
     setSearch(null);
     if (searchPaneRef.current) searchPaneRef.current.focus({ preventScroll: true });
   };
+  // Runs after the palette's close in the same commit (an effect cleanup runs before any effect), so the field keeps
+  // the focus the close would hand back to its opener.
+  React.useEffect(() => {
+    if (!findAsk || keyOwner || !searchOpen) return;
+    searchPaneRef.current?.querySelector('[role="search"] input')?.focus({ preventScroll: true });
+  }, [findAsk]);
   const searchPane = (pane) => (
     <div ref={searchPaneRef} tabIndex={-1} style={{ flex: 1, minWidth: 0, display: "flex", outline: "none" }}>{pane}</div>
   );
