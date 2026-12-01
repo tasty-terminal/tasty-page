@@ -499,6 +499,17 @@ function App() {
   const lastFocus = React.useRef(null);
   const focusKeyNow = React.useRef(focusKey);
   focusKeyNow.current = focusKey;
+  // The strip's + (New tab) gives key focus to the new tab's surface, as the palette's New Terminal does when its
+  // window closes: the + would otherwise keep the DOM focus while the new terminal draws the cursor and Find opens its
+  // bar, so the keys would read one place and the focus sit in another (RULES.md section 4, Key focus, not selection).
+  // The real focus moves into the surface the new tab starts on, so the cursor, the bed and Find all follow the focus.
+  const newTabFocus = React.useRef(false);
+  const newTabFromStrip = () => { newTabFocus.current = true; newTab(); };
+  React.useEffect(() => {
+    if (!newTabFocus.current) return;
+    newTabFocus.current = false;
+    surfRefs.current[focusKeyNow.current]?.focus({ preventScroll: true });
+  }, [activeTab]);
   // shellFocus follows the DOM focus. A surface box (its chrome included) or the pane's tab strip is the pane, and so is
   // the page body (a press on nothing that takes focus, a control that went away): the surface picked last holds the
   // keys again. A popup (a window, the notifications popup, a menu) leaves it as it was, as keyOwner speaks while one
@@ -607,7 +618,7 @@ function App() {
           onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
           railMenu={railMenu} onRailMenu={setRailMenu} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTab} focused={paneKeys}
+          <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTabFromStrip} focused={paneKeys}
             onPane={() => focusIf(surfRefs.current[focusKey])} onPaneMenu={() => flash("Pane menu")} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,
             background: "var(--tasty-bg-panel)" }}>
