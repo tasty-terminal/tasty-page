@@ -1145,7 +1145,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Pane" && <><KeyRow os={os} action="Split vertical" keys="Alt+E" /><KeyRow os={os} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={os} action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Ctrl+T" /><KeyRow os={os} action="Next tab" keys="Ctrl+Tab" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Alt+'" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
-          {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+C" /><KeyRow os={os} action="Paste" keys="Ctrl+V" /><KeyRow os={os} action="Clipboard history" keys="Ctrl+Alt+V" /></>}
+          {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
+              command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
+          {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+C" /><KeyRow os={os} action="Paste" keys="Ctrl+V" /></>}
           {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow os={os} action="Explorer: reveal current path" keys="Ctrl+Alt+E" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={os} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={os} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
