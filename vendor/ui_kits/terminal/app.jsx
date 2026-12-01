@@ -444,7 +444,7 @@ function App() {
   //   field), and so does each window opened from another (the palette to Settings, Plugins to Settings).
   // - While open: the shell behind the scrim is inert, and Tab and Shift+Tab wrap at the window's ends. A control in
   //   the window that already took the key (the ports Columns chooser) keeps it.
-  // - Close: the focus goes back to the control that had it, or was pressed, when the window opened, if that control
+  // - Close: the focus goes back to the control that had the focus when the window opened, if that control
   //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup). A control
   //   that went with the window (a Tools row) leaves the focus to the surface that holds key focus, so it never falls to
   //   the page body under a shell drawn focused (When the popup lets go: a popup that closes gives key focus back to the
@@ -488,18 +488,27 @@ function App() {
   // pane, as When the popup lets go reads.
   React.useEffect(() => { if (keyOwner === null) placeShell(document.activeElement); }, [keyOwner]);
   React.useEffect(() => {
-    // The shell control that has the focus, or that a press is about to give it to (a press on something that cannot
-    // take it names none); a window's own controls are not recorded.
+    // The shell control that has the focus, as the focus itself moves: a key, a finished press and a window's close
+    // all move it, and a press the browser cancels (a touch that turns into a scroll) moves nothing, so it never names
+    // the control a window goes back to. A window's own controls are not recorded. Focus that falls to the page body
+    // names none, and the close then gives the focus to the surface that holds key focus.
+    let t = 0;
     const note = (e) => {
-      const t = e.target;
-      if (!(t instanceof Element) || layerRef.current?.contains(t)) return;
-      lastFocus.current = e.type === "focusin" ? t : t.closest(FOCUSABLE);
+      const el = e.target;
+      if (!(el instanceof Element) || layerRef.current?.contains(el)) return;
+      lastFocus.current = el;
+    };
+    const lost = (e) => {
+      if (e.relatedTarget) return;
+      clearTimeout(t);
+      t = setTimeout(() => { if (document.hasFocus() && document.activeElement === document.body) lastFocus.current = null; }, 0);
     };
     document.addEventListener("focusin", note, true);
-    document.addEventListener("pointerdown", note, true);
+    document.addEventListener("focusout", lost, true);
     return () => {
+      clearTimeout(t);
       document.removeEventListener("focusin", note, true);
-      document.removeEventListener("pointerdown", note, true);
+      document.removeEventListener("focusout", lost, true);
     };
   }, []);
   const windowOpen = overlay !== null;
