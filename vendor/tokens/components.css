@@ -298,7 +298,7 @@
   --tasty-tab-close-radius:        var(--tasty-radius-sm);
   --tasty-tab-indicator-width:     var(--tasty-selection-edge-width); /* 2 — hairline, zoom-exempt */
   --tasty-tab-indicator-dot-size:  var(--tasty-size-4); /* 4 — the Dot active tab indicator's diameter (app tab.rs TAB_ACTIVE_DOT_SIZE) */
-  --tasty-tab-strip-action-gap:    var(--tasty-size-2); /* 2026-11-28 between the pane action IconButtons pinned to the strip's right (split, search) */
+  --tasty-tab-strip-action-gap:    var(--tasty-size-2); /* 2026-11-28 between the pane action IconButtons pinned to the strip's right (split, search). 2026-12-01 unused: the tab strip has no pane action buttons; kept because tokens are only added */
   --tasty-tab-dot-size:            var(--tasty-status-dot-size-compact); /* 6 — dense chrome (24px strip), not the generic 8 */
   --tasty-tab-icon-size:           var(--tasty-icon-size-sm);
   --tasty-tab-status-gap:          var(--tasty-space-xs); /* 4 — between right-cluster items: html marker · move glyph · busy dot · close (2026-09-29) */
