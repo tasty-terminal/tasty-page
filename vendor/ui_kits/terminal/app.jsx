@@ -29,11 +29,21 @@ const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator
 // character key falls back to the character.
 const CHAR_CODE = /^(Key[A-Z]|Digit[0-9]|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/;
 function isFindKey(e) {
-  if (e.shiftKey) return false;
+  return !e.shiftKey && bindingKey(e, "KeyF", "f");
+}
+// The palette key, as the app's default tasty preset binds it: ctrl+shift+p and alt+shift+p (presets.rs,
+// toggle_command_palette). So Ctrl+Shift+P everywhere, Alt+Shift+P off macOS and Cmd+Shift+P on macOS, each with no
+// other modifier, the key read by its place as for find.
+function isPaletteKey(e) {
+  return e.shiftKey && bindingKey(e, "KeyP", "p");
+}
+// Ctrl alone or the alt token alone (Alt off macOS, Cmd on macOS), Shift aside, on the key in code's place, or on ch
+// when the place names no character key.
+function bindingKey(e, code, ch) {
   const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
   const alt = MAC ? e.metaKey && !e.ctrlKey && !e.altKey : e.altKey && !e.ctrlKey && !e.metaKey;
   if (!ctrl && !alt) return false;
-  return CHAR_CODE.test(e.code || "") ? e.code === "KeyF" : (e.key || "").toLowerCase() === "f";
+  return CHAR_CODE.test(e.code || "") ? e.code === code : (e.key || "").toLowerCase() === ch;
 }
 
 const agentSession = {
@@ -203,7 +213,7 @@ function App() {
       // comes back into it: the palette's close returns the focus to the control that had it at the key (the window
       // focus rule below), so a palette opened from inside the popup hands the keys back to it, and one opened from
       // elsewhere does not.
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (isPaletteKey(e)) {
         e.preventDefault();
         if (owner === "window") return;
         openPalette();
@@ -573,7 +583,7 @@ function App() {
             )}
           </div>
           <StatusBar surfaceId={(surfaces.find((x) => x.key === focusKey) || surfaces[0]).sid} theme={theme}
-            onTheme={() => setTheme((t) => (t === "latte" ? "mocha" : "latte"))} onPalette={openPalette} />
+            onTheme={() => setTheme((t) => (t === "latte" ? "mocha" : "latte"))} onPalette={openPalette} paletteKeys="Ctrl+Shift+P" />
         </div>
       </div>
 

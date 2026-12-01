@@ -6,7 +6,8 @@ import { Tooltip } from "../../../components/feedback/Tooltip.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { Scrim } from "./shared.jsx";
 
-// Tasty UI kit — command palette popup (⌘K / Ctrl+K, also Tools › Command palette…).
+// Tasty UI kit — command palette popup (Ctrl+Shift+P, and Alt+Shift+P off macOS or Cmd+Shift+P on macOS, as the app's
+// toggle_command_palette; also Tools › Command palette…).
 // Mirrors tasty-terminal/tasty → src/adapters/ui/popup/command_palette.rs
 //   Popup: id "command_palette", CenteredFocused, sticky_focus.
 //   Size = --tasty-palette-width (540) wide; list CONTENT cap = --tasty-palette-list-max-height (320, on-scale);
