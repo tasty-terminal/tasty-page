@@ -710,9 +710,26 @@ test("the search bar and its terminal never both draw key focus, from the field,
     await frames(page);
     assert.deepEqual(await step(), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split", border: "focused", keys: "field" }, "a press on the field again");
 
+    // Tab: the watch starts before the key, and the first frame after it reads where key focus went and the bar, the
+    // bed and the cursor together, so a frame that drew focus in two places would show. Any button inside the bar will
+    // do, whichever the query leaves enabled.
+    await page.evaluate(() => {
+      window.__tabFrame = null;
+      window.addEventListener("keydown", () => requestAnimationFrame(() => {
+        const b = document.querySelector(".window [role=search]");
+        const a = document.activeElement;
+        let pane = b.parentElement;
+        while (pane && !pane.style.background.includes("surface-terminal")) pane = pane.parentElement;
+        window.__tabFrame = {
+          bed: pane.style.background, cursor: pane.querySelector('[style*="tasty-blink"]') !== null,
+          bar: b.getAttribute("data-popup-focus"), border: b.style.border.match(/popup-border-(focused|unfocused)/)?.[1] ?? null,
+          keys: a?.tagName === "BUTTON" && b.contains(a) ? "bar button" : a === b.querySelector("input") ? "field" : a?.tagName.toLowerCase() ?? "none",
+        };
+      }), { capture: true, once: true });
+    });
     await page.keyboard.press("Tab");
-    await frames(page);
-    assert.deepEqual(await step(), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", query: "split", border: "focused", keys: "bar:Previous match" }, "Tab to a bar button");
+    await page.waitForFunction(() => window.__tabFrame !== null);
+    assert.deepEqual(await page.evaluate(() => window.__tabFrame), { bed: UNFOCUSED_BED, cursor: false, bar: "focused", border: "focused", keys: "bar button" }, "the first frame after Tab to a bar button");
 
     await page.keyboard.press("Escape");
     await frames(page);
