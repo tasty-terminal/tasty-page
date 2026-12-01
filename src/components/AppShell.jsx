@@ -8,6 +8,7 @@ import { PluginsWindow, pluginAttentionCount } from "../../vendor/ui_kits/termin
 import { PortsWindow } from "../../vendor/ui_kits/terminal/overlays/port_scanner.jsx";
 import { RemoteTool } from "../../vendor/ui_kits/terminal/overlays/remote_tool.jsx";
 import { SettingsWindow } from "../../vendor/ui_kits/terminal/overlays/settings_window.jsx";
+import { isCloseEscape } from "../../vendor/ui_kits/terminal/overlays/shared.jsx";
 import { ToolsMenu } from "../../vendor/ui_kits/terminal/overlays/tools_menu.jsx";
 import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, Prompt } from "../../vendor/ui_kits/terminal/work.jsx";
 
@@ -320,9 +321,12 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     }
     return () => { api.open = null; };
   }, []);
+  // Esc closes the open menu or window. Only an Esc with no modifier closes (isCloseEscape, the test the kit shell and the
+  // kit's popups read), so Shift+Esc and the like close nothing, as the app reads a popup's Esc with exact modifiers and
+  // a window's Esc only unmodified (tasty crates/tasty-key-match).
   React.useEffect(() => {
     if (!anyOverlay) return;
-    const h = (e) => { if (e.key === "Escape") { setOverlay(null); setToolsAnchor(null); } };
+    const h = (e) => { if (isCloseEscape(e)) { setOverlay(null); setToolsAnchor(null); } };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [anyOverlay]);
@@ -680,7 +684,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     if (!drawer) return undefined;
     const key = (e) => {
       if (toolsNow.current) return; // the Tools menu holds the keys, Esc included, until it closes
-      if (e.key === "Escape") { e.preventDefault(); closeDrawer(); return; }
+      if (isCloseEscape(e)) { e.preventDefault(); closeDrawer(); return; }
       if (e.key !== "Tab") return;
       const ring = [toggleButton(), ...tabStops(drawerPanel())].filter(Boolean);
       const at = ring.indexOf(document.activeElement);

@@ -1525,3 +1525,47 @@ test("the palette opens on Ctrl+Shift+P and Alt+Shift+P and not on Ctrl+K or wit
     }
   });
 });
+
+// Only an Esc with no modifier closes what the landing shell closes on Esc (AppShell, isCloseEscape): Shift+Esc,
+// Ctrl+Esc, Alt+Esc and Meta+Esc leave a window, the inline Tools menu and the drawer open, and a plain Esc closes each.
+test("an Esc with a modifier closes no window, Tools menu or drawer, and a plain Esc does", { timeout: PAGE_MS }, async function modifiedEscape(t) {
+  const MODIFIED = ["Shift+Escape", "Control+Escape", "Alt+Escape", "Meta+Escape"];
+  const tools = '[role="menu"][aria-label="Tools"]';
+  await withLanding(t, { width: 1280 }, async (page) => {
+    const side = (name) => page.locator(".window .shell__side button", { hasText: new RegExp(`^${name}$`) });
+    await side("Settings").click();
+    await frames(page);
+    for (const key of MODIFIED) {
+      await page.keyboard.press(key);
+      await frames(page);
+      assert.equal(await overlayCount(page), 1, `the Settings window after ${key}`);
+    }
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await overlayCount(page), 0, "the Settings window after Esc");
+
+    await side("Tools").click();
+    await page.locator(tools).waitFor({ state: "visible" });
+    await frames(page);
+    for (const key of MODIFIED) {
+      await page.keyboard.press(key);
+      await frames(page);
+      assert.equal(await page.locator(tools).count(), 1, `the Tools menu after ${key}`);
+    }
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.equal(await page.locator(tools).count(), 0, "the Tools menu after Esc");
+  });
+  await withLanding(t, {}, async (page) => {
+    await openDrawer(page);
+    for (const key of MODIFIED) {
+      await page.keyboard.press(key);
+      await frames(page);
+      assert.deepEqual(await drawerState(page), OPEN, `the drawer after ${key}`);
+    }
+    await page.keyboard.press("Escape");
+    await frames(page);
+    assert.deepEqual(await drawerState(page), CLOSED, "the drawer after Esc");
+    assert.equal(await focused(page), "toggle", "the focus after Esc");
+  });
+});
