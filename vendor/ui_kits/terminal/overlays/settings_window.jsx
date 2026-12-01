@@ -1150,7 +1150,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+C" /><KeyRow os={os} action="Paste" keys="Ctrl+V" /></>}
           {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {/* The app has no reveal action to bind, so Explorer lists only actions it has (no stand-in row). */}
-          {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
+          {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="None" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={os} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={os} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
           {l2 === "Preset" && <PresetSubtab />}
           {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
