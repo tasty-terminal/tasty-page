@@ -560,8 +560,6 @@ test("Settings, Plugins and the palette shortcut close the drawer and give focus
   });
 });
 
-// The terminal the search bar sits on and the bar's own state: the terminal's bed and cursor, the bar's popup focus
-// and its query.
 // Opens the demo's search bar with the find key (Cmd+F on macOS, Ctrl+F elsewhere; ControlOrMeta follows the same
 // platform) from the selected tab. The tab strip has no Search button; the demo takes the find key from inside itself.
 // It first waits for the page scroll to hold still for three frames: withLanding's scrollIntoView may still be moving
@@ -581,6 +579,8 @@ async function openSearch(page) {
   await page.locator(".window .shell").getByRole("tab", { selected: true }).focus();
   await page.keyboard.press("ControlOrMeta+f");
 }
+// The terminal the search bar sits on and the bar's own state: the terminal's bed and cursor, the bar's popup focus
+// and its query.
 const searchPane = (page) => page.evaluate(() => {
   const bar = document.querySelector(".window [role=search]");
   let pane = bar.parentElement;
