@@ -143,6 +143,12 @@ function App() {
   // Whether the open notifications popup holds key focus. It takes the keys when it opens and gives them up to a press
   // outside it while it stays open, as the app's notifications popup does (outside click Unfocus, not covering).
   const [notifKeys, setNotifKeys] = React.useState(false);
+  // Whether the DOM focus sits on a shell control outside the pane and outside every popup: a sidebar button, the
+  // status bar's theme toggle or palette chip. The keys are where the focus is, so then no surface holds them: every
+  // surface paints unfocused, no terminal draws the cursor, and find opens nothing (RULES.md section 4, Popup focus,
+  // One focus). The surface picked last in the tab (picked) stays recorded, and takes the keys back when the focus
+  // comes back to the pane (the focus rule below).
+  const [shellFocus, setShellFocus] = React.useState(false);
   const [railMenu, setRailMenu] = React.useState(null); // the collapsed rail's category menu: { anchor, cat }, or null
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [uiScale, setUiScale] = React.useState("md"); // sm | md | lg — chrome zoom
@@ -177,10 +183,11 @@ function App() {
   // press outside it that leaves it open (When the popup lets go). An open search bar stays open on its unfocused
   // terminal with its query (TerminalPane).
   const popupKeys = keyOwner !== null;
-  const paneKeys = !popupKeys;
+  // The pane holds the keys while no popup does and the focus is not on a shell control (shellFocus).
+  const paneKeys = !popupKeys && !shellFocus;
   // The state the keys read, as the last render left it (the listeners below are bound once).
-  const keysNow = React.useRef({ keyOwner, activeTab });
-  keysNow.current = { keyOwner, activeTab };
+  const keysNow = React.useRef({ keyOwner, activeTab, shellFocus });
+  keysNow.current = { keyOwner, activeTab, shellFocus };
   React.useEffect(() => {
     const h = (e) => {
       const owner = keysNow.current.keyOwner;
@@ -203,8 +210,9 @@ function App() {
       // focuses nothing behind the popup, as the app filters a level that is not on the key path (key_level.rs, find
       // is Surface); the kit takes the key there so the browser's find does not open over the popup either. With no
       // popup it opens the bar on the surface that holds key focus when that surface has a terminal to search
-      // (findTarget), and only then takes the key. On a surface with no find (a markdown document) or with no tab, the
-      // kit leaves the key alone and the browser's own find runs, as the app's find handles no other kind and passes
+      // (findTarget), and only then takes the key. On a surface with no find (a markdown document), with no tab, or
+      // with the focus on a shell control outside the pane (shellFocus), the kit leaves the key alone and the
+      // browser's own find runs, as the app's find handles no other kind and passes
       // the key on (surface_actions.rs find_on returns false), and as the landing does. The keys are the app's default
       // find binding (isFindKey).
       if (isFindKey(e)) {
@@ -308,6 +316,7 @@ function App() {
   // The surface find runs on: the active tab's surface that holds key focus, when it has a terminal to search. Read
   // from the refs, so the key listener bound once sees the last render.
   const findTarget = () => {
+    if (keysNow.current.shellFocus) return null;
     const t = tabsNow.current.find((x) => x.id === keysNow.current.activeTab);
     if (!t) return null;
     const key = pickedNow.current[t.id] || FIRST_FOCUS[t.kind];
@@ -421,6 +430,35 @@ function App() {
   const lastFocus = React.useRef(null);
   const focusKeyNow = React.useRef(focusKey);
   focusKeyNow.current = focusKey;
+  // shellFocus follows the DOM focus. A surface box (its chrome included) or the pane's tab strip is the pane, and so is
+  // the page body (a press on nothing that takes focus, a control that went away): the surface picked last holds the
+  // keys again. A popup (a window, the notifications popup, a menu) leaves it as it was, as keyOwner speaks while one
+  // is open. Any other control on the page is the shell. The focus leaving the browser window moves nothing here.
+  const placeShell = React.useCallback((el) => {
+    if (!(el instanceof Element) || el === document.body || !el.isConnected) { setShellFocus(false); return; }
+    if (el.closest("[data-kit-surface], [data-tab-strip]")) { setShellFocus(false); return; }
+    if (layerRef.current?.contains(el) || notifRef.current?.contains(el) || el.closest('[role="menu"]')) return;
+    setShellFocus(true);
+  }, []);
+  React.useEffect(() => {
+    const into = (e) => placeShell(e.target);
+    let t = 0;
+    const out = (e) => {
+      if (e.relatedTarget) return;
+      clearTimeout(t);
+      t = setTimeout(() => { if (document.hasFocus()) placeShell(document.activeElement); }, 0);
+    };
+    document.addEventListener("focusin", into, true);
+    document.addEventListener("focusout", out, true);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("focusin", into, true);
+      document.removeEventListener("focusout", out, true);
+    };
+  }, []);
+  // A popup that closes and leaves the focus on nothing (a menu gone with the focus in it) gives the keys back to the
+  // pane, as When the popup lets go reads.
+  React.useEffect(() => { if (keyOwner === null) placeShell(document.activeElement); }, [keyOwner]);
   React.useEffect(() => {
     // The shell control that has the focus, or that a press is about to give it to (a press on something that cannot
     // take it names none); a window's own controls are not recorded.
