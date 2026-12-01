@@ -69,19 +69,41 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
   // Key focus: inside the bar (the field or one of its buttons) or elsewhere. The field takes it on open (autoFocus),
   // unless the host passes takeFocus false.
   // An inactive OS window changes nothing (RULES.md section 4, Key focus, not selection): when another window takes the
-  // keys, the browser blurs the field with no relatedTarget while the document loses focus and keeps the field as its
-  // active element. That blur leaves the bar holding key focus, so its border and the terminal under it stay as they
-  // were. A move to another element of the page still lets go in that event.
+  // keys, the browser blurs the control that holds the focus with no relatedTarget while the document loses focus and
+  // keeps that control as its active element. Such a leave is held: the bar keeps key focus, so its border and the
+  // terminal under it stay as they were. The page may move its focus while the window is away (a host focusing the
+  // pane, opening a popup, or blurring to the body) and the bar gets no second event, so the held leave is settled when
+  // the window has the focus again: on the window's focus, or the next task when the document already has it (an engine
+  // that still names the bar's control during the blur of a move inside the page). If the active element is then out of
+  // the bar, the bar lets go in that frame. A blur to another element of the page lets go in its own event.
   const [focusIn, setFocusIn] = React.useState(false);
   const told = React.useRef(false);
+  const barRef = React.useRef(null);
+  const held = React.useRef(null); // stops the listeners of a held leave
   const holdKeys = (v) => {
     setFocusIn(v);
     if (told.current !== v) { told.current = v; onKeyFocus?.(v); }
   };
-  const onBarFocus = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) holdKeys(true); };
+  const dropHeld = () => { if (held.current) { held.current(); held.current = null; } };
+  React.useEffect(() => dropHeld, []);
+  const settle = () => {
+    const bar = barRef.current;
+    if (!bar || !bar.ownerDocument.hasFocus()) return;
+    dropHeld();
+    if (!bar.contains(bar.ownerDocument.activeElement)) holdKeys(false);
+  };
+  const holdLeave = (bar) => {
+    dropHeld();
+    const win = bar.ownerDocument.defaultView;
+    win.addEventListener("focus", settle, true);
+    const timer = win.setTimeout(settle, 0);
+    held.current = () => { win.removeEventListener("focus", settle, true); win.clearTimeout(timer); };
+  };
+  const onBarFocus = (e) => { dropHeld(); if (!e.currentTarget.contains(e.relatedTarget)) holdKeys(true); };
   const onBarBlur = (e) => {
-    if (e.currentTarget.contains(e.relatedTarget)) return;
-    if (!document.hasFocus() && e.currentTarget.contains(document.activeElement)) return;
+    const bar = e.currentTarget, doc = bar.ownerDocument;
+    if (bar.contains(e.relatedTarget)) return;
+    if (!doc.hasFocus() || bar.contains(doc.activeElement)) { holdLeave(bar); return; }
     holdKeys(false);
   };
   const onBarPress = (e) => {
@@ -119,7 +141,7 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
     ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)";
 
   return (
-    <div role="search" data-popup-focus={focusIn ? "focused" : "unfocused"} onFocus={onBarFocus} onBlur={onBarBlur} onMouseDown={onBarPress} onKeyDown={onBarKey}
+    <div ref={barRef} role="search" data-popup-focus={focusIn ? "focused" : "unfocused"} onFocus={onBarFocus} onBlur={onBarBlur} onMouseDown={onBarPress} onKeyDown={onBarKey}
       style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", zIndex: 20,
       width: 360, maxWidth: "calc(100% - var(--tasty-space-md))",
       display: "flex", alignItems: "center", gap: 4, padding: 4,
