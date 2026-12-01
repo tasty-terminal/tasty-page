@@ -361,27 +361,65 @@ test("scan composites a covering ::after over a covering ::before", async (t) =>
 
 // Text that a position or a negative margin puts outside a layer's clip box stands beside that layer, on what lies
 // below: here the black of the padding beside white clipped to the content box, or the black of an ancestor beside a
-// white box the text is moved out of. Text in the content box stands on the white.
+// white box the text is moved out of. Text in the content box stands on the white. Each case names the grounds its
+// texts read, and whether the walk stopped there; a case whose truth is white is one that reads as before.
+const WHITE_IN_CONTENT = "linear-gradient(white, white) content-box, black";
+const ON_BLACK = "black";
+const ON_WHITE = "white";
+const PLACED = [
+  ["abs-in-padding", ON_BLACK, `<div style="position: relative; padding: 20px; background: ${WHITE_IN_CONTENT}"><span style="position: absolute; top: 2px; left: 2px">x</span></div>`],
+  ["color-content-box", ON_BLACK, `<div style="background: black"><div style="position: relative; padding: 20px; background: white content-box"><span style="position: absolute; top: 2px; left: 2px">x</span></div></div>`],
+  ["negative-margin", ON_BLACK, `<div style="padding: 20px; background: ${WHITE_IN_CONTENT}"><p style="margin: 0 0 0 -16px">x</p></div>`],
+  ["color-out-of-box", ON_BLACK, `<div style="background: black; padding-bottom: 40px"><div style="height: 10px; background: white"><span style="position: relative; top: 20px">x</span></div></div>`],
+  ["image-out-of-box", ON_BLACK, `<div style="background: black; padding-bottom: 40px"><div style="height: 10px; background-image: linear-gradient(white, white)"><span style="position: relative; top: 20px">x</span></div></div>`],
+  ["overlay-out-of-box", ON_BLACK, `<style>.ov { position: relative; height: 10px } .ov::before { content: ""; position: absolute; inset: 0; background: white }</style><div style="background: black; padding-bottom: 40px"><div class="ov"><span style="position: relative; top: 20px; z-index: 1">x</span></div></div>`],
+  ["no-repeat-out-of-box", ON_BLACK, `<div style="background: black; padding-bottom: 40px"><div style="height: 10px; border: 0 solid; background: linear-gradient(white, white) no-repeat"><span style="position: relative; top: 20px">x</span></div></div>`],
+  ["no-repeat-origin-padding", ON_BLACK, `<div style="background: black"><div style="position: relative; border-left: 20px solid transparent; background: linear-gradient(white, white) no-repeat border-box; background-origin: padding-box; background-size: 100% 100%"><span style="position: absolute; left: -18px">x</span>&nbsp;</div></div>`],
+  ["input-in-padding", ON_BLACK, `<div style="padding: 20px; background: ${WHITE_IN_CONTENT}"><input style="margin-left: -16px; border: 0; padding: 0; background: transparent; color: black" value="x"></div>`],
+  ["overflowing-text", ON_BLACK, `<div style="background: black"><div style="width: 20px; background: white; white-space: nowrap">xxxxxxxxxx</div></div>`],
+  ["overflow-hidden-in-padding", ON_BLACK, `<div style="background: black"><div style="width: 50px; padding: 10px; background: white content-box; overflow: hidden; white-space: nowrap">xxxxxxxxxxxxxxxxxxxxxxxxxxxx</div></div>`],
+  ["scale-2-in-padding", ON_BLACK, `<div style="background: black; padding: 60px"><div style="transform: scale(2); transform-origin: 0 0; padding: 20px; background: white content-box; position: relative; width: 40px; height: 40px"><span style="position: absolute; top: 12px; left: 12px; font-size: 6px">x</span></div></div>`],
+  ["content-box", ON_WHITE, `<div style="position: relative; padding: 20px; background: ${WHITE_IN_CONTENT}"><span>x</span></div>`],
+  ["color-content-box-in", ON_WHITE, `<div style="background: black"><div style="padding: 20px; background: white content-box"><span>x</span></div></div>`],
+  ["overflow-hidden-clips", ON_WHITE, `<div style="background: black"><div style="width: 20px; overflow: hidden; background: white; white-space: nowrap">xxxxxxxxxx</div></div>`],
+  ["ellipsis", ON_WHITE, `<div style="background: black"><div style="width: 50px; padding: 10px; background: white content-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">xxxxxxxxxxxxxxxxxxxxxxxxxxxx</div></div>`],
+  ["small-line-height", ON_WHITE, `<div style="background: black"><div style="background: white content-box; padding: 10px; line-height: 12px; font-size: 16px">x<br>y</div></div>`],
+  ["scale-half-padding", ON_WHITE, `<div style="transform: scale(0.5); transform-origin: 0 0; padding: 20px; background: ${WHITE_IN_CONTENT}"><span>x</span></div>`],
+  ["scale-half-border", ON_WHITE, `<div style="background: black"><div style="transform: scale(0.5); transform-origin: 0 0; border: 8px solid black; background: white padding-box; width: 200px"><p style="margin: 0">x</p></div></div>`],
+  ["rotated", ON_WHITE, `<div style="transform: rotate(90deg); padding: 20px; background: ${WHITE_IN_CONTENT}"><span>x</span></div>`],
+  ["vertical-inline", ON_WHITE, `<div style="writing-mode: vertical-rl; background: black; height: 90px"><span style="background: white content-box; padding: 20px 0">aaa bbb ccc ddd eee fff</span></div>`],
+  ["vertical-inline-padding", ON_WHITE, `<div style="writing-mode: vertical-rl; background: black; height: 60px"><span style="background: white content-box; padding: 10px">xx xx xx xx xx</span></div>`],
+  ["columns", ON_WHITE, `<div style="columns: 2; column-gap: 0; width: 200px; height: 100px; background: black"><div style="background: white content-box; padding-top: 30px">a<br>b<br>c<br>d<br>e<br>f<br>g<br>h</div></div>`],
+];
 test("scan reads the ground beside a layer whose clip box the text stands outside", async (t) => {
   const tab = await fixture(t, "<body style='background: white; color: black'></body>");
-  const white = "linear-gradient(white, white) content-box, black";
-  const result = await tab.evaluate((cases) => cases.map((html) => {
+  const result = await tab.evaluate((cases) => cases.map(([name, , html]) => {
     document.body.innerHTML = html;
     // A grade above 21 records the lowest ground.
     const scan = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } });
-    return [scan.picture.length, ...scan.below.map((r) => `${r.text} ${r.ground} ${r.ratio}`)];
-  }), [
-    `<div style="position: relative; padding: 20px; background: ${white}"><span style="position: absolute; top: 2px; left: 2px">x</span></div>`,
-    `<div style="background: black"><div style="position: relative; padding: 20px; background: white content-box"><span style="position: absolute; top: 2px; left: 2px">x</span></div></div>`,
-    `<div style="padding: 20px; background: ${white}"><p style="margin: 0 0 0 -16px">x</p></div>`,
-    `<div style="background: black; padding-bottom: 40px"><div style="height: 10px; background: white"><span style="position: relative; top: 20px">x</span></div></div>`,
-    `<div style="position: relative; padding: 20px; background: ${white}"><span>x</span></div>`,
-    `<div style="background: black"><div style="padding: 20px; background: white content-box"><span>x</span></div></div>`,
-  ]);
-  assert.deepEqual(result, [
-    [0, "x #000000 1"], [0, "x #000000 1"], [0, "x #000000 1"], [0, "x #000000 1"],
-    [0, "x #ffffff 21"], [0, "x #ffffff 21"],
-  ]);
+    return [name, scan.picture.length, [...new Set(scan.below.map((r) => r.ground))].join(" ")];
+  }), PLACED);
+  const want = PLACED.map(([name, truth]) => [name, 0, truth === ON_BLACK ? "#000000" : "#ffffff"]);
+  assert.deepEqual(result, want, JSON.stringify(result.filter((r, i) => r[2] !== want[i][2])));
+});
+
+// The canvas the root's background paints holds text the root's box does not: text below the end of the page stands on
+// it. When the root has no background the body's paints the canvas. A row reads the same place as the scan.
+test("scan reads the canvas under text past the root's box, and a row reads the place of its text", async (t) => {
+  const far = `<span style="position: absolute; top: 2000px">x</span>`;
+  const grounds = [];
+  for (const [html, body] of [["background: black", ""], ["", "background: black"]]) {
+    const tab = await fixture(t, `<!doctype html><html style="${html}"><body style="margin: 0; color: #777; ${body}">${far}</body></html>`);
+    // Grey reads 4.69 on black and 4.48 on white: a white ground left beside the canvas would be the lowest.
+    grounds.push(await tab.evaluate(() => window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } }).below.map((r) => r.ground)));
+  }
+  assert.deepEqual(grounds, [["#000000"], ["#000000"]]);
+  const tab = await fixture(t, `<body style='background: white; color: black'>${PLACED[0][2].replace("<span ", "<span id='t' ")}</body>`);
+  const row = await tab.evaluate(() => {
+    const r = { id: "t", kind: "text", selector: "#t", token: "ink", grade: 22, state: "rest" };
+    return window.__contrast.measureRows([r], [r], [], { ink: { mocha: "#000000" } }, "mocha")[0].results.map((x) => x.ground);
+  });
+  assert.deepEqual(row, ["#000000"]);
 });
 
 test("measureMarks reads an opaque gradient above a multicolor ground", async (t) => {

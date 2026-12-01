@@ -336,11 +336,12 @@ export function pageLib() {
   // its own) and placed at a percentage or 0.
   // For text the place is where the text stands (textPlace()), measured against the element's boxes: a layer leaves
   // it bare when any of it lies outside the layer's clip box, or, along an axis the layer does not repeat, outside its
-  // positioning area. A position or a negative margin can put text on an ancestor's padding or border, or outside its
-  // box, and the color and a covering pseudo-element (taken as the border box) leave such text bare too. A layer that
-  // leaves the text bare does not hide what lies below it. A layer clipped to the text is left as it was read before:
-  // bare when an image, painting when the color. Where the place is not known (generated text, which has no node to
-  // measure) the text is taken to stand in the content box of each element, which every clip and origin box holds.
+  // positioning area. A position or a negative margin can put text on an ancestor's padding, or outside its box, and
+  // the color and a covering pseudo-element (taken as the border box) leave such text bare too. A layer that leaves the
+  // text bare does not hide what lies below it. A layer clipped to the text is left as it was read before: bare when
+  // an image, painting when the color. Where the place or a box is not known (generated text, which has no node to
+  // measure, and the cases shown() and boxesOf() name) the text is taken to stand in the content box of each element,
+  // which every clip and origin box holds.
   // A mark (line) may lie on the border or the padding, so for a mark the layer must also be clipped to the border box
   // and, unless it repeats, placed from it; the color and a covering pseudo-element leave nothing bare. Both the ground
   // under text (groundsOf) and the ground under a mark (markGrounds) read it.
@@ -349,18 +350,61 @@ export function pageLib() {
     if (t.length === 2) return t;
     return t[0] === "repeat-x" ? ["repeat", "no-repeat"] : t[0] === "repeat-y" ? ["no-repeat", "repeat"] : [t[0], t[0]];
   };
-  // The boxes of e in viewport pixels, one per fragment (an inline box broken across lines has several): its border
-  // box, or that box less its border (padding-box) or less its border and padding (content-box). A box broken across
-  // lines keeps its start edges on its first fragment only and its end edges on its last.
+  // The screen scale of e along x and y: the product of the scales its own transform and its ancestors' put on it.
+  // null when one of them also turns, skews, mirrors or zooms it, or moves it in depth, which a scale per axis does not
+  // describe. A translation only moves it.
+  const scaleOf = (e) => {
+    let sx = 1, sy = 1;
+    for (let a = e; a; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if ((s.zoom && s.zoom !== "1" && s.zoom !== "normal") || (s.rotate && s.rotate !== "none")) return null;
+      if (s.scale && s.scale !== "none") {
+        const [x, y = x] = s.scale.split(/\s+/).map(Number);
+        if (!(x > 0 && y > 0)) return null;
+        sx *= x; sy *= y;
+      }
+      if (s.transform && s.transform !== "none") {
+        let m;
+        try { m = new DOMMatrixReadOnly(s.transform); } catch { return null; }
+        if (m.b || m.c || m.m13 || m.m23 || m.m31 || m.m32 || m.m14 || m.m24 || m.m34 || m.m33 !== 1 || m.m44 !== 1 || !(m.a > 0 && m.d > 0)) return null;
+        sx *= m.a; sy *= m.d;
+      }
+    }
+    return [sx, sy];
+  };
+  // Which side of a box broken into several fragments starts it and which ends it: an inline box broken across lines
+  // along its inline axis (left to right, or top to bottom in vertical writing, the other way in rtl), a block box
+  // broken across columns or pages along its block axis (top to bottom, or right to left in vertical-rl). The other two
+  // sides belong to every fragment, and with box-decoration-break: clone all four do. null where that is not known.
+  const breakSides = (s) => {
+    const vertical = s.writingMode === "vertical-rl" || s.writingMode === "vertical-lr";
+    if (!vertical && s.writingMode !== "horizontal-tb") return null;
+    if (s.display === "inline") {
+      const sides = vertical ? ["Top", "Bottom"] : ["Left", "Right"];
+      return s.direction === "rtl" ? sides.reverse() : sides;
+    }
+    if (!/^(block|list-item|flow-root)$/.test(s.display)) return null;
+    return !vertical ? ["Top", "Bottom"] : s.writingMode === "vertical-rl" ? ["Right", "Left"] : ["Left", "Right"];
+  };
+  // The boxes of e in viewport pixels, one per fragment (a box broken across lines or columns has several): its border
+  // box, or that box less its border (padding-box) or less its border and padding (content-box), at the scale e is
+  // drawn at (scaleOf()). A fragment carries a start or end side only as breakSides() says. null where the scale or the
+  // sides are not known.
   const boxesOf = (e, which) => {
     const frags = [...e.getClientRects()];
     if (which === "border-box" || frags.length === 0) return frags;
+    const scale = scaleOf(e);
+    if (!scale) return null;
     const s = getComputedStyle(e);
-    const [t, r, b, l] = SIDES.map((d) => parseFloat(s[`border${d}Width`]) + (which === "content-box" ? parseFloat(s[`padding${d}`]) : 0));
-    const rtl = s.direction === "rtl";
+    const inset = Object.fromEntries(SIDES.map((d, k) => [d, (parseFloat(s[`border${d}Width`]) + (which === "content-box" ? parseFloat(s[`padding${d}`]) : 0)) * scale[k % 2 === 0 ? 1 : 0]]));
+    let ends = [null, null];
+    if (frags.length > 1 && (s.boxDecorationBreak || s.webkitBoxDecorationBreak) !== "clone") {
+      ends = breakSides(s);
+      if (!ends) return null;
+    }
     return frags.map((f, i) => {
-      const first = i === 0, last = i === frags.length - 1;
-      return { left: f.left + ((rtl ? last : first) ? l : 0), right: f.right - ((rtl ? first : last) ? r : 0), top: f.top + t, bottom: f.bottom - b };
+      const on = (d) => (d === ends[0] ? i === 0 : d === ends[1] ? i === frags.length - 1 : true) ? inset[d] : 0;
+      return { left: f.left + on("Left"), right: f.right - on("Right"), top: f.top + on("Top"), bottom: f.bottom - on("Bottom") };
     });
   };
   // Half a pixel either way, so a glyph box on the edge of a box it sits in, rounded apart, still lies in it.
@@ -369,23 +413,38 @@ export function pageLib() {
   // Whether every rectangle of the place lies in one of the boxes, along the given axes. An element with no box (display
   // contents) is read as before, as if it held the place.
   const holds = (boxes, place, ks = [0, 1]) => boxes.length === 0 || place.every((p) => boxes.some((b) => ks.every((k) => along(p, b, k))));
-  // The rectangles of a place that an ancestor's overflow clip leaves on screen, from the element given up: along an axis
-  // whose overflow is not visible an element shows its content only inside its padding box. A rectangle clipped away
-  // is dropped. The canvas, which the root's background paints, holds the rest.
-  const shown = (rects, from) => {
+  // The rectangles of a place that stay on screen, or null when that is not known. el is the element whose text or box
+  // the rectangles are, and from the first element whose overflow can clip them. Along an axis whose overflow is not
+  // visible an element shows its content only inside its padding box; with text-overflow other than clip it also cuts
+  // the text of its lines at the end of its content box along the inline axis, where it draws the ellipsis. The
+  // rectangles are measured on screen, so where el or an ancestor is drawn turned or skewed (scaleOf()) the place is
+  // not known. Nor is it when every rectangle is clipped away: such text is not on screen where it is laid out (text
+  // scrolled out of view, or positioned out of an ancestor that is not its containing block, which this does not tell
+  // apart), so the layers are read as before.
+  const shown = (rects, el, from) => {
+    if (!scaleOf(el)) return null;
     let out = rects.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })).filter((r) => r.right > r.left && r.bottom > r.top);
-    for (let e = from; e && out.length; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      const x = s.overflowX !== "visible", y = s.overflowY !== "visible";
-      if (!x && !y) continue;
-      const [b] = boxesOf(e, "padding-box");
-      if (!b) continue;
+    const cut = (b, x, y) => {
       out = out.map((r) => ({
         left: x ? Math.max(r.left, b.left) : r.left, right: x ? Math.min(r.right, b.right) : r.right,
         top: y ? Math.max(r.top, b.top) : r.top, bottom: y ? Math.min(r.bottom, b.bottom) : r.bottom,
       })).filter((r) => r.right > r.left && r.bottom > r.top);
+    };
+    for (let e = from; e && out.length; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      const x = s.overflowX !== "visible", y = s.overflowY !== "visible";
+      if (!x && !y) continue;
+      const [b] = boxesOf(e, "padding-box") ?? [];
+      if (!b) return null;
+      cut(b, x, y);
+      const vertical = /^(vertical|sideways)/.test(s.writingMode || "");
+      if (s.textOverflow && s.textOverflow !== "clip" && (vertical ? y : x)) {
+        const [c] = boxesOf(e, "content-box") ?? [];
+        if (!c) return null;
+        cut(c, !vertical, vertical);
+      }
     }
-    return out;
+    return out.length ? out : null;
   };
   // Where the text of a node stands: one rectangle per line, from its first to its last character that is not white
   // space. A text rectangle is the font's content area, which can be taller than the line: CSS centres the line-height
@@ -403,21 +462,34 @@ export function pageLib() {
       return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut };
     });
   };
-  // The place a reading stands on, as on-screen rectangles: a text node's lines; the text under an element, or the
-  // element's border box when it holds none, or an svg or a shape; the content box of an input, where its value or
-  // placeholder is drawn. Generated text has no node to measure, so its place is null.
-  const textPlace = (node) => shown(nodeRects(node), node.parentElement);
+  // The place a reading stands on, as on-screen rectangles (shown()), or null where it is not known: a text node's
+  // lines; the text under an element, or the element's border box when it holds none, or an svg or a shape; the content
+  // box of an input, where its value or placeholder is drawn. Generated text has no node to measure, so its place is
+  // null. Under an element, text with no box is left out, and any text whose place is not known leaves the element's
+  // place not known.
+  const textPlace = (node) => shown(nodeRects(node), node.parentElement, node.parentElement);
+  const boxPlace = (el) => shown([el.getBoundingClientRect()], el, el.parentElement);
   const elementPlace = (el, pseudo) => {
     if (pseudo) return null;
     const tag = el.tagName.toLowerCase();
-    if (tag === "input" || tag === "textarea") return shown(boxesOf(el, "content-box"), el.parentElement);
+    if (tag === "input" || tag === "textarea") {
+      const boxes = boxesOf(el, "content-box");
+      return boxes && shown(boxes, el, el.parentElement);
+    }
     if (el.namespaceURI !== "http://www.w3.org/2000/svg") {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const rects = [];
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent.trim() && !n.parentElement.closest("svg")) rects.push(...textPlace(n));
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest("svg")) continue;
+        const lines = nodeRects(n);
+        if (lines.length === 0) continue;
+        const place = shown(lines, n.parentElement, n.parentElement);
+        if (!place) return null;
+        rects.push(...place);
+      }
       if (rects.length) return rects;
     }
-    return shown([el.getBoundingClientRect()], el.parentElement);
+    return boxPlace(el);
   };
   const layersOf = (e, underBorder, line, place) => {
     const s = getComputedStyle(e);
@@ -433,13 +505,15 @@ export function pageLib() {
       return r.backgroundImage === "none" && !(parse(r.backgroundColor)?.[3] > 0);
     };
     const boxes = new Map();
-    // Whether the text lies in the given box along the given axes. Without a place, and for the canvas, it does.
+    // Whether the text lies in the given box along the given axes. Without a place, for the canvas, and where the box is
+    // not known (boxesOf()), it does.
     const inBox = (which, ks) => {
       if (!place || which === "text") return true;
       if (!boxes.has("canvas")) boxes.set("canvas", onCanvas());
       if (boxes.get("canvas")) return true;
       if (!boxes.has(which)) boxes.set(which, boxesOf(e, which));
-      return holds(boxes.get(which), place, ks);
+      const b = boxes.get(which);
+      return !b || holds(b, place, ks);
     };
     const paintsAll = (i) => {
       const size = listAt(s.backgroundSize, i, "auto");
@@ -619,13 +693,13 @@ export function pageLib() {
       for (const side of ["Top", "Bottom", "Left", "Right"]) if (parseFloat(cs[`border${side}Width`]) > 0) return parse(cs[`border${side}Color`]);
       return null;
     };
-    if (row.kind === "edge") return { ink: edgeInk(), ground: groundsOf(el, false, shown([el.getBoundingClientRect()], el.parentElement)) };
+    if (row.kind === "edge") return { ink: edgeInk(), ground: groundsOf(el, false, boxPlace(el)) };
     let ink;
     if (row.kind === "glyph") {
       if (pseudo) ink = parse(cs.borderLeftColor);
       else {
         const inks = rowInks(el, () => {});
-        if (inks.length) return { inks, ground: groundsOf(el, true, shown([el.getBoundingClientRect()], el.parentElement)) };
+        if (inks.length) return { inks, ground: groundsOf(el, true, boxPlace(el)) };
         ink = parse(cs.color);
       }
     } else if (row.kind === "mark" && !el.textContent.trim()) ink = parse(cs.backgroundColor);
