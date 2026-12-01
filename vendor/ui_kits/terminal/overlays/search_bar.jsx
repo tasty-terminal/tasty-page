@@ -148,6 +148,9 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
       background: "var(--tasty-surface-raised)",
       border: `var(--tasty-border-width) solid ${focusIn ? "var(--tasty-popup-border-focused)" : "var(--tasty-popup-border-unfocused)"}`,
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)",
+      // The border changes in the frame focus changes (RULES.md Popup focus, Unfocused), so the shell never transitions,
+      // also where a page stretches every transition for reduced motion.
+      transitionProperty: "none",
       fontFamily: "var(--tasty-font-ui)" }}>
       <span style={{ flex: 1, minWidth: 60, display: "flex" }}>
         <Input block ground="raised" invalid={hasQuery && error} autoFocus={takeFocus} placeholder="Search..." value={q}

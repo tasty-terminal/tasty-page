@@ -96,14 +96,30 @@ function Prompt({ branch }) {
 // Under a popup that holds key focus; Popup focus, One focus). The bar tells the pane itself (SearchBar onKeyFocus), so
 // a host passes nothing more. A press in the terminal takes key focus out of the bar and the pane paints focused in
 // that frame, with the bar open on popup-border-unfocused. Once the bar closes, the pane paints from focused alone.
+// The bed, the default ink and the cursor change in one frame (RULES.md section 4, Rules for the bed, No motion; Terminal
+// cursor), and terminal content never animates (README Motion). So the pane and its content take no transition, also
+// where a page stretches every transition for reduced motion: an inherited ink change would otherwise reach the lines a
+// frame after the bed. The bar inside keeps its own controls' feedback.
+const PANE_CSS = `.tasty-terminal-pane, .tasty-terminal-pane > [data-terminal-content], .tasty-terminal-pane > [data-terminal-content] * { transition-property: none; }`;
+let paneCssInjected = false;
+function ensurePaneCss() {
+  if (paneCssInjected || typeof document === "undefined") return;
+  const el = document.createElement("style");
+  el.id = "tasty-terminal-pane-css";
+  el.textContent = PANE_CSS;
+  document.head.appendChild(el);
+  paneCssInjected = true;
+}
+
 function TerminalPane({ session, focused, searchOpen, onSearchClose, searchDefaultQuery }) {
+  ensurePaneCss();
   const [barKeys, setBarKeys] = React.useState(false);
   // A closed bar holds no keys. React passes no blur from the removed bar, so its onKeyFocus is not told false; the pane
   // clears its own flag here, and paint never reads it while the bar is closed.
   React.useEffect(() => { if (!searchOpen) setBarKeys(false); }, [searchOpen]);
   const paintFocused = !!focused && !(searchOpen && barKeys);
   return (
-    <div style={{
+    <div className="tasty-terminal-pane" style={{
       flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative", isolation: "isolate",
       background: paintFocused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
       color: paintFocused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)",
