@@ -40,8 +40,10 @@ function SearchToggle({ label, active, title, onClick }) {
 // takeFocus: the field takes key focus when the bar mounts. A host mounts the bar with it only on a focused terminal;
 // a bar drawn on a terminal without key focus (a frame, or a host that mounts it under a popup) passes false, so the
 // field does not take the focus from where it is. defaultQuery: the query the bar starts with, for such a frame.
-// onKeyFocus: told true when key focus enters the bar (the field or one of its buttons) and false when it leaves, in
-// the same event, so the terminal under the bar changes its paint in the frame the bar's border does (TerminalPane).
+// onKeyFocus: told once when key focus crosses the bar's edge, true on the way in (the field or one of its buttons)
+// and false on the way out, in the same event, so the terminal under the bar changes its paint in the frame the bar's
+// border does (TerminalPane). A move between the bar's own controls tells nothing. A bar removed while it holds the
+// focus is not told false (React passes no blur from a removed tree), so a host that removes it clears its own record.
 function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", onKeyFocus }) {
   const [q, setQ] = React.useState(defaultQuery);
   const [matchCase, setMatchCase] = React.useState(false);   // "Aa" — default off (case-insensitive)
@@ -66,9 +68,22 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
 
   // Key focus: inside the bar (the field or one of its buttons) or elsewhere. The field takes it on open (autoFocus),
   // unless the host passes takeFocus false.
+  // An inactive OS window changes nothing (RULES.md section 4, Key focus, not selection): when another window takes the
+  // keys, the browser blurs the field with no relatedTarget while the document loses focus and keeps the field as its
+  // active element. That blur leaves the bar holding key focus, so its border and the terminal under it stay as they
+  // were. A move to another element of the page still lets go in that event.
   const [focusIn, setFocusIn] = React.useState(false);
-  const onBarFocus = () => { setFocusIn(true); onKeyFocus?.(true); };
-  const onBarBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setFocusIn(false); onKeyFocus?.(false); } };
+  const told = React.useRef(false);
+  const holdKeys = (v) => {
+    setFocusIn(v);
+    if (told.current !== v) { told.current = v; onKeyFocus?.(v); }
+  };
+  const onBarFocus = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) holdKeys(true); };
+  const onBarBlur = (e) => {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    if (!document.hasFocus() && e.currentTarget.contains(document.activeElement)) return;
+    holdKeys(false);
+  };
   const onBarPress = (e) => {
     if (e.button !== 0 || e.target.closest("button:not(:disabled), input")) return;
     e.preventDefault();

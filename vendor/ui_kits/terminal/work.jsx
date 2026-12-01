@@ -98,8 +98,8 @@ function Prompt({ branch }) {
 // that frame, with the bar open on popup-border-unfocused. Once the bar closes, the pane paints from focused alone.
 function TerminalPane({ session, focused, searchOpen, onSearchClose, searchDefaultQuery }) {
   const [barKeys, setBarKeys] = React.useState(false);
-  // A closed bar holds no keys. Its unmount sends no blur, so the flag is cleared here, and paint never reads it while
-  // the bar is closed.
+  // A closed bar holds no keys. React passes no blur from the removed bar, so its onKeyFocus is not told false; the pane
+  // clears its own flag here, and paint never reads it while the bar is closed.
   React.useEffect(() => { if (!searchOpen) setBarKeys(false); }, [searchOpen]);
   const paintFocused = !!focused && !(searchOpen && barKeys);
   return (
