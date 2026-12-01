@@ -1,4 +1,5 @@
 import React from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
@@ -72,32 +73,36 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
   // keys, the browser blurs the control that holds the focus with no relatedTarget while the document loses focus and
   // keeps that control as its active element. Such a leave is held: the bar keeps key focus, so its border and the
   // terminal under it stay as they were. The page may move its focus while the window is away (a host focusing the
-  // pane, opening a popup, or blurring to the body) and the bar gets no second event, so the held leave is settled when
-  // the window has the focus again: on the window's focus, or the next task when the document already has it (an engine
-  // that still names the bar's control during the blur of a move inside the page). If the active element is then out of
-  // the bar, the bar lets go in that frame. A blur to another element of the page lets go in its own event.
+  // pane, opening a popup, blurring to the body, or a child frame taking it) and the bar gets no second event, and the
+  // focus that comes back may reach only a child frame's window. So a held leave is checked every animation frame until
+  // the document has the focus again, and settled in that first frame: if the active element is then out of the bar,
+  // the bar lets go before the frame paints; if it is in the bar, nothing changes. The check also settles an engine that
+  // still names the bar's control during the blur of a move inside the page. It stops when it settles, when key focus
+  // comes back into the bar and when the bar goes. A blur to another element of the page lets go in its own event.
+  // The callback told is the one the host passed last, so a host that swaps or drops onKeyFocus while a leave is held
+  // gets the change on its current callback, or none.
   const [focusIn, setFocusIn] = React.useState(false);
   const told = React.useRef(false);
-  const barRef = React.useRef(null);
-  const held = React.useRef(null); // stops the listeners of a held leave
+  const keyFocus = React.useRef(onKeyFocus);
+  keyFocus.current = onKeyFocus;
+  const held = React.useRef(null); // cancels the frame check of a held leave
   const holdKeys = (v) => {
     setFocusIn(v);
-    if (told.current !== v) { told.current = v; onKeyFocus?.(v); }
+    if (told.current !== v) { told.current = v; keyFocus.current?.(v); }
   };
   const dropHeld = () => { if (held.current) { held.current(); held.current = null; } };
   React.useEffect(() => dropHeld, []);
-  const settle = () => {
-    const bar = barRef.current;
-    if (!bar || !bar.ownerDocument.hasFocus()) return;
-    dropHeld();
-    if (!bar.contains(bar.ownerDocument.activeElement)) holdKeys(false);
-  };
   const holdLeave = (bar) => {
     dropHeld();
-    const win = bar.ownerDocument.defaultView;
-    win.addEventListener("focus", settle, true);
-    const timer = win.setTimeout(settle, 0);
-    held.current = () => { win.removeEventListener("focus", settle, true); win.clearTimeout(timer); };
+    const doc = bar.ownerDocument, win = doc.defaultView;
+    let frame;
+    const check = () => {
+      if (!doc.hasFocus()) { frame = win.requestAnimationFrame(check); return; }
+      held.current = null;
+      if (!bar.contains(doc.activeElement)) flushSync(() => holdKeys(false));
+    };
+    frame = win.requestAnimationFrame(check);
+    held.current = () => win.cancelAnimationFrame(frame);
   };
   const onBarFocus = (e) => { dropHeld(); if (!e.currentTarget.contains(e.relatedTarget)) holdKeys(true); };
   const onBarBlur = (e) => {
@@ -141,7 +146,7 @@ function SearchBar({ lines = [], onClose, takeFocus = true, defaultQuery = "", o
     ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)";
 
   return (
-    <div ref={barRef} role="search" data-popup-focus={focusIn ? "focused" : "unfocused"} onFocus={onBarFocus} onBlur={onBarBlur} onMouseDown={onBarPress} onKeyDown={onBarKey}
+    <div role="search" data-popup-focus={focusIn ? "focused" : "unfocused"} onFocus={onBarFocus} onBlur={onBarBlur} onMouseDown={onBarPress} onKeyDown={onBarKey}
       style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", zIndex: 20,
       width: 360, maxWidth: "calc(100% - var(--tasty-space-md))",
       display: "flex", alignItems: "center", gap: 4, padding: 4,
