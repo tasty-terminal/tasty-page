@@ -45,6 +45,7 @@ export const REMOTE_ROW_COPY = {
   "remote.row.reason.endpoint": {"en": "Could not prepare the local tunnel endpoint for profile {}.", "ko": "{} 프로필의 로컬 터널 엔드포인트를 준비하지 못했습니다.", "ja": "プロファイル {} のローカルトンネルエンドポイントを準備できませんでした。", "zh-Hans": "无法为配置档 {} 准备本地隧道端点。"},
   "remote.row.reason.self": {"en": "Profile {} points at this Tasty, so it was not connected.", "ko": "{} 프로필은 지금 실행 중인 Tasty를 가리키므로 연결하지 않았습니다.", "ja": "プロファイル {} は実行中の Tasty 自身を指しているため、接続しませんでした。", "zh-Hans": "配置档 {} 指向当前 Tasty，因此未连接。"},
   "remote.row.reason.incompatible": {"en": "Profile {} points at a Tasty incompatible with this one, so it was not connected.", "ko": "{} 프로필이 가리키는 Tasty가 이 Tasty와 호환되지 않아 연결하지 않았습니다.", "ja": "プロファイル {} が指す Tasty はこの Tasty と互換性がないため、接続しませんでした。", "zh-Hans": "配置档 {} 指向的 Tasty 与当前 Tasty 不兼容，因此未连接。"},
+  "remote.row.reason.target_changed": {"en": "Profile {} now points at a different Tasty than when the list was opened, so it was not connected. Reopen the list and choose again.", "ko": "{} 프로필의 연결 대상이 목록을 연 뒤 다른 Tasty로 바뀌어 연결하지 않았습니다. 목록을 다시 열어 한 번 더 선택하세요.", "ja": "プロファイル {} は一覧を開いたときとは別の Tasty を指しているため、接続しませんでした。一覧を開き直し、もう一度選択してください。", "zh-Hans": "配置档 {} 现在指向的 Tasty 与打开列表时不同，因此未连接。请重新打开列表并再次选择。"},
   "remote.row.menu.disconnect": {"en": "Disconnect", "ko": "연결 끊기", "ja": "接続を切る", "zh-Hans": "断开连接"},
   "remote.row.menu.close_local": {"en": "Close locally", "ko": "로컬에서 닫기", "ja": "ローカルで閉じる", "zh-Hans": "在本地关闭"},
   "remote.row.menu.close_remote": {"en": "Close remote workspace…", "ko": "원격 워크스페이스 닫기…", "ja": "リモートワークスペースを閉じる…", "zh-Hans": "关闭远程工作区…"},

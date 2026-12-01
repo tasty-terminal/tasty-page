@@ -20,9 +20,9 @@ import { rt } from "./remote_row_copy.js";
 // and a status word says why. The action (Connect / Reconnect) lives only in the connection popup and the menu.
 
 export const REMOTE_ROW_STATES = ["connected", "connecting", "reconnecting", "disconnected", "not_connected"];
-export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self", "incompatible"];
+export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self", "incompatible", "target_changed"];
 // the reason's argument: profile name or remote workspace name
-export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile", incompatible: "profile" };
+export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile", incompatible: "profile", target_changed: "profile" };
 
 const TRYING = { connecting: true, reconnecting: true };
 // a row that had a screen in this run says Reconnect; one that never connected says Connect
