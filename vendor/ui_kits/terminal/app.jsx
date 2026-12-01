@@ -229,7 +229,7 @@ function App() {
       // find binding (isFindKey).
       if (isFindKey(e)) {
         if (owner) { e.preventDefault(); return; }
-        const target = findTarget();
+        const target = keysNow.current.shellFocus ? null : findTarget();
         if (target) { e.preventDefault(); openFind(target); }
       }
       // Esc goes to the popup that holds the keys and closes it alone, as the app's focused popup takes Esc in its own
@@ -334,10 +334,12 @@ function App() {
   const pickedNow = React.useRef(picked);
   pickedNow.current = picked;
   const [findAsk, setFindAsk] = React.useState(0);
-  // The surface find runs on: the active tab's surface that holds key focus, when it has a terminal to search. Read
-  // from the refs, so the key listener bound once sees the last render.
+  // The surface find runs on: the active tab's surface recorded as holding key focus, when it has a terminal to
+  // search. Read from the refs, so the key listener bound once sees the last render. The find key pressed on a shell
+  // control does not ask this (the key handler checks shellFocus first): no surface holds that key. The palette's Find
+  // does ask it, whatever had the focus when the palette opened, as the app's palette runs a command on the surface
+  // the palette was opened over (tasty src/adapters/ui/popup/command_palette.rs:470).
   const findTarget = () => {
-    if (keysNow.current.shellFocus) return null;
     const t = tabsNow.current.find((x) => x.id === keysNow.current.activeTab);
     if (!t) return null;
     const key = pickedNow.current[t.id] || FIRST_FOCUS[t.kind];
