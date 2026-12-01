@@ -178,9 +178,3 @@
   .window .shell__panes--mixed { flex-direction: column; }
   .window .shell__panes--mixed .shell__pane { min-height: 0; }
 }
-
-/* The palette chip's modifier, of Cmd+Shift+P on macOS and Ctrl+Shift+P elsewhere. The page script in Landing.astro
-   names the platform on <html> while the page parses (AppShell PALETTE_KEYS): Ctrl unless it says cmd. */
-.shell-mod [data-mod="cmd"] { display: none; }
-html[data-palette-mod="cmd"] .shell-mod [data-mod="ctrl"] { display: none; }
-html[data-palette-mod="cmd"] .shell-mod [data-mod="cmd"] { display: inline; }

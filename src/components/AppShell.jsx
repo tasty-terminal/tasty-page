@@ -135,15 +135,10 @@ function toolsRoom() {
 }
 const TABBABLE = "a[href], button, input, select, textarea, [tabindex]";
 
-// The palette chip's chord, the app's palette key (the page script in Landing.astro). The script sets data-palette-mod on
-// <html> while the page parses, and the CSS shows the matching modifier, so the server markup and the first paint carry
-// both and the page shows the platform's own: Cmd+Shift+P on macOS, Ctrl+Shift+P elsewhere. Without the script the chip
-// reads Ctrl+Shift+P, the chord the app binds on every platform.
-const PALETTE_KEYS = [
-  <span className="shell-mod"><span data-mod="cmd">Cmd</span><span data-mod="ctrl">Ctrl</span></span>,
-  "Shift",
-  "P",
-];
+// The palette chip's chord: Ctrl+Shift+P on every platform, macOS included. The app's status bar shows the first binding
+// of toggle_command_palette (tasty src/adapters/ui/status_bar.rs:58), which is ctrl+shift+p, and the page script in
+// Landing.astro takes it everywhere.
+const PALETTE_KEYS = ["Ctrl", "Shift", "P"];
 
 // The palette's rows. Its Find row shows the find key the demo takes (onFindKey): Cmd+F on macOS, Ctrl+F elsewhere. A
 // row bound to the app's alt token (Split Pane Vertical, Alt+E) reads Cmd on macOS, where that token is Command (tasty

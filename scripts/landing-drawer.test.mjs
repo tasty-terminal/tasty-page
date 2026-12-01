@@ -23,7 +23,8 @@ const UNDER = [".window .shell__tabs", ".window .shell__panes", ".window .shell_
 
 // Opens path at the given size and motion setting, waits for the landing's app shell to hydrate, centres the window
 // picture in the viewport and hands run the page and its context. The browser and the server close after the test.
-async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce", touch = false } = {}, run) {
+// mac: the page reads a macOS browser (navigator.platform MacIntel, no userAgentData) from before its first script runs.
+async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce", touch = false, mac = false } = {}, run) {
   assert.ok(existsSync(join(dist, path, "index.html")), `No built ${path}index.html. Run npm run build first.`);
   const server = await serve();
   let browser = null;
@@ -34,6 +35,12 @@ async function withLanding(t, { path = "/", width = 390, height = 844, motion = 
   }, { timeout: LIMIT_MS });
   browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US", hasTouch: touch });
+  if (mac) {
+    await context.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" });
+      Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
+    });
+  }
   const page = await context.newPage();
   page.setDefaultTimeout(LIMIT_MS);
   const errors = [];
@@ -1514,25 +1521,56 @@ test("the panes are the tab panel of the active tab, and lose the reference when
   });
 });
 
-// The palette key is the app's default binding (Landing.astro): Ctrl+Shift+P on every platform and Alt+Shift+P off
-// macOS, each with no other modifier. Ctrl+K, the landing's old key, and a chord with an extra modifier open nothing,
-// and the status bar chip names Ctrl+Shift+P off macOS.
-test("the palette opens on Ctrl+Shift+P and Alt+Shift+P and not on Ctrl+K or with another modifier", { timeout: PAGE_MS }, async function paletteKey(t) {
-  await withLanding(t, { width: 1280 }, async (page) => {
-    const chip = await page.locator('.window .shell__status button[aria-label="Command palette"]').innerText();
-    assert.equal(chip.replace(/\s+/g, ""), "Ctrl+Shift+Ppalette", "the chip off macOS");
-    for (const [key, opens] of [["Control+k", 0], ["Control+Shift+P", 1], ["Alt+Shift+P", 1], ["Control+Alt+Shift+P", 0], ["Control+Shift+K", 0]]) {
-      await page.locator(".window .shell").getByRole("tab", { selected: true }).focus();
-      await page.keyboard.press(key);
-      await frames(page);
-      assert.equal(await overlayCount(page), opens, `the palette after ${key}`);
-      if (opens) {
+// The palette key is the app's default binding (Landing.astro): Ctrl+Shift+P on every platform, and Alt+Shift+P off
+// macOS or Cmd+Shift+P on macOS, each with no other modifier. Ctrl+K and Cmd+K, the landing's old keys, the same keys
+// without Shift, and a chord with an extra modifier open nothing. The P is read by its place: a key whose code is KeyP
+// opens the palette whatever character it types, a key on another place that types p does not, a physical F13 to F24
+// never does, and a key with no code is read by its character. The status bar chip names Ctrl+Shift+P on both platforms,
+// as the app's status bar shows the first binding, and the palette's Split Pane Vertical row reads Alt+E off macOS and
+// Cmd+E on macOS.
+test("the palette opens on the app's key for the platform and not on Ctrl+K, without Shift or with another modifier", { timeout: PAGE_MS }, async function paletteKey(t) {
+  const PLATFORMS = [
+    { mac: false, split: "Alt+E", keys: [["Control+k", 0], ["Control+Shift+P", 1], ["Alt+Shift+P", 1], ["Meta+Shift+P", 0], ["Control+p", 0], ["Alt+p", 0],
+      ["Control+Alt+Shift+P", 0], ["Control+Shift+K", 0]] },
+    { mac: true, split: "Cmd+E", keys: [["Meta+k", 0], ["Control+Shift+P", 1], ["Meta+Shift+P", 1], ["Alt+Shift+P", 0], ["Meta+p", 0], ["Control+p", 0],
+      ["Control+Meta+Shift+P", 0], ["Meta+Shift+K", 0]] },
+  ];
+  const PLACES = [[{ code: "KeyP", key: "l" }, 1], [{ code: "KeyL", key: "p" }, 0], [{ code: "F13", key: "p" }, 0], [{ code: "F24", key: "p" }, 0], [{ code: "", key: "p" }, 1]];
+  for (const { mac, split, keys } of PLATFORMS) {
+    await withLanding(t, { width: 1280, mac }, async (page) => {
+      const where = mac ? "on macOS" : "off macOS";
+      const tab = page.locator(".window .shell").getByRole("tab", { selected: true });
+      const close = async (what) => {
         await page.keyboard.press("Escape");
         await frames(page);
-        assert.equal(await overlayCount(page), 0, `the palette after Esc from ${key}`);
+        assert.equal(await overlayCount(page), 0, `the palette after Esc from ${what} ${where}`);
+      };
+      const chip = page.locator('.window .shell__status button[aria-label="Command palette"]');
+      assert.equal((await chip.innerText()).replace(/\s+/g, ""), "Ctrl+Shift+Ppalette", `the chip ${where}`);
+      for (const [key, opens] of keys) {
+        await tab.focus();
+        await page.keyboard.press(key);
+        await frames(page);
+        assert.equal(await overlayCount(page), opens, `the palette after ${key} ${where}`);
+        if (opens) await close(key);
       }
-    }
-  });
+      for (const [init, opens] of PLACES) {
+        const what = `code ${init.code || "(none)"} key ${init.key}`;
+        await tab.focus();
+        const taken = await tab.evaluate((el, i) => !el.dispatchEvent(new KeyboardEvent("keydown",
+          { ...i, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })), init);
+        await frames(page);
+        assert.equal(await overlayCount(page), opens, `the palette after Ctrl+Shift with ${what} ${where}`);
+        assert.equal(taken, !!opens, `Ctrl+Shift with ${what} taken from the browser ${where}`);
+        if (opens) await close(what);
+      }
+      await chip.click();
+      await frames(page);
+      const row = page.locator(".shell-overlays [data-palette-row]", { hasText: "Split Pane Vertical" });
+      assert.equal((await row.innerText()).replace(/\s+/g, ""), `SplitPaneVertical${split}`, `the Split Pane Vertical row ${where}`);
+      await close("the chip");
+    });
+  }
 });
 
 // Only an Esc with no modifier closes what the landing shell closes on Esc (AppShell, isCloseEscape): Shift+Esc,
