@@ -256,7 +256,9 @@ function AddPluginForm({ onAdded, onCancel }) {
   };
   // explicit choice → busy (no double add) → the existing result path (onAdded / toast)
   const add = () => { if (busy) return; setBusy(true); setTimeout(() => { setBusy(false); onAdded(manifest); }, 900); };
-  const onBarKey = (e) => { if (!busy) endChildEscape(e, () => onCancel && onCancel()); };
+  // While the add runs it has no cancel path, but the bar still ends every Esc, so a modified Esc cannot reach the
+  // window's Esc behind it and close Plugins mid-add; only the close is locked (endChildEscape).
+  const onBarKey = (e) => { endChildEscape(e, () => { if (!busy && onCancel) onCancel(); }); };
   const pick = () => setPathReset("~/dev/tasty-logwatch"); // stands in for the native rfd folder picker
 
   const Mono = ({ children }) => (
@@ -402,7 +404,9 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   const sel = items.find((p) => p.id === selId) || items[0] || null;
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (!removing) endChildEscape(e, () => setConfirmId(null)); };
+    // While the removal runs the confirm has no cancel path, but it still ends every Esc, so a modified Esc cannot
+    // reach the window's Esc and close Plugins mid-removal; only the close is locked (endChildEscape).
+    const onKey = (e) => { endChildEscape(e, () => { if (!removing) setConfirmId(null); }); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId, removing]);
