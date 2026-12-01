@@ -62,7 +62,7 @@ export function StatusBarKitSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["paletteKeys", "the chord the chip shows · default Cmd+K · a host that binds one chord per platform passes that chord · a Kbd keys string or array"], ["chip keys", "Enter on press, Space on release, only for a new press that began on the chip · repeats do nothing · a Space released after a press that began elsewhere does nothing · pointer unchanged"], ["chip cap", "Kbd, as every other keycap"], ["narrow", "left cells clip in drop order (shell and grid, then surface id, then branch) · chip and theme toggle keep their width"], ["theme cell", "the app's theme, here the page's"]]}
+        specs={[["paletteKeys", "the chord the chip shows · default Cmd+K · a host that binds one chord per platform passes that chord · a Kbd keys string or array"], ["chip keys", "Enter on press, Space on release, only for a new press that began on the chip · repeats do nothing · a Space released after a press that began elsewhere does nothing · pointer unchanged"], ["chip cap", "Kbd, as every other keycap"], ["pointer press", "the chip and the theme toggle run with no focus move · key focus stays on the surface · Tab still reaches both"], ["narrow", "left cells clip in drop order (shell and grid, then surface id, then branch) · chip and theme toggle keep their width"], ["theme cell", "the app's theme, here the page's"]]}
         tokens={[{ tok: "--tasty-text-muted", use: "chip label at rest", color: "var(--tasty-text-muted)" }, { tok: "--tasty-text-secondary", use: "chip label on hover", color: "var(--tasty-text-secondary)" }]} />
     </Spec>
   );
