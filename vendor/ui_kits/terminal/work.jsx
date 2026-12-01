@@ -223,15 +223,45 @@ function MarkdownSurface({ focused, path = "~/work/tasty/README.md", remote = fa
 // Cmd+K is the landing's form, kept until the landing takes the app's key.
 // It is a Kbd keys value: a chord string, or an array of keys when the host draws a key itself (the landing page draws
 // the modifier for both platforms and lets the page's platform pick one, so its first paint already names the right key).
+const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
 function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Cmd+K" }) {
   const cell = { display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)", height: "100%",
     fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
   const btn = { ...cell, flex: "none", whiteSpace: "nowrap", border: 0, background: "transparent", cursor: "pointer" };
-  // Room runs out on the left first, in the status bar's drop order (gallery Layouts, status bar: grid, then shell,
-  // then surface id, then branch text): each left cell clips its own text, the shell and grid cell first, then the
-  // surface id, then the branch, and the palette chip and the theme toggle on the right keep their full width.
-  // Only those left text cells clip: the bar itself does not, so the focus ring outside a full-height button draws whole.
-  const shrink = (n) => ({ ...cell, flex: `0 ${n} auto`, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" });
+  const fixed = { ...cell, flex: "none", whiteSpace: "nowrap" };
+  // Room runs out in the status bar's drop order (vendor/RULES.md, status bar: items drop by the collapse order;
+  // gallery Layouts, status bar drop order): first the shell and grid cell, whole, then the surface id, whole, then the
+  // palette chip's keycap (the chip stays and a press still opens the palette), then the branch text (its glyph stays).
+  // The theme toggle never drops. No cell clips to a sliver, and the bar does not clip, so the focus ring outside a
+  // full-height button draws whole. Widths are read from the drawn items; an item that is out keeps the width it had
+  // when it was last drawn, with the gap it took beside its neighbour.
+  const ORDER = ["shell", "surface", "cap", "branch"];
+  const barRef = React.useRef(null);
+  const widths = React.useRef({});
+  const [drop, setDrop] = React.useState(0);
+  const out = (key) => ORDER.indexOf(key) < drop;
+  useBeforePaint(() => {
+    const bar = barRef.current;
+    if (!bar) return undefined;
+    const fit = () => {
+      bar.querySelectorAll("[data-drop]").forEach((el) => {
+        const parent = el.parentElement;
+        const gap = parent === bar ? 0 : parseFloat(getComputedStyle(parent).columnGap) || 0;
+        widths.current[el.getAttribute("data-drop")] = el.offsetWidth + gap;
+      });
+      let need = 0;
+      for (const el of bar.children) if (!el.hasAttribute("data-spacer")) need += el.offsetWidth;
+      ORDER.forEach((k, i) => { if (i < drop) need += widths.current[k] || 0; });
+      let next = 0;
+      while (next < ORDER.length && need > bar.clientWidth) need -= widths.current[ORDER[next++]] || 0;
+      if (next !== drop) setDrop(next);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [drop, surfaceId, theme, paletteKeys]);
   // The palette chip opens a popup that hands the focus back to it, so it clicks only on a new press (fresh-press.js).
   const palettePress = useFreshPress({ onClick: onPalette });
   // A pointer press on the chip or the theme toggle runs it and moves no focus, so key focus stays on the surface that
@@ -240,18 +270,18 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
   // data-keeps-focus tells a host's popup that a press there leaves the focus, and so the keys, where they are.
   const keepFocus = (e) => e.preventDefault();
   return (
-    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0,
+    <div ref={barRef} style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0,
       background: "var(--tasty-bg-app)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      <div style={{ ...shrink(1), color: "var(--tasty-accent-success-raised)" }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
-        borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} /> main</div>
-      <div style={shrink(100)}>{surfaceId}</div>
-      <div style={shrink(10000)}>bash · 80×24</div>
-      <div style={{ flex: 1 }} />
+      <div style={{ ...fixed, color: "var(--tasty-accent-success-raised)" }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
+        borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} />{!out("branch") && <span data-drop="branch">main</span>}</div>
+      {!out("surface") && <div data-drop="surface" style={fixed}>{surfaceId}</div>}
+      {!out("shell") && <div data-drop="shell" style={fixed}>bash · 80×24</div>}
+      <div data-spacer="" style={{ flex: 1 }} />
       {/* right cluster (B8-J4 canonical: screenshot shows palette chip + theme toggle) */}
       <button type="button" style={btn} {...palettePress} onMouseDown={keepFocus} data-keeps-focus="" aria-label="Command palette"
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tasty-text-secondary)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tasty-text-muted)")}>
-        <Kbd keys={paletteKeys} /> palette
+        {!out("cap") && <span data-drop="cap" style={{ display: "inline-flex" }}><Kbd keys={paletteKeys} /></span>}palette
       </button>
       <button type="button" style={btn} onClick={onTheme} onMouseDown={keepFocus} data-keeps-focus="" aria-label="Toggle theme"
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tasty-text-secondary)")}
