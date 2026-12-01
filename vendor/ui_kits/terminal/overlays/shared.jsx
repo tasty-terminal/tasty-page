@@ -49,29 +49,36 @@ function endChildEscape(e, close) {
   return true;
 }
 
-// A binding's keycap as a window on `os` draws it. A modifier is read without regard to case, as the app reads it, and
-// drawn in one spelling on every platform: Ctrl, Alt, Shift, Option, Cmd (ctrl+ALT+g draws as Ctrl+Alt+G does). A key
-// of one character is drawn in upper case, as the plugin command keycaps and the record slots draw it. Off macOS the
-// modifiers keep the order they are written in. On macOS ("macos") the binding's alt token reads as Command (tasty
-// docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd style, and the modifiers sort Ctrl, Option,
-// Shift, Cmd before the key, the order of the Settings keybinding rows and the plugin command keycaps (gallery
-// overlays-windows, plugin command keycap). The app draws the alt token as the text Alt by default and lets the user
-// pick another style (key-mapping.md:379); the kit draws Cmd. A + that is the key itself stays the key (Ctrl++). A
-// chord's steps, split on spaces, are each drawn so. "None" and an empty value stay as they are.
+// A binding's keycap as a window on `os` draws it. A modifier is read without regard to case, as the app reads it
+// (ctrl+ALT+g draws as Ctrl+Alt+G does). Off macOS ctrl, alt and shift draw as Ctrl, Alt and Shift, and the option
+// token as the key in that place on the platform: Win on Windows ("windows"), Super elsewhere, a window with no os
+// included (tasty crates/tasty-settings/src/keybindings/crud.rs:946-957). The kit tells Windows from Linux only
+// by the os it is given; the kit shell passes none off macOS, so it draws Super. Off macOS the modifiers keep the order
+// they are written in. On macOS ("macos") the binding's alt token reads as Command (tasty
+// docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd style, the option token as Option, and the
+// modifiers sort Ctrl, Option, Shift, Cmd before the key, the order of the Settings keybinding rows and the plugin
+// command keycaps (gallery overlays-windows, plugin command keycap). The app draws the alt token as the text Alt by
+// default and lets the user pick another style (key-mapping.md:379); the kit draws Cmd. The key is drawn as the app
+// draws it on every platform: the plus, minus and equals names as +, - and =, and any other name with its first
+// letter in upper case (g → G, f5 → F5, space → Space; crud.rs:959-974). A + that is the key itself stays the key
+// (Ctrl++). A chord's steps, split on spaces, are each drawn so. "None" and an empty value stay as they are.
 const KEYCAP_ORDER = ["Ctrl", "Option", "Shift", "Cmd"];
-const KEYCAP_MODS = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", option: "Option", cmd: "Cmd" };
-const KEYCAP_MODS_MAC = { ...KEYCAP_MODS, alt: "Cmd" };
+const KEYCAP_MODS = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", option: "Super", cmd: "Cmd" };
+const KEYCAP_MODS_WINDOWS = { ...KEYCAP_MODS, option: "Win" };
+const KEYCAP_MODS_MAC = { ...KEYCAP_MODS, alt: "Cmd", option: "Option" };
+const KEYCAP_KEY_NAMES = { plus: "+", minus: "-", equals: "=" };
+const keycapKey = (key) => KEYCAP_KEY_NAMES[key.toLowerCase()] ?? key.charAt(0).toUpperCase() + key.slice(1);
 function bindingKeycap(combo, os) {
   if (!combo || combo === "None") return combo;
   const mac = os === "macos";
-  const names = mac ? KEYCAP_MODS_MAC : KEYCAP_MODS;
+  const names = mac ? KEYCAP_MODS_MAC : os === "windows" ? KEYCAP_MODS_WINDOWS : KEYCAP_MODS;
   return String(combo).split(" ").map((step) => {
     let body = step, key = null;
     if (body === "+") return body;
     if (body.endsWith("++")) { key = "+"; body = body.slice(0, -2); }
     const parts = body.split("+");
     if (key === null) key = parts.pop();
-    if (key.length === 1) key = key.toUpperCase();
+    key = keycapKey(key);
     const mods = parts.map((m) => names[m.toLowerCase()] ?? m);
     if (mac) {
       const rank = (m) => { const i = KEYCAP_ORDER.indexOf(m); return i < 0 ? KEYCAP_ORDER.length : i; };
