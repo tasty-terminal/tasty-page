@@ -34,6 +34,18 @@ const Spinner = _TDS.Spinner || (() => {
 function isCloseEscape(e) {
   return e.key === "Escape" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
 }
+// A child control open in a window (a menu, a chooser, a filter, a confirm, a picker, an add bar, a rename field) takes
+// every Esc while it is open, with or without a modifier, and ends it there, so no host Esc behind it (the kit shell's,
+// the landing's) closes the window and drops its draft. It closes only on the Esc isCloseEscape names; a modified Esc
+// does nothing. Returns whether the key was an Esc, so a handler stops reading it there.
+function endChildEscape(e, close) {
+  if (e.key !== "Escape") return false;
+  e.preventDefault();
+  e.stopImmediatePropagation?.();
+  e.stopPropagation();
+  if (isCloseEscape(e)) close();
+  return true;
+}
 
 // ── Popup focus border (vendor/RULES.md "Popup focus"). Only for a shell whose border shows focus: a popup scoped
 // narrower than the window, shown in its scope, that takes key focus, and whose border is not its own mark.
@@ -87,4 +99,4 @@ function ScrimRoom({ align = "center", style, children, ...rest }) {
   return <div className="tasty-kit-scrim__room" {...rest} style={{ justifyContent: align === "top" ? "flex-start" : "center", ...style }}>{children}</div>;
 }
 
-export { Scrim, ScrimRoom, Spinner, isCloseEscape, popupBorderColor, popupFocusAttr };
+export { Scrim, ScrimRoom, Spinner, endChildEscape, isCloseEscape, popupBorderColor, popupFocusAttr };

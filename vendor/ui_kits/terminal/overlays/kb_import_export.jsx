@@ -8,7 +8,7 @@ import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { Icon } from "../chrome.jsx";
 import { useDraft } from "./settings_draft.jsx";
-import { isCloseEscape } from "./shared.jsx";
+import { endChildEscape } from "./shared.jsx";
 import { useKbpDrafts, kbpLabel, KBP_PLUGINS } from "./kb_plugins_subtab.jsx";
 
 // Tasty UI kit — Settings › Keybindings › Import / Export.
@@ -181,17 +181,16 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // same picker serves both Export (save target) and Import (open).
 // Esc (with no modifier, isCloseEscape) closes the picker alone and ends there: the Settings window under it stays open
 // with its draft, as a child popup takes Esc in its own step, the same way as the window's trigger menu and rename field.
-// The capture listener takes the key before the kit shell's Esc reaches the window. A gallery frame that draws the
-// picker inside an inert box takes no keys there.
+// The capture listener ends every Esc while the picker is open, a modified one included, before a host's Esc reaches the
+// window (endChildEscape). A gallery frame that draws the picker inside an inert box takes no keys there.
 function IePickerPopup({ mode, onClose, onPick }) {
   const ref = React.useRef(null);
   const close = React.useRef(onClose);
   close.current = onClose;
   React.useEffect(() => {
     const onKey = (e) => {
-      if (!isCloseEscape(e) || ref.current?.closest("[inert]")) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      close.current();
+      if (ref.current?.closest("[inert]")) return;
+      endChildEscape(e, () => close.current());
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);

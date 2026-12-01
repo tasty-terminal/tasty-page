@@ -7,7 +7,7 @@ import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner, isCloseEscape } from "./shared.jsx";
+import { Scrim, Spinner, endChildEscape } from "./shared.jsx";
 
 // 2026-10-06 — table metrics: header AND body rows = --tasty-table-cell-height (28, on-scale); header pad-x =
 // --tasty-table-cell-padding-x (12); body scroll min height = one row (table-cell-height). No port-scanner-only sizes.
@@ -203,18 +203,14 @@ function ColumnsMenu({ anchor, hidden, onToggle, onClose }) {
     // (the app builds them after the button), Port's disabled one is skipped, and the last one hands on to the button's
     // next neighbour. The chooser sits after the window in the page, so its checkboxes leave the page's own Tab order
     // (tabIndex -1) and this handler alone steps through them: they come once, between Columns and Refresh, and the
-    // window's last control (the footer's Close) leads on out of the window, never back into the chooser. The first Esc closes only the chooser and gives the focus back to the button; it never reaches the
-    // window's own Esc, so the next Esc closes the window (app port_scanner.rs escape_closes_only_the_open_column_chooser).
+    // window's last control (the footer's Close) leads on out of the window, never back into the chooser. The first Esc closes only the chooser and gives the focus back to the button; no Esc, a modified one
+    // included, reaches the window's own Esc while it is open (endChildEscape), so the next Esc closes the window (app port_scanner.rs escape_closes_only_the_open_column_chooser).
     const button = () => anchor.current?.querySelector("button");
     const boxes = () => Array.from(ref.current?.querySelectorAll("input:not(:disabled)") || []);
     const key = (e) => {
       // A gallery frame draws the chooser open inside an inert box: it takes no keys there.
       if (ref.current?.closest("[inert]")) return;
-      if (isCloseEscape(e)) {
-        e.preventDefault(); e.stopImmediatePropagation();
-        onClose(); button()?.focus();
-        return;
-      }
+      if (endChildEscape(e, () => { onClose(); button()?.focus(); })) return;
       if (e.key !== "Tab") return;
       const list = boxes(), at = document.activeElement, btn = button();
       if (!list.length || !btn) return;
