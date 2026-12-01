@@ -668,7 +668,9 @@ function App() {
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
       {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC} />}
-      {overlay === "settings" && <SettingsWindow theme={theme} onTheme={setTheme}
+      {/* The window takes the same host test as the palette's keycaps (MAC), so both show one platform's keys. Off
+          macOS it keeps its default form. */}
+      {overlay === "settings" && <SettingsWindow os={MAC ? "macos" : undefined} theme={theme} onTheme={setTheme}
         uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}
         saved={savedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
