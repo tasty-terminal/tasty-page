@@ -353,16 +353,19 @@ export function pageLib() {
   // The screen scale of e along x and y: the product of the scales its own transform and its ancestors' put on it.
   // null when one of them also turns, skews, mirrors or zooms it, or moves it in depth (a z translation, by transform or
   // by the translate property, which a perspective above draws larger or smaller), which a scale per axis does not
-  // describe. A translation in the plane only moves it.
+  // describe. A translation in the plane only moves it. A scale along z, and a transform about an origin off the plane
+  // (transform-origin with a z), move it in depth too, so they are not known either.
   const scaleOf = (e) => {
     let sx = 1, sy = 1;
     for (let a = e; a; a = a.parentElement) {
       const s = getComputedStyle(a);
       if ((s.zoom && s.zoom !== "1" && s.zoom !== "normal") || (s.rotate && s.rotate !== "none")) return null;
       if (s.translate && s.translate !== "none" && parseFloat(s.translate.split(/\s+/)[2] ?? "0") !== 0) return null;
+      const moved = (s.transform && s.transform !== "none") || (s.scale && s.scale !== "none");
+      if (moved && parseFloat(s.transformOrigin?.split(/\s+/)[2] ?? "0") !== 0) return null;
       if (s.scale && s.scale !== "none") {
-        const [x, y = x] = s.scale.split(/\s+/).map(Number);
-        if (!(x > 0 && y > 0)) return null;
+        const [x, y = x, z = 1] = s.scale.split(/\s+/).map(Number);
+        if (!(x > 0 && y > 0) || z !== 1) return null;
         sx *= x; sy *= y;
       }
       if (s.transform && s.transform !== "none") {
@@ -409,9 +412,13 @@ export function pageLib() {
       return { left: f.left + on("Left"), right: f.right - on("Right"), top: f.top + on("Top"), bottom: f.bottom - on("Bottom") };
     });
   };
-  // Half a pixel either way, so a glyph box on the edge of a box it sits in, rounded apart, still lies in it.
+  // Half a pixel either way, so a glyph box on the edge of a box it sits in, rounded apart, still lies in it. A text
+  // rectangle may also reach past a box by its slack along an axis (nodeRects()).
   const EDGE = 0.5;
-  const along = (p, b, k) => (k === 0 ? p.left >= b.left - EDGE && p.right <= b.right + EDGE : p.top >= b.top - EDGE && p.bottom <= b.bottom + EDGE);
+  const along = (p, b, k) => {
+    const d = EDGE + (p.slack?.[k] ?? 0);
+    return k === 0 ? p.left >= b.left - d && p.right <= b.right + d : p.top >= b.top - d && p.bottom <= b.bottom + d;
+  };
   // Whether every rectangle of the place lies in one of the boxes, along the given axes. An element with no box (display
   // contents) is read as before, as if it held the place.
   const holds = (boxes, place, ks = [0, 1]) => boxes.length === 0 || place.every((p) => boxes.some((b) => ks.every((k) => along(p, b, k))));
@@ -424,7 +431,11 @@ export function pageLib() {
   // the place is not known. Nor is it when every rectangle is clipped away: such text is not on screen where it is laid
   // out (text scrolled out of view, or positioned out of an ancestor that is not its containing block, which this does
   // not tell apart), so the layers are read as before.
-  const inFlowInline = (s) => /^(inline|contents)$/.test(s.display) && !/^(absolute|fixed)$/.test(s.position) && (!s.cssFloat || s.cssFloat === "none");
+  const inFlow = (s) => !/^(absolute|fixed)$/.test(s.position) && (!s.cssFloat || s.cssFloat === "none");
+  const inFlowInline = (s) => /^(inline|contents)$/.test(s.display) && inFlow(s);
+  // An inline element whose overflow does clip: an svg viewport or a replaced element. A non-replaced HTML inline's
+  // overflow has no effect.
+  const REPLACED = /^(img|video|canvas|iframe|embed|object|audio|input|textarea|select)$/i;
   const shown = (rects, el, from) => {
     if (!scaleOf(el)) return null;
     for (let e = el; e; e = e.parentElement) {
@@ -433,34 +444,46 @@ export function pageLib() {
     }
     // Whether the rectangles are still on the lines of the element reached: text is, until a block or an out-of-flow box.
     let onLines = el === from || inFlowInline(getComputedStyle(el)) || /^inline/.test(getComputedStyle(el).display);
-    let out = rects.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })).filter((r) => r.right > r.left && r.bottom > r.top);
+    let out = rects.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, slack: r.slack })).filter((r) => r.right > r.left && r.bottom > r.top);
     const cut = (b, x, y) => {
       out = out.map((r) => ({
         left: x ? Math.max(r.left, b.left) : r.left, right: x ? Math.min(r.right, b.right) : r.right,
-        top: y ? Math.max(r.top, b.top) : r.top, bottom: y ? Math.min(r.bottom, b.bottom) : r.bottom,
+        top: y ? Math.max(r.top, b.top) : r.top, bottom: y ? Math.min(r.bottom, b.bottom) : r.bottom, slack: r.slack,
       })).filter((r) => r.right > r.left && r.bottom > r.top);
     };
+    // An atomic inline (inline-block and the like) on those lines: the ellipsis does not cut its own text, but hides the
+    // whole box when the box reaches past the end of the line.
+    let atom = null;
     for (let e = from; e && out.length; e = e.parentElement) {
       const s = getComputedStyle(e);
       const lines = onLines;
       onLines = lines && inFlowInline(s);
+      if (lines && !onLines && !atom && /^inline-/.test(s.display) && inFlow(s)) atom = e;
       const x = s.overflowX !== "visible", y = s.overflowY !== "visible";
-      if ((!x && !y) || s.display === "inline") continue;
+      if ((!x && !y) || (s.display === "inline" && e.namespaceURI !== "http://www.w3.org/2000/svg" && !REPLACED.test(e.tagName))) continue;
       const [b] = boxesOf(e, "padding-box") ?? [];
       if (!b) return null;
       cut(b, x, y);
       const vertical = /^(vertical|sideways)/.test(s.writingMode || "");
-      if (lines && s.textOverflow && s.textOverflow !== "clip" && (vertical ? y : x)) {
+      if ((lines || atom) && s.textOverflow && s.textOverflow !== "clip" && (vertical ? y : x)) {
         const [c] = boxesOf(e, "content-box") ?? [];
         if (!c) return null;
-        cut(c, !vertical, vertical);
+        if (!lines) {
+          const a = atom.getBoundingClientRect();
+          const past = vertical ? a.bottom > c.bottom + EDGE : s.direction === "rtl" ? a.left < c.left - EDGE : a.right > c.right + EDGE;
+          if (past) return null;
+        } else cut(c, !vertical, vertical);
       }
+      if (!lines && !inFlowInline(s)) atom = null;
     }
     return out.length ? out : null;
   };
   // Where the text of a node stands: one rectangle per line, from its first to its last character that is not white
   // space. A text rectangle is the font's content area, which can be taller than the line: CSS centres the line-height
-  // on it, so the rectangle is cut to the line-height when that is a length and smaller.
+  // on it, so the rectangle is cut to the line-height when that is a length and smaller. What the rectangle still holds
+  // beyond the font size is the font's own space above and below the glyphs, which a box cut short (a fixed height
+  // under line-height normal) can leave outside it with no ink there; past a box by no more than that, top or bottom,
+  // horizontal text is read as in it (its slack).
   const nodeRects = (node) => {
     const text = node.textContent;
     const start = text.search(/\S/);
@@ -468,10 +491,13 @@ export function pageLib() {
     const range = node.ownerDocument.createRange();
     range.setStart(node, start);
     range.setEnd(node, text.replace(/\s+$/, "").length);
-    const lh = parseFloat(getComputedStyle(node.parentElement).lineHeight);
+    const ps = getComputedStyle(node.parentElement);
+    const lh = parseFloat(ps.lineHeight), size = parseFloat(ps.fontSize);
+    const vertical = /^(vertical|sideways)/.test(ps.writingMode || "");
     return [...range.getClientRects()].map((r) => {
       const cut = lh < r.height ? (r.height - lh) / 2 : 0;
-      return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut };
+      const spare = vertical ? 0 : Math.max(0, r.height - 2 * cut - size) || 0;
+      return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut, slack: [0, spare] };
     });
   };
   // The place a reading stands on, as on-screen rectangles (shown()), or null where it is not known: a text node's
