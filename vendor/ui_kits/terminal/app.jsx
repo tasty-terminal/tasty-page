@@ -209,17 +209,24 @@ function App() {
   }, []);
   // The notifications popup takes the keys back from a press inside it or on its summary button (the sidebar's and the
   // rail's carry data-notification-summary, so another dialog trigger is not taken for it), and gives them up to a
-  // press anywhere else, which leaves it open (the app's outside click Unfocus).
+  // press anywhere else, which leaves it open (the app's outside click Unfocus). Focus that crosses its edge from the
+  // keyboard moves the keys the same way: Tab into the popup gives it the keys, and focus that leaves it for the page
+  // (Tab on past its last control, Shift+Tab back out) gives them up. So the beds, the cursor, Find and Esc read the
+  // owner that holds the focus, whichever way the focus got there (RULES.md section 4, Popup focus, One focus).
   const notifRef = React.useRef(null);
   React.useEffect(() => {
     if (notifAnchor === null) return undefined;
-    const down = (e) => {
+    const take = (e) => {
       const t = e.target;
       const inside = t instanceof Element && (notifRef.current?.contains(t) || !!t.closest("[data-notification-summary]"));
       setNotifKeys(inside);
     };
-    document.addEventListener("pointerdown", down, true);
-    return () => document.removeEventListener("pointerdown", down, true);
+    document.addEventListener("pointerdown", take, true);
+    document.addEventListener("focusin", take, true);
+    return () => {
+      document.removeEventListener("pointerdown", take, true);
+      document.removeEventListener("focusin", take, true);
+    };
   }, [notifAnchor]);
 
   // Workspace = title (name) + optional subtitle + optional description.
