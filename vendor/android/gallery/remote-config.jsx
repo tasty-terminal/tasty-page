@@ -6,13 +6,12 @@ import { Editor } from "../parts/editor.jsx";
 import { Band, FrameButton } from "../parts/feedback.jsx";
 import { Form, FormBar, FormField } from "../parts/form.jsx";
 import { GroupHeading, ListRow, RowCheck, RowValue } from "../parts/list-row.jsx";
-import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { CONFIG, ConfirmActions, ConfirmBody, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { AddResultRow, CONFIG, ConfirmActions, ConfirmBody, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 
 const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
 
@@ -89,8 +88,8 @@ export function RemoteConfigSection() {
             <View name="config-added" label="Add result, per alias">
               <Phone><ConfigPage bar={<FormBar><FrameButton label={s("btn_go_remote")} /><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
                 <GroupHeading label={s("config_hosts_heading")} />
-                <ListRow icon="remote" name="nas" end={<Mark tone="success">{s("config_add_done")}</Mark>} />
-                <ListRow icon="remote" name="win-dev" detail={s("fail_profile_invalid")} detailTone="accent-danger-raised" end={<Mark tone="danger">{s("config_add_failed")}</Mark>} />
+                <AddResultRow alias="nas" />
+                <AddResultRow alias="win-dev" reason={s("fail_profile_invalid")} />
               </ConfigPage></Phone>
             </View>
             <View name="config-discard" label="Leaving with changes">
@@ -105,7 +104,7 @@ export function RemoteConfigSection() {
               ["Editor", "The whole config: the multi-line editor, for typing or pasting a desktop config"],
               ["Results", "Bands over the editor: saved, not saved with the reason, saved with a sync failure, and a conflict, which says nothing was written and gives Reload. Nothing changed (the file already held these lines) has no band: the page goes on to the Host blocks as after a save"],
               ["After a save", "The editor gives way to the Host blocks with a single alias. A block already a host, or one whose alias Tasty cannot use, stays in place, not available, and says why. The bottom bar adds the picked ones; a retry skips the ones already added"],
-              ["Add result", "Each alias with Added or Not added and the reason. When any alias was not added, Try again adds the ones not added and skips the ones that now have a host; Go to Remote leaves"],
+              ["Add result", "Each alias with Added or Not added at the row's end. For one not added, the reason sits under its row and wraps, so it reads in full. When any alias was not added, Try again adds the ones not added and skips the ones that now have a host; Go to Remote leaves"],
               ["Leaving with changes", "Back asks: Keep editing or Discard"],
             ]} />
           <Prose k="remoteConfigNote" />

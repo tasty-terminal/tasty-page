@@ -8,7 +8,6 @@ import { Form, FormBar, FormField } from "../parts/form.jsx";
 import { Editor } from "../parts/editor.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
 import { GroupHeading, ListRow, RowCheck, RowValue } from "../parts/list-row.jsx";
-import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { ProgressBlock, ProgressRow } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
@@ -18,7 +17,7 @@ import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { Screen, TALL } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
-import { ConfirmActions, ConfirmBody, HOSTS, LONG_STDERR, OverPage, Phone, column } from "./remote-kit.jsx";
+import { AddResultRow, ConfirmActions, ConfirmBody, HOSTS, LONG_STDERR, OverPage, Phone, column } from "./remote-kit.jsx";
 import { HostRow, TastyMenuWithRemote } from "./remote-page.jsx";
 
 export const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
@@ -87,8 +86,8 @@ function Pages({ lang }) {
       <Phone lang={lang}>
         <PageFrame title={t("config_title")} bar={<FormBar><FrameButton label={t("btn_go_remote")} /><FrameButton primary label={t("btn_try_again")} /></FormBar>}>
           <GroupHeading label={t("config_hosts_heading")} />
-          <ListRow icon="remote" name="nas" end={<Mark tone="success">{t("config_add_done")}</Mark>} />
-          <ListRow icon="remote" name={LONG_ALIAS} detail={t("fail_profile_invalid")} detailTone="accent-danger-raised" end={<Mark tone="danger">{t("config_add_failed")}</Mark>} />
+          <AddResultRow alias="nas" t={t} />
+          <AddResultRow alias={LONG_ALIAS} reason={t("fail_profile_invalid")} t={t} />
         </PageFrame>
       </Phone>
       <Phone lang={lang}>
@@ -156,7 +155,7 @@ export function RemoteLanguagesSection() {
               ["Row name and detail", "One line each, cut at the end; a path is cut at its start. Marks and end values keep their whole word"],
               ["Band words", "Wrap. Buttons keep their whole word, sit right-aligned and wrap to a new line"],
               ["Replace buttons", "Full width, stacked, words wrap inside the button"],
-              ["Field reason", "Wraps under the field"],
+              ["Field reason", "Wraps under the field. The reason an alias was not added wraps under its row the same way"],
               ["Title's second line", "One line: an alias cut at its end, a path in mono cut at its start"],
               ["List popup rows", "The list popup's rows, unchanged: one line, cut at the end"],
               ["Progress row", "The label is one line, cut at its end; Cancel keeps its whole word"],

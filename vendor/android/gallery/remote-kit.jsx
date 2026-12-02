@@ -1,6 +1,7 @@
 // Pieces the remote sections share: the phone frame a page is drawn in, popups over a page, and sample data. The words
 // come from ../strings/remote.js, the same entries the app copies, so a frame shows the app's words.
 import React, { useLayoutEffect, useRef, useState } from "react";
+import { Reason } from "../parts/feedback.jsx";
 import { InputPopup, PopupButton } from "../parts/input-popup.jsx";
 import { ListPopup } from "../parts/list-popup.jsx";
 import { ListRow } from "../parts/list-row.jsx";
@@ -133,6 +134,22 @@ export function ConfirmBody({ text, list, more, t = s }) {
         </div>
       )}
     </div>
+  );
+}
+
+// The result of adding one alias on the SSH config page: its row with Added or Not added at the end, and for one not
+// added, the reason under the row as a Reason (P3 c) that wraps, so it reads in full in every language. The row keeps
+// its one-unit height; the reason starts where the row's name starts. t: the words function.
+export function AddResultRow({ alias, reason, t = s }) {
+  return (
+    <>
+      <ListRow icon="remote" name={alias} end={<Mark tone={reason ? "danger" : "success"}>{t(reason ? "config_add_failed" : "config_add_done")}</Mark>} />
+      {reason && (
+        <div style={{ padding: "0 var(--tasty-android-popup-padding-x) var(--tasty-space-sm) calc(var(--tasty-android-popup-padding-x) + var(--tasty-icon-size-md) + var(--tasty-space-md))" }}>
+          <Reason tone="error">{reason}</Reason>
+        </div>
+      )}
+    </>
   );
 }
 
