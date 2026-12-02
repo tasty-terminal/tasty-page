@@ -1,7 +1,8 @@
 // Length samples: ja, ko and zh-Hans drafts of the strings in remote.js, written by Codex from the English, with the
 // desktop catalog's terms and the zh-Hans glossary. They are here so the gallery can draw the length frames in every
 // language the app ships. They are not reviewed translations; the app's i18n work owns the translations and may start
-// from these. A key missing here draws in English. Generated as written, not edited by hand.
+// from these. A key missing here draws in English. Generated as written; the only edits since are removing keys that
+// remote.js no longer has, so every key here is a key there.
 export const SAMPLES = {
   menu_remote: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
   remote_title: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
@@ -32,7 +33,6 @@ export const SAMPLES = {
   problem_keys_long: { ja: "このホストは 100 個を超える鍵を使っています。鍵を取り除き、100 個以下にしてください。", ko: "이 호스트는 키를 100개 넘게 사용합니다. 이 호스트에서 키를 제거해 100개 이하로 줄이세요.", "zh-Hans": "此主机使用的密钥超过 100 个。请从此主机移除部分密钥，将数量减至 100 个或更少。" },
   problem_missing_key_short: { ja: "鍵が見つかりません", ko: "키를 찾을 수 없음", "zh-Hans": "密钥缺失" },
   problem_missing_key_long: { ja: "このホストが使用する鍵 %1$s はすでに存在しません。ホストからこの鍵を取り除くまで、ホストを開けません。", ko: "이 호스트에서 사용하는 키 %1$s가 더 이상 존재하지 않습니다. 호스트에서 이 키를 제거할 때까지 호스트를 열 수 없습니다.", "zh-Hans": "此主机使用的密钥 %1$s 已不存在。请先从此主机移除该密钥，再打开主机。" },
-  host_problems_heading: { ja: "問題", ko: "문제", "zh-Hans": "问题" },
   host_connection_heading: { ja: "接続", ko: "연결", "zh-Hans": "连接" },
   host_check_connection: { ja: "接続を確認", ko: "연결 확인", "zh-Hans": "检查连接" },
   host_check_never: { ja: "未確認", ko: "아직 확인하지 않음", "zh-Hans": "尚未检查" },
@@ -111,7 +111,6 @@ export const SAMPLES = {
   add_step_inspect: { ja: "適用される値を読み込む", ko: "실제로 적용되는 값 읽기", "zh-Hans": "读取生效值" },
   add_stopped_band: { ja: "次の手順で停止しました：%1$s", ko: "다음 단계에서 중단됐습니다: %1$s", "zh-Hans": "已停止于以下步骤：%1$s" },
   add_differs_band: { ja: "SSH 設定の前の行ですでに指定されている値があります。先に指定された値が優先されます。", ko: "일부 값은 SSH 설정의 앞쪽 줄에서 이미 지정했습니다. 먼저 지정한 값이 적용됩니다.", "zh-Hans": "SSH 配置中靠前的行已设置了部分值。这些先设置的值优先。" },
-  add_in_effect: { ja: "適用される値：%1$s", ko: "적용되는 값: %1$s", "zh-Hans": "生效值：%1$s" },
   add_entered: { ja: "入力した値：%1$s", ko: "입력한 값: %1$s", "zh-Hans": "输入值：%1$s" },
   add_open_host: { ja: "ホストを開く", ko: "호스트 열기", "zh-Hans": "打开主机" },
   keys_title: { ja: "鍵", ko: "키", "zh-Hans": "密钥" },
