@@ -138,6 +138,18 @@ export function RemoteConfigSection() {
                 <GroupHeading label="build-box" /><Steps at={0} failed />
               </AddPage></Phone>
             </View>
+            <View name="add-stopped-unsaved" label="Stopped at the second step: the host not saved">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
+                <Band tone="error" title={s("add_stopped_band", s("add_step_profile"))} text={`${s("save_failed")} ${s("fail_io")}`} detail={details("write profiles.toml.tmp: No space left on device (os error 28)")} />
+                <GroupHeading label="build-box" /><Steps at={1} failed />
+              </AddPage></Phone>
+            </View>
+            <View name="add-stopped-inspect" label="Stopped at the last step: the settings check failed">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
+                <Band tone="error" title={s("add_stopped_band", s("add_step_inspect"))} text={s("inspect_failed_title")} detail={details("open ssh/config: Permission denied (os error 13)")} />
+                <GroupHeading label="build-box" /><Steps at={3} failed />
+              </AddPage></Phone>
+            </View>
             <View name="add-differs" label="Done, other values in effect">
               <Phone><AddPage bar={<FormBar><FrameButton primary label={s("add_open_host")} /></FormBar>}>
                 <Band tone="warning" text={s("add_differs_band")} />
@@ -163,6 +175,8 @@ export function RemoteConfigSection() {
               ["Done, values as entered", "The host page opens"],
               ["Done, other values in effect", "A warning band, then each field that differs: the value in effect at the end, what you entered under the name"],
               ["Stopped", "An error band naming the step and why, the steps with the failed one marked, and Try again, which goes on from what is already done"],
+              ["Where a stop comes from", "Step 1, the Host block into SSH config: the config conflict, or a save that failed before writing (Not saved. Nothing changed. and the kind). Step 2, the host: a save that failed before writing, or a ProfileFailure. Step 3, registering: the registration failure kinds. Step 4, reading the values in effect: the settings check failure. A sync failure after a save does not stop the steps; it shows as a warning band at the end"],
+              ["Try again", "Reads what is there and does only the steps left. A Host block already in SSH config is never added again, and a host already saved is not saved twice"],
             ]} />
           <Prose k="remoteAddNote" />
         </Spec>
