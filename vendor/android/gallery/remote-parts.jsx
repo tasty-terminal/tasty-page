@@ -153,9 +153,9 @@ export function RemotePartsSection() {
           </Stage>
           <Views>
             <View name="feedback-replace-two" label="Replace with two buttons: the main one first">
-              <Phone height={460}><PageFrame title="Git" sub="nas">
-                <Replace tone="error" title={s("conn_local_denied")} body={s("conn_local_denied_body")}
-                  actions={<><FrameButton block primary label={s("btn_ask_permission")} /><FrameButton block label={s("btn_cancel")} /></>} />
+              <Phone height={460}><PageFrame title={s("remote_title")} actions={<TitleButton icon="plus" label={s("remote_add_host")} />} more>
+                <Replace tone="empty" glyph="remote" title={s("remote_hosts_empty_title")} body={s("remote_hosts_empty_body")}
+                  actions={<><FrameButton block primary label={s("remote_add_host")} /><FrameButton block label={s("remote_edit_config")} /></>} />
               </PageFrame></Phone>
             </View>
             <View name="feedback-button-states" label="Buttons: pressed, keyboard focus, not available">
