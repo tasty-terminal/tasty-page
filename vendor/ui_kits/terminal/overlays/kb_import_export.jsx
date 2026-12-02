@@ -44,11 +44,13 @@ const IE_GROUPS = [
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
   // §6-5: ONE ROW PER AXIS, not per slot. Slots store raw keys; the combo is
-  // composed at display time, so an axis row's value is the composed range.
+  // composed at display time, so an axis row's value is the composed range. Current is the app's tasty preset:
+  // tab_switch_modifier ctrl, workspace_switch_modifier alt, category_switch_modifier ctrl+shift (presets.rs), so the
+  // Workspace axis reads as Settings' Switch workspace (Alt+1).
   { id: "quickswitch", label: "Quick switch (axis summary)", rows: [
-    { action: "Tab axis", cur: "Alt+1…0", next: "Ctrl+1…0", note: "10 slots follow this axis" },
-    { action: "Workspace axis", cur: "Alt+Shift+1…9", next: "Alt+Shift+1…9", note: "9 slots" },
-    { action: "Category axis", cur: "Option+1…0", next: "Ctrl+Option+1…0", note: "10 slots" },
+    { action: "Tab axis", cur: "Ctrl+1…0", next: "Alt+1…0", note: "10 slots follow this axis" },
+    { action: "Workspace axis", cur: "Alt+1…9", next: "Alt+1…9", note: "9 slots" },
+    { action: "Category axis", cur: "Ctrl+Shift+1…0", next: "Ctrl+Option+1…0", note: "10 slots" },
   ] },
   { id: "scripts", label: "Script bindings", rows: [
     { action: "deploy-staging.lua", cur: "Ctrl+Alt+1", next: "Ctrl+Alt+1" },

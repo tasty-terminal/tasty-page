@@ -368,7 +368,7 @@ function IeGrid() {
       {row("Command palette", "Ctrl+Shift+P", "Ctrl+K")}
       {row("Split vertical", "Alt+E", "Ctrl+Alt+D")}
       {group("Quick switch (axis summary)", "2 changed · 3 axes")}
-      {row("Tab axis", "Alt+1…0", "Ctrl+1…0", <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>10 slots follow this axis</span>)}
+      {row("Tab axis", "Ctrl+1…0", "Alt+1…0", <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>10 slots follow this axis</span>)}
       {group("Plugin overrides", "1 changed · 2 total")}
       {row("review staged", "Ctrl+Alt+R", "Ctrl+Shift+R",
         <span style={{ ...ieMono, fontSize: 10, color: "var(--tasty-text-muted)", display: "flex", alignItems: "center", gap: 5 }}>
