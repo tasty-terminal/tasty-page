@@ -8,8 +8,9 @@ import { Form, FormBar, FormField } from "../parts/form.jsx";
 import { Editor } from "../parts/editor.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
 import { GroupHeading, ListRow, RowCheck, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
-import { ProgressRow } from "../parts/progress.jsx";
+import { ProgressBlock, ProgressRow } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
@@ -26,8 +27,9 @@ const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 const LONG_ALIAS = "lab-gateway.internal.example.com";
 const USERS = ["build-box", "nas", "win-dev", LONG_ALIAS, "staging"];
 
-// Remote page, host page rows, the bands and the form, the title row with a second line, the config page, the list
-// popups, the queue with a long alias, and the confirmations, one set per language.
+// Remote page, host page rows, the bands and the form, the title row with a second line, the queue with a long alias in
+// a row and in place of the content with its two cancels, the add result bar with two buttons, the config page, the
+// list popups, and the confirmations (key and host delete, leaving with changes), one set per language.
 function Pages({ lang }) {
   const t = tr(lang);
   return (
@@ -77,6 +79,19 @@ function Pages({ lang }) {
         </PageFrame>
       </Phone>
       <Phone lang={lang}>
+        <PageFrame title={t("host_open_explorer")} sub={LONG_ALIAS}>
+          <ProgressBlock title={t("conn_queued_title")} body={t("conn_queued_body", t("conn_owner_check"), LONG_ALIAS)}
+            actions={<><FrameButton block label={t("btn_cancel")} /><FrameButton block label={t("btn_cancel_other")} /></>} />
+        </PageFrame>
+      </Phone>
+      <Phone lang={lang}>
+        <PageFrame title={t("config_title")} bar={<FormBar><FrameButton label={t("btn_go_remote")} /><FrameButton primary label={t("btn_try_again")} /></FormBar>}>
+          <GroupHeading label={t("config_hosts_heading")} />
+          <ListRow icon="remote" name="nas" end={<Mark tone="success">{t("config_add_done")}</Mark>} />
+          <ListRow icon="remote" name={LONG_ALIAS} detail={t("fail_profile_invalid")} detailTone="accent-danger-raised" end={<Mark tone="danger">{t("config_add_failed")}</Mark>} />
+        </PageFrame>
+      </Phone>
+      <Phone lang={lang}>
         <PageFrame title={t("host_open_explorer")} sub="~/work/tasty/crates/tasty-gallery/src/components/feedback" path>
           <ProgressRow label={t("conn_opening", LONG_ALIAS)} cancel={<FrameButton label={t("btn_cancel")} />} />
         </PageFrame>
@@ -105,6 +120,10 @@ function Pages({ lang }) {
       <OverPage lang={lang} title={t("delete_key_title")} page={<PageFrame title={t("keys_title")} />}
         actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("delete_key_ok")} />}>
         <ConfirmBody t={t} text={t("delete_key_body_used", "id_ed25519")} list={USERS} more={3} />
+      </OverPage>
+      <OverPage lang={lang} title={t("delete_host_title")} page={<PageFrame title={LONG_ALIAS} more />}
+        actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("delete_host_ok")} />}>
+        <ConfirmBody text={t("delete_host_body", LONG_ALIAS)} />
       </OverPage>
       <OverPage lang={lang} title={t("discard_title")} page={<PageFrame title={t("config_title")} />}
         actions={<ConfirmActions cancel={t("discard_keep")} ok={t("discard_ok")} />}>
@@ -141,7 +160,9 @@ export function RemoteLanguagesSection() {
               ["Title's second line", "One line: an alias cut at its end, a path in mono cut at its start"],
               ["List popup rows", "The list popup's rows, unchanged: one line, cut at the end"],
               ["Progress row", "The label is one line, cut at its end; Cancel keeps its whole word"],
-              ["Confirmation buttons", "The input popup's row, unchanged: Cancel and Delete, Keep editing and Discard"],
+              ["Confirmation buttons", "The input popup's row, unchanged: Cancel and Delete for a key and for a host, Keep editing and Discard"],
+              ["Two buttons in place of the content", "Full width, stacked, the screen's own Cancel first; words wrap inside the button"],
+              ["Bottom bar", "Right-aligned, the confirming one last. Two buttons that do not fit on one line wrap; neither is cut"],
               ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary. Not reviewed translations"],
             ]} />
           <Prose k="remoteLanguagesNote" />
