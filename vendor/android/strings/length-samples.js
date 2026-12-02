@@ -163,7 +163,7 @@ export const SAMPLES = {
   inspect_source_os: { ja: "システムの既定値", ko: "시스템 기본값", "zh-Hans": "系统默认" },
   inspect_backend_heading: { ja: "バックエンド", ko: "백엔드", "zh-Hans": "后端" },
   inspect_backend_chosen: { ja: "選択済み", ko: "선택됨", "zh-Hans": "已选用" },
-  inspect_backend_shown: { ja: "設定に従った場合の選択", ko: "설정에 따라 선택될 항목", "zh-Hans": "按配置将选用" },
+  inspect_backend_shown: { ja: "設定に従った場合の選択", ko: "설정에 따라 선택될 항목", "zh-Hans": "按设置将选用" },
   inspect_backend_reason: { ja: "理由", ko: "이유", "zh-Hans": "原因" },
   inspect_reason_auto: { ja: "ssh.backend は auto に設定されており、このアプリには組み込みバックエンドしかありません。", ko: "ssh.backend가 auto로 설정되어 있고, 이 앱에는 내장 백엔드만 있습니다.", "zh-Hans": "ssh.backend 设为 auto，且此应用只有内置后端。" },
   inspect_reason_configured: { ja: "ssh.backend で組み込みバックエンドが指定されています。", ko: "ssh.backend에 내장 백엔드가 지정되어 있습니다.", "zh-Hans": "ssh.backend 已指定内置后端。" },

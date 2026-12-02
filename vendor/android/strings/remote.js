@@ -189,7 +189,7 @@ export const STRINGS = {
   inspect_source_os: { en: "System default", note: "Source of a setting: the device gives it, such as the home folder" },
   inspect_backend_heading: { en: "Backend" },
   inspect_backend_chosen: { en: "Chosen" },
-  inspect_backend_shown: { en: "Config would choose" },
+  inspect_backend_shown: { en: "Settings would choose", note: "For a refused destination: the backend Tasty's SSH settings choose without it" },
   inspect_backend_reason: { en: "Why" },
   inspect_reason_auto: { en: "ssh.backend is auto, and this app has only the built-in backend", note: "Why the backend was chosen: the setting is auto in a build without the system backend" },
   inspect_reason_configured: { en: "ssh.backend names it", note: "Why the backend was chosen: Tasty's ssh.backend setting names the built-in backend" },
