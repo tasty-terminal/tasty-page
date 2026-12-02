@@ -82,6 +82,7 @@ export function RemoteConfigSection() {
             <View name="config-conflict" label="Conflict: not written"><Phone><ConfigPage saved={false} bands={<Band tone="error" text={s("config_conflict_band")} actions={<FrameButton label={s("btn_reload")} />} />} /></Phone></View>
             <View name="config-save-failed" label="Not saved"><Phone><ConfigPage saved={false} bands={<Band tone="error" title={s("save_failed")} text={s("fail_io")} detail={details("write ssh/config.tmp: No space left on device (os error 28)")} closable />} /></Phone></View>
             <View name="config-sync-failed" label="Saved, sync failed"><Phone><ConfigPage bands={<Band tone="warning" text={s("save_sync_failed")} detail={details("fsync ssh/config: I/O error (os error 5)")} closable />} bar={addBar(1)}><BlockList /></ConfigPage></Phone></View>
+            <View name="config-save-unchanged" label="Saved, nothing changed: the Host blocks, no band"><Phone><ConfigPage bar={addBar(1)}><BlockList /></ConfigPage></Phone></View>
             <View name="config-no-blocks" label="Saved, every block already a host">
               <Phone><ConfigPage bands={<Band tone="success" text={s("config_saved_band")} closable />} bar={addBar(0)}><BlockList blocks={[["build-box", "has", "config_host_added_already"]]} /><ListRow name={s("config_hosts_none")} /></ConfigPage></Phone>
             </View>
@@ -102,7 +103,7 @@ export function RemoteConfigSection() {
             rows={[
               ["Title row", "Back, SSH config, the check button that saves. Save is not available while nothing changed"],
               ["Editor", "The whole config: the multi-line editor, for typing or pasting a desktop config"],
-              ["Results", "Bands over the editor: saved, not saved with the reason, saved with a sync failure, and a conflict, which says nothing was written and gives Reload"],
+              ["Results", "Bands over the editor: saved, not saved with the reason, saved with a sync failure, and a conflict, which says nothing was written and gives Reload. Nothing changed (the file already held these lines) has no band: the page goes on to the Host blocks as after a save"],
               ["After a save", "The editor gives way to the Host blocks with a single alias. A block already a host, or one whose alias Tasty cannot use, stays in place, not available, and says why. The bottom bar adds the picked ones; a retry skips the ones already added"],
               ["Add result", "Each alias with Added or Not added and the reason. When any alias was not added, Try again adds the ones not added and skips the ones that now have a host; Go to Remote leaves"],
               ["Leaving with changes", "Back asks: Keep editing or Discard"],
