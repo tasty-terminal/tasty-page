@@ -33,9 +33,12 @@ const icCommand = <Icon name="command" />;
 const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 const PALETTE_COMMANDS = [
-  { label: "New Workspace", sc: "Ctrl+Shift+N", icon: ic.plus, bound: true },
-  { label: "New Terminal", sc: "Ctrl+T", icon: ic.term, bound: true },
-  { label: "New Markdown…", sc: "Ctrl+Shift+M", icon: ic.md, bound: true },
+  // The app's new_workspace and new_tab, bound to alt+n and alt+t in its tasty preset (presets.rs), drawn as the
+  // Settings rows draw them (New workspace, New tab; macSc and binding as Split Pane Vertical's below). The app binds
+  // nothing to open_markdown, so New Markdown… draws no keycap.
+  { label: "New Workspace", sc: "Alt+N", macSc: "Cmd+N", binding: "New workspace", icon: ic.plus, bound: true },
+  { label: "New Terminal", sc: "Alt+T", macSc: "Cmd+T", binding: "New tab", icon: ic.term, bound: true },
+  { label: "New Markdown…", sc: "", icon: ic.md, bound: true },
   // The app's split_pane_vertical, bound to alt+e in its tasty preset (presets.rs). alt+d is split_surface_vertical, a
   // different command. The keycap reads as the app's palette shows the first binding. The alt token is Command on
   // macOS (tasty docs/design/policies/key-mapping.md), so a host on macOS shows macSc (PaletteCard mac). binding: the
