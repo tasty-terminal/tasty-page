@@ -31,7 +31,7 @@ export function RemotePartsSection() {
           <Stage eager variant="column" style={column}>
             <Cluster label="Title only"><Strip><TitleRow title={s("remote_title")} /></Strip></Cluster>
             <Cluster label="Title, alias line, two actions"><Strip><TitleRow title={s("inspect_title")} sub="build-box" actions={<TitleButton icon="refresh" label="Reload" />} more /></Strip></Cluster>
-            <Cluster label="Path line, cut at its start"><Strip><TitleRow title="Explorer" sub="/home/dev/work/tasty-project/tasty-worktree/page-design/vendor" path actions={<TitleButton icon="refresh" label="Reload" />} more /></Strip></Cluster>
+            <Cluster label="Path line, cut at its start"><Strip><TitleRow title="Explorer" sub="/home/dev/projects/website/src/components/navigation/header" path actions={<TitleButton icon="refresh" label="Reload" />} more /></Strip></Cluster>
             <Cluster label="Long title, cut at its end"><Strip><TitleRow title="lab-gateway.internal.example.com" more /></Strip></Cluster>
             <Cluster label="Loading: the bar on the title row's edge"><Strip><TitleRow title={s("config_title")} actions={<TitleButton icon="check" label={s("config_save")} disabled />} busy={<ProgressBar />} /></Strip></Cluster>
             <Cluster label="Back pressed, Save not available"><Strip><TitleRow title={s("config_title")} pressed="back" actions={<TitleButton icon="check" label={s("config_save")} disabled />} /></Strip></Cluster>
