@@ -17,11 +17,12 @@ import { RemotePage } from "./remote-page.jsx";
 
 const PROBLEM = { alias: ["problem_alias_long", "btn_edit_config"], keys: ["problem_keys_long", null], missing_key: ["problem_missing_key_long", null] };
 
-// The connection row. check: { state: "never" | "ok" | "failed" | "cancelled" | "opening" | "queued" }.
+// The connection row. check: { state: "never" | "ok" | "failed" | "cancelled" | "closed" | "opening" | "queued" }.
+// closed: the connection was closed in the background and has not reopened yet.
 function CheckRow({ check = { state: "never" }, busy }) {
   if (check.state === "opening") return <ProgressRow label={s("conn_opening", "build-box")} cancel={<FrameButton label={s("btn_cancel")} />} />;
   if (check.state === "queued") return <ProgressRow label={s("conn_queued_title")} cancel={<FrameButton label={s("btn_cancel")} />} />;
-  const detail = { never: [s("host_check_never")], ok: [s("host_check_ok"), "accent-success-raised"], failed: [s("host_check_failed"), "accent-danger-raised"], cancelled: [s("conn_cancelled")] }[check.state];
+  const detail = { never: [s("host_check_never")], ok: [s("host_check_ok"), "accent-success-raised"], failed: [s("host_check_failed"), "accent-danger-raised"], cancelled: [s("conn_cancelled")], closed: [s("conn_background_title")] }[check.state];
   return <ListRow icon="refresh" name={s("host_check_connection")} detail={detail[0]} detailTone={detail[1]} disabled={busy} reason={busy && s("host_busy")} pressed={check.pressed} />;
 }
 
@@ -82,7 +83,7 @@ const details = (line) => <RemoteText label={s("text_details")} lines={[line]} /
 const CONNECTION = [
   ["conn-opening", "Opening", null, "opening"],
   ["conn-queued", "Waiting in line", { tone: "info", text: s("conn_queued_body", s("conn_owner_explorer"), "nas"), actions: <FrameButton label={s("btn_cancel_other")} /> }, "queued"],
-  ["conn-background", "Closed in the background: reopens once on return, no button", { tone: "warning", title: s("conn_background_title"), text: s("conn_background_body") }, "ok"],
+  ["conn-background", "Closed in the background: can reconnect, reopens once on return, no button", { tone: "info", title: s("conn_reopenable_title"), text: s("conn_background_body") }, "closed"],
   ["conn-background-back", "Back in front: the one reopen, drawn as Opening", null, "opening"],
   ["conn-no-network-wait", "No network, waiting", { tone: "warning", title: s("conn_no_network_title"), text: s("conn_no_network_wait") }, "opening"],
   ["conn-no-network-closed", "No network, closed: Reconnect waits for a network", { tone: "warning", title: s("conn_no_network_title"), text: s("conn_no_network_closed"), actions: reconnect(true) }],
@@ -232,7 +233,7 @@ export function RemoteHostSection() {
             rows={[
               ["Opening", "Progress row", "conn_opening", "Cancel"],
               ["Another connection in front", "Progress row, info band", "conn_queued_title, conn_queued_body, conn_owner_*", "Cancel, Cancel other"],
-              ["Closed in the background", "Warning band while closed, the state Can reconnect. Back in front, the screen reopens once, drawn as Opening", "conn_background_title, conn_background_body", "None: the reopen is automatic"],
+              ["Closed in the background", "While closed: info band Can reconnect, and the connection row says Closed in the background. Back in front, the screen reopens once, drawn as Opening", "conn_reopenable_title, conn_background_body, conn_background_title", "None: the reopen is automatic"],
               ["No network", "Warning band; while waiting, the progress row stays. When a network is back: info band Can reconnect", "conn_no_network_title, conn_no_network_wait, conn_no_network_closed, conn_reopenable_title, conn_network_back_body", "Reconnect, not available until a network is back"],
               ["Network changed", "Warning band", "conn_network_changed_title", "Reconnect"],
               ["Session lost (seen)", "Error band", "conn_session_lost_title", "Reconnect"],
