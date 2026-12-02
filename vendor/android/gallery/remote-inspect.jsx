@@ -80,7 +80,9 @@ const FOLD = 8;
 // The config file the check reads in the Android app: the top-level config in the app's SSH folder (embedded.ssh_dir),
 // the only file row the record gives there. Files it includes are not rows of their own; what is said about them comes
 // in the file notes. The record's file notes come with a destination only, and are that check's own: FILE_NOTES are
-// the sample config's, and a frame whose check meets other lines gives its own.
+// the sample config's, and a frame whose check meets other lines gives its own. Notes come in reading order; the sample
+// config includes config.d/work between its lines 8 and 12. The check reads on past a bad line to the end of the file,
+// and reads the files it includes, so a refusal at line 12 keeps both notes before its own.
 const CONFIG_FILE = `${APP_FILES}/ssh/config`;
 const FILE_NOTES = [
   "config line 8: UseKeychain is not an OpenSSH keyword; IgnoreUnknown names it, so it is skipped.",
@@ -180,7 +182,7 @@ export function RemoteInspectSection() {
               <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
             <View name="inspect-refused-keyword" label="Destination refused for an unknown keyword in the config: the file row Refused at that line">
-              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} notes={[FILE_NOTES[0], "config line 12: IdentitesOnly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 12: IdentitesOnly yes"]} />} />} /></Phone>
+              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} notes={[...FILE_NOTES, "config line 12: IdentitesOnly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 12: IdentitesOnly yes"]} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
