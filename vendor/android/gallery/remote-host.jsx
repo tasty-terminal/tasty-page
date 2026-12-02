@@ -163,7 +163,7 @@ export function RemoteHostSection() {
               <Phone><RemotePage hosts={HOSTS.slice(1)} sessions={AFTER_DELETE} bands={<Band tone="success" text={s("host_deleted_band", "build-box")} closable />} /></Phone>
             </View>
             <View name="host-delete-failed" label="Not deleted: back on Remote, the host still listed">
-              <Phone><RemotePage bands={<Band tone="error" title={s("host_delete_unchanged_band")} text={s("fail_io")} detail={details("write profiles.toml.tmp: No space left on device (os error 28)")} closable />} /></Phone>
+              <Phone><RemotePage bands={<Band tone="error" title={s("host_delete_failed_band")} text={s("fail_io")} detail={details("write profiles.toml.tmp: No space left on device (os error 28)")} closable />} /></Phone>
             </View>
             <View name="host-delete-unchanged" label="Already gone, nothing changed: back on Remote, no band">
               <Phone><RemotePage hosts={HOSTS.slice(1)} sessions={AFTER_DELETE} /></Phone>

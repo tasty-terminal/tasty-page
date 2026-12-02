@@ -292,6 +292,6 @@ export const SAMPLES = {
   inspect_value_unset: { ja: "未設定", ko: "설정 안 됨", "zh-Hans": "未设置" },
   conn_reopenable_title: { ja: "再接続できます", ko: "재연결할 수 있습니다", "zh-Hans": "可以重新连接" },
   conn_network_back_body: { ja: "ネットワーク接続が復旧しました。", ko: "네트워크 연결이 복구되었습니다.", "zh-Hans": "网络连接已恢复。" },
-  host_delete_unchanged_band: { ja: "削除されませんでした。変更はありません。", ko: "삭제되지 않았습니다. 변경된 내용은 없습니다.", "zh-Hans": "未删除。未做任何更改。" },
+  host_delete_failed_band: { ja: "削除されませんでした。変更はありません。", ko: "삭제되지 않았습니다. 변경된 내용은 없습니다.", "zh-Hans": "未删除。未做任何更改。" },
   add_profile_failed_body: { ja: "Tasty は SSH 設定に Host ブロックを追加しました。ホストは作成できませんでした。", ko: "Tasty가 SSH 설정에 Host 블록을 추가했습니다. 호스트는 생성하지 못했습니다.", "zh-Hans": "Tasty 已将 Host 块添加到 SSH 配置中。未能创建主机。" },
 };
