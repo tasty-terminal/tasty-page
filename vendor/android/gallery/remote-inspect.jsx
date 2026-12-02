@@ -79,7 +79,8 @@ const SOURCE = { default: "inspect_source_default", configured: "inspect_source_
 const FOLD = 8;
 // The config file the check reads in the Android app: the top-level config in the app's SSH folder (embedded.ssh_dir),
 // the only file row the record gives there. Files it includes are not rows of their own; what is said about them comes
-// in the file notes. The record's file notes come with a destination only.
+// in the file notes. The record's file notes come with a destination only, and are that check's own: FILE_NOTES are
+// the sample config's, and a frame whose check meets other lines gives its own.
 const CONFIG_FILE = `${APP_FILES}/ssh/config`;
 const FILE_NOTES = [
   "config line 8: UseKeychain is not an OpenSSH keyword; IgnoreUnknown names it, so it is skipped.",
@@ -117,7 +118,8 @@ const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral",
 // destination was refused for an unknown keyword at that line of this file.
 // keysRefused: the host was refused before anything was read (over 100 keys). The record still has the settings, the
 // backend the settings would choose and the resolver for reference, but no file rows.
-function Common({ open, target, file = "read", keysRefused }) {
+// notes: the check's file notes, under the file row when it has a destination.
+function Common({ open, target, file = "read", keysRefused, notes = FILE_NOTES }) {
   const refused = Array.isArray(file) ? file : null;
   const state = refused ? "refused" : file;
   return (
@@ -136,7 +138,7 @@ function Common({ open, target, file = "read", keysRefused }) {
           <GroupHeading label={s("inspect_files_heading")} rule />
           <ListRow icon="file" name={CONFIG_FILE} namePath detail={refused && s("inspect_file_refused_line", ...refused)} detailTone={refused && "accent-danger-raised"}
             end={<Mark tone={FILE_MARK[state][0]}>{s(FILE_MARK[state][1])}</Mark>} />
-          {target && block(s("text_details"), FILE_NOTES)}
+          {target && notes.length > 0 && block(s("text_details"), notes)}
         </>
       )}
       <ListRow icon="terminal" name={s("inspect_exec")} detail={s("inspect_exec_sub")} chevron rule />
@@ -146,7 +148,7 @@ function Common({ open, target, file = "read", keysRefused }) {
 
 // noConfig: the app's SSH folder has no config file yet. Nothing sets the destination's values, so HostName is the
 // alias, Port the default, and User is not set: the check cannot decide yet. The file row is Missing, with no notes.
-export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, keysRefused, children }) {
+export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, keysRefused, notes, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
@@ -155,7 +157,7 @@ export function InspectPage({ bands = null, target = true, hop = true, open, noC
           {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noConfig ? [["HostName", "win-dev"], ["Port", "22"], ["User", null]] : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
           {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
-          <Common open={open} target={target && !noConfig} file={noConfig ? "missing" : file} keysRefused={keysRefused} />
+          <Common open={open} target={target && !noConfig} file={noConfig ? "missing" : file} keysRefused={keysRefused} notes={notes} />
         </>
       )}
     </PageFrame>
@@ -178,7 +180,7 @@ export function RemoteInspectSection() {
               <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
             <View name="inspect-refused-keyword" label="Destination refused for an unknown keyword in the config: the file row Refused at that line">
-              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 12: IdentitesOnly yes"]} />} />} /></Phone>
+              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} notes={[FILE_NOTES[0], "config line 12: IdentitesOnly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 12: IdentitesOnly yes"]} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
