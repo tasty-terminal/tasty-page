@@ -6,12 +6,12 @@
  *
  * Opens every built page under android-gallery/, on each language path, in Mocha and Latte, wide and narrow. Fails on: a
  * page error, page-level horizontal scroll, no noindex in the head, anything but one [data-gallery-page], nothing measured
- * in it, an ink below its grade, a frozen cell that differs from its contract row or has none, an unknown exempt id, or
- * text cut by the top or bottom edge of a box that scrolls or clips, or a box that scrolls vertically outside a scroll
- * specimen (see findClipped).
+ * in it, an ink below its grade, a frozen cell that differs from its contract row or has none, a frozen cell whose
+ * data-parts the measure rejects, an unknown exempt id, or text cut by the top or bottom edge of a box that scrolls or
+ * clips, or a box that scrolls vertically outside a scroll specimen (see findClipped).
  *
- * The gallery's measure function is read from scripts/check-contrast.mjs when this runs, so its rules are not copied here.
- * That file does not export it, and importing the file would start its run. If the function cannot be found this stops.
+ * The specimens are measured by measureGallery from scripts/contrast-gallery.mjs, the same function npm run
+ * check-contrast runs on the desktop gallery, with the same arguments, so its rules are not copied here.
  */
 import { createServer } from "node:http";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { BASE } from "../../../src/lib/base.mjs";
 import { PART_MAP } from "../../gallery/parts/part-map.js";
+import { measureGallery } from "../../../scripts/contrast-gallery.mjs";
 import { installPageLib, stylesSettled } from "../../../scripts/contrast-page.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -33,14 +34,6 @@ const VIEWPORTS = [{ name: "wide", width: 1440, height: 1000 }, { name: "narrow"
 function stop(message) {
   console.error(message);
   process.exit(2);
-}
-
-function measureSource() {
-  const text = readFileSync(join(root, "scripts/check-contrast.mjs"), "utf8");
-  const start = text.indexOf("function measure({");
-  const end = text.indexOf("\nasync function run()", start);
-  if (start < 0 || end < 0) stop("Cannot find the measure function in scripts/check-contrast.mjs.");
-  return text.slice(start, end);
 }
 
 // Every built page under the route, on each language path. Which folders hold it comes from the build, not from a list.
@@ -143,7 +136,7 @@ function findClipped() {
   return out;
 }
 
-async function measurePage(context, origin, path, measure, theme, viewport) {
+async function measurePage(context, origin, path, args, theme, viewport) {
   const problems = [];
   const tab = await context.newPage();
   tab.on("pageerror", (e) => problems.push(`page error: ${String(e).slice(0, 200)}`));
@@ -160,15 +153,18 @@ async function measurePage(context, origin, path, measure, theme, viewport) {
   let m = null;
   if (shape.wrappers === 1) {
     await installPageLib(tab);
-    m = await tab.evaluate(`(${measure.source})(${JSON.stringify({ ...measure.args, theme })})`);
+    m = await tab.evaluate(measureGallery, { ...args, theme });
     if (m.rows.length + m.text + m.glyph + m.inputs === 0) problems.push("nothing measured");
     m.rows.filter((r) => r.status !== "ok").forEach((r) => problems.push(`${r.status} ${r.contract} ${r.part}: got ${r.got} want ${r.token} on ${r.ground}`));
     m.below.forEach((b) => problems.push(`${b.kind} "${b.text}" ${b.got} on ${b.ground} ${b.ratio} < ${b.grade} at ${b.spec}`));
+    m.diagnostics.forEach((d) => problems.push(`invalid data-parts ${JSON.stringify(d.value)} for ${d.contract}|${d.state}|${d.host} at ${d.spec}: ${d.error}`));
     m.badExempt.forEach((b) => problems.push(`unknown exempt id ${b.id} at ${b.spec}`));
     (await tab.evaluate(findClipped)).forEach((c) => problems.push(c));
     // The measure function skips a cell's inside and reads it through its rows, so a cell with no row is not measured at all.
-    const known = new Set(measure.args.rows.map((r) => `${r.component}|${r.state}|${r.host}`));
-    m.keys.filter((k) => !known.has(k)).forEach((k) => problems.push(`frozen cell ${k} has no contract row, so nothing in it is measured`));
+    // measureGallery does not return the cells' keys, so they are read from the page with the selector it uses.
+    const keys = await tab.evaluate(() => [...new Set(Array.from(document.querySelectorAll("[data-gallery-page] [data-contract]"), (c) => `${c.dataset.contract}|${c.dataset.state}|${c.dataset.host}`))]);
+    const known = new Set(args.rows.map((r) => `${r.component}|${r.state}|${r.host}`));
+    keys.filter((k) => !known.has(k)).forEach((k) => problems.push(`frozen cell ${k} has no contract row, so nothing in it is measured`));
   }
   await tab.close();
   return { path, theme, viewport: viewport.name, scrollWidth: shape.scrollWidth, robots: shape.robots, measured: m && { cells: m.cells, rows: m.rows.length, text: m.text, glyph: m.glyph, inputs: m.inputs, svgs: m.svgs, exempt: m.exemptUses, noGrade: m.gradeNone.length, picture: m.picture }, problems };
@@ -180,16 +176,14 @@ async function run() {
   if (pages.length === 0) stop(`No built page under ${ROUTE}/ in ${dist}.`);
   const data = JSON.parse(readFileSync(join(root, "vendor/tokens/ground-ink-rules.json"), "utf8"));
   const noGradeRoles = new Set(data.roles.filter((r) => r.grade === null).map((r) => r.id));
-  const measure = {
-    source: measureSource(),
-    args: {
-      rows: data.components,
-      tokens: Object.fromEntries(data.tokens.map((t) => [t.name, t.values])),
-      grades: Object.fromEntries(data.roles.map((r) => [r.id, { grade: r.grade, kind: r.kind }])),
-      partMap: PART_MAP,
-      exemptIds: data.exceptions.filter((e) => e.audit === "subtree").map((e) => e.id),
-      noGradeTokens: [...new Set([...data.components, ...data.matrix].filter((r) => noGradeRoles.has(r.role) && r.token).map((r) => r.token))],
-    },
+  // The arguments npm run check-contrast passes to measureGallery, built the same way.
+  const args = {
+    rows: data.components,
+    tokens: Object.fromEntries(data.tokens.map((t) => [t.name, t.values])),
+    grades: Object.fromEntries(data.roles.map((r) => [r.id, { grade: r.grade, kind: r.kind }])),
+    partMap: PART_MAP,
+    exemptIds: data.exceptions.filter((e) => e.audit === "subtree").map((e) => e.id),
+    noGradeTokens: [...new Set([...data.components, ...data.matrix].filter((r) => noGradeRoles.has(r.role) && r.token).map((r) => r.token))],
   };
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}${BASE.replace(/\/$/, "")}`;
@@ -200,7 +194,7 @@ async function run() {
       const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
       await context.addInitScript((name) => localStorage.setItem("tasty-theme", name), theme);
       for (const path of pages) {
-        const r = await measurePage(context, origin, path, measure, theme, viewport);
+        const r = await measurePage(context, origin, path, args, theme, viewport);
         results.push(r);
         const c = r.measured;
         console.log(`${theme} ${viewport.name} /${path}: ${c ? `cells ${c.cells}, rows ${c.rows}, text ${c.text}, shapes ${c.glyph} in ${c.svgs} svgs, inputs ${c.inputs}, no grade ${c.noGrade}, on a picture ${c.picture}` : "not measured"}, scrollWidth ${r.scrollWidth}, problems ${r.problems.length}`);
