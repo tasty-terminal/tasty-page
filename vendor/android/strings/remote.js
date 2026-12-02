@@ -125,6 +125,7 @@ export const STRINGS = {
   add_step_register: { en: "Register it with SSH" },
   add_step_inspect: { en: "Read the values in effect" },
   add_stopped_band: { en: "Stopped at: %1$s", args: ["step"] },
+  add_profile_failed_body: { en: "Tasty added the Host block to SSH config. It could not create the host." },
   add_differs_band: { en: "Earlier lines in SSH config set some values first. Those win." },
   add_entered: { en: "You entered: %1$s", args: ["value"] },
   add_open_host: { en: "Open host" },
