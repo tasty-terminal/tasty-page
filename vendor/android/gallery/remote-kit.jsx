@@ -6,6 +6,7 @@ import { ListPopup } from "../parts/list-popup.jsx";
 import { ListRow } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { ProgressRow } from "../parts/progress.jsx";
+import { TitleRow } from "../parts/page-frame.jsx";
 import { s } from "../strings/remote.js";
 
 // A phone in portrait, the narrow width of the widths section, and a tablet at the expanded lower bound.
@@ -28,6 +29,40 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) 
       <div ref={inner} lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box",
         outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>{children}</div>
       {long && <span style={caption}>Shown in full. In the app at {width} by {height}, the page scrolls.</span>}
+    </div>
+  );
+}
+
+// The on-screen keyboard over a form page, at the portrait keyboard height the popup sections use. The keyboard stays
+// open and is not pushed away: the title row stays at the top, the bar sits on the keyboard, and the fields scroll in
+// the area between. The frame shows that area scrolled so the last field, the focused one, is in view, starting at a
+// field's top edge so no field is drawn in part. form: a Form whose children are fields.
+export const KEYBOARD = 280;
+export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = KEYBOARD, title, bar, form }) {
+  const area = useRef(null);
+  const inner = useRef(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const free = area.current.clientHeight;
+    const total = inner.current.offsetHeight;
+    const fields = [...inner.current.firstElementChild.children];
+    const first = fields.find((f) => total - f.offsetTop <= free);
+    setShift(first ? first.offsetTop : 0);
+  }, [height, keyboard]);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
+      <div style={{ width: `${width}px`, height: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box", background: "var(--tasty-bg-app)",
+        outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        <TitleRow title={title} />
+        <div ref={area} style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <div ref={inner} style={{ position: "absolute", left: 0, right: 0, top: `${-shift}px` }}>{form}</div>
+        </div>
+        {bar}
+        <div style={{ flex: "none", height: `${keyboard}px`, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
+          background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) dashed var(--tasty-border-control)",
+          fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>On-screen keyboard, stays open</div>
+      </div>
+      <span style={caption}>At {width} by {height} with a {keyboard} keyboard. The fields above the focused one have scrolled up out of view.</span>
     </div>
   );
 }

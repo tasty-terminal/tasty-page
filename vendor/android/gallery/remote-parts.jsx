@@ -12,7 +12,7 @@ import { PROGRESS_TOKENS, ProgressBar, ProgressBlock, ProgressRow } from "../par
 import { REMOTE_TEXT_TOKENS, RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
-import { CONFIG, ConfirmActions, ConfirmBody, LONG_STDERR, OverPage, PHONE, Phone, STDERR, column, s } from "./remote-kit.jsx";
+import { CONFIG, ConfirmActions, ConfirmBody, KeyboardPage, LONG_STDERR, OverPage, PHONE, Phone, STDERR, column, s } from "./remote-kit.jsx";
 
 const strip = { width: `${PHONE}px`, flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-app)", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" };
 const Strip = ({ children }) => <div style={strip}>{children}</div>;
@@ -248,6 +248,15 @@ export function RemotePartsSection() {
                   <FormField label={s("add_port")} value="70000" invalid reason={s("add_port_range", 1, 65535)} mono />
                 </Form>
               </PageFrame></Phone>
+            </Cluster>
+            <Cluster label="Keyboard open: the bar on the keyboard, the fields scrolled to the focused one">
+              <KeyboardPage title={s("add_title")} bar={<FormBar><FrameButton primary label={s("add_ok")} /></FormBar>}
+                form={<Form>
+                  <FormField label={s("add_alias")} value="build-box" />
+                  <FormField label={s("add_hostname")} value="build.example.com" mono />
+                  <FormField label={s("add_user")} value="dev" mono />
+                  <FormField label={s("add_port")} value="2222" mono focused caret />
+                </Form>} />
             </Cluster>
           </Stage>
           <SpecTable head={TOKEN_HEAD} mono={[0, 1, 2]} rows={tokenRows(FORM_TOKENS)} />
