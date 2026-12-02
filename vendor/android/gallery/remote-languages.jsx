@@ -24,6 +24,10 @@ export const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], [
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 
 const LONG_ALIAS = "lab-gateway.internal.example.com";
+// The owner words that take the most room in a language: a wide (CJK) character counts as two.
+const OWNERS = ["conn_owner_check", "conn_owner_explorer", "conn_owner_git", "conn_owner_viewer"];
+const room = (w) => [...w].reduce((n, c) => n + (c.codePointAt(0) >= 0x2e80 ? 2 : 1), 0);
+const longestOwner = (t) => OWNERS.map((k) => t(k)).reduce((a, b) => (room(b) > room(a) ? b : a));
 const USERS = ["build-box", "nas", "win-dev", LONG_ALIAS, "staging"];
 
 // Remote page, host page rows, the bands and the form, the title row with a second line, text quoted from SSH config, the queue with a long alias in
@@ -82,7 +86,7 @@ function Pages({ lang }) {
       </Phone>
       <Phone lang={lang}>
         <PageFrame title={t("host_open_explorer")} sub={LONG_ALIAS}>
-          <ProgressBlock title={t("conn_queued_title")} body={t("conn_queued_body", t("conn_owner_check"), LONG_ALIAS)}
+          <ProgressBlock title={t("conn_queued_title")} body={t("conn_queued_body", longestOwner(t), LONG_ALIAS)}
             actions={<><FrameButton block label={t("btn_cancel")} /><FrameButton block label={t("btn_cancel_other")} /></>} />
         </PageFrame>
       </Phone>
