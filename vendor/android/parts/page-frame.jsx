@@ -62,10 +62,11 @@ export function TitleRow({ title, sub, path, back = true, actions = null, more =
 }
 
 // The page: the title row, then the content on bg-app. bar: a bottom action bar (FormBar) that stays above the content
-// and above an open on-screen keyboard.
+// and above an open on-screen keyboard. The page fills the screen: on a short page the content area takes the free
+// height, so the bar sits on the screen's bottom edge and a Replace centres in the content area. A long page grows.
 export function PageFrame({ title, children, bar = null, ...row }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100%", background: "var(--tasty-bg-app)", fontFamily: "var(--tasty-font-ui)", color: "var(--tasty-text-primary)" }}>
+    <div style={{ flex: "1 0 auto", display: "flex", flexDirection: "column", minHeight: "100%", background: "var(--tasty-bg-app)", fontFamily: "var(--tasty-font-ui)", color: "var(--tasty-text-primary)" }}>
       <TitleRow title={title} {...row} />
       <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
       {bar}
