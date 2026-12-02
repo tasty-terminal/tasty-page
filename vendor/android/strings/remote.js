@@ -158,6 +158,7 @@ export const STRINGS = {
   key_remove_from_hosts: { en: "Remove from hosts" },
   key_finish_delete: { en: "Finish deleting" },
   key_copied_band: { en: "Public key copied" },
+  key_deleted_band: { en: "Deleted %1$s", args: ["key name"] },
   delete_key_title: { en: "Delete key" },
   delete_key_body_used: { en: "Delete %1$s? These hosts stop using it:", args: ["key name"] },
   delete_key_body_unused: { en: "Delete %1$s? No host uses it.", args: ["key name"] },

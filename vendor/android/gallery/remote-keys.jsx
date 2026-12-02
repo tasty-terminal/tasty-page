@@ -137,6 +137,7 @@ export function RemoteKeysSection() {
                 <ConfirmBody text={s("delete_key_body_unused", "yubi-backup")} />
               </OverPage>
             </View>
+            <View name="keys-deleted" label="Deleted: the row gone, a success band"><Phone><KeysPage keys={KEYS.filter((k) => k.name !== "old-laptop")} bands={<Band tone="success" text={s("key_deleted_band", "old-laptop")} closable />} /></Phone></View>
             <View name="keys-deleting" label="Deleting: step 2 of 4"><Phone><Deleting at={1} /></Phone></View>
             <View name="keys-delete-stopped" label="Stopped at a step: Try again does what is left">
               <Phone><Deleting at={2} failed bands={<Band tone="error" title={s("key_delete_stopped_band", "old-laptop", s("delete_step_public"))} text={s("fail_io")}
@@ -162,6 +163,7 @@ export function RemoteKeysSection() {
               ["Import", "The system file picker, then the same results as Create"],
               ["Results", "Bands: created or imported, the same name kept, blocked with the way to clear it, the key kind's failure. Copied is a band too: no toast"],
               ["Delete", "A confirmation with the hosts that use the key, five at most, then how many more. While it runs, the key's row says Deleting and the four steps show under the list"],
+              ["Deleted", "The row leaves the list and a success band says which key, closable"],
               ["Delete stopped", "An error band naming the step and why. Try again reads what is left and does only that. When the first step fails before anything is written, the band says nothing changed"],
             ]} />
           <Prose k="remoteKeysNote" />
