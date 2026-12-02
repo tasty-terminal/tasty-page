@@ -17,18 +17,56 @@ import { ConfirmActions, KEYBOARD, OverPage, Phone, TABLET, TABLET_HEIGHT, colum
 const TARGET = [["HostName", "win-dev.example.com"], ["Port", "22"], ["User", "dev"]];
 const HOP = [["HostName", "build.example.com"], ["Port", "22"], ["User", "dev"]];
 // Tasty's own SSH settings, as the check gives them in the Android app: [key, value as shown, source]. The same for
-// every host; nothing here comes from a host's SSH config. The app's network setup sets the backend (embedded), the
-// SSH home and folder (its own folders), no system config file and one override, so those rows are Set in Tasty; it
-// sets nothing else, so the timeouts and counts are the defaults. The rows come in the record's order: numbers, then
-// text. The folder paths are examples. embedded.local_user has a value only when the app's process has USER set.
+// every host; nothing here comes from a host's SSH config. All of the record's rows, in its order: the 44 number
+// settings at their defaults (the app sets none), then the 7 text settings. The app's network setup sets the backend
+// (embedded), one override, no system config file, and the SSH home and folder (its own folders), so those rows are
+// Set in Tasty. The folder paths are examples. embedded.local_user has a value only when the app's process has USER set.
 const APP_FILES = "/data/user/0/dev.tasty.android/no_backup";
 const SETTINGS = [
   ["ssh.connect_timeout", "10 s", "default"],
   ["ssh.server_alive_interval", "15 s", "default"],
   ["ssh.server_alive_count_max", "3", "default"],
+  ["discovery.step_timeout", "20 s", "default"],
+  ["discovery.total_timeout", "45 s", "default"],
+  ["discovery.output_limit", "64 KiB", "default"],
+  ["discovery.stderr_limit", "16 KiB", "default"],
+  ["discovery.stderr_detail_limit", "512", "default"],
+  ["discovery.overflow_exit_grace", "100 ms", "default"],
+  ["discovery.stderr_grace", "500 ms", "default"],
+  ["discovery.poll_min", "5 ms", "default"],
+  ["discovery.poll_max", "50 ms", "default"],
+  ["tunnel.ready_timeout", "5 s", "default"],
+  ["tunnel.ready_poll", "50 ms", "default"],
+  ["tunnel.stderr_drain_limit", "500 ms", "default"],
+  ["tunnel.stderr_drain_poll", "10 ms", "default"],
+  ["tunnel.stderr_max_line", "1 KiB", "default"],
+  ["tunnel.stderr_relay_buffer", "64 KiB", "default"],
+  ["tunnel.verdict_grace", "500 ms", "default"],
+  ["tunnel.verdict_poll", "20 ms", "default"],
+  ["backoff.initial", "500 ms", "default"],
+  ["backoff.multiplier", "2", "default"],
+  ["backoff.max_delay", "30 s", "default"],
   ["embedded.channel_open_timeout", "10 s", "default"],
+  ["embedded.prompt_timeout", "5 min", "default"],
+  ["embedded.auth_timeout", "2 min", "default"],
+  ["embedded.local_network_check_timeout", "5 min", "default"],
+  ["embedded.runtime.worker_threads", "1", "default"],
+  ["embedded.window_size", "2 MiB", "default"],
+  ["embedded.max_packet_size", "32 KiB", "default"],
+  ["embedded.channel_buffer", "100", "default"],
+  ["embedded.rekey.bytes", "1 GiB", "default"],
+  ["embedded.rekey.time", "1 h", "default"],
+  ["embedded.gex.min_bits", "3072", "default"],
+  ["embedded.gex.preferred_bits", "8192", "default"],
+  ["embedded.gex.max_bits", "8192", "default"],
+  ["exec.output_buffer", "1 MiB", "default"],
+  ["sftp.max_packet", "256 KiB", "default"],
+  ["sftp.max_concurrent_reads", "16", "default"],
+  ["sftp.max_concurrent_writes", "16", "default"],
+  ["sftp.max_write_packet", "32 KiB", "default"],
   ["sftp.request_timeout", "10 s", "default"],
   ["sessions.keep_closed", "16", "default"],
+  ["sessions.event_queue_limit", "256", "default"],
   ["ssh.backend", "embedded", "configured"],
   ["ssh.overrides", "GlobalKnownHostsFile=none", "configured"],
   ["embedded.config_file", "-", "default"],
@@ -159,7 +197,7 @@ export function RemoteInspectSection() {
             rows={[
               ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
               ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
-              ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value under it in mono (a path cut at its start), and at the end where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the count. Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
+              ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value under it in mono (a path cut at its start), and at the end where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the record's row count; open, every row (51 in the sample, the number of rows the check gives). Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
               ["SSH settings on Android", `The app's network setup sets ssh.backend (embedded), ssh.overrides (GlobalKnownHostsFile=none), embedded.system_config_file (none), embedded.home and embedded.ssh_dir (the app's own folders): those rows are ${s("inspect_source_configured")}. It sets nothing else, so the rest are ${s("inspect_source_default")}. ${s("inspect_source_os")} comes only for embedded.local_user when the app's process has USER set; whether it does on Android is still being checked, so the sample shows - (${s("inspect_source_default")})`],
               ["Backend", `The backend chosen, ${s("inspect_backend_chosen")} embedded; why, under the Why row and wrapping there; the resolver, ${s("inspect_resolver_builtin")}. The same with a destination, with none, and when SSH config refuses the destination: that refusal comes while the destination is resolved, after the backend is chosen, and shows only as the destination's band and quote`],
               ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver. A backend the settings would choose with the resolver for reference only comes only when a destination is refused before anything is read (over 100 keys), which replaces the whole page"],
