@@ -707,6 +707,32 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const sel = PLUGIN_LIST.find((p) => p.id === selId);
   const selVisible = sel && installed[sel.id] && matches(sel);
 
+  // A confirmed Uninstall takes the plugin out of the list with the confirm and its buttons, so, as on the Attention
+  // tab, the selection and the focus go to the next row in the list, else the row before it, else, with the list
+  // empty, to the window's first control (vendor/RULES.md section 4, Keyboard focus inside the popup). A row is a
+  // focus target only (tabIndex -1), no new Tab stop.
+  const listRef = React.useRef(null);
+  const focusAfter = React.useRef(null);
+  React.useEffect(() => {
+    const to = focusAfter.current;
+    if (!to) return;
+    focusAfter.current = null;
+    const list = listRef.current;
+    const row = to.id && list?.querySelector(`[data-installed-row="${CSS.escape(to.id)}"]`);
+    if (row) { row.focus(); return; }
+    const win = list?.closest("[data-plugins-window]");
+    const first = win && Array.from(win.querySelectorAll("a[href], button, input, select, textarea, [tabindex]"))
+      .find((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
+    first?.focus({ preventScroll: true });
+  });
+  const uninstallConfirmed = (p) => {
+    const at = list.findIndex((r) => r.id === p.id);
+    const next = list[at + 1] || list[at - 1] || null;
+    focusAfter.current = { id: next ? next.id : null };
+    if (next) setSelId(next.id);
+    setConfirmId(null);
+    uninstall(p);
+  };
   const uninstall = (p) => {
     setInstalled((m) => ({ ...m, [p.id]: false }));
     setEnabled((m) => ({ ...m, [p.id]: false }));
@@ -841,7 +867,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                 </span>
               </div>
               <Button variant="ghost" autoFocus onClick={() => { cancelBack(); setConfirmId(null); }}>Cancel</Button>
-              <Button variant="danger" onClick={() => { setConfirmId(null); uninstall(sel); }}>Uninstall</Button>
+              <Button variant="danger" onClick={() => uninstallConfirmed(sel)}>Uninstall</Button>
             </>
           )}
           {isInstalled && confirmId !== sel.id && (
@@ -920,14 +946,14 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           ) : (
           <React.Fragment>
           {/* list */}
-          <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
+          <div ref={listRef} className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
             background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
             display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
             {list.map((p) => {
               const on = p.id === selId;
               const isOn = installed[p.id] && enabled[p.id];
               return (
-                <div key={p.id} onClick={() => pick(p.id)} style={{ display: "flex", alignItems: "center",
+                <div key={p.id} data-installed-row={p.id} tabIndex={-1} onClick={() => pick(p.id)} style={{ display: "flex", alignItems: "center",
                   gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius)", cursor: "pointer",
                   background: on ? "var(--tasty-surface-active)" : "transparent",
                   boxShadow: on ? "inset var(--tasty-listctrl-selected-bar-width) 0 0 var(--tasty-listctrl-selected-bar)" : "none" }}>
