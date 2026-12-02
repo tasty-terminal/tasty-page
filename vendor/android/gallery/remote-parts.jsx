@@ -255,7 +255,7 @@ export function RemotePartsSection() {
                 </Form>
               </PageFrame></Phone>
             </Cluster>
-            <Cluster label="Keyboard open: the bar on the keyboard, the fields scrolled to the focused one">
+            <Cluster label="Keyboard open: every field, the bar on the keyboard">
               <KeyboardPage title={s("add_title")} bar={<FormBar><FrameButton primary label={s("add_ok")} /></FormBar>}
                 form={<Form>
                   <FormField label={s("add_alias")} value="build-box" />

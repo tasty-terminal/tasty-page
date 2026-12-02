@@ -52,37 +52,45 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) 
 
 // The on-screen keyboard over a form page, at the portrait keyboard height the popup sections use. The keyboard stays
 // open and is not pushed away: the title row stays at the top, the bar sits on the keyboard, and the fields scroll in
-// the area between. The frame shows that area scrolled so the last field, the focused one, is in view, starting at a
-// field's top edge so no field is drawn in part. form: a Form whose children are fields.
+// the area between. The frame draws every field, growing past the screen when it has to, and the line under it says
+// which fields the app shows at the real size, scrolled so the focused field is in view. form: a Form whose children
+// are fields. focus: the index of the focused field, the last one when not given.
 // The keyboard height is the popup sections' portrait one. The keyboard stand-in has the same look as the one inside the
 // list and input popups; those draw it inline and do not export it, and the shared part files stay as they are, so its
 // style is repeated here.
 export const KEYBOARD = KEYBOARD_PORTRAIT;
-export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = KEYBOARD, title, bar, form }) {
+export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = KEYBOARD, title, bar, form, focus }) {
   const area = useRef(null);
-  const inner = useRef(null);
-  const [shift, setShift] = useState(0);
+  const board = useRef(null);
+  const [real, setReal] = useState(null);
   useLayoutEffect(() => {
-    const free = area.current.clientHeight;
-    const total = inner.current.offsetHeight;
-    const fields = [...inner.current.firstElementChild.children];
-    const first = fields.find((f) => total - f.offsetTop <= free);
-    setShift(first ? first.offsetTop : 0);
-  }, [height, keyboard]);
+    const top = area.current.offsetTop;
+    const below = board.current.offsetTop - (top + area.current.offsetHeight);
+    const total = board.current.offsetTop + keyboard;
+    const free = height - top - below - keyboard;
+    const fields = [...area.current.firstElementChild.children];
+    const f = focus ?? fields.length - 1;
+    const end = fields[f].offsetTop + fields[f].offsetHeight;
+    const first = fields.findIndex((el) => end - el.offsetTop <= free);
+    setReal(total > height + 1 ? { free, first: first < 0 ? f : first, focus: f, count: fields.length } : null);
+  }, [height, keyboard, focus]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
-      <div style={{ width: `${width}px`, height: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box", background: "var(--tasty-bg-app)",
+      <div style={{ position: "relative", width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box", background: "var(--tasty-bg-app)",
         outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         <TitleRow title={title} />
-        <div ref={area} style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
-          <div ref={inner} style={{ position: "absolute", left: 0, right: 0, top: `${-shift}px` }}>{form}</div>
-        </div>
+        <div ref={area} style={{ position: "relative", flex: "1 0 auto" }}>{form}</div>
         {bar}
-        <div style={{ flex: "none", height: `${keyboard}px`, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
+        <div ref={board} style={{ flex: "none", height: `${keyboard}px`, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
           background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) dashed var(--tasty-border-control)",
           fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>On-screen keyboard, stays open</div>
       </div>
-      <span style={caption}>At {width} by {height} with a {keyboard} keyboard. The fields above the focused one have scrolled up out of view.</span>
+      {real && (
+        <span style={caption}>
+          Shown in full. In the app at {width} by {height} with a {keyboard} keyboard, the title row stays at the top and the bar sits on the keyboard.
+          The {Math.round(real.free)} between show {real.first === real.focus ? <>field {real.focus + 1}</> : <>fields {real.first + 1} to {real.focus + 1}</>} of {real.count} whole: the page scrolls so the focused field is in view, and the fields above it scroll up.
+        </span>
+      )}
     </div>
   );
 }
