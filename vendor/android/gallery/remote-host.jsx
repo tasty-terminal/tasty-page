@@ -112,7 +112,7 @@ const FILE = [
   ["file-ended", "SSH ended before SFTP", { tone: "error", title: s("file_ended"), text: s("file_ended_body", "1"), detail: remote(["This account is not available."]) }],
   ["file-lost", "SFTP connection lost", { tone: "error", title: s("file_lost"), actions: reconnect() }],
   ["file-timeout", "Timed out", { tone: "error", title: s("file_timeout", 10), actions: retry }],
-  ["file-other", "Other, with a code", { tone: "error", title: s("file_other", "4"), detail: details("Failure") }],
+  ["file-other", "Other, with a code", { tone: "error", title: s("file_other", "4"), detail: remote(["Failure"]) }],
   ["file-other-no-code", "Other, no code: not called a disconnect", { tone: "error", title: s("file_other_no_code"), detail: details("unexpected end of stream"), actions: reconnect() }],
   ["file-unknown-target", "Host not registered", { tone: "error", title: s("file_unknown_target") }],
   ["file-no-setup", "SSH not set up", { tone: "error", title: s("file_no_setup") }],
@@ -260,7 +260,7 @@ export function RemoteHostSection() {
               ["SSH ended before SFTP", "Error band, exit status, text sent by the remote", "file_ended, file_ended_body", "None"],
               ["SFTP connection lost", "Error band", "file_lost", "Reconnect"],
               ["SFTP request timed out", "Error band", "file_timeout", "Try again"],
-              ["SFTP other", "Error band, Details. Without a code it does not say the connection was lost", "file_other, file_other_no_code", "With a code: none. Without a code: Reconnect"],
+              ["SFTP other", "Error band. With a code, the server's message under Sent by the remote. Without a code, the local reason under Details, and it does not say the connection was lost", "file_other, file_other_no_code", "With a code: none. Without a code: Reconnect"],
               ["SFTP cancelled, or ended by the app", "Nothing", "", ""],
             ]} />
           <SpecTable head={["Failure at the app's edge", "Kind"]} mono={[0]} rows={PROFILE_FAILURES} />
