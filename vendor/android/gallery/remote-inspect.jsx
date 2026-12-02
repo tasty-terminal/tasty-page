@@ -16,19 +16,26 @@ import { ConfirmActions, KEYBOARD, OverPage, Phone, TABLET, TABLET_HEIGHT, colum
 // Sample result. Values are examples.
 const TARGET = [["HostName", "win-dev.example.com"], ["Port", "22"], ["User", "dev"]];
 const HOP = [["HostName", "build.example.com"], ["Port", "22"], ["User", "dev"]];
-// Tasty's own SSH settings, as the check gives them: [key, value as shown, source]. The same for every host; nothing
-// here comes from a host's SSH config. Defaults are the core's; embedded.auth_timeout is shown as set in Tasty.
+// Tasty's own SSH settings, as the check gives them in the Android app: [key, value as shown, source]. The same for
+// every host; nothing here comes from a host's SSH config. The app's network setup sets the backend (embedded), the
+// SSH home and folder (its own folders), no system config file and one override, so those rows are Set in Tasty; it
+// sets nothing else, so the timeouts and counts are the defaults. The rows come in the record's order: numbers, then
+// text. The folder paths are examples. embedded.local_user has a value only when the app's process has USER set.
+const APP_FILES = "/data/user/0/dev.tasty.android/no_backup";
 const SETTINGS = [
   ["ssh.connect_timeout", "10 s", "default"],
   ["ssh.server_alive_interval", "15 s", "default"],
   ["ssh.server_alive_count_max", "3", "default"],
   ["embedded.channel_open_timeout", "10 s", "default"],
-  ["embedded.auth_timeout", "1 min", "configured"],
   ["sftp.request_timeout", "10 s", "default"],
   ["sessions.keep_closed", "16", "default"],
-  ["ssh.backend", "auto", "default"],
-  ["ssh.overrides", "-", "default"],
+  ["ssh.backend", "embedded", "configured"],
+  ["ssh.overrides", "GlobalKnownHostsFile=none", "configured"],
   ["embedded.config_file", "-", "default"],
+  ["embedded.system_config_file", "none", "configured"],
+  ["embedded.home", `${APP_FILES}/ssh-home`, "configured"],
+  ["embedded.ssh_dir", `${APP_FILES}/ssh`, "configured"],
+  ["embedded.local_user", "-", "default"],
 ];
 const SOURCE = { default: "inspect_source_default", configured: "inspect_source_configured", os_default: "inspect_source_os" };
 const FOLD = 8;
@@ -36,7 +43,7 @@ const FOLD = 8;
 const FILES = [
   ["~/.ssh/config", "read", null, "Match exec at line 30 was not run: no command was given."],
   ["~/.ssh/config.d/work", "missing"],
-  ["/etc/ssh/ssh_config", "refused", ["inspect_file_refused_mode", "0666"]],
+  ["~/.ssh/config.d/shared", "refused", ["inspect_file_refused_mode", "0666"]],
   ["~/.ssh/config.d/lab", "refused", ["inspect_file_refused_line", 3, "Include"], null, "Include ~/.ssh/config.d/lab.d/*"],
 ];
 // Notes on resolving the destination, not tied to one file.
@@ -153,6 +160,7 @@ export function RemoteInspectSection() {
               ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
               ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
               ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value under it in mono (a path cut at its start), and at the end where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the count. Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
+              ["SSH settings on Android", `The app's network setup sets ssh.backend (embedded), ssh.overrides (GlobalKnownHostsFile=none), embedded.system_config_file (none), embedded.home and embedded.ssh_dir (the app's own folders): those rows are ${s("inspect_source_configured")}. It sets nothing else, so the rest are ${s("inspect_source_default")}. ${s("inspect_source_os")} comes only for embedded.local_user when the app's process has USER set; whether it does on Android is still being checked, so the sample shows - (${s("inspect_source_default")})`],
               ["Backend", `The backend chosen, or for a refused destination the one the settings would choose without it (${s("inspect_backend_shown")}); why, under the Why row and wrapping there, from Tasty's settings only, never a destination's config or its refusal; the resolver: ${s("inspect_resolver_builtin")} when the built-in backend is chosen, ${s("inspect_resolver_reference")} for a refused destination`],
               ["Backend on Android", "The Android app is built with the built-in (embedded) backend only. So the backend is always embedded, the reason is either ssh.backend auto in a build without the system backend, or ssh.backend naming it, and there is no program row. A system program found or not found, and a build with no resolver, do not occur in this app"],
               ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
