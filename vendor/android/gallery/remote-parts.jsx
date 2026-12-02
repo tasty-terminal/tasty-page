@@ -322,7 +322,7 @@ export function RemotePartsSection() {
               ["Determinate", "Fills its share, for receiving with a known size. Unknown size: indeterminate, with the amount in the words"],
               ["Opening", "Has no deadline, so Cancel is always there. The words stay the same however long it takes"],
               ["Waiting in line", "Names the screen and the host that hold the line. Cancel stops this screen's attempt; Cancel other stops the one in front"],
-              ["Loading", "Reading local files: the words and the bar, no cancel"],
+              ["Loading", "Reading the hosts, the keys or SSH config on the phone: the words and the bar, no cancel"],
             ]} />
           <Prose k="remoteProgressNote" />
         </Spec>
