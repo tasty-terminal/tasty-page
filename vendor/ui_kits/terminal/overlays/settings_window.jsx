@@ -662,7 +662,10 @@ const KB_PRESETS = [
   ] },
 ];
 
-function PresetDiffTable({ preset, presetName }) {
+// os: the platform the window draws keycaps for (its keyOs). Both binding columns are drawn by the one keycap rule
+// (bindingKeycap), as the app draws its preset table's two columns with one display function, so a row reads the
+// keys the Keybindings rows show for the same binding.
+function PresetDiffTable({ preset, presetName, os }) {
   const head = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
     letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
@@ -678,9 +681,9 @@ function PresetDiffTable({ preset, presetName }) {
         return (
           <React.Fragment key={r.action}>
             <div style={{ ...cell, color: "var(--tasty-text-secondary)" }}>{r.action}</div>
-            <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{r.cur}</div>
+            <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{bindingKeycap(r.cur, os)}</div>
             <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: 12,
-              color: changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.next}</div>
+              color: changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{bindingKeycap(r.next, os)}</div>
           </React.Fragment>
         );
       })}
@@ -688,7 +691,7 @@ function PresetDiffTable({ preset, presetName }) {
   );
 }
 
-function PresetSubtab() {
+function PresetSubtab({ os }) {
   const [activeId, setActiveId] = useDraft("keybindings.preset", "default");
   const [view, setView] = React.useState("list");
   const [selId, setSelId] = React.useState(null);
@@ -723,7 +726,7 @@ function PresetSubtab() {
               ? <>This preset is <b style={{ color: "var(--tasty-text-secondary)" }}>currently active</b> — every binding already matches, so there is nothing to apply.</>
               : <><b style={{ color: "var(--tasty-text-secondary)" }}>{changed}</b> of {sel.rows.length} bindings change. <b>Apply</b> writes them into the draft; nothing is saved until you press <b style={{ color: "var(--tasty-text-secondary)" }}>Save</b>.</>}
           </p>
-          <PresetDiffTable preset={sel} presetName={sel.name} />
+          <PresetDiffTable preset={sel} presetName={sel.name} os={os} />
         </div>
       )}
     >
@@ -1155,7 +1158,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {/* The app has no reveal action to bind, so Explorer lists only actions it has (no stand-in row). */}
           {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
-          {l2 === "Preset" && <PresetSubtab />}
+          {l2 === "Preset" && <PresetSubtab os={keyOs} />}
           {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
               settings.keybindings.alt_key_label / alt_key_cmd / alt_key_option / alt_key_desc. */}
           {l2 === "Alt key" &&
