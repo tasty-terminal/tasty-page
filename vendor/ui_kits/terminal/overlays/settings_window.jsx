@@ -1155,7 +1155,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
           {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" /></>}
           {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" keys="Ctrl+0" /></>}
-          {/* The app has no reveal action to bind, so Explorer lists only actions it has (no stand-in row). */}
+          {/* Checked against the app for reveal and open surface only: it has no reveal action to bind, so there is no
+              reveal row, and Explorer: open surface is its action, unbound in its tasty preset. */}
           {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
           {l2 === "Preset" && <PresetSubtab os={keyOs} />}
