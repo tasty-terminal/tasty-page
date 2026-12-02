@@ -17,8 +17,9 @@ import { ConfirmActions, ConfirmBody, KEYS, OverPage, Phone, StepList, TABLET, T
 const DELETE_STEPS = ["delete_step_refs", "delete_step_key", "delete_step_public", "delete_step_mark"];
 const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
 
-// The detail line: how many hosts use the key, then that a passphrase is asked when it is locked.
-const keyDetail = (k) => [k.used ? s("key_used_by", k.used) : s("key_unused"), k.locked && s("key_locked")].filter(Boolean).join(" · ");
+// The detail line: the hosts that use the key, by alias, then that a passphrase is asked when it is locked. used: the
+// aliases. The line is cut at its end; the count comes first so a cut list still says how many.
+const keyDetail = (k) => [k.used.length ? s("key_used_by_hosts", k.used.length, k.used.join(", ")) : s("key_unused"), k.locked && s("key_locked")].filter(Boolean).join(" · ");
 
 // A key row. The marks say what the row cannot do or is doing; the button at the end opens the key's actions.
 export function KeyRow({ k, pressed }) {
@@ -106,7 +107,8 @@ export function RemoteKeysSection() {
                 <ListPopupRow label={s("key_finish_delete")} />
               </OverPage>
             </View>
-            <View name="keys-created" label="Created"><Phone><KeysPage bands={<Band tone="success" text={s("key_created_band", "laptop-2026")} closable />} keys={[{ name: "laptop-2026", used: 0 }, ...KEYS]} /></Phone></View>
+            <View name="keys-many-hosts" label="A key on many hosts: the count, then the aliases, cut at the end"><Phone><KeysPage keys={[{ name: "id_ed25519", used: USERS }, ...KEYS.slice(1)]} /></Phone></View>
+            <View name="keys-created" label="Created"><Phone><KeysPage bands={<Band tone="success" text={s("key_created_band", "laptop-2026")} closable />} keys={[{ name: "laptop-2026", used: [] }, ...KEYS]} /></Phone></View>
             <View name="keys-imported" label="Imported, locked"><Phone><KeysPage bands={<Band tone="success" text={s("key_imported_band", "yubi-backup")} closable />} /></Phone></View>
             <View name="keys-kept" label="Same name: the key already there kept"><Phone><KeysPage bands={<Band tone="info" text={s("key_kept_band", "id_ed25519")} closable />} /></Phone></View>
             <View name="keys-blocked-used" label="Blocked: the name is still on hosts">
@@ -157,7 +159,7 @@ export function RemoteKeysSection() {
             rows={[
               ["Place", "A page of its own, from the Remote page's More. Keys are shared by every host, so they sit under Remote, not under one host"],
               ["Title row", `Back, ${s("keys_title")}, + (${s("keys_add")}), which opens ${s("keys_create")} and ${s("keys_import")}`],
-              ["Key row", `Lock glyph, the name in mono, then how many hosts use it, and ${s("key_locked")} for a key locked with a passphrase. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
+              ["Key row", `Lock glyph, the name in mono, then the hosts that use it by alias (one host: its alias; more: the count, then the aliases), or ${s("key_unused")}, and ${s("key_locked")} for a key locked with a passphrase. The line is cut at its end; every host is listed in the Delete confirmation. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
               ["Key actions", `${s("key_copy_public")}, not available for a key with no public key. ${s("key_delete")}; for a key being deleted, ${s("key_finish_delete")} in its place`],
               ["Create", "An input popup for the name. A name against the rule keeps Create not available and says the rule under the field"],
               ["Import", "The system file picker, then the same results as Create"],

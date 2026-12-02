@@ -120,7 +120,7 @@ export const SAMPLES = {
   keys_import: { ja: "鍵ファイルをインポート", ko: "키 파일 가져오기", "zh-Hans": "导入密钥文件" },
   keys_empty_title: { ja: "鍵がありません", ko: "키 없음", "zh-Hans": "没有密钥" },
   keys_empty_body: { ja: "Ed25519 鍵を作成するか、ファイルから鍵をインポートできます。", ko: "Ed25519 키를 만들거나 파일에서 키를 가져올 수 있습니다.", "zh-Hans": "可以创建 Ed25519 密钥，也可以从文件导入密钥。" },
-  key_used_by: { ja: "%1$d 件のホストで使用中", ko: "호스트 %1$d개에서 사용 중", "zh-Hans": "%1$d 台主机正在使用" },
+  key_used_by_hosts: { ja: { one: "%2$s で使用中", other: "%1$d台のホストで使用中：%2$s" }, ko: { one: "%2$s에서 사용합니다", other: "호스트 %1$d대에서 사용합니다: %2$s" }, "zh-Hans": { one: "由 %2$s 使用", other: "由 %1$d 台主机使用：%2$s" } },
   key_unused: { ja: "使用しているホストなし", ko: "사용 중인 호스트 없음", "zh-Hans": "没有主机使用此密钥" },
   key_no_public: { ja: "公開鍵なし", ko: "공개 키 없음", "zh-Hans": "没有公钥" },
   key_locked: { ja: "接続時にパスフレーズの入力が必要", ko: "연결할 때 암호 문구 입력 필요", "zh-Hans": "连接时提示输入口令" },

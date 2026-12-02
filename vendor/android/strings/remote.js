@@ -142,7 +142,7 @@ export const STRINGS = {
   key_more: { en: "More for %1$s", args: ["key name"], note: "Content description of the button at the end of a key row" },
   keys_empty_title: { en: "No keys" },
   keys_empty_body: { en: "Create an Ed25519 key, or import one from a file." },
-  key_used_by: { en: { one: "Used by %1$d host", other: "Used by %1$d hosts" }, args: ["hosts"] },
+  key_used_by_hosts: { en: { one: "Used by %2$s", other: "Used by %1$d hosts: %2$s" }, args: ["hosts", "aliases, joined with a comma"] },
   key_unused: { en: "Not used by any host" },
   key_no_public: { en: "No public key" },
   key_locked: { en: "Passphrase asked on connect" },

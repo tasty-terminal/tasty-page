@@ -143,10 +143,10 @@ export const HOSTS = [
   { alias: "lab-gateway.internal.example.com", shell: "auto", open: 0, closed: 0, keys: [], problems: ["alias", "keys"] },
 ];
 export const KEYS = [
-  { name: "id_ed25519", used: 2 },
-  { name: "work", used: 1, noPublic: true },
-  { name: "yubi-backup", used: 0, locked: true },
-  { name: "old-laptop", used: 0, deleting: true },
+  { name: "id_ed25519", used: ["build-box", "nas"] },
+  { name: "work", used: ["nas"], noPublic: true },
+  { name: "yubi-backup", used: [], locked: true },
+  { name: "old-laptop", used: [], deleting: true },
 ];
 export const CONFIG = [
   "# Copied from the desktop",
