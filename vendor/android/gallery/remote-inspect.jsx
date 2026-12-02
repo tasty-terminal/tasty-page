@@ -138,16 +138,18 @@ function Common({ open, target, file = "read" }) {
   );
 }
 
-export function InspectPage({ bands = null, target = true, hop = true, open, noUser, file, children }) {
+// noConfig: the app's SSH folder has no config file yet. Nothing sets the destination's values, so HostName is the
+// alias, Port the default, and User is not set: the check cannot decide yet. The file row is Missing, with no notes.
+export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
       {children || (
         <>
-          {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noUser ? TARGET.map(([k, val]) => [k, k === "User" ? null : val]) : TARGET)}</>}
+          {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noConfig ? [["HostName", "win-dev"], ["Port", "22"], ["User", null]] : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
           {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
-          <Common open={open} target={target} file={file} />
+          <Common open={open} target={target && !noConfig} file={noConfig ? "missing" : file} />
         </>
       )}
     </PageFrame>
@@ -169,8 +171,8 @@ export function RemoteInspectSection() {
             <View name="inspect-refused" label="Destination refused">
               <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
-            <View name="inspect-undecided" label="Not decided: no user name">
-              <Phone><InspectPage hop={false} noUser bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
+            <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
+              <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
             </View>
             <View name="inspect-untargeted" label="No destination: the host did not register">
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_target")} detail={<RemoteText label={s("text_details")} lines={["Refused: unknown option IdentitesOnly"]} />} />} /></Phone>
