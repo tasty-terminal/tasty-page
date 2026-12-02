@@ -185,8 +185,8 @@ export function RemoteInspectSection() {
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
             </View>
-            <View name="inspect-untargeted" label="No destination: the host did not register">
-              <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_target")} detail={<RemoteText label={s("text_details")} lines={["Refused: unknown option IdentitesOnly"]} />} />} /></Phone>
+            <View name="inspect-untargeted" label="No destination: the host did not register, its key retired is missing">
+              <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_key_missing", "retired")} />} /></Phone>
             </View>
             <View name="inspect-refused-keys" label="Over 100 keys: refused before reading">
               <Phone><InspectPage target={false} keysRefused bands={<Band tone="error" title={s("inspect_refused_keys_title")} text={s("inspect_refused_keys_body")} />} /></Phone>
