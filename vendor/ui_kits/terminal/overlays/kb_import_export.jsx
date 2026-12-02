@@ -196,7 +196,8 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // source is inside that window (its data-settings-window box, or the subtab's own box where no window is drawn), and
 // leaves a Tab from a page control outside the window (a gallery header, say) to the page. A Tab from the page body is
 // the window's only while the last pointer press or focus was inside the window; after a press on the page outside it
-// (a gallery heading, say) the body's Tab is the page's.
+// (a gallery heading, say) the body's Tab is the page's. While it is open the window's content behind it is inert, as
+// the kit shell's background is behind a window, so a Tab the page moves on never lands on a control behind the picker.
 // A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
 // opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
 // the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
@@ -213,6 +214,10 @@ function IePickerPopup({ mode, onClose, onPick }) {
     let lastIn = true; // the picker opens from inside the window
     const mark = (e) => { lastIn = e.target instanceof Node && !!host?.contains(e.target); };
     const inHost = (t) => (t instanceof Node && t !== document.body && t !== document.documentElement ? !!host?.contains(t) : lastIn);
+    const behind = [];
+    for (let el = ref.current; el && el !== host && el.parentElement; el = el.parentElement) {
+      for (const sib of el.parentElement.children) if (sib !== el && !sib.inert) { sib.inert = true; behind.push(sib); }
+    }
     if (!ref.current?.closest("[inert]")) ieStops(ref.current)[0]?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (ref.current?.closest("[inert]")) return;
@@ -234,6 +239,7 @@ function IePickerPopup({ mode, onClose, onPick }) {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", mark, true);
       window.removeEventListener("focusin", mark, true);
+      for (const el of behind) el.inert = false;
       const at = document.activeElement;
       const lost = !at || at === document.body || !at.isConnected;
       if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected && !opener.closest("[inert]")) {
