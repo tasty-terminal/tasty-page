@@ -5,7 +5,9 @@ import React from "react";
 import { Cluster, Section, Spec, Stage } from "../../gallery/parts/specimen.jsx";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { Form, FormBar, FormField } from "../parts/form.jsx";
-import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
+import { Editor } from "../parts/editor.jsx";
+import { ListPopupRow } from "../parts/list-popup.jsx";
+import { GroupHeading, ListRow, RowCheck, RowValue } from "../parts/list-row.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { PopupButton } from "../parts/input-popup.jsx";
 import { ProgressRow } from "../parts/progress.jsx";
@@ -22,7 +24,12 @@ import { HostRow, TastyMenuWithRemote } from "./remote-page.jsx";
 export const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 
-// Remote page, host page rows, the bands and the form, one frame per language.
+const LONG_ALIAS = "lab-gateway.internal.example.com";
+const USERS = ["build-box", "nas", "win-dev", LONG_ALIAS, "staging"];
+const body = { fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" };
+
+// Remote page, host page rows, the bands and the form, the title row with a second line, the config page, the list
+// popups, the queue with a long alias, and the confirmations, one set per language.
 function Pages({ lang }) {
   const t = tr(lang);
   return (
@@ -63,7 +70,53 @@ function Pages({ lang }) {
       </Phone>
       <OverPage lang={lang} title={t("delete_key_title")} page={<PageFrame title={t("keys_title")} />}
         actions={<><PopupButton label={t("btn_cancel")} /><PopupButton label={t("delete_key_ok")} primary /></>}>
-        <span style={{ fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)" }}>{t("delete_key_body_unused", "yubi-backup")}</span>
+        <span style={body}>{t("delete_key_body_unused", "yubi-backup")}</span>
+      </OverPage>
+      <Phone lang={lang}>
+        <PageFrame title={t("host_check_settings")} sub={LONG_ALIAS}>
+          <ProgressRow label={t("conn_opening", LONG_ALIAS)} cancel={<FrameButton label={t("btn_cancel")} />} />
+          <Band tone="info" text={t("conn_queued_body", t("conn_owner_check"), LONG_ALIAS)} actions={<FrameButton label={t("btn_cancel_other")} />} />
+        </PageFrame>
+      </Phone>
+      <Phone lang={lang}>
+        <PageFrame title={t("host_open_explorer")} sub="~/work/tasty/crates/tasty-gallery/src/components/feedback" path>
+          <ProgressRow label={t("conn_opening", LONG_ALIAS)} cancel={<FrameButton label={t("btn_cancel")} />} />
+        </PageFrame>
+      </Phone>
+      <Phone lang={lang}>
+        <PageFrame title={t("config_title")} actions={<TitleButton icon="check" label={t("config_save")} />}
+          bar={<FormBar><FrameButton primary label={t("config_add_selected", 2)} /></FormBar>}>
+          <Band tone="success" text={t("config_saved_band")} closable />
+          <Editor lines={["Host nas", "    HostName 10.0.0.20"]} />
+          <GroupHeading label={t("config_hosts_heading")} />
+          <ListRow lead={<RowCheck disabled />} name="build-box" disabled reason={t("config_host_added_already")} />
+          <ListRow lead={<RowCheck on />} name="nas" />
+          <ListRow lead={<RowCheck on />} name="win-dev" />
+          <ListRow lead={<RowCheck disabled />} name="staging db" disabled reason={t("config_host_bad_alias")} />
+          <ListRow lead={<RowCheck disabled />} name="lab" disabled reason={t("config_host_same_alias")} />
+        </PageFrame>
+      </Phone>
+      <OverPage lang={lang} kind="list" title={t("host_shell_popup_title")} page={<PageFrame title="build-box" more />}>
+        {["auto", "posix", "powershell", "cmd"].map((v) => <ListPopupRow key={v} label={v} current={v === "posix"} />)}
+      </OverPage>
+      <OverPage lang={lang} kind="list" title={t("host_add_key_popup_title")} page={<PageFrame title="build-box" more />}>
+        <ListPopupRow label="work" />
+        <ListPopupRow label="yubi-backup" />
+        <ListPopupRow label={t("host_key_deleting_row", "old-laptop")} disabled />
+      </OverPage>
+      <OverPage lang={lang} title={t("delete_key_title")} page={<PageFrame title={t("keys_title")} />}
+        actions={<><PopupButton label={t("btn_cancel")} /><PopupButton label={t("delete_key_ok")} primary /></>}>
+        <div style={{ ...body, display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+          <span>{t("delete_key_body_used", "id_ed25519")}</span>
+          <div style={{ display: "flex", flexDirection: "column", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>
+            {USERS.map((n) => <span key={n} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>)}
+            <span style={{ fontFamily: "var(--tasty-font-ui)" }}>{t("delete_key_more", 3)}</span>
+          </div>
+        </div>
+      </OverPage>
+      <OverPage lang={lang} title={t("discard_title")} page={<PageFrame title={t("config_title")} />}
+        actions={<><PopupButton label={t("discard_keep")} /><PopupButton label={t("discard_ok")} primary /></>}>
+        <span style={body}>{t("discard_body")}</span>
       </OverPage>
     </>
   );
@@ -93,7 +146,10 @@ export function RemoteLanguagesSection() {
               ["Band words", "Wrap. Buttons keep their whole word, sit right-aligned and wrap to a new line"],
               ["Replace buttons", "Full width, stacked, words wrap inside the button"],
               ["Field reason", "Wraps under the field"],
-              ["Confirmation buttons", "The input popup's row, unchanged"],
+              ["Title's second line", "One line: an alias cut at its end, a path in mono cut at its start"],
+              ["List popup rows", "The list popup's rows, unchanged: one line, cut at the end"],
+              ["Progress row", "The label is one line, cut at its end; Cancel keeps its whole word"],
+              ["Confirmation buttons", "The input popup's row, unchanged: Cancel and Delete, Keep editing and Discard"],
               ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary. Not reviewed translations"],
             ]} />
           <Prose k="remoteLanguagesNote" />
