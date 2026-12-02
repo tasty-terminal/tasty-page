@@ -159,8 +159,8 @@ export function RemoteHostSection() {
             <View name="host-deleted" label="Deleted: back on Remote">
               <Phone><RemotePage hosts={HOSTS.slice(1)} bands={<Band tone="success" text={s("host_deleted_band", "build-box")} closable />} /></Phone>
             </View>
-            <View name="host-delete-failed" label="Not deleted: stays on the host page">
-              <Phone><HostPage bands={<Band tone="error" title={s("save_failed")} text={s("fail_io")} detail={details("write profiles.toml.tmp: No space left on device (os error 28)")} closable />} /></Phone>
+            <View name="host-delete-failed" label="Not deleted: back on Remote, the host still listed">
+              <Phone><RemotePage bands={<Band tone="error" title={s("host_delete_unchanged_band")} text={s("fail_io")} detail={details("write profiles.toml.tmp: No space left on device (os error 28)")} closable />} /></Phone>
             </View>
             <View name="host-delete-unchanged" label="Already gone, nothing changed: back on Remote, no band">
               <Phone><RemotePage hosts={HOSTS.slice(1)} /></Phone>
@@ -216,7 +216,7 @@ export function RemoteHostSection() {
               ["Host", "Shell, with its value at the end: auto says it is detected on connect, any other value says you set it. Tapping opens the shell list popup"],
               ["Keys", "One row per key the host uses, each with a remove button. A key that no longer exists keeps its row with a Missing key mark. Add key opens the keys not on this host; one being deleted stays in place, not available. With 100 keys Add key is not available and says why"],
               ["Sessions", "This host's open and recently closed sessions"],
-              ["Delete host results", "Deleted: back on Remote with a success band. Not deleted (failed before writing): stays here with an error band. Nothing changed (already gone): back on Remote, no band. Deleted, sync failed: back on Remote with a warning band"],
+              ["Delete host results", "Deleted: back on Remote with a success band. Not deleted (failed before writing): back on Remote with the host still listed and an error band saying nothing changed. Nothing changed (already gone): back on Remote, no band. Deleted, sync failed: back on Remote with a warning band"],
               ["Saving the host", "Check connection, Explorer and Git are not available and say Saving this host"],
             ]} />
           <Prose k="remoteHostPageNote" />

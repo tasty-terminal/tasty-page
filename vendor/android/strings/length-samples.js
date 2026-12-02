@@ -292,4 +292,5 @@ export const SAMPLES = {
   inspect_value_unset: { ja: "未設定", ko: "설정 안 됨", "zh-Hans": "未设置" },
   conn_reopenable_title: { ja: "再接続できます", ko: "재연결할 수 있습니다", "zh-Hans": "可以重新连接" },
   conn_network_back_body: { ja: "ネットワーク接続が復旧しました。", ko: "네트워크 연결이 복구되었습니다.", "zh-Hans": "网络连接已恢复。" },
+  host_delete_unchanged_band: { ja: "削除されませんでした。変更はありません。", ko: "삭제되지 않았습니다. 변경된 내용은 없습니다.", "zh-Hans": "未删除。未做任何更改。" },
 };
