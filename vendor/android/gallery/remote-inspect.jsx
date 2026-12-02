@@ -99,8 +99,8 @@ function Settings({ open }) {
   return (
     <>
       <GroupHeading label={s("inspect_settings_heading")} rule />
-      {/* The value takes the detail line, the row's whole width, so a path (cut at its start) or a list keeps the most
-          of itself; the source is a short word at the end. */}
+      {/* The value takes the detail line under the key, the width beside the source word at the end, so a path (cut at
+          its start) or a list keeps more of itself than in an end value; the source is a short word at the end. */}
       {shown.map(([k, val, src]) => <ListRow key={k} name={k} nameMono detail={val} detailMono detailPath={val.startsWith("/")} end={<RowValue>{s(SOURCE[src])}</RowValue>} />)}
       {rows.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", rows.length)} />}
     </>
