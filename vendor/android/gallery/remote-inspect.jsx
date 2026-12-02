@@ -80,15 +80,15 @@ const FOLD = 8;
 // The config file the check reads in the Android app: the top-level config in the app's SSH folder (embedded.ssh_dir),
 // the only file row the record gives there. Files it includes are not rows of their own.
 // The file notes are the record's file_notes, one line each in the record's order. A note carries no message, only its
-// file and line, keyword, class and action; the sample lines put those in words. They come with a destination only, and
+// file and line, keyword (in lower case, as the record gives it), class and action; the sample lines put those in words. They come with a destination only, and
 // are that check's own: FILE_NOTES are the sample config's, and a frame whose check meets other lines gives its own.
 // The sample config includes config.d/work between its lines 8 and 12. In the line 12 sample, line 12 is a bad line:
 // the check counts it, reads on to the end of the file, and then refuses with it, so that record holds the line 8 note,
 // the included file's note and the line 12 note, in that order.
 const CONFIG_FILE = `${APP_FILES}/ssh/config`;
 const FILE_NOTES = [
-  "config line 8: UseKeychain is not an OpenSSH keyword; IgnoreUnknown names it, so it is skipped.",
-  "config.d/work line 2: Protocol is dropped; OpenSSH no longer reads it.",
+  "config line 8: usekeychain is not an OpenSSH keyword; IgnoreUnknown names it, so it is skipped.",
+  "config.d/work line 2: protocol is dropped; OpenSSH no longer reads it.",
 ];
 // The refusal bands' Details: the record's refusal, one line each: where (its origin: a file origin as the file name and
 // line, the file name alone at line 0, the label the record gives otherwise), the keyword when it has one, then the message as it is. The record has no
@@ -196,7 +196,7 @@ export function RemoteInspectSection() {
               <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_details")} lines={REFUSED_JUMP} />} />} /></Phone>
             </View>
             <View name="inspect-refused-keyword" label="Destination refused for an unknown keyword in the config: the file row Refused at that line">
-              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} notes={[...FILE_NOTES, "config line 12: IdentitesOnly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_details")} lines={REFUSED_KEYWORD} />} />} /></Phone>
+              <Phone><InspectPage hop={false} file={[12, "identitesonly"]} notes={[...FILE_NOTES, "config line 12: identitesonly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_details")} lines={REFUSED_KEYWORD} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED} />} />} /></Phone>
