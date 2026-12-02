@@ -54,6 +54,8 @@ function Deleting({ at, failed, bands }) {
 }
 
 const USERS = ["build-box", "nas", "win-dev", "lab-gateway.internal.example.com", "staging", "ci-runner-01", "ci-runner-02", "backup"];
+// The keys when id_ed25519 is on all eight hosts above: the many-hosts row and the delete confirmation over it use this.
+const MANY = [{ name: "id_ed25519", used: USERS }, ...KEYS.slice(1)];
 
 export function RemoteKeysSection() {
   return (
@@ -107,7 +109,7 @@ export function RemoteKeysSection() {
                 <ListPopupRow label={s("key_finish_delete")} />
               </OverPage>
             </View>
-            <View name="keys-many-hosts" label="A key on many hosts: the count, then the aliases, cut at the end"><Phone><KeysPage keys={[{ name: "id_ed25519", used: USERS }, ...KEYS.slice(1)]} /></Phone></View>
+            <View name="keys-many-hosts" label="A key on many hosts: the count, then the aliases, cut at the end"><Phone><KeysPage keys={MANY} /></Phone></View>
             <View name="keys-created" label="Created"><Phone><KeysPage bands={<Band tone="success" text={s("key_created_band", "laptop-2026")} closable />} keys={[{ name: "laptop-2026", used: [] }, ...KEYS]} /></Phone></View>
             <View name="keys-imported" label="Imported, locked"><Phone><KeysPage bands={<Band tone="success" text={s("key_imported_band", "yubi-backup")} closable />} /></Phone></View>
             <View name="keys-kept" label="Same name: the key already there kept"><Phone><KeysPage bands={<Band tone="info" text={s("key_kept_band", "id_ed25519")} closable />} /></Phone></View>
@@ -130,7 +132,7 @@ export function RemoteKeysSection() {
               </OverPage>
             </View>
             <View name="keys-delete-many" label="Delete: many hosts, five listed">
-              <OverPage title={s("delete_key_title")} page={<KeysPage />} actions={<ConfirmActions ok={s("delete_key_ok")} />}>
+              <OverPage title={s("delete_key_title")} page={<KeysPage keys={MANY} />} actions={<ConfirmActions ok={s("delete_key_ok")} />}>
                 <ConfirmBody text={s("delete_key_body_used", "id_ed25519")} list={USERS.slice(0, 5)} more={USERS.length - 5} />
               </OverPage>
             </View>
@@ -159,7 +161,7 @@ export function RemoteKeysSection() {
             rows={[
               ["Place", "A page of its own, from the Remote page's More. Keys are shared by every host, so they sit under Remote, not under one host"],
               ["Title row", `Back, ${s("keys_title")}, + (${s("keys_add")}), which opens ${s("keys_create")} and ${s("keys_import")}`],
-              ["Key row", `Lock glyph, the name in mono, then the hosts that use it by alias (one host: its alias; more: the count, then the aliases), or ${s("key_unused")}, and ${s("key_locked")} for a key locked with a passphrase. The line is cut at its end; every host is listed in the Delete confirmation. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
+              ["Key row", `Lock glyph, the name in mono, then the hosts that use it by alias (one host: its alias; more: the count, then the aliases), or ${s("key_unused")}, and ${s("key_locked")} for a key locked with a passphrase. The line is cut at its end; the Delete confirmation lists the hosts, five at most, then how many more. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
               ["Key actions", `${s("key_copy_public")}, not available for a key with no public key. ${s("key_delete")}; for a key being deleted, ${s("key_finish_delete")} in its place`],
               ["Create", "An input popup for the name. A name against the rule keeps Create not available and says the rule under the field"],
               ["Import", "The system file picker, then the same results as Create"],
