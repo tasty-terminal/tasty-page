@@ -116,7 +116,7 @@ export function RemoteInspectSection() {
               <Phone><InspectPage hop={false} backend="shown" jump="-oProxyCommand=sh" bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no user name">
-              <Phone><InspectPage hop={false} noUser bands={<Band tone="info" text={s("inspect_undecided_band")} actions={<FrameButton label={s("btn_edit_config")} />} />} /></Phone>
+              <Phone><InspectPage hop={false} noUser bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
             </View>
             <View name="inspect-untargeted" label="No destination: the host did not register">
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_target")} detail={<RemoteText label={s("text_details")} lines={["Refused: unknown option IdentitesOnly"]} />} />} /></Phone>
@@ -145,7 +145,7 @@ export function RemoteInspectSection() {
               ["Backend", "The backend chosen, or the one config would choose for a refused destination; why; the program for a system backend; the resolver"],
               ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
               ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. A note about one file sits under that file's row, labeled ${s("text_details")}; a line quoted from that file is labeled ${s("text_from_config")}`],
-              ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. No destination drops the destination groups and says why the host did not register"],
+              ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
               ["Refused before reading, unknown alias, failure", "Replace for the whole page"],
               ["Check a command", "An input popup for the exact command. The result is a check for that command only"],
             ]} />
