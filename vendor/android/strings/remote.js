@@ -197,7 +197,6 @@ export const STRINGS = {
   inspect_file_read: { en: "Read" },
   inspect_file_missing: { en: "Missing" },
   inspect_file_refused: { en: "Refused" },
-  inspect_file_refused_mode: { en: "Mode %1$s", args: ["mode"] },
   inspect_file_refused_line: { en: "Line %1$d: %2$s", args: ["line", "keyword"] },
   inspect_exec: { en: "Check a command" },
   inspect_exec_sub: { en: "For Match exec and command rules" },

@@ -77,12 +77,13 @@ const SETTINGS = [
 ];
 const SOURCE = { default: "inspect_source_default", configured: "inspect_source_configured", os_default: "inspect_source_os" };
 const FOLD = 8;
-// [path, state, reason, note sent with the file, line quoted from the file].
-const FILES = [
-  ["~/.ssh/config", "read", null, "Match exec at line 30 was not run: no command was given."],
-  ["~/.ssh/config.d/work", "missing"],
-  ["~/.ssh/config.d/shared", "refused", ["inspect_file_refused_mode", "0666"]],
-  ["~/.ssh/config.d/lab", "refused", ["inspect_file_refused_line", 3, "Include"], null, "Include ~/.ssh/config.d/lab.d/*"],
+// The config file the check reads in the Android app: the top-level config in the app's SSH folder (embedded.ssh_dir),
+// the only file row the record gives there. Files it includes are not rows of their own; what is said about them comes
+// in the file notes. The record's file notes come with a destination only.
+const CONFIG_FILE = `${APP_FILES}/ssh/config`;
+const FILE_NOTES = [
+  "config line 8: UseKeychain is not an OpenSSH keyword; IgnoreUnknown names it, so it is skipped.",
+  "config.d/work line 2: Protocol is dropped; OpenSSH no longer reads it.",
 ];
 // Notes on resolving the destination, not tied to one file.
 const TARGET_NOTES = ["ProxyJump build-box: hop 1 resolved from the same files."];
@@ -112,7 +113,11 @@ const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral",
 // changes that choice: a destination refused by SSH config is refused later, while it is resolved, and shows as the
 // destination's refusal (the band), not here. So the backend is always the built-in one, chosen because ssh.backend
 // names it, and the resolver is the built-in one's.
-function Common({ open }) {
+// target: the check has a destination (file notes come only then). file: "read", "missing", or [line, keyword] when the
+// destination was refused for an unknown keyword at that line of this file.
+function Common({ open, target, file = "read" }) {
+  const refused = Array.isArray(file) ? file : null;
+  const state = refused ? "refused" : file;
   return (
     <>
       <Settings open={open} />
@@ -125,22 +130,15 @@ function Common({ open }) {
       </div>
       <ListRow name={s("inspect_resolver")} end={<RowValue>{s("inspect_resolver_builtin")}</RowValue>} />
       <GroupHeading label={s("inspect_files_heading")} rule />
-      {FILES.map(([path, state, why, note, quote]) => {
-        const [tone, word] = FILE_MARK[state];
-        return (
-          <React.Fragment key={path}>
-            <ListRow icon="file" name={path} namePath detail={why && s(...why)} detailTone={why && "accent-danger-raised"} end={<Mark tone={tone}>{s(word)}</Mark>} />
-            {quote && block(s("text_from_config"), [quote])}
-            {note && block(s("text_details"), [note])}
-          </React.Fragment>
-        );
-      })}
+      <ListRow icon="file" name={CONFIG_FILE} namePath detail={refused && s("inspect_file_refused_line", ...refused)} detailTone={refused && "accent-danger-raised"}
+        end={<Mark tone={FILE_MARK[state][0]}>{s(FILE_MARK[state][1])}</Mark>} />
+      {target && block(s("text_details"), FILE_NOTES)}
       <ListRow icon="terminal" name={s("inspect_exec")} detail={s("inspect_exec_sub")} chevron rule />
     </>
   );
 }
 
-export function InspectPage({ bands = null, target = true, hop = true, open, noUser, children }) {
+export function InspectPage({ bands = null, target = true, hop = true, open, noUser, file, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
@@ -149,7 +147,7 @@ export function InspectPage({ bands = null, target = true, hop = true, open, noU
           {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noUser ? TARGET.map(([k, val]) => [k, k === "User" ? null : val]) : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
           {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
-          <Common open={open} />
+          <Common open={open} target={target} file={file} />
         </>
       )}
     </PageFrame>
@@ -201,8 +199,8 @@ export function RemoteInspectSection() {
               ["SSH settings on Android", `The app's network setup sets ssh.backend (embedded), ssh.overrides (GlobalKnownHostsFile=none), embedded.system_config_file (none), embedded.home and embedded.ssh_dir (the app's own folders): those rows are ${s("inspect_source_configured")}. It sets nothing else, so the rest are ${s("inspect_source_default")}. ${s("inspect_source_os")} comes only for embedded.local_user when the app's process has USER set; whether it does on Android is still being checked, so the sample shows - (${s("inspect_source_default")})`],
               ["Backend", `The backend chosen, ${s("inspect_backend_chosen")} embedded; why, under the Why row and wrapping there; the resolver, ${s("inspect_resolver_builtin")}. The same with a destination, with none, and when SSH config refuses the destination: that refusal comes while the destination is resolved, after the backend is chosen, and shows only as the destination's band and quote`],
               ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver. A backend the settings would choose with the resolver for reference only comes only when a destination is refused before anything is read (over 100 keys), which replaces the whole page"],
-              ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
-              ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. A note about one file sits under that file's row, labeled ${s("text_details")}; a line quoted from that file is labeled ${s("text_from_config")}`],
+              ["Files read", `One row in the Android app: the top-level config in the app's SSH folder, its path cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, or ${s("inspect_file_refused")} with the line and keyword when an unknown keyword there refused the destination. Files it includes are not rows. The file record carries no mode, so no mode is shown`],
+              ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. The file notes (unknown, ignored or dropped keywords, in the top-level file or a file it includes) sit under the file row, labeled ${s("text_details")}, and come only with a destination. A line quoted from SSH config, as in a refusal band, is labeled ${s("text_from_config")}`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
               ["Refused before reading, unknown alias, failure", "Replace for the whole page"],
               ["Check a command", "An input popup for the exact command. The result is a check for that command only"],

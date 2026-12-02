@@ -171,7 +171,6 @@ export const SAMPLES = {
   inspect_file_read: { ja: "読み込み済み", ko: "읽음", "zh-Hans": "已读取" },
   inspect_file_missing: { ja: "見つかりません", ko: "파일 없음", "zh-Hans": "缺失" },
   inspect_file_refused: { ja: "読み込み拒否", ko: "읽기 거부됨", "zh-Hans": "拒绝读取" },
-  inspect_file_refused_mode: { ja: "モード %1$s", ko: "모드 %1$s", "zh-Hans": "权限模式 %1$s" },
   inspect_file_refused_line: { ja: "%1$d 行目：%2$s", ko: "%1$d번째 줄: %2$s", "zh-Hans": "第 %1$d 行：%2$s" },
   inspect_exec: { ja: "コマンドを確認", ko: "명령 확인", "zh-Hans": "检查命令" },
   inspect_exec_sub: { ja: "Match exec とコマンドルールの確認用", ko: "Match exec 및 명령 규칙 확인용", "zh-Hans": "用于检查 Match exec 和命令规则" },
