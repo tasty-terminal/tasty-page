@@ -48,7 +48,7 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) 
       {long && (
         <span style={caption}>
           Shown in full. In the app at {width} by {height}, the page scrolls
-          {long.whole >= 0 && <>: the title row{long.bar ? " and the bar stay" : " stays"}, and the {long.free} between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The rest scrolls under them with the scroll lane at the right, coming to rest on row edges, as the Popup menus section's Scrolling spec shows</>}.
+          {long.whole >= 0 && <>: the title row{long.bar ? " and the bar stay" : " stays"}, and the {long.free} dp between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The rest scrolls under them with the scroll lane at the right, coming to rest on row edges, as the Popup menus section's Scrolling spec shows</>}.
         </span>
       )}
     </div>
@@ -93,7 +93,7 @@ export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = 
       {real && (
         <span style={caption}>
           Shown in full. In the app at {width} by {height} with a {keyboard} keyboard, the title row stays at the top and the bar sits on the keyboard.
-          The {Math.round(real.free)} between show {real.first === real.focus ? <>field {real.focus + 1}</> : <>fields {real.first + 1} to {real.focus + 1}</>} of {real.count} whole: the page scrolls so the focused field is in view, and the fields above it scroll up.
+          The {Math.round(real.free)} dp between show {real.first === real.focus ? <>field {real.focus + 1}</> : <>fields {real.first + 1} to {real.focus + 1}</>} of {real.count} whole: the page scrolls so the focused field is in view, and the fields above it scroll up.
         </span>
       )}
     </div>
