@@ -1,0 +1,155 @@
+// The Remote page (S1) and the Remote row of the Tasty menu. What the page lists and what each entry opens are the
+// product's; this section draws them.
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { ListPopupHeading, ListPopupRow } from "../parts/list-popup.jsx";
+import { FrameButton, Replace } from "../parts/feedback.jsx";
+import { GroupHeading, ListRow } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
+import { ProgressBlock } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
+import { COPY } from "./copy.js";
+import { Prose, SpecTable } from "./kit.jsx";
+import { Screen, TALL } from "./popup-menu.jsx";
+import { PORTRAIT } from "./tab-bar.jsx";
+import { HOSTS, OverPage, PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+
+const PROBLEM_SHORT = { alias: "problem_alias_short", keys: "problem_keys_short", missing_key: "problem_missing_key_short" };
+
+// The detail line of a host row: the shell when it is not auto, then the sessions, or No sessions.
+export function hostDetail(h, t = s) {
+  const parts = [];
+  if (h.shell !== "auto") parts.push(h.shell);
+  if (h.open) parts.push(t("remote_host_sessions", h.open));
+  if (h.closed) parts.push(t("remote_host_closed", h.closed));
+  return parts.length ? parts.join(" · ") : t("remote_host_no_sessions");
+}
+
+// A host row. One problem shows its short name; two or more show their count.
+export function HostRow({ h, pressed, t = s }) {
+  const p = h.problems || [];
+  const mark = p.length === 1 ? t(PROBLEM_SHORT[p[0]]) : p.length > 1 ? t("remote_host_problem", p.length) : null;
+  return <ListRow icon="remote" name={h.alias} detail={hostDetail(h, t)} pressed={pressed} chevron end={mark && <Mark tone="warning" pressed={pressed}>{mark}</Mark>} />;
+}
+
+// The page's sessions group. closed: recent closings, each [alias, reason key, can retry].
+export function Sessions({ open = 1, closed = [["build-box", "conn_session_lost_title", true], ["win-dev", "conn_network_changed_title", true], ["win-dev", "conn_background_title", false]] }) {
+  return (
+    <>
+      <GroupHeading label={s("remote_sessions_heading")} rule />
+      {open + closed.length === 0
+        ? <ListRow name={s("remote_sessions_none")} detail={s("remote_sessions_note")} />
+        : <ListRow name={s("remote_sessions_summary", open, closed.length)} detail={s("remote_sessions_note")} />}
+      {closed.map(([alias, reason, retry], i) => (
+        <ListRow key={i} name={alias} detail={s(reason)} end={retry && <Mark tone="info">{s("remote_session_retryable")}</Mark>} />
+      ))}
+    </>
+  );
+}
+
+export function RemotePage({ hosts = HOSTS, pressed, sessions = {}, children }) {
+  return (
+    <PageFrame title={s("remote_title")} actions={<TitleButton icon="plus" label={s("remote_add_host")} pressed={pressed === "add"} />} more pressed={pressed}>
+      {children || (
+        <>
+          <GroupHeading label={s("remote_hosts_heading")} />
+          {hosts.map((h) => <HostRow key={h.alias} h={h} pressed={pressed === h.alias} />)}
+          <Sessions {...sessions} />
+        </>
+      )}
+    </PageFrame>
+  );
+}
+
+// The Tasty menu with the Remote row: in the last group, with About.
+export function TastyMenuWithRemote({ pressed, t = s }) {
+  return (
+    <>
+      <ListPopupHeading label="Workspaces" />
+      <ListPopupRow label="Workspace 1" current />
+      <ListPopupRow label="tasty" />
+      <ListPopupRow label="New workspace" />
+      <ListPopupRow label="Split pane right" rule />
+      <ListPopupRow label="Split pane down" />
+      <ListPopupRow label="Close pane" />
+      <ListPopupRow label="Split surface right" rule />
+      <ListPopupRow label="Split surface down" />
+      <ListPopupRow label="Close surface" />
+      <ListPopupRow label="Close workspace" rule />
+      <ListPopupRow label={t("menu_remote")} rule pressed={pressed} />
+      <ListPopupRow label="About" />
+    </>
+  );
+}
+
+const BAD_FILE = ["profiles.toml: expected `=` after key at line 4, column 9"];
+
+export function RemotePageSection() {
+  return (
+    <Section id="remote-page" title="Remote page">
+      <div>
+        <Spec id="remote-menu" title="Remote in the Tasty menu" when={COPY.remoteMenuWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="The Remote row, in the last group with About"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote /></Screen></Cluster>
+            <Cluster label="Remote pressed"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote pressed /></Screen></Cluster>
+          </Stage>
+          <SpecTable head={["Rule", "Value"]}
+            rows={[
+              ["Label", s("menu_remote")],
+              ["Place", "In the last group, above About: both open a page that covers the workspace. The workspace, pane and surface groups act on what has focus, so the pages stay apart from them. Any other entry that opens a page covering the workspace joins this group, above About"],
+              ["Row", "A list popup action row, unchanged. Tapping it closes the menu and opens the Remote page"],
+            ]} />
+          <Prose k="remoteMenuNote" />
+        </Spec>
+
+        <Spec id="remote-hosts" title="Hosts and sessions" when={COPY.remoteHostsWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: four hosts, sessions"><Phone><RemotePage /></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><RemotePage /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="remote-hosts-loading" label="Loading"><Phone><RemotePage><ProgressBlock title={s("remote_loading")} /></RemotePage></Phone></View>
+            <View name="remote-hosts-empty" label="No hosts">
+              <Phone><RemotePage sessions={{ open: 0, closed: [] }}>
+                <Replace tone="empty" glyph="remote" title={s("remote_hosts_empty_title")} body={s("remote_hosts_empty_body")}
+                  actions={<><FrameButton block primary label={s("remote_add_host")} /><FrameButton block label={s("remote_edit_config")} /></>} />
+              </RemotePage></Phone>
+            </View>
+            <View name="remote-hosts-bad-file" label="Hosts file not in Tasty's format">
+              <Phone><RemotePage>
+                <Replace tone="error" title={s("remote_profiles_bad_title")} body={s("remote_profiles_bad_body")} detail={<RemoteText label={s("text_details")} lines={BAD_FILE} />} />
+              </RemotePage></Phone>
+            </View>
+            <View name="remote-hosts-load-failed" label="Other load failure: the kind's words, with Details">
+              <Phone><RemotePage>
+                <Replace tone="error" title={s("remote_profiles_failed_title")} body={s("fail_io")} detail={<RemoteText label={s("text_details")} lines={["open profiles.toml: Permission denied (os error 13)"]} />} />
+              </RemotePage></Phone>
+            </View>
+            <View name="remote-hosts-no-sessions" label="No sessions"><Phone><RemotePage hosts={HOSTS.slice(0, 2)} sessions={{ open: 0, closed: [] }} /></Phone></View>
+            <View name="remote-hosts-pressed" label="A host pressed"><Phone><RemotePage pressed="win-dev" /></Phone></View>
+            <View name="remote-hosts-more" label="More: the other ways in">
+              <OverPage kind="list" title={s("remote_title")} page={<RemotePage />}>
+                <ListPopupRow label={s("remote_edit_config")} />
+                <ListPopupRow label={s("remote_keys")} />
+              </OverPage>
+            </View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")})`],
+              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias. Detail line: the shell when it is not auto, then open and recently closed sessions, or No sessions. End: one problem mark, then the chevron"],
+              ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
+              ["Sessions group", "A summary row of the sessions this app opened, then one row per recent closing kept: alias, reason, and Can retry when it can be retried. Closings past the kept number drop off without a row"],
+              ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],
+              ["Hosts file not readable", "Replace for the whole page, with its reason under Details. The file is a whole, so no row can be fixed alone"],
+              ["Loading", "In place of the content"],
+            ]} />
+          <Prose k="remoteHostsNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}
+
+export { PHONE };

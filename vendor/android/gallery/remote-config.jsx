@@ -1,0 +1,172 @@
+// SSH config (S3) and Add host (S4). How a save is written, and the order of the steps in adding a host, are the
+// product's; this section draws them.
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { Editor } from "../parts/editor.jsx";
+import { Band, FrameButton } from "../parts/feedback.jsx";
+import { Form, FormBar, FormField } from "../parts/form.jsx";
+import { GroupHeading, ListRow, RowCheck, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
+import { ProgressBlock } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
+import { COPY } from "./copy.js";
+import { Prose, SpecTable } from "./kit.jsx";
+import { CONFIG, ConfirmActions, ConfirmBody, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+
+const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
+
+function ConfigPage({ lines = CONFIG, saved = true, bands = null, children, bar }) {
+  return (
+    <PageFrame title={s("config_title")} actions={<TitleButton icon="check" label={s("config_save")} disabled={saved} />} bar={bar}>
+      {bands}
+      {children || <Editor lines={lines} />}
+    </PageFrame>
+  );
+}
+
+// After a save: the single-alias Host blocks that can become hosts. [alias, state, reason key].
+const BLOCKS = [
+  ["build-box", "has", "config_host_added_already"],
+  ["nas", "on"],
+  ["win-dev", "off"],
+  ["staging db", "bad", "config_host_bad_alias"],
+  ["lab", "bad", "config_host_same_alias"],
+  ["-oProxyCommand", "bad", "config_host_not_destination"],
+];
+
+function BlockList({ blocks = BLOCKS }) {
+  return (
+    <>
+      <GroupHeading label={s("config_hosts_heading")} />
+      {blocks.map(([alias, state, reason]) => (
+        <ListRow key={alias} lead={<RowCheck on={state === "on"} disabled={state === "has" || state === "bad"} />} name={alias} disabled={state === "has" || state === "bad"} reason={reason && s(reason)} />
+      ))}
+    </>
+  );
+}
+
+const addBar = (n) => <FormBar><FrameButton primary label={s("config_add_selected", n)} disabled={n === 0} /></FormBar>;
+
+const STEPS = ["add_step_config", "add_step_profile", "add_step_register", "add_step_inspect"];
+const Steps = (props) => <StepList steps={STEPS} {...props} />;
+
+function AddPage({ alias = {}, host = {}, user = {}, port = {}, ok = false, children, bar }) {
+  return (
+    <PageFrame title={s("add_title")} bar={bar || <FormBar><FrameButton primary label={s("add_ok")} disabled={!ok} /></FormBar>}>
+      {children || (
+        <Form>
+          <FormField label={s("add_alias")} placeholder={s("add_alias_hint")} {...alias} />
+          <FormField label={s("add_hostname")} placeholder={s("add_hostname_hint")} mono {...host} />
+          <FormField label={s("add_user")} placeholder={s("add_user_hint")} mono {...user} />
+          <FormField label={s("add_port")} placeholder={s("add_port_hint")} mono {...port} />
+        </Form>
+      )}
+    </PageFrame>
+  );
+}
+
+export function RemoteConfigSection() {
+  return (
+    <Section id="remote-config" title="SSH config and Add host">
+      <div>
+        <Spec id="remote-config-edit" title="SSH config" when={COPY.remoteConfigWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Changed, Save available"><Phone><ConfigPage saved={false} /></Phone></Cluster>
+            <Cluster label="Saved: pick the Host blocks to add"><Phone><ConfigPage bands={<Band tone="success" text={s("config_saved_band")} closable />} bar={addBar(1)}><BlockList /></ConfigPage></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><ConfigPage saved={false} /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="config-loading" label="Reading"><Phone><ConfigPage><ProgressBlock title={s("config_loading")} /></ConfigPage></Phone></View>
+            <View name="config-empty" label="No config, or an empty one"><Phone><ConfigPage lines={[]}><Editor lines={[]} placeholder={s("config_empty_hint")} /></ConfigPage></Phone></View>
+            <View name="config-conflict" label="Conflict: not written"><Phone><ConfigPage saved={false} bands={<Band tone="error" text={s("config_conflict_band")} actions={<FrameButton label={s("btn_reload")} />} />} /></Phone></View>
+            <View name="config-save-failed" label="Not saved"><Phone><ConfigPage saved={false} bands={<Band tone="error" title={s("save_failed")} text={s("fail_io")} detail={details("write ssh/config.tmp: No space left on device (os error 28)")} closable />} /></Phone></View>
+            <View name="config-sync-failed" label="Saved, sync failed"><Phone><ConfigPage bands={<Band tone="warning" text={s("save_sync_failed")} detail={details("fsync ssh/config: I/O error (os error 5)")} closable />} bar={addBar(1)}><BlockList /></ConfigPage></Phone></View>
+            <View name="config-no-blocks" label="Saved, every block already a host">
+              <Phone><ConfigPage bands={<Band tone="success" text={s("config_saved_band")} closable />} bar={addBar(0)}><BlockList blocks={[["build-box", "has", "config_host_added_already"]]} /><ListRow name={s("config_hosts_none")} /></ConfigPage></Phone>
+            </View>
+            <View name="config-added" label="Add result, per alias">
+              <Phone><ConfigPage bar={<FormBar><FrameButton primary label={s("btn_go_remote")} /></FormBar>}>
+                <GroupHeading label={s("config_hosts_heading")} />
+                <ListRow icon="remote" name="nas" end={<Mark tone="success">{s("config_add_done")}</Mark>} />
+                <ListRow icon="remote" name="win-dev" detail={s("fail_profile_invalid")} detailTone="accent-danger-raised" end={<Mark tone="danger">{s("config_add_failed")}</Mark>} />
+              </ConfigPage></Phone>
+            </View>
+            <View name="config-discard" label="Leaving with changes">
+              <OverPage title={s("discard_title")} page={<ConfigPage saved={false} />} actions={<ConfirmActions cancel={s("discard_keep")} ok={s("discard_ok")} />}>
+                <ConfirmBody text={s("discard_body")} />
+              </OverPage>
+            </View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", "Back, SSH config, the check button that saves. Save is not available while nothing changed"],
+              ["Editor", "The whole config: the multi-line editor, for typing or pasting a desktop config"],
+              ["Results", "Bands over the editor: saved, not saved with the reason, saved with a sync failure, and a conflict, which says nothing was written and gives Reload"],
+              ["After a save", "The editor gives way to the Host blocks with a single alias. A block already a host, or one whose alias Tasty cannot use, stays in place, not available, and says why. The bottom bar adds the picked ones; a retry skips the ones already added"],
+              ["Add result", "Each alias with Added or Not added and the reason"],
+              ["Leaving with changes", "Back asks: Keep editing or Discard"],
+            ]} />
+          <Prose k="remoteConfigNote" />
+        </Spec>
+
+        <Spec id="remote-add-host" title="Add host" when={COPY.remoteAddWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Empty: Add not available"><Phone><AddPage alias={{ focused: true, caret: true }} /></Phone></Cluster>
+            <Cluster label="Filled"><Phone><AddPage alias={{ value: "build-box" }} host={{ value: "build.example.com" }} user={{ value: "dev" }} port={{ value: "2222", focused: true, caret: true }} ok /></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><AddPage alias={{ value: "build-box" }} host={{ value: "build.example.com" }} ok /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="add-refused-rules" label="Alias against the rules, port out of range">
+              <Phone><AddPage alias={{ value: "my box", invalid: true, reason: s("add_alias_rules") }} host={{ value: "box.example.com" }} port={{ value: "0", invalid: true, reason: s("add_port_range", 1, 65535) }} /></Phone>
+            </View>
+            <View name="add-refused-hash" label="Alias starting with #"><Phone><AddPage alias={{ value: "#box", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
+            <View name="add-refused-destination" label="Alias SSH cannot use as a destination"><Phone><AddPage alias={{ value: "-oProxyCommand", invalid: true, reason: s("add_alias_not_destination") }} /></Phone></View>
+            <View name="add-refused-exists" label="Alias already there"><Phone><AddPage alias={{ value: "nas", invalid: true, reason: s("add_alias_exists", "nas") }} host={{ value: "192.168.0.21" }} /></Phone></View>
+            <View name="add-progress" label="In progress: step 3 of 4">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("add_ok")} disabled /></FormBar>}><GroupHeading label="build-box" /><Steps at={2} /></AddPage></Phone>
+            </View>
+            <View name="add-stopped" label="Stopped at a step">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
+                <Band tone="error" title={s("add_stopped_band", s("add_step_register"))} text={s("fail_target")} detail={details("Refused: unknown option IdentitesOnly")} />
+                <GroupHeading label="build-box" /><Steps at={2} failed />
+              </AddPage></Phone>
+            </View>
+            <View name="add-stopped-conflict" label="Stopped at the first step: SSH config changed">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
+                <Band tone="error" title={s("add_stopped_band", s("add_step_config"))} text={s("config_conflict_band")} />
+                <GroupHeading label="build-box" /><Steps at={0} failed />
+              </AddPage></Phone>
+            </View>
+            <View name="add-differs" label="Done, other values in effect">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("add_open_host")} /></FormBar>}>
+                <Band tone="warning" text={s("add_differs_band")} />
+                <GroupHeading label="build-box" />
+                <ListRow name={s("add_hostname")} detail={s("add_entered", "build.example.com")} detailMono end={<RowValue mono>build.internal</RowValue>} />
+                <ListRow name={s("add_user")} detail={s("add_entered", "dev")} detailMono end={<RowValue mono>ci</RowValue>} />
+                <ListRow name={s("add_port")} detail={s("add_entered", "22")} detailMono end={<RowValue mono>2222</RowValue>} />
+              </AddPage></Phone>
+            </View>
+            <View name="add-sync-failed" label="Done, a save's sync failed">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("add_open_host")} /></FormBar>}>
+                <Band tone="warning" text={s("save_sync_failed")} detail={details("fsync profiles.toml: I/O error (os error 5)")} closable />
+                <GroupHeading label="build-box" /><Steps at={4} />
+              </AddPage></Phone>
+            </View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Fields", `${s("add_alias")}, ${s("add_hostname")}, ${s("add_user")}, ${s("add_port")}, in that order. The labels are the SSH config keywords they write, so they read the same in every language. Placeholders are examples`],
+              ["Refused field", "Its edge and ring in input-border-invalid, its reason under it. Add stays not available while a field is refused"],
+              ["Add", "The bottom bar's one button"],
+              ["In progress", "The four steps in order: done, the one running as a progress row, the ones waiting"],
+              ["Done, values as entered", "The host page opens"],
+              ["Done, other values in effect", "A warning band, then each field that differs: the value in effect at the end, what you entered under the name"],
+              ["Stopped", "An error band naming the step and why, the steps with the failed one marked, and Try again, which goes on from what is already done"],
+            ]} />
+          <Prose k="remoteAddNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}

@@ -1,0 +1,145 @@
+// Settings check (S6): what SSH config resolves for a host, read without connecting. What is read and decided is the
+// product's; this section draws it.
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { PopupField } from "../parts/input-popup.jsx";
+import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
+import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { PageFrame } from "../parts/page-frame.jsx";
+import { ProgressBlock } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
+import { COPY } from "./copy.js";
+import { Prose, SpecTable } from "./kit.jsx";
+import { ConfirmActions, OverPage, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+
+// Sample result. Values are examples.
+const TARGET = [["HostName", "win-dev.example.com"], ["Port", "22"], ["User", "dev"]];
+const HOP = [["HostName", "build.example.com"], ["Port", "22"], ["User", "dev"]];
+const LINES = [
+  ["HostName", "win-dev.example.com", "config", 12],
+  ["User", "dev", "config", 13],
+  ["ProxyJump", "build-box", "config", 14],
+  ["IdentityFile", "~/.ssh/retired", "config", 15],
+  ["ServerAliveInterval", "30", "config", 19],
+  ["StrictHostKeyChecking", "yes", "config", 18],
+  ["UserKnownHostsFile", "~/.ssh/known_hosts", "config", 21],
+  ["ConnectTimeout", "10", "config", 22],
+  ["Compression", "no", "config", 23],
+  ["LogLevel", "INFO", "config", 24],
+];
+const FOLD = 8;
+const FILES = [
+  ["~/.ssh/config", "read"],
+  ["~/.ssh/config.d/work", "missing"],
+  ["/etc/ssh/ssh_config", "refused", ["inspect_file_refused_mode", "0666"]],
+  ["~/.ssh/config.d/lab", "refused", ["inspect_file_refused_line", 3, "Include"]],
+];
+const NOTES = ["Match exec at line 30 was not run: no command was given."];
+
+const values = (rows) => rows.map(([k, val]) => <ListRow key={k} name={k} nameMono end={<RowValue mono>{val}</RowValue>} />);
+
+function Lines({ open }) {
+  const shown = open ? LINES : LINES.slice(0, FOLD);
+  return (
+    <>
+      <GroupHeading label={s("inspect_lines_heading")} rule />
+      {shown.map(([k, val, file, line]) => <ListRow key={k} name={k} nameMono detail={s("inspect_line_source", file, line)} end={<RowValue mono>{val}</RowValue>} />)}
+      {LINES.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", LINES.length)} />}
+    </>
+  );
+}
+
+const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral", "inspect_file_missing"], refused: ["danger", "inspect_file_refused"] };
+function Common({ open, backend = "builtin" }) {
+  return (
+    <>
+      <Lines open={open} />
+      <GroupHeading label={s("inspect_backend_heading")} rule />
+      <ListRow name={s(backend === "shown" ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>{backend === "builtin" ? "builtin" : "system"}</RowValue>} />
+      <ListRow name={s("inspect_backend_reason")} detail={backend === "builtin" ? "No ProxyCommand or Match exec" : backend === "shown" ? "ProxyJump names a command" : "ProxyCommand is set"} />
+      {backend !== "builtin" && <ListRow name={s("inspect_backend_program")} detail="/system/bin/ssh" detailPath />}
+      <ListRow name={s("inspect_resolver")} end={<RowValue>{s(backend === "builtin" ? "inspect_resolver_builtin" : backend === "shown" ? "inspect_resolver_none" : "inspect_resolver_reference")}</RowValue>} />
+      <GroupHeading label={s("inspect_files_heading")} rule />
+      {FILES.map(([path, state, why]) => {
+        const [tone, word] = FILE_MARK[state];
+        return <ListRow key={path} icon="file" name={path} namePath detail={why && s(...why)} detailTone={why && "accent-danger-raised"} end={<Mark tone={tone}>{s(word)}</Mark>} />;
+      })}
+      <GroupHeading label={s("inspect_notes_heading")} rule />
+      <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}><RemoteText label={s("text_details")} lines={NOTES} /></div>
+      <ListRow icon="terminal" name={s("inspect_exec")} detail={s("inspect_exec_sub")} chevron rule />
+    </>
+  );
+}
+
+export function InspectPage({ bands = null, target = true, hop = true, open, backend, children }) {
+  return (
+    <PageFrame title={s("inspect_title")} sub="win-dev">
+      {bands}
+      {children || (
+        <>
+          {target && <><GroupHeading label={s("inspect_target_heading")} />{values(TARGET)}</>}
+          {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
+          <Common open={open} backend={backend} />
+        </>
+      )}
+    </PageFrame>
+  );
+}
+
+export function RemoteInspectSection() {
+  return (
+    <Section id="remote-inspect" title="Settings check">
+      <div>
+        <Spec id="remote-inspect-page" title="Settings check" when={COPY.remoteInspectWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="With a destination: one ProxyJump hop"><Phone><InspectPage /></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><InspectPage /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="inspect-reading" label="Reading"><Phone><InspectPage><ProgressBlock title={s("inspect_reading")} /></InspectPage></Phone></View>
+            <View name="inspect-lines-open" label="Config lines shown in full"><Phone><InspectPage open hop={false} /></Phone></View>
+            <View name="inspect-system" label="System backend: the program"><Phone><InspectPage hop={false} backend="system" /></Phone></View>
+            <View name="inspect-refused" label="Destination refused">
+              <Phone><InspectPage hop={false} backend="shown" bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
+            </View>
+            <View name="inspect-undecided" label="Not decided: no user name">
+              <Phone><InspectPage hop={false} bands={<Band tone="info" text={s("inspect_undecided_band")} actions={<FrameButton label={s("btn_edit_config")} />} />} /></Phone>
+            </View>
+            <View name="inspect-untargeted" label="No destination: the host did not register">
+              <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_target")} detail={<RemoteText label={s("text_details")} lines={["Refused: unknown option IdentitesOnly"]} />} />} /></Phone>
+            </View>
+            <View name="inspect-refused-keys" label="Over 100 keys: refused before reading">
+              <Phone><InspectPage><Replace tone="error" title={s("inspect_refused_keys_title")} body={s("inspect_refused_keys_body")} /></InspectPage></Phone>
+            </View>
+            <View name="inspect-unknown" label="Alias not registered">
+              <Phone><InspectPage><Replace tone="error" title={s("inspect_unknown_title")} body={s("fail_target")} actions={<FrameButton block primary label={s("btn_try_again")} />} /></InspectPage></Phone>
+            </View>
+            <View name="inspect-failed" label="Check failed">
+              <Phone><InspectPage><Replace tone="error" title={s("inspect_failed_title")} body={s("fail_io")} detail={<RemoteText label={s("text_details")} lines={["open ssh/config: Permission denied (os error 13)"]} />}
+                actions={<FrameButton block primary label={s("btn_try_again")} />} /></InspectPage></Phone>
+            </View>
+            <View name="inspect-exec" label="Check a command">
+              <OverPage title={s("inspect_exec")} keyboard={260} page={<InspectPage hop={false} />} actions={<ConfirmActions ok={s("inspect_exec_ok")} />}>
+                <PopupField value="git -C ~/work/tasty status --porcelain=v2" caret="end" placeholder={s("inspect_exec_hint")} />
+              </OverPage>
+            </View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
+              ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it"],
+              ["Config lines", `Keyword, the value, and the file and line it came from. Eight rows, then ${s("text_show_all", LINES.length)}`],
+              ["Backend", "The backend chosen, or the one config would choose for a refused destination; why; the program for a system backend; the resolver"],
+              ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
+              ["Notes", `A remote text block labeled ${s("text_details")}. Lines quoted from a config file, such as the one a refusal names, are labeled ${s("text_from_config")}`],
+              ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. No destination drops the destination groups and says why the host did not register"],
+              ["Refused before reading, unknown alias, failure", "Replace for the whole page"],
+              ["Check a command", "An input popup for the exact command. The result is a check for that command only"],
+            ]} />
+          <Prose k="remoteInspectNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}

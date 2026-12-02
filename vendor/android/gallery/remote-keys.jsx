@@ -1,0 +1,172 @@
+// Keys (S5): the keys the app keeps, reached from the Remote page's More. What creating, importing and deleting a key do
+// is the product's; this section draws them.
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { PopupField } from "../parts/input-popup.jsx";
+import { ListPopupRow } from "../parts/list-popup.jsx";
+import { Band, FrameButton, Reason, Replace } from "../parts/feedback.jsx";
+import { GroupHeading, ListRow, RowButton } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
+import { ProgressBlock } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
+import { COPY } from "./copy.js";
+import { Prose, SpecTable } from "./kit.jsx";
+import { ConfirmActions, ConfirmBody, KEYS, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+
+const DELETE_STEPS = ["delete_step_refs", "delete_step_key", "delete_step_public", "delete_step_mark"];
+const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
+
+// The detail line: how many hosts use the key, then that a passphrase is asked when it is locked.
+const keyDetail = (k) => [k.used ? s("key_used_by", k.used) : s("key_unused"), k.locked && s("key_locked")].filter(Boolean).join(" · ");
+
+// A key row. The marks say what the row cannot do or is doing; the button at the end opens the key's actions.
+export function KeyRow({ k, pressed }) {
+  return (
+    <ListRow icon="lock" name={k.name} nameMono detail={keyDetail(k)} pressed={pressed === k.name}
+      end={<>
+        {k.noPublic && <Mark pressed={pressed === k.name}>{s("key_no_public")}</Mark>}
+        {k.deleting && <Mark tone="warning" pressed={pressed === k.name}>{s("key_deleting")}</Mark>}
+        <RowButton icon="more" label={s("key_more", k.name)} pressed={pressed === `${k.name}:more`} />
+      </>} />
+  );
+}
+
+export function KeysPage({ keys = KEYS, bands = null, pressed, children }) {
+  return (
+    <PageFrame title={s("keys_title")} actions={<TitleButton icon="plus" label={s("keys_add")} pressed={pressed === "add"} />} pressed={pressed}>
+      {bands}
+      {children || keys.map((k) => <KeyRow key={k.name} k={k} pressed={pressed} />)}
+    </PageFrame>
+  );
+}
+
+// The deleting key, with its steps under the list.
+function Deleting({ at, failed, bands }) {
+  return (
+    <KeysPage bands={bands}>
+      {KEYS.map((k) => <KeyRow key={k.name} k={k} />)}
+      <GroupHeading label={s("key_deleting")} rule />
+      <StepList steps={DELETE_STEPS} at={at} failed={failed} />
+    </KeysPage>
+  );
+}
+
+const USERS = ["build-box", "nas", "win-dev", "lab-gateway.internal.example.com", "staging", "ci-runner-01", "ci-runner-02", "backup"];
+
+export function RemoteKeysSection() {
+  return (
+    <Section id="remote-keys" title="Keys">
+      <div>
+        <Spec id="remote-keys-page" title="Keys" when={COPY.remoteKeysWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: four keys"><Phone><KeysPage /></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><KeysPage /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="keys-loading" label="Loading"><Phone><KeysPage><ProgressBlock title={s("keys_loading")} /></KeysPage></Phone></View>
+            <View name="keys-empty" label="No keys">
+              <Phone><KeysPage>
+                <Replace tone="empty" glyph="lock" title={s("keys_empty_title")} body={s("keys_empty_body")}
+                  actions={<><FrameButton block primary label={s("keys_create")} /><FrameButton block label={s("keys_import")} /></>} />
+              </KeysPage></Phone>
+            </View>
+            <View name="keys-add" label="Add: create or import">
+              <OverPage kind="list" title={s("keys_add")} page={<KeysPage pressed="add" />}>
+                <ListPopupRow label={s("keys_create")} />
+                <ListPopupRow label={s("keys_import")} />
+              </OverPage>
+            </View>
+            <View name="keys-create" label="Create: the name">
+              <OverPage title={s("create_key_title")} keyboard={260} page={<KeysPage />} actions={<ConfirmActions ok={s("create_key_ok")} />}>
+                <PopupField value="laptop-2026" caret="end" placeholder={s("create_key_hint")} />
+              </OverPage>
+            </View>
+            <View name="keys-create-bad-name" label="Create: a name against the rule">
+              <OverPage title={s("create_key_title")} keyboard={260} page={<KeysPage />} actions={<ConfirmActions ok={s("create_key_ok")} okProps={{ disabled: true }} />}>
+                <PopupField value="my key" caret="end" placeholder={s("create_key_hint")} />
+                <Reason tone="error">{s("fail_key_name")}</Reason>
+              </OverPage>
+            </View>
+            <View name="keys-row-actions" label="A key's actions">
+              <OverPage kind="list" title="id_ed25519" page={<KeysPage pressed="id_ed25519:more" />}>
+                <ListPopupRow label={s("key_copy_public")} />
+                <ListPopupRow label={s("key_delete")} />
+              </OverPage>
+            </View>
+            <View name="keys-row-actions-no-public" label="A key with no public key: Copy not available">
+              <OverPage kind="list" title="work" page={<KeysPage pressed="work:more" />}>
+                <ListPopupRow label={s("key_copy_public")} disabled />
+                <ListPopupRow label={s("key_delete")} />
+              </OverPage>
+            </View>
+            <View name="keys-row-actions-deleting" label="A key being deleted">
+              <OverPage kind="list" title="old-laptop" page={<KeysPage pressed="old-laptop:more" />}>
+                <ListPopupRow label={s("key_copy_public")} disabled />
+                <ListPopupRow label={s("key_finish_delete")} />
+              </OverPage>
+            </View>
+            <View name="keys-created" label="Created"><Phone><KeysPage bands={<Band tone="success" text={s("key_created_band", "laptop-2026")} closable />} keys={[{ name: "laptop-2026", used: 0 }, ...KEYS]} /></Phone></View>
+            <View name="keys-imported" label="Imported, locked"><Phone><KeysPage bands={<Band tone="success" text={s("key_imported_band", "yubi-backup")} closable />} /></Phone></View>
+            <View name="keys-kept" label="Same name: the key already there kept"><Phone><KeysPage bands={<Band tone="info" text={s("key_kept_band", "id_ed25519")} closable />} /></Phone></View>
+            <View name="keys-blocked-used" label="Blocked: the name is still on hosts">
+              <Phone><KeysPage bands={<Band tone="warning" text={s("key_blocked_used_band", "retired", 2)} actions={<FrameButton label={s("key_remove_from_hosts")} />} closable />} /></Phone>
+            </View>
+            <View name="keys-blocked-deleting" label="Blocked: the name is being deleted">
+              <Phone><KeysPage bands={<Band tone="warning" text={s("key_blocked_deleting_band", "old-laptop")} actions={<FrameButton label={s("key_finish_delete")} />} closable />} /></Phone>
+            </View>
+            <View name="keys-import-failed" label="Import failed: the key kind's words">
+              <Phone><KeysPage bands={<Band tone="error" title={s("save_failed")} text={s("fail_import_unsupported")} detail={details("unsupported key type: ssh-dss")} closable />} /></Phone>
+            </View>
+            <View name="keys-picker-failed" label="The chosen file could not be read">
+              <Phone><KeysPage bands={<Band tone="error" text={s("fail_picker")} closable />} /></Phone>
+            </View>
+            <View name="keys-copied" label="Copied"><Phone><KeysPage bands={<Band tone="success" text={s("key_copied_band")} closable />} /></Phone></View>
+            <View name="keys-delete-used" label="Delete: the hosts that use it">
+              <OverPage title={s("delete_key_title")} page={<KeysPage />} actions={<ConfirmActions ok={s("delete_key_ok")} />}>
+                <ConfirmBody text={s("delete_key_body_used", "id_ed25519")} list={USERS.slice(0, 2)} />
+              </OverPage>
+            </View>
+            <View name="keys-delete-many" label="Delete: many hosts, five listed">
+              <OverPage title={s("delete_key_title")} page={<KeysPage />} actions={<ConfirmActions ok={s("delete_key_ok")} />}>
+                <ConfirmBody text={s("delete_key_body_used", "id_ed25519")} list={USERS.slice(0, 5)} more={USERS.length - 5} />
+              </OverPage>
+            </View>
+            <View name="keys-delete-unused" label="Delete: no host uses it">
+              <OverPage title={s("delete_key_title")} page={<KeysPage />} actions={<ConfirmActions ok={s("delete_key_ok")} />}>
+                <ConfirmBody text={s("delete_key_body_unused", "yubi-backup")} />
+              </OverPage>
+            </View>
+            <View name="keys-deleting" label="Deleting: step 2 of 4"><Phone><Deleting at={1} /></Phone></View>
+            <View name="keys-delete-stopped" label="Stopped at a step: Try again does what is left">
+              <Phone><Deleting at={2} failed bands={<Band tone="error" title={s("key_delete_stopped_band", "old-laptop", s("delete_step_public"))} text={s("fail_io")}
+                detail={details("remove ssh/old-laptop.pub: Read-only file system (os error 30)")} actions={<FrameButton label={s("btn_try_again")} />} />} /></Phone>
+            </View>
+            <View name="keys-delete-unchanged" label="Stopped before anything changed">
+              <Phone><KeysPage bands={<Band tone="error" title={s("key_delete_unchanged_band")} text={s("fail_profile_bad_file")} actions={<FrameButton label={s("btn_try_again")} />} closable />} /></Phone>
+            </View>
+            <View name="keys-delete-no-file" label="No key file: nothing changed">
+              <Phone><KeysPage bands={<Band tone="info" title={s("key_delete_unchanged_band")} text={s("fail_key_missing", "old-laptop")} closable />} /></Phone>
+            </View>
+            <View name="keys-delete-sync-failed" label="Deleted, a save's sync failed">
+              <Phone><KeysPage keys={KEYS.slice(0, 3)} bands={<Band tone="warning" text={s("save_sync_failed")} detail={details("fsync profiles.toml: I/O error (os error 5)")} closable />} /></Phone>
+            </View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Place", "A page of its own, from the Remote page's More. Keys are shared by every host, so they sit under Remote, not under one host"],
+              ["Title row", `Back, ${s("keys_title")}, + (${s("keys_add")}), which opens ${s("keys_create")} and ${s("keys_import")}`],
+              ["Key row", `Lock glyph, the name in mono, then how many hosts use it, and ${s("key_locked")} for a key locked with a passphrase. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
+              ["Key actions", `${s("key_copy_public")}, not available for a key with no public key. ${s("key_delete")}; for a key being deleted, ${s("key_finish_delete")} in its place`],
+              ["Create", "An input popup for the name. A name against the rule keeps Create not available and says the rule under the field"],
+              ["Import", "The system file picker, then the same results as Create"],
+              ["Results", "Bands: created or imported, the same name kept, blocked with the way to clear it, the key kind's failure. Copied is a band too: no toast"],
+              ["Delete", "A confirmation with the hosts that use the key, five at most, then how many more. While it runs, the key's row says Deleting and the four steps show under the list"],
+              ["Delete stopped", "An error band naming the step and why. Try again reads what is left and does only that. When the first step fails before anything is written, the band says nothing changed"],
+            ]} />
+          <Prose k="remoteKeysNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}

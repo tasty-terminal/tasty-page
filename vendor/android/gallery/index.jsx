@@ -5,6 +5,12 @@ import { COPY } from "./copy.js";
 import { LayoutSection } from "./layout.jsx";
 import { PopupMenuSection } from "./popup-menu.jsx";
 import { RenameSection } from "./rename.jsx";
+import { RemoteConfigSection } from "./remote-config.jsx";
+import { RemoteHostSection } from "./remote-host.jsx";
+import { RemoteInspectSection } from "./remote-inspect.jsx";
+import { RemoteKeysSection } from "./remote-keys.jsx";
+import { RemoteLanguagesSection } from "./remote-languages.jsx";
+import { RemotePageSection } from "./remote-page.jsx";
 import { RemotePartsSection } from "./remote-parts.jsx";
 import { PartsSection } from "./parts.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
@@ -22,6 +28,12 @@ const NAV = [
   { id: "rename-tab", label: "Rename tab" },
   { id: "parts", label: "Shared parts" },
   { id: "remote-parts", label: "Remote parts" },
+  { id: "remote-page", label: "Remote page" },
+  { id: "remote-host", label: "Host page" },
+  { id: "remote-config", label: "SSH config and Add host" },
+  { id: "remote-keys", label: "Keys" },
+  { id: "remote-inspect", label: "Settings check" },
+  { id: "remote-languages", label: "Remote words in each language" },
 ];
 
 function AndroidGallery() {
@@ -36,6 +48,12 @@ function AndroidGallery() {
       <RenameSection />
       <PartsSection />
       <RemotePartsSection />
+      <RemotePageSection />
+      <RemoteHostSection />
+      <RemoteConfigSection />
+      <RemoteKeysSection />
+      <RemoteInspectSection />
+      <RemoteLanguagesSection />
     </>
   );
 }
