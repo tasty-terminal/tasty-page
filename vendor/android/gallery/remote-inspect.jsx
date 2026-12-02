@@ -90,6 +90,18 @@ const FILE_NOTES = [
   "config line 8: UseKeychain is not an OpenSSH keyword; IgnoreUnknown names it, so it is skipped.",
   "config.d/work line 2: Protocol is dropped; OpenSSH no longer reads it.",
 ];
+// The refusal bands' Details: the record's refusal, one line each: where (its origin: a file origin as the file name and
+// line, the file name alone at line 0, the label the record gives otherwise), the keyword when it has one, then the message as it is. The record has no
+// field holding the text of a config line, so no line is quoted.
+// ProxyJump -oProxyCommand=sh: the hop's own resolution refuses its host name, with the hop's destination as origin.
+const REFUSED_JUMP = ["destination", "hostname contains invalid characters"];
+// An unknown keyword at line 12 of the top-level config.
+const REFUSED_KEYWORD = ["config line 12", "identitesonly",
+  `${CONFIG_FILE}: terminating, 1 bad configuration options (Bad configuration option: identitesonly)`];
+// No config file and no user name: no origin and no keyword.
+const UNDECIDED = ["No remote user for win-dev: give one in the target, the SSH configuration or embedded.local_user."];
+// Over 100 keys, refused before anything is read.
+const REFUSED_KEYS = ["target", "Too many identity files specified (max 100)"];
 // Notes on resolving the destination, not tied to one file.
 const TARGET_NOTES = ["ProxyJump build-box: hop 1 resolved from the same files."];
 
@@ -181,19 +193,19 @@ export function RemoteInspectSection() {
             <View name="inspect-reading" label="Reading"><Phone><InspectPage><ProgressBlock title={s("inspect_reading")} /></InspectPage></Phone></View>
             <View name="inspect-lines-open" label="SSH settings shown in full"><Phone><InspectPage open hop={false} /></Phone></View>
             <View name="inspect-refused" label="Destination refused">
-              <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
+              <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_details")} lines={REFUSED_JUMP} />} />} /></Phone>
             </View>
             <View name="inspect-refused-keyword" label="Destination refused for an unknown keyword in the config: the file row Refused at that line">
-              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} notes={[...FILE_NOTES, "config line 12: IdentitesOnly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 12: IdentitesOnly yes"]} />} />} /></Phone>
+              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} notes={[...FILE_NOTES, "config line 12: IdentitesOnly is not an OpenSSH keyword, so the destination is refused."]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_details")} lines={REFUSED_KEYWORD} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
-              <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
+              <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED} />} />} /></Phone>
             </View>
             <View name="inspect-untargeted" label="No destination: the host did not register, its key retired is missing">
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_key_missing", "retired")} />} /></Phone>
             </View>
             <View name="inspect-refused-keys" label="Over 100 keys: refused before reading">
-              <Phone><InspectPage target={false} keysRefused bands={<Band tone="error" title={s("inspect_refused_keys_title")} text={s("inspect_refused_keys_body")} />} /></Phone>
+              <Phone><InspectPage target={false} keysRefused bands={<Band tone="error" title={s("inspect_refused_keys_title")} text={s("inspect_refused_keys_body")} detail={<RemoteText label={s("text_details")} lines={REFUSED_KEYS} />} />} /></Phone>
             </View>
             <View name="inspect-unknown" label="Alias not registered">
               <Phone><InspectPage><Replace tone="error" title={s("inspect_unknown_title")} body={s("fail_target")} actions={<FrameButton block primary label={s("btn_try_again")} />} /></InspectPage></Phone>
@@ -218,6 +230,7 @@ export function RemoteInspectSection() {
               ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver"],
               ["Files read", `One row in the Android app: the top-level config in the app's SSH folder, its path cut at its start, and a mark for the state the record gives that row, as it is: Loaded as ${s("inspect_file_read")}, Missing as ${s("inspect_file_missing")}, Refused as ${s("inspect_file_refused")} with the line and keyword the record gives. Files it includes are not rows. The file record carries no mode, so no mode is shown`],
               ["Notes", `The destination's own notes sit under the hops, labeled ${s("text_details")}. The record's file_notes sit under the file row, labeled ${s("text_details")}, one line each in the record's order: the note's file and line, its keyword, and what its class and action say (an unknown keyword refused, an unknown keyword IgnoreUnknown names and so ignored, a keyword OpenSSH dropped). They come only with a destination`],
+              ["Refusal band", `The record's refusal. The band's sentence follows its kind: undeterminable gives ${s("inspect_undecided_band")} (info); the other kinds give ${s("inspect_refused_band")} (error), and over 100 keys its own title and text. Under it, labeled ${s("text_details")}, one line each: where (the origin: a file origin as the file name and line (the file name alone at line 0), another origin as the label the record gives, such as destination or target; none when the record has none), the keyword when the record has one, and the message as it is. The record has no field holding the text of a config line, so the band quotes no line`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
               ["Refused before reading", `Over 100 keys: an error band over what the check still gives: the SSH settings, the backend the settings would choose and the resolver ${s("inspect_resolver_reference")}. No resolved destination (the record's destination part holds only the refusal, which is the band) and no file rows, since nothing was read`],
               ["Unknown alias, failure", "Replace for the whole page"],
