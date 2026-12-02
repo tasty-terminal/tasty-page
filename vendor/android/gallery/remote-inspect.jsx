@@ -98,8 +98,11 @@ const REFUSED_JUMP = ["destination", "hostname contains invalid characters"];
 // An unknown keyword at line 12 of the top-level config.
 const REFUSED_KEYWORD = ["config line 12", "identitesonly",
   `${CONFIG_FILE}: terminating, 1 bad configuration options (Bad configuration option: identitesonly)`];
-// No config file and no user name: no origin and no keyword.
+// No config file and no user name: no origin and no keyword. In v0.3.0 only this case gives an undeterminable refusal
+// with neither, so the band may name the user name; every other undeterminable refusal takes the plain sentence.
 const UNDECIDED = ["No remote user for win-dev: give one in the target, the SSH configuration or embedded.local_user."];
+// A Match exec condition at line 20 that cannot be evaluated: the user name is set, the condition decides.
+const UNDECIDED_MATCH = ["config line 20", "match exec", "Match exec decides whether the block applies and cannot be evaluated"];
 // Over 100 keys, refused before anything is read.
 const REFUSED_KEYS = ["target", "Too many identity files specified (max 100)"];
 // Notes on resolving the destination, not tied to one file.
@@ -201,6 +204,9 @@ export function RemoteInspectSection() {
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED} />} />} /></Phone>
             </View>
+            <View name="inspect-undecided-match" label="Not decided: a Match exec condition cannot be evaluated; the reason from the record">
+              <Phone><InspectPage hop={false} bands={<Band tone="info" text={s("inspect_undecided_generic")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED_MATCH} />} />} /></Phone>
+            </View>
             <View name="inspect-untargeted" label="No destination: the host did not register, its key retired is missing">
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_key_missing", "retired")} />} /></Phone>
             </View>
@@ -230,7 +236,7 @@ export function RemoteInspectSection() {
               ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver"],
               ["Files read", `One row in the Android app: the top-level config in the app's SSH folder, its path cut at its start, and a mark for the state the record gives that row, as it is: Loaded as ${s("inspect_file_read")}, Missing as ${s("inspect_file_missing")}, Refused as ${s("inspect_file_refused")} with the line and keyword the record gives. Files it includes are not rows. The file record carries no mode, so no mode is shown`],
               ["Notes", `The destination's own notes sit under the hops, labeled ${s("text_details")}. The record's file_notes sit under the file row, labeled ${s("text_details")}, one line each in the record's order: the note's file and line, its keyword, and what its class and action say (an unknown keyword refused, an unknown keyword IgnoreUnknown names and so ignored, a keyword OpenSSH dropped). They come only with a destination`],
-              ["Refusal band", `The record's refusal. The band's sentence follows its kind: undeterminable gives ${s("inspect_undecided_band")} (info); the other kinds give ${s("inspect_refused_band")} (error), and over 100 keys its own title and text. Under it, labeled ${s("text_details")}, one line each: where (the origin: a file origin as the file name and line (the file name alone at line 0), another origin as the label the record gives, such as destination or target; none when the record has none), the keyword when the record has one, and the message as it is. The record has no field holding the text of a config line, so the band quotes no line`],
+              ["Refusal band", `The record's refusal. The band's sentence follows its kind: undeterminable gives ${s("inspect_undecided_generic")} (info), and the reason is the message under Details; only an undeterminable refusal with neither keyword nor origin, which in v0.3.0 is the no user name case alone, gives ${s("inspect_undecided_band")}; the other kinds give ${s("inspect_refused_band")} (error), and over 100 keys its own title and text. Under it, labeled ${s("text_details")}, one line each: where (the origin: a file origin as the file name and line (the file name alone at line 0), another origin as the label the record gives, such as destination or target; none when the record has none), the keyword when the record has one, and the message as it is. The record has no field holding the text of a config line, so the band quotes no line`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
               ["Refused before reading", `Over 100 keys: an error band over what the check still gives: the SSH settings, the backend the settings would choose and the resolver ${s("inspect_resolver_reference")}. No resolved destination (the record's destination part holds only the refusal, which is the band) and no file rows, since nothing was read`],
               ["Unknown alias, failure", "Replace for the whole page"],

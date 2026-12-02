@@ -182,6 +182,7 @@ export const STRINGS = {
   inspect_value_unset: { en: "Not set" },
   inspect_refused_band: { en: "SSH config refuses this destination." },
   inspect_undecided_band: { en: "Not decided yet: no user name is set." },
+  inspect_undecided_generic: { en: "Not decided yet." },
   inspect_untargeted_band: { en: "No per-destination values. The host did not register." },
   inspect_settings_heading: { en: "SSH settings", note: "Tasty's own SSH settings (key, value, source), not lines of SSH config" },
   inspect_source_default: { en: "Default", note: "Source of a setting: Tasty's default value" },

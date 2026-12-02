@@ -156,6 +156,7 @@ export const SAMPLES = {
   inspect_notes_heading: { ja: "補足", ko: "참고", "zh-Hans": "备注" },
   inspect_refused_band: { ja: "SSH 設定でこの接続先は拒否されています。", ko: "SSH 설정에서 이 연결 대상을 거부합니다.", "zh-Hans": "SSH 配置拒绝了此连接目标。" },
   inspect_undecided_band: { ja: "ユーザー名が設定されていないため、まだ確定していません。", ko: "사용자 이름을 설정하지 않아 아직 결정되지 않았습니다.", "zh-Hans": "尚未确定，因为未设置用户名。" },
+  inspect_undecided_generic: { ja: "まだ確定していません。", ko: "아직 결정되지 않았습니다.", "zh-Hans": "尚未确定。" },
   inspect_untargeted_band: { ja: "接続先ごとの設定値はありません。ホストが登録されませんでした。", ko: "연결 대상별 설정값이 없습니다. 호스트가 등록되지 않았습니다.", "zh-Hans": "没有针对连接目标的设置值。主机未注册。" },
   inspect_settings_heading: { ja: "SSH 設定", ko: "SSH 설정", "zh-Hans": "SSH 设置" },
   inspect_source_default: { ja: "デフォルト", ko: "기본값", "zh-Hans": "默认" },
