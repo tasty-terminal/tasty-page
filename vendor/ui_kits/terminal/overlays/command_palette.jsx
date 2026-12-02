@@ -112,12 +112,12 @@ function firstBinding(saved) {
   const m = FIRST_COMBO.exec(String(saved));
   return m ? m[1].trim() : "";
 }
-function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null, mac = false, bindings = null }) {
+function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands = PALETTE_COMMANDS, initialSelected = 0, hostRuns = null, mac = false, os, bindings = null }) {
   const keycap = (i) => {
     const saved = i.binding && bindings ? bindings[i.binding] : undefined;
     if (saved === undefined) return mac && i.macSc ? i.macSc : i.sc;
     const first = firstBinding(saved);
-    return first && first !== "None" ? bindingKeycap(first, mac ? "macos" : undefined) : "";
+    return first && first !== "None" ? bindingKeycap(first, os ?? (mac ? "macos" : undefined)) : "";
   };
   const can = (c) => !c.unavailable && (!hostRuns || hostRuns.includes(c.label));
   const items = commands.filter((i) => i.label.toLowerCase().includes(query.toLowerCase())).map((i) => (can(i) ? i : { ...i, unavailable: true }));
@@ -325,11 +325,11 @@ function PaletteCard({ query = "", onQuery, onRun, autoFocus = false, commands =
 
 // hostRuns: as PaletteCard's, the labels the host's onRun runs; the others draw as rows that cannot run. bindings: as
 // PaletteCard's.
-function CommandPalette({ onClose, onRun, commands, hostRuns = null, mac = false, bindings = null }) {
+function CommandPalette({ onClose, onRun, commands, hostRuns = null, mac = false, os, bindings = null }) {
   const [q, setQ] = React.useState("");
   return (
     <Scrim onClose={onClose} align="top">
-      <PaletteCard query={q} onQuery={setQ} onRun={onRun} autoFocus commands={commands} hostRuns={hostRuns} mac={mac} bindings={bindings} />
+      <PaletteCard query={q} onQuery={setQ} onRun={onRun} autoFocus commands={commands} hostRuns={hostRuns} mac={mac} os={os} bindings={bindings} />
     </Scrim>
   );
 }

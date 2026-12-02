@@ -71,7 +71,7 @@ const kbpS = {
 // add (+) slot (kb-record-add-width 32); no key → one None slot. Every slot is kb-plugin-record-height 28 (the line's
 // height). Slots are one group: space-xs between them; the group's ends keep the line's control gap 8.
 const kbpTitle = (s) => s.split("+").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("+");
-// os: the Settings window's platform. A recorded slot draws its combo by the window's keycap rule (bindingKeycap), as
+// os: the platform the Settings window draws keycaps for (its keyOs). A recorded slot draws its combo by the window's keycap rule (bindingKeycap), as
 // the Keybindings rows and the import preview do; the keys as written stay the value, and a slot that does not parse
 // shows its text as it is.
 function KbpRecordSlots({ keys = "", recording = false, err, os }) {

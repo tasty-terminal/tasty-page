@@ -266,8 +266,8 @@ function IePickerPopup({ mode, onClose, onPick }) {
 
 // `variant` drives the specimen states: "ready" (entry), "detail", "failed", "exportfailed". Gallery frames outside a
 // SettingsWindow seed the rest: seedBindings (keybindings.bindings already applied), seedSel (row selection by
-// group id + action, false = unselected) and changedOnly (the filter's first value). os: the Settings window's platform,
-// so the preview draws combos as the window's Keybindings rows do (bindingKeycap); without it they are drawn by the
+// group id + action, false = unselected) and changedOnly (the filter's first value). os: the platform the Settings window draws
+// keycaps for (its keyOs), so the preview draws combos as the window's Keybindings rows do (bindingKeycap); without it they are drawn by the
 // rule for platforms other than macOS, as bindingKeycap draws a combo given no os.
 function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCause = "readonly", osError = "os error 28: No space left on device",
                                 seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true, os }) {

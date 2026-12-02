@@ -42,7 +42,7 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
 
 // keys is the binding as the kit seeds it. Inside a SettingsWindow a combo applied from Import / Export is in the
 // window's draft under keybindings.bindings and shows instead, until Save or Cancel.
-// os: the window's platform, so the keycap is drawn as that platform shows a binding (bindingKeycap). The draft keeps
+// os: the platform the window draws keycaps for (its keyOs), so the keycap is drawn as that platform shows a binding (bindingKeycap). The draft keeps
 // the combo as written; only the drawing changes.
 function KeyRow({ action, keys, os }) {
   const [bindings] = useDraft("keybindings.bindings", {});
@@ -744,6 +744,9 @@ function PresetSubtab() {
 // growable second level (incl. plugin-contributed sections) lives in the left
 // sidebar with a filter. Plugins remain their OWN top-level tab.
 // The preview OS is the `os` prop of SettingsWindow: "windows" (default) · "macos" · "linux".
+// keyOs: the platform the window's keycaps are drawn for (bindingKeycap), the os by default. A host that draws the
+// window in one form but runs on another platform passes its own, as the kit shell does, so the window's keycaps and
+// the palette's read the same keys.
 // macOS adds Keybindings › Alt key and its link click choices (R-56).
 // The gallery card "Alt key (macOS)" in overlays-windows renders the kit with os="macos".
 // 2026-11-24: on Linux the window draws its own title bar (settings_titlebar_linux.jsx) above the
@@ -931,7 +934,7 @@ const Note = ({ children }) => (
   <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
 );
 
-function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false }) {
+function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os }) {
   const IS_LINUX = os === "linux";
   const IS_WINDOWS = os === "windows";
   const IS_MAC = os === "macos";
@@ -1140,18 +1143,18 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     if (l1 === "Keybindings")
       return (
         <>
-          {l2 === "General" && <><KeyRow os={os} action="New workspace" keys="Alt+N" /><KeyRow os={os} action="Toggle settings" keys="Ctrl+," /><KeyRow os={os} action="Command palette" keys="Ctrl+Shift+P" /></>}
-          {l2 === "Workspace" && <><KeyRow os={os} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={os} action="Rename workspace" keys="F3" /><KeyRow os={os} action="Switch workspace" keys="Alt+1" /></>}
-          {l2 === "Pane" && <><KeyRow os={os} action="Split vertical" keys="Alt+E" /><KeyRow os={os} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={os} action="Focus next pane" keys="Ctrl+]" /></>}
-          {l2 === "Tab" && <><KeyRow os={os} action="New tab" keys="Alt+T" /><KeyRow os={os} action="Next tab" keys="None" /><KeyRow os={os} action="Close tab" keys="Ctrl+W" /></>}
-          {l2 === "Surface" && <><KeyRow os={os} action="Convert surface" keys="Alt+'" /><KeyRow os={os} action="Focus next surface" keys="Alt+]" /></>}
+          {l2 === "General" && <><KeyRow os={keyOs} action="New workspace" keys="Alt+N" /><KeyRow os={keyOs} action="Toggle settings" keys="Ctrl+," /><KeyRow os={keyOs} action="Command palette" keys="Ctrl+Shift+P" /></>}
+          {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" /></>}
+          {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
+          {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" keys="Ctrl+W" /></>}
+          {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
           {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
-          {l2 === "Clipboard" && <><KeyRow os={os} action="Copy" keys="Ctrl+C" /><KeyRow os={os} action="Paste" keys="Ctrl+V" /></>}
-          {l2 === "Zoom" && <><KeyRow os={os} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={os} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={os} action="Terminal font: reset" keys="Ctrl+0" /></>}
+          {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" /></>}
+          {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {/* The app has no reveal action to bind, so Explorer lists only actions it has (no stand-in row). */}
-          {l2 === "Explorer" && <><KeyRow os={os} action="Explorer: open surface" keys="None" /><KeyRow os={os} action="Explorer: toggle favorites" keys="None" /></>}
-          {l2 === "Scripts" && <><KeyRow os={os} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={os} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
+          {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
+          {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
           {l2 === "Preset" && <PresetSubtab />}
           {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
               settings.keybindings.alt_key_label / alt_key_cmd / alt_key_option / alt_key_desc. */}
@@ -1160,9 +1163,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               <SSelect options={["Cmd", "Option"]} defaultValue="Cmd" style={{ width: "var(--tasty-field-width-md)" }} />
             </Row>}
           {l2 === "Import / Export" && KbImportExportSubtab &&
-            <KbImportExportSubtab os={os} onFlash={setToast} />}
+            <KbImportExportSubtab os={keyOs} onFlash={setToast} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
-          {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={os} />}
+          {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={keyOs} />}
         </>
       );
 
@@ -1223,7 +1226,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Tag mono>clipboard</Tag><Tag mono>fs:read</Tag><Tag mono>{"ipc:" + l2 + ".*"}</Tag>
           </div>
           <Mono>Keybindings</Mono>
-          <KeyRow os={os} action={l2 + ": run"} keys="Ctrl+Alt+G" />
+          <KeyRow os={keyOs} action={l2 + ": run"} keys="Ctrl+Alt+G" />
           <Row label="Binding mode:"><SSelect options={["Inherit (manifest)", "Custom", "Disabled"]} style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
         </>
       );

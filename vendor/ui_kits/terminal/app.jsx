@@ -19,6 +19,9 @@ const TOOLS_RUNNABLE = ["palette", "ports", "remote", "presets", "clipboard", "g
 // macOS reads the app's alt binding token as Command (tasty docs/design/policies/key-mapping.md, binding tokens name key
 // positions). A server render (no navigator) counts as not macOS.
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+// The host platform the keycaps are drawn for (bindingKeycap): macOS, Windows or, otherwise, Linux. The Settings
+// window (keyOs) and the palette (os) take the same value, so one binding reads the same keys on both.
+const KEY_OS = MAC ? "macos" : typeof navigator !== "undefined" && /Win/.test(navigator.platform || navigator.userAgent || "") ? "windows" : "linux";
 // The find key, as the app's default tasty preset binds it: ctrl+f and alt+f (crates/tasty-settings/src/keybindings/
 // presets.rs, find). So Ctrl+F everywhere, Alt+F off macOS and Cmd+F on macOS, each with no other modifier: a binding
 // matches only its exact modifiers, so Ctrl+Shift+F, Ctrl+Alt+F and, off macOS, Cmd+F are not find. With Ctrl, Alt or
@@ -672,11 +675,11 @@ function App() {
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
       {/* The palette reads the keybindings Settings saved last, so a binding saved there (an import applied and saved)
           shows on its row, as the app's palette reads the current settings. */}
-      {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC}
+      {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC} os={KEY_OS}
         bindings={savedSettings?.["keybindings.bindings"] ?? null} />}
-      {/* The window takes the same host test as the palette's keycaps (MAC), so both show one platform's keys. Off
-          macOS it keeps its default form. */}
-      {overlay === "settings" && <SettingsWindow os={MAC ? "macos" : undefined} theme={theme} onTheme={setTheme}
+      {/* The window takes the macOS form on macOS and keeps its default form elsewhere. Its keycaps are drawn for the
+          host platform (KEY_OS), as the palette's are, so both show one platform's keys. */}
+      {overlay === "settings" && <SettingsWindow os={MAC ? "macos" : undefined} keyOs={KEY_OS} theme={theme} onTheme={setTheme}
         uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}
         saved={savedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
