@@ -5,6 +5,7 @@ import { COPY } from "./copy.js";
 import { LayoutSection } from "./layout.jsx";
 import { PopupMenuSection } from "./popup-menu.jsx";
 import { RenameSection } from "./rename.jsx";
+import { RemotePartsSection } from "./remote-parts.jsx";
 import { PartsSection } from "./parts.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
 import { TokensSection } from "./tokens.jsx";
@@ -20,6 +21,7 @@ const NAV = [
   { id: "popup-menu", label: "Popup menus" },
   { id: "rename-tab", label: "Rename tab" },
   { id: "parts", label: "Shared parts" },
+  { id: "remote-parts", label: "Remote parts" },
 ];
 
 function AndroidGallery() {
@@ -33,6 +35,7 @@ function AndroidGallery() {
       <PopupMenuSection />
       <RenameSection />
       <PartsSection />
+      <RemotePartsSection />
     </>
   );
 }

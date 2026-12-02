@@ -1,0 +1,139 @@
+// Pieces the remote sections share: the phone frame a page is drawn in, popups over a page, and sample data. The words
+// come from ../strings/remote.js, the same entries the app copies, so a frame shows the app's words.
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { InputPopup, PopupButton } from "../parts/input-popup.jsx";
+import { ListPopup } from "../parts/list-popup.jsx";
+import { ListRow } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { ProgressRow } from "../parts/progress.jsx";
+import { s } from "../strings/remote.js";
+
+// A phone in portrait, the narrow width of the widths section, and a tablet at the expanded lower bound.
+export const PHONE = 360;
+export const PHONE_HEIGHT = 640;
+export const TABLET = 840;
+export const TABLET_HEIGHT = 600;
+
+export const column = { overflowX: "auto", flexWrap: "nowrap" };
+const caption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
+
+// A page at a screen size. The frame shows the whole page: when the page is longer than the screen, the frame grows and
+// a line under it says that the app scrolls the page there. lang: the language the frame's words are in.
+export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) {
+  const inner = useRef(null);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => { setLong(inner.current.scrollHeight > height + 1); }, [height]);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
+      <div ref={inner} lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box",
+        outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>{children}</div>
+      {long && <span style={caption}>Shown in full. In the app at {width} by {height}, the page scrolls.</span>}
+    </div>
+  );
+}
+
+// A popup over a page. page: the page under the scrim. kind: "input" for an InputPopup (a field or a confirmation),
+// "list" for a ListPopup. For a list, children are its rows; for an input, children are the field or the body and
+// actions the buttons.
+export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, actions, keyboard = 0, lang, children }) {
+  const [real, setReal] = useState(null);
+  const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>{page}</div>;
+  const tall = real && ((kind === "list" && real.rows < real.count) || (kind === "input" && !real.fits));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
+      <div lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        {kind === "list"
+          ? <ListPopup title={title} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
+          : <InputPopup title={title} under={under} keyboard={keyboard} expanded onFit={setReal} actions={actions}>{children}</InputPopup>}
+      </div>
+      {tall && <span style={caption}>Shown in full. In the app at {width} by {height}, the popup is taller than the space, as the Popup menus and Rename tab sections show.</span>}
+    </div>
+  );
+}
+
+// The body of a confirmation: the input popup's field place holds words instead, which may run to several lines.
+// list: names under the words, such as the hosts that use a key. more: how many are not listed.
+export function ConfirmBody({ text, list, more }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" }}>
+      <span>{text}</span>
+      {list && (
+        <div style={{ display: "flex", flexDirection: "column", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>
+          {list.map((n) => <span key={n} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>)}
+          {more > 0 && <span style={{ fontFamily: "var(--tasty-font-ui)" }}>{s("delete_key_more", more)}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The confirmation buttons: Cancel, then the confirming one, as the input popup orders them.
+export function ConfirmActions({ ok, cancel = s("btn_cancel"), okProps = {} }) {
+  return <><PopupButton label={cancel} /><PopupButton label={ok} primary {...okProps} /></>;
+}
+
+// The steps of a job that runs in order, such as adding a host or deleting a key. steps: string keys. at: the step
+// running, or the one that failed when failed is set; steps before it are done, steps after it wait. at past the end:
+// all done. A running step is a progress row; the others are rows with a mark that says done, waiting or failed.
+export function StepList({ steps, at, failed }) {
+  return steps.map((k, i) => {
+    if (i === at && !failed) return <ProgressRow key={k} label={s(k)} />;
+    const state = i < at ? "done" : i === at ? "failed" : "waiting";
+    const mark = state === "done" ? <Mark tone="success">{s("step_done")}</Mark> : state === "failed" ? <Mark tone="danger">{s("step_failed")}</Mark> : <Mark>{s("step_waiting")}</Mark>;
+    return <ListRow key={k} name={s(k)} end={mark} />;
+  });
+}
+
+// Sample data. Names and paths are examples, not product values.
+export const HOSTS = [
+  { alias: "build-box", shell: "posix", open: 1, closed: 1, keys: ["id_ed25519"] },
+  { alias: "nas", shell: "auto", open: 0, closed: 0, keys: ["id_ed25519", "work"] },
+  { alias: "win-dev", shell: "powershell", open: 0, closed: 2, keys: ["retired"], problems: ["missing_key"] },
+  { alias: "lab-gateway.internal.example.com", shell: "auto", open: 0, closed: 0, keys: [], problems: ["alias", "keys"] },
+];
+export const KEYS = [
+  { name: "id_ed25519", used: 2 },
+  { name: "work", used: 1, noPublic: true },
+  { name: "yubi-backup", used: 0, locked: true },
+  { name: "old-laptop", used: 0, deleting: true },
+];
+export const CONFIG = [
+  "# Copied from the desktop",
+  "Host build-box",
+  "    HostName build.example.com",
+  "    User dev",
+  "    IdentityFile ~/.ssh/id_ed25519",
+  "",
+  "Host nas",
+  "    HostName 192.168.0.20",
+  "    User admin",
+  "",
+  "Host win-dev",
+  "    HostName win-dev.example.com",
+  "    User dev",
+  "    ProxyJump build-box",
+  "",
+  "Host *.lab",
+  "    StrictHostKeyChecking yes",
+  "    ServerAliveInterval 30",
+];
+export const STDERR = [
+  "kex_exchange_identification: read: Connection reset by peer",
+  "Connection reset by 203.0.113.7 port 22",
+];
+export const LONG_STDERR = [
+  "debug1: Reading configuration data /data/user/0/dev.tasty.android/files/ssh/config",
+  "debug1: /data/user/0/dev.tasty.android/files/ssh/config line 7: Applying options for nas",
+  "debug1: Connecting to 192.168.0.20 [192.168.0.20] port 22.",
+  "debug1: Connection established.",
+  "debug1: Remote protocol version 2.0, remote software version OpenSSH_9.6",
+  "debug1: Authenticating to 192.168.0.20:22 as 'admin'",
+  "debug1: Server host key: ssh-ed25519 SHA256:3q2+7w1Jm0eXJ6Wj1mF0b8yQe1C4m9lS2nT7uV0wX4Y",
+  "debug1: Authentications that can continue: publickey",
+  "debug1: Offering public key: id_ed25519 ED25519 SHA256:hY5jw2R8mVq0bJt7Lk3sFq1nZ0aX9cWp4eUy6iO2dTg",
+  "debug1: Authentications that can continue: publickey",
+  "debug1: No more authentication methods to try.",
+  "admin@192.168.0.20: Permission denied (publickey).",
+];
+
+export { s };

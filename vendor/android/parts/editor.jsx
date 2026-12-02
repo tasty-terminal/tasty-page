@@ -1,0 +1,44 @@
+// Android part: the multi-line editor (P6), for the whole SSH config. The text is in the mono face at body size, the
+// size of the app's terminal. A gutter on the left numbers the lines. A long line wraps, and its following rows have
+// no number, so a number always marks where a line starts; nothing scrolls sideways. The editor takes the page height
+// and scrolls with the page. Typing and pasting are the system's: the long press menu pastes a desktop config.
+//
+// The editor is an enterable control, so its ground is input-bg; the gutter is bg-sidebar with muted numbers.
+import React from "react";
+
+const v = (name) => `var(--tasty-${name})`;
+
+export const EDITOR_TOKENS = [
+  ["font-mono", "", "Text and line numbers. The app uses the system monospace face"],
+  ["font-size-body", "", "Text, the size of the app's terminal"],
+  ["font-size-caption", "", "Line numbers"],
+  ["line-height-ui", "", "One row of text; a number sits on the first row of its line"],
+  ["space-sm", "", "Inset of the text and of the numbers"],
+  ["input-bg", "", "Editor ground"],
+  ["bg-sidebar", "", "Gutter ground"],
+];
+
+// lines: the text, one string per line. placeholder: shown when empty. caret: [line, column] where the caret is marked.
+export function Editor({ lines, placeholder, caret }) {
+  const row = `calc(${v("font-size-body")} * ${v("line-height-ui")})`;
+  const empty = lines.length === 0 || (lines.length === 1 && !lines[0]);
+  return (
+    <div role="textbox" aria-multiline="true" aria-readonly="true" style={{ flex: 1, display: "flex", flexDirection: "column", background: v("input-bg"), fontFamily: v("font-mono") }}>
+      {(empty ? [""] : lines).map((text, i) => (
+        <div key={i} style={{ display: "flex" }}>
+          <span aria-hidden="true" style={{ flex: "none", boxSizing: "content-box", minWidth: "3ch", padding: `0 ${v("space-sm")}`, textAlign: "right", background: v("bg-sidebar"),
+            fontSize: v("font-size-caption"), lineHeight: row, color: v("text-muted") }}>{i + 1}</span>
+          <span style={{ flex: 1, minWidth: 0, padding: `0 ${v("space-sm")}`, fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), color: empty ? v("input-placeholder") : v("input-fg"),
+            whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+            {empty ? placeholder : text || " "}
+            {caret && caret[0] === i && <span aria-hidden="true" style={{ display: "inline-block", verticalAlign: "text-bottom", width: v("selection-edge-width"), height: "1.2em", background: v("text-primary") }} />}
+          </span>
+        </div>
+      ))}
+      {/* The gutter runs to the end of the editor. */}
+      <div style={{ flex: 1, display: "flex" }}>
+        <span aria-hidden="true" style={{ flex: "none", boxSizing: "content-box", minWidth: "3ch", padding: `0 ${v("space-sm")}`, background: v("bg-sidebar"), fontSize: v("font-size-caption") }} />
+      </div>
+    </div>
+  );
+}

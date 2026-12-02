@@ -52,8 +52,20 @@ The Android app looks different from the desktop, so its parts are drawn separat
 | Pane tab bar | `parts/tab-bar.jsx` | The pane tab strip |
 | List popup | `parts/list-popup.jsx` | The context menu |
 | Input popup | `parts/input-popup.jsx` | The rename dialog |
+| Page frame (title row, back, actions) | `parts/page-frame.jsx` | `DrillDown` |
+| List row (two lines, lead glyph, end value or button, row check, group heading) | `parts/list-row.jsx` | `ListCtrl`, `Checkbox` |
+| Mark (a short state word) | `parts/mark.jsx` | `Badge`, `Tag` |
+| Feedback: Replace, Band, Reason, and the frame's buttons | `parts/feedback.jsx` | `CenterState`, `Toast` (replaced by a band), the `Input` error |
+| Text sent by others (remote output, config lines) | `parts/remote-text.jsx` | `CodeArea`, read only |
+| Form fields and the bottom bar | `parts/form.jsx` | `Input` |
+| Multi-line editor with line numbers | `parts/editor.jsx` | `CodeArea` |
+| Progress bar, row and block | `parts/progress.jsx` | `LoadingOverlay`, `PendingIndicator` |
 
 Colors stay canon tokens, and icons stay `vendor/icons`. A size an Android part needs is a `--tasty-android-*` token in `tokens/components.css` that reads a canon token, so the Android theme takes it from `tasty.tokens.json` like every other value. Adding one is a shared change: report it first, then add it with the JSON and its class in `ground-ink-rules.json`. The part file lists its tokens for the page tables.
+
+**Pages.** A screen that covers the workspace, such as Remote and the pages under it, is a page frame: a title row with back, up to two icon actions and More, the content on the page ground, and an optional bottom bar. Content is list rows in groups, one row unit each. A row that holds a setting shows its label and, at the end, its current value; tapping it opens a list popup or an input popup. Results and conditions are bands over the content; a load that fails or an empty list is a Replace in its place. There is no toast.
+
+**App words.** The remote screens' words live in `strings/remote.js`, English only, one entry per string with its arguments, so the app copies them as they are. `strings/length-samples.js` holds ja, ko and zh-Hans drafts used only to check lengths; they are not translations. Page prose stays in `gallery/copy.js`.
 
 **Menus.** Every menu on Android is a list popup in the middle of the window, over a scrim: the tab menu a long press opens, the Tasty menu the logo opens, and any menu added later. It is never a context menu at the finger, as a right click opens on the desktop. Its title names what was pressed. A tap on a row runs it; a tap on the scrim or the system back closes it. A row that is not available stays in place, disabled, and is never hidden.
 

@@ -1,0 +1,107 @@
+// Android part: the list row of a page (P2). One row unit tall, like every Android list item: a name line, and under it
+// an optional detail line in caption size, both inside the unit. A glyph can lead; marks, a value, a chevron or one
+// icon button can end it. The README's list rules hold on a page as in a popup: whole rows, one unit each, a group
+// heading is a row too, and a list that scrolls shows the lane.
+//
+// A row that cannot be used stays in place, its name in text-disabled. Its reason takes the detail line in text-muted,
+// because a reason is read (vendor/RULES.md section 3, Disabled). A pressed row takes overlay-active, and each ink
+// takes the step the rules give on that ground.
+//
+// Long names: an alias, a key name or a label is cut at its end. A path is cut at its start, so its last part stays.
+// Marks never shrink: the name gives way first.
+import React from "react";
+import { Icon } from "../../components/index.js";
+
+export const LIST_ROW_TOKENS = [
+  ["android-popup-row-height", "size-48", "Row height: the row unit, with one line or two"],
+  ["android-popup-padding-x", "space-lg", "Inset at each side, and of a group heading"],
+  ["android-popup-font-size", "font-size-max", "Name line"],
+  ["font-size-caption", "", "Detail line, and the reason of a row that cannot be used"],
+  ["icon-size-md", "", "Leading glyph, chevron, end button glyph"],
+  ["space-md", "", "Gap between the leading glyph and the text, and before the end"],
+  ["space-xs", "", "Gap between marks"],
+];
+
+const v = (name) => `var(--tasty-${name})`;
+const cut = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+
+// A text line cut at its start, for a path.
+export function PathText({ children, style }) {
+  return <span style={{ ...cut, direction: "rtl", textAlign: "left", fontFamily: v("font-mono"), ...style }}><bdi>{children}</bdi></span>;
+}
+
+// lead: a RowCheck before the text. icon: leading glyph. name and detail: the two lines; mono or path draw a line in the mono face. end: marks, a value
+// or an end button. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
+// pressed: a finger on it. rule: the row starts a group without a heading.
+export function ListRow({ lead, icon, name, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, chevron, disabled, reason, pressed, rule, selected }) {
+  const sub = disabled && reason ? reason : detail;
+  const subInk = disabled ? v("text-muted") : detailTone ? v(detailTone) : v(pressed ? "text-muted-raised" : "text-muted");
+  const nameStyle = { ...cut, fontSize: v("android-popup-font-size"), lineHeight: v("line-height-ui"), color: disabled ? v("text-disabled") : v("text-primary"),
+    fontFamily: nameMono || namePath ? v("font-mono") : undefined, fontWeight: selected ? v("font-weight-semibold") : undefined };
+  const subStyle = { ...cut, fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), color: subInk, fontFamily: detailMono || detailPath ? v("font-mono") : undefined };
+  return (
+    <div role="listitem" aria-disabled={disabled || undefined} data-list-row=""
+      style={{ position: "relative", flex: "none", boxSizing: "border-box", height: v("android-popup-row-height"), display: "flex", alignItems: "center", gap: v("space-md"),
+        padding: `0 ${v("android-popup-padding-x")}`, background: pressed && !disabled ? v("overlay-active") : "transparent",
+        ...(rule ? { borderTop: `${v("border-width")} solid ${v("menu-separator")}` } : null) }}>
+      {lead}
+      {icon && (
+        <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+          style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name={icon} size={v("icon-size-md")} /></span>
+      )}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        {namePath
+          ? <PathText style={nameStyle}>{name}</PathText>
+          : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
+        {sub && (detailPath && !disabled ? <PathText style={subStyle}>{sub}</PathText> : <span style={subStyle}>{sub}</span>)}
+      </div>
+      {end && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: v("space-xs") }}>{end}</span>}
+      {chevron && (
+        <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+          style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name="chevronRight" size={v("icon-size-md")} /></span>
+      )}
+    </div>
+  );
+}
+
+// A value at the end of a row, such as the shell in effect. One line, secondary ink.
+export function RowValue({ children, mono, pressed }) {
+  return <span style={{ ...cut, maxWidth: "50%", fontSize: v("font-size-body"), color: v(pressed ? "text-secondary-raised" : "text-secondary"), fontFamily: mono ? v("font-mono") : undefined }}>{children}</span>;
+}
+
+// An icon button at the end of a row, a row unit square that reaches the row's right edge. label: content description.
+export function RowButton({ icon, label, pressed, disabled }) {
+  return (
+    <span role="button" aria-label={label} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+      style={{ flex: "none", width: v("android-popup-row-height"), height: v("android-popup-row-height"), marginRight: `calc(-1 * ${v("android-popup-padding-x")})`,
+        display: "inline-flex", alignItems: "center", justifyContent: "center", color: disabled ? v("text-disabled") : v("icon-button-fg"),
+        background: pressed && !disabled ? v("overlay-active") : "transparent" }}>
+      <Icon name={icon} size={v("icon-size-md")} />
+    </span>
+  );
+}
+
+// A check box at the start of a row that picks items, such as the Host blocks to add. The row is the target. Off: an
+// empty box in border-control, the edge that alone says it is a control. On: filled accent-primary with a check in
+// text-on-accent.
+export function RowCheck({ on, disabled }) {
+  return (
+    <span aria-hidden="true" {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+      style={{ flex: "none", boxSizing: "border-box", width: v("icon-size-md"), height: v("icon-size-md"), display: "inline-flex", alignItems: "center", justifyContent: "center",
+        borderRadius: v("radius-sm"), border: `${v("border-width")} solid ${disabled ? v("text-disabled") : on ? v("accent-primary") : v("border-control")}`,
+        background: on && !disabled ? v("accent-primary") : "transparent", color: v("text-on-accent") }}>
+      {on && !disabled && <Icon name="check" size={v("icon-size-xs")} />}
+    </span>
+  );
+}
+
+// A group heading on a page: one row unit, caption, label at the bottom, a rule above when it is not the first group.
+export function GroupHeading({ label, rule }) {
+  return (
+    <div role="presentation" style={{ flex: "none", boxSizing: "border-box", height: v("android-popup-row-height"), display: "flex", alignItems: "flex-end",
+      padding: `0 ${v("android-popup-padding-x")} ${v("space-sm")}`, fontSize: v("font-size-caption"), fontWeight: v("font-weight-semibold"), color: v("text-secondary"),
+      ...(rule ? { borderTop: `${v("border-width")} solid ${v("menu-separator")}` } : null) }}>
+      <span style={cut}>{label}</span>
+    </div>
+  );
+}
