@@ -132,6 +132,13 @@ export function RemoteConfigSection() {
                 <GroupHeading label="build-box" /><Steps at={2} failed />
               </AddPage></Phone>
             </View>
+            <View name="add-sync-then-stopped" label="The first step's sync failed, then stopped at the third: both bands stay, the warning first">
+              <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
+                <Band tone="warning" title={s("add_step_config")} text={s("save_sync_failed")} detail={details("fsync ssh/config: I/O error (os error 5)")} closable />
+                <Band tone="error" title={s("add_stopped_band", s("add_step_register"))} text={s("fail_target")} detail={details("Refused: unknown option IdentitesOnly")} />
+                <GroupHeading label="build-box" /><Steps at={2} failed />
+              </AddPage></Phone>
+            </View>
             <View name="add-stopped-conflict" label="Stopped at the first step: SSH config changed">
               <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
                 <Band tone="error" title={s("add_stopped_band", s("add_step_config"))} text={s("config_conflict_band")} />
