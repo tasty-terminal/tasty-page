@@ -441,7 +441,9 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   // the focus and the selection go to the next row in the list, else the row before it, else, with the list empty, to
   // the window's first control. A row is a focus target the same way (tabIndex -1), so it is no new Tab stop; the
   // focus moves into view with it. This happens only when, as the removal ends, the focus is still in the window or
-  // on the page body (it falls there with the confirm): a control outside the window that took it meanwhile keeps it.
+  // fell to the page body with the confirm: on the body it comes back only while the last pointer press or focus was
+  // in the window (as the Import / Export picker reads a body Tab), so a control or a press outside the window that
+  // took it meanwhile keeps it.
   // While the removal runs a press on the list takes no focus either (its mousedown default is held back), as the
   // selection does not move then, so the focus stays on the confirm's question.
   const listRef = React.useRef(null);
@@ -449,6 +451,17 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   const cancelBack = useConfirmReturn(barRef, !!confirmId);
   const focusAfter = React.useRef(null);
   React.useEffect(() => { if (removing) barRef.current?.querySelector("[data-remove-confirm]")?.focus({ preventScroll: true }); }, [removing]);
+  const lastIn = React.useRef(true);
+  React.useEffect(() => {
+    if (!removing) return undefined;
+    lastIn.current = true; // the confirm in the window holds the focus as the removal starts
+    const list = listRef.current;
+    const host = list?.closest("[data-plugins-window]") || list?.parentElement;
+    const mark = (e) => { lastIn.current = e.target instanceof Node && !!host?.contains(e.target); };
+    window.addEventListener("pointerdown", mark, true);
+    window.addEventListener("focusin", mark, true);
+    return () => { window.removeEventListener("pointerdown", mark, true); window.removeEventListener("focusin", mark, true); };
+  }, [removing]);
   React.useEffect(() => {
     const to = focusAfter.current;
     if (!to || removing) return;
@@ -467,7 +480,8 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
     const list = listRef.current;
     const host = list?.closest("[data-plugins-window]") || list?.parentElement;
     const now = document.activeElement;
-    focusAfter.current = !now || now === document.body || host?.contains(now) ? { id: next ? next.id : null } : null;
+    const lost = !now || now === document.body;
+    focusAfter.current = (lost ? lastIn.current : host?.contains(now)) ? { id: next ? next.id : null } : null;
     setSelIdRaw(next ? next.id : null);
     setConfirmId(null);
     onRemove && onRemove(it);
