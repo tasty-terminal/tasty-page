@@ -132,6 +132,8 @@ export const PROFILE_FAILURES = [
 ];
 
 const pageWith = (props) => <HostPage {...props} />;
+// The Remote page's sessions after build-box is deleted: only the other hosts' sessions are left.
+const AFTER_DELETE = { open: 0, closed: [["win-dev", "conn_network_changed_title", true], ["win-dev", "conn_background_title", false]] };
 
 export function RemoteHostSection() {
   const win = HOSTS[2];
@@ -158,13 +160,13 @@ export function RemoteHostSection() {
             <View name="host-sync-failed" label="Saved, sync failed"><Phone><HostPage bands={<Band tone="warning" text={s("save_sync_failed")} detail={details("fsync profiles.toml: I/O error (os error 5)")} closable />} /></Phone></View>
             <View name="host-renamed" label="Renamed: SSH config still has the old Host line"><Phone><HostPage h={{ ...HOSTS[0], alias: "build" }} bands={<Band tone="info" text={s("host_renamed_band", "build-box")} actions={<FrameButton label={s("btn_edit_config")} />} closable />} /></Phone></View>
             <View name="host-deleted" label="Deleted: back on Remote">
-              <Phone><RemotePage hosts={HOSTS.slice(1)} bands={<Band tone="success" text={s("host_deleted_band", "build-box")} closable />} /></Phone>
+              <Phone><RemotePage hosts={HOSTS.slice(1)} sessions={AFTER_DELETE} bands={<Band tone="success" text={s("host_deleted_band", "build-box")} closable />} /></Phone>
             </View>
             <View name="host-delete-failed" label="Not deleted: back on Remote, the host still listed">
               <Phone><RemotePage bands={<Band tone="error" title={s("host_delete_unchanged_band")} text={s("fail_io")} detail={details("write profiles.toml.tmp: No space left on device (os error 28)")} closable />} /></Phone>
             </View>
             <View name="host-delete-unchanged" label="Already gone, nothing changed: back on Remote, no band">
-              <Phone><RemotePage hosts={HOSTS.slice(1)} /></Phone>
+              <Phone><RemotePage hosts={HOSTS.slice(1)} sessions={AFTER_DELETE} /></Phone>
             </View>
             <View name="host-deleted-sync" label="Deleted, sync failed: back on Remote">
               <Phone><PageFrame title={s("remote_title")} more><Band tone="warning" text={s("save_sync_failed")} closable /><GroupHeading label={s("remote_hosts_heading")} /><ListRow icon="remote" name="nas" detail={s("remote_host_no_sessions")} chevron /></PageFrame></Phone>
