@@ -495,7 +495,10 @@ function App() {
   // - Open: the window takes the focus on its first control, unless a control in it already took it (the palette's
   //   field), and so does each window opened from another (the palette to Settings, Plugins to Settings).
   // - While open: the shell behind the scrim is inert, and Tab and Shift+Tab wrap at the window's ends. A control in
-  //   the window that already took the key (the ports Columns chooser) keeps it.
+  //   the window that already took the key (the ports Columns chooser) keeps it. The wrap holds the window's keys, not
+  //   the page's around the shell, by the rule of the Import / Export picker (kb_import_export.jsx): a Tab from a page
+  //   control outside the windows is the page's, and a Tab from the page body is the window's only while the last
+  //   pointer press or focus was in the windows' layer.
   // - Close: the focus goes back to the control that had the focus when the window opened, if that control
   //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup). A control
   //   that went with the window (a Tools row) leaves the focus to the surface that holds key focus, so it never falls to
@@ -588,8 +591,11 @@ function App() {
       el.inert = true;
       made.push(el);
     }
+    let lastIn = true; // the window opens with the focus going into it
+    const mark = (e) => { lastIn = e.target instanceof Node && layer.contains(e.target); };
+    const ours = (t) => (t instanceof Node && t !== document.body && t !== document.documentElement ? layer.contains(t) : lastIn);
     const wrap = (e) => {
-      if (e.key !== "Tab" || e.defaultPrevented) return;
+      if (e.key !== "Tab" || e.defaultPrevented || !ours(e.target)) return;
       const stops = tabStops(layer);
       if (stops.length === 0) { e.preventDefault(); return; }
       const first = stops[0];
@@ -600,8 +606,12 @@ function App() {
       else if (!e.shiftKey && (at === last || !inside)) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener("keydown", wrap);
+    window.addEventListener("pointerdown", mark, true);
+    window.addEventListener("focusin", mark, true);
     return () => {
       window.removeEventListener("keydown", wrap);
+      window.removeEventListener("pointerdown", mark, true);
+      window.removeEventListener("focusin", mark, true);
       for (const el of made) el.inert = false;
       const at = document.activeElement;
       if (at instanceof HTMLElement && at !== document.body && at.isConnected && !layer.contains(at)) return;
