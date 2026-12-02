@@ -86,7 +86,7 @@ export function RemoteConfigSection() {
               <Phone><ConfigPage bands={<Band tone="success" text={s("config_saved_band")} closable />} bar={addBar(0)}><BlockList blocks={[["build-box", "has", "config_host_added_already"]]} /><ListRow name={s("config_hosts_none")} /></ConfigPage></Phone>
             </View>
             <View name="config-added" label="Add result, per alias">
-              <Phone><ConfigPage bar={<FormBar><FrameButton primary label={s("btn_go_remote")} /></FormBar>}>
+              <Phone><ConfigPage bar={<FormBar><FrameButton label={s("btn_go_remote")} /><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
                 <GroupHeading label={s("config_hosts_heading")} />
                 <ListRow icon="remote" name="nas" end={<Mark tone="success">{s("config_add_done")}</Mark>} />
                 <ListRow icon="remote" name="win-dev" detail={s("fail_profile_invalid")} detailTone="accent-danger-raised" end={<Mark tone="danger">{s("config_add_failed")}</Mark>} />
@@ -104,7 +104,7 @@ export function RemoteConfigSection() {
               ["Editor", "The whole config: the multi-line editor, for typing or pasting a desktop config"],
               ["Results", "Bands over the editor: saved, not saved with the reason, saved with a sync failure, and a conflict, which says nothing was written and gives Reload"],
               ["After a save", "The editor gives way to the Host blocks with a single alias. A block already a host, or one whose alias Tasty cannot use, stays in place, not available, and says why. The bottom bar adds the picked ones; a retry skips the ones already added"],
-              ["Add result", "Each alias with Added or Not added and the reason"],
+              ["Add result", "Each alias with Added or Not added and the reason. When any alias was not added, Try again adds the ones not added and skips the ones that now have a host; Go to Remote leaves"],
               ["Leaving with changes", "Back asks: Keep editing or Discard"],
             ]} />
           <Prose k="remoteConfigNote" />
