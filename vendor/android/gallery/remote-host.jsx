@@ -154,6 +154,7 @@ export function RemoteHostSection() {
             <View name="host-no-keys-left" label="Every key already on the host"><Phone><HostPage h={HOSTS[1]} keys={["id_ed25519", "work", "yubi-backup"]} noneLeft /></Phone></View>
             <View name="host-saved" label="Saved"><Phone><HostPage bands={<Band tone="success" text={s("save_done")} closable />} /></Phone></View>
             <View name="host-save-failed" label="Not saved"><Phone><HostPage bands={<Band tone="error" title={s("save_failed")} text={s("fail_profile_invalid")} detail={details("alias \"nas\" is already used by another host")} closable />} /></Phone></View>
+            <View name="host-save-unchanged" label="Saved, nothing changed: stays here, no band"><Phone><HostPage /></Phone></View>
             <View name="host-sync-failed" label="Saved, sync failed"><Phone><HostPage bands={<Band tone="warning" text={s("save_sync_failed")} detail={details("fsync profiles.toml: I/O error (os error 5)")} closable />} /></Phone></View>
             <View name="host-renamed" label="Renamed: SSH config still has the old Host line"><Phone><HostPage h={{ ...HOSTS[0], alias: "build" }} bands={<Band tone="info" text={s("host_renamed_band", "build-box")} actions={<FrameButton label={s("btn_edit_config")} />} closable />} /></Phone></View>
             <View name="host-deleted" label="Deleted: back on Remote">
@@ -216,6 +217,7 @@ export function RemoteHostSection() {
               ["Host", "Shell, with its value at the end: auto says it is detected on connect, any other value says you set it. Tapping opens the shell list popup"],
               ["Keys", "One row per key the host uses, each with a remove button. A key that no longer exists keeps its row with a Missing key mark. Add key opens the keys not on this host; one being deleted stays in place, not available. With 100 keys Add key is not available and says why"],
               ["Sessions", "This host's open and recently closed sessions"],
+              ["Save results", "Renaming the host, setting its shell or its keys. Saved: a success band; a rename gives its info band about SSH config instead. Not saved: an error band saying nothing changed, with the cause. Nothing changed (the profile already had these values): stays here with no band, the row shows the value. Saved, sync failed: a warning band"],
               ["Delete host results", "Deleted: back on Remote with a success band. Not deleted (failed before writing): back on Remote with the host still listed and an error band saying nothing changed. Nothing changed (already gone): back on Remote, no band. Deleted, sync failed: back on Remote with a warning band"],
               ["Saving the host", "Check connection, Explorer and Git are not available and say Saving this host"],
             ]} />
