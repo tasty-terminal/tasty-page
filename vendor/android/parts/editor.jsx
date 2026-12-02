@@ -19,15 +19,19 @@ export const EDITOR_TOKENS = [
 ];
 
 // lines: the text, one string per line. placeholder: shown when empty. caret: [line, column] where the caret is marked.
-export function Editor({ lines, placeholder, caret }) {
+// first: the number of the first line drawn, for a specimen that shows a part of a long file.
+export function Editor({ lines, placeholder, caret, first = 1 }) {
   const row = `calc(${v("font-size-body")} * ${v("line-height-ui")})`;
   const empty = lines.length === 0 || (lines.length === 1 && !lines[0]);
+  // One gutter width for the whole editor, set by the digits of the largest line number (three at least), so every line
+  // and the gutter's empty end line up, and the text starts at one place on every line.
+  const digits = Math.max(3, String(first + Math.max(lines.length, 1) - 1).length);
+  const gutter = { flex: "none", boxSizing: "content-box", width: `${digits}ch`, padding: `0 ${v("space-sm")}`, background: v("bg-sidebar"), fontSize: v("font-size-caption") };
   return (
     <div role="textbox" aria-multiline="true" aria-readonly="true" style={{ flex: 1, display: "flex", flexDirection: "column", background: v("input-bg"), fontFamily: v("font-mono") }}>
       {(empty ? [""] : lines).map((text, i) => (
         <div key={i} style={{ display: "flex" }}>
-          <span aria-hidden="true" style={{ flex: "none", boxSizing: "content-box", minWidth: "3ch", padding: `0 ${v("space-sm")}`, textAlign: "right", background: v("bg-sidebar"),
-            fontSize: v("font-size-caption"), lineHeight: row, color: v("text-muted") }}>{i + 1}</span>
+          <span aria-hidden="true" style={{ ...gutter, textAlign: "right", lineHeight: row, color: v("text-muted") }}>{first + i}</span>
           <span style={{ flex: 1, minWidth: 0, padding: `0 ${v("space-sm")}`, fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), color: empty ? v("input-placeholder") : v("input-fg"),
             whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
             {empty ? placeholder : text || " "}
@@ -37,7 +41,7 @@ export function Editor({ lines, placeholder, caret }) {
       ))}
       {/* The gutter runs to the end of the editor. */}
       <div style={{ flex: 1, display: "flex" }}>
-        <span aria-hidden="true" style={{ flex: "none", boxSizing: "content-box", minWidth: "3ch", padding: `0 ${v("space-sm")}`, background: v("bg-sidebar"), fontSize: v("font-size-caption") }} />
+        <span aria-hidden="true" style={gutter} />
       </div>
     </div>
   );
