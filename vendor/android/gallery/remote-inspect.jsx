@@ -171,6 +171,9 @@ export function RemoteInspectSection() {
             <View name="inspect-refused" label="Destination refused">
               <Phone><InspectPage hop={false} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
+            <View name="inspect-refused-keyword" label="Destination refused for an unknown keyword in the config: the file row Refused at that line">
+              <Phone><InspectPage hop={false} file={[12, "IdentitesOnly"]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 12: IdentitesOnly yes"]} />} />} /></Phone>
+            </View>
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
             </View>
