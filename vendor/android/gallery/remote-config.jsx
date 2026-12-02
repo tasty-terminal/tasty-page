@@ -89,7 +89,7 @@ export function RemoteConfigSection() {
               <Phone><ConfigPage bar={<FormBar><FrameButton label={s("btn_go_remote")} /><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
                 <GroupHeading label={s("config_hosts_heading")} />
                 <AddResultRow alias="nas" />
-                <AddResultRow alias="win-dev" reason={s("fail_profile_invalid")} />
+                <AddResultRow alias="win-dev" reason={s("fail_profile_invalid")} detail={'alias "win-dev" is already used by another host'} />
               </ConfigPage></Phone>
             </View>
             <View name="config-discard" label="Leaving with changes">
@@ -104,7 +104,7 @@ export function RemoteConfigSection() {
               ["Editor", "The whole config: the multi-line editor, for typing or pasting a desktop config"],
               ["Results", "Bands over the editor: saved, not saved with the reason, saved with a sync failure, and a conflict, which says nothing was written and gives Reload. Nothing changed (the file already held these lines) has no band: the page goes on to the Host blocks as after a save"],
               ["After a save", "The editor gives way to the Host blocks with a single alias. A block already a host, or one whose alias Tasty cannot use, stays in place, not available, and says why. The bottom bar adds the picked ones; a retry skips the ones already added"],
-              ["Add result", "Each alias with Added or Not added at the row's end. For one not added, the reason sits under its row and wraps, so it reads in full. When any alias was not added, Try again adds the ones not added and skips the ones that now have a host; Go to Remote leaves"],
+              ["Add result", "Each alias with Added or Not added at the row's end. For one not added, under its row: the kind's words (P3 c), then the failure's own text, such as which alias is already used, in a Details box (P4). Both wrap, and a long text folds with Show all, so each reads in full. When any alias was not added, Try again adds the ones not added and skips the ones that now have a host; Go to Remote leaves"],
               ["Leaving with changes", "Back asks: Keep editing or Discard"],
             ]} />
           <Prose k="remoteConfigNote" />

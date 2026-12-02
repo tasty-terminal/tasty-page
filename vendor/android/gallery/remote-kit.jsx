@@ -8,6 +8,7 @@ import { ListRow } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { ProgressRow } from "../parts/progress.jsx";
 import { TitleRow } from "../parts/page-frame.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
 import { s } from "../strings/remote.js";
 import { KEYBOARD_PORTRAIT } from "./popup-menu.jsx";
 
@@ -138,15 +139,22 @@ export function ConfirmBody({ text, list, more, t = s }) {
 }
 
 // The result of adding one alias on the SSH config page: its row with Added or Not added at the end, and for one not
-// added, the reason under the row as a Reason (P3 c) that wraps, so it reads in full in every language. The row keeps
-// its one-unit height; the reason starts where the row's name starts. t: the words function.
-export function AddResultRow({ alias, reason, t = s }) {
+// added, the reason under the row: the kind's words as a Reason (P3 c), then the failure's own text (ProfileFailure
+// reason, such as which alias is taken) in a Details box (P4). Both wrap, and a long text folds with Show all, so each
+// reads in full in every language. The row keeps its one-unit height; the reason starts where the row's name starts.
+// reason: the kind's words. detail: the failure's own text. t: the words function.
+export function AddResultRow({ alias, reason, detail, t = s }) {
   return (
     <>
       <ListRow icon="remote" name={alias} end={<Mark tone={reason ? "danger" : "success"}>{t(reason ? "config_add_failed" : "config_add_done")}</Mark>} />
       {reason && (
         <div style={{ padding: "0 var(--tasty-android-popup-padding-x) var(--tasty-space-sm) calc(var(--tasty-android-popup-padding-x) + var(--tasty-icon-size-md) + var(--tasty-space-md))" }}>
           <Reason tone="error">{reason}</Reason>
+          {detail && (
+            <div style={{ marginTop: "var(--tasty-space-xs)" }}>
+              <RemoteText label={t("text_details")} lines={[detail]} showAll={(n) => t("text_show_all", n)} showLess={t("text_show_less")} />
+            </div>
+          )}
         </div>
       )}
     </>

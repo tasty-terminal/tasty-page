@@ -95,7 +95,7 @@ function Pages({ lang }) {
         <PageFrame title={t("config_title")} bar={<FormBar><FrameButton label={t("btn_go_remote")} /><FrameButton primary label={t("btn_try_again")} /></FormBar>}>
           <GroupHeading label={t("config_hosts_heading")} />
           <AddResultRow alias="nas" t={t} />
-          <AddResultRow alias={LONG_ALIAS} reason={t("fail_profile_invalid")} t={t} />
+          <AddResultRow alias={LONG_ALIAS} reason={t("fail_profile_invalid")} detail={`alias "${LONG_ALIAS}" is already used by another host`} t={t} />
         </PageFrame>
       </Phone>
       <Phone lang={lang}>
