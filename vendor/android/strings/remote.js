@@ -242,6 +242,8 @@ export const STRINGS = {
   conn_no_network_title: { en: "No network" },
   conn_no_network_wait: { en: "Waiting for a network. The connection closes if none comes back soon." },
   conn_no_network_closed: { en: "Closed: no network. Reconnect when a network is back." },
+  conn_reopenable_title: { en: "Can reconnect" },
+  conn_network_back_body: { en: "A network is back." },
   conn_network_changed_title: { en: "Closed: the network changed" },
   conn_session_lost_title: { en: "The SSH session was lost" },
   conn_maybe_lost_band: { en: "Another connection to this host was lost. This one may be lost too." },
