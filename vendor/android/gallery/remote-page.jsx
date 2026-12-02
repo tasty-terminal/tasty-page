@@ -17,13 +17,14 @@ import { HOSTS, OverPage, PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from 
 
 const PROBLEM_SHORT = { alias: "problem_alias_short", keys: "problem_keys_short", missing_key: "problem_missing_key_short" };
 
-// The detail line of a host row: the shell when it is not auto, then the sessions, or No sessions.
+// The detail line of a host row: the shell when it is not auto, then the sessions, or No sessions. The two parts stand
+// apart: a shell never hides the sessions summary, and No sessions shows with a shell too.
 export function hostDetail(h, t = s) {
-  const parts = [];
-  if (h.shell !== "auto") parts.push(h.shell);
-  if (h.open) parts.push(t("remote_host_sessions", h.open));
-  if (h.closed) parts.push(t("remote_host_closed", h.closed));
-  return parts.length ? parts.join(" · ") : t("remote_host_no_sessions");
+  const sessions = [];
+  if (h.open) sessions.push(t("remote_host_sessions", h.open));
+  if (h.closed) sessions.push(t("remote_host_closed", h.closed));
+  if (!sessions.length) sessions.push(t("remote_host_no_sessions"));
+  return [h.shell !== "auto" && h.shell, ...sessions].filter(Boolean).join(" · ");
 }
 
 // A host row. One problem shows its short name; two or more show their count.
@@ -126,7 +127,7 @@ export function RemotePageSection() {
                 <Replace tone="error" title={s("remote_profiles_failed_title")} body={s("fail_io")} detail={<RemoteText label={s("text_details")} lines={["open profiles.toml: Permission denied (os error 13)"]} />} />
               </RemotePage></Phone>
             </View>
-            <View name="remote-hosts-no-sessions" label="No sessions"><Phone><RemotePage hosts={HOSTS.slice(0, 2)} sessions={{ open: 0, closed: [] }} /></Phone></View>
+            <View name="remote-hosts-no-sessions" label="No sessions"><Phone><RemotePage hosts={HOSTS.slice(0, 3).map((h) => ({ ...h, open: 0, closed: 0 }))} sessions={{ open: 0, closed: [] }} /></Phone></View>
             <View name="remote-hosts-pressed" label="A host pressed"><Phone><RemotePage pressed="win-dev" /></Phone></View>
             <View name="remote-hosts-more" label="More: the other ways in">
               <OverPage kind="list" title={s("remote_title")} page={<RemotePage />}>
@@ -138,7 +139,7 @@ export function RemotePageSection() {
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")})`],
-              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias. Detail line: the shell when it is not auto, then open and recently closed sessions, or No sessions. End: one problem mark, then the chevron"],
+              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias. Detail line: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: one problem mark, then the chevron"],
               ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
               ["Sessions group", "A summary row of the sessions this app opened, then one row per recent closing kept: alias, reason, and Can retry when it can be retried. Closings past the kept number drop off without a row"],
               ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],
