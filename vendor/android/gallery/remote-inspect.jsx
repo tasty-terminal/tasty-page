@@ -44,9 +44,10 @@ const values = (rows) => rows.map(([k, val]) => val === null
   : <ListRow key={k} name={k} nameMono end={<RowValue mono>{val}</RowValue>} />);
 const block = (label, lines) => <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}><RemoteText label={label} lines={lines} /></div>;
 
-// jump: the ProxyJump value read from config line 14, so a band that quotes that line shows the same value as the list.
-function Lines({ open, noUser, jump }) {
-  const lines = (noUser ? LINES.filter(([k]) => k !== "User") : LINES).map((l) => (jump && l[0] === "ProxyJump" ? [l[0], jump, l[2], l[3]] : l));
+// line14: [keyword, value] read from config line 14 in place of the sample ProxyJump build-box, so a band that quotes
+// that line, or a backend reason that names its keyword, shows the same line as the list.
+function Lines({ open, noUser, line14 }) {
+  const lines = (noUser ? LINES.filter(([k]) => k !== "User") : LINES).map((l) => (line14 && l[3] === 14 ? [line14[0], line14[1], l[2], l[3]] : l));
   const shown = open ? lines : lines.slice(0, FOLD);
   return (
     <>
@@ -58,13 +59,13 @@ function Lines({ open, noUser, jump }) {
 }
 
 const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral", "inspect_file_missing"], refused: ["danger", "inspect_file_refused"] };
-function Common({ open, backend = "builtin", noUser, jump }) {
+function Common({ open, backend = "builtin", noUser, line14 }) {
   return (
     <>
-      <Lines open={open} noUser={noUser} jump={jump} />
+      <Lines open={open} noUser={noUser} line14={line14} />
       <GroupHeading label={s("inspect_backend_heading")} rule />
       <ListRow name={s(backend === "shown" ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>{backend === "builtin" ? "builtin" : "system"}</RowValue>} />
-      <ListRow name={s("inspect_backend_reason")} detail={backend === "builtin" ? "No ProxyCommand or Match exec" : backend === "shown" ? "ProxyJump names a command" : "ProxyCommand is set"} />
+      <ListRow name={s("inspect_backend_reason")} detail={backend === "builtin" ? "No ProxyCommand or Match exec" : backend === "shown" ? "ProxyJump names a command" : "ProxyCommand is set, config line 14"} />
       {backend !== "builtin" && <ListRow name={s("inspect_backend_program")} detail="/system/bin/ssh" detailPath />}
       <ListRow name={s("inspect_resolver")} end={<RowValue>{s(backend === "builtin" ? "inspect_resolver_builtin" : backend === "shown" ? "inspect_resolver_none" : "inspect_resolver_reference")}</RowValue>} />
       <GroupHeading label={s("inspect_files_heading")} rule />
@@ -83,7 +84,7 @@ function Common({ open, backend = "builtin", noUser, jump }) {
   );
 }
 
-export function InspectPage({ bands = null, target = true, hop = true, open, backend, noUser, jump, children }) {
+export function InspectPage({ bands = null, target = true, hop = true, open, backend, noUser, line14, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
@@ -92,7 +93,7 @@ export function InspectPage({ bands = null, target = true, hop = true, open, bac
           {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noUser ? TARGET.map(([k, val]) => [k, k === "User" ? null : val]) : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
           {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
-          <Common open={open} backend={backend} noUser={noUser} jump={jump} />
+          <Common open={open} backend={backend} noUser={noUser} line14={line14} />
         </>
       )}
     </PageFrame>
@@ -111,9 +112,9 @@ export function RemoteInspectSection() {
           <Views>
             <View name="inspect-reading" label="Reading"><Phone><InspectPage><ProgressBlock title={s("inspect_reading")} /></InspectPage></Phone></View>
             <View name="inspect-lines-open" label="Config lines shown in full"><Phone><InspectPage open hop={false} /></Phone></View>
-            <View name="inspect-system" label="System backend: the program"><Phone><InspectPage hop={false} backend="system" /></Phone></View>
+            <View name="inspect-system" label="System backend: the program"><Phone><InspectPage hop={false} backend="system" line14={["ProxyCommand", "ssh -W %h:%p build.example.com"]} /></Phone></View>
             <View name="inspect-refused" label="Destination refused">
-              <Phone><InspectPage hop={false} backend="shown" jump="-oProxyCommand=sh" bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
+              <Phone><InspectPage hop={false} backend="shown" line14={["ProxyJump", "-oProxyCommand=sh"]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no user name">
               <Phone><InspectPage hop={false} noUser bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
