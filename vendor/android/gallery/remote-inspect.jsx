@@ -29,58 +29,69 @@ const LINES = [
   ["LogLevel", "INFO", "config", 24],
 ];
 const FOLD = 8;
+// [path, state, reason, note sent with the file, line quoted from the file].
 const FILES = [
-  ["~/.ssh/config", "read"],
+  ["~/.ssh/config", "read", null, "Match exec at line 30 was not run: no command was given."],
   ["~/.ssh/config.d/work", "missing"],
   ["/etc/ssh/ssh_config", "refused", ["inspect_file_refused_mode", "0666"]],
-  ["~/.ssh/config.d/lab", "refused", ["inspect_file_refused_line", 3, "Include"]],
+  ["~/.ssh/config.d/lab", "refused", ["inspect_file_refused_line", 3, "Include"], null, "Include ~/.ssh/config.d/lab.d/*"],
 ];
-const NOTES = ["Match exec at line 30 was not run: no command was given."];
+// Notes on resolving the destination, not tied to one file.
+const TARGET_NOTES = ["ProxyJump build-box: hop 1 resolved from the same files."];
 
-const values = (rows) => rows.map(([k, val]) => <ListRow key={k} name={k} nameMono end={<RowValue mono>{val}</RowValue>} />);
+const values = (rows) => rows.map(([k, val]) => val === null
+  ? <ListRow key={k} name={k} nameMono end={<RowValue>{s("inspect_value_unset")}</RowValue>} />
+  : <ListRow key={k} name={k} nameMono end={<RowValue mono>{val}</RowValue>} />);
+const block = (label, lines) => <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}><RemoteText label={label} lines={lines} /></div>;
 
-function Lines({ open }) {
-  const shown = open ? LINES : LINES.slice(0, FOLD);
+function Lines({ open, noUser }) {
+  const lines = noUser ? LINES.filter(([k]) => k !== "User") : LINES;
+  const shown = open ? lines : lines.slice(0, FOLD);
   return (
     <>
       <GroupHeading label={s("inspect_lines_heading")} rule />
       {shown.map(([k, val, file, line]) => <ListRow key={k} name={k} nameMono detail={s("inspect_line_source", file, line)} end={<RowValue mono>{val}</RowValue>} />)}
-      {LINES.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", LINES.length)} />}
+      {lines.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", lines.length)} />}
     </>
   );
 }
 
 const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral", "inspect_file_missing"], refused: ["danger", "inspect_file_refused"] };
-function Common({ open, backend = "builtin" }) {
+function Common({ open, backend = "builtin", noUser }) {
   return (
     <>
-      <Lines open={open} />
+      <Lines open={open} noUser={noUser} />
       <GroupHeading label={s("inspect_backend_heading")} rule />
       <ListRow name={s(backend === "shown" ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>{backend === "builtin" ? "builtin" : "system"}</RowValue>} />
       <ListRow name={s("inspect_backend_reason")} detail={backend === "builtin" ? "No ProxyCommand or Match exec" : backend === "shown" ? "ProxyJump names a command" : "ProxyCommand is set"} />
       {backend !== "builtin" && <ListRow name={s("inspect_backend_program")} detail="/system/bin/ssh" detailPath />}
       <ListRow name={s("inspect_resolver")} end={<RowValue>{s(backend === "builtin" ? "inspect_resolver_builtin" : backend === "shown" ? "inspect_resolver_none" : "inspect_resolver_reference")}</RowValue>} />
       <GroupHeading label={s("inspect_files_heading")} rule />
-      {FILES.map(([path, state, why]) => {
+      {FILES.map(([path, state, why, note, quote]) => {
         const [tone, word] = FILE_MARK[state];
-        return <ListRow key={path} icon="file" name={path} namePath detail={why && s(...why)} detailTone={why && "accent-danger-raised"} end={<Mark tone={tone}>{s(word)}</Mark>} />;
+        return (
+          <React.Fragment key={path}>
+            <ListRow icon="file" name={path} namePath detail={why && s(...why)} detailTone={why && "accent-danger-raised"} end={<Mark tone={tone}>{s(word)}</Mark>} />
+            {quote && block(s("text_from_config"), [quote])}
+            {note && block(s("text_details"), [note])}
+          </React.Fragment>
+        );
       })}
-      <GroupHeading label={s("inspect_notes_heading")} rule />
-      <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}><RemoteText label={s("text_details")} lines={NOTES} /></div>
       <ListRow icon="terminal" name={s("inspect_exec")} detail={s("inspect_exec_sub")} chevron rule />
     </>
   );
 }
 
-export function InspectPage({ bands = null, target = true, hop = true, open, backend, children }) {
+export function InspectPage({ bands = null, target = true, hop = true, open, backend, noUser, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
       {children || (
         <>
-          {target && <><GroupHeading label={s("inspect_target_heading")} />{values(TARGET)}</>}
+          {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noUser ? TARGET.map(([k, val]) => [k, k === "User" ? null : val]) : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
-          <Common open={open} backend={backend} />
+          {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
+          <Common open={open} backend={backend} noUser={noUser} />
         </>
       )}
     </PageFrame>
@@ -104,7 +115,7 @@ export function RemoteInspectSection() {
               <Phone><InspectPage hop={false} backend="shown" bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no user name">
-              <Phone><InspectPage hop={false} bands={<Band tone="info" text={s("inspect_undecided_band")} actions={<FrameButton label={s("btn_edit_config")} />} />} /></Phone>
+              <Phone><InspectPage hop={false} noUser bands={<Band tone="info" text={s("inspect_undecided_band")} actions={<FrameButton label={s("btn_edit_config")} />} />} /></Phone>
             </View>
             <View name="inspect-untargeted" label="No destination: the host did not register">
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_target")} detail={<RemoteText label={s("text_details")} lines={["Refused: unknown option IdentitesOnly"]} />} />} /></Phone>
@@ -128,11 +139,11 @@ export function RemoteInspectSection() {
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
-              ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it"],
+              ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
               ["Config lines", `Keyword, the value, and the file and line it came from. Eight rows, then ${s("text_show_all", LINES.length)}`],
               ["Backend", "The backend chosen, or the one config would choose for a refused destination; why; the program for a system backend; the resolver"],
               ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
-              ["Notes", `A remote text block labeled ${s("text_details")}. Lines quoted from a config file, such as the one a refusal names, are labeled ${s("text_from_config")}`],
+              ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. A note about one file sits under that file's row, labeled ${s("text_details")}; a line quoted from that file is labeled ${s("text_from_config")}`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. No destination drops the destination groups and says why the host did not register"],
               ["Refused before reading, unknown alias, failure", "Replace for the whole page"],
               ["Check a command", "An input popup for the exact command. The result is a check for that command only"],

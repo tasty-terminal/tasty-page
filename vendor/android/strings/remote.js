@@ -177,6 +177,7 @@ export const STRINGS = {
   inspect_target_heading: { en: "Destination" },
   inspect_hop_heading: { en: "Via ProxyJump, hop %1$d", args: ["hop number"] },
   inspect_notes_heading: { en: "Notes" },
+  inspect_value_unset: { en: "Not set" },
   inspect_refused_band: { en: "SSH config refuses this destination." },
   inspect_undecided_band: { en: "Not decided yet: no user name is set." },
   inspect_untargeted_band: { en: "No per-destination values. The host did not register." },
