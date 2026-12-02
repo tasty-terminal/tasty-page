@@ -11,7 +11,7 @@ import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, OverPage, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { ConfirmActions, KEYBOARD, OverPage, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 
 // Sample result. Values are examples.
 const TARGET = [["HostName", "win-dev.example.com"], ["Port", "22"], ["User", "dev"]];
@@ -132,7 +132,7 @@ export function RemoteInspectSection() {
                 actions={<FrameButton block primary label={s("btn_try_again")} />} /></InspectPage></Phone>
             </View>
             <View name="inspect-exec" label="Check a command">
-              <OverPage title={s("inspect_exec")} keyboard={260} page={<InspectPage hop={false} />} actions={<ConfirmActions ok={s("inspect_exec_ok")} />}>
+              <OverPage title={s("inspect_exec")} keyboard={KEYBOARD} page={<InspectPage hop={false} />} actions={<ConfirmActions ok={s("inspect_exec_ok")} />}>
                 <PopupField value="git -C ~/work/tasty status --porcelain=v2" caret="end" placeholder={s("inspect_exec_hint")} />
               </OverPage>
             </View>

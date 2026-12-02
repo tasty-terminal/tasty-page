@@ -8,6 +8,7 @@ import { Mark } from "../parts/mark.jsx";
 import { ProgressRow } from "../parts/progress.jsx";
 import { TitleRow } from "../parts/page-frame.jsx";
 import { s } from "../strings/remote.js";
+import { KEYBOARD_PORTRAIT } from "./popup-menu.jsx";
 
 // A phone in portrait, the narrow width of the widths section, and a tablet at the expanded lower bound.
 export const PHONE = 360;
@@ -53,7 +54,10 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) 
 // open and is not pushed away: the title row stays at the top, the bar sits on the keyboard, and the fields scroll in
 // the area between. The frame shows that area scrolled so the last field, the focused one, is in view, starting at a
 // field's top edge so no field is drawn in part. form: a Form whose children are fields.
-export const KEYBOARD = 280;
+// The keyboard height is the popup sections' portrait one. The keyboard stand-in has the same look as the one inside the
+// list and input popups; those draw it inline and do not export it, and the shared part files stay as they are, so its
+// style is repeated here.
+export const KEYBOARD = KEYBOARD_PORTRAIT;
 export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = KEYBOARD, title, bar, form }) {
   const area = useRef(null);
   const inner = useRef(null);

@@ -12,7 +12,7 @@ import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, ConfirmBody, KEYS, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { ConfirmActions, ConfirmBody, KEYBOARD, KEYS, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 
 const DELETE_STEPS = ["delete_step_refs", "delete_step_key", "delete_step_public", "delete_step_mark"];
 const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
@@ -79,12 +79,12 @@ export function RemoteKeysSection() {
               </OverPage>
             </View>
             <View name="keys-create" label="Create: the name">
-              <OverPage title={s("create_key_title")} keyboard={260} page={<KeysPage />} actions={<ConfirmActions ok={s("create_key_ok")} />}>
+              <OverPage title={s("create_key_title")} keyboard={KEYBOARD} page={<KeysPage />} actions={<ConfirmActions ok={s("create_key_ok")} />}>
                 <PopupField value="laptop-2026" caret="end" placeholder={s("create_key_hint")} />
               </OverPage>
             </View>
             <View name="keys-create-bad-name" label="Create: a name against the rule">
-              <OverPage title={s("create_key_title")} keyboard={260} page={<KeysPage />} actions={<ConfirmActions ok={s("create_key_ok")} okProps={{ disabled: true }} />}>
+              <OverPage title={s("create_key_title")} keyboard={KEYBOARD} page={<KeysPage />} actions={<ConfirmActions ok={s("create_key_ok")} okProps={{ disabled: true }} />}>
                 <PopupField value="my key" caret="end" placeholder={s("create_key_hint")} />
                 <Reason tone="error">{s("fail_key_name")}</Reason>
               </OverPage>
