@@ -1,5 +1,5 @@
 import React from "react";
-import { Icon, StatusDot } from "../../components/index.js";
+import { Icon, StatusDot, tabLook, TabMark } from "../../components/index.js";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 
@@ -28,17 +28,24 @@ const MoveGlyph = () => (
 );
 const cap = (t) => <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)", marginBottom: 6 }}>{t}</div>;
 
-function TabCell({ label, active, hover, ring, cue }) {
-  const fg = active ? "var(--tasty-tab-fg-active)" : hover ? "var(--tasty-tab-fg-hover)" : "var(--tasty-tab-fg)";
+// ground: the strip's fill, which the cell keeps (Tab's ground); the fill, ink and active mark come from the Tab's tabLook.
+// The kind icon reads text-secondary whatever the label reads, as the app paints it (tab_bar/tab.rs). As the app's slot,
+// the cell pads tab-padding-x before the icon and space-xs after the close slot, and the right cluster runs close, then
+// the move glyph to its left. The close slot keeps its room while hidden and shows on the active tab or under the pointer.
+function TabCell({ label, active, hover, ring, cue, ground = "mantle" }) {
+  const look = tabLook({ active, hover, ground });
   return (
     <div style={{ position: "relative", width: "var(--tasty-tab-width)", height: "var(--tasty-tab-height)", flex: "none", display: "flex",
-      alignItems: "center", gap: "var(--tasty-tab-gap)", padding: "0 var(--tasty-tab-padding-x)", color: fg,
-      background: active ? "var(--tasty-tab-bg-active)" : hover ? "var(--tasty-surface-hover)" : "var(--tasty-tab-bg)",
+      alignItems: "center", padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: look.ink, background: look.fill,
       borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
-      {active && <span style={{ position: "absolute", top: 0, left: 0, right: 0, height: "var(--tasty-tab-indicator-width)", background: "var(--tasty-tab-indicator)" }} />}
-      <Icon name="terminal" size="var(--tasty-tab-icon-size)" />
-      <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-      {cue && <MoveGlyph />}
+      <TabMark mark={look.mark} />
+      <span style={{ display: "inline-flex", flex: "none", marginRight: "var(--tasty-tab-icon-gap)", color: "var(--tasty-text-secondary)" }}><Icon name="terminal" size="var(--tasty-tab-icon-size)" /></span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+      <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--tasty-tab-status-gap)", marginLeft: "var(--tasty-tab-gap)" }}>
+        {cue && <MoveGlyph />}
+        <span style={{ width: "var(--tasty-tab-close-size)", height: "var(--tasty-tab-close-size)", display: "inline-flex", alignItems: "center", justifyContent: "center",
+          color: "var(--tasty-text-secondary)", visibility: active || hover ? "visible" : "hidden" }}><Icon name="close" size="var(--tasty-icon-size-xs)" /></span>
+      </span>
       {ring && <MoveRing />}
     </div>
   );
@@ -53,22 +60,27 @@ const EDGE = {
 };
 function Surface({ focused, ring, edge, cmd = "cargo test", id }) {
   return (
-    <div style={{ position: "relative", flex: 1, minWidth: 0, padding: "8px 10px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.5,
+    <div data-terminal-content="" style={{ position: "relative", flex: 1, minWidth: 0, padding: "8px 10px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.5,
       background: focused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
       color: focused ? "var(--tasty-text-primary)" : "var(--tasty-surface-terminal-unfocused-fg)" }}>
-      <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-blue)" }}>main</span></div>
-      <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-mauve)" }}>❯ </span>{cmd}</div>
-      {id && <div style={{ marginTop: 4, fontSize: 10, color: "var(--tasty-text-muted)" }}>{id}</div>}
+      <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-blue)" }}>main</span></div>
+      <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-magenta)" }}>❯ </span>{cmd}</div>
+      {id && <div data-terminal-ui="" style={{ marginTop: 4, fontSize: 10, color: "var(--tasty-text-muted)" }}>{id}</div>}
       {edge && <span aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, border: `${EDGE[edge][1]} solid ${EDGE[edge][0]}` }} />}
       {ring && <MoveRing />}
     </div>
   );
 }
+// The pane that holds the focused surface holds key focus, and the app paints its strip raised (tab_bar/view.rs,
+// is_focused): surface-raised with raised cells. Every other strip is bg-sidebar with mantle cells. As the app's, no
+// strip draws a line under it: the strip's fill meets the pane body.
 function Pane({ tabs, ring, children }) {
+  const focused = React.Children.toArray(children).some((c) => c.props && c.props.focused);
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", overflow: "hidden" }}>
-        {tabs.map((t) => <TabCell key={t.label} {...t} />)}
+      <div style={{ display: "flex", flex: "none", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)",
+        overflow: "hidden" }}>
+        {tabs.map((t) => <TabCell key={t.label} ground={focused ? "raised" : "mantle"} {...t} />)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>{children}</div>
       {ring && <MoveRing />}
@@ -162,7 +174,7 @@ function GalleryMoveSource() {
       </Spec>
 
       <Spec id="tab-cell-ring-over-every-tab-state" title="Tab cell — ring over every tab state"
-        when={<>The tab ring sits on top of the cell whatever its state. On the <b>active</b> tab the top edge crosses the 2px active indicator: pink dashes cover it, the blue shows through the gaps, so "active" stays readable from the panel fill and title color.</>}>
+        when={<>The tab ring sits on top of the cell whatever its state. The <b>active</b> tab keeps the mantle strip fill and uses the active title colour. The app draws the tab first, then draws the <code>move-source-ring</code> over it, with dashes crossing the active tab's 2px <code>tab-indicator</code> top bar and the indicator showing between the dashes. A hovered inactive tab uses <code>tab-bg-hover</code>.</>}>
         {stage(
           <div style={{ display: "grid", gridTemplateColumns: "80px auto auto", gap: 8, alignItems: "center" }}>
             <span />{cap("rest")}{cap("move source")}
@@ -200,7 +212,7 @@ function GalleryMoveSource() {
         )}
         <Meta
           specs={[["row", "trailing, before the badge group"], ["tab cell", "after the title (title truncates)"], ["rail", "12px chip bottom-left — top-right = attention dot, bottom-right = mirror chip"], ["text", "none — glyph only, no i18n length"]]}
-          tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }, { tok: "--tasty-move-source-chip-size", use: "12 — rail chip" }, { tok: "--tasty-move-source-chip-glyph-size", use: "8 — glyph in chip" }]} />
+          tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }, { tok: "--tasty-move-source-chip-size", use: "→ avatar-chip-size 12 — rail chip" }, { tok: "--tasty-move-source-chip-glyph-size", use: "→ avatar-chip-glyph-size 8 — glyph in chip" }]} />
         <Dont><b>Don't</b> ring a container. A ringed tab means "this tab moves"; a ringed workspace row would read as "this workspace moves", which is not an action.</Dont>
       </Spec>
 

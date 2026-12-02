@@ -2,6 +2,7 @@ import React from "react";
 import { Icon as TastyDesignSystem_41fd3f_Icon } from "../../../components/core/Icon.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { RemoteRowMenuItems, isSavedRemoteRow } from "./remote_row.jsx";
+import { isCloseEscape } from "./shared.jsx";
 
 // Tasty UI kit — sidebar workspace-category context menu + collapsed-rail popup.
 // Used by chrome.jsx Sidebar (right-click → SidebarContextMenu) and CollapsedSidebar
@@ -51,7 +52,7 @@ function PopupHeader({ children, meta }) {
 
 function useDismiss(onClose) {
   React.useEffect(() => {
-    const h = (e) => { if (e.key === "Escape") onClose(); };
+    const h = (e) => { if (isCloseEscape(e)) onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
@@ -114,6 +115,16 @@ function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
         )}
         {t.kind === "workspace" && !saved && <MenuItem separator />}
         {!saved && <MenuItem label="New category" icon={cx.plus} onClick={act} />}
+        {/* local workspace menus: Force detach with its separator, enabled only while this Tasty serves the workspace
+            to another client (ws.attached), otherwise disabled with no reason (2026-11-23). Not on a mirror (a saved
+            remote row or an agent mirror): no other client can hold a mirror, so the item is left out with its
+            separator, not disabled */}
+        {t.kind === "workspace" && !saved && !t.ws.mirror && (
+          <>
+            <MenuItem separator />
+            <MenuItem label="Force detach" disabled={!t.ws.attached} onClick={t.ws.attached ? act : undefined} />
+          </>
+        )}
       </div>
     </div>
   );
@@ -122,6 +133,8 @@ function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
 // ── Collapsed-rail category popup — anchored to the RIGHT of the `---` button ──
 // (same anchored pattern as the rail Tools button). Top line = the category name,
 // a NON-clickable header; below it the action items for that category.
+// The palette's shortcut from the open menu closes it and opens the palette (the kit app), so it always holds the keys
+// while open.
 function RailCategoryPopup({ anchor, label, reserved, collapsed, count = 0, onToggleCollapse, onClose }) {
   useDismiss(onClose);
   const left = anchor.right + 6;

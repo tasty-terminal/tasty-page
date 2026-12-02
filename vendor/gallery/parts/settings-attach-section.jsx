@@ -6,7 +6,9 @@ import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
 // shared settings number field: no clamp while typing, Enter or leaving the field commits and clamps, a
 // non-number returns to the last committed value. The range line shows only while the typed value is out of range.
 // Row 1 Disconnect after: 10 to 600, default 30. Row 2 Keep reconnecting for (R-58): 0 to 3600, default 300, 0 = off;
-// it counts from the moment row 1 ends the connection, and applies to saved remote rows only (an agent mirror does not reconnect).
+// it counts from when Tasty detects the drop (row 1's timeout, a remote end of stream or any other read or write failure),
+// and applies to saved remote rows only (an agent mirror does not reconnect). It never retries a connection the user ended
+// or one the other Tasty force-detached.
 
 const MIN = 10;
 const MAX = 600;
@@ -73,7 +75,7 @@ function NumberRow({ lang, label, caption, range, min: MIN, max: MAX, def: DEFAU
             <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-number-field-unit-gap)", minHeight: "var(--tasty-settings-row-min-height)", minWidth: 0 }}>
               <span style={{ display: "inline-flex", flex: "none", maxWidth: "100%", width: "max(var(--tasty-number-field-min-width), calc(" + chars + "ch + 2 * var(--tasty-input-padding-x) + 2 * var(--tasty-border-width)))" }}>
                 <Input block mono value={text} invalid={out} focused={focused} inputMode="numeric" aria-label={L.label}
-                  onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} style={{ textAlign: "right" }} />
+                  onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} inputStyle={{ textAlign: "right" }} />
               </span>
               <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap" }}>s</span>
             </span>

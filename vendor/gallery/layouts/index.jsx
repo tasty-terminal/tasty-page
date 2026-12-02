@@ -1,14 +1,17 @@
 import React from "react";
 import { PageStates, AnnoTag, Views, View } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
-import { Kbd, Icon, IconButton, Button, Tab, TreeRow, StatusDot, Tag, Badge, BadgeGroup, Input, Switch, ListCtrl, DrillDown } from "../../components/index.js";
+import { Kbd, Icon, IconButton, Button, Tab, tabLook, TabMark, TreeRow, StatusDot, Tag, Badge, BadgeGroup, Input, Switch, ListCtrl, DrillDown } from "../../components/index.js";
 import { GalleryLoadingPrelayout } from "./loading-prelayout.jsx";
 import { GalleryLoadingOverlay } from "./loading-overlay.jsx";
 import { GalleryMoveSource } from "./move-source.jsx";
 import { GalleryTabStrip } from "./tab-strip.jsx";
-import { GalleryTitleBar } from "./title-bar.jsx";
-import { RemoteStatusBarSpec, RemoteLinkSpec } from "./remote-location.jsx";
-import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec, RemoteRowPendingSpec } from "./remote-row.jsx";
+import { GalleryTitleBar, GalleryTitleBarLinux, GalleryTitleBarWindows } from "./title-bar.jsx";
+import { RemoteStatusBarSpec, RemoteLinkSpec, usePageTheme } from "./remote-location.jsx";
+import { StatusBarKitSpec } from "./status-bar-kit.jsx";
+import { SidebarDrawerSpec } from "./sidebar-drawer.jsx";
+import { SidebarShortColumnViews } from "./sidebar-short.jsx";
+import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec } from "./remote-row.jsx";
 import { RunningCountSpec } from "./running-count.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
@@ -51,17 +54,22 @@ const ic = {
   md: <GIcon d={<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 15V9l2.5 3L12 9v6M16 9v4m0 0 2-2m-2 2-2-2" /></>} />,
   plus: <GIcon d={<path d="M12 5v14M5 12h14" />} />,
   branch: <GIcon d={<><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7M8.5 7H14a2 2 0 0 1 2 2v0" /></>} size={12} />,
-  sun: <GIcon d={<><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M2 12h2m16 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /></>} size={12} />,
   settings: <GIcon d={<><circle cx="12" cy="12" r="3" /><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>} />,
   plug: <GIcon d={<path d="M9 2v6M15 2v6M7 8h10v3a5 5 0 0 1-10 0V8zM12 16v6" />} />,
   tools: <GIcon d={<path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 1 5.4-5.4l-2.7 2.7-2-2 2.7-2.7z" />} />,
   chevrons: <GIcon d={<path d="m11 17-5-5 5-5M18 17l-5-5 5-5" />} />,
   chevR: <GIcon d={<path d="m13 17 5-5-5-5M6 17l5-5-5-5" />} />,
-  split: <GIcon d={<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" /></>} />,
   search: <GIcon d={<><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></>} />,
   lock: <GIcon d={<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>} />,
   close: <GIcon d={<path d="M18 6 6 18M6 6l12 12" />} />,
 };
+
+// The status bar's theme cell in the page's theme: sun in Latte, theme in Mocha, the shared Icon in the bar's glyph box
+// (Theme cell specimen below; the remote item bars draw it the same way).
+function StatusBarThemeGlyph() {
+  const glyph = usePageTheme() === "latte" ? "sun" : "theme";
+  return <span data-statusbar-theme-glyph={glyph} style={{ display: "inline-flex", flex: "none", color: "var(--tasty-statusbar-theme-glyph)" }}><Icon name={glyph} size="var(--tasty-statusbar-glyph-size)" /></span>;
+}
 
 // floating dimension badge (only visible in Specs mode via parent .anno)
 function Dim({ children, style }) {
@@ -173,11 +181,11 @@ function RailMarksBoard({ theme }) {
     <div {...(theme ? { "data-theme": theme } : {})} style={{ display: "flex", gap: "var(--tasty-space-lg)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", flexWrap: "wrap", alignItems: "flex-start" }}>
       {rail}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)", minWidth: 0 }}>
-        <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>{theme ? "Latte" : "Mocha"} — category line</span>
+        <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>{theme ? "Latte" : "Mocha"} — category line</span>
         <div style={{ display: "flex", gap: "var(--tasty-space-md)", flexWrap: "wrap" }}>
           {col("idle", <RailCatLine />)}{col("hover", <RailCatLine state="hover" />)}{col("pressed", <RailCatLine state="pressed" />)}{col("modifier held", <RailCatLine cap="2" />)}
         </div>
-        <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>{theme ? "Latte" : "Mocha"} — mirror chip</span>
+        <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>{theme ? "Latte" : "Mocha"} — mirror chip</span>
         <div style={{ display: "flex", gap: "var(--tasty-space-md)", flexWrap: "wrap" }}>
           {col("idle", <RailAv ch="E" />)}{col("active", <RailAv ch="T" state="active" />)}{col("hover", <RailAv ch="E" state="hover" />)}{col("+ notif", <RailAv ch="E" notif />)}{col("+ attached ring", <RailAv ch="E" ring />)}
         </div>
@@ -334,11 +342,11 @@ function fakePane(label, focused, agent) {
         {agent ? <StatusDot status="agent" pulse label={label} /> : <StatusDot status={focused ? "running" : "idle"} label={label} />}
         <span style={{ marginLeft: "auto" }}><Tag>{focused ? "s_01HX" : "s_02KQ"}</Tag></span>
       </div>
-      <div style={{ padding: "10px 12px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5,
+      <div data-terminal-content="" style={{ padding: "10px 12px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5,
         color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)", lineHeight: 1.5 }}>
-        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-blue)" }}>main</span></div>
+        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-blue)" }}>main</span></div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 2 }}>
-          <span style={{ color: agent ? "var(--tasty-accent-agent-raised)" : "var(--tasty-color-mauve)" }} data-audit-exempt="ansi-content">❯&nbsp;</span>
+          <span style={{ color: "var(--tasty-ansi-magenta)" }} data-audit-exempt="ansi-content">❯&nbsp;</span>
           {focused && <span style={{ width: 8, height: 15, background: "var(--tasty-surface-terminal-focused-fg)", display: "inline-block", animation: "tasty-blink 1.1s step-end infinite" }} />}
         </div>
       </div>
@@ -380,7 +388,7 @@ function occPane(kind) {
             label: "completed", sub: "clears on focus", who: "done" },
   }[kind];
   return (
-    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", background: "var(--tasty-surface-terminal-focused-bg)",
+    <div style={{ flex: 1, minWidth: "max-content", display: "flex", flexDirection: "column", background: "var(--tasty-surface-terminal-focused-bg)",
       border: `${cfg.width} solid ${cfg.color}`, borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px",
         borderBottom: "1px solid var(--tasty-separator)", background: "var(--tasty-bg-panel)" }}>
@@ -389,11 +397,11 @@ function occPane(kind) {
         <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>· {cfg.sub}</span>
         {cfg.readonly && <span style={{ marginLeft: "auto" }}><IconButton size="sm" aria-label="Force detach">{ic.close}</IconButton></span>}
       </div>
-      <div style={{ padding: "10px 12px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5,
-        color: cfg.readonly ? "var(--tasty-surface-terminal-unfocused-fg)" : "var(--tasty-color-neutral-1100)", lineHeight: 1.5 }}>
-        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-blue)" }}>main</span></div>
+      <div data-terminal-content="" style={{ padding: "10px 12px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5,
+        color: cfg.readonly ? "var(--tasty-surface-terminal-unfocused-fg)" : "var(--tasty-surface-terminal-focused-fg)", lineHeight: 1.5 }}>
+        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-blue)" }}>main</span></div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 2 }}>
-          <span style={{ color: cfg.who === "agent" ? "var(--tasty-accent-agent)" : "var(--tasty-color-mauve)" }} data-audit-exempt="ansi-content">❯&nbsp;</span>
+          <span style={{ color: "var(--tasty-ansi-magenta)" }} data-audit-exempt="ansi-content">❯&nbsp;</span>
           {cfg.who === "agent" && <span style={{ color: "var(--tasty-text-secondary)" }}>running tests…</span>}
           {cfg.who === "done" && <span style={{ color: "var(--tasty-text-secondary)" }}>build passed ✓</span>}
         </div>
@@ -427,7 +435,7 @@ function AttentionScale() {
           <span className="tok" style={{ fontSize: 11 }}>--tasty-{k.role}</span>
           <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ width: 18, height: 18, borderRadius: "var(--tasty-radius-sm)", background: swatch(k),
-              border: k.live ? "none" : "1px dashed var(--tasty-border-strong)" }} />
+              border: k.live ? "none" : "var(--tasty-border-width) dashed var(--tasty-swatch-border)" }} />
             {k.live && <Badge variant={k.id === "needs-input" ? "warning" : "primary"}>3</Badge>}
           </span>
         </div>
@@ -507,19 +515,23 @@ function AttentionRail() {
   );
 }
 
+// The ladder's strip is an unfocused pane's (bg-sidebar): the cell keeps mantle, and its fill, title ink and active mark
+// come from the Tab's tabLook. The kind icon reads text-secondary whatever the title reads, as the app paints it
+// (tab_bar/tab.rs): the attention tint is the title's alone. The cell pads tab-padding-x before the icon and space-xs
+// at its right end, and keeps tab-icon-gap from icon to title and tab-gap from title to the state word in the cluster's
+// place, as the app's tab slot does.
 function AttTab({ label, kind, active }) {
-  const fg = kind === "needs-input" ? "var(--tasty-tab-fg-needs-input)"
-    : kind === "completion" ? "var(--tasty-tab-fg-completion)"
-    : active ? "var(--tasty-tab-fg-active)" : "var(--tasty-tab-fg)";
+  const look = tabLook({ active, attention: kind });
+  const fg = look.ink;
   return (
     <div style={{ position: "relative", width: "var(--tasty-tab-width)", height: "var(--tasty-tab-height)", flex: "none",
-      display: "flex", alignItems: "center", gap: 6, padding: "0 var(--tasty-space-sm)",
-      background: active ? "var(--tasty-tab-bg-active)" : "var(--tasty-tab-bg)",
-      borderRight: "1px solid var(--tasty-tab-separator)" }}>
-      {active && <span style={{ position: "absolute", top: 0, left: 0, right: 0, height: "var(--tasty-tab-indicator-width)", background: "var(--tasty-tab-indicator)" }} />}
-      <span style={{ display: "inline-flex", width: 13, height: 13, color: fg }}>{ic.term}</span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: fg }}>{label}</span>
-      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>
+      display: "flex", alignItems: "center", padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)",
+      background: look.fill,
+      borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
+      <TabMark mark={look.mark} />
+      <span style={{ display: "inline-flex", flex: "none", marginRight: "var(--tasty-tab-icon-gap)", color: "var(--tasty-text-secondary)" }}><Icon name="terminal" size="var(--tasty-tab-icon-size)" /></span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: fg }}>{label}</span>
+      <span style={{ flex: "none", marginLeft: "var(--tasty-tab-gap)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>
         {kind === "needs-input" ? "blocked" : kind === "completion" ? "done" : active ? "active" : "rest"}
       </span>
     </div>
@@ -543,9 +555,9 @@ function attPane(kind) {
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, fontWeight: 600, color: "var(--tasty-text-primary)" }}>{cfg.label}</span>
         <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>· {cfg.sub}</span>
       </div>
-      <div style={{ padding: "10px 12px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5, color: "var(--tasty-color-neutral-1100)", lineHeight: 1.5 }}>
-        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-blue)" }}>main</span></div>
-        <div style={{ marginTop: 2 }}><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-mauve)" }}>❯&nbsp;</span><span style={{ color: "var(--tasty-text-secondary)" }}>{cfg.line}</span></div>
+      <div data-terminal-content="" style={{ padding: "10px 12px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5, color: "var(--tasty-surface-terminal-focused-fg)", lineHeight: 1.5 }}>
+        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> <span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-blue)" }}>main</span></div>
+        <div style={{ marginTop: 2 }}><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-magenta)" }}>❯&nbsp;</span><span style={{ color: "var(--tasty-text-secondary)" }}>{cfg.line}</span></div>
       </div>
     </div>
   );
@@ -576,7 +588,7 @@ function DrillDownDemo({ initial = null }) {
   const cell = { padding: "6px 12px", borderBottom: "1px solid var(--tasty-separator)", fontSize: 13, display: "flex", alignItems: "center" };
   return (
     <div style={{ width: 560, height: 320, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
       <div style={{ flex: 1, minHeight: 0 }}>
         <DrillDown
           view={view}
@@ -630,8 +642,9 @@ function Layouts() {
               <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", minWidth: 120 }} />
             </div>
           </Stage>
+          <Views><SidebarShortColumnViews /></Views>
           <Meta
-            specs={[["full width", "212px"], ["rail width", "52px"], ["row anatomy", "dot · running count (from 1, column kept at 0) · name / [remote pill] · notification"], ["row height", <>~30px, <span className="tok">--tasty-radius-sm</span></>], ["active row", <><span className="tok">--tasty-surface-active</span> + 2px accent bar</>], ["mirror", "sky remote glyph before name / rail corner chip"]]}
+            specs={[["full width", "212px"], ["rail width", "52px"], ["row anatomy", "dot · running count (from 1, column kept at 0) · name / [remote pill] · notification"], ["row height", <>~30px, <span className="tok">--tasty-radius-sm</span></>], ["active row", <><span className="tok">--tasty-surface-active</span> + 2px accent bar</>], ["mirror", "sky remote glyph before name / rail corner chip"], ["short column", "head and the summary + Tools / Plugins / Settings footer pinned; heading, rows and New Workspace scroll between them; only while they overflow, space-sm after New Workspace so its focus ring shows whole, the kit's 3px or the site's 4px (a part that fits is drawn as before and neither scrolls nor clips, so a ring on its last control draws whole); a change of active workspace scrolls just enough to show its row (not the first render; a workspace picked on the rail is a change when the sidebar expands, as the app); the scroll position is kept through the rail (as the app) · landing 701 to 1000: column 404"]]}
             tokens={[{ tok: "--tasty-accent-success", use: "running dot", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-accent-agent", use: "agent dot", color: "var(--tasty-accent-agent-raised)" }, { tok: "--tasty-accent-danger", use: "notification badge", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-workspace-mirror-fg", use: "mirror glyph (→ accent-remote / sky)", color: "var(--tasty-accent-remote)" }, { tok: "--tasty-surface-active", use: "active row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-primary", use: "active left bar", color: "var(--tasty-accent-primary-raised)" }]} />
           <Dont><b>Don't</b> give every row the same leading icon: when one kind fills the list, the icon is decoration, not information. Lead with the <b>status dot</b> and <b>running count</b>, which reflect activity, and let an unread <b>badge</b> earn the trailing slot.</Dont>
           <Note>Active selection now reads through <b>surface fill + a 2px accent left bar</b> (the folder icon used to carry that accent). Footer order is fixed: <b>Tools → Plugins → Settings</b>, bottom-aligned; in the rail they become 28px IconButtons in the same order. <b>Mirror</b> (remote-linked) moved <b>off the status dot</b> onto its own leading glyph — the dot no longer carries a sky "remote" color, only execution (running / idle / agent); the glyph never collides with the attached <b>lavender ring</b> or the notification badge.</Note>
@@ -679,31 +692,29 @@ function Layouts() {
             tokens={[{ tok: "--tasty-switch-overlay-bg", use: "keycap fill", color: "var(--tasty-switch-overlay-bg)" }, { tok: "--tasty-switch-overlay-active-bg", use: "active category", color: "var(--tasty-switch-overlay-active-bg)" }, { tok: "--tasty-switch-overlay-border", use: "keycap edge", color: "var(--tasty-switch-overlay-border)" }, { tok: "--tasty-surface-active", use: "landed ws row", color: "var(--tasty-surface-active)" }]} />
           <Note>Reuses the switch-overlay keycap and all <span className="tok">--tasty-switch-overlay-*</span> tokens — no new tokens. <b>Auto-expand</b>: switching to a collapsed category opens it (chevron rotates, rows reveal) and persists <code>collapsed:false</code>. <b>Last-active</b>: the landed workspace uses the ordinary active treatment (<span className="tok">--tasty-surface-active</span> + 2px accent bar) — no separate cue.</Note>
         </Spec>
+        <SidebarDrawerSpec />
       </Section>
 
       {/* TAB BAR */}
       <Section id="tabbar" title="Pane tab strip">
         <Spec id="tab-strip-fixed-24px-row" title="Tab strip — fixed 24px row"
-          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. Tabs are <b>24px × 150px</b>; the active tab adopts the panel color with an accent top bar. A <code>+</code> IconButton follows the tabs; pane actions (split, search) pin to the right.</>}>
+          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs. Split and search have no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their buttons had, <b>66px</b> (<code>tab-strip-action-slot</code>): empty, in the strip fill, with no hover, and it never shrinks, so tabs that overflow clip before they push the <code>+</code> into it. It is part of the strip's empty area: a left click there gives the pane key focus and a right click opens the pane menu, as anywhere else on the strip outside a tab or a button.</>}>
           <Stage variant="tight" grid>
-            <div className="anno" style={{ display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+            <div className="anno" style={{ display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)" }}>
               <Dim style={{ top: 28, left: 0 }}>24px tall</Dim>
               <div style={{ display: "flex" }}>
                 <Tab label="build.sh" icon={ic.term} active />
                 <Tab label="README.md" icon={ic.md} status="busy" />
                 <Tab label="server.log" icon={ic.term} />
               </div>
-              <div style={{ display: "flex", alignItems: "center", padding: "0 6px" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></div>
+              <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></div>
               <div style={{ flex: 1 }} />
-              <div style={{ display: "flex", alignItems: "center", padding: "0 8px", gap: 2 }}>
-                <IconButton size="sm" aria-label="Split">{ic.split}</IconButton>
-                <IconButton size="sm" aria-label="Search">{ic.search}</IconButton>
-              </div>
+              <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
             </div>
           </Stage>
           <Meta
-            specs={[["tab height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["tab width", <>150px <span className="tok">--tasty-tab-width</span></>], ["strip fill", <span className="tok">--tasty-bg-sidebar</span>], ["active", "panel fill + accent top bar"]]}
-            tokens={[{ tok: "--tasty-bg-sidebar", use: "strip", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-bg-panel", use: "active tab", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-accent-primary", use: "active bar", color: "var(--tasty-accent-primary-raised)" }]} />
+            specs={[["tab height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["tab width", <>150px <span className="tok">--tasty-tab-width</span></>], ["strip fill", <span className="tok">--tasty-bg-sidebar</span>], ["active", "strip fill + 2px tab-indicator top bar + active title colour (default Underline)"], ["right slot", <>66 empty, no hover · strip's empty area: left click → pane key focus, right click → pane menu <span className="tok">--tasty-tab-strip-action-slot</span></>], ["empty area", "anything but a tab or a button (after the tabs, around the +, the right slot) · left click → the pane takes key focus · right click → pane menu"]]}
+            tokens={[{ tok: "--tasty-bg-sidebar", use: "strip", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-tab-bg-active", use: "active tab with Fill only", color: "var(--tasty-tab-bg-active)" }, { tok: "--tasty-tab-indicator", use: "active bar", color: "var(--tasty-tab-indicator)" }]} />
         </Spec>
         {GalleryTabStrip ? <GalleryTabStrip /> : null}
       </Section>
@@ -726,7 +737,7 @@ function Layouts() {
               </div>
               <div style={{ flex: 1, padding: 18, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 15, fontWeight: 600 }}>git-helper</span>
+                  <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: 600 }}>git-helper</span>
                   <Tag variant="agent">plugin</Tag><Tag variant="success" dot>running</Tag>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -828,11 +839,11 @@ function Layouts() {
                 <span style={{ marginLeft: 4 }}><IconButton size="sm" aria-label="New workspace">{ic.plus}</IconButton></span>
               </div>
               {/* tier 2 — pane tab strip */}
-              <div style={{ display: "flex", alignItems: "stretch", flex: "none", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+              <div style={{ display: "flex", alignItems: "stretch", flex: "none", background: "var(--tasty-bg-sidebar)" }}>
                 <Tab label="build.sh" icon={ic.term} active />
                 <Tab label="README.md" icon={ic.md} status="busy" />
                 <Tab label="server.log" icon={ic.term} />
-                <div style={{ display: "flex", alignItems: "center", padding: "0 6px" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></div>
+                <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></div>
               </div>
               {/* content */}
               <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", margin: 8, borderRadius: "var(--tasty-radius)" }} />
@@ -938,7 +949,7 @@ function Layouts() {
           <Meta
             specs={[["kinds (live)", "needs-input · completion"], ["reserved", "error (rank 40) · approval (rank 20)"], ["rank spacing", "10 — a future kind slots between without renumbering"], ["collision rule", "highest rank takes the single visual slot"], ["contrast", "fill × on-accent fg — both live kinds clear 4.5:1"]]}
             tokens={[{ tok: "--tasty-attention-needs-input", use: "blocked, waiting on the human (→ yellow)", color: "var(--tasty-attention-needs-input)" }, { tok: "--tasty-attention-completion", use: "task finished, FYI (→ blue)", color: "var(--tasty-attention-completion)" }, { tok: "--tasty-attention-needs-input-fg", use: "glyph atop the yellow fill", color: "var(--tasty-attention-needs-input-fg)" }, { tok: "--tasty-attention-completion-fg", use: "glyph atop the blue fill", color: "var(--tasty-attention-completion-fg)" }, { tok: "--tasty-attention-rank-needs-input", use: "30" }, { tok: "--tasty-attention-rank-completion", use: "10" }]} />
-          <Note><b>NeedsInput outranks everything</b> because it is the only kind that is a <i>request</i> — work has stopped until the human answers. Completion is an <i>FYI</i> and clears on focus. No attention kind mints a new hue; a kind that can't honestly borrow an existing accent role is a sign the role list is missing something.</Note>
+          <Note><b>NeedsInput outranks everything</b> because it is the only kind that is a <i>request</i> — work has stopped until the human answers. Completion is an <i>FYI</i>. Both highlights clear under the same focus conditions. No attention kind mints a new hue; a kind that can't honestly borrow an existing accent role is a sign the role list is missing something.</Note>
         </Spec>
 
         <Spec id="workspace-row-one-or-two-count-badges" title="Workspace row — one or two count badges"
@@ -962,7 +973,7 @@ function Layouts() {
         <Spec id="tab-title-surface-border-the-priority-ladder" title="Tab title & surface border — the priority ladder"
           when={<>The pane tab strip tints the <b>title color</b> and the surface tints its <b>border</b>. Both are single channels shared with non-attention states, so both resolve by rank. Tab title: <b>NeedsInput → Completion → active → rest</b>. Surface border: <b>NeedsInput (2px yellow) → occupancy (1px green/peach) → Completion (2px blue)</b> — NeedsInput steps <i>above</i> occupancy, the one change to the earlier occupancy-over-completion order.</>}>
           <Stage variant="tight" grid>
-            <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+            <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}>
               <AttTab label="build.log" kind="needs-input" />
               <AttTab label="deploy.sh" kind="completion" />
               <AttTab label="zsh" active />
@@ -979,7 +990,7 @@ function Layouts() {
           <Meta
             specs={[["tab — needs-input", <span className="tok">--tasty-tab-fg-needs-input</span>], ["tab — completion", <span className="tok">--tasty-tab-fg-completion</span>], ["tab — active", <span className="tok">--tasty-tab-fg-active</span>], ["tab — rest", <span className="tok">--tasty-tab-fg</span>], ["border — needs-input", "2px, inside"], ["border priority", "needs-input > occupancy > completion"]]}
             tokens={[{ tok: "--tasty-tab-fg-needs-input", use: "blocked tab title", color: "var(--tasty-tab-fg-needs-input)" }, { tok: "--tasty-tab-fg-completion", use: "finished tab title", color: "var(--tasty-tab-fg-completion)" }, { tok: "--tasty-surface-highlight-input-border", use: "blocked surface edge", color: "var(--tasty-surface-highlight-input-border)" }, { tok: "--tasty-surface-highlight-input-width", use: "2px — matches completion" }]} />
-          <Note><b>Why NeedsInput outranks occupancy.</b> Occupancy reads as “held, working, as expected” — which is exactly the state a blocked prompt would hide behind. A session that has stopped to ask you something must not look like a session that is busy. Completion stays below occupancy, as before. Attention clears only when the surface <b>actually receives focus</b> (focused pane, current workspace, window focused). The <b>visible focused tab</b> therefore never shows a tint; an <i>active</i> tab in an unfocused pane or another workspace can hold attention and keeps its tint by the ladder above (needs-input / completion over active).</Note>
+          <Note><b>Why NeedsInput outranks occupancy.</b> Occupancy reads as “held, working, as expected” — which is exactly the state a blocked prompt would hide behind. A session that has stopped to ask you something must not look like a session that is busy. Completion stays below occupancy, as before. On redraw, if the OS window is focused (including when a web page holds keyboard focus) and no fullscreen stage is showing, the app clears attention on the <b>surface of the focused pane's selected tab</b> in the current workspace unless that surface is hard occupied. Marking a surface's last unread notification as read (by check mark, expansion, or Mark all read) also clears its attention unless the surface is hard occupied. While the OS window is inactive, a fullscreen stage is showing, or the surface is hard occupied, attention can stay and a <b>visible active tab</b> can keep its tint. The surface shows the highest-priority ring. A hard occupancy ring hides completion, and needs input shows over occupancy. An <i>active</i> tab in an unfocused pane or another workspace can hold attention and keeps its tint by the ladder above (needs-input / completion over active).</Note>
           <Dont><b>Don't</b> stack the two edges (a 1px occupancy line inside a 2px NeedsInput line). One channel, one color — stacked edges read as a rendering bug at these widths.</Dont>
         </Spec>
       </Section>
@@ -1008,7 +1019,7 @@ function Layouts() {
               ["not a repo — the branch item is absent", 470, { branch: null, drop: 2 }],
               ["detached HEAD — short sha in the branch slot", 470, { branch: "@ 4f9c1ab", drop: 2 }]].map(([label, w, o]) => (
               <div key={label} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
+                <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
                 <div style={{ width: w, height: "var(--tasty-status-bar-height)", display: "flex", alignItems: "center", gap: 10, padding: "0 10px",
                   background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius-sm)",
                   fontSize: 11, color: "var(--tasty-text-muted)", overflow: "hidden" }}>
@@ -1023,7 +1034,7 @@ function Layouts() {
                   {(o.drop || 0) < 1 && <span style={{ fontFamily: "var(--tasty-font-mono)", flex: "none" }}>120×32</span>}
                   <div style={{ flex: 1 }} />
                   {(o.drop || 0) < 4 && <span style={{ flex: "none" }}><Kbd keys="Ctrl+K" /></span>}
-                  <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-statusbar-theme-glyph)" }}>{ic.sun}</span>
+                  <StatusBarThemeGlyph />
                 </div>
               </div>
             ))}
@@ -1040,7 +1051,7 @@ function Layouts() {
           <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 16, alignItems: "stretch" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
+                <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
                 <div {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-end",
                   background: "var(--tasty-bg-app)", padding: 12, borderRadius: "var(--tasty-radius)", border: "1px solid var(--tasty-border-default)" }}>
                   {[0.85, 1, 1.2].map((s) => (
@@ -1069,6 +1080,7 @@ function Layouts() {
           <Note>The two glyphs sit side by side here <b>only to compare them</b>. In the product the cell carries exactly one: <code>sun</code> in Latte, <code>theme</code> in Mocha, with the theme name beside it.</Note>
           <Dont><b>Don't</b> give <code>sun</code> its own size token to cancel the overshoot. A size that changes with theme state turns a dimension into a state, and the same overshoot would follow <code>sun</code> into every other place it is drawn. Optical parity belongs in the glyph.</Dont>
         </Spec>
+        <StatusBarKitSpec />
         <RemoteStatusBarSpec />
       </Section>
 
@@ -1080,11 +1092,12 @@ function Layouts() {
         <RemoteRowMarksSpec />
         <RemoteRowEmptySpec />
         <RemoteRowLastScreenSpec />
-        <RemoteRowPendingSpec />
       </Section>
 
       <Section id="titlebar" title="Title bar">
         {GalleryTitleBar && <GalleryTitleBar />}
+        {GalleryTitleBarLinux && <GalleryTitleBarLinux />}
+        {GalleryTitleBarWindows && <GalleryTitleBarWindows />}
       </Section>
 
     </>

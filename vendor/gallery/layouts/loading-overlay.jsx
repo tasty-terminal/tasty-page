@@ -1,6 +1,7 @@
 import React from "react";
-import { Icon, StatusDot, Badge, Tag, LoadingOverlay as TastyDesignSystem_41fd3f_LoadingOverlay } from "../../components/index.js";
+import { Icon, StatusDot, Badge, Tag, LoadingOverlay as TastyDesignSystem_41fd3f_LoadingOverlay, tabLook, TabMark } from "../../components/index.js";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
+import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { Spec, Stage, Meta, Dont } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Layouts › Loading overlay (2026-10-16, request loading-spinner-overlay).
@@ -14,7 +15,8 @@ const LoadingOverlay = TastyDesignSystem_41fd3f_LoadingOverlay || (() => null); 
 const THEMES = [["Mocha", "mocha"], ["Latte", "latte"]];
 const mono = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
 const cap = (t) => <div style={{ ...mono, marginBottom: "var(--tasty-space-xs)" }}>{t}</div>;
-const BOX = { outline: "var(--tasty-border-width) dashed var(--tasty-accent-move)", outlineOffset: 0 };
+// The box outline sits inside the overlay's edge: the surface beds clip at their border, so an outline outside it was cut.
+const BOX = { outline: "var(--tasty-border-width) dashed var(--tasty-specimen-annotation-border)", outlineOffset: "calc(-1 * var(--tasty-border-width))" };
 const Themed = ({ attr, children, style }) => (
   <div {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)",
     background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", minWidth: 0, ...style }}>{children}</div>
@@ -37,26 +39,28 @@ const SwitchCap = ({ n, active }) => (
 );
 
 // ── tab cell: [kind icon ← overlay][label…] · [marker][move][busy][close] ──
-function LTab({ label = "build-server", kind = "terminal", active, hover, att, busy, move, marker, width = "var(--tasty-tab-width)", loading, keycap, boxes, rm }) {
+// ground: the strip's fill, which the cell keeps (Tab's ground); the fill, ink and active mark come from the Tab's tabLook,
+// and the spinner's bed is that same fill. The kind icon and the close glyph read text-secondary whatever the label
+// reads, as the app paints them (tab_bar/tab.rs).
+function LTab({ label = "build-server", kind = "terminal", active, hover, att, busy, move, marker, ground = "mantle", width = "var(--tasty-tab-width)", loading, keycap, boxes, rm }) {
   const showX = active || hover;
-  const fg = att === "needs-input" ? "var(--tasty-tab-fg-needs-input)" : att === "completion" ? "var(--tasty-tab-fg-completion)"
-    : active ? "var(--tasty-tab-fg-active)" : hover ? "var(--tasty-tab-fg-hover)" : "var(--tasty-tab-fg)";
-  const fill = active ? "var(--tasty-tab-bg-active)" : hover ? "var(--tasty-surface-hover)" : "var(--tasty-tab-bg)";
+  const look = tabLook({ active, hover, ground, attention: att });
+  const fill = look.fill;
   return (
-    <div style={{ position: "relative", width, height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-tab-gap)", boxSizing: "border-box",
-      padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: fg, background: fill, borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
-      {active && <span style={{ position: "absolute", top: 0, left: 0, right: 0, height: "var(--tasty-tab-indicator-width)", background: "var(--tasty-tab-indicator)" }} />}
-      <span style={{ position: "relative", flex: "none", display: "inline-flex", width: "var(--tasty-tab-icon-size)", height: "var(--tasty-tab-icon-size)" }}>
+    <div style={{ position: "relative", width, height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "center", boxSizing: "border-box",
+      padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: look.ink, background: fill, borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
+      <TabMark mark={look.mark} />
+      <span style={{ position: "relative", flex: "none", display: "inline-flex", width: "var(--tasty-tab-icon-size)", height: "var(--tasty-tab-icon-size)", marginRight: "var(--tasty-tab-icon-gap)", color: "var(--tasty-text-secondary)" }}>
         <Icon name={kind} size="var(--tasty-tab-icon-size)" />
         <LoadingOverlay kind="tab" visible={!!loading} bed={fill} reducedMotion={rm} label="Loading" style={boxes ? BOX : undefined} />
         {keycap && <SwitchCap n={keycap} active={active} />}
       </span>
       <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-caption)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-      <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--tasty-tab-status-gap)" }}>
+      <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--tasty-tab-status-gap)", marginLeft: "var(--tasty-tab-gap)" }}>
         {marker && <span style={{ width: "var(--tasty-html-script-marker-hit)", height: "var(--tasty-html-script-marker-hit)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--tasty-html-script-marker-fg)" }}><Icon name="lock" size="var(--tasty-html-script-marker-size)" /></span>}
         {move && <span style={{ display: "inline-flex", color: "var(--tasty-move-source-glyph)" }}><Icon name="move" size="var(--tasty-move-source-glyph-size)" /></span>}
         {busy && <span style={{ display: "inline-flex", ["--tasty-status-dot-size"]: "var(--tasty-tab-dot-size)" }}><StatusDot status="running" /></span>}
-        <span style={{ width: "var(--tasty-tab-close-size)", height: "var(--tasty-tab-close-size)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--tasty-text-muted)", visibility: showX ? "visible" : "hidden" }}><Icon name="close" size="var(--tasty-icon-size-xs)" /></span>
+        <span style={{ width: "var(--tasty-tab-close-size)", height: "var(--tasty-tab-close-size)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--tasty-text-secondary)", visibility: showX ? "visible" : "hidden" }}><Icon name="close" size="var(--tasty-icon-size-xs)" /></span>
       </span>
     </div>
   );
@@ -71,10 +75,10 @@ function Arrow({ dir, disabled }) {
 function OverflowStrip({ loadingIdx = [], focused = true }) {
   const tabs = ["server", "build-server", "vim", "logs", "tests", "db"];
   return (
-    <div style={{ display: "flex", width: "var(--tasty-size-460)", maxWidth: "100%", overflow: "hidden", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+    <div style={{ display: "flex", width: "var(--tasty-size-460)", maxWidth: "100%", overflow: "hidden", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)" }}>
       <Arrow dir="left" disabled />
       <div style={{ flex: 1, minWidth: 0, display: "flex", overflow: "hidden" }}>
-        {tabs.map((t, i) => <LTab key={t} label={t} active={i === 1} loading={loadingIdx.includes(i)} />)}
+        {tabs.map((t, i) => <LTab key={t} label={t} active={i === 1} loading={loadingIdx.includes(i)} ground={focused ? "raised" : "mantle"} />)}
       </div>
       <Arrow dir="right" />
     </div>
@@ -115,6 +119,8 @@ function LRow({ name = "build-farm", status = "running", active, hover, attached
 const LnbBed = ({ children }) => <div style={{ background: "var(--tasty-bg-sidebar)", padding: "var(--tasty-space-xs) 0" }}>{children}</div>;
 
 // ── rail avatar: 36 box · initial · corner chips · attached ring · overlay ring ──
+// mirror: true draws the live remote chip, "offline" the not-live one (border-control edge, glyph-dim glyph), as the
+// saved remote row's rail chip in ui_kits/terminal/overlays/remote_row.jsx. The refusal chip only goes with "offline".
 function LAv({ ch = "B", state = "idle", notif, ring, mirror, move, refused, loading, keycap, boxes, rm }) {
   const bg = state === "active" ? "var(--tasty-overlay-active)" : state === "hover" ? "var(--tasty-overlay-hover)" : "transparent";
   const chip = { position: "absolute", pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-bg-sidebar)", boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" };
@@ -125,7 +131,7 @@ function LAv({ ch = "B", state = "idle", notif, ring, mirror, move, refused, loa
       <LoadingOverlay kind="rail" visible={!!loading} reducedMotion={rm} style={boxes ? BOX : undefined} />
       {ring && <span style={{ position: "absolute", inset: 1, borderRadius: "var(--tasty-radius)", outline: "var(--tasty-status-dot-attached-ring-width) solid var(--tasty-accent-attached)", outlineOffset: "var(--tasty-status-dot-attached-ring-offset)", pointerEvents: "none" }} />}
       {notif && <span style={{ position: "absolute", top: -1, right: -1, pointerEvents: "none" }}><Badge dot variant="primary" style={{ boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" }} /></span>}
-      {mirror && <span style={{ ...chip, bottom: -1, right: -1, width: "var(--tasty-workspace-mirror-chip-size)", height: "var(--tasty-workspace-mirror-chip-size)", border: "var(--tasty-border-width) solid var(--tasty-workspace-mirror-chip-border)", background: "var(--tasty-workspace-mirror-chip-bg)", color: "var(--tasty-workspace-mirror-fg)" }}><Icon name="remote" size="var(--tasty-size-8)" /></span>}
+      {mirror && <span style={{ ...chip, bottom: -1, right: -1, width: "var(--tasty-workspace-mirror-chip-size)", height: "var(--tasty-workspace-mirror-chip-size)", border: "var(--tasty-border-width) solid " + (mirror === "offline" ? "var(--tasty-border-control)" : "var(--tasty-workspace-mirror-chip-border)"), background: "var(--tasty-workspace-mirror-chip-bg)", color: mirror === "offline" ? "var(--tasty-glyph-dim)" : "var(--tasty-workspace-mirror-fg)" }}><Icon name="remote" size="var(--tasty-size-8)" /></span>}
       {move && <span style={{ ...chip, bottom: -1, left: -1, width: "var(--tasty-move-source-chip-size)", height: "var(--tasty-move-source-chip-size)", color: "var(--tasty-move-source-glyph)" }}><Icon name="move" size="var(--tasty-move-source-chip-glyph-size)" /></span>}
       {refused && <span style={{ ...chip, top: -1, left: -1, width: "var(--tasty-attach-refusal-chip-size)", height: "var(--tasty-attach-refusal-chip-size)", color: "var(--tasty-attach-refusal-glyph)" }}><Icon name="alertTriangle" size="var(--tasty-attach-refusal-chip-glyph-size)" /></span>}
       {keycap && <span style={{ position: "absolute", top: "50%", left: "50%", width: "var(--tasty-switch-overlay-size)", height: "var(--tasty-switch-overlay-size)", transform: "translate(-50%,-50%)" }}><SwitchCap n={keycap} active={state === "active"} /></span>}
@@ -135,17 +141,30 @@ function LAv({ ch = "B", state = "idle", notif, ring, mirror, move, refused, loa
 const RailBed = ({ children }) => <div style={{ display: "inline-flex", padding: "var(--tasty-space-sm)", background: "var(--tasty-bg-sidebar)" }}>{children}</div>;
 
 // ── surfaces ──
+// focused (default): the terminal holds key focus (it draws its cursor, and the small search bar below shows
+// popup-border-unfocused), so it paints the focused terminal bed and ink, as the app's terminal does. A frame passes
+// focused={false} for every terminal without key focus: all but the one with it, and every terminal when none has it
+// (another pane holds focus, or a pending request's draft is selected). Such a terminal paints the unfocused
+// bed and ink and drops the trailing cursor cell, because a terminal draws its cursor only while its bed paints focused
+// (RULES.md section 4, One focus and Terminal cursor). With the search bar open, its one match ("handshake", 1/1) is
+// the active match: the active-match fill under the active-match ink for the bed's focus, as the search bar frames
+// draw it and as the app picks it (search_paint.rs SearchHighlights::for_theme).
 const TERM = ["$ tasty remote attach build-01", "connecting to build-01:7420 …", "handshake ok · tasty 0.9.4", "requesting workspace layout", "$ ▌"];
-function TermSurface({ loading, search, moveRing, boxes, rm, w = "var(--tasty-size-288)", h = "var(--tasty-size-140)" }) {
+const termMatch = (focused) => <><mark style={{ background: "var(--tasty-search-match-active-bg)", color: focused ? "var(--tasty-search-match-active-fg)" : "var(--tasty-search-match-active-unfocused-fg)" }}>handshake</mark> ok · tasty 0.9.4</>;
+function TermSurface({ loading, search, moveRing, boxes, rm, focused = true, w = "var(--tasty-size-288)", h = "var(--tasty-size-140)" }) {
+  const bed = focused ? "focused" : "unfocused";
+  const lines = focused ? TERM : TERM.map((l) => l.replace(/▌$/, ""));
   return (
-    <div style={{ position: "relative", width: w, height: h, boxSizing: "border-box", padding: "var(--tasty-space-sm)", overflow: "hidden", background: "var(--tasty-bg-panel)",
-      border: "var(--tasty-border-width) solid var(--tasty-border-default)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: "var(--tasty-text-secondary)" }}>
-      {TERM.map((l, i) => <div key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
+    <div style={{ position: "relative", width: w, height: h, boxSizing: "border-box", padding: "var(--tasty-space-sm)", overflow: "hidden", background: `var(--tasty-surface-terminal-${bed}-bg)`,
+      border: "var(--tasty-border-width) solid var(--tasty-border-default)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
+      {lines.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{search && i === 2 ? termMatch(focused) : l}</div>)}
       {moveRing && <span style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 var(--tasty-move-source-ring-width) var(--tasty-move-source-ring)", pointerEvents: "none" }} />}
       <LoadingOverlay kind="surface" visible={!!loading} reducedMotion={rm} style={boxes ? BOX : undefined} />
+      {/* the open search bar, drawn small: it shows no field focus edge, so key focus is back in the terminal and the bar
+          draws popup-border-unfocused (RULES.md "Popup focus"), as the search bar frames' resting state does */}
       {search && (
-        <div style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-size-24)", padding: "0 var(--tasty-space-sm)",
-          background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-search-bar-border)", borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-muted)", fontSize: "var(--tasty-font-size-caption)" }}>
+        <div {...popupFocusAttr(false)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-size-24)", padding: "0 var(--tasty-space-sm)",
+          background: "var(--tasty-surface-raised)", border: `var(--tasty-border-width) solid ${popupBorderColor(false)}`, borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-muted)", fontSize: "var(--tasty-font-size-caption)" }}>
           <Icon name="search" size="var(--tasty-icon-size-xs)" /><span style={{ color: "var(--tasty-text-primary)" }}>handshake</span><span>1/1</span>
         </div>
       )}
@@ -164,7 +183,7 @@ function DocSurface({ loading, boxes, rm }) {
 function WebViewSurface() {
   return (
     <div style={{ width: "var(--tasty-size-288)", height: "var(--tasty-size-140)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "var(--tasty-space-md)",
-      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) dashed var(--tasty-border-strong)", ...mono }}>WebView (native, drawn above Tasty) · no in-surface spinner · the tab and the LNB card carry it</div>
+      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) dashed var(--tasty-specimen-annotation-border)", ...mono }}>WebView (native, drawn above Tasty) · no in-surface spinner · the tab and the LNB card carry it</div>
   );
 }
 
@@ -176,8 +195,8 @@ function MiniWindow({ loading, rm }) {
         <LAv ch="T" /><LAv ch="B" state="active" mirror loading={loading} rm={rm} /><LAv ch="S" notif />
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", background: "var(--tasty-surface-raised)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", overflow: "hidden" }}>
-          <LTab label="build-server" active loading={loading} rm={rm} /><LTab label="logs" busy />
+        <div style={{ display: "flex", background: "var(--tasty-surface-raised)", overflow: "hidden" }}>
+          <LTab label="build-server" active loading={loading} rm={rm} ground="raised" /><LTab label="logs" busy ground="raised" />
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex" }}><TermSurface loading={loading} rm={rm} w="100%" h="100%" /></div>
       </div>
@@ -193,7 +212,7 @@ function GalleryLoadingOverlay() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · overlay boxes shown</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · overlay boxes shown</span>
               <Pair label="surface" off={<TermSurface />} on={<TermSurface loading boxes />} />
               <Pair label="tab" off={<TabBed><LTab active /></TabBed>} on={<TabBed><LTab active loading boxes /></TabBed>} />
               <Pair label="LNB card" off={<LnbBed><LRow active /></LnbBed>} on={<LnbBed><LRow active loading boxes /></LnbBed>} />
@@ -211,9 +230,9 @@ function GalleryLoadingOverlay() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               {[["inactive", {}], ["active", { active: true }], ["hover · close shows", { hover: true }], ["attention · needs-input", { att: "needs-input" }], ["attention · completion", { att: "completion" }],
-                ["busy + loading", { busy: true, active: true }], ["move + HTML marker", { kind: "html", label: "report.html", move: true, marker: true }], ["narrow 120 · long title", { active: true, busy: true, move: true, label: "remote-attach-build-farm-eu", width: "var(--tasty-size-120)" }],
+                ["busy + loading", { busy: true, active: true }], ["move + HTML marker", { kind: "html", label: "report.html", move: true, marker: true }], ["narrow 120 · long title", { busy: true, move: true, label: "remote-attach-build-farm-eu", width: "var(--tasty-size-120)" }],
                 ["Ctrl held · keycap above", { active: true, keycap: "2" }]].map(([c, p]) => (
                 <Pair key={c} label={c} off={<TabBed><LTab {...p} /></TabBed>} on={<TabBed><LTab {...p} loading /></TabBed>} />
               ))}
@@ -223,7 +242,7 @@ function GalleryLoadingOverlay() {
           ))}
         </Stage>
         <Meta
-          specs={[["covers", "kind icon only"], ["bed", "the cell's resolved fill (tab-bg / surface-hover / tab-bg-active)"], ["kept", "label · attention colour · indicator · marker · move · busy · close"], ["busy + loading", "both visible — arc left, green dot right"], ["Ctrl keycap", "above the spinner (same slot)"], ["off-screen tab", "not drawn · no repaint"]]}
+          specs={[["covers", "kind icon only"], ["bed", "the cell's resolved fill (tab-bg or tab-bg-raised by pane focus, tab-bg-hover for hovered inactive tabs, tab-bg-active only for active tabs with Fill)"], ["kept", "label · attention colour · indicator · marker · move · busy · close"], ["busy + loading", "both visible — arc left, green dot right"], ["Ctrl keycap", "above the spinner (same slot)"], ["off-screen tab", "not drawn · no repaint"]]}
           tokens={[{ tok: "--tasty-loading-overlay-tab-size", use: "→ tab-icon-size 14" }]} />
       </Spec>
 
@@ -232,7 +251,7 @@ function GalleryLoadingOverlay() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               {[["inactive", { status: "idle" }], ["active", { active: true }], ["hover", { hover: true, status: "idle" }], ["attached ring", { attached: true }],
                 ["REMOTE · subtitle · description · notif", { mirror: true, subtitle: "build-01 · 4 surfaces", description: "Nightly build farm, EU region. Mirrors the remote host's layout.", notif: 3 }],
                 ["Alt held · keycap above", { active: true, keycap: "2" }]].map(([c, p]) => (
@@ -251,10 +270,10 @@ function GalleryLoadingOverlay() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap" }}>
-                {[["idle", {}], ["active", { state: "active" }], ["hover", { state: "hover" }], ["notif", { notif: true }], ["attached ring", { ring: true }], ["mirror", { mirror: true }], ["move", { move: true }], ["refused", { refused: true }],
-                  ["all marks", { notif: true, ring: true, mirror: true, move: true, refused: true, state: "active" }], ["keycap above", { keycap: "2" }]].map(([c, p]) => (
+                {[["idle", {}], ["active", { state: "active" }], ["hover", { state: "hover" }], ["notif", { notif: true }], ["attached ring", { ring: true }], ["mirror", { mirror: true }], ["move", { move: true }], ["remote refused", { mirror: "offline", refused: true }],
+                  ["idle with all four corners", { notif: true, mirror: "offline", move: true, refused: true }], ["keycap above", { keycap: "2" }]].map(([c, p]) => (
                   <Pair key={c} label={c} off={<RailBed><LAv {...p} /></RailBed>} on={<RailBed><LAv {...p} loading /></RailBed>} />
                 ))}
               </div>
@@ -271,7 +290,7 @@ function GalleryLoadingOverlay() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               <Pair label="terminal" off={<TermSurface />} on={<TermSurface loading />} />
               <Pair label="terminal · search bar + move ring" off={<TermSurface search moveRing />} on={<TermSurface search moveRing loading />} />
               <Pair label="egui surface (markdown)" off={<DocSurface />} on={<DocSurface loading />} />
@@ -289,13 +308,13 @@ function GalleryLoadingOverlay() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexDirection: "column", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               <Pair label="rail + tab + surface" off={<MiniWindow />} on={<MiniWindow loading />} />
               <div>{cap("reduced motion · still arc")}<MiniWindow loading rm /></div>
             </Themed>
           ))}
-          <Themed>
-            <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>UI scale (zoom) · Mocha</span>
+          <Themed attr="mocha">
+            <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>UI scale (zoom) · Mocha</span>
             <div style={{ display: "flex", gap: "var(--tasty-space-lg)", alignItems: "flex-start", flexWrap: "wrap" }}>
               {["1", "1.25", "1.5"].map((z) => (
                 <div key={z}>{cap("×" + z)}
@@ -310,13 +329,13 @@ function GalleryLoadingOverlay() {
           </Themed>
         </Stage>
         <Meta
-          specs={[["switching", "per placement, by its caller"], ["delay", "200 · loading-overlay-delay (same role as explorer-address-pending-delay)"], ["in / out", "no fade · gone immediately on finish or failure"], ["rotation", "spinner-duration 900"], ["reduced motion", "still arc + track (Spinner reducedMotion=\"arc\")"], ["scale", "token sizes × ui-scale; stroke 2px at 1×"], ["hidden placements", "off-screen tab / collapsed card not drawn → no repaint"]]}
-          tokens={[{ tok: "--tasty-loading-overlay-delay", use: "→ motion-ui-fade 200" }, { tok: "--tasty-spinner-duration", use: "→ duration-900" }]} />
+          specs={[["switching", "per placement, by its caller"], ["delay", "200 · loading-overlay-delay → motion-busy-delay (as explorer-address-pending-delay and pending-indicator-delay)"], ["in / out", "no fade · gone immediately on finish or failure"], ["rotation", "spinner-duration 900"], ["reduced motion", "still arc + track (Spinner reducedMotion=\"arc\")"], ["scale", "token sizes × ui-scale; stroke 2px at 1×"], ["hidden placements", "off-screen tab / collapsed card not drawn → no repaint"]]}
+          tokens={[{ tok: "--tasty-loading-overlay-delay", use: "→ motion-busy-delay 200" }, { tok: "--tasty-spinner-duration", use: "→ duration-900" }]} />
       </Spec>
 
       <Spec id="labels-and-tooltips" title="Labels and tooltips">
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-sm)", minHeight: 0 }}>
-          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>The overlay has no tooltip of its own (no hit-test). The existing tab / avatar / card tooltip gains a second line from the caller's key; screen readers get the same string as the overlay's label.</span>
+          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>The overlay has no tooltip of its own (no hit-test). The existing tab / avatar / card tooltip gains a second line from the caller's key; screen readers get the same string as the overlay's label.</span>
         </Stage>
         <Meta
           specs={[["loading.generic", "en Loading… · ko 불러오는 중… · ja 読み込み中…"], ["loading.remote_attach", "en Attaching… · ko 연결하는 중… · ja 接続中…"], ["tooltip", "existing tooltip + second line (muted)"], ["a11y", "role=status on the overlay, label = same key"]]} />

@@ -7,6 +7,9 @@ import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { Icon } from "../chrome.jsx";
+import { useDraft } from "./settings_draft.jsx";
+import { bindingKeycap, endChildEscape } from "./shared.jsx";
+import { useKbpDrafts, kbpLabel, KBP_PLUGINS } from "./kb_plugins_subtab.jsx";
 
 // Tasty UI kit — Settings › Keybindings › Import / Export.
 // Borrows the Preset
@@ -17,8 +20,15 @@ import { Icon } from "../chrome.jsx";
 //   • A per-row SELECT column (partial apply — user decision §6-2).
 //   (The OPTION MIGRATION card was removed 2026-10-10 b12: Win / Super now record as `option`, so an
 //    option binding matches on every OS and nothing needs migrating.)
-// Apply writes the draft; the window footer's Save commits it (same 2-stage
-// contract as Preset). Rendered full-bleed — it owns its own scroll.
+// Apply writes the selected rows into the settings window's draft (settings_draft.jsx), the same draft the
+// other Keybindings subtabs read: a general, quick-switch or script row under "keybindings.bindings" (action ->
+// combo, read by KeyRow), a plugin row as its imported override under "keybindings.plugins.drafts" (pluginId/cmdId,
+// read by the Plugins subtab). A plugin row's Current shows the override in effect, Inherit as @source. It is
+// changed when its override value differs from the imported one: no override and an explicit override with the
+// same keys or source are different values. The window footer's Save commits it and Cancel drops it (same 2-stage contract as
+// Preset). The preview stays after Apply and the draft outlives a tab switch, so Current shows
+// the drafted combo and an applied row leaves the default Changed only view. Apply is disabled only when no row is
+// selected; a file that cannot be read shows no Apply. Rendered full-bleed — it owns its own scroll.
 
 
 
@@ -28,8 +38,8 @@ const IE_GROUPS = [
   { id: "general", label: "General bindings", rows: [
     { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
     { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Ctrl+Shift+P" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+Alt+D" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+K" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+Alt+D" },
     { action: "Screenshot to clipboard", cur: "None", next: "Ctrl+Shift+4" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
@@ -45,13 +55,29 @@ const IE_GROUPS = [
     { action: "rotate-logs.lua", cur: "None", next: "Ctrl+Alt+2" },
   ] },
   { id: "plugins", label: "Plugin overrides", rows: [
-    { action: "open panel", plugin: "git-helper", cur: "Ctrl+Alt+G", next: "Ctrl+Alt+G" },
-    { action: "review staged", plugin: "ai-review", cur: "Ctrl+Alt+R", next: "Ctrl+Shift+R" },
+    // Commands of the Plugins subtab's kit plugins (kb_plugins_subtab.jsx), so an applied row shows there. ov is the
+    // imported override; next is its line (kbpLabel), and cur the line of the command's manifest default.
+    { action: "Stage hunk", plugin: "git-helper", cmd: "stage", ov: { mode: "custom", keys: "ctrl+alt+g" } },
+    { action: "Open clipboard viewer", plugin: "clipboard-viewer", cmd: "open", ov: { mode: "custom", keys: "ctrl+shift+y" } },
+    { action: "Paste last entry as plain text", plugin: "clipboard-viewer", cmd: "paste-plain", ov: { mode: "inherit", source: "clipboard.paste" } },
   ] },
 ];
 
 // Quick-switch modifier combos (non-macOS now includes option = Win / Super: 15 combos).
 const MODIFIER_COMBOS = ["Ctrl", "Alt", "Shift", "Ctrl+Alt", "Ctrl+Shift", "Alt+Shift", "Ctrl+Alt+Shift"];
+
+// Two plugin overrides as values: absent equals only absent; otherwise the same mode and the same keys or source.
+const ieKeys = (k) => (k || "").split(",").map((c) => c.replace(/\s+/g, "").toLowerCase()).filter(Boolean).join(",");
+const ieSameOverride = (a, b) => {
+  if (!a || !b) return !a && !b;
+  if (a.mode !== b.mode) return false;
+  if (a.mode === "custom") return ieKeys(a.keys) === ieKeys(b.keys);
+  if (a.mode === "inherit") return a.source === b.source;
+  return true;
+};
+// A plugin row's command in the Plugins subtab's list, and its manifest default (what applies with no override).
+const ieManifest = (r) => KBP_PLUGINS.find((p) => p.id === r.plugin).commands.find((c) => c.id === r.cmd).manifest;
+IE_GROUPS.forEach((g) => g.rows.forEach((r) => { if (r.plugin) { r.next = kbpLabel(r.ov); r.cur = kbpLabel(ieManifest(r)); } }));
 
 const IE_DISCARDED = ["k8s-lens", "s3-browser"];
 
@@ -60,7 +86,11 @@ const microCaps = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTra
   letterSpacing: "var(--tasty-letter-spacing-caps)" };
 
 // ── Diff grid — 4 columns (select · action · current · imported) ─────────
-function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel }) {
+// keycap: how a combo is drawn, the window's platform rule (bindingKeycap), so Current and Imported read the same as
+// the Keybindings rows. A plugin row's line (kbpLabel) is drawn combo by combo the same way; its @source and None stay
+// as they are. It changes only the drawing: the rows compare and apply their values as written.
+function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next, keycap = (v) => v }) {
+  const lineKeycap = (line) => (line === "None" || line.startsWith("@") ? line : line.split(", ").map(keycap).join(", "));
   const head = { ...microCaps, color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
   const cell = { padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
@@ -72,7 +102,7 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
       <div style={{ ...head }}>Current</div>
       <div style={{ ...head }}>Imported</div>
       {groups.map((g) => {
-        const rows = changedOnly ? g.rows.filter((r) => r.cur !== r.next) : g.rows;
+        const rows = changedOnly ? g.rows.filter((r) => isChanged(g, r)) : g.rows;
         const isOpen = !collapsed[g.id];
         const on = rows.length > 0 && rows.every((r) => sel[g.id + r.action] !== false);
         return (
@@ -82,7 +112,7 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                 It does NOT repeat the column headers. */}
             <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
               padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-surface-raised)",
-              borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+              borderBottom: "var(--tasty-border-width) solid var(--tasty-border-strong)" }}>
               <Checkbox checked={on} onChange={() => onSel(g, !on)} aria-label={"Select all in " + g.label} />
               <button type="button" onClick={() => onToggleGroup(g.id)} style={{ border: 0, background: "transparent", cursor: "pointer",
                 display: "flex", alignItems: "center", gap: 6, padding: 0 }}>
@@ -92,11 +122,11 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                 <span style={{ ...microCaps, color: "var(--tasty-text-secondary)" }}>{g.label}</span>
               </button>
               <span style={{ ...mono, fontSize: 11, color: "var(--tasty-text-muted)" }}>
-                {g.rows.filter((r) => r.cur !== r.next).length} changed · {g.rows.length} total
+                {g.rows.filter((r) => isChanged(g, r)).length} changed · {g.rows.length} total
               </span>
             </div>
             {isOpen && rows.map((r) => {
-              const changed = r.cur !== r.next;
+              const changed = isChanged(g, r);
               const key = g.id + r.action;
               return (
                 <React.Fragment key={key}>
@@ -114,9 +144,9 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                     )}
                     {r.note && <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>{r.note}</span>}
                   </div>
-                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.cur}</div>
+                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(cur(g, r)) : keycap(cur(g, r))}</div>
                   <div style={{ ...cell, ...mono,
-                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary)" : "var(--tasty-text-muted)" }}>{r.next}</div>
+                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(r.next) : keycap(r.next)}</div>
                 </React.Fragment>
               );
             })}
@@ -134,7 +164,7 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)",
       padding: "var(--tasty-kb-ie-notice-inset)", borderRadius: "var(--tasty-radius)",
-      background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>
+      background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-md)" }}>
       <span style={{ display: "inline-flex", flex: "none", marginTop: 2, color: "var(--tasty-text-muted)" }}><Icon name={glyph} size={16} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -153,12 +183,38 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // (it already runs one for the shortcut-conflict confirm) — not a DrillDown
 // step, because the drill-down is already spoken for by the preview, and the
 // same picker serves both Export (save target) and Import (open).
+// Esc (with no modifier, isCloseEscape) closes the picker alone and ends there: the Settings window under it stays open
+// with its draft, as a child popup takes Esc in its own step, the same way as the window's trigger menu and rename field.
+// The capture listener ends every Esc while the picker is open, a modified one included, before a host's Esc reaches the
+// window (endChildEscape). A gallery frame that draws the picker inside an inert box takes no keys there.
+// A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
+// opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
+// the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
 function IePickerPopup({ mode, onClose, onPick }) {
+  const ref = React.useRef(null);
+  const close = React.useRef(onClose);
+  close.current = onClose;
+  React.useEffect(() => {
+    const opener = document.activeElement;
+    const onKey = (e) => {
+      if (ref.current?.closest("[inert]")) return;
+      endChildEscape(e, () => close.current());
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      const at = document.activeElement;
+      const lost = !at || at === document.body || !at.isConnected;
+      if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected && !opener.closest("[inert]")) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, []);
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
+    <div ref={ref} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
       background: "var(--tasty-scrim-bg)", zIndex: 3 }}>
       <div style={{ width: 420, background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)",
-        border: "var(--tasty-border-width) solid var(--tasty-border-strong)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
+        border: "var(--tasty-border-width) solid var(--tasty-border-frame)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
         <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-titlebar-height)", padding: "0 var(--tasty-space-sm) 0 var(--tasty-space-md)",
           background: "var(--tasty-bg-app)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
           <span style={{ fontSize: 12, color: "var(--tasty-titlebar-fg)" }}>{mode === "export" ? "Export to…" : "Open keybinding file"}</span>
@@ -179,15 +235,40 @@ function IePickerPopup({ mode, onClose, onPick }) {
   );
 }
 
-// `variant` drives the specimen states: "ready" (entry), "detail", "failed", "exportfailed".
-function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCause = "readonly", osError = "os error 28: No space left on device" }) {
+// `variant` drives the specimen states: "ready" (entry), "detail", "failed", "exportfailed". Gallery frames outside a
+// SettingsWindow seed the rest: seedBindings (keybindings.bindings already applied), seedSel (row selection by
+// group id + action, false = unselected) and changedOnly (the filter's first value). os: the Settings window's platform,
+// so the preview draws combos as the window's Keybindings rows do (bindingKeycap); without it they are drawn as written.
+function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCause = "readonly", osError = "os error 28: No space left on device",
+                                seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true, os }) {
   const [view, setView] = React.useState(variant === "ready" || variant === "exportfailed" ? "list" : "detail");
   const [picker, setPicker] = React.useState(null);
-  const [changedOnly, setChangedOnly] = React.useState(true);
+  // An import pick swaps the screen: the control that opened the picker (Import…, Choose another file) leaves the page
+  // with the old screen, so the picker has nothing to give the focus back to. The focus goes to the new screen's Back
+  // instead, its first control, so it stays in the Settings window and does not fall to the page body.
+  const rootRef = React.useRef(null);
+  const focusBack = React.useRef(false);
+  React.useEffect(() => {
+    if (!focusBack.current || picker || view !== "detail") return;
+    focusBack.current = false;
+    rootRef.current?.querySelector(".tasty-drilldown__backbar button")?.focus({ preventScroll: true });
+  });
+  const [changedOnly, setChangedOnly] = React.useState(changedOnly0);
   const [collapsed, setCollapsed] = React.useState({});
-  const [sel, setSel] = React.useState({});
+  const [sel, setSel] = React.useState(seedSel || {});
   const [failed, setFailed] = React.useState(variant === "failed");
   const [exportError, setExportError] = React.useState(variant === "exportfailed" ? "~/tasty/" + IE_FILE : null);
+  // The window's keybinding draft, shared with the other Keybindings subtabs. Outside a SettingsWindow (a gallery
+  // specimen on its own) it is the subtab's own state.
+  const [bindings, setBindings] = useDraft("keybindings.bindings", seedBindings || {});
+  // The Plugins subtab's draft, with its Save step, so Save keeps an applied plugin row without that subtab opened.
+  const [, pluginDrafts, setPluginDrafts] = useKbpDrafts();
+  const pluginKey = (r) => r.plugin + "/" + r.cmd;
+  const cur = (g, r) => {
+    if (!r.plugin) return bindings[r.action] ?? r.cur;
+    // The override in effect: the draft's (which starts from the saved one), else the manifest default.
+    return kbpLabel(pluginDrafts[pluginKey(r)] ?? ieManifest(r));
+  };
   const onSel = (g, next, row) => setSel((s) => {
     const c = { ...s };
     (row ? [row] : g.rows).forEach((r) => { c[g.id + r.action] = next; });
@@ -195,16 +276,27 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
   });
 
   const total = IE_GROUPS.reduce((n, g) => n + g.rows.length, 0);
-  const changed = IE_GROUPS.reduce((n, g) => n + g.rows.filter((r) => r.cur !== r.next).length, 0);
+  // A plugin row compares override values, not lines: the draft's override (none when absent) against the imported one.
+  const isChanged = (g, r) => (r.plugin ? !ieSameOverride(pluginDrafts[pluginKey(r)], r.ov) : cur(g, r) !== r.next);
+  const changed = IE_GROUPS.reduce((n, g) => n + g.rows.filter((r) => isChanged(g, r)).length, 0);
   const picked = IE_GROUPS.reduce((n, g) => n + g.rows.filter((r) => sel[g.id + r.action] !== false).length, 0);
+  // Apply writes every selected row: a general row's imported combo, a plugin row's imported override as it is, so a
+  // plugin row with no override gains one even when its keys are the manifest's.
+  const toApply = IE_GROUPS.flatMap((g) => g.rows.filter((r) => sel[g.id + r.action] !== false));
+  const apply = () => {
+    setBindings((b) => ({ ...b, ...Object.fromEntries(toApply.filter((r) => !r.plugin).map((r) => [r.action, r.next])) }));
+    setPluginDrafts((d) => ({ ...d, ...Object.fromEntries(toApply.filter((r) => r.plugin)
+      .map((r) => [pluginKey(r), r.ov])) }));
+    onFlash && onFlash("Applied to draft — press Save to commit");
+  };
 
   const detail = failed ? (
     // §6-6 — a broken file is a fact about the thing you were looking at, so it
     // is told INLINE in the detail area, not as a toast or a popup.
     <div style={{ padding: "var(--tasty-space-lg)" }}>
       <div style={{ borderRadius: "var(--tasty-radius)", padding: "var(--tasty-kb-ie-notice-inset)",
-        background: "color-mix(in srgb, var(--tasty-accent-danger) 12%, transparent)",
-        border: "var(--tasty-border-width) solid color-mix(in srgb, var(--tasty-accent-danger) 35%, transparent)" }}>
+        background: "var(--tasty-tint-danger-bg)",
+        border: "var(--tasty-border-width) solid var(--tasty-tint-danger-border)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-accent-danger-raised)", fontSize: 13, fontWeight: 600 }}>
           <Icon name="alertCircle" size={16} /><span>This file can't be read as keybindings</span>
         </div>
@@ -235,13 +327,13 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
         <span>{IE_DISCARDED.length} plugin overrides were dropped — those plugins aren't installed here
           (<span style={mono}>{IE_DISCARDED.join(", ")}</span>).</span>
       </div>
-      <IeDiffTable groups={IE_GROUPS} changedOnly={changedOnly} collapsed={collapsed}
-        onToggleGroup={(id) => setCollapsed((c) => ({ ...c, [id]: !c[id] }))} sel={sel} onSel={onSel} />
+      <IeDiffTable groups={IE_GROUPS} changedOnly={changedOnly} collapsed={collapsed} keycap={(v) => bindingKeycap(v, os)}
+        onToggleGroup={(id) => setCollapsed((c) => ({ ...c, [id]: !c[id] }))} sel={sel} onSel={onSel} cur={cur} isChanged={isChanged} />
     </div>
   );
 
   return (
-    <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <div ref={rootRef} style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <DrillDown
         view={view}
         title="Import keybindings"
@@ -252,8 +344,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
               {changedOnly ? "Show all " + total : "Changed only"}
             </Button>
 
-            <Button variant="primary" size="sm" disabled={picked === 0}
-              onClick={() => onFlash && onFlash("Applied to draft — press Save to commit")}>Apply</Button>
+            <Button variant="primary" size="sm" disabled={picked === 0} onClick={apply}>Apply</Button>
           </div>
         )}
         detail={detail}
@@ -266,14 +357,14 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           <IeActionRow glyph="download" title="Export"
             desc="Writes every binding — general, quick switch, script bindings and plugin overrides — to one file."
             action={<Button variant="secondary" size="sm" disabled={!!exportError} onClick={() => setPicker("export")}>Export…</Button>}
-            notice={exportError && (
+            notice={exportError && (<>
               <div style={{ borderRadius: "var(--tasty-radius)", padding: "var(--tasty-kb-ie-notice-inset)",
-                background: "color-mix(in srgb, var(--tasty-accent-danger) 12%, transparent)",
-                border: "var(--tasty-border-width) solid color-mix(in srgb, var(--tasty-accent-danger) 35%, transparent)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-accent-danger-raised)", fontSize: 13, fontWeight: 600 }}>
-                  <Icon name="alertCircle" size={16} /><span>The export wasn't written</span>
+                background: "var(--tasty-tint-danger-bg)",
+                border: "var(--tasty-border-width) solid var(--tasty-tint-danger-border)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-accent-danger-strong)", fontSize: 13, fontWeight: 600 }}>
+                  <span style={{ display: "inline-flex", color: "var(--tasty-accent-danger-raised)" }}><Icon name="alertCircle" size={16} /></span><span>The export wasn't written</span>
                 </div>
-                <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--tasty-text-secondary)", maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>
+                <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--tasty-text-on-active)", maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>
                   {/* The middle clause comes from a FIXED set; an unknown cause falls
                       back to "the write didn't finish." and the OS string goes on its
                       own muted line below — never spliced into the sentence. */}
@@ -283,15 +374,17 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
                         : "the write didn't finish."} Nothing was written.
                 </p>
                 {failCause === "other" && osError && (
-                  <div style={{ ...mono, marginTop: "var(--tasty-space-xs)", fontSize: 11, color: "var(--tasty-text-muted)",
+                  <div style={{ ...mono, marginTop: "var(--tasty-space-xs)", fontSize: 11, color: "var(--tasty-text-on-active)",
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "var(--tasty-measure-md)" }} title={osError}>{osError}</div>
                 )}
-                <div style={{ marginTop: "var(--tasty-space-sm)", display: "flex", gap: "var(--tasty-space-sm)" }}>
-                  <Button variant="secondary" size="sm" onClick={() => setExportError(null)}>Try again</Button>
-                  <Button variant="ghost" size="sm" onClick={() => { setExportError(null); setPicker("export"); }}>Choose another location…</Button>
-                </div>
               </div>
-            )} />
+              {/* The actions sit under the tint, on the card's own raised ground: Button has
+                  contracts for raised (ground="raised"), none for a tint host. */}
+              <div style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
+                <Button variant="secondary" ground="raised" size="sm" onClick={() => setExportError(null)}>Try again</Button>
+                <Button variant="ghost" ground="raised" size="sm" onClick={() => { setExportError(null); setPicker("export"); }}>Choose another location…</Button>
+              </div>
+            </>)} />
           <IeActionRow glyph="file" title="Import"
             desc="Reads a keybinding file and shows the changes against your current bindings before anything is written."
             action={<Button variant="primary" size="sm" onClick={() => setPicker("import")}>Import…</Button>} />
@@ -303,7 +396,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           // §6-7 — export feedback is the window's own TOAST carrying the
           // resolved path; there is no result screen to return to.
           if (m === "export") onFlash && onFlash("Exported to ~/tasty/" + IE_FILE);
-          else { setFailed(false); setView("detail"); }
+          else { focusBack.current = true; setFailed(false); setView("detail"); }
         }} />
       )}
     </div>

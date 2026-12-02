@@ -1,5 +1,5 @@
 import React from "react";
-import { Icon, StatusDot, Tooltip } from "../../components/index.js";
+import { Icon, StatusDot, Tooltip, tabLook, TabMark } from "../../components/index.js";
 import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Layouts › Pane tab strip: tab-cell status cluster, scroll arrows,
@@ -30,26 +30,27 @@ function Marker({ kind, hover }) {
     </span>
   );
 }
-function TabCellS({ label = "report.html", active, hover, marker, markerHover, markerTip, move, busy, width = "var(--tasty-tab-width)" }) {
+// ground: the strip's fill, which the cell keeps (Tab's ground); the fill, ink and active mark come from the Tab's tabLook.
+// The kind icon and the close glyph read text-secondary whatever the label reads, as the app paints them (tab_bar/tab.rs).
+function TabCellS({ label = "report.html", active, hover, marker, markerHover, markerTip, move, busy, ground = "mantle", width = "var(--tasty-tab-width)" }) {
   const showX = active || hover;
-  const fg = active ? "var(--tasty-tab-fg-active)" : hover ? "var(--tasty-tab-fg-hover)" : "var(--tasty-tab-fg)";
+  const look = tabLook({ active, hover, ground });
   return (
-    <div style={{ position: "relative", width, height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-tab-gap)",
-      padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: fg,
-      background: active ? "var(--tasty-tab-bg-active)" : hover ? "var(--tasty-surface-hover)" : "var(--tasty-tab-bg)",
+    <div style={{ position: "relative", width, height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "center",
+      padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: look.ink, background: look.fill,
       borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
-      {active && <span style={{ position: "absolute", top: 0, left: 0, right: 0, height: "var(--tasty-tab-indicator-width)", background: "var(--tasty-tab-indicator)" }} />}
-      <Icon name="html" size="var(--tasty-tab-icon-size)" />
+      <TabMark mark={look.mark} />
+      <span style={{ display: "inline-flex", flex: "none", marginRight: "var(--tasty-tab-icon-gap)", color: "var(--tasty-text-secondary)" }}><Icon name="html" size="var(--tasty-tab-icon-size)" /></span>
       <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-caption)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
       {/* right cluster — fixed slots, never shrink; the label gives way first */}
-      <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--tasty-tab-status-gap)" }}>
+      <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--tasty-tab-status-gap)", marginLeft: "var(--tasty-tab-gap)" }}>
         {marker && (markerTip
           ? <Tooltip open placement="top" content={marker === "blocked" ? "Scripts blocked. Click to show the notice again." : "Scripts allowed for this document until Tasty restarts"}><Marker kind={marker} hover={markerHover} /></Tooltip>
           : <Marker kind={marker} hover={markerHover} />)}
         {move && <span style={{ display: "inline-flex", color: "var(--tasty-move-source-glyph)" }}><Icon name="move" size="var(--tasty-move-source-glyph-size)" /></span>}
         {busy && <span style={{ display: "inline-flex", ["--tasty-status-dot-size"]: "var(--tasty-tab-dot-size)" }}><StatusDot status="running" /></span>}
         <span style={{ width: "var(--tasty-tab-close-size)", height: "var(--tasty-tab-close-size)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-          borderRadius: "var(--tasty-tab-close-radius)", color: "var(--tasty-text-muted)", visibility: showX ? "visible" : "hidden" }}><Icon name="close" size="var(--tasty-icon-size-xs)" /></span>
+          borderRadius: "var(--tasty-tab-close-radius)", color: "var(--tasty-text-secondary)", visibility: showX ? "visible" : "hidden" }}><Icon name="close" size="var(--tasty-icon-size-xs)" /></span>
       </span>
     </div>
   );
@@ -69,10 +70,10 @@ function Arrow({ dir, disabled, hover, move }) {
 function Strip({ focused = true, at = "start", hoverSide, moveSide, tabs }) {
   return (
     <div style={{ display: "flex", alignItems: "stretch", width: "var(--tasty-size-560)", maxWidth: "100%", overflow: "hidden",
-      background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)" }}>
       <Arrow dir="left" disabled={at === "start"} hover={hoverSide === "left"} move={moveSide === "left"} />
       <div style={{ flex: 1, minWidth: 0, display: "flex", overflow: "hidden" }}>
-        {(tabs || ["server", "dev", "vim", "logs", "tests"]).map((t, i) => <TabCellS key={t} label={t} active={i === 1} />)}
+        {(tabs || ["server", "dev", "vim", "logs", "tests"]).map((t, i) => <TabCellS key={t} label={t} active={i === 1} ground={focused ? "raised" : "mantle"} />)}
       </div>
       <Arrow dir="right" disabled={at === "end"} hover={hoverSide === "right"} move={moveSide === "right"} />
     </div>
@@ -87,17 +88,17 @@ function GalleryTabStrip() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               {[["marker only · inactive", { marker: "blocked" }], ["marker only · active", { marker: "blocked", active: true }], ["allowed · active", { marker: "allowed", active: true }],
                 ["marker + busy", { marker: "blocked", busy: true }], ["marker + move", { marker: "blocked", move: true }], ["marker + move + busy · hover", { marker: "blocked", move: true, busy: true, hover: true }],
-                ["hover on the lock", { marker: "blocked", hover: true, markerHover: true }], ["narrow tab — label ellipsises", { marker: "blocked", move: true, busy: true, active: true, label: "quarterly-report-final.html", width: "var(--tasty-size-120)" }]].map(([c, p]) => (
+                ["hover on the lock", { marker: "blocked", hover: true, markerHover: true }], ["narrow tab — label ellipsises", { marker: "blocked", move: true, busy: true, label: "quarterly-report-final.html", width: "var(--tasty-size-120)" }]].map(([c, p]) => (
                 <div key={c}>{cap(c)}<div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}><TabCellS {...p} /></div></div>
               ))}
             </Themed>
           ))}
         </Stage>
         <Meta
-          specs={[["order", "label … | marker · move · busy · close"], ["cluster gap", "4 · tab-status-gap"], ["label → cluster", "8 · tab-gap"], ["squeeze", "label ellipsises; cluster fixed"], ["lock hit", "16 × 16, hover = overlay-hover"], ["lock click", "re-shows the banner only (no tab switch, no focus change) · mouse only"], ["scriptFile", "tooltip only"], ["tooltip placement", "top → bottom → inside the strip (1px border-width tolerance) · none clears → inside the strip (see next spec)"]]}
+          specs={[["order", "label … | marker · move · busy · close"], ["cluster gap", "4 · tab-status-gap"], ["icon → label", <span className="tok">--tasty-tab-icon-gap</span>], ["label → cluster", "8 · tab-gap"], ["squeeze", "label ellipsises; cluster fixed"], ["lock hit", "16 × 16, hover = overlay-hover"], ["lock click", "re-shows the banner only (no tab switch, no focus change) · mouse only"], ["scriptFile", "tooltip only"], ["tooltip placement", "top → bottom → inside the strip (1px border-width tolerance) · none clears → inside the strip (see next spec)"]]}
           tokens={[{ tok: "--tasty-tab-status-gap", use: "→ space-xs 4" }, { tok: "--tasty-html-script-marker-hit", use: "→ size-16" }, { tok: "--tasty-html-script-marker-hover-bg", use: "→ overlay-hover" }, { tok: "--tasty-html-script-marker-fg", use: "lock", color: "var(--tasty-html-script-marker-fg)" }]} />
       </Spec>
 
@@ -106,21 +107,21 @@ function GalleryTabStrip() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", paddingRight: "var(--tasty-size-120)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexDirection: "column", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · html tab active, lock hovered</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · html tab active, lock hovered</span>
               <div style={{ width: "var(--tasty-size-320)", display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
                 <div style={{ height: "var(--tasty-titlebar-height)", flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", background: "var(--tasty-bg-app)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>title area</div>
-                <div style={{ display: "flex", background: "var(--tasty-surface-raised)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-                  <TabCellS marker="blocked" active markerHover markerTip />
-                  <TabCellS label="shell" />
+                <div style={{ display: "flex", background: "var(--tasty-surface-raised)" }}>
+                  <TabCellS marker="blocked" active markerHover markerTip ground="raised" />
+                  <TabCellS label="shell" ground="raised" />
                 </div>
                 <div style={{ height: "var(--tasty-size-96)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--tasty-bg-panel)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>WebView — native, drawn above Tasty</div>
               </div>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · html pane under an html pane — fallback inside the strip</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · html pane under an html pane — fallback inside the strip</span>
               <div style={{ width: "var(--tasty-size-320)", display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
                 <div style={{ height: "var(--tasty-size-64)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--tasty-bg-panel)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>upper pane WebView</div>
                 <div style={{ position: "relative", display: "flex", background: "var(--tasty-surface-raised)" /* app geometry: own WebView starts flush under the strip, gap 0 */ }}>
-                  <TabCellS marker="blocked" active markerHover />
-                  <TabCellS label="shell" />
+                  <TabCellS marker="blocked" active markerHover ground="raised" />
+                  <TabCellS label="shell" ground="raised" />
                   <span role="tooltip" style={{ position: "absolute", top: "50%", left: "calc(var(--tasty-tab-width) + var(--tasty-tooltip-offset))", transform: "translateY(-50%)", whiteSpace: "nowrap",
                     padding: "var(--tasty-space-xs) var(--tasty-space-sm)", background: "var(--tasty-tooltip-bg)", color: "var(--tasty-tooltip-fg)", border: "var(--tasty-border-width) solid var(--tasty-tooltip-border)", borderRadius: "var(--tasty-tooltip-radius)", fontSize: "var(--tasty-font-size-caption)", boxShadow: "var(--tasty-shadow-popover)" }}>Scripts blocked. Click to show the notice again.</span>
                 </div>
@@ -139,7 +140,7 @@ function GalleryTabStrip() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               {[["focused · left end", { at: "start" }], ["focused · middle · hover right", { at: "mid", hoverSide: "right" }], ["focused · right end", { at: "end" }], ["unfocused · middle", { focused: false, at: "mid" }], ["unfocused · left end · hover left (no fill: disabled)", { focused: false, at: "start", hoverSide: "left" }]].map(([c, p]) => (
                 <div key={c}>{cap(c)}<Strip {...p} /></div>
               ))}
@@ -149,7 +150,7 @@ function GalleryTabStrip() {
         <Meta
           specs={[["glyph", "chevronLeft / chevronRight · 14"], ["cell", "24 × 24, no fill"], ["hover", "overlay-hover, enabled side only"], ["disabled", "the end reached · no hover · no response"], ["scope", "pane strip + horizontal_tab_bar_with_arrows"], ["3:1 basis", "flat colour (Mocha 5.65 · Latte 3.65)"]]}
           tokens={[{ tok: "--tasty-tab-scroll-arrow-width", use: "→ control-height-tab 24" }, { tok: "--tasty-tab-scroll-arrow-glyph-size", use: "→ icon-size-sm 14" }, { tok: "--tasty-tab-scroll-arrow-fg", use: "→ text-muted", color: "var(--tasty-tab-scroll-arrow-fg)" }, { tok: "--tasty-tab-scroll-arrow-fg-disabled", use: "→ text-disabled", color: "var(--tasty-tab-scroll-arrow-fg-disabled)" }]} />
-        <Dont><b>Don't</b> draw arrows with a font glyph. A proportional <code>&lt;</code> at 11px renders thinner than the icon stroke and depends on the UI font.</Dont>
+        <Dont><b>Don't</b> draw arrows with a font glyph. A <code>&lt;</code> at 11px in monospaced D2Coding renders thinner than the icon stroke and depends on the UI font.</Dont>
       </Spec>
 
       <Spec id="move-source-scrolled-out-of-view-the-arrow-on-that-side-turns-pi" title="Move source scrolled out of view — the arrow on that side turns pink"
@@ -157,7 +158,7 @@ function GalleryTabStrip() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
               {[["target out on the right", { at: "start", moveSide: "right" }], ["target out on the left", { at: "end", moveSide: "left" }], ["target out on the right · hover", { at: "mid", moveSide: "right", hoverSide: "right" }], ["unfocused pane · target out on the left", { focused: false, at: "mid", moveSide: "left" }]].map(([c, p]) => (
                 <div key={c}>{cap(c)}<Strip {...p} /></div>
               ))}

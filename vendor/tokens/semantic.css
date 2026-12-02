@@ -1,9 +1,11 @@
 /* ============================================================
    Tasty — TIER 2 · SEMANTIC tokens
    ------------------------------------------------------------
-   Roles & intent. Every value is a reference to a PRIMITIVE —
-   never a literal (the two exceptions are color-mix derivations
-   and a handful of role-remaps under Latte, both flagged inline).
+   Roles & intent. A value reads a PRIMITIVE or another role. The
+   only literals are the shadows, the attention ranks, the count
+   display cap, the absent-note font style and the Latte
+   node-dim-opacity. Color-mix derivations and the role-remaps under
+   Latte are flagged inline.
 
    • DO read these from components / app code / the COMPONENT layer.
    • DO NOT hardcode a primitive where a semantic role exists.
@@ -166,6 +168,9 @@
      design and code can't drift apart */
   --tasty-attention-rank-needs-input: 30; /* @kind other */
   --tasty-attention-rank-completion:  10; /* @kind other */
+  /* count display cap — a count above this shows as "99+". One reason for every compact count (workspace running
+     count, notification badge, attention count), so they share one literal role (TOKENS.md, Literal parameters) */
+  --tasty-count-display-max: 99; /* @kind other */
 
   /* macOS traffic-light roles — OS-recognized affordance colors, theme-invariant
      (point straight at the OS primitives, like accent-window-close). */
@@ -183,8 +188,10 @@
   --tasty-border-strong:  var(--tasty-color-neutral-400);
   /* structural FRAME edge — one step above border-strong: pane dividers, the
      popup frame outline + its titlebar underline, the border of a surface whose
-     GPU layer is inactive. FOUR places, closed list. A card outline or divider
-     INSIDE a panel is a partition → border-strong, never this.
+     GPU layer is inactive. FOUR places, closed list. Never a line INSIDE a
+     surface: a divider there is separator (border-strong on raised), and a
+     card or region outline is a partition (border-default, border-strong on
+     raised).
      Same ramp step as surface-active, a different role (that one is a FILL). */
   --tasty-border-frame:   var(--tasty-color-neutral-500);
   --tasty-border-focus:   var(--tasty-color-blue);
@@ -227,6 +234,7 @@
 
   /* ── Scrim — dim layer behind centered modals/palette ─────── */
   --tasty-scrim-bg:          var(--tasty-alpha-black-50);
+  --tasty-scrim-blur:        var(--tasty-size-1); /* 2026-11-24 — backdrop blur radius of the scrim recipe (blur(1px)) */
   --tasty-overlay-top-offset: var(--tasty-size-88); /* top-aligned spawn gap (command palette) */
 
   /* ── Capture region select — paints on a picture of arbitrary color, so all three hold one value in both themes. RULES section 4 ── */
@@ -253,10 +261,15 @@
   --tasty-field-width-md:    var(--tasty-size-160);
   --tasty-field-width-range: var(--tasty-size-180);
   --tasty-field-width-lg:    var(--tasty-size-200);
+  --tasty-field-width-xl:    var(--tasty-size-320); /* 2026-11-25 — a field that holds a long line; a cap, so the field still shrinks with its column */
+  /* the height cap of a dropdown list (~7 rows of control-height), past which the list scrolls:
+     AutoComplete, MultiSelect, the Scripts "Add trigger…" menu (2026-11-25) */
+  --tasty-dropdown-max-height: var(--tasty-size-220);
 
   /* ── Border width & radius (system-wide constants) ────────── */
   --tasty-border-width:     var(--tasty-size-1);   /* always 1px */
   --tasty-focus-ring-width: var(--tasty-size-2);   /* 2px accent ring */
+  --tasty-focus-ring-offset: var(--tasty-size-1);  /* gap between a control and its focus ring (base.css :focus-visible) */
   --tasty-radius:           var(--tasty-radius-4); /* default corner */
   --tasty-radius-sm:        var(--tasty-radius-2); /* tight inner elements */
   --tasty-radius-pill:      var(--tasty-radius-full);
@@ -266,6 +279,7 @@
   --tasty-control-height-tree: var(--tasty-size-22); /* file-tree / sidebar rows */
   --tasty-control-height:      var(--tasty-size-28); /* buttons, inputs, menu rows */
   --tasty-control-height-tab:  var(--tasty-size-24); /* tab strip */
+  --tasty-chip-height:         var(--tasty-size-22); /* a non-interactive chip beside a header title (file picker host badge) */
   --tasty-tab-width:           var(--tasty-size-150);
   --tasty-titlebar-height:     var(--tasty-size-36); /* CSD window titlebar (4px grid) */
   --tasty-toolbar-height:      var(--tasty-size-32); /* in-surface CONTAINER toolbar (git diff bar, viewer toolbars) — a container role, NOT control-height 28 or button-height-lg */
@@ -276,6 +290,10 @@
   --tasty-icon-size-sm: var(--tasty-size-14); /* tree / tab / menu icons */
   --tasty-icon-size-md: var(--tasty-size-16); /* toolbar / input / toast icons */
   --tasty-icon-size-lg: var(--tasty-size-24); /* centred state glyph (empty / loading / error blocks) — replaces the off-scale 22 and 26 */
+  /* a state chip on a corner of a rail avatar (move source bottom-left, remote row reason top-left) and the glyph inside it (2026-11-25) */
+  --tasty-avatar-chip-size:       var(--tasty-size-12);
+  --tasty-avatar-chip-glyph-size: var(--tasty-size-8);
+  --tasty-icon-size-window-caption: var(--tasty-size-10); /* span of a Windows caption glyph (minimize, maximize, restore, close), the app's 10 logical px; outside the UI zoom scale with the caption */
 
   /* ── Disabled state (2026-09-29) — ink, never opacity ──
      A DISABLED control (non-interactive) keeps a neutral box and drops its ink:
@@ -293,6 +311,7 @@
   --tasty-state-disabled-border-raised: var(--tasty-border-strong);
   --tasty-node-dim-opacity:       var(--tasty-opacity-dimmed);     /* 2026-11-05 finished DAG node. Latte: 1, see below */
   --tasty-state-dim-opacity:      var(--tasty-opacity-disabled);   /* 0.5 — dimmed ITEMS, not disabled controls */
+  --tasty-state-recessed-opacity: var(--tasty-opacity-recessed);   /* 0.4 — an item held back behind a higher-scope one of its kind (lower banner behind a higher banner) (2026-11-25) */
   --tasty-state-disabled-opacity: var(--tasty-opacity-disabled);   /* DEPRECATED alias (2026-09-29): no control reads it; migrate readers to state-dim-opacity or to the ink rule */
 
   /* ── Stacked text + one-edge marks ── */
@@ -310,12 +329,14 @@
   --tasty-tint-edge-width:   var(--tasty-size-2); /* 2 — the accent-box's one leading edge (Do / Don't callouts, notes). HAIRLINE — zoom-exempt like selection-edge-width (2026-10-06) */
 
   /* ── Typography roles ─────────────────────────────────────── */
-  --tasty-font-ui:   var(--tasty-font-family-sans);
+  --tasty-font-ui:   var(--tasty-font-family-ui); /* app chrome: D2Coding first in every language. 400 and 500 draw its Regular face, 600 and 700 its Bold. In ja and zh-Hans tokens/base.css sets font-family-ui-ja or -zh-hans, where Han and kana skip D2Coding. RULES section 8 */
   --tasty-font-mono: var(--tasty-font-family-mono);
-  --tasty-font-label: var(--tasty-font-mono); /* words from the translation catalog drawn as a small label. Mono in en and ko, UI sans in ja and zh-Hans: tokens/base.css, RULES section 8 */
+  --tasty-font-prose: var(--tasty-font-family-sans); /* writing about the design: gallery section headings, descriptions, notes and spec tables. Never app chrome, which reads font-ui */
+  --tasty-font-label: var(--tasty-font-mono); /* words from the translation catalog drawn as a small label. Mono in en and ko, font-ui in ja and zh-Hans: tokens/base.css, RULES section 8 */
 
   --tasty-font-size-caption: var(--tasty-font-size-11); /* meta, badges, hints */
   --tasty-font-size-micro:   var(--tasty-font-size-10); /* sub-caption micro-labels: kbd, badge, tag, tree/menu meta */
+  --tasty-font-size-counter: var(--tasty-font-size-12); /* 2026-12-01 a cur/total count read beside a field, as the search bar's 3/17. The app names it COUNTER_FONT_PRIMITIVE_12 for want of this role */
   --tasty-font-size-body:    var(--tasty-font-size-13); /* default UI text */
   --tasty-font-size-heading: var(--tasty-font-size-13); /* same size, weight 600 */
   --tasty-font-size-max:     var(--tasty-font-size-14); /* hard ceiling for UI chrome */
@@ -332,6 +353,11 @@
   --tasty-font-weight-semibold: var(--tasty-font-weight-600);
   --tasty-font-weight-bold:     var(--tasty-font-weight-700);
 
+  /* a note that stands in for content that is not there: an empty list, no binding, lines or a preview not shown.
+     The app slants these (egui italics, a sheared glyph, no italic face). A keyword on no scale, so the role holds
+     the literal (TOKENS.md, Literal parameters). A cut row's italic is another reason: cut-pending-font-style */
+  --tasty-font-style-absent: italic; /* @kind other */
+
   --tasty-line-height-tight: var(--tasty-line-height-100); /* terminal cells / ASCII art */
   --tasty-line-height-term:  var(--tasty-line-height-120); /* terminal reading */
   --tasty-line-height-ui:    var(--tasty-line-height-140); /* UI labels / wrapped text */
@@ -339,6 +365,7 @@
   --tasty-letter-spacing-ui:   var(--tasty-letter-spacing-0);
   --tasty-letter-spacing-caps: var(--tasty-letter-spacing-04); /* uppercase micro-labels */
   --tasty-letter-spacing-caps-wide: var(--tasty-letter-spacing-07); /* uppercase MONO 10 section headings (sidebar) — 0.04em quantises to 0 there (2026-10-06) */
+  --tasty-letter-spacing-brand-lockup: var(--tasty-letter-spacing-n1px); /* "tasty." 38px boot lockup (mono) — pairs with font-size-brand-lockup (2026-11-25) */
 
   /* ── Motion ───────────────────────────────────────────────── */
   --tasty-motion-term:    var(--tasty-duration-0);   /* terminal content NEVER animates */
@@ -347,6 +374,7 @@
   --tasty-motion-ui-med:  var(--tasty-duration-150); /* tooltip show delay, unhurried UI reveals */
   --tasty-motion-ui-fade: var(--tasty-duration-200); /* opacity fade-in for discoverability overlays (modifier-hint panel) */
   --tasty-motion-hold-reveal: var(--tasty-duration-500); /* hold-a-key dwell before a discoverability overlay appears */
+  --tasty-motion-busy-delay: var(--tasty-duration-200); /* a busy indicator appears only if the work is still running after this, so a fast answer never flashes it (2026-11-25) */
   --tasty-ease-ui:        var(--tasty-easing-standard);
 
   /* ── UI scale (sidebar zoom) — one multiplier, read in one place ── */
@@ -467,6 +495,14 @@
   --tasty-tint-warning-bg: color-mix(in srgb, var(--tasty-accent-warning) calc(var(--tasty-tint-fill-alpha) * 100%), transparent);
   --tasty-tint-danger-bg: color-mix(in srgb, var(--tasty-accent-danger) calc(var(--tasty-tint-fill-alpha) * 100%), transparent);
   --tasty-tint-agent-bg: color-mix(in srgb, var(--tasty-accent-agent) calc(var(--tasty-tint-fill-alpha) * 100%), transparent);
+  /* 2026-11-25 the same idiom's edge: accent × tint-border-alpha, for a tint box, a tinted chip or an outlined hue tag */
+  --tasty-tint-primary-border: color-mix(in srgb, var(--tasty-accent-primary) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
+  --tasty-tint-info-border: color-mix(in srgb, var(--tasty-accent-info) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
+  --tasty-tint-success-border: color-mix(in srgb, var(--tasty-accent-success) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
+  --tasty-tint-warning-border: color-mix(in srgb, var(--tasty-accent-warning) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
+  --tasty-tint-attention-border: color-mix(in srgb, var(--tasty-accent-attention) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
+  --tasty-tint-danger-border: color-mix(in srgb, var(--tasty-accent-danger) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
+  --tasty-tint-attached-border: color-mix(in srgb, var(--tasty-accent-attached) calc(var(--tasty-tint-border-alpha) * 100%), transparent);
   --tasty-vi-cursor-fg: var(--tasty-color-neutral-0);
 
 }

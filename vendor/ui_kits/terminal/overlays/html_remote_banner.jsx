@@ -97,7 +97,10 @@ function HtmlRemoteBanner({ state = "blocked", hover = false, narrow = false, we
           <div style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: "var(--tasty-font-weight-semibold)", lineHeight: "var(--tasty-line-height-ui)", textWrap: "pretty" }}>{web ? RC_COPY.titleWeb : RC_COPY.title}</div>
           <div style={{ fontSize: "var(--tasty-banner-body-font-size)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-banner-body-fg)", textWrap: "pretty" }}>{web ? (sandboxOff ? RC_COPY.bodyWebSandboxOff : RC_COPY.bodyWeb) : RC_COPY.body}</div>
         </div>
-        <span style={{ flex: "none", display: "flex", marginLeft: narrow ? "calc(var(--tasty-icon-size-md) + var(--tasty-banner-gap))" : 0, width: narrow ? "100%" : "auto" }}>{action}</span>
+        {/* Narrow: the action takes its own line at the body's left edge, as the app's ActionRow places it. The line
+            box spans the content width and the indent is its left padding, so it ends at the content edge. */}
+        <span style={{ flex: "none", display: "flex", width: narrow ? "100%" : "auto",
+          paddingLeft: narrow ? "calc(1 * var(--tasty-icon-size-md) + 1 * var(--tasty-banner-gap))" : 0 }}>{action}</span>
       </div>
       <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)", display: "flex",
         opacity: showX ? 1 : 0, transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
@@ -126,6 +129,8 @@ function HtmlRemoteMarker({ kind = "blocked", hover = false, web = false, open =
 }
 
 // stand-in for a page whose remote stylesheet/images did not load (not tasty chrome)
+// The dashed boxes are the page's own broken-image placeholders: page content the specimen depicts, not an
+// annotation mark (RULES.md section 14), so they keep a page edge (border-default) and not specimen-annotation-border.
 function RcUnstyledPage({ label = "report.html" }) {
   const line = (w) => <span style={{ height: "var(--tasty-space-sm)", width: w, background: "var(--tasty-surface-raised)", borderRadius: "var(--tasty-radius-sm)" }} />;
   const broken = (w) => (
@@ -158,10 +163,10 @@ function HtmlRemoteSurfaceG({ width, height = 300, narrow = false, remote = null
     script && <HtmlScriptBanner key="script" state={script} remote={!!remote} narrow={narrow} web={web} />,
   ].filter(Boolean);
   const kind = web ? "web" : mirror ? "remote" : "local";
-  const address = web ? RC_WEB.address : mirror ? "build-eu:~/reports/q3/report.html" : "~/reports/q3/report.html";
+  const address = web ? RC_WEB.address : mirror ? "/home/me/reports/q3/report.html" : "~/reports/q3/report.html";
   return (
     <div style={{ width, height, flex: width ? "none" : 1, minWidth: 0, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", overflow: "hidden" }}>
-      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)" }}>
         <HsTab label={web ? RC_WEB.label : "report.html"} icon="html" active marker={scriptMarker} markerWeb={web} />
       </div>
       <HtmlAddressBar kind={kind} address={address} narrow={narrow} state={loading ? "loading" : "idle"}

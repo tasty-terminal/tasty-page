@@ -1,4 +1,4 @@
-<!-- source-hash: bd005896030c -->
+<!-- source-hash: 9711f41c7278 -->
 # 设置
 
 Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接编辑 `~/.tasty/config.toml` 进行配置。按键绑定和主题在各自的指南中详细说明。
@@ -38,7 +38,7 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 - 无法应用已保存的设置时，会显示错误通知，设置保持原样。如果已应用到界面，但无法写入 `config.toml`，则显示警告通知。此时更改的设置会在重启 Tasty 后丢失。
 - 如果其他程序在 Tasty 读取 `config.toml` 后更改了该文件，Tasty 会报告保存失败，不会覆盖文件。要读取外部更改的设置，请重启 Tasty。
 - 首次启动时校正的设置与已确认的 Shell 路径会一同保存。等待保存结果期间，加载界面会持续更新。运行期间即使仍有保存操作在等待，新窗口也会使用本次运行中已应用的最新设置。
-- **语言** <!-- en: Language --> 需要保存并重启 Tasty 后才会生效。性能设置从保存后新打开的终端开始生效，已打开的终端不会立即更改。
+- **语言：** <!-- en: Language: --> 需要保存并重启 Tasty 后才会生效。**终端** 标签页的 **性能** <!-- en: Performance --> 分区中，三项设置均从保存后新打开的终端开始生效。保存 **帧率** <!-- en: Frame rate --> 设置后，所有已打开的窗口都会立即应用更改，无需重启 Tasty。
 - 数值框通过 **输入** 更改，没有可通过拖动增减数值的框。输入期间不会自动校正数值，离开输入框或按 `Enter` 时才会调整到允许范围内——输入超出范围的值时，输入框边框会变为警告色，下方会用一行显示允许范围和实际将保存的值。
 - 整数框会根据数值长度变宽，以显示完整数值，输入期间也会随每个字符变宽。单位显示在框后。部分设置项会原样显示配置文件中超出范围的值。但如果 `[remote_attach] heartbeat_timeout_secs` 超出 10~600 范围，读取时会恢复为默认值 30，并重新保存到配置文件，警告仅写入日志。
 - 如果设置窗口缩得过窄，某项的输入控件无法放在名称旁边，则仅将该项的控件移到名称下方。重新加宽后会移回旁边。
@@ -49,8 +49,8 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 
 | 分区 | 设置项 |
 |------|------|
-| **常规** | **启动时恢复布局** <!-- en: Restore layout on startup --> · **重启时恢复 Surface 内容** <!-- en: Restore surface content on restart -->（终端回滚缓冲区）· **工作区分类（文件夹）** <!-- en: Workspace categories (folders) --> · **切换到下一个/上一个工作区时跨分类** <!-- en: Next/prev workspace crosses categories --> · **文件浏览器：自动刷新文件详情** <!-- en: Explorer: refresh file details -->（默认关闭——开启后，打开的文件夹内文件的大小和修改时间变化也会在几秒内反映，但每次检查都会读取该文件夹的所有条目。[文件浏览器](../using/files.md)）· **关闭行为** <!-- en: Close behavior -->（询问 / 最小化到后台 / 退出）· **滚轮滚动距离** <!-- en: Wheel scroll distance -->（10~200 pt，默认 50）——滚轮滚动一格的距离，统一应用于窗口内所有位置 · **语言**（English / 한국어 / 日本語 + 已安装的[语言包](#添加语言语言包)）· **属性中的时间格式** <!-- en: Time format in Properties -->（精确到分 / 精确到秒 / 秒 + UTC 偏移量，默认精确到分——用于文件浏览器属性窗口中的修改时间、创建时间、目标修改时间，以本机时区为准。也会立即应用于已打开的属性窗口）· **接受其他计算机的 Webhook 调用** <!-- en: Accept webhook calls from other computers -->（默认关闭，从下次启动开始生效——[Webhook](../agents/hooks-notifications.md)） |
-| **通知** <!-- en: Notifications --> | **启用通知** <!-- en: Notifications enabled --> · **声音** <!-- en: Sound --> · **通知合并间隔（ms）** <!-- en: Coalesce interval (ms) --> |
+| **常规** | **启动时恢复布局：** <!-- en: Restore layout on startup: --> · **重启时恢复 Surface 内容：** <!-- en: Restore surface content on restart: -->（终端回滚缓冲区）· **工作区分类（文件夹）：** <!-- en: Workspace categories (folders): --> · **切换到下一个或上一个工作区时跨分类：** <!-- en: Next/prev workspace crosses categories: --> · **文件浏览器：刷新文件详细信息：** <!-- en: Explorer: refresh file details: -->（默认关闭——开启后，打开的文件夹内文件的大小和修改时间变化也会在几秒内反映，但每次检查都会读取该文件夹的所有条目。[文件浏览器](../using/files.md)）· **关闭行为：** <!-- en: Close behavior: -->（询问 / 最小化到后台 / 退出）· **滚轮滚动距离：** <!-- en: Wheel scroll distance: -->（10~200 pt，默认 50）——滚轮滚动一格的距离，统一应用于窗口内所有位置 · **语言：** <!-- en: Language: -->（English / 한국어 / 日本語 + 已安装的[语言包](#添加语言语言包)）· **属性中的时间格式** <!-- en: Time format in Properties -->（精确到分 / 精确到秒 / 秒 + UTC 偏移量，默认精确到分——用于文件浏览器属性窗口中的修改时间、创建时间、目标修改时间，以本机时区为准。也会立即应用于已打开的属性窗口）· **接受其他计算机的 Webhook 调用：** <!-- en: Accept webhook calls from other computers: -->（默认关闭，从下次启动开始生效——[Webhook](../agents/hooks-notifications.md)） |
+| **通知** <!-- en: Notifications --> | **启用通知** <!-- en: Notifications enabled --> · **声音** <!-- en: Sound --> · **合并间隔（ms）：** <!-- en: Coalesce interval (ms): --> |
 | **辅助功能** <!-- en: Accessibility --> | **减少动态效果** <!-- en: Reduced motion -->（关闭短暂提示和叠加层的淡入淡出、加载指示器旋转、模态框抖动）· **显示修饰键提示** <!-- en: Show modifier key hints --> |
 | **叠加层** <!-- en: Overlay --> | **短暂提示显示时长** <!-- en: Toast duration -->（1~10 秒） |
 | **远程传输** <!-- en: Remote transfer --> | **保存文件夹** <!-- en: Save folder -->（默认 `~/.tasty/transfers/`）· **最大容量** <!-- en: Maximum size -->（MiB）——从远程工作区接收的文件的保存位置 |
@@ -60,21 +60,32 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 
 关闭 **重启时恢复 Surface 内容** 后，从下次运行开始不再恢复之前的终端内容。已保存的旧内容也不会恢复，但标签页布局和工作目录仍会恢复。恢复已关闭的标签页（`Ctrl+Shift+T`）时，只要此设置处于关闭状态，也不会填入终端内容。
 
+将指针停在短暂提示上时，该提示会继续显示。已经开始淡出的提示也会恢复清晰。移开指针后，会重新按完整的**短暂提示显示时长**计时。在提示上点击或拖动时，输入会传给下方的内容。
+
 **远程传输** 的保存文件夹旁的 **浏览…** 会打开设置内的 Tasty 文件夹选择器。用 **选择文件夹** 确认所选子文件夹或当前文件夹后，只会更改输入框。点击设置中的 **保存** 才会应用。取消或按 Esc 会保留原文件夹值。
 
 在 **设置** <!-- en: Settings --> › **常规** <!-- en: General --> › **远程附加** 中更改 **断开前等待时长**。按 Enter 或移至其他输入框确认输入时，超出范围的数值会调整：小于 10 秒调整为 10 秒，大于 600 秒调整为 600 秒。保存的值无需重启即可应用于新连接，已打开的连接保持原样。两端 Tasty 各自使用自己的值，因此对端可能先断开。不读取配置文件的 CLI 附加使用 30 秒。
 
 **设置** <!-- en: Settings --> › **常规** <!-- en: General --> › **远程附加** <!-- en: Remote attach --> 中的 **重新连接尝试时长** <!-- en: Keep reconnecting for --> 控制已保存远程行的连接中断后自动重新连接的持续时间。默认 300 秒，范围 0~3600 秒，0 禁用自动重新连接。不适用于手动断开的连接。配置键为 `[remote_attach] reconnect_timeout_secs`。
 
+### 附加期间的剪贴板和通知设置
+
+通过 GUI 附加且两端的 Tasty 均支持此功能时，远程程序发出的 OSC 52 读取请求由本地 `config.toml` 中 `[general]` 节的 `allow_clipboard_read` 设置控制。此设置默认关闭。是否播放通知声音仅取决于本地的 `notification.sound` 设置。
+
+连接 GUI 服务器时，服务器必须开启 `notification.enabled`，OSC 通知才会发出声音。响铃通知还需要开启服务器的 `general.bell_notification`。连接无界面服务器时，本地 Tasty 根据本地的 `notification.enabled` 和 `general.bell_notification` 设置创建 OSC 通知和响铃通知。详见[附加期间的通知](../agents/hooks-notifications.md#remote-attach-notifications)。
+
 ### 终端
 
 | 分区 | 设置项 |
 |------|------|
-| **常规** | **Shell** <!-- en: Shell --> · **启动命令** <!-- en: Startup command --> · **回滚缓冲区行数** <!-- en: Scrollback lines -->（默认 10000）· **关闭运行中进程前确认** <!-- en: Confirm close running process --> · **继承工作目录** <!-- en: Inherit working directory --> · **屏幕反色闪烁（DECSCNM）** <!-- en: Reverse-screen flash (DECSCNM) --> · **显示响铃通知** <!-- en: Show bell notification --> · **链接点击修饰键** <!-- en: Link click modifier -->（Ctrl / Alt / 禁用左键点击打开）· macOS：**将 Option 用作 Meta** <!-- en: Use Option as Meta --> |
+| **常规** | **Shell：** <!-- en: Shell: --> · **启动命令：** <!-- en: Startup command: --> · **回滚缓冲区行数：** <!-- en: Scrollback lines: -->（默认 10000）· **关闭运行中的进程前确认：** <!-- en: Confirm close running process: --> · **继承工作目录：** <!-- en: Inherit working directory: --> · **屏幕反色闪烁（DECSCNM）：** <!-- en: Reverse-screen flash (DECSCNM): --> · **显示响铃通知：** <!-- en: Show bell notification: --> · **点击链接的修饰键：** <!-- en: Link click modifier: -->（Ctrl / Alt / 禁用左键点击打开）· macOS：**将 Option 用作 Meta：** <!-- en: Use Option as Meta: --> |
 | **输入** <!-- en: Input --> | 按终端应用设置的 **使用 Shift+Enter 发送换行符** <!-- en: Send a newline with Shift+Enter --> 规则——添加可执行文件名（例如 `claude`）并开启后，该应用接收输入期间，`Shift+Enter` 会发送换行符（LF）。关闭或没有规则时，按平台默认方式发送 |
-| **鼠标捕获** <!-- en: Mouse Capture --> | **显示鼠标捕获提示** <!-- en: Show mouse-capture hint --> · **让 Tasty 处理这些程序中的点击** <!-- en: Let Tasty handle clicks in these programs --> · **不为这些程序显示捕获通知** <!-- en: Don't show the capture notice for these programs -->——进程名或 `ht*` 等模式 |
-| **TUI** | **允许读取剪贴板（OSC 52）** <!-- en: Allow clipboard read (OSC 52) -->——默认关闭。开启后，终端内的程序可以读取剪贴板 |
+| **鼠标捕获** <!-- en: Mouse Capture --> | **显示鼠标捕获提示：** <!-- en: Show mouse-capture hint: --> · **让 Tasty 处理这些程序中的点击** <!-- en: Let Tasty handle clicks in these programs --> · **不为这些程序显示捕获通知** <!-- en: Don't show the capture notice for these programs -->——进程名或 `ht*` 等模式 |
+| **TUI** | **允许读取剪贴板（OSC 52）：** <!-- en: Allow clipboard read (OSC 52): -->——默认关闭。开启后，终端内的程序可以读取剪贴板 |
 | **性能** <!-- en: Performance --> | **定向 PTY 轮询** <!-- en: Targeted PTY polling --> · **回滚缓冲区磁盘交换** <!-- en: Scrollback disk swap -->（将超出回滚缓冲区行数的行移到磁盘）· **磁盘保留行数** <!-- en: Lines kept on disk -->（默认 10000，-1 表示无限制——独立于回滚缓冲区行数，超出后从最旧的行开始丢弃）。输入框后显示单位 **行** <!-- en: lines -->，值为 -1 时，单位会替换为 **无限制** <!-- en: no limit -->。输入超出范围的值时，框下会显示“请输入 -1 或 0 到 100000000 之间的数值。”。如标签页顶部说明所述，这三项设置均从保存后新打开的终端开始生效，已打开的终端不会立即更改 |
+| **帧率** <!-- en: Frame rate --> | **输出帧率** <!-- en: Output frame rate -->（默认 30 fps）· **输入帧率** <!-- en: Input frame rate -->（默认 60 fps） |
+
+**帧率** 的两个列表均提供 **匹配显示器** <!-- en: Match monitor -->，以及 15、30、60、120、144、240 fps 中不超过已连接显示器最高刷新率的选项。最高刷新率四舍五入取整，未报告刷新率的显示器按 60 Hz 计算。若已保存的值超过这一上限，该值会显示为 **{n} fps（超出刷新率）** <!-- en: {n} fps (above monitor) --> 并保持选中。即使选择 **匹配显示器**，实际重绘频率也不会超过窗口所在显示器的刷新率。
 
 将 **链接点击修饰键** 设为 **禁用左键点击打开** <!-- en: Disable left-click opening --> 后，左键点击不会打开链接。仍可在不按修饰键的情况下将鼠标悬停在链接上使其显示，也可继续使用链接上的右键菜单。弹窗或横幅可能阻止链接显示。鼠标捕获设置项的含义见[使用终端](../using/terminal.md)。
 
@@ -84,12 +95,14 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 |------|------|
 | **主题** <!-- en: Theme --> | 主题卡片列表——[主题](themes.md) |
 | **颜色** <!-- en: Colors --> | 按项覆盖当前主题的颜色——[主题](themes.md) |
-| **常规** | **默认字体设置** <!-- en: Default Font Settings -->：**字体族** <!-- en: Font family --> · **自定义字体文件** <!-- en: Custom font file --> · **字号** <!-- en: Font size -->（默认 14）· **行高** <!-- en: Line height --> · **字体 DPI 缩放** <!-- en: Font DPI scaling -->（自动 / 固定）。以及 **连字（Ligatures）** <!-- en: Ligatures --> · **背景不透明度** <!-- en: Background opacity --> |
+| **常规** | **默认字体设置** <!-- en: Default Font Settings -->：**字体：** <!-- en: Font family: --> · **自定义字体文件：** <!-- en: Custom font file: --> · **字号：** <!-- en: Font size: -->（默认 14）· **行高：** <!-- en: Line height: --> · **字体 DPI 缩放：** <!-- en: Font DPI scaling: -->（自动 / 固定）。以及 **连字：** <!-- en: Ligatures: --> · **背景不透明度：** <!-- en: Background opacity: --> |
 | **显示** <!-- en: Display --> | **界面缩放** <!-- en: UI Scale -->——小 / 中 / 大 |
 | **Tasty** | 按钮、侧边栏、标签页的颜色——**强调色** <!-- en: Accent --> · **侧边栏背景** <!-- en: Sidebar background --> · **活动标签页指示器** <!-- en: Active tab indicator -->（下划线 / 填充 / 圆点） |
 | **终端** | 终端 Surface 的 **获焦点时的背景** <!-- en: Focused background --> · **未获焦点时的背景** <!-- en: Unfocused background --> 和单独的字体设置 |
 | **文件浏览器** <!-- en: Explorer --> | 文件浏览器专用的单独字体设置 |
 | **Markdown** · **HTML** | 插件添加的页面——Markdown 单独字体设置和 **允许远程内容** <!-- en: Allow remote content -->，HTML 查看器的 **默认缩放** <!-- en: Default zoom --> · **配色方案** <!-- en: Color scheme --> · **允许远程内容** · **在沙箱中运行脚本** <!-- en: Sandbox scripts --> |
+
+如果 `custom_font_path` 指定的字体文件可读取且能在终端使用，终端会优先使用该文件。即使 `font_family` 为空或指定了其他字体，文件仍然优先。文件缺少的字形会依次从指定字体、随附的 D2Coding 和操作系统的回退字体中查找。如果文件无法读取或使用，终端会跳过该文件，并使用指定字体或默认字体。新开窗口或重启 Tasty 后，保存的字体文件和行高仍会生效。
 
 字体设置中，**常规** 的默认值统一应用于终端、Markdown、文件浏览器；在各分区关闭 **使用默认值** <!-- en: Use default --> 后，仅该种类使用不同的值。**字体 DPI 缩放** 为 **自动** 时，不同显示器上的文字物理尺寸相同；为 **固定** 时，像素尺寸相同，因此高分辨率显示器上的文字会变小。
 
@@ -187,7 +200,7 @@ about = "Créer une ressource"
 
 ### 选择
 
-语言包会显示在设置窗口 › **常规** › **语言** 列表中。选择并点击 **保存** 后，重启 Tasty
+语言包会显示在设置窗口 › **常规** › **语言：** <!-- en: Language: --> 列表中。选择并点击 **保存** 后，重启 Tasty
 即可应用。
 
 ### 修改插件文本
@@ -242,6 +255,12 @@ title = "내 클립보드"
 ## 配置文件 `~/.tasty/config.toml`
 
 常规设置保存在此文件中。处理器表和主题文件等使用上文说明的独立路径。缺失的键会读取默认值，因此只需填写需要的项。
+
+`[performance]` 中的 `output_redraw_fps`（**输出帧率** <!-- en: Output frame rate -->）是终端输出引起的屏幕重绘每秒上限，默认值为 30。`input_redraw_fps`（**输入帧率** <!-- en: Input frame rate -->）是按键、鼠标等用户输入引起的重绘每秒上限，默认值为 60。输入后立即返回同一终端的回显输出也遵循输入侧的上限。屏幕停止更新后的首次输入会立即重绘，无需等待。
+
+两个键均可设为 `15`、`30`、`60`、`120`、`144`、`240` 或 `-1`。`-1` 对应 **匹配显示器** <!-- en: Match monitor -->，无需另设每秒重绘上限。即使保存的值高于窗口所在显示器的刷新率，该值也会保留，实际重绘频率以该显示器的刷新率为上限。读取文件时，此列表以外的值会恢复为各键的默认值。
+
+可以在设置窗口的 **终端** 标签页中更改 **帧率** 设置。直接编辑 `config.toml` 后，需要重启 Tasty 才能应用更改。
 
 `[remote_attach]` 的 `heartbeat_timeout_secs` 是远程附加连接在对端无响应时等待的时间。单位为秒，默认值为 30，范围为 10~600。文件中的任一值超出范围时，会将整个 `[remote_attach]` 恢复为默认值（`heartbeat_timeout_secs = 30`、`reconnect_timeout_secs = 300`），重新写入配置文件，警告仅写入日志。直接编辑配置文件的内容会在下次启动 Tasty 时读取。要在不重启的情况下应用于新连接，请在设置窗口中更改并保存。
 
@@ -301,6 +320,8 @@ enabled = true
 toast_duration_ms = 2000
 
 [performance]
+output_redraw_fps = 30          # 终端输出引起的每秒重绘上限（-1 表示匹配显示器）
+input_redraw_fps = 60           # 用户输入引起的每秒重绘上限（-1 表示匹配显示器）
 targeted_pty_polling = true
 scrollback_disk_swap = false
 scrollback_disk_lines = 10000     # 磁盘保留行数, -1 表示无限制

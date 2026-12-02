@@ -1,4 +1,4 @@
-<!-- source-hash: 308387cf9570 -->
+<!-- source-hash: 86a993504b59 -->
 # Lua scripts
 
 Lua scripts registered in Tasty can run from a keybinding or be set to run automatically when a window, workspace, or tab opens or closes.
@@ -63,6 +63,8 @@ File I/O and running external commands from the Lua standard library are availab
 
 `tasty.tree()` returns a copy of the most recently prepared tree at the time of the call. Changing the returned table does not change Tasty. `tasty.run_cli` requests execution without waiting for completion, so a `tasty.tree()` call immediately after it may not include the result.
 
+This tree structure is available in the GUI. In headless mode, `tasty.tree()` returns an empty array.
+
 Workspaces are appended to the array by window. Workspaces from open windows, including hidden or minimized windows, come first, with no fixed order between windows. Workspaces from windows sent to the background with Tasty’s **Minimize** on macOS follow in the order the windows were sent to the background. The order among windows sent to the background together in one operation is not fixed.
 
 | Level | Fields |
@@ -73,6 +75,8 @@ Workspaces are appended to the array by window. Workspaces from open windows, in
 | `tab.surface` (split Tab) | `type = "SplitLayout"`, `focused_surface` (the focused Surface id in that Tab), `surfaces` (an array of Surface ids in the Tab), `layout`. There is no `busy` field |
 | `layout` node | `Leaf`: `type`, `id`, `kind`, `busy`. `Split`: `type`, `direction` (`horizontal` · `vertical`), `ratio`, `focus_second`, `first`, `second`. `Split` has no `busy` field |
 | `tab.surface` (unsplit Tab) | A single Surface. Every Surface has `id`, `type`, and `busy`; the other fields depend on its type. A terminal has `type = "Terminal"`; `cols` and `rows` are always 0 in this tree |
+
+For example, if a split Tab has two busy Surfaces and every other Surface in the Pane is idle, both the Tab and the Pane have a `busy_count` of 2. The Pane counts those two Surfaces even when you select a different Tab.
 
 `focus_second` is set when a split is created or restored and may differ from the current focus. Use `focused_surface` to determine the current focus.
 

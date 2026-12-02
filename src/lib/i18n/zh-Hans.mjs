@@ -34,6 +34,10 @@ export default {
     footerFontNote: "设计图库所用 D2Coding 字体的许可证：",
     footerFontLicense: "SIL Open Font License 1.1",
     footerFontSource: "来源：",
+    footerIconNote: "设计展示集中的部分图标与 Lucide 图标形状相同，或由其改绘而来。",
+    footerIconLicense: "ISC\u00a0License",
+    footerIconMitLicense: "MIT\u00a0License",
+    footerIconSource: "来源：",
     stale: "韩语原文已更改，此简体中文译文可能缺少最新内容。请在韩语原文中查看最新内容。",
     translateCta: "查看韩语原文",
   },
@@ -151,6 +155,7 @@ export default {
     ctaInstall: "安装指南",
     shellHeading: "工作区",
     shellTask: "准备下一个版本",
+    shellSidebar: "侧边栏",
     shellDoc: {
       splitTitle: "左侧运行，右侧查看文档",
       splitBody: "在同一标签页中并排放置终端和文档。执行命令时可直接查看所需说明。",
@@ -189,6 +194,7 @@ export default {
   },
   diagrams: {
     windowAnatomy: {
+      name: "窗口结构图",
       titlebar: "标题栏",
       sidebar: "侧边栏",
       tabstrip: "标签栏",
@@ -196,6 +202,7 @@ export default {
       statusbar: "状态栏",
       workspaces: "工作区",
     },
+    settingsWindow: { name: "设置窗口结构图" },
     workflow: {
       caption: "使用设计组件构成的布局示例。请按以下步骤创建实际终端。",
       labels: ["实现区域", "测试区域"],

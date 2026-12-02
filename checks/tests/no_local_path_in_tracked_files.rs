@@ -37,9 +37,9 @@ const FICTIONAL_HOMES: &[(&str, &str)] = &[
     ),
     ("/Users/me", "UI 키트의 HTML 스크립트 배너 예시 경로다"),
     ("/Users/hana", "갤러리 로딩 화면의 예시 경로다"),
-    ("/Users/hyunjun", "갤러리 오버레이의 긴 키 파일 경로 예시다"),
+    ("/Users/someone", "갤러리 오버레이의 긴 키 파일 경로 예시다"),
     (
-        "/Users/hyunjoon.kim",
+        "/Users/alex.example",
         "갤러리 알림 열의 긴 경로 말줄임 예시다",
     ),
 ];
@@ -274,7 +274,7 @@ fn the_finders_answer_both_yes_and_no() {
         "worktree 폴더 이름을 놓쳤다"
     );
     assert!(
-        violations("zone/c.md", "github.com/zilhak/tasty-page", &[]).is_empty(),
+        violations("zone/c.md", "github.com/tasty-terminal/tasty-page", &[]).is_empty(),
         "공개 레포 이름을 로컬 폴더 이름으로 잡았다"
     );
 

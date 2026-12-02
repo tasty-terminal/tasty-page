@@ -1,6 +1,7 @@
 {
   "_about": "Canonical Tasty icon set. SOURCE OF TRUTH = the individual files in icons/<name>.svg (one 24x24 currentColor glyph each). This JSON is the machine-readable manifest generated from those files; the DS Icon component (components/core/Icon.jsx) embeds the same registry so UI renders a glyph by name (<Icon name=\"close\"/>) with no inline SVG. Regenerate this file and Icon.jsx's ICON_PATHS whenever an icons/*.svg is added or changed. No color/size is baked into a glyph: color = currentColor from the wrapping control, size = the size prop / control CSS.",
   "_pathsFormat": "Each icon's `paths` is an array of raw SVG child element strings (mostly <path>, plus <circle>/<rect> where a glyph needs them). Reconstruct an icon by wrapping the joined children: <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{paths.join('')}</svg>. Names, groups, and roles mirror gallery/icons.jsx exactly.",
+  "_sourceFormat": "The optional `source` string gives the Lucide attribution for 35 icons. It begins with 'Same shape as' for 17 icons and 'Adapted from' for 18 icons credited as a precaution based on shape comparisons. It names the Lucide icon, package and version, and gives the Lucide ISC and Feather MIT licenses and their file paths. The other 44 icons have no `source` field.",
   "iconSystem": {
     "viewBox": "0 0 24 24",
     "stroke": 2,
@@ -20,6 +21,7 @@
   "icons": [
     {
       "name": "plus",
+      "source": "Same shape as Lucide \"plus\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "create / add",
       "paths": [
@@ -29,6 +31,7 @@
     },
     {
       "name": "close",
+      "source": "Same shape as Lucide \"x\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "dismiss overlay (header X)",
       "paths": [
@@ -37,7 +40,45 @@
       "fill": false
     },
     {
+      "name": "windowMinimize",
+      "group": "actions",
+      "role": "Linux window button and Windows caption button: minimize",
+      "paths": [
+        "<path d=\"M6 12h12\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "windowMaximize",
+      "group": "actions",
+      "role": "Linux window button: maximize",
+      "paths": [
+        "<path d=\"M6.5 6.5h11v11h-11z\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "captionMaximize",
+      "group": "actions",
+      "role": "Windows caption button: maximize",
+      "paths": [
+        "<rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "captionRestore",
+      "group": "actions",
+      "role": "Windows caption button: restore, on a maximized window",
+      "paths": [
+        "<rect x=\"6.6\" y=\"9\" width=\"8.4\" height=\"8.4\" stroke-linejoin=\"miter\"/>",
+        "<path d=\"M9 6.6h8.4V9\"/>"
+      ],
+      "fill": false
+    },
+    {
       "name": "refresh",
+      "source": "Adapted from Lucide \"rotate-cw\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "re-scan / reload (ports, re-detect)",
       "paths": [
@@ -47,6 +88,7 @@
     },
     {
       "name": "edit",
+      "source": "Adapted from Lucide \"pen-line\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "edit a row / value",
       "paths": [
@@ -56,6 +98,7 @@
     },
     {
       "name": "trash",
+      "source": "Adapted from Lucide \"trash\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "delete / remove",
       "paths": [
@@ -75,6 +118,7 @@
     },
     {
       "name": "check",
+      "source": "Same shape as Lucide \"check\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "confirm / saved / done",
       "paths": [
@@ -112,6 +156,7 @@
     },
     {
       "name": "more",
+      "source": "Adapted from Lucide \"ellipsis\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "more actions (overflow menu trigger)",
       "paths": [
@@ -130,6 +175,7 @@
     },
     {
       "name": "star",
+      "source": "Adapted from Lucide \"star\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "favorite (outline)",
       "fill": false,
@@ -139,6 +185,7 @@
     },
     {
       "name": "starFill",
+      "source": "Adapted from Lucide \"star\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "actions",
       "role": "favorite (active / filled)",
       "fill": true,
@@ -148,6 +195,7 @@
     },
     {
       "name": "chevronRight",
+      "source": "Same shape as Lucide \"chevron-right\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "collapsed row · forward",
       "paths": [
@@ -157,6 +205,7 @@
     },
     {
       "name": "arrowRight",
+      "source": "Adapted from Lucide \"arrow-right\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "Go — navigate to the typed address",
       "paths": [
@@ -167,6 +216,7 @@
     },
     {
       "name": "chevronDown",
+      "source": "Same shape as Lucide \"chevron-down\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "expanded row",
       "paths": [
@@ -176,6 +226,7 @@
     },
     {
       "name": "chevronUp",
+      "source": "Same shape as Lucide \"chevron-up\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "collapsed row · previous / up",
       "paths": [
@@ -185,6 +236,7 @@
     },
     {
       "name": "chevronLeft",
+      "source": "Same shape as Lucide \"chevron-left\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "back",
       "paths": [
@@ -194,6 +246,7 @@
     },
     {
       "name": "chevronsLeft",
+      "source": "Same shape as Lucide \"chevrons-left\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "collapse sidebar",
       "paths": [
@@ -203,6 +256,7 @@
     },
     {
       "name": "chevronsRight",
+      "source": "Same shape as Lucide \"chevrons-right\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "expand sidebar rail",
       "paths": [
@@ -212,6 +266,7 @@
     },
     {
       "name": "move",
+      "source": "Same shape as Lucide \"move\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
       "role": "move / reposition (4-way)",
       "paths": [
@@ -319,6 +374,7 @@
     },
     {
       "name": "folderOpen",
+      "source": "Adapted from Lucide \"folder-open\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "surfaces",
       "role": "folder / workspace (open state)",
       "fill": false,
@@ -338,6 +394,7 @@
     },
     {
       "name": "image",
+      "source": "Adapted from Lucide \"image\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "surfaces",
       "role": "image surface / preview",
       "paths": [
@@ -358,6 +415,7 @@
     },
     {
       "name": "layoutGrid",
+      "source": "Same shape as Lucide \"layout-grid\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "surfaces",
       "role": "gallery / grid view mode",
       "fill": false,
@@ -380,6 +438,7 @@
     },
     {
       "name": "listView",
+      "source": "Same shape as Lucide \"list\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "surfaces",
       "role": "list view mode (rows + markers)",
       "fill": false,
@@ -439,6 +498,7 @@
     },
     {
       "name": "remote",
+      "source": "Same shape as Lucide \"terminal\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "surfaces",
       "role": "remote connection",
       "paths": [
@@ -471,6 +531,7 @@
     },
     {
       "name": "gitTree",
+      "source": "Same shape as Lucide \"git-commit-vertical\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "surfaces",
       "role": "git tree / lineage",
       "paths": [
@@ -480,6 +541,7 @@
     },
     {
       "name": "eye",
+      "source": "Adapted from Lucide \"eye\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "visibility",
       "role": "reveal value",
       "paths": [
@@ -509,6 +571,7 @@
     },
     {
       "name": "globe",
+      "source": "Adapted from Lucide \"globe\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "visibility",
       "role": "remote content allowed (network)",
       "paths": [
@@ -520,6 +583,7 @@
     },
     {
       "name": "globeOff",
+      "source": "Adapted from Lucide \"globe\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "visibility",
       "role": "remote content blocked (network)",
       "paths": [
@@ -542,6 +606,7 @@
     },
     {
       "name": "alertCircle",
+      "source": "Adapted from Lucide \"circle-alert\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "status",
       "role": "error / failed",
       "paths": [
@@ -552,6 +617,7 @@
     },
     {
       "name": "helpCircle",
+      "source": "Same shape as Lucide \"circle-help\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "status",
       "role": "help hint / (?) tooltip trigger",
       "paths": [
@@ -573,6 +639,7 @@
     },
     {
       "name": "bell",
+      "source": "Adapted from Lucide \"bell\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "status",
       "role": "notification",
       "paths": [
@@ -629,6 +696,7 @@
     },
     {
       "name": "theme",
+      "source": "Adapted from Lucide \"moon\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "system",
       "role": "theme toggle (Mocha / Latte)",
       "paths": [
@@ -658,6 +726,7 @@
     },
     {
       "name": "sun",
+      "source": "Adapted from Lucide \"sun-medium\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "system",
       "role": "empty state / no settings",
       "paths": [
@@ -668,6 +737,7 @@
     },
     {
       "name": "hash",
+      "source": "Same shape as Lucide \"hash\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "system",
       "role": "number / tab-switch digits",
       "paths": [
@@ -677,6 +747,7 @@
     },
     {
       "name": "cmdKey",
+      "source": "Same shape as Lucide \"command\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "keys",
       "role": "macOS Command key symbol (⌘ keycap glyph)",
       "paths": [
@@ -726,6 +797,7 @@
     },
     {
       "name": "info",
+      "source": "Adapted from Lucide \"info\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "status",
       "role": "properties / information",
       "paths": [
@@ -736,6 +808,7 @@
     },
     {
       "name": "link",
+      "source": "Adapted from Lucide \"link\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "files",
       "role": "symbolic link (explorer Properties / rows)",
       "paths": [

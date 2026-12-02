@@ -1,4 +1,4 @@
-<!-- source-hash: a88ae7bc0d61 -->
+<!-- source-hash: f1f3980dedd8 -->
 # Panes, tabs, and splits
 
 Tasty’s pane splits create areas with independent tab switching, while surface splits divide views that stay together within one tab. Choose either level to build the layout you need.
@@ -19,9 +19,9 @@ The shortcuts below use the default **Tasty** preset. On macOS, read `Alt` as `C
 - To keep an agent fixed on one side while moving between several Tabs on the other, split the **Pane**.
 - To keep the log · editor belonging to one task side by side and switch them as a whole Tab, split the **Surface**.
 
-The terminal in the new cell starts in the working directory of the original cell (**Settings** > **Terminal** > **Inherit working directory**). Drag the border between cells to change the ratio.
+A shortcut, the command palette, or a modifier double-tap splits the pane or Surface selected when you enter the command. A pane split goes ahead as long as that pane is still open. For a local pane split, if the selected Surface has closed, the new pane does not inherit its working directory. A Surface split is skipped if the selected Surface has closed. Drag the border between cells to resize them.
 
-The split icon on the right of the tab strip divides that Pane side by side. To split into a different kind of Surface, use the CLI.
+The split icon on the right of the tab strip splits its own pane side by side, even when another pane has focus. When working directory inheritance is on, the new pane inherits the working directory of the Surface selected in the pane being split. See [Inherit working directory](terminal.md#shell) for when Tasty reads the directory. To split into a different kind of Surface, use the CLI.
 
 ```sh
 tasty split --level pane --pane 1 --direction horizontal
@@ -33,7 +33,7 @@ tasty split --level surface --surface 5 --type explorer --path ~/proj
 
 ### Creating · closing
 
-- The `+` button or `Alt+T` — a new terminal Tab.
+- The `+` button or `Alt+T` opens a new terminal tab. Shortcuts, the command palette, and modifier double-taps open the tab in the pane selected when you enter the command. If that pane closes before the command runs, the tab does not open. When you use the tab strip’s `+` button or the pane menu, the Surface selected in that pane supplies the working directory.
 - Right-click `+` — **Create tab from preset...** / **Create pane from preset...**.
 - Right-click an empty area of the tab strip — **New Terminal** · **New Markdown...** · **New HTML...** · **New Image** create a new Tab. **New HTML...** opens a Tab in that Pane once you pick an HTML or SVG file in the file chooser. The same menu also has **Save as pane preset**, **Create tab from preset...** and **Create pane from preset...**. Each kind is described in [Managing and viewing files](files.md).
 - The Tab's `×`, right-click the Tab > **Close Tab**, or `Ctrl+W`. The last remaining Tab of a Pane does not close. To close the whole Pane, use Close Pane (`Ctrl+Shift+W`).
@@ -71,10 +71,10 @@ When the layout is restored, the shells of Tabs not visible on screen are not la
 
 ## Moving Surfaces
 
-Moves a live Surface to another Tab · Pane · Workspace. For a terminal, the running program and the scrollback go with it.
+Moves a live Surface to another Tab · Pane · Workspace. For a terminal, the running program and the scrollback go with it. For both the source and destination, use a Surface with move items in its right-click menu, such as a terminal or Markdown Surface. Right-clicking in the explorer opens its file menu.
 
 1. Right-click an empty area of the Surface to move > **Move Surface**. A notice that the Surface was cut appears briefly over it.
-2. Right-click an empty area of the destination Surface > **Move Surface Here**. This item appears only while a Surface is cut.
+2. Right-click an empty area of the destination Surface > **Move Surface Here**. The item is visible before you cut a Surface and becomes enabled once you do. Choosing it on the cut Surface cancels the pending move.
 
 Only one cut item is remembered. Cutting something else replaces the earlier one.
 
@@ -85,7 +85,7 @@ The destination Surface is closed and the moved Surface takes its place. Create 
 Moves one Tab, together with its splits, to another Pane or Workspace. For a terminal, the running program and the scrollback go with it.
 
 1. Right-click the Tab to move > **Move Tab**. A notice that the Tab was cut appears briefly over its Pane.
-2. Right-click the destination Tab > **Move Tab Here**. This item appears only while another Tab is cut.
+2. Right-click the destination Tab > **Move Tab Here**. This item is always visible and becomes enabled when another Tab is cut. It is disabled in the cut Tab’s own menu.
 
 The destination Tab is closed together with its Surfaces and the moved Tab takes its place. If the moved Tab was the last Tab of its Pane, that Pane closes; if it was in the last Pane of the Workspace, the Workspace closes. Tabs in a remote Workspace (one connected with attach) cannot be moved. A cut item can only be moved within the same window.
 
@@ -94,7 +94,7 @@ The destination Tab is closed together with its Surfaces and the moved Tab takes
 Moves one Pane, with all of its Tabs, to another split position or another Workspace. For a terminal, the running program and the scrollback go with it.
 
 1. Right-click any Tab of the Pane to move > **Move Pane**. A notice that the Pane was cut appears briefly over it.
-2. Right-click a Tab of the destination Pane > **Move Pane Here**. This item appears only while another Pane is cut.
+2. Right-click a Tab of the destination Pane > **Move Pane Here**. This item is always visible and becomes enabled when another Pane is cut. It is disabled in the menus of Tabs in the cut Pane.
 
 The destination Pane is closed together with its Tabs, and the moved Pane takes its place at the same size. The neighboring Pane grows to fill the original spot. If the moved Pane was the last Pane of its Workspace, that Workspace closes. Panes in a remote Workspace cannot be moved, and a cut item can only be moved within the same window.
 
@@ -116,11 +116,49 @@ The mark goes away when the move is done, when you cut something else, or when t
 Press `Alt+'` and the **Surface Type** popup appears. It changes the current Surface, in place, to **Terminal** · **Explorer** · **Markdown** · **HTML...** · **Image** · **DAG**. Choose with the arrow keys and `Enter`, or with the letter shown at the right end of the row. A row without a letter is chosen with the arrow keys or a click. The current kind is not in the list. The button in the middle of an empty Surface is the same popup. Each surface can open its own popup, including in different tabs or splits.
 
 - Changing to Explorer opens the terminal's current directory as the root.
+- Changing to Terminal carries over the Surface’s working directory from before the conversion.
 - Markdown · HTML ask for a file path · URL.
 - The previous content is lost. Going terminal → Explorer → terminal starts a new shell session.
-- While the popup is open only **that one Surface** dims. Whatever is running in the pane beside it, the sidebar and the status bar all stay readable.
+- When this popup is not expanded, it dims **only that Surface**. If the Surface is smaller than the popup, it collapses as described in [Popups](#popups).
 
 **Convert to Markdown** · **Convert to Explorer** are shortcuts that change the kind directly without the popup; they are empty by default.
+
+## Popups
+
+### Collapsing and expanding
+
+If a popup does not fit in its Surface, Tab, Pane, or workspace, it collapses to a **Show popup** button. It also collapses if that area becomes too small while the popup is open. A popup that opens over the whole window does not collapse. The search bar shrinks to fit a narrow Surface.
+
+Click the button to expand the popup over the window. When the collapsed popup has keyboard focus, you can press `Enter` or `Space` to expand it without tabbing to the button. An expanded popup stays expanded even if its original area grows. Click **Collapse popup** in the title bar or press `Esc` to collapse it again. A collapsed popup stays open and keeps what you entered.
+
+If an expanded popup is larger than the window, its border fits the window. The title bar, collapse button, and close button stay visible, and content is cut off at the right and bottom. A file chooser opened from an expanded popup opens expanded too. Collapsing either one collapses both.
+
+### What a popup covers
+
+An expanded popup covers the whole window. A popup that has not been expanded usually dims the area it opens in. For example, a popup for a Tab covers the area below the tab bar. A popup for a workspace is placed in and covers the workspace area outside the sidebar and status bar.
+
+Notifications, the search bar, approval popups, the **Tools** menu, the banner’s **More options** menu, the category menu in the collapsed sidebar, modifier key hints, and the restore notice leave the area undimmed. The connection popup for a saved remote workspace leaves the area undimmed when it opens in an empty workspace and dims the last view when it opens over that view.
+
+The popup receives clicks, wheel scrolls, mouse movement, and file drops in the area it covers. A covered terminal stops reporting mouse movement to the running program, highlighting links on hover, and receiving the **Copy link** shortcut. If you press a mouse button in a terminal and release it over a covered area, the terminal where you pressed the button receives the release.
+
+You can resize the window by dragging its border while a popup is covering an area or expanded. Pressing the border leaves the popup open.
+
+### Focus and outside clicks
+
+Clicking another Surface leaves an unexpanded popup in the original Surface open and focused. When you click outside the box of an unexpanded popup but within the area it opened in, what happens depends on where focus was just before the click.
+
+- If focus was outside that area, such as on another Surface, the first click leaves the popup open and preserves any focus it already had. A popup that covers the area receives focus.
+- If focus was inside that area, the click counts as an outside click. Popups that close on an outside click close. Of the popups that stay open, those that cover the area take focus, and those like the search bar that leave the area uncovered release focus.
+
+When an expanded popup is receiving keys, a click inside the window but outside the popup box counts as an outside click. Popups that close on an outside click close in this case. A click handled by a popup above the expanded popup stays with the upper popup.
+
+When popups are open in several places, each keeps its focus and only the topmost popup receives keys. If an expanded popup is receiving keys, `Esc` collapses it first. The same press leaves the notification list and other popups underneath it open. In other cases, `Esc` can close only one popup at a time. Some popups stay open and only release focus.
+
+A popup for a Surface, Tab, Pane, or workspace shows a focus bar along its top edge when it has keyboard focus. When a collapsed popup has keyboard focus, the bar appears along the top edge of the frame containing the **Show popup** button. Expanded popups and popups that open over the whole window have no focus bar. Use `Tab` to focus **Collapse popup** or **Show popup** and display the button’s tooltip.
+
+When a search bar takes keyboard focus, even the selected Surface in the Tab appears unfocused. Its focus indicator returns when keyboard focus goes back to the Surface. A popup that leaves keyboard focus in place, such as a context menu, leaves the Surface’s indicator in place too.
+
+HTML and plugin Surfaces show keyboard focus in a strip at the top by default. The strip takes up the same space in both states, so the content stays in place as focus changes. The Markdown viewer shows focus through its background. The bundled image viewer keeps the same background as focus changes and shows no focus strip locally. For example, a mirrored image viewer shows the top strip if you connect to an older remote Tasty that does not report how it displays focus.
 
 ## Fullscreen
 
@@ -165,7 +203,7 @@ Open **Tools** > **Presets** in the sidebar and the **Layout Presets** window ap
 - Right-click the tab strip `+` > **Create tab from preset...** / **Create pane from preset...**.
 - The three shortcuts such as **Apply workspace preset** are empty by default. Once assigned, they open a selection popup. If the same preset application popup is requested for another target while open, the existing popup closes and reopens for the new target.
 
-The tab preset application popup opens within the pane containing that tab and closes when either the target tab or its pane closes. The pane preset application popup opens in the center of the window. It is hidden when you switch to another workspace and reappears when you return. Closing the target pane also closes the popup.
+The tab preset application popup opens within the pane containing that tab and closes when either the target tab or its pane closes. The pane preset application popup opens in the center of the workspace area outside the sidebar and status bar. It is hidden when you switch to another workspace and reappears when you return. Closing the target pane also closes the popup.
 
 If a terminal cell has a startup command, one line is entered as soon as the shell starts.
 

@@ -51,7 +51,7 @@ const RA_CREATE_ERROR = "Remote refused: workspace quota reached (8/8) on edge.e
 // `state:"inactive"` = last detection failed → connecting to it errors (demo).
 const RA_ATTACHES = [
   { id: "t1", name: "prod-web", label: "us-east", target: "deploy@10.0.4.12", via: "ref", state: "ok" },
-  { id: "t2", name: "gb10", label: "", target: "→ prod-web", via: "ref", state: "ok" },
+  { id: "t2", name: "host", label: "", target: "→ prod-web", via: "ref", state: "ok" },
   { id: "t3", name: "edge-direct", label: "", target: "root@edge.example.com", via: "inline", state: "ok" },
   { id: "t4", name: "media-nas", label: "lab", target: "→ nas.local", via: "ref", state: "ok" },
   { id: "t5", name: "legacy-attach", label: "", target: "→ legacy-box", via: "ref", state: "inactive" },
@@ -93,7 +93,7 @@ const raCaption = { fontSize: 11, color: "var(--tasty-text-muted)" };
 function RaInUseBadge() {
   return (
     <Tag variant="attached" title="Already attached on another client — can't mirror it here."
-      style={{ color: "var(--tasty-tag-attached-fg)", borderColor: "color-mix(in srgb, var(--tasty-accent-attached) 40%, transparent)" }}>in use</Tag>
+      style={{ color: "var(--tasty-tag-attached-fg)", borderColor: "var(--tasty-tag-attached-border)" }}>in use</Tag>
   );
 }
 
@@ -269,7 +269,7 @@ function RemoteAttach({ onClose, onFlash }) {
   return (
     <Scrim onClose={() => {}}>
       <div style={{ width: 680, height: 460, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-        border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
+        border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
 
         {/* header (headless / content-drawn — matches remote_tool) */}

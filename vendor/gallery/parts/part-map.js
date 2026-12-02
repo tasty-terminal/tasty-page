@@ -1,6 +1,7 @@
 // Where a contract's part lives inside a frozen cell, for the rendered check. Default: [data-part="<part>"].
 // sel: the element; ":cell" is the cell. prop: the computed property to read, when it is not implied by the role.
-//   "svg" the first shape's stroke or fill, "shadow" the first color of box-shadow.
+//   "svg" every stroke and fill the part draws (rowInks and judgeInks in scripts/contrast-page.mjs); paint: "stroke" or
+//   "fill" keeps only that property. "shadow" the first color of box-shadow.
 const button = { label: { sel: ".tasty-btn > span" }, icon: { sel: ".tasty-btn" , prop: "svg" }, edge: { sel: ".tasty-btn", prop: "borderTopColor" }, ring: { sel: ".tasty-btn" } };
 const count = { count: { sel: ".tasty-badge" } };
 const input = {
@@ -29,7 +30,7 @@ const tab = {
   close: { sel: '[data-part="tab"] .tasty-tab__close', prop: "svg" },
   dot: { sel: ".tasty-tab__dot--busy", prop: "backgroundColor" },
   separator: { sel: '[data-part="tab"]', prop: "borderRightColor" },
-  indicator: { sel: ".tasty-tab--active", pseudo: "::before", prop: "backgroundColor" },
+  indicator: { sel: ".tasty-tab--active .tasty-tab__mark", prop: "backgroundColor" },
 };
 const row = (cell, border) => ({ cell: { sel: cell }, border: { sel: border, prop: "borderBottomColor" } });
 export const PART_MAP = {
@@ -49,13 +50,19 @@ export const PART_MAP = {
     icon: { sel: '[data-part="item"] .tasty-menuitem__icon', prop: "svg" },
     shortcut: { sel: '[data-part="item"] .tasty-menuitem__shortcut' },
     check: { sel: ".tasty-menuitem__check", prop: "svg" },
+    "icon.danger": { sel: '[data-part="danger"] .tasty-menuitem__icon', prop: "svg" },
+    "label.chosen": { sel: '[data-part="chosen"] .tasty-menuitem__label' },
+    // the row's own fill, so a keyboard-active row whose fill gave way to the hover tint reads as a mismatch
+    fill: { sel: '[data-part="item"]', prop: "backgroundColor" },
+    "fill.danger": { sel: '[data-part="danger"]', prop: "backgroundColor" },
+    "fill.chosen": { sel: '[data-part="chosen"]', prop: "backgroundColor" },
   },
   "AutoComplete row": { label: { sel: ".tasty-ac__row-label" }, match: { sel: ".tasty-ac__mark" }, icon: { sel: ".tasty-ac__row-icon", prop: "svg" } },
   "MultiSelect row": { label: { sel: ".tasty-mselect__row .tasty-check__label" }, bulk: { sel: ".tasty-mselect__all" } },
   "SearchableSelect status row": { status: { sel: ".tasty-sselect__status", prop: "color" } },
   "Checkbox.off": check, "Checkbox.on": check,
   "Switch.off": sw, "Switch.off (on raised)": sw, "Switch.on": sw,
-  "Tab.inactive": tab, "Tab.hover": tab, "Tab.active": tab,
+  "Tab.inactive": tab, "Tab.hover": tab, "Tab.active": tab, "Tab.active (fill)": tab,
   TreeRow: {
     label: { sel: ".tasty-treerow__label" }, chevron: { sel: ".tasty-treerow__chevron", prop: "svg" }, meta: { sel: ".tasty-treerow__meta" },
     icon: { sel: ".tasty-treerow__icon", prop: "svg" }, "icon.selected": { sel: ".tasty-treerow--selected .tasty-treerow__icon", prop: "svg" },

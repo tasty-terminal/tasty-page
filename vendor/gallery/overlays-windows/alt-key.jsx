@@ -1,6 +1,6 @@
 import React from "react";
 import * as WDS from "../../components/index.js";
-import { Section as WSection, Spec as WSpec, Stage as WStage, Meta as WMeta, Note as WNote } from "../parts/specimen.jsx";
+import { Section as WSection, Spec as WSpec, Stage as WStage, Views as WViews, View as WView, Meta as WMeta, Note as WNote } from "../parts/specimen.jsx";
 import { wLbl, WRow } from "./settings-narrow.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
 
@@ -24,9 +24,56 @@ function Row({ label, caption, children }) {
   return <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)" }}>{row}{caption}</div>;
 }
 
+// A settings Row that stacks the way the canon's narrow rule says (Settings rows at narrow widths): side by side
+// while the control fits beside the label, stacked when it does not, and back only with settings-row-stack-hysteresis
+// to spare. The link click card uses it so its rows fit a 390 page instead of scrolling.
+function FitRow({ label, children }) {
+  const ref = React.useRef(null);
+  const need = React.useRef(0);
+  const [stacked, setStacked] = React.useState(false);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const check = () => {
+      const row = el.firstElementChild;
+      if (!row) return;
+      const spare = parseFloat(getComputedStyle(el).getPropertyValue("--tasty-settings-row-stack-hysteresis")) || 0;
+      setStacked((was) => {
+        if (!was) {
+          if (row.scrollWidth > el.clientWidth) { need.current = row.scrollWidth; return true; }
+          return false;
+        }
+        return el.clientWidth < need.current + spare;
+      });
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={ref} style={{ minWidth: 0 }}><WRow label={label} stacked={stacked}>{children}</WRow></div>;
+}
+
 const ALT_MAP = [
   ["alt", "Cmd", "Option"],
   ["extra", "Option", "Cmd"],
+];
+
+// Link click modifier card: the live demo has one Select per OS; Views draw the closed and open states as inert frames.
+// The demo value cmd is a gallery name only: the saved value name of the macOS Cmd choice is the implementing side's.
+const LINK_OFF = "Disable left-click opening";
+const LINK_LIVE = [
+  { os: "macOS", options: [{ value: "ctrl", label: "Ctrl" }, { value: "alt", label: "Option" }, { value: "cmd", label: "Cmd" }, { value: "none", label: LINK_OFF }] },
+  { os: "Windows · Linux", options: [{ value: "ctrl", label: "Ctrl" }, { value: "alt", label: "Alt" }, { value: "none", label: LINK_OFF }] },
+];
+const LINK_CLOSED = [
+  { name: "link-click-modifier-macos-default", label: "macOS — closed (default Ctrl)", value: "ctrl", shown: "Ctrl" },
+  { name: "link-click-modifier-macos-saved-alt", label: "macOS — closed, saved value alt (Option)", value: "alt", shown: "Option" },
+  { name: "link-click-modifier-winlinux-default", label: "Windows · Linux — closed (default Ctrl)", value: "ctrl", shown: "Ctrl" },
+];
+const LINK_LISTS = [
+  { name: "link-click-modifier-macos-open", label: "macOS — open list", items: ["Ctrl", "Option", "Cmd", LINK_OFF] },
+  { name: "link-click-modifier-winlinux-open", label: "Windows · Linux — open list", items: ["Ctrl", "Alt", LINK_OFF] },
 ];
 
 function AltKeySection() {
@@ -47,7 +94,7 @@ function AltKeySection() {
         when={<>On macOS the <C>alt</C> token can mean <b>Cmd</b> (default, today's behaviour) or <b>Option</b>; <C>extra</C> is always the other key. The row lives in its <b>own Keybindings section “Alt key”</b>, after Plugins, with the Keybindings separator moved above it — it changes what the tokens mean rather than editing a binding, like Import / Export, which follows it. Its own section is what makes the label-only filter find “alt”. The section and the row do not exist on Windows or Linux. Switching keeps every saved binding; the binding list, palette, modifier hint and keycaps re-render with the physical key each token now means, drawn with that key's <b>existing display setting</b> (Cmd key display / Option key display — unchanged, the Alt text choice included).</>}>
         <WStage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>Keybindings › Alt key — default (Cmd)</span>
+            <span className="g-cap" style={wLbl}>Keybindings › Alt key — default (Cmd)</span>
             <div style={{ ...wPanel, width: 520 }}>
               <Row label="Alt key mapping:" caption={<p style={wCaption}>Saved shortcuts stay the same; only the keys you press change. <C>alt</C> uses the selected key and <C>extra</C> the other.</p>}>
                 <WSelect options={[{ value: "cmd", label: "Cmd" }, { value: "option", label: "Option" }]} value="cmd" style={{ width: "var(--tasty-field-width-md)" }} />
@@ -55,14 +102,14 @@ function AltKeySection() {
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>open list</span>
+            <span className="g-cap" style={wLbl}>open list</span>
             <div style={wMenu}>
               <WMenuItem label="Cmd" selected />
               <WMenuItem label="Option" />
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>token → physical key (not drawn in the app)</span>
+            <span className="g-cap" style={wLbl}>token → physical key (not drawn in the app)</span>
             <div style={{ display: "grid", gridTemplateColumns: "64px 96px 96px", gap: "var(--tasty-space-xs) var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
               <span />
               <span style={{ color: "var(--tasty-text-muted)" }}>Alt key: Cmd</span>
@@ -81,45 +128,40 @@ function AltKeySection() {
 
       <WSpec id="terminal-link-click-modifier-choices-macos" title="Terminal › General · link click modifier choices per OS"
         when={<>The link click modifier is a <b>physical key</b> and ignores the Alt key mapping. On macOS the choices name the keys you press — <b>Ctrl · Option · Cmd</b> — which ends the old “Alt” label for what is really Option. On Windows and Linux the choices are <b>Ctrl · Alt</b>; the Win / Super key is not offered. Every OS keeps <b>“Disable left-click opening”</b> as the last choice, and the default is <b>Ctrl</b> on every OS. The choices are always <b>words</b>: this is a settings choice, not a rendered shortcut, so the Cmd / Option display settings do not apply (U3 covers shortcut display only). No caption on the row on any OS: the list itself shows which keys can be used, so the missing Win / Super key needs no note.</>}>
-        <WStage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>macOS — closed (default Ctrl)</span>
-            <div style={{ ...wPanel, width: 520 }}>
-              <Row label="Link click modifier:">
-                <WSelect options={[{ value: "ctrl", label: "Ctrl" }]} value="ctrl" style={{ width: "var(--tasty-field-width-md)" }} />
-              </Row>
+        <WStage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-xl)", flexWrap: "wrap", alignItems: "flex-start" }}>
+          {LINK_LIVE.map(({ os, options }) => (
+            <div key={os} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "1 1 auto", minWidth: 0, maxWidth: "var(--tasty-settings-content-max-width)" }}>
+              <span className="g-cap" style={wLbl}>{os} — live</span>
+              <div style={wPanel}>
+                <FitRow label="Link click modifier:">
+                  <WSelect options={options} defaultValue="ctrl" style={{ width: "var(--tasty-field-width-md)" }} />
+                </FitRow>
+              </div>
             </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>macOS — open list</span>
-            <div style={wMenu}>
-              <WMenuItem label="Ctrl" selected />
-              <WMenuItem label="Option" />
-              <WMenuItem label="Cmd" />
-              <WMenuItem label="Disable left-click opening" wrap />
-            </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>Windows · Linux — closed (default Ctrl)</span>
-            <div style={{ ...wPanel, width: 520 }}>
-              <Row label="Link click modifier:">
-                <WSelect options={[{ value: "ctrl", label: "Ctrl" }]} value="ctrl" style={{ width: "var(--tasty-field-width-md)" }} />
-              </Row>
-            </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={wLbl}>Windows · Linux — open list</span>
-            <div style={wMenu}>
-              <WMenuItem label="Ctrl" selected />
-              <WMenuItem label="Alt" />
-              <WMenuItem label="Disable left-click opening" wrap />
-            </div>
-          </div>
+          ))}
         </WStage>
+        <WViews>
+          {LINK_CLOSED.map(({ name, label, value, shown }) => (
+            <WView key={name} name={name} label={label} wide>
+              <div inert="" style={{ width: "100%", maxWidth: "var(--tasty-settings-content-max-width)", pointerEvents: "none" }}>
+                <FitRow label="Link click modifier:">
+                  <WSelect options={[{ value, label: shown }]} value={value} style={{ width: "var(--tasty-field-width-md)" }} />
+                </FitRow>
+              </div>
+            </WView>
+          ))}
+          {LINK_LISTS.map(({ name, label, items }) => (
+            <WView key={name} name={name} label={label}>
+              <div inert="" style={{ ...wMenu, pointerEvents: "none" }}>
+                {items.map((it, i) => <WMenuItem key={it} label={it} selected={i === 0} wrap={i === items.length - 1} />)}
+              </div>
+            </WView>
+          ))}
+        </WViews>
         <WMeta
-          specs={[["place", "unchanged — Terminal › General, Option as Meta stays right below"], ["macOS choices", "Ctrl · Option · Cmd · Disable left-click opening — words, every language"], ["Windows / Linux choices", "Ctrl · Alt · Disable left-click opening — words, every language; no Win / Super"], ["default", "Ctrl on every OS"], ["width", "field-width-md 160 — unchanged; every key word is shorter than the existing off choice"], ["off choice", "open list wraps it (MenuItem wrap) when wider than the list; closed trigger unchanged"], ["caption", "none on any OS — no note for the missing Win / Super key"]]}
+          specs={[["place", "unchanged — Terminal › General, Option as Meta stays right below"], ["macOS choices", "Ctrl · Option · Cmd · Disable left-click opening — words, every language"], ["Windows / Linux choices", "Ctrl · Alt · Disable left-click opening — words, every language; no Win / Super"], ["default", "Ctrl on every OS"], ["saved alt on macOS", "the stored value alt stays the physical Option key and shows Option (link_modifier_option) in the closed trigger and the list · no migration of saved alt"], ["row width cap (settings content column; narrower pages fit the row to the space)", "--tasty-settings-content-max-width"], ["width", "field-width-md 160 — unchanged; every key word is shorter than the existing off choice"], ["off choice", "open list wraps it (MenuItem wrap) when wider than the list; closed trigger unchanged"], ["caption", "none on any OS — no note for the missing Win / Super key"]]}
           tokens={[{ tok: "--tasty-field-width-md", use: "Select + list width" }, { tok: "--tasty-menu-item-selected-fg", use: "current value", color: "var(--tasty-menu-item-selected-fg)" }]} />
-        <WNote>i18n — new <code>settings.terminal.link_modifier_option</code> “Option” and <code>settings.terminal.link_modifier_cmd</code> “Cmd” (all languages). <code>settings.terminal.link_modifier_ctrl</code>, <code>_none</code> and <code>_label</code> unchanged. On macOS the stored <code>alt</code> value shows <code>link_modifier_option</code>; <code>link_modifier_alt</code> stays for Windows / Linux. Windows / Linux reuse <code>link_modifier_ctrl</code>, <code>_alt</code> and <code>_none</code> as they are; no new key.</WNote>
+        <WNote>i18n — the app catalog has neither <code>settings.terminal.link_modifier_option</code> nor <code>settings.terminal.link_modifier_cmd</code> yet, in any of the four languages; add both with the R-56 values: “Option” and “Cmd” in every language. <code>settings.terminal.link_modifier_ctrl</code>, <code>_alt</code>, <code>_none</code> and <code>_label</code> keep their values. On macOS the stored <code>alt</code> value shows <code>link_modifier_option</code>; <code>link_modifier_alt</code> stays for Windows / Linux. Behaviour — the app's settings row and its saved-value normalisation handle only <code>ctrl</code>, <code>alt</code> and <code>none</code> today. A saved <code>alt</code> is not migrated: it is already the physical Option key. The macOS Cmd choice is new behaviour, and the name of its saved value is the implementing side's to choose.</WNote>
       </WSpec>
     </WSection>
   );

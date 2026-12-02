@@ -2,13 +2,14 @@ import React from "react";
 import * as DS from "../../components/index.js";
 import { NoticeColumn as Kit_NoticeColumn, RestoreNotice as Kit_RestoreNotice } from "../../ui_kits/terminal/overlays/restore_notice.jsx";
 import { Spec, Stage, Meta, Note } from "../parts/specimen.jsx";
+import { SearchBarG } from "../parts/overlay-frames.jsx";
 
 // Tasty Gallery — Overlays · Popups › Notice column: restore-failure / save-halt non-focus notice +
 // response-wait chip placement (2026-10-19). Kit: ui_kits/terminal/overlays/restore_notice.jsx.
 
 
 
-const { Icon, NotificationItem, NotificationBadgeGroup } = DS;
+const { Icon, NotificationItem, NotificationBadgeGroup, Tab } = DS;
 const PendingIndicator = DS.PendingIndicator || (() => null); // until the bundle recompiles
 const K = () => ({ NoticeColumn: Kit_NoticeColumn, RestoreNotice: Kit_RestoreNotice });
 
@@ -16,20 +17,37 @@ const THEMES = [["Mocha", "mocha"], ["Latte", "latte"]];
 const cap = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
 const mono = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
 const LINES = ["~ $ ls", "Cargo.toml  crates  docs  src", "~ $ cargo build", "   Compiling tasty v0.9.4", "~ $ ▌"];
-const ANNOT = { outline: "var(--tasty-border-width) dashed var(--tasty-accent-move)", outlineOffset: "var(--tasty-size-2)" };
+// drawn just inside the work column, on its tab strip and terminal: outside it, the mark would cross the sidebar's active row.
+// Its own box sits above the terminal (which is positioned and would cover it) and under the notice column, and takes no input.
+const ANNOT = { position: "absolute", inset: 0, zIndex: 1, pointerEvents: "none",
+  outline: "var(--tasty-border-width) dashed var(--tasty-specimen-annotation-border)", outlineOffset: "calc(-1 * var(--tasty-border-width))" };
 
-function Term({ lines = LINES, search }) {
+// A terminal draws its cursor only while its bed paints focused (RULES.md section 4, Terminal cursor), so an unfocused
+// one drops the trailing cursor cell and keeps the prompt.
+function Term({ lines = LINES, search, focused = true }) {
+  const shown = focused ? lines : lines.map((l) => (typeof l === "string" ? l.replace(/▌$/, "") : l));
   return (
-    <div style={{ position: "relative", flex: 1, minWidth: 0, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-terminal-focused-bg, var(--tasty-bg-panel))", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: "var(--tasty-text-secondary)", overflow: "hidden" }}>
-      {lines.map((l, i) => <div key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
-      {search && <div style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", width: "var(--tasty-size-240)", maxWidth: "calc(100% - var(--tasty-space-md))", height: "var(--tasty-size-32)", boxSizing: "border-box", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)", background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-search-bar-border)", borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-muted)", fontSize: "var(--tasty-font-size-caption)", fontFamily: "var(--tasty-font-ui)" }}><Icon name="search" size="var(--tasty-icon-size-xs)" /><span style={{ color: "var(--tasty-text-primary)" }}>cargo</span><span style={{ marginLeft: "auto" }}>1/2</span></div>}
+    <div style={{ position: "relative", flex: 1, minWidth: 0, padding: "var(--tasty-space-sm)", background: focused ? "var(--tasty-surface-terminal-focused-bg, var(--tasty-bg-panel))" : "var(--tasty-surface-terminal-unfocused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.5, color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)", overflow: "hidden" }}>
+      {shown.map((l, i) => <div data-terminal-content="" key={i} style={{ whiteSpace: "nowrap" }}>{l}</div>)}
+      {/* the common search bar, open in this pane and holding key focus while the user types in it: popup-border-focused
+          and the field's focus edge (the app focuses the field when the bar takes the keys, search_bar.rs). A picture, inert. */}
+      {search && <SearchBarG value="health" count="1/1" focused />}
     </div>
   );
 }
-function Strip({ tabs = ["main"] }) {
+// One pane holds key focus in a frame (Win's focus, the pane index, 0 by default), and that one value picks its strip
+// and its terminal bed, as the app does (tab_bar/view.rs is_focused; RULES.md section 4, Key focus): the focused pane's
+// strip is surface-raised over a focused bed, the other strip bg-sidebar over an unfocused bed. The notice takes no
+// keys, so it changes neither. The strip's tabs are the Tab component on the ground this strip paints, so the fill, ink
+// and active mark follow tabLook as everywhere else (an active tab keeps the strip's fill and draws the tab-indicator bar). The strip is one tab
+// tall with no line under it, as the app's (tab_bar/view.rs), so the 24px Tab fills it and the column's top offset of
+// one tab height starts right below it. As the app's strip, each tab keeps its full width and the strip clips it at the
+// pane's edge (tab_bar/view.rs clips the tabs to the strip's viewport), so a narrow pane cuts the tab, not the pane.
+// The strip is a picture: inert, so its close buttons take neither the pointer nor focus.
+function Strip({ tabs = ["main"], focused = true }) {
   return (
-    <div style={{ flex: "none", height: "var(--tasty-tab-height)", display: "flex", background: "var(--tasty-surface-raised)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      {tabs.map((t, i) => <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-tab-gap)", padding: "0 var(--tasty-tab-padding-x)", fontSize: "var(--tasty-font-size-caption)", color: i === 0 ? "var(--tasty-tab-fg-active)" : "var(--tasty-tab-fg)", background: i === 0 ? "var(--tasty-tab-bg-active)" : "transparent", borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}><Icon name="terminal" size="var(--tasty-tab-icon-size)" />{t}</span>)}
+    <div inert="" style={{ flex: "none", pointerEvents: "none", minWidth: 0, height: "var(--tasty-tab-height)", display: "flex", overflow: "hidden", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)" }}>
+      {tabs.map((t, i) => <Tab key={t} label={t} icon={<Icon name="terminal" />} active={i === 0} ground={focused ? "raised" : "mantle"} style={{ flex: "none" }} />)}
     </div>
   );
 }
@@ -40,11 +58,20 @@ function Banner({ text }) {
     </div>
   );
 }
+// The split's right pane runs a log tail. With the search bar open, its one match is the newest line, below the notice
+// column: the bar and the notice cover the lines above it, and the match stays whole in view (the frame is tall enough).
+const MATCH = <mark style={{ background: "var(--tasty-search-match-active-bg)", color: "var(--tasty-search-match-active-unfocused-fg)" }}>health</mark>;
+const TAIL = ["$ tail -f app.log", "INFO listening on :8080", ...Array.from({ length: 15 }, (_, i) => `INFO GET /api/items/${i + 1} 200`)];
 // Window: LNB strip (summary dot) · work area with panes. The notice column is relative to the WORK AREA.
-function Win({ w = 640, h = 300, split, search, banner, notifErr, children, annotate, colTop = "var(--tasty-tab-height)" }) {
+// search: the top-right pane's search bar is open and holds key focus (the user is typing in it), so that pane's
+// terminal paints unfocused like every surface (RULES.md "One focus") and draws the one match in the active-match pair
+// for an unfocused terminal, as the search bar frames do. The pane stays the focused pane, so its strip is unchanged.
+// fixed: the window keeps its width on a narrow page (the caller puts it in a box that scrolls sideways), for a frame
+// whose content needs the room, as the split with the search bar open does.
+function Win({ w = 640, h = 300, split, search, banner, notifErr, children, annotate, focus = 0, colTop = "var(--tasty-tab-height)", fixed = false }) {
   const NoticeColumn = K().NoticeColumn || (({ children }) => <div>{children}</div>);
   return (
-    <div style={{ width: w, maxWidth: "100%", height: h, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", background: "var(--tasty-bg-app)" }}>
+    <div style={{ width: w, ...(fixed ? { flex: "none" } : { maxWidth: "100%" }), height: h, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", background: "var(--tasty-bg-app)" }}>
       <div style={{ width: 120, flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <div style={{ padding: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)", background: "var(--tasty-surface-active)" }}>Default</div>
         <div style={{ flex: 1 }} />
@@ -53,8 +80,8 @@ function Win({ w = 640, h = 300, split, search, banner, notifErr, children, anno
         </div>
       </div>
       <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", ...(annotate ? ANNOT : {}) }}><Strip tabs={["main"]} /><Term /></div>
-        {split && <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}><Strip tabs={["logs"]} /><Term lines={["$ tail -f app.log", "INFO listening on :8080", "INFO GET /health 200"]} search={search} /></div>}
+        <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}><Strip tabs={["main"]} focused={focus === 0} /><Term focused={focus === 0} />{annotate && <div aria-hidden="true" style={ANNOT} />}</div>
+        {split && <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}><Strip tabs={["logs"]} focused={focus === 1} /><Term lines={search ? [...TAIL, <>INFO GET /{MATCH} 200</>] : ["$ tail -f app.log", "INFO listening on :8080", "INFO GET /health 200"]} search={search} focused={focus === 1 && !search} /></div>}
         {banner && <Banner text={banner} />}
         {children && <NoticeColumn topOffset={colTop}>{children}</NoticeColumn>}
       </div>
@@ -65,7 +92,7 @@ const Themed = ({ attr, children }) => (
   <div data-theme={attr || undefined} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", minWidth: 0 }}>{children}</div>
 );
 const RN = (p) => { const R = K().RestoreNotice; return R ? <R {...p} /> : null; };
-const LONG = "/Users/hyunjoon.kim/Library/Application Support/dev.zilhak.tasty/profiles/work-laptop-2026/session/layout.journal";
+const LONG = "/home/me/.local/share/com.example.tasty/profiles/work-laptop-2026/session/layout.journal";
 
 function GalleryNoticeColumn() {
   return (
@@ -75,7 +102,7 @@ function GalleryNoticeColumn() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={cap}>{label} · one flow</span>
+              <span className="g-cap" style={cap}>{label} · one flow</span>
               <span style={mono}>1 · boot, store unreadable → default workspace opens (nothing restored)</span>
               <Win />
               <span style={mono}>2 · notice shown — terminal keeps focus (dashed = input passes through)</span>
@@ -96,20 +123,25 @@ function GalleryNoticeColumn() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={cap}>{label}</span>
+              <span className="g-cap" style={cap}>{label}</span>
               <span style={mono}>narrow window (work area ≈ 260) · long path · corrupt</span>
               <Win w={380} h={420}><RN cause="corrupt" path={LONG} /></Win>
               <span style={mono}>split · search bar open in the top-right pane → column below it</span>
-              <Win w={720} h={340} split search colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-size-32))"><RN cause="denied" /></Win>
+              {/* notice-split-specimen-width (760), so the top-right pane (≈ 320) holds the whole search row at the app's fixed
+                  widths: field 60 + counter 40 + six 24 buttons + eight space-xs gaps + divider, about 291 with the bar's margin
+                  and border. A narrow page scrolls this box sideways instead of squeezing the row. */}
+              <div style={{ maxWidth: "100%", overflowX: "auto" }}>
+                <Win w="var(--tasty-notice-split-specimen-width)" h={380} split search focus={1} fixed colTop="calc(var(--tasty-tab-height) + var(--tasty-space-sm) + var(--tasty-input-height) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))"><RN cause="denied" /></Win>
+              </div>
               <span style={mono}>running · save halt variant</span>
               <Win w={640} h={330} split><RN variant="halt" cause="write" /></Win>
             </Themed>
           ))}
-          <Themed>
-            <span style={cap}>Mocha · ko / ja length</span>
+          <Themed attr="mocha">
+            <span className="g-cap" style={cap}>Mocha · ko / ja length</span>
             <RN lang="ko" cause="corrupt" path={LONG} />
             <RN lang="ja" variant="halt" cause="write" />
-            <span style={cap}>Notifications › the error record (existing NotificationItem)</span>
+            <span className="g-cap" style={cap}>Notifications › the error record (existing NotificationItem)</span>
             <div style={{ width: "var(--tasty-notifications-popup-width)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
               {NotificationItem && <NotificationItem level="error" title="Couldn't restore your last session" body={"Tasty doesn't have permission to read the saved layout.\n" + LONG} source="Tasty" time="1m" unread expanded />}
             </div>
@@ -123,7 +155,7 @@ function GalleryNoticeColumn() {
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
-              <span style={cap}>{label}</span>
+              <span className="g-cap" style={cap}>{label}</span>
               <span style={mono}>notice + waiting chip</span>
               <Win w={640} h={360} notifErr><RN cause="denied" /><PendingIndicator count={1} elapsed={12} tooltip="Close tab · 12s" /></Win>
               <span style={mono}>window banner (resize failed) → column under it · 3 pending, oldest 1m 04s</span>
@@ -133,7 +165,7 @@ function GalleryNoticeColumn() {
             </Themed>
           ))}
         </Stage>
-        <Meta specs={[["column", "work area top-right · inset 8 · width 360 · gap 8 · items right-aligned"], ["order", "restore / halt notice › PendingIndicator"], ["moves below", "window-scope banner · top-right pane's open search bar"], ["never covers", "the tab strip: the column starts under the top-right pane's tab strip (tab-height + 8), so close / scroll arrows stay reachable"], ["input", "column itself pointer-events none; only the notice / chip boxes take the pointer"]]}
+        <Meta specs={[["column", "work area top-right · inset 8 · width 360 · gap 8 · items right-aligned"], ["order", "restore / halt notice › PendingIndicator"], ["moves below", "window-scope banner · top-right pane's open search bar"], ["never covers", "the tab strip: the column starts under the top-right pane's tab strip (tab-height + 8), so close / scroll arrows stay reachable"], ["input", "column itself pointer-events none; only the restore / halt notice box takes the pointer · the response-wait chip (any wait, clipboard copy included) is not a keyboard or pointer target: clicks, drags and the wheel over it reach the terminal underneath; hover only shows its detail lines"]]}
           tokens={[{ tok: "--tasty-notice-column-inset", use: "→ space-sm 8" }, { tok: "--tasty-notice-column-gap", use: "→ space-sm 8" }, { tok: "--tasty-notice-column-width", use: "→ size-360" }]} />
       </Spec>
     </>

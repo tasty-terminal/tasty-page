@@ -57,7 +57,11 @@ PUBLIC_ZERO = {
     "adr": r"\bADR\b",
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
-ACCOUNT_NAME = "zilhak"
+BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
+# An example starts a CLI argument: at the start of a code span or after whitespace.
+# `--account` takes one space or "=". A quoted name is read without its quotes, and a shell
+# variable such as $USER or ${USER} is not a name.
+ACCOUNT_EXAMPLE = re.compile(r"""(?<![^\s`])(?:--account[ =]|(?:--scope=)?account:)(['"]?)(?![<{$])([^\s`'"]+)\1""")
 
 
 class Stop(Exception):
@@ -422,8 +426,24 @@ class State:
 # --- prepare ---
 
 
-def public_scan(sources, commit_is_baseline, expected):
-    """Search every line of en, ko and ja, comments included."""
+def account_example_names(text):
+    """Account names in the examples of an en catalog: `--account <name>` and `account:<name>` in code spans.
+
+    Placeholders such as <userid> or {0} are not names."""
+    return {m[2] for span in BACKTICK_SPAN.finditer(text) for m in ACCOUNT_EXAMPLE.finditer(text, *span.span(2))}
+
+
+def public_scan(sources, commit_is_baseline, expected, earlier_en=()):
+    """Search every line of en, ko and ja, comments included.
+
+    Account names come from the en examples of the scanned commit and of earlier_en (the
+    baseline and the states a delta is built on), so this repo never spells one out. A line
+    that contains a name counts toward account_example; every substring match of the name there
+    must be the name of an example on the same line."""
+    account_names = set()
+    for text in [langs["en"] for langs in sources.values()] + list(earlier_en):
+        account_names |= account_example_names(text)
+
     hits = {name: [] for name in PUBLIC_ZERO}
     guide, account = [], []
     bad_guide, bad_account = [], []
@@ -438,9 +458,11 @@ def public_scan(sources, commit_is_baseline, expected):
                     guide.append(where)
                     if any(not line[: m.start()].endswith(rules.USER_CONFIG_PREFIXES) for m in GUIDE_DIR.finditer(line)):
                         bad_guide.append(where)
-                if ACCOUNT_NAME in line:
+                used = [name for name in sorted(account_names) if name in line]
+                if used:
                     account.append(where)
-                    if line.count(ACCOUNT_NAME) != line.count(f"--account {ACCOUNT_NAME}") + line.count(f"account:{ACCOUNT_NAME}"):
+                    examples = [m[2] for m in ACCOUNT_EXAMPLE.finditer(line)]
+                    if any(line.count(name) != examples.count(name) for name in used):
                         bad_account.append(where)
     result = {
         "zero_patterns": {k: len(v) for k, v in hits.items()},
@@ -538,7 +560,16 @@ def cmd_prepare(args):
             problems.append(f"catalogs not in the table: {sorted(extra)}")
         if total != baseline["items"] or dotted != baseline["dotted"]:
             problems.append(f"{total} entries and {dotted} dotted keys, measured {baseline['items']} and {baseline['dotted']}")
-    public, public_problems = public_scan(sources, bool(baseline) and not base, baseline["public"] if baseline else {})
+    earlier_en, has_baseline, earlier = [], commit == cat.BASELINE_COMMIT, base
+    while earlier:
+        earlier_en += [langs["en"] for langs in earlier.sources.values()]
+        has_baseline = has_baseline or earlier.manifest["commit"] == cat.BASELINE_COMMIT
+        earlier = earlier.base
+    if not has_baseline:
+        earlier_en += [cat.git(tasty, "show", f"{cat.BASELINE_COMMIT}:{rel}/en.toml")
+                       for rel in cat.discover(tasty, cat.BASELINE_COMMIT).values()]
+    public, public_problems = public_scan(sources, bool(baseline) and not base,
+                                          baseline["public"] if baseline else {}, earlier_en)
     problems += public_problems
     if problems:
         raise Stop("prepare stopped:\n  " + "\n  ".join(problems))
@@ -591,6 +622,7 @@ def cmd_prepare(args):
     if existing:
         if canonical(existing) != canonical(manifest):
             raise Stop(f"{state} was prepared differently for this commit; use a new folder")
+        write_json(os.path.join(state, "public-check.json"), public)
         print(f"already prepared: {state}")
     else:
         for sub in ("runs", "input", "locks", "tmp", "quarantine", "glossary"):

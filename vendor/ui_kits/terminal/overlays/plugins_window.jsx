@@ -9,10 +9,11 @@ import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner as TastyKit_Spinner } from "./shared.jsx";
+import { Scrim, Spinner as TastyKit_Spinner, endChildEscape } from "./shared.jsx";
+import { attnEmpty, installedEmpty } from "./plugins_attention_copy.js";
 
 // Tasty UI kit — Plugins window (lifecycle: install / enable / uninstall).
-// Mirrors zilhak/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
+// Mirrors tasty-terminal/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
 
 const PwSpinner = Spinner || TastyKit_Spinner;
 
@@ -26,7 +27,7 @@ const PwSpinner = Spinner || TastyKit_Spinner;
 const PLUGIN_LIST = [
   { id: "git-helper", name: "git-helper", author: "tasty-labs", version: "1.4.2", cat: "Source control",
     installed: true, status: "running", agent: false, installs: "126k", rating: "4.9", builtin: true,
-    homepage: "https://github.com/zilhak/tasty-git-helper", kinds: ["git-blame", "git-branches"],
+    homepage: "https://github.com/example/tasty-git-helper", kinds: ["git-blame", "git-branches"],
     desc: "Inline git status, blame, and one-key staging inside any terminal surface. Adds a gutter ribbon and a compact branch switcher to the tab strip.",
     cmd: "git-helper: open panel", key: "Ctrl+Alt+G" },
   { id: "ai-review", name: "ai-review", author: "tasty-labs", version: "0.9.0", cat: "AI",
@@ -88,7 +89,7 @@ const SEV_INK = { danger: "var(--tasty-accent-danger-raised)", warning: "var(--t
 // Rejected / unregistered plugins — these never made it into the installed list.
 const ATTENTION_LIST = [
   { id: "fleet-sync", name: "fleet-sync", author: "tasty-labs", version: "1.2.0", cat: "DevOps",
-    reason: "unknown-key", builtin: true, homepage: "https://github.com/zilhak/tasty-fleet-sync",
+    reason: "unknown-key", builtin: true, homepage: "https://github.com/example/tasty-fleet-sync",
     desc: "Bundled cluster fleet sync. Its publisher key was rotated and the signature no longer matches a trusted key.",
     detail: { fingerprint: "a13c 4e7f 2b08 9d51  ·  ed25519",
       note: "The built-in publisher key rotated this release; the bundled signature was made with a key not yet in your trust store. Update Tasty or import the new key to restore it." } },
@@ -209,23 +210,22 @@ const trustKindOf = (m) => m.trust || (m.trusted ? "trusted" : "unknown-key");
 function TrustBox({ manifest }) {
   const kind = trustKindOf(manifest);
   const k = TRUST_KIND[kind];
-  const acc = "var(--tasty-accent-" + k.tone + ")";
-  const box = { display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-size-14)",
+  const box = { display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
     borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-secondary)",
-    background: "color-mix(in srgb, " + acc + " calc(var(--tasty-tint-fill-alpha) * 100%), transparent)",
-    border: "var(--tasty-border-width) solid color-mix(in srgb, " + acc + " calc(var(--tasty-tint-border-alpha) * 100%), transparent)" };
+    background: "var(--tasty-tint-" + k.tone + "-bg)",
+    border: "var(--tasty-border-width) solid var(--tasty-tint-" + k.tone + "-border)" };
   if (kind === "trusted") return (
     <div style={{ ...box, flexDirection: "row", alignItems: "center", fontSize: "var(--tasty-font-size-term-sm)" }}>
       {/* 2026-10-27: inks split from the tone — glyph + body → accent-success-ink (Latte ≥ 5.5:1 on mantle/base+tint); fill/border keep accent-success */}
-      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugin-trust-glyph-success)" }}><Icon name="shieldCheck" size={16} /></span>
+      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugin-trust-glyph-success)" }}><Icon name="shieldCheck" size="var(--tasty-icon-size-md)" /></span>
       <span style={{ color: "var(--tasty-plugin-trust-body-trusted-fg)" }}>Signed by a <b>trusted publisher</b> — its key is in your trust store.</span>
     </div>
   );
   const p = { margin: 0, fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-plugin-trust-body-fg)", overflowWrap: "anywhere" };
   return (
     <div style={box} role={k.unverified ? "alert" : undefined}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-plugin-trust-title-fg)", fontSize: 13, fontWeight: 600 }}>
-        <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugin-trust-glyph-" + k.tone + ")" }}><Icon name={k.glyph} size={16} /></span><span>{k.title}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-plugin-trust-title-fg)", fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)" }}>
+        <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugin-trust-glyph-" + k.tone + ")" }}><Icon name={k.glyph} size="var(--tasty-icon-size-md)" /></span><span>{k.title}</span>
       </div>
       <p style={p}>{UNVERIFIED_CAUSE[kind]}</p>
       <p style={p}>{UNVERIFIED_RISK}{k.after ? " " + k.after : ""}</p>
@@ -256,29 +256,40 @@ function AddPluginForm({ onAdded, onCancel }) {
   };
   // explicit choice → busy (no double add) → the existing result path (onAdded / toast)
   const add = () => { if (busy) return; setBusy(true); setTimeout(() => { setBusy(false); onAdded(manifest); }, 900); };
-  const onBarKey = (e) => { if (e.key === "Escape" && !busy) { e.stopPropagation(); onCancel && onCancel(); } };
+  // The bar ends every Esc that reaches it and an unmodified one cancels (endChildEscape). While the add runs it has
+  // no cancel path, and its Cancel and Add are disabled, so the focus leaves the bar for the page body and no key
+  // reaches the bar. For that time a window capture listener takes every Esc, as the Attention panel's Remove confirm
+  // does, ends it and closes nothing, so no Esc, modified or not, reaches the window's Esc behind it and closes Plugins
+  // mid-add. It goes when the add ends or the form goes.
+  const onBarKey = (e) => { endChildEscape(e, () => { if (!busy && onCancel) onCancel(); }); };
+  React.useEffect(() => {
+    if (!busy) return undefined;
+    const onKey = (e) => { endChildEscape(e, () => {}); };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [busy]);
   const pick = () => setPathReset("~/dev/tasty-logwatch"); // stands in for the native rfd folder picker
 
   const Mono = ({ children }) => (
-    <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
+    <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
       letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{children}</div>
   );
   const code = { fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" };
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-      <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-size-22) var(--tasty-space-xl)",
+      <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-plugins-add-pad-y) var(--tasty-space-xl) var(--tasty-plugins-add-pad-bottom)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)" }}>
         {/* path picker */}
         <div style={{ maxWidth: "var(--tasty-measure-xl)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
           <Mono>Plugin folder</Mono>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
             <Input mono icon={ic.folder} placeholder="~/dev/my-plugin"
               value={path} onChange={(e) => setPathReset(e.target.value)} style={{ flex: 1 }} />
             <Button variant="secondary" leadingIcon={ic.folder} onClick={pick}>Find folder…</Button>
             <Button variant="primary" disabled={!path.trim() && !manifest} onClick={verify}>Verify</Button>
           </div>
-          <p style={{ margin: 0, fontSize: 12, lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)" }}>
+          <p style={{ margin: 0, fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)" }}>
             Point Tasty at a local folder containing a <code style={code}>tasty-plugin.toml</code>. Verifying reads its
             manifest and checks the signature; adding copies it into <code style={code}>~/.tasty/plugins</code>.
           </p>
@@ -288,35 +299,35 @@ function AddPluginForm({ onAdded, onCancel }) {
             A manifest that can't be read takes the same box, solid accent-danger edge — see gallery Plugins › Add plugin read error. */}
         {!manifest ? (
           <div style={{ maxWidth: "var(--tasty-measure-xl)", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
-            padding: "var(--tasty-size-14) var(--tasty-space-lg)", borderRadius: "var(--tasty-radius)", border: "var(--tasty-border-width) dashed var(--tasty-border-default)",
+            padding: "var(--tasty-plugins-inset) var(--tasty-space-lg)", borderRadius: "var(--tasty-radius)", border: "var(--tasty-border-width) dashed var(--tasty-border-default)",
             color: "var(--tasty-text-muted)", fontSize: "var(--tasty-font-size-term-sm)" }}>
             <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.folder}</span>
             <span>Choose a folder and press <b style={{ color: "var(--tasty-text-secondary)" }}>Verify</b> to read its manifest.</span>
           </div>
         ) : (
-          <div style={{ maxWidth: "var(--tasty-measure-xl)", display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ maxWidth: "var(--tasty-measure-xl)", display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-inset)" }}>
             {/* manifest preview */}
-            <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)",
-              background: "var(--tasty-surface-raised)", padding: 16, display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
-              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)",
+              background: "var(--tasty-surface-raised)", padding: "var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+              <div style={{ display: "flex", gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
                 <PluginAvatar plugin={manifest} size="lg" />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>
                     <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{manifest.name}</span>
                     <Tag mono>{"v" + manifest.version}</Tag>
                   </div>
-                  <div style={{ marginTop: 3, fontFamily: "var(--tasty-font-mono)", fontSize: 11,
+                  <div style={{ marginTop: "var(--tasty-plugins-manifest-meta-gap)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)",
                     color: "var(--tasty-text-muted)" }}>{manifest.id} · {manifest.author}</div>
                 </div>
               </div>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" }}>{manifest.desc}</p>
+              <p style={{ margin: 0, fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" }}>{manifest.desc}</p>
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
                 <Mono>Surface kinds</Mono>
                 <div style={{ display: "flex", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>{manifest.surfaces.map((s) => <Tag key={s} mono>{s}</Tag>)}</div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
                 <Mono>Source</Mono>
-                <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 12, color: "var(--tasty-text-secondary)",
+                <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", color: "var(--tasty-text-secondary)",
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{manifest.path}</span>
               </div>
             </div>
@@ -330,7 +341,7 @@ function AddPluginForm({ onAdded, onCancel }) {
       {/* action bar */}
       {/* 2026-10-19: wraps on narrow windows (buttons drop under the reason, right-aligned). Unverified verdict:
           initial focus = Cancel (Enter on it cancels), Esc = Cancel, Tab → "Add anyway". No implicit default button. */}
-      <div onKeyDown={onBarKey} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-size-14)",
+      <div onKeyDown={onBarKey} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
         borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
         {manifest && manifest.blocked ? (
           <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
@@ -338,7 +349,7 @@ function AddPluginForm({ onAdded, onCancel }) {
           </span>
         ) : <div style={{ flex: 1 }} />}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", marginLeft: "auto" }}>
-          {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size={14} label="Adding" />Adding…</span>}
+          {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size="var(--tasty-icon-size-sm)" label="Adding" />Adding…</span>}
           <Button key={manifest ? manifest.path + trustKindOf(manifest) : "none"} variant="ghost" autoFocus={!!manifest && TRUST_KIND[trustKindOf(manifest)].unverified} disabled={busy} onClick={onCancel}>Cancel</Button>
           {manifest && (manifest.blocked
             ? <Button variant="primary" disabled>Add plugin</Button>
@@ -355,7 +366,7 @@ function RegisterAnyway({ name, onFlash }) {
   React.useEffect(() => setBusy(false), [name]);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
-      {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size={14} label="Registering" />Registering…</span>}
+      {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size="var(--tasty-icon-size-sm)" label="Registering" />Registering…</span>}
       <Button variant="danger" disabled={busy} aria-busy={busy || undefined}
         onClick={() => { setBusy(true); setTimeout(() => { setBusy(false); onFlash && onFlash("Registered " + name); }, 900); }}>
         Register anyway
@@ -370,7 +381,7 @@ function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, o
   if (!confirming)
     return (
       <>
-        <span style={{ fontSize: 12, color: "var(--tasty-accent-danger-raised)", display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+        <span style={{ fontSize: "var(--tasty-font-size-term-sm)", color: "var(--tasty-accent-danger-raised)", display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
           <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%", background: "var(--tasty-accent-danger)" }} />
           Not registered
         </span>
@@ -380,13 +391,13 @@ function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, o
     );
   return (
     <>
-      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size={16} /></span>
+      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
       <div style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
         <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>Remove {item.name}?</span>
         <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Its folder is deleted from your plugins folder.</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", marginLeft: "auto" }}>
-        {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size={14} label="Removing" />Removing…</span>}
+        {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size="var(--tasty-icon-size-sm)" label="Removing" />Removing…</span>}
         <Button variant="ghost" autoFocus disabled={busy} onClick={onCancel}>Cancel</Button>
         <Button variant="danger" disabled={busy} aria-busy={busy || undefined}
           onClick={() => { onBusy(true); setTimeout(() => { onBusy(false); onRemove && onRemove(item); onFlash && onFlash("Removed '" + item.name + "'."); }, 700); }}>Remove</Button>
@@ -394,7 +405,7 @@ function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, o
     </>
   );
 }
-function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
+function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) {
   const [selId, setSelIdRaw] = React.useState(items[0] ? items[0].id : null);
   const [confirmId, setConfirmId] = React.useState(null);
   const [removing, setRemoving] = React.useState(false); // reserved-id removal in progress: no cancel path
@@ -402,32 +413,35 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
   const sel = items.find((p) => p.id === selId) || items[0] || null;
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (e.key === "Escape" && !removing) { e.stopPropagation(); setConfirmId(null); } };
+    // While the removal runs the confirm has no cancel path, but it still ends every Esc, so a modified Esc cannot
+    // reach the window's Esc and close Plugins mid-removal; only the close is locked (endChildEscape).
+    const onKey = (e) => { endChildEscape(e, () => { if (!removing) setConfirmId(null); }); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId, removing]);
 
   const Mono = ({ children }) => (
-    <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
+    <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
       letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{children}</div>
   );
 
-  if (items.length === 0)
+  if (items.length === 0) {
+    const [emptyTitle, emptyBody, emptyLang] = attnEmpty(lang);
     return (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center",
-        justifyContent: "center", gap: 12, color: "var(--tasty-text-muted)", padding: 24 }}>
-        <span style={{ display: "inline-flex", width: 46, height: 46, borderRadius: "var(--tasty-radius)",
-          alignItems: "center", justifyContent: "center", color: "var(--tasty-accent-success-raised)",
-          background: "color-mix(in srgb, var(--tasty-accent-success) 12%, transparent)",
-          border: "var(--tasty-border-width) solid color-mix(in srgb, var(--tasty-accent-success) 30%, transparent)" }}>
-          <Icon name="shieldCheck" size={20} />
-        </span>
-        <div style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>No plugins need attention</div>
-        <div style={{ fontSize: 12, maxWidth: "var(--tasty-measure-sm)", textAlign: "center", lineHeight: "var(--tasty-line-height-ui)" }}>
-          Rejected or failing plugins show up here with the reason and what to do next.
+      <React.Fragment>
+        {/* The app keeps the (empty) list panel and draws two lines of text, no glyph, on the default
+            panel (mantle): the title 8 + 2 × space-xl (56) below the detail panel edge, the lines
+            8 apart (item spacing 4 + space-xs 4), no width cap: [plugins] attn_empty_title, attn_empty_body. */}
+        <div style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
+          borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }} />
+        <div lang={emptyLang} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--tasty-bg-sidebar)",
+          gap: "var(--tasty-space-sm)", color: "var(--tasty-text-muted)", padding: "calc(var(--tasty-space-sm) + 2 * var(--tasty-space-xl)) var(--tasty-space-sm) 0" }}>
+          <div style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{emptyTitle}</div>
+          <div style={{ fontSize: "var(--tasty-font-size-term-sm)", textAlign: "center", lineHeight: "var(--tasty-line-height-ui)" }}>{emptyBody}</div>
         </div>
-      </div>
+      </React.Fragment>
     );
+  }
 
   const meta = sel && ATTN[sel.reason];
   const c = sel && SEV_COLOR[meta.sev];
@@ -435,9 +449,9 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
   return (
     <React.Fragment>
       {/* list */}
-      <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: 8,
+      <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
         background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
-        display: "flex", flexDirection: "column", gap: 3 }}>
+        display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
         {items.map((p) => {
           const on = p.id === sel.id;
           const pc = SEV_COLOR[ATTN[p.reason].sev];
@@ -448,7 +462,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
               boxShadow: on ? `inset var(--tasty-selection-edge-width) 0 0 ${pc}` : "none" }}>
               <PluginAvatar plugin={p} size="sm" />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)",
+                <div style={{ fontSize: "var(--tasty-font-size-body)", color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)",
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                 <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", color: on ? "var(--tasty-text-on-active)" : SEV_INK[ATTN[p.reason].sev],
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ATTN[p.reason].label}</div>
@@ -462,22 +476,22 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
       {/* detail */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
         <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-space-lg)",
-          display: "flex", flexDirection: "column", gap: 16 }}>
+          display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)" }}>
           {/* identity */}
           <div style={{ display: "flex", gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
             <PluginAvatar plugin={sel} size="lg" />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>
                 <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{sel.name}</span>
                 {sel.version && <Tag mono>{"v" + sel.version}</Tag>}
                 {sel.builtin && <Tag>built-in</Tag>}
               </div>
-              <div style={{ marginTop: 4, fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)",
-                display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ marginTop: "var(--tasty-space-xs)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)",
+                display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>
 {/* 2026-10-09 b10 — each separator travels WITH the item after it (one nowrap span), so a wrapped item never leaves a dangling · */}
 {/* 2026-11-08 — reserved id: the meta line is the id alone (no author, no homepage) */}
-                {meta.removeOnly ? <span style={{ overflowWrap: "anywhere" }}>{sel.id}</span> : [sel.author, sel.id, sel.reason !== "signature-invalid" && sel.homepage && /^https?:\/\//.test(sel.homepage) && <a href={sel.homepage} target="_blank" rel="noreferrer" style={{ color: "var(--tasty-accent-primary-raised)", textDecoration: "underline", textUnderlineOffset: 2 }}>{sel.homepage.replace(/^https?:\/\//, "")}</a>].filter(Boolean).map((part, i) => (
-                  <span key={i} style={{ display: "inline-flex", gap: 8, whiteSpace: "nowrap" }}>{i > 0 && <span>·</span>}{part}</span>
+                {meta.removeOnly ? <span style={{ overflowWrap: "anywhere" }}>{sel.id}</span> : [sel.author, sel.id, sel.reason !== "signature-invalid" && sel.homepage && /^https?:\/\//.test(sel.homepage) && <a href={sel.homepage} target="_blank" rel="noreferrer" style={{ color: "var(--tasty-accent-primary-raised)", textDecoration: "underline", textUnderlineOffset: "var(--tasty-plugins-link-underline-offset)" }}>{sel.homepage.replace(/^https?:\/\//, "")}</a>].filter(Boolean).map((part, i) => (
+                  <span key={i} style={{ display: "inline-flex", gap: "var(--tasty-space-sm)", whiteSpace: "nowrap" }}>{i > 0 && <span>·</span>}{part}</span>
                 ))}
               </div>
             </div>
@@ -489,27 +503,27 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
             ? <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Description hidden — it is not an official plugin.</p>
             : sel.reason === "signature-invalid"
             ? <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Description hidden — the signature is invalid.</p>
-            : sel.desc && <p style={{ margin: 0, fontSize: 13, lineHeight: "var(--tasty-line-height-ui)",
+            : sel.desc && <p style={{ margin: 0, fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)",
             color: "var(--tasty-text-secondary)", maxWidth: "var(--tasty-measure-lg)" }}>{sel.desc}</p>}
 
           {/* reason banner — 2026-10-19: signature reasons take the shared unverified box (same risk copy as Add) */}
           {meta.unverified ? <TrustBox manifest={{ trust: meta.unverified, fingerprint: null }} /> :
           meta.removeOnly ? (
-          <div role="alert" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-size-14)", borderRadius: "var(--tasty-radius)",
-            background: "color-mix(in srgb, var(--tasty-accent-danger) calc(var(--tasty-tint-fill-alpha) * 100%), transparent)",
-            border: "var(--tasty-border-width) solid color-mix(in srgb, var(--tasty-accent-danger) calc(var(--tasty-tint-border-alpha) * 100%), transparent)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-plugin-trust-title-fg)", fontSize: 13, fontWeight: 600 }}>
-              <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugin-trust-glyph-danger)" }}><Icon name="alertCircle" size={16} /></span>
+          <div role="alert" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)", borderRadius: "var(--tasty-radius)",
+            background: "var(--tasty-tint-danger-bg)",
+            border: "var(--tasty-border-width) solid var(--tasty-tint-danger-border)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: "var(--tasty-plugin-trust-title-fg)", fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)" }}>
+              <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugin-trust-glyph-danger)" }}><Icon name="alertCircle" size="var(--tasty-icon-size-md)" /></span>
               <span>{meta.label}</span>
             </div>
             <p style={{ margin: 0, fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-plugin-trust-body-fg)", overflowWrap: "anywhere" }}>{meta.blurb}</p>
           </div>) :
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "var(--tasty-space-md) var(--tasty-size-14)",
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
             borderRadius: "var(--tasty-radius)", color: "var(--tasty-text-secondary)",
-            background: `color-mix(in srgb, ${c} 11%, transparent)`,
-            border: `1px solid color-mix(in srgb, ${c} 36%, transparent)` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: ink, fontSize: 13, fontWeight: 600 }}>
-              <Icon name={meta.sev === "danger" ? "alertCircle" : "alertTriangle"} size={16} />
+            background: `var(--tasty-tint-${meta.sev}-bg)`,
+            border: `var(--tasty-border-width) solid var(--tasty-tint-${meta.sev}-border)` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", color: ink, fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)" }}>
+              <Icon name={meta.sev === "danger" ? "alertCircle" : "alertTriangle"} size="var(--tasty-icon-size-md)" />
               <span>{meta.label}</span>
             </div>
             <p style={{ margin: 0, fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)" }}>{meta.blurb}</p>
@@ -548,13 +562,13 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
         </div>
 
         {/* action bar */}
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-size-14)",
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {meta.removeOnly ? (
             <RemoveReserved item={sel} confirming={confirmId === sel.id} busy={removing} onBusy={setRemoving} onConfirm={() => setConfirmId(sel.id)}
               onCancel={() => setConfirmId(null)} onRemove={(it) => { setConfirmId(null); onRemove && onRemove(it); }} onFlash={onFlash} />
           ) : (<>
-          <span style={{ fontSize: 12, color: ink, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          <span style={{ fontSize: "var(--tasty-font-size-term-sm)", color: ink, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%", background: c }} />
             {meta.sev === "danger" ? "Not registered" : "Needs review"}
           </span>
@@ -573,13 +587,39 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove }) {
   );
 }
 
-function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention }) {
+// One header tab. It is a component of its own, not one made inside PluginsWindow's render, so a hover that
+// re-renders the window keeps the same button and its keyboard focus.
+function PluginsSeg({ value, label, count, danger, on, hover, onPick, onPointer }) {
+  return (
+    <button onClick={() => onPick(value)} onMouseEnter={() => onPointer(value)} onMouseLeave={() => onPointer((t) => (t === value ? null : t))} style={{ appearance: "none", cursor: "pointer", border: 0,
+      height: "var(--tasty-plugins-tab-height)", padding: "0 var(--tasty-space-md)", borderRadius: "var(--tasty-radius)", display: "inline-flex",
+      alignItems: "center", gap: "var(--tasty-space-sm)", fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-term-sm)",
+      fontWeight: on ? "var(--tasty-font-weight-semibold)" : "var(--tasty-font-weight-normal)", color: on ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
+      background: on ? "var(--tasty-surface-raised)" : hover ? "var(--tasty-overlay-hover)" : "transparent",
+      boxShadow: on ? "inset 0 0 0 var(--tasty-border-width) var(--tasty-border-strong)" : "none",
+      /* as the app: the tabs sit side by side on the header's mantle, and only the selected one is filled (raised,
+         1px border-strong, the partition edge on raised). An unselected tab under the pointer takes the overlay-hover fill; its ink stays.
+         The keyboard focus ring is base.css's, 1px off the tab, on mantle: border-focus. */
+      outlineOffset: "var(--tasty-focus-ring-offset)" }}>
+      {label}
+      {count != null && !danger && <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)",
+        color: on ? "var(--tasty-text-secondary-raised)" : "var(--tasty-text-muted)" }}>{count}</span>}
+      {danger && count > 0 && <Badge variant="danger">{count}</Badge>}
+    </button>
+  );
+}
+
+// hoverTab: a frame pins the pointer hover on one header tab ("installed" | "attention" | "add").
+// lang: the language of the empty Attention tab and empty Installed list copy, the filter's no-match text included
+// (en, ko, ja, zh-Hans; plugins_attention_copy.js). Other copy is English.
+function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention, hoverTab = null, lang = "en" }) {
   // 2026-11-08 — removed reserved-id folders. The app keeps this (so the sidebar badge drops too); a
   // standalone window falls back to its own state.
   const [ownRemoved, setOwnRemoved] = React.useState([]);
   const removed = removedAttention || ownRemoved;
   const removeAttention = (it) => onRemoveAttention ? onRemoveAttention(it.id) : setOwnRemoved((r) => [...r, it.id]);
   const [tab, setTab] = React.useState("installed"); // installed | attention | add
+  const [pointerTab, setPointerTab] = React.useState(null);
   const [q, setQ] = React.useState("");
   const [installed, setInstalled] = React.useState(() =>
     Object.fromEntries(PLUGIN_LIST.map((p) => [p.id, p.installed])));
@@ -591,19 +631,23 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const pick = (id) => { setSelId(id); setConfirmId(null); };
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); setConfirmId(null); } };
+    const onKey = (e) => { endChildEscape(e, () => setConfirmId(null)); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId]);
 
+  // As the app's list.rs: the filter looks at the name, the authors and the description, not the category.
   const matches = (p) => {
     const n = q.trim().toLowerCase();
-    return !n || `${p.name} ${p.author} ${p.cat} ${p.desc}`.toLowerCase().includes(n);
+    return !n || `${p.name} ${p.author} ${p.desc}`.toLowerCase().includes(n);
   };
   // The list is INSTALLED-ONLY. There is no catalog/marketplace browse — adding a
   // plugin means pointing Tasty at a LOCAL folder (the “Add plugin” tab). Online
   // catalog browse + install-by-id are deferred (docs/dev-guide/plugin-packaging.md).
   const list = PLUGIN_LIST.filter((p) => installed[p.id] && matches(p));
+  // As the app's list.rs: nothing installed reads plugins.empty before the filter is looked at, so a leftover or
+  // blank query never turns it into no_matches. no_matches is only for installed plugins the query hides.
+  const [installedEmptyText, installedEmptyLang] = installedEmpty(lang, PLUGIN_LIST.some((p) => installed[p.id]));
   const sel = PLUGIN_LIST.find((p) => p.id === selId);
   const selVisible = sel && installed[sel.id] && matches(sel);
 
@@ -626,25 +670,15 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const attention = [...ATTENTION_LIST.filter((p) => !removed.includes(p.id)), ...healthErrors];
   const attentionCount = attention.length;
 
-  const Seg = ({ value, label, count, danger }) => {
-    const on = tab === value;
-    return (
-      <button onClick={() => setTab(value)} style={{ appearance: "none", cursor: "pointer", border: 0,
-        height: 26, padding: "0 var(--tasty-space-md)", borderRadius: "var(--tasty-radius-sm)", display: "inline-flex",
-        alignItems: "center", gap: "var(--tasty-space-sm)", fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-term-sm)",
-        fontWeight: on ? 600 : 400, color: on ? "var(--tasty-text-primary)" : "var(--tasty-text-on-active)",
-        background: on ? "var(--tasty-surface-raised)" : "transparent",
-        boxShadow: on ? "inset 0 0 0 var(--tasty-border-width) var(--tasty-border-default)" : "none" }}>
-        {label}
-        {count != null && !danger && <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)",
-          color: on ? "var(--tasty-text-secondary-raised)" : "var(--tasty-text-on-active)" }}>{count}</span>}
-        {danger && count > 0 && <Badge variant="danger">{count}</Badge>}
-      </button>
-    );
-  };
+  // A tab change drops the Installed tab's uninstall confirm: the confirm goes with the tab it is drawn in, so a
+  // confirm left on a hidden tab never takes the Esc meant for the one on screen (the Attention tab's Remove confirm).
+  // Picking the tab already shown changes no tab, so its confirm stays.
+  const pickTab = (value) => { if (value !== tab) setConfirmId(null); setTab(value); };
+  const segProps = (value) => ({ value, on: tab === value, hover: tab !== value && (hoverTab || pointerTab) === value,
+    onPick: pickTab, onPointer: setPointerTab });
 
   const Mono = ({ children }) => (
-    <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
+    <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
       letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{children}</div>
   );
 
@@ -652,7 +686,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
     if (!sel || !selVisible)
       return (
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 13, color: "var(--tasty-text-muted)" }}>
+          fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-muted)" }}>
           {list.length ? "Select a plugin" : "No plugins to show"}
         </div>
       );
@@ -661,37 +695,37 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
     return (
       <>
         <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-space-lg)",
-          display: "flex", flexDirection: "column", gap: 16 }}>
+          display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)" }}>
           {/* identity */}
           <div style={{ display: "flex", gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
             <PluginAvatar plugin={sel} size="lg" />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>
                 <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-primary)" }}>{sel.name}</span>
                 <Tag mono>{"v" + sel.version}</Tag>
                 {sel.builtin && <Tag>built-in</Tag>}
                 {sel.agent && <Tag variant="agent">agent</Tag>}
               </div>
               {/* 2026-10-09 — meta: author(s) · plugin id · homepage link (each optional; id always present) */}
-              <div style={{ marginTop: 4, fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)",
-                display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ marginTop: "var(--tasty-space-xs)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)",
+                display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>
 {/* 2026-10-09 b10 — each separator travels WITH the item after it (one nowrap span), so a wrapped item never leaves a dangling · */}
-                {[sel.author, sel.id, sel.homepage && <a href={sel.homepage} target="_blank" rel="noreferrer" style={{ color: "var(--tasty-accent-primary-raised)", textDecoration: "underline", textUnderlineOffset: 2 }}>{sel.homepage.replace(/^https?:\/\//, "")}</a>].filter(Boolean).map((part, i) => (
-                  <span key={i} style={{ display: "inline-flex", gap: 8, whiteSpace: "nowrap" }}>{i > 0 && <span>·</span>}{part}</span>
+                {[sel.author, sel.id, sel.homepage && <a href={sel.homepage} target="_blank" rel="noreferrer" style={{ color: "var(--tasty-accent-primary-raised)", textDecoration: "underline", textUnderlineOffset: "var(--tasty-plugins-link-underline-offset)" }}>{sel.homepage.replace(/^https?:\/\//, "")}</a>].filter(Boolean).map((part, i) => (
+                  <span key={i} style={{ display: "inline-flex", gap: "var(--tasty-space-sm)", whiteSpace: "nowrap" }}>{i > 0 && <span>·</span>}{part}</span>
                 ))}
               </div>
             </div>
 
           </div>
 
-          <p style={{ margin: 0, fontSize: 13, lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", maxWidth: "var(--tasty-measure-lg)" }}>{sel.desc}</p>
+          <p style={{ margin: 0, fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", maxWidth: "var(--tasty-measure-lg)" }}>{sel.desc}</p>
 
           {sel.status === "error" && isInstalled && isOn && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "var(--tasty-space-sm) var(--tasty-space-md)",
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-md)",
               borderRadius: "var(--tasty-radius)", fontSize: "var(--tasty-font-size-term-sm)", color: "var(--tasty-accent-danger-raised)",
-              background: "color-mix(in srgb, var(--tasty-accent-danger) 12%, transparent)",
-              border: "var(--tasty-border-width) solid color-mix(in srgb, var(--tasty-accent-danger) 35%, transparent)" }}>
-              <Icon name="alertCircle" size={16} />
+              background: "var(--tasty-tint-danger-bg)",
+              border: "var(--tasty-border-width) solid var(--tasty-tint-danger-border)" }}>
+              <Icon name="alertCircle" size="var(--tasty-icon-size-md)" />
               <span>Failed to connect. Check the plugin's configuration in Settings.</span>
             </div>
           )}
@@ -702,7 +736,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           {sel.cmd && (
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
               <Mono>Command</Mono>
-              <div style={{ display: "flex", alignItems: "center", gap: 16, minHeight: "var(--tasty-settings-row-min-height)",
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-lg)", minHeight: "var(--tasty-settings-row-min-height)",
                 borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
                 <span style={{ flex: 1, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", color: "var(--tasty-text-secondary)" }}>{sel.cmd}</span>
                 {sel.key && <Kbd keys={kbdKeys(sel.key)} />}
@@ -738,12 +772,12 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
         </div>
 
         {/* action bar */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-size-14)",
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {isInstalled && confirmId === sel.id && (
             <>
               {/* 2026-10-09 — uninstall confirm REPLACES the bar contents in place. b10: the bar grows with its text (max(text, control 28) + space-md × 2); the note may wrap. */}
-              <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size={16} /></span>
+              <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
                 <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-primary)" }}>Uninstall {sel.name}?</span>
                 <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
@@ -756,9 +790,9 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           )}
           {isInstalled && confirmId !== sel.id && (
             <>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", cursor: "pointer" }}>
                 <Switch checked={isOn} onChange={() => toggleEnabled(sel)} />
-                <span style={{ fontSize: 13, color: "var(--tasty-text-secondary)" }}>{isOn ? "Enabled" : "Disabled"}</span>
+                <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{isOn ? "Enabled" : "Disabled"}</span>
               </label>
               <div style={{ flex: 1 }} />
               <Button variant="ghost" leadingIcon={ic.settings}
@@ -774,31 +808,50 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
   return (
     <Scrim onClose={onClose}>
-      <div style={{ width: 820, height: 540, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-        border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
+      <div style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+        border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
         {/* header */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", height: 48, flex: "none", padding: "0 var(--tasty-size-14)",
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", height: "var(--tasty-plugins-header-height)", flex: "none", paddingLeft: "var(--tasty-plugins-header-pad-left)", paddingRight: "var(--tasty-plugins-header-pad-right)",
           borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
-          <span style={{ display: "inline-flex", color: "var(--tasty-brand-melon-flesh)" }}>
-            <Icon name="plug" size={16} />
-          </span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--tasty-text-primary)", letterSpacing: "var(--tasty-letter-spacing-ui)" }}>Plugins</span>
-          <span style={{ width: 1, height: 20, background: "var(--tasty-separator)", margin: "0 var(--tasty-space-sm)" }} />
-          <div style={{ display: "flex", gap: 2, padding: 2, borderRadius: "var(--tasty-radius)",
-            background: "var(--tasty-surface-active)" }}>
-            <Seg value="installed" label="Installed" count={installedCount} />
-            <Seg value="attention" label="Attention" count={attentionCount} danger />
-            <Seg value="add" label="Add plugin" />
+          {/* the header ornament reads plugins-header-glyph (accent-decorative, no contrast target), as the app does */}
+          {/* plug to title 12 and search to close 16: the header gap is the app's item spacing 8, and the app adds
+              hspace(spacing_xs) after the plug and hspace(spacing_sm) before the close button */}
+          {/* as the app's header (plugins ui.rs): the left group (plug, title, tabs) comes first and the right cluster
+              (close, then the filter on Installed) sits at the right edge and keeps its size. The app's window is never
+              narrower than 720, so the two always fit there. A web window can be narrower: the left group then takes
+              what is left and scrolls sideways (its scrollbar under the tabs, a wheel, or Tab moving focus), so every
+              tab stays reachable. The group's box reaches past its place by the ring's reach on all four sides (padding
+              taken back by the margin), and focus scrolling keeps that reach clear (scroll padding), so a tab's keyboard
+              ring, focus-ring-offset off its box, is not cut at either end. Sideways the reach has 1px more, as the
+              scroll offset snaps to whole pixels and can stop up to 1px short. Chrome does not scroll a tab that is
+              partly in view when focus reaches it, so the group brings the focused tab fully into view itself. */}
+          <div className="tasty-scroll" data-plugins-header-start="" style={{ flex: "1 1 0", minWidth: 0, overflowX: "auto", overflowY: "hidden", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
+            paddingBlock: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset))", marginBlock: "calc(-1 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset))",
+            paddingInline: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset) + 1 * var(--tasty-border-width))",
+            marginInline: "calc(-1 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset) + -1 * var(--tasty-border-width))",
+            scrollPaddingInline: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset) + 1 * var(--tasty-border-width))" }}
+            onFocus={(e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
+            <span data-ink-grade="none" data-ink-why="ornament" style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugins-header-glyph)", marginRight: "var(--tasty-space-xs)" }}>
+              <Icon name="plug" size="var(--tasty-icon-size-md)" />
+            </span>
+            <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-bold)", color: "var(--tasty-text-primary)", letterSpacing: "var(--tasty-letter-spacing-ui)" }}>Plugins</span>
+            <span style={{ flex: "none", width: "var(--tasty-border-width)", height: "var(--tasty-plugins-header-divider-height)", background: "var(--tasty-separator)", margin: "0 var(--tasty-space-sm)" }} />
+            <div style={{ flex: "none", display: "flex", gap: "var(--tasty-plugins-tab-gap)" }}>
+              <PluginsSeg {...segProps("installed")} label="Installed" count={installedCount} />
+              <PluginsSeg {...segProps("attention")} label="Attention" count={attentionCount} danger />
+              <PluginsSeg {...segProps("add")} label="Add plugin" />
+            </div>
           </div>
-          <div style={{ flex: 1 }} />
-          {tab === "installed" && (
-            <Input icon={ic.search} placeholder="Filter installed…"
-              value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)" }} />
-          )}
-          <IconButton aria-label="Close" onClick={onClose}>
-            <Icon name="close" />
-          </IconButton>
+          <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            {tab === "installed" && (
+              <Input icon={ic.search} placeholder="Filter installed…"
+                value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", marginRight: "var(--tasty-space-sm)" }} />
+            )}
+            <IconButton aria-label="Close" onClick={onClose}>
+              <Icon name="close" />
+            </IconButton>
+          </div>
         </div>
 
         <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
@@ -807,13 +860,13 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
               onAdded={(m) => { onFlash && onFlash("Added " + m.name); setTab("installed"); }}
               onCancel={() => setTab("installed")} />
           ) : tab === "attention" ? (
-            <AttentionPanel items={attention} onFlash={onFlash} onConfigure={onConfigure} onRemove={removeAttention} />
+            <AttentionPanel items={attention} onFlash={onFlash} onConfigure={onConfigure} onRemove={removeAttention} lang={lang} />
           ) : (
           <React.Fragment>
           {/* list */}
-          <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: 8,
+          <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
             background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
-            display: "flex", flexDirection: "column", gap: 3 }}>
+            display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
             {list.map((p) => {
               const on = p.id === selId;
               const isOn = installed[p.id] && enabled[p.id];
@@ -825,7 +878,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                   <PluginAvatar plugin={p} size="sm" />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
-                      <span style={{ fontSize: 13, color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)",
+                      <span style={{ fontSize: "var(--tasty-font-size-body)", color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)",
                         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
                     </div>
                     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)",
@@ -834,18 +887,18 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                     </div>
                   </div>
                   {installed[p.id] ? (
-                    !isOn && <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: 10,
+                    !isOn && <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
                       color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)" }}>off</span>
                   ) : (
-                    <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: 10,
+                    <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
                       color: "var(--tasty-text-muted)" }}>{p.cat}</span>
                   )}
                 </div>
               );
             })}
             {list.length === 0 && (
-              <div style={{ padding: 14, fontSize: "var(--tasty-font-size-term-sm)", color: "var(--tasty-text-muted)", textAlign: "center" }}>
-                {q ? "No matches" : tab === "installed" ? "Nothing installed yet" : "All caught up"}
+              <div lang={installedEmptyLang} style={{ padding: "var(--tasty-space-lg) 0 0", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-muted)" }}>
+                {installedEmptyText}
               </div>
             )}
           </div>

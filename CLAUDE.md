@@ -1,6 +1,6 @@
 # Tasty 홈페이지
 
-[Tasty](https://github.com/zilhak/tasty)의 랜딩 페이지와 사용자 가이드 소스 레포다. 공개 레포다.
+[Tasty](https://github.com/tasty-terminal/tasty)의 랜딩 페이지와 사용자 가이드 소스 레포다. 공개 레포다.
 
 ## 역할
 
@@ -15,9 +15,8 @@
 
 - 게시용 페이지: 릴리스된 Tasty 버전을 설명하는 페이지 소스다. 공개 사이트에 배포하는 것은 이 페이지뿐이다.
 - 최신 페이지: 개발 중에 바뀐 사실을 바로 반영해 두는 페이지 소스다. 로컬에서만 확인하고 배포하지 않는다.
-- 사용자에게 보이는 동작이 바뀌면 최신 페이지를 고친다. 그 설명은 Tasty를 릴리스할 때 게시용 페이지로 옮긴다.
-- 기능 설명이나 버전이 바뀌는 변경은 Tasty를 릴리스할 때 최신 페이지를 게시용 페이지로 옮겨 배포한다. 공개 사이트의 설명이 실제로 릴리스된 내용과 어긋나지 않게 하기 위해서다.
-- 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경은 릴리스를 기다리지 않고 아래의 게시용 수정으로 바로 배포한다.
+- 기능 설명이나 버전이 바뀌는 변경은 최신 페이지에 쓰고, Tasty를 릴리스할 때 게시용 페이지로 옮겨 배포한다. 공개 사이트의 설명이 실제로 릴리스된 내용과 어긋나지 않게 하기 위해서다.
+- 그렇지 않은 변경은 아래 "게시용 수정"으로 바로 배포한다.
 - 게시용 페이지에는 그 릴리스와 같은 버전 태그를 붙인다. 태그 이름은 Tasty 레포의 릴리스 태그와 같게 쓴다.
 
 ### 브랜치
@@ -28,7 +27,7 @@ Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 - `release`: 릴리스 후보다. Tasty를 릴리스할 때 `develop`의 한 시점을 골라 합친다. 여기서는 실행 확인, 버전 표기, 릴리스 문제 수정만 한다. push하면 빌드와 검사만 하고 배포하지 않는다.
 - `main`: 게시용 페이지다. 배포는 `main`에 push하거나 `main`에서 Pages 워크플로를 수동으로 실행할 때만 한다.
 - 승격: Tasty 릴리스 때 `develop`의 고른 시점을 `release`에 합치고 검사를 통과시킨다. 그다음 `release`를 `main`에 merge 커밋으로 합치고, 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다. `release`를 `main`에 합치는 단계는 pull request를 쓰지 않는다. `main` 쪽 검사는 도달할 수 있는 태그로 Tasty 버전을 정하므로 태그를 붙이기 전에는 직전 릴리스와 대조된다. 승격 뒤 `release`에서 고친 것이 있으면 `release`를 `develop`에 합친다.
-- 게시용 수정: 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경(문구, 메타데이터 등)은 묻지 않고 `main`에 커밋해 태그 없이 배포한다. 그 직후 `main`을 `release`와 `develop`에 합친다. 배포 조건은 push한 커밋의 `pages.yml`이 정하므로, `main`의 `pages.yml`이 아직 `main` 배포 조건을 담지 않았으면 push해도 배포되지 않는다([사이트 개발 문서](docs/dev/site.md) "게시용 수정").
+- 게시용 수정: 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경(문구, 메타데이터 등)은 묻지 않고 `main`에 커밋해 태그 없이 배포한다. 그 직후 `main`을 `release`와 `develop`에 합친다. 배포 조건은 push한 커밋의 `pages.yml`이 정한다([사이트 개발 문서](docs/dev/site.md) "게시용 수정").
 - merge 커밋은 승격과 이 역병합에만 쓴다. 작업 브랜치는 `develop` 위로 rebase해 fast-forward로 합친다.
 
 ## 갤러리
@@ -49,13 +48,14 @@ Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 - 토큰 CSS를 바꾸면 같은 커밋에서 `vendor/tokens/tasty.tokens.json`을 `scripts/design-tokens/gen_tokens_json.py`로 다시 만들고 `scripts/design-tokens/verify_tokens_json.py`로 대조한다. 값을 손으로 옮겨 적지 않는다.
 - Catppuccin Mocha(기본)와 Latte, 4px 그리드, 1px 보더, 4px radius, 14px UI 폰트 상한, 터미널 콘텐츠 0ms를 지킨다. 페이지 안의 표면에는 shadow를 쓰지 않는다. 떠 있는 표면만 `--tasty-shadow-popover`, `--tasty-shadow-modal` 중 하나를 쓴다.
 - 이모지는 쓰지 않는다. 아이콘은 `vendor/icons/<name>.svg`와 `Icon` 컴포넌트로만 쓴다.
-- 문구는 번역 키마다 en, ko, ja, zh-Hans를 모두 정한다. 영어는 sentence case로 쓴다. 앱 문구의 zh-Hans 값은 디자이너가 Codex로 쓰고, 용어는 `vendor/i18n/zh-Hans/glossary.json`을 따른다. Tasty에 zh-Hans를 등록하기 전에는 요청이 언어를 정했으면 요청을 따른다.
+- 문구는 번역 키마다 en, ko, ja, zh-Hans를 모두 정한다. 영어는 sentence case로 쓴다. 앱 문구의 번역 값은 모든 언어(새 언어를 일괄 번역할 때 포함)를 디자이너가 Codex로 쓴다. zh-Hans 용어는 `vendor/i18n/zh-Hans/glossary.json`을 따른다.
 - 대비는 텍스트 4.5:1, 테두리·포커스·아이콘 3:1을 Mocha와 Latte 양쪽에서 지킨다.
 - 창·모달·팝업·공용 위젯을 만들거나 바꾸면 같은 커밋에서 `vendor/gallery/`의 표본도 고친다. 표본에서 토큰이나 컴포넌트 시각을 다시 정의하지 않는다.
 - 갤러리 파일은 ES 모듈이다. `gallery/<페이지>/index.jsx`와 그 페이지 폴더, 공용 `gallery/parts/`에 두고 `import`로 연결한다. 형식은 [vendor/gallery/README.md](vendor/gallery/README.md)를 따른다.
 - 계약 행을 더하면 페이지의 `states.jsx`에 계약 이름을, 부품 위치가 필요하면 `parts/part-map.js`에 넣는다.
 - 숨은 상태는 클릭하지 않아도 보이도록 프레임으로 둔다. `data-audit-exempt`와 `data-ink-grade`는 `vendor/RULES.md` 14절대로 표시한다.
 - 디자인을 바꾼 뒤 `npm run build`, `npm run check-contrast`, `npm run check-icons`, `npm run check-tokens-copy`를 통과시킨다.
+- `scripts/design-tokens/verify_ground_ink_tokens.py`로 바탕·잉크 규칙의 토큰 목록을 토큰 CSS와 대조한다.
 
 ## 기획서
 
@@ -67,9 +67,6 @@ Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 
 ## Git 규칙
 
-- [Conventional Commits](https://www.conventionalcommits.org/)를 따른다: `type(scope): description`. type은 `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `style`, `i18n`, `chore` 중에서 고른다.
-- 제목과 본문은 영어 평문으로 쓰고 Markdown 서식을 쓰지 않는다.
-- 한 커밋에는 한 변경만 담는다. 기능 수정이나 추가가 끝나면 다시 묻지 않고 커밋한다. 리팩토링과 기능 추가는 나눈다.
+- 커밋 형식과 단위는 [커밋 컨벤션](https://github.com/tasty-terminal/tasty/blob/develop/docs/dev-guide/commit-convention.md)을 따른다.
 - `--no-verify`를 쓰지 않는다. 훅이 막으면 우회하지 말고 고치거나 보고한다.
 - `.claude`와 `.claude-workspace`는 git에 넣지 않는다. 로컬 경로와 로컬 작업 문서를 이 레포에 적지 않는다.
-- 자세한 기준은 [커밋 컨벤션](https://github.com/zilhak/tasty/blob/develop/docs/dev-guide/commit-convention.md)을 따른다.

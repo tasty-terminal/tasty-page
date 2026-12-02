@@ -42,7 +42,41 @@ const dataAttrs = Object.fromEntries(
       <a class="btn btn--ghost" href={REPO}><Fragment set:html={icon.GITHUB} />GitHub</a>
     </div>
     <p class="hero__note">{c.installNote}</p>
-    <div class="window"><AppShell heading={c.shellHeading} task={c.shellTask} doc={c.shellDoc} client:visible /></div>
+    <script is:inline>
+      /* The demo's palette shortcut, the app's default binding (tasty presets.rs, toggle_command_palette: ctrl+shift+p and
+         alt+shift+p; the alt token is Cmd on macOS): Ctrl+Shift+P everywhere, Alt+Shift+P off macOS and Cmd+Shift+P on
+         macOS (and iPadOS, which reports a Mac), each with no other modifier. Ctrl+K and Cmd+K open nothing. Set while the
+         page parses, before the demo hydrates: this one listener takes the chord from the start, wherever the page is
+         scrolled, and window.tastyPalette.mac tells the demo's palette rows the platform. Until the demo has mounted
+         it keeps the press, and the demo opens the palette when it mounts (AppShell). The P is read by its place (code
+         KeyP) when the code names a character key, as the app looks a key up by its place while Ctrl, Alt or Cmd is held,
+         and by the character only when the code names none; a physical F13 to F24 is never read as P (the kit app's
+         bindingKey, vendor/ui_kits/terminal/app.jsx). */
+      (function () {
+        var uad = navigator.userAgentData;
+        var plat = (uad && uad.platform) || navigator.platform || "";
+        var mac = /Mac|iPhone|iPad|iPod/i.test(plat);
+        var api = (window.tastyPalette = { mac: mac, pending: false, opener: null, open: null });
+        var charCode = /^(Key[A-Z]|Digit[0-9]|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/;
+        var highF = /^F(1[3-9]|2[0-4])$/;
+        window.addEventListener("keydown", function (e) {
+          var ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
+          var alt = mac ? e.metaKey && !e.ctrlKey && !e.altKey : e.altKey && !e.ctrlKey && !e.metaKey;
+          if (!e.shiftKey || (!ctrl && !alt)) return;
+          var code = e.code || "";
+          if (highF.test(code)) return;
+          if (!(charCode.test(code) ? code === "KeyP" : (e.key || "").toLowerCase() === "p")) return;
+          e.preventDefault();
+          if (e.repeat) return;
+          /* The opener is what had the focus at the press, kept with a press made before the demo mounted, so the
+             palette closes back to it even if the focus moved on while the demo loaded. */
+          var at = document.activeElement;
+          if (api.open) api.open(at);
+          else { api.pending = true; api.opener = at; }
+        });
+      })();
+    </script>
+    <div class="window"><AppShell heading={c.shellHeading} task={c.shellTask} doc={c.shellDoc} sidebarLabel={c.shellSidebar} client:load /></div>
     <p class="caption">{c.shellCaption}</p>
   </section>
 

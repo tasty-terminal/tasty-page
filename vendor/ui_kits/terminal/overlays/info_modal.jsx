@@ -1,5 +1,5 @@
 import React from "react";
-import { PopupFocusEdge } from "./shared.jsx";
+import { popupBorderColor, popupFocusAttr } from "./shared.jsx";
 import { Button } from "../../../components/core/Button.jsx";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
@@ -44,7 +44,9 @@ const TITLE_RESERVE = (n) => `calc(var(--tasty-popup-title-edge-inset) + ${n} * 
 // collapse: the popup is expanded over the window from its show button; this label names the shrink button that puts it
 // back (it stays open). It sits first in the cluster, before fullscreen and close. closable: false for a popup with no
 // close of its own (a headless plugin popup): the host then draws this bar with no title and the shrink button only.
-function PopupTitleBar({ title, id, fullscreen = false, edge = "var(--tasty-info-modal-title-edge)", onClose, closeLabel = "Close",
+// edge: the rule under the bar. It is part of the popup frame (Foundations C1), so every popup reads border-frame;
+// the info modal shell alone passes info-modal-title-edge (border-default), as the app's InfoPanel does.
+function PopupTitleBar({ title, id, fullscreen = false, edge = "var(--tasty-border-frame)", onClose, closeLabel = "Close",
   collapse = null, collapseTip = null, closable = true }) {
   const n = (fullscreen ? 1 : 0) + (collapse ? 1 : 0) + (closable ? 1 : 0);
   const tRef = React.useRef(null);
@@ -87,7 +89,7 @@ function InfoModalShell({ title, children, actions, scroll = "fits", id = "info-
       minHeight: "var(--tasty-info-modal-min-height)", maxHeight: "var(--tasty-info-modal-max-height)",
       display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <PopupTitleBar title={title} id={id + "-title"} />
+      <PopupTitleBar title={title} id={id + "-title"} edge="var(--tasty-info-modal-title-edge)" />
       <div ref={ref} className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--tasty-space-md) var(--tasty-space-lg)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-info-modal-para-gap)",
         fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" }}>
@@ -140,12 +142,13 @@ function NotificationsPopupHead({ title = "Notifications", w = "var(--tasty-noti
 // kinds: [icon, label, key | null]
 const CONVERT_KINDS = [["markdown", "Markdown", "M"], ["image", "Image", "I"], ["gitTree", "DAG", "D"], ["html", "HTML", "H"], ["folder", "Explorer", "E"]];
 // opaque (2026-10-21): shell over an opaque-mode WebView page — square corner, no shadow, border-frame kept
-// focused: the popup holds key focus, so it lights the popup focus edge (it is scoped to its surface).
-function ConvertSurfacePopup({ title = "Surface Type", kinds = CONVERT_KINDS, active = 0, hover = -1, opaque = false, focused = true, collapse = null }) {
+// focused: the popup holds key focus, so its frame draws popup-border-focused; unfocused, popup-border-unfocused (it is
+// scoped to its surface). showsFocus false: shown over the window, where its border does not show focus: border-frame in
+// every state and no data-popup-focus.
+function ConvertSurfacePopup({ title = "Surface Type", kinds = CONVERT_KINDS, active = 0, hover = -1, opaque = false, focused = true, showsFocus = true, collapse = null }) {
   return (
-    <div style={{ position: "relative", width: "var(--tasty-convert-popup-width)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
+    <div {...(showsFocus ? popupFocusAttr(focused) : {})} style={{ position: "relative", width: "var(--tasty-convert-popup-width)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: `var(--tasty-border-width) solid ${showsFocus ? popupBorderColor(focused) : "var(--tasty-border-frame)"}`,
       borderRadius: opaque ? "var(--tasty-webview-opaque-radius)" : "var(--tasty-radius)", boxShadow: opaque ? "var(--tasty-webview-opaque-shadow)" : "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <PopupFocusEdge lit={focused} />
       <PopupTitleBar title={title} collapse={collapse} />
       <div style={{ display: "flex", flexDirection: "column", padding: "var(--tasty-space-xs)" }}>
         {kinds.map(([ic, label, key], i) => <MenuItem key={ic + i} icon={<Icon name={ic} />} label={label} active={i === active}

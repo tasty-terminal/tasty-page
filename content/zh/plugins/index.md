@@ -1,4 +1,4 @@
-<!-- source-hash: 806d3e373cba -->
+<!-- source-hash: 4f433685b9ef -->
 # 插件
 
 Markdown、图像、HTML 查看及 Claude Code、Codex 集成等功能由插件提供。可以管理内置插件或安装新插件。
@@ -10,6 +10,8 @@ Markdown 查看器、图像查看器、Claude Code 集成等功能由 **插件**
 - 安装位置为 `~/.tasty/plugins/<id>/`，日志位于 `~/.tasty/plugins-logs/<id>.log`。
 - 内置插件在首次启动时自动安装。之后可以像自行安装的插件一样禁用或卸载。已卸载的内置插件不会在下次启动时重新安装。
 - 禁用插件后，该插件添加的 Surface 种类 · 命令 · 菜单项会一并消失。运行期间禁用或卸载也会立即生效，无需重启。尝试打开该种类的新 Surface 时，会因“提供该功能的插件已禁用或尚未重新连接”而无法打开。已打开的 Surface 会保留，重新启用后会继续运行。但会丢失滚动位置和未保存的内容。
+
+从工具菜单、命令面板或插件命令快捷键将插件界面作为标签页打开时，界面会在输入命令时的目标 Surface 所在窗格中打开。在命令面板中按下 `Enter` 时，会确定打开界面的窗格和提供工作目录的 Surface。镜像中等待新标签页或拆分区域创建期间的操作，参见[继续远程工作](../remote/attach.md)。
 
 启用或禁用插件时，会在确认保存结果后应用到运行状态。安装和信任选择也会在保存完成后报告结果。保存失败或无法确认结果时，不会视为成功。关闭期间完成保存的启用操作会在下次启动时生效，关闭过程中不会启动新的插件进程。到关闭截止时间仍未确认结果的更改，不会报告成功或自动重新执行。
 
@@ -25,6 +27,8 @@ Markdown 查看器、图像查看器、Claude Code 集成等功能由 **插件**
 | **Claude Code** | `com.tasty.claude` | 在 Tasty 中启动 Claude Code、创建子实例、发送消息并接收完成通知的多智能体命令 | `tasty claude launch` · `spawn` · `tell` … — [与 Claude、Codex 配合使用](../agents/claude-codex.md) |
 | **Codex** | `com.tasty.codex` | 为 Codex CLI 提供上述相同功能 | `tasty codex launch` · `spawn` · `tell` … — 同一页面 |
 
+通过 **工具** 菜单、命令面板或快捷键打开剪贴板查看器、Git 等插件弹窗时，弹窗只会显示在执行命令的窗口中。若弹窗已经打开，从另一个窗口再次尝试打开时，弹窗仍留在最初打开它的窗口。关闭该窗口时，弹窗也会立即关闭。最后一个窗口隐藏或最小化到后台时，弹窗会保持打开。详情见[**关闭行为**](../customize/settings.md#常规) <!-- en: Close behavior -->。插件根据事件在窗口中打开弹窗时，弹窗会显示在事件发生的 Surface 所在的窗口。与 Surface 无关的事件不会打开此类弹窗。 在较窄的 Surface 中打开插件弹窗时，弹窗也会按[弹窗](../using/panes-tabs-splits.md#弹窗)一节所述折叠。
+
 各 Surface 种类的用法见[文件管理与查看](../using/files.md)。此外还有仅包含在开发构建中的演示 · 实验插件，发行版不包含这些插件。
 
 ### 插件添加的设置
@@ -33,8 +37,8 @@ Markdown 查看器、图像查看器、Claude Code 集成等功能由 **插件**
 
 - **外观** <!-- en: Appearance --> > **Markdown** — 仅应用于 Markdown Surface 的字体设置 · **允许远程内容** <!-- en: Allow remote content -->（默认关闭，阻止文档加载的外部 http/https 资源）。
 - **外观** > **HTML** — **默认缩放** <!-- en: Default zoom -->（%）· **配色方案** <!-- en: Color scheme -->（跟随主题 / 浅色 / 深色）· **允许远程内容** <!-- en: Allow remote content -->（默认关闭，阻止外部 http/https 资源）· **在沙箱中运行脚本** <!-- en: Sandbox scripts -->（默认开启）。
-- **插件** <!-- en: Plugins --> > **Claude Code** — **Spawn 子实例警告阈值** <!-- en: Spawn child warning threshold --> · **子无输出时通知父之前的等待秒数** <!-- en: Seconds without child output before notifying the parent -->（`no_output_notice_secs`，默认 600 秒，范围 60~86400 秒）。详细行为见[与 Claude、Codex 配合使用第 4 节](../agents/claude-codex.md#4-接收完成通知)。
-- **插件** > **Codex** — **Spawn 子实例警告阈值** · **默认批准策略** <!-- en: Default approval policy --> · **默认沙箱模式** <!-- en: Default sandbox mode -->。
+- **插件** <!-- en: Plugins --> > **Claude Code** — **子数量警告阈值** <!-- en: Child count warning threshold --> · **子无输出时通知父之前的等待秒数** <!-- en: Seconds without child output before notifying the parent -->（`no_output_notice_secs`，默认 600 秒，范围 60~86400 秒）。详细行为见[与 Claude、Codex 配合使用第 4 节](../agents/claude-codex.md#4-接收完成通知)。
+- **插件** > **Codex** — **Spawn 子实例警告阈值** <!-- en: Spawn child warning threshold --> · **默认批准策略** <!-- en: Default approval policy --> · **默认沙箱模式** <!-- en: Default sandbox mode -->。
 
 添加以网页绘制的 Surface 的插件，即使是自行安装的，也会与 HTML 一样，将自身设置页面中的缩放 · 配色方案 · 允许远程内容 · 在沙箱中运行脚本的值应用于该 Surface。未更改的值使用插件设定的默认值；支持缩放快捷键的 Surface 中，快捷键会更改该插件的缩放值。
 
@@ -88,6 +92,10 @@ Markdown 查看器、图像查看器、Claude Code 集成等功能由 **插件**
 **添加插件** <!-- en: Add plugin --> 标签页。
 
 以 `com.tasty.` 开头的 id 为 Tasty 官方插件专用。不在 Tasty 官方列表中的 `com.tasty.*` id，在所有构建中都会于签名验证前被拒绝，也无法通过 **仍然添加** <!-- en: Add anyway --> 或 `--allow-unverified` 安装。此检查仅检查 id，官方列表中的 id 仍需经过签名验证。将官方列表外的 `com.tasty.*` id 对应文件夹直接放入插件文件夹下时，若清单可读取，则不会注册，而会显示在 **待处理** 标签页中，可在那里移除。
+
+插件可通过清单中的可选项 `min_tasty_version` 指定所需的最低 Tasty 版本。该值是包含三段以点分隔的数字的字符串，例如 `"0.14.1"`。带预发布或构建后缀等格式无效的值会导致清单错误。
+
+如果插件需要更高版本的 Tasty，**添加插件**标签页会显示所需版本和当前版本，并阻止添加。`tasty plugin install` 和 `tasty plugin doctor` 也会报告版本错误。`tasty plugin upgrade-builtins` 会对将要复制或替换的随附插件应用相同规则。请将 Tasty 更新到所需版本或更高版本，或选择同一插件的兼容版本。**仍然添加**和 `--allow-unverified` 仅适用于签名验证。
 
 1. 在 **插件文件夹** <!-- en: Plugin folder --> 输入框中输入包含 `tasty-plugin.toml` 的文件夹，或通过 **查找文件夹…** <!-- en: Find folder… --> 选择。在 Tasty 文件夹选择器中，可以选择子文件夹，也可以不选择任何行，直接确认当前文件夹。双击进入文件夹，Enter 确认。取消后输入保持不变。
 2. 通过查找文件夹确认后会立即验证。若直接输入路径，点击 **验证** <!-- en: Verify -->。输入框正下方会显示清单卡片，包含名称 · 版本 · id · 作者 · 描述 · Surface 种类 · 源路径。主页为 `http://` · `https://` 地址时，可点击带下划线的链接在浏览器中打开（无法启动浏览器时，会显示无法打开的通知），其他值仅显示为文本。有多位作者时，第一位作者后显示 `+N`，悬停可查看完整列表。修改路径会清除卡片，需再次点击 **验证**。若文件夹中没有 `tasty-plugin.toml`，或格式错误而无法读取，会以 **无法读取 tasty-plugin.toml** <!-- en: Can't read tasty-plugin.toml --> 提示框代替卡片，下方一行显示读取错误原文。若文件可读取但内容不符合规则（例如指定的可执行文件不在文件夹中），同一位置会显示 **tasty-plugin.toml 无效** <!-- en: tasty-plugin.toml is not valid --> 提示框，下方一行显示错误内容。不在官方列表中的 `com.tasty.*` id 也会通过此提示框说明拒绝原因。下方一行显示英文原文 `plugin id '<id>' uses the reserved com.tasty. prefix but is not an official Tasty plugin`，不显示预览和添加按钮。修改路径后再次点击 **验证**。

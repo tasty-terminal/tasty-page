@@ -1,4 +1,4 @@
-<!-- source-hash: 308387cf9570 -->
+<!-- source-hash: 86a993504b59 -->
 # Lua 脚本
 
 在 Tasty 中注册的 Lua 脚本可通过快捷键运行，也可设置为在窗口、工作区或标签页打开和关闭时自动运行。
@@ -63,6 +63,8 @@ tasty.run_cli({ "notify", "新工作区", "--title", "script" })
 
 `tasty.tree()` 返回调用时最近一次生成的树的副本。修改返回的表不会改变 Tasty 的状态。`tasty.run_cli` 仅请求执行，不等待完成，因此紧接着调用 `tasty.tree()` 时，树中不一定已包含执行结果。
 
+此树结构在 GUI 中可用。在无界面模式下，`tasty.tree()` 返回空数组。
+
 工作区按窗口依次追加到数组中。已打开的窗口（包括隐藏或最小化的窗口）中的工作区排在前面，窗口之间的顺序不固定。在 macOS 上通过 Tasty 的 **最小化** <!-- en: Minimize --> 转入后台的窗口中的工作区，按窗口转入后台的顺序排在后面。同一次操作中一起转入后台的窗口之间，顺序不固定。
 
 | 层级 | 字段 |
@@ -73,6 +75,8 @@ tasty.run_cli({ "notify", "新工作区", "--title", "script" })
 | `tab.surface`（已拆分的标签页） | `type = "SplitLayout"`、`focused_surface`（该标签页中具有焦点的 Surface id）、`surfaces`（标签页内 Surface id 的数组）、`layout`。没有 `busy` 字段 |
 | `layout` 节点 | `Leaf`：`type`、`id`、`kind`、`busy`。`Split`：`type`、`direction`（`horizontal` · `vertical`）、`ratio`、`focus_second`、`first`、`second`。`Split` 没有 `busy` 字段 |
 | `tab.surface`（未拆分的标签页） | 单个 Surface。所有 Surface 都有 `id`、`type` 和 `busy`，其他字段因类型而异。终端的 `type = "Terminal"`，`cols` 和 `rows` 在这棵树中始终为 0 |
+
+例如，一个拆分的标签页中有 2 个 Surface 正在工作，同一窗格中其余 Surface 都处于空闲状态，则该标签页和窗格的 `busy_count` 都为 2。即使选中了其他标签页，这 2 个 Surface 也会计入窗格的统计。
 
 `focus_second` 是创建或恢复拆分时设置的值，可能与当前焦点不同。使用 `focused_surface` 判断当前焦点。
 

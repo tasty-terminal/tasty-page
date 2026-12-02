@@ -8,6 +8,50 @@ import { CLIPBOARD_TOAST_LANGS, ctt } from "../../ui_kits/terminal/overlays/clip
 import { GalleryScrollbar } from "./scrollbar.jsx";
 import { GallerySearchableSelect } from "./searchable-select.jsx";
 import { Section, Spec, Stage, Cluster, Meta, Note, Do, Dont, GIcon, Views, View } from "../parts/specimen.jsx";
+import { mirrorPseudoStates } from "../parts/state-grid.jsx";
+
+// Text caret specimen: the shared Input, focused, with the steady caret drawn over it. A native <input> draws its own
+// caret only under real focus, blinking, at the font's height, so the field hides it and the specimen paints a
+// border-width bar of --tasty-caret-specimen-height at the end of the value, centred on the field. The bar's x is
+// measured from the input's own box and font, so it follows the Input's padding and face without restating them. It
+// appears once the page runs, as the Detail name fit does.
+function CaretField({ value }) {
+  const box = React.useRef(null);
+  const [x, setX] = React.useState(null);
+  React.useEffect(() => {
+    const root = box.current;
+    const input = root && root.querySelector("input");
+    if (!input) return undefined;
+    let live = true;
+    // The value is laid out in a hidden span set in the input's own font, so the width is the page's text layout
+    // with the loaded web face (a canvas measure can run on a fallback face before the face loads).
+    const measure = () => {
+      if (!live) return;
+      const cs = getComputedStyle(input);
+      const probe = document.createElement("span");
+      Object.assign(probe.style, { position: "absolute", visibility: "hidden", whiteSpace: "pre", font: cs.font, letterSpacing: cs.letterSpacing, fontKerning: cs.fontKerning });
+      probe.textContent = input.value;
+      root.appendChild(probe);
+      const w = probe.getBoundingClientRect().width;
+      root.removeChild(probe);
+      setX(input.getBoundingClientRect().left - root.getBoundingClientRect().left + w);
+    };
+    measure();
+    const fonts = document.fonts;
+    if (fonts) {
+      fonts.ready.then(measure);
+      fonts.addEventListener("loadingdone", measure);
+    }
+    return () => { live = false; if (fonts) fonts.removeEventListener("loadingdone", measure); };
+  }, [value]);
+  return (
+    <div ref={box} style={{ position: "relative", display: "inline-flex" }}>
+      <Input focused value={value} onChange={() => {}} tabIndex={-1}
+        style={{ width: "var(--tasty-caret-specimen-field-width)", pointerEvents: "none" }} inputStyle={{ caretColor: "transparent" }} />
+      {x != null && <span aria-hidden="true" style={{ position: "absolute", left: x, top: 0, bottom: 0, marginBlock: "auto", width: "var(--tasty-border-width)", height: "var(--tasty-caret-specimen-height)", background: "var(--tasty-text-primary)" }} />}
+    </div>
+  );
+}
 
 // Tasty Gallery — Components. Live, interactive specimens of the DS
 // primitives. Hover / focus work for real on the page; persistent
@@ -36,14 +80,14 @@ function SelRow({ active, children }) {
   );
 }
 const SelGlyph = ({ name, color }) => <span style={{ display: "inline-flex", flex: "none", color }}><CIcon name={name} size="var(--tasty-icon-size-sm)" /></span>;
-const SelTag = ({ variant, children }) => <Tag variant={variant} style={{ flex: "none", color: "var(--tasty-tag-" + variant + "-fg)", ...(variant === "attached" ? { borderColor: "color-mix(in srgb, var(--tasty-accent-attached) 40%, transparent)" } : null) }}>{children}</Tag>;
+const SelTag = ({ variant, children }) => <Tag variant={variant} style={{ flex: "none", color: "var(--tasty-tag-" + variant + "-fg)", ...(variant === "attached" ? { borderColor: "var(--tasty-tag-attached-border)" } : null) }}>{children}</Tag>;
 const SEL_CASES = [
   ["Port popup · favorite star", (a) => <><SelGlyph name="starFill" color={a ? "var(--tasty-port-star-on-active)" : "var(--tasty-port-star-on)"} /><SelGlyph name="star" color={a ? "var(--tasty-port-star-off-active)" : "var(--tasty-port-star-off)"} /><span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)" }}>127.0.0.1:5173</span></>],
   ["Settings list · plugin dot", (a) => <><span style={{ flex: "none", width: "var(--tasty-size-6)", height: "var(--tasty-size-6)", borderRadius: "var(--tasty-radius-pill)", background: a ? "var(--tasty-accent-agent-on-active)" : "var(--tasty-accent-agent)" }} /><span>git-helper</span></>],
   ["File handlers · plugin glyph", (a) => <><SelGlyph name="plug" color={a ? "var(--tasty-accent-agent-on-active)" : "var(--tasty-accent-agent)"} /><span>Open with image viewer</span></>],
   ["Sidebar · dot, mirror glyph, Remote Tag", (a) => <><StatusDot status="running" /><SelGlyph name="remote" color={a ? "var(--tasty-workspace-mirror-fg-active)" : "var(--tasty-workspace-mirror-fg)"} /><span>Project A</span><SelTag variant="info">remote</SelTag></>],
   ["Remote attach · chips", () => <><StatusDot status="idle" attached /><span>build</span><SelTag variant="attached">in use</SelTag><SelTag variant="warning">inactive</SelTag></>],
-  ["Explorer, file picker · kind glyph, match run", (a) => <><SelGlyph name="folder" color={a ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)"} /><SelGlyph name="image" color={a ? "var(--tasty-text-on-active)" : "var(--tasty-accent-info-raised)"} /><span>dia<span data-match-run="" style={a ? { color: "var(--tasty-explorer-match-fg-active)", textDecoration: "underline", textDecorationThickness: "var(--tasty-autocomplete-match-underline-width)", textUnderlineOffset: "var(--tasty-autocomplete-match-underline-offset)" } : { color: "var(--tasty-accent-primary-raised)" }}>gram</span>.png</span></>],
+  ["Explorer, file picker · kind glyph, match run", (a) => <><SelGlyph name="folder" color={a ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)"} /><SelGlyph name="image" color={a ? "var(--tasty-text-on-active)" : "var(--tasty-accent-info-raised)"} /><span>dia<span data-match-run="" style={a ? { color: "var(--tasty-explorer-match-fg-active)", textDecoration: "underline", textDecorationThickness: "var(--tasty-autocomplete-match-underline-width)", textUnderlineOffset: "var(--tasty-autocomplete-match-underline-offset)" } : { color: "var(--tasty-explorer-match-fg)" }}>gram</span>.png</span></>],
   ["Shortcut · Kbd +", (a) => <><span style={{ flex: 1 }}>Split pane right</span><Kbd keys="Ctrl" /><span style={{ color: a ? "var(--tasty-kbd-plus-fg-active)" : "var(--tasty-kbd-plus-fg)", fontSize: "var(--tasty-font-size-micro)", fontFamily: "var(--tasty-font-mono)" }}>+</span><Kbd keys="D" /></>],
   ["Status dots", () => <><StatusDot status="running" /><StatusDot status="waiting" /><StatusDot status="error" /><StatusDot status="agent" /><StatusDot status="needs-input" /><StatusDot status="completion" /><StatusDot status="idle" /></>],
 ];
@@ -53,7 +97,7 @@ function SelRowGrid({ label, theme }) {
       <span style={{ fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{label}</span>
       {SEL_CASES.map(([cap, draw]) => (
         <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
-          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
+          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
           <SelRow active={false}>{draw(false)}</SelRow>
           <SelRow active>{draw(true)}</SelRow>
         </div>
@@ -77,10 +121,10 @@ const SEL_INK = [
   ["Kbd + on selected row", "surface-active", null, "kbd-plus-fg-active", "+", "4.62", "5.39"],
   ["Match run at rest, menu", "surface-raised", null, "autocomplete-match-fg", "gram", "5.97", "5.37"],
   ["Match run, pointer hover", "surface-raised", "overlay-hover", "autocomplete-match-fg", "gram", "4.66", "4.52"],
-  ["Match run at rest, panel", "bg-panel", null, "explorer-match-fg", "gram", "7.79", "7.32"],
-  ["Match run at rest, focused bed", "surface-bed-focused", null, "accent-primary-raised", "gram", "9.97", "8.30"],
-  ["Match run at rest, unfocused bed", "surface-bed-unfocused", null, "accent-primary-raised", "gram", "7.79", "6.28"],
-  ["Match run under press, unfocused bed", "surface-bed-unfocused", "overlay-active", "accent-primary-raised", "gram", "5.39", "4.81"],
+  ["Match run at rest, panel", "bg-panel", null, "explorer-match-fg", "gram", "7.79", "7.34"],
+  ["Match run at rest, focused bed", "surface-bed-focused", null, "explorer-match-fg", "gram", "9.97", "8.30"],
+  ["Match run at rest, unfocused bed", "surface-bed-unfocused", null, "explorer-match-fg", "gram", "7.79", "6.28"],
+  ["Match run under press, unfocused bed", "surface-bed-unfocused", "overlay-active", "explorer-match-fg", "gram", "5.39", "4.81"],
   ["Tag attached", "tag-bg", null, "tag-attached-fg", "in use", "7.03", "5.29"],
   ["Muted on bg-app", "bg-app", null, "text-muted", "muted", "8.42", "4.73"],
   ["Muted on bg-sidebar", "bg-sidebar", null, "text-muted", "muted", "7.89", "5.14"],
@@ -197,6 +241,56 @@ const MS_MANY = Array.from({ length: 20 }, (_, i) => ({
 // The injected i18n hook: 0 → null (falls back to placeholder) · N · all.
 const msSummary = (n, total) => (n === 0 ? null : n === total ? "All" : n + " selected");
 
+// Keyboard-active rows with the pointer over them. The check does not move the pointer, so each row takes
+// data-force="hover", which mirrorPseudoStates maps to MenuItem's own :hover rules. The frame is a MenuItem cell in the
+// keyboard-active state on the raised ground: the check holds every part to the keyboard-active inks, so a hover rule
+// that outranked the active state would show here as a mismatch.
+// The MenuItem demo takes the keys: with the menu focused, Up and Down move the keyboard-active row and stop at the
+// ends, so a row the keyboard leaves under a still pointer can be watched drawing the hover tint in the same frame.
+function MenuItemKeyDemo() {
+  const rows = [
+    { label: "New tab", icon: ic.term, shortcut: <Kbd keys="Ctrl+T" /> },
+    { label: "Split pane", icon: ic.split, shortcut: <Kbd keys="Ctrl+D" /> },
+    { label: "Copy path", icon: ic.copy },
+    { label: "Move to Trash", icon: ic.trash, danger: true },
+  ];
+  const [at, setAt] = React.useState(0);
+  const uid = React.useId();
+  const rowId = (i) => `${uid}-row-${i}`;
+  const onKeyDown = (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    setAt((v) => Math.max(0, Math.min(rows.length - 1, v + (e.key === "ArrowDown" ? 1 : -1))));
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+      <div role="menu" aria-label="MenuItem demo" tabIndex={0} onKeyDown={onKeyDown}
+        aria-activedescendant={rowId(at)} aria-describedby={`${uid}-keys`}
+        style={{ background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-radius)", padding: 6, width: 280 }}>
+        {rows.map((r, i) => (
+          <React.Fragment key={r.label}>
+            {r.danger && <MenuItem separator />}
+            <MenuItem id={rowId(i)} label={r.label} icon={r.icon} shortcut={r.shortcut || null} danger={!!r.danger} active={i === at} />
+          </React.Fragment>
+        ))}
+      </div>
+      <span id={`${uid}-keys`} className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Focus menu · hover active row · ↑ ↓ step, stop at ends · tint returns at once</span>
+    </div>
+  );
+}
+
+function MenuItemActiveUnderPointer() {
+  React.useEffect(() => { mirrorPseudoStates(); }, []);
+  return (
+    <div data-contract="MenuItem" data-state="keyboard-active" data-host="raised" inert=""
+      style={{ width: "max-content", background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-radius)", padding: "var(--tasty-popup-content-margin)" }}>
+      <MenuItem data-part="item" data-force="hover" label="New tab" icon={ic.term} shortcut="Ctrl+T" active />
+      <MenuItem data-part="danger" data-force="hover" label="Move to Trash" icon={ic.trash} danger active />
+      <MenuItem data-part="chosen" data-force="hover" label="JetBrains Mono" selected active />
+    </div>
+  );
+}
+
 function Components() {
   return (
     <>
@@ -225,7 +319,7 @@ function Components() {
             <Cluster label={'ghost ground="raised" — on surface-raised the label takes button-ghost-raised-fg → text-secondary-raised (Latte 5.17:1, was 4.05) (2026-10-21)'}>
               {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, t]) => (
                 <div key={label} {...(t ? { "data-theme": t } : {})} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-surface-raised)", borderRadius: "var(--tasty-radius)" }}>
-                  <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary-raised)" }}>{label}</span>
+                  <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary-raised)" }}>{label}</span>
                   <Button variant="ghost" size="sm" ground="raised">Cancel (panel)</Button>
                   <Button variant="ghost" size="sm" ground="raised">Cancel (raised)</Button>
                 </div>
@@ -233,7 +327,7 @@ function Components() {
             </Cluster>
           </Stage>
           <Meta
-            specs={[["height", "28 / 24 / 32px"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["radius", <>4px <span className="tok">--tasty-radius</span></>], ["hover / active", "8% / 12% overlay"], ["focus", "2px accent ring"]]}
+            specs={[["height", "28 / 24 / 32px"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["radius", <>4px <span className="tok">--tasty-radius</span></>], ["hover / active", "8% / 12% overlay"], ["focus", "2px accent ring"], ["keys", "Enter clicks on press, Space on release, only for a new press that began on the button · repeats of a held key do nothing · a Space released here after a press that began elsewhere does nothing · so a held key never reopens a menu or window from the button the focus returns to · pointer unchanged"], ["keyRepeat", "steppers only (search Previous and Next, image Previous and Next, Zoom in and out) · repeats of an Enter press that began on the button click again, one per repeat · Space still once on release · an Enter from elsewhere still does nothing"]]}
             tokens={[
               { tok: "--tasty-accent-primary", use: "primary fill", color: "var(--tasty-accent-primary-raised)" },
               { tok: "--tasty-accent-danger", use: "danger fill", color: "var(--tasty-accent-danger-raised)" },
@@ -248,7 +342,7 @@ function Components() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-md)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "grid", gridTemplateColumns: "auto auto auto", gap: "var(--tasty-space-sm) var(--tasty-space-md)", alignItems: "center", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
                 <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>enabled</span>
                 <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>disabled</span>
                 {["primary", "agent", "danger", "secondary", "ghost"].map((v) => (
@@ -281,7 +375,7 @@ function Components() {
             </Cluster>
           </Stage>
           <Meta
-            specs={[["size", "28px (sm 24)"], ["shape", "square, 4px radius"], ["active", <span className="tok">--tasty-accent-primary</span>]]}
+            specs={[["size", "28px (sm 24)"], ["shape", "square, 4px radius"], ["active", <span className="tok">--tasty-accent-primary</span>], ["keys", "as Button · only a new press that began on the button clicks · keyRepeat as Button"]]}
             tokens={[{ tok: "--tasty-overlay-hover", use: "hover tint" }, { tok: "--tasty-accent-primary", use: "active", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-text-muted", use: "rest icon", color: "var(--tasty-text-muted)" }]} />
         </Spec>
       </Section>
@@ -321,33 +415,22 @@ function Components() {
           <Stage>
             <Cluster label="shortcuts"><Kbd keys="Ctrl+K" /><Kbd keys="Ctrl+Shift+N" /><Kbd keys={["⌘", ","]} /><Kbd keys="Esc" /></Cluster>
           </Stage>
-          <Meta tokens={[{ tok: "--tasty-font-mono", use: "keycap" }, { tok: "--tasty-surface-raised", use: "cap fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-default", use: "cap border" }]} />
+          <Meta tokens={[{ tok: "--tasty-font-mono", use: "keycap" }, { tok: "--tasty-surface-raised", use: "cap fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-strong", use: "cap border" }]} />
         <Spec id="one-keycap-no-palette-variant" title="One keycap, no palette variant"
-          when={<>The command palette drew its own keycaps — <b>18</b> square, <b>5</b> side padding, <b>4</b> gap, <b>11</b>px type — against <b>Kbd</b>'s 16 / 4 / 3 / 10. That is drift, not a variant: nothing about a palette row asks for a bigger key, and a second size would have to be maintained in two places. The palette <b>converges on Kbd</b>. In a <b>28px</b> palette row a 16px cap leaves 6px of air above and below and still centres on the row's text baseline, so no row height or alignment changes.</>}>
-          <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
-            {[["settled — Kbd (16 / 4 / 3 / 10)", true], ["dropped — palette-only cap (18 / 5 / 4 / 11)", false]].map(([label, canonical]) => (
-              <div key={label} style={{ display: "flex", flexDirection: "column", gap: 6, width: 380 }}>
-                <div style={{ fontSize: 11, color: canonical ? "var(--tasty-accent-success-raised)" : "var(--tasty-text-muted)" }}>{label}</div>
-                <div style={{ background: "var(--tasty-surface-raised)", border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", padding: 4 }}>
-                  {[["Split pane right", "Ctrl+Shift+D"], ["Open file…", "Ctrl+P"]].map(([cmd, keys]) => (
-                    <div key={cmd} style={{ height: 28, display: "flex", alignItems: "center", gap: 8, padding: "0 8px", borderRadius: "var(--tasty-radius-sm)" }}>
-                      <span style={{ flex: 1, fontSize: 13, color: "var(--tasty-text-secondary)" }}>{cmd}</span>
-                      {canonical
-                        ? <Kbd keys={keys} />
-                        : <span style={{ display: "inline-flex", gap: 4 }}>{keys.split("+").map((k) => (
-                            <span key={k} style={{ minWidth: 18, height: 18, padding: "0 5px", display: "inline-flex", alignItems: "center", justifyContent: "center",
-                              fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-kbd-fg)", background: "var(--tasty-kbd-bg)",
-                              border: "1px solid var(--tasty-kbd-border)", borderRadius: "var(--tasty-radius-sm)",
-                              boxShadow: "0 var(--tasty-kbd-shadow-depth) 0 var(--tasty-kbd-border)" }}>{k}</span>))}
-                          </span>}
-                    </div>
-                  ))}
+          when={<>Both command palette rows use the shared Kbd keycap. The palette needs no larger cap, so there is only one size to maintain. A 16px cap centers on the text in a 28px row with 6px above and below.</>}>
+          {/* The palette's keycaps are the shared Kbd. The dropped palette-only cap is not drawn: the git history keeps it. */}
+          <Stage variant="solo">
+            <div style={{ width: "100%", maxWidth: "var(--tasty-palette-width)", background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", padding: "var(--tasty-space-xs)" }}>
+              {[["Split pane right", "Ctrl+Shift+D"], ["Open file…", "Ctrl+P"]].map(([cmd, keys]) => (
+                <div key={cmd} style={{ height: "var(--tasty-control-height)", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "0 var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)" }}>
+                  <span style={{ flex: 1, fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary-raised)" }}>{cmd}</span>
+                  <Kbd keys={keys} />
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </Stage>
           <Meta
-            specs={[["min side", <>16 — <span className="tok">--tasty-kbd-size</span> (was 18)</>], ["padding-x", <>4 — <span className="tok">--tasty-kbd-padding-x</span> (was 5)</>], ["gap", <>3 — <span className="tok">--tasty-kbd-gap</span> (was 4)</>], ["font", <>10 — <span className="tok">--tasty-kbd-font-size</span> (was 11)</>], ["bottom edge", <>unchanged — <span className="tok">--tasty-kbd-shadow-depth</span></>], ["row", "28px palette row — unchanged, 6px air per side"], ["new tokens", "none"]]}
+            specs={[["min side", <>16px · <span className="tok">--tasty-kbd-size</span> (was 18px)</>], ["padding-x", <>4px · <span className="tok">--tasty-kbd-padding-x</span> (was 5px)</>], ["gap", <>4px · <span className="tok">--tasty-kbd-gap</span></>], ["font", <>10px · <span className="tok">--tasty-kbd-font-size</span> (was 11px)</>], ["bottom edge", <>2px bottom border · <span className="tok">--tasty-kbd-shadow-depth</span></>], ["row", "28px · 6px above and below the cap"], ["new tokens", "none"]]}
             tokens={[{ tok: "--tasty-kbd-size", use: "cap min side" }, { tok: "--tasty-kbd-padding-x", use: "cap side padding" }, { tok: "--tasty-kbd-gap", use: "between caps" }, { tok: "--tasty-kbd-font-size", use: "cap label" }]} />
           <Note>The switch-number overlay keycap already reads the Kbd tokens, so the palette was the last divergent cap. One keycap in the system now.</Note>
         </Spec>
@@ -376,31 +459,31 @@ function Components() {
       <Section id="forms" title="Form controls">
         <Spec id="input" title="Input" badges={<HoverBadge label="focus me" />}
           when={<>Single-line field. Use <code>mono</code> for paths, IDs, regex, hex. <code>icon</code> for a leading affordance (search), <code>addon</code> for a trailing unit. <code>invalid</code> turns the border + ring red. <code>readOnly</code> (2026-09-29) is for a value that can't be edited <b>now</b> but is still read: the disabled neutral box, the value in <span className="tok">--tasty-input-readonly-fg</span> (text-secondary-raised), focusable, selectable and copyable. <code>disabled</code> means the control itself is unavailable.</>}>
-          <Stage variant="column" style={{ gap: 12 }}>
+          <Stage variant="column" style={{ gap: "var(--tasty-space-md)" }}>
             <Cluster label="default · icon · addon — click to focus">
-              <Input placeholder="Workspace name" style={{ width: 200 }} />
-              <Input icon={ic.search} placeholder="Filter…" style={{ width: 200 }} />
+              <Input placeholder="Workspace name" style={{ width: "var(--tasty-field-width-lg)" }} />
+              <Input icon={ic.search} placeholder="Filter…" style={{ width: "var(--tasty-field-width-lg)" }} />
               <Input mono defaultValue="14" addon="px" style={{ width: "var(--tasty-field-width-color)" }} />
             </Cluster>
             <Cluster label="mono · invalid · disabled">
-              <Input mono defaultValue="s_01HXK9" style={{ width: 200 }} />
-              <Input invalid defaultValue="bad value" style={{ width: 160 }} />
-              <Input disabled placeholder="Disabled" style={{ width: 160 }} />
+              <Input mono defaultValue="s_01HXK9" style={{ width: "var(--tasty-field-width-lg)" }} />
+              <Input invalid defaultValue="bad value" style={{ width: "var(--tasty-field-width-md)" }} />
+              <Input disabled placeholder="Disabled" style={{ width: "var(--tasty-field-width-md)" }} />
             </Cluster>
             <Cluster label="readOnly vs disabled — same box, readable value (2026-09-29)">
               <Input mono readOnly defaultValue="#89b4fa" style={{ width: "var(--tasty-field-width-xs)" }} />
               <Input mono disabled defaultValue="#89b4fa" style={{ width: "var(--tasty-field-width-xs)" }} />
             </Cluster>
-            <Cluster label={'ground="raised" — on surface-raised, box steps down to bg-panel + border-strong (2026-10-14)'}>
-              <div style={{ display: "flex", gap: 12, padding: 12, background: "var(--tasty-surface-raised)", borderRadius: "var(--tasty-radius)" }}>
-                <Input ground="raised" placeholder="Editable" style={{ width: 140 }} />
+            <Cluster label={'ground="raised" — on surface-raised, box steps down to bg-panel + border-control-raised (2026-10-14)'}>
+              <div style={{ display: "flex", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-surface-raised)", borderRadius: "var(--tasty-radius)" }}>
+                <Input ground="raised" placeholder="Editable" style={{ width: "var(--tasty-field-width-md)" }} />
                 <Input ground="raised" mono readOnly defaultValue="#89b4fa" style={{ width: "var(--tasty-field-width-xs)" }} />
                 <Input ground="raised" mono disabled defaultValue="#89b4fa" style={{ width: "var(--tasty-field-width-xs)" }} />
               </div>
             </Cluster>
           </Stage>
           <Meta
-            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["border", "1px → focus ring 2px"], ["padding", <>0 <span className="tok">--tasty-space-sm</span></>]]}
+            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["border", "1px → focus: border-focus edge + 1px ring flush outside, no gap (one solid 2px edge, 1px past the box)"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["width", "style width sizes the whole box, border and padding included"]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-focus", use: "ring", color: "var(--tasty-border-focus)" }, { tok: "--tasty-accent-danger", use: "invalid", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-placeholder", use: "hint" }, { tok: "--tasty-input-readonly-fg", use: "read-only value → text-secondary-raised", color: "var(--tasty-input-readonly-fg)" }]} />
         </Spec>
 
@@ -424,13 +507,13 @@ function Components() {
           <Stage variant="column" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-md)" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, t]) => (
               <div key={label} {...(t ? { "data-theme": t } : {})} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)", alignItems: "flex-end", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ width: "100%", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — Select states (2026-10-21): hover / focus are pinned with the same border values the CSS applies</span>
-                {[["value", { defaultValue: "Tasty rc" }], ["hover", { defaultValue: "Tasty rc", style: { borderColor: "var(--tasty-border-strong)" } }],
+                <span className="g-cap" style={{ width: "100%", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — Select states (2026-10-21): hover / focus are pinned with the same border values the CSS applies</span>
+                {[["value", { defaultValue: "Tasty rc" }], ["hover", { defaultValue: "Tasty rc", style: { borderColor: "var(--tasty-border-control)" } }],
                   ["focus / open", { defaultValue: "Tasty rc", style: { borderColor: "var(--tasty-border-focus)", boxShadow: "0 0 0 var(--tasty-border-width) var(--tasty-border-focus)" } }],
                   ["no value → select-placeholder", { placeholder: "Select a profile…" }], ["disabled + value → state-disabled-fg", { disabled: true, defaultValue: "Tasty rc" }],
                   ["disabled + no value → state-disabled-fg", { disabled: true, placeholder: "Select a profile…" }]].map(([k, p]) => (
                   <div key={k} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-field-width-lg)" }}>
-                    <span style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>{k}</span>
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>{k}</span>
                     <Select block options={["Default (full rc)", "Tasty rc", "Custom"]} {...p} />
                   </div>
                 ))}
@@ -440,11 +523,11 @@ function Components() {
           <Stage variant="column" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-md)" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, t]) => (
               <div key={label} {...(t ? { "data-theme": t } : {})} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)", alignItems: "flex-end", padding: "var(--tasty-space-md)", background: "var(--tasty-surface-raised)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ width: "100%", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary-raised)" }}>{label} — Select ground="raised" (2026-10-21): box bg-panel + border-strong in every state; ink and focus unchanged</span>
+                <span className="g-cap" style={{ width: "100%", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary-raised)" }}>{label} — Select ground="raised" (2026-10-21): box bg-panel + border-control-raised in every state; ink and focus unchanged</span>
                 {[["value", { defaultValue: "Tasty rc" }], ["focus / open", { defaultValue: "Tasty rc", style: { borderColor: "var(--tasty-border-focus)", boxShadow: "0 0 0 var(--tasty-border-width) var(--tasty-border-focus)" } }],
                   ["no value", { placeholder: "Select a profile…" }], ["disabled", { disabled: true, defaultValue: "Tasty rc" }], ["panel ground (vanishes)", { defaultValue: "Tasty rc", ground: "panel" }]].map(([k, p]) => (
                   <div key={k} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-field-width-lg)" }}>
-                    <span style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-secondary-raised)" }}>{k}</span>
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-secondary-raised)" }}>{k}</span>
                     <Select block ground="raised" options={["Default (full rc)", "Tasty rc", "Custom"]} {...p} />
                   </div>
                 ))}
@@ -473,18 +556,18 @@ function Components() {
                 ["20 options → internal scroll at 220", <MultiSelect key="m" block open activeIndex={-1} options={MS_MANY} value={["opt-02", "opt-05"]} summary={msSummary} allToggle />, 230],
               ].map(([label, node, minH]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8, minHeight: minH, alignItems: "stretch" }}>
-                  <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
+                  <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
                   <div style={{ position: "relative" }}>{node}</div>
                 </div>
               ))}
             </div>
             <div style={{ display: "flex", gap: 16, alignItems: "flex-end", padding: "14px 16px", background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-default)", borderRadius: 4 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>Sort by — Select (one value)</div>
+                <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>Sort by — Select (one value)</div>
                 <Select options={["Started", "Name", "Duration"]} style={{ width: 160 }} />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>Status — MultiSelect (many)</div>
+                <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>Status — MultiSelect (many)</div>
                 <MultiSelect options={MS_STATES} defaultValue={["waiting", "ready", "running"]} summary={msSummary} placeholder="No status" style={{ width: 160 }} />
               </div>
             </div>
@@ -521,7 +604,7 @@ function Components() {
                 ["hover (row 3) vs keyboard-active (row 1)", <AutoComplete key="h" block mono withGo icon={ic.folderOpen} rowIcon={ic.folderOpen} open activeIndex={1} hoverIndex={3} query="" items={AC_DIRS} maxDropdownHeight={220} />, 200],
               ].map(([label, node, minH]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8, minHeight: minH, alignItems: "stretch" }}>
-                  <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
+                  <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
                   <div style={{ position: "relative" }}>{node}</div>
                 </div>
               ))}
@@ -532,7 +615,7 @@ function Components() {
                 ["markdown context — file · recent files", ic.file, AC_FILES],
               ].map(([label, icon, items]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8, minHeight: 200 }}>
-                  <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
+                  <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
                   <div style={{ position: "relative" }}><AutoComplete block mono withGo icon={icon} rowIcon={icon} open activeIndex={0} query="" items={items} maxDropdownHeight={220} /></div>
                 </div>
               ))}
@@ -545,32 +628,65 @@ function Components() {
         </Spec>
         <Spec id="text-caret-steady-never-blinks" title="Text caret — steady, never blinks"
           when={<>The caret in every UI text field (palette search, settings fields, popup and modal inputs, single- and multi-line) is <b>steady</b>: always drawn while the field has focus and the window is focused, never blinking. This matches the terminal cursor (motion 0 ms) and keeps an idle focused field from waking the frame loop twice a second. Focus is already carried by the field's focus border, so the caret does not need motion to be found. Window not focused → no caret, as today.</>}>
-          <Stage variant="column" style={{ gap: 12, alignItems: "flex-start", maxWidth: 320 }}>
-            <div style={{ position: "relative", width: 260, height: "var(--tasty-control-height)", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", background: "var(--tasty-input-bg, var(--tasty-surface-raised))", border: "var(--tasty-border-width) solid var(--tasty-border-focus)", borderRadius: "var(--tasty-radius)", fontSize: 13, color: "var(--tasty-text-primary)" }}>
-              open settings<span style={{ display: "inline-block", width: "var(--tasty-border-width)", height: 16, background: "var(--tasty-text-primary)", marginLeft: 1 }}></span>
-            </div>
+          <Stage variant="column" style={{ gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
+            <CaretField value="open settings" />
           </Stage>
           <Meta
-            specs={[["blink", "off · egui text_cursor.blink = false"], ["width", "1 · text-primary ink"], ["shown", "field focused AND window focused"], ["cost", "no idle repaint while a field is focused"]]}
-            tokens={[{ tok: "--tasty-border-focus", use: "focus edge", color: "var(--tasty-border-focus)" }]} />
+            specs={[["blink", "off · egui text_cursor.blink = false"], ["width", "1 · text-primary ink"], ["height", <>default Input uses the proportional UI font (Ubuntu-Light first) · egui caret extension 1.5 pt above and below the row · at 13 pt font size, row / drawn segment / visible after field clipping = 15 pt / 18 pt / 17 pt at 1.0 and 2.0 ppp, 14.40625 pt / 17.40625 pt / 16.40625 pt at 1.25 ppp · 17 pt = 34 device pixels at 2.0 ppp · web specimen visible height <span className="tok">--tasty-caret-specimen-height</span> = 1.3077 × <span className="tok">--tasty-input-font-size</span> = 17 CSS px at 13 CSS px</>], ["shown", "field focused AND window focused"], ["cost", "no idle repaint while a field is focused"]]}
+            tokens={[{ tok: "--tasty-border-focus", use: "focus edge", color: "var(--tasty-border-focus)" }, { tok: "--tasty-text-primary", use: "caret ink", color: "var(--tasty-text-primary)" }, { tok: "--tasty-caret-specimen-height", use: "caret height" }]} />
         </Spec>
       </Section>
 
       {/* NAV */}
       <Section id="nav" title="Tab · TreeRow · MenuItem">
         <Spec id="tab" title="Tab"
-          when={<>One tab in the pane tab strip. <b>24px tall × 150px wide</b>, accent bar on the active tab, hover-revealed close, and a <b>busy dot</b> mirroring the product surface model (busy=green, idle=no dot). The title carries <b>attention</b>: <code>needs-input</code> (yellow) outranks <code>completion</code> (blue); the active tab never shows it (attention clears on focus). States are exactly the product's (2026-10-07): busy · needs-input · completion — no attached ring and no separate notif tint on a tab. The 5-color owner×activity vocabulary lives on the workspace StatusDot, not on tabs — Tasty has no "unsaved" state.</>}>
+          when={<>One tab in the pane tab strip. <b>24px tall × 150px wide</b>, exactly one of three indicators on the active tab (Underline is the default and draws a top bar), hover-revealed close, and a <b>busy dot</b> mirroring the product surface model (busy=green, idle=no dot). The title carries <b>attention</b>: <code>needs-input</code> (yellow) outranks <code>completion</code> (blue). Both outrank the active color, which outranks the rest color. An active tab keeps its attention color until attention clears, which can happen on redraw if the tab is selected in the current workspace's focused pane, the OS window is focused, no fullscreen stage is showing, and the surface is free of hard occupancy. States are exactly the product's (2026-10-07): busy · needs-input · completion — no attached ring and no separate notif tint on a tab. The 5-color owner×activity vocabulary lives on the workspace StatusDot, not on tabs — Tasty has no "unsaved" state.</>}>
           <Stage variant="tight">
-            <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+            <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}>
               <Tab label="build.sh" icon={ic.term} active status="busy" />
               <Tab label="deploy.sh" icon={ic.term} attention="needs-input" />
               <Tab label="README.md" icon={ic.md} attention="completion" />
               <Tab label="server.log" icon={ic.term} />
             </div>
           </Stage>
+          {/* The app's three active tab indicators (Appearance › Active tab indicator) draw apart: Underline and Dot keep the
+              strip's fill and add a tab-indicator mark, Fill takes tab-bg-active and draws no mark. Captions quote lang/en.toml.
+              Each one is drawn on both strips the app paints (tab_bar/view.rs): an unfocused pane's (tab-bg) and the focused
+              pane's (tab-bg-raised), and every tab of a strip takes that strip's ground. */}
+          <Stage variant="column" style={{ alignItems: "flex-start", gap: "var(--tasty-space-md)" }}>
+            <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Active tab indicator</div>
+            {[["underline", "Underline"], ["fill", "Fill"], ["dot", "Dot"]].map(([ind, cap]) => (
+              <div key={ind} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>
+                  {[["mantle", "var(--tasty-tab-bg)", "unfocused pane · mantle"], ["raised", "var(--tasty-tab-bg-raised)", "focused pane · raised"]].map(([ground, fill, where]) => (
+                    <div key={ground} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                      <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{where}</div>
+                      <div style={{ display: "flex", background: fill }}>
+                        <Tab label="build.sh" icon={ic.term} active indicator={ind} ground={ground} status="busy" />
+                        <Tab label="server.log" icon={ic.term} ground={ground} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Stage>
+          {/* As the app's tab_title_color, attention outranks active: an active tab whose attention could not clear keeps the tint. */}
+          <Stage variant="column" style={{ alignItems: "flex-start", gap: "var(--tasty-space-md)" }}>
+            {[["needs-input", "deploy.sh", "active · needs-input · OS window inactive"], ["completion", "README.md", "active · completion · surface hard occupied"]].map(([att, label, cap]) => (
+              <div key={att} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</div>
+                <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}>
+                  <Tab label={label} icon={att === "completion" ? ic.md : ic.term} active attention={att} />
+                  <Tab label="server.log" icon={ic.term} />
+                </div>
+              </div>
+            ))}
+          </Stage>
           <Meta
-            specs={[["height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["width", <>150px <span className="tok">--tasty-tab-width</span></>], ["active", "accent top bar + panel fill"], ["close", "hover-revealed"], ["title", "needs-input › completion › active › rest"], ["cluster", <>busy dot · close, 4 apart · <span className="tok">--tasty-tab-status-gap</span></>]]}
-            tokens={[{ tok: "--tasty-bg-panel", use: "active fill", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-accent-primary", use: "active bar", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-tab-fg-needs-input", use: "needs-input title", color: "var(--tasty-tab-fg-needs-input)" }, { tok: "--tasty-tab-fg-completion", use: "completion title", color: "var(--tasty-tab-fg-completion)" }, { tok: "--tasty-tab-status-gap", use: "→ space-xs 4" }, { tok: "--tasty-separator", use: "dividers" }]} />
+            specs={[["height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["width", <>150px <span className="tok">--tasty-tab-width</span></>], ["active indicator", "one of Underline (default, 2px top bar), Fill (fill only), Dot (4px near top centre) · bar/dot keep strip fill · active tab ignores hover"], ["strip fill", "unfocused strip and tabs use mantle · focused strip and tabs use raised · Fill makes the active tab base · inactive labels on raised use tab-fg-raised for contrast · hover uses tab-bg-hover on either strip"], ["close", "hover-revealed"], ["title", "needs-input › completion › active › rest"], ["cluster", <>busy dot · close, 4 apart · <span className="tok">--tasty-tab-status-gap</span></>], ["keyboard focus", "none: the strip is no Tab stop and draws no ring, tabs move by shortcut (the app still lets egui focus reach a pane tab; taking it out is pending app work)"], ["web host Tab stop", <>ring <span className="tok">--tasty-focus-ring-width</span> 2px inside the tab · close keeps <span className="tok">--tasty-focus-ring-offset</span> 1px off</>]]}
+            tokens={[{ tok: "--tasty-tab-bg-active", use: "active tab fill in Fill mode only", color: "var(--tasty-tab-bg-active)" }, { tok: "--tasty-tab-bg-raised", use: "focused pane’s tab strip fill", color: "var(--tasty-tab-bg-raised)" }, { tok: "--tasty-tab-fg-raised", use: "inactive tab label on the raised strip", color: "var(--tasty-tab-fg-raised)" }, { tok: "--tasty-tab-indicator", use: "Underline bar and Dot colour", color: "var(--tasty-tab-indicator)" }, { tok: "--tasty-tab-indicator-dot-size", use: "Dot diameter \u00b7 4px" }, { tok: "--tasty-tab-fg-needs-input", use: "needs-input title", color: "var(--tasty-tab-fg-needs-input)" }, { tok: "--tasty-tab-fg-completion", use: "completion title", color: "var(--tasty-tab-fg-completion)" }, { tok: "--tasty-tab-status-gap", use: "→ space-xs 4" }, { tok: "--tasty-separator", use: "dividers" }]} />
         </Spec>
 
         <Spec id="treerow" title="TreeRow"
@@ -591,18 +707,15 @@ function Components() {
 
         <Spec id="menuitem" title="MenuItem"
           when={<>A <b>28px</b> row for context menus, the command palette, and tools menus — icon + label + trailing shortcut. <b>active</b> = keyboard-highlighted; <b>danger</b> for destructive; <code>separator</code> draws a thin rule.</>}>
-          <Stage variant="tight">
-            <div style={{ background: "var(--tasty-surface-raised)", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", padding: 6, width: 280 }}>
-              <MenuItem label="New tab" icon={ic.term} shortcut={<Kbd keys="Ctrl+T" />} active />
-              <MenuItem label="Split pane" icon={ic.split} shortcut={<Kbd keys="Ctrl+D" />} />
-              <MenuItem label="Copy path" icon={ic.copy} />
-              <MenuItem separator />
-              <MenuItem label="Move to Trash" icon={ic.trash} danger />
-            </div>
-          </Stage>
+          <Stage variant="tight"><MenuItemKeyDemo /></Stage>
           <Meta
-            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["label · rest", <span className="tok">--tasty-menu-item-fg</span>], ["label · hover/active", <span className="tok">--tasty-menu-item-fg-hover</span>], ["row pitch", "28 — rows flush, no gap (every menu incl. the … menu)"], ["active", <span className="tok">--tasty-surface-active</span>], ["danger", <span className="tok">--tasty-accent-danger</span>]]}
+            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["label · rest", <span className="tok">--tasty-menu-item-fg</span>], ["label · hover/active", <span className="tok">--tasty-menu-item-fg-hover</span>], ["row pitch", "28 — rows flush, no gap (every menu incl. the … menu)"], ["active", <span className="tok">--tasty-surface-active</span>], ["held", "a menu's keys hold the highlight: hover draws as rest (no tint, rest inks); active rows unchanged · drawn in the fallback menu's pointer-held view"], ["danger", <span className="tok">--tasty-accent-danger</span>]]}
             tokens={[{ tok: "--tasty-menu-item-fg", use: "resting label → text-secondary-raised", color: "var(--tasty-menu-item-fg)" }, { tok: "--tasty-menu-item-fg-hover", use: "hover / active label → text-on-active", color: "var(--tasty-menu-item-fg-hover)" }, { tok: "--tasty-surface-active", use: "highlighted", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-danger", use: "destructive", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-muted", use: "shortcut", color: "var(--tasty-text-muted)" }]} />
+          <Views>
+            <View name="menuitem-keyboard-active-under-pointer" label="Pointer over plain, danger and selected rows · keyboard-active fill and inks stay">
+              <MenuItemActiveUnderPointer />
+            </View>
+          </Views>
           <Note><b>Label colour (2026-10-07).</b> The token is canonical: a resting row reads <code>--tasty-menu-item-fg</code> (text-secondary), hover and keyboard-active lift to <code>--tasty-menu-item-fg-hover</code> (text-primary) on top of the background change. The command palette is a list, not a menu, and keeps its own row colours.</Note>
           <Note><b>Latte contrast (2026-10-08).</b> <code>--tasty-menu-item-fg</code> now reads the semantic role <code>--tasty-text-secondary-raised</code>: Mocha = neutral-1000 (7.1:1 on surface-raised), Latte = neutral-1100 (5.17:1; neutral-1000 was 4.05:1). Hover and keyboard-active read <code>--tasty-menu-item-fg-hover</code> → <code>--tasty-text-on-active</code> since 2026-11-05 (Latte 6.36 on the hover fill, 5.39 on surface-active), because a menu row is read while it is hovered.</Note>
         </Spec>
@@ -612,7 +725,7 @@ function Components() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} data-theme={attr || undefined} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — rest · selected · rest · keyboard-active</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — rest · selected · rest · keyboard-active</span>
                 <div role="menu" style={{ width: "var(--tasty-field-width-lg)", background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-space-xs)", boxShadow: "var(--tasty-shadow-popover)" }}>
                   <MenuItem label="Ask" />
                   <MenuItem label="Minimize to background" selected />
@@ -622,7 +735,7 @@ function Components() {
               </div>
             ))}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)" }}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>No value yet (2026-10-09) — trigger in placeholder ink, list = real options only</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>No value yet (2026-10-09) — trigger in placeholder ink, list = real options only</span>
               <div style={{ width: "var(--tasty-field-width-lg)", height: "var(--tasty-control-height)", boxSizing: "border-box", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-md)", border: "var(--tasty-border-width) solid var(--tasty-border-focus)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-field)", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-placeholder)" }}>Choose an action</div>
               <div role="menu" style={{ width: "var(--tasty-field-width-lg)", background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-space-xs)", boxShadow: "var(--tasty-shadow-popover)" }}>
                 <MenuItem label="Ask" active />
@@ -784,11 +897,12 @@ function Components() {
           when={<>Dots come in <b>one role</b> and <b>two footprints</b>. The generic status dot is <b>8</b> (badges, tags, list rows). Inside <b>24px-tall chrome</b> — the pane tab strip, the workspace status bar, the collapsed sidebar rail — it is <b>6</b> (<span className="tok">--tasty-status-dot-size-compact</span>): 8 crowds a 24px row the moment a ring or a label sits beside it. That settles three drifting numbers at once — the tab busy dot keeps its 6 (it is <b>not</b> an alias of the generic 8 any more), the status bar's <b>7 becomes 6</b>, and the rail's 6 is now named rather than hard-coded. The <b>active tab marker</b> stays <b>4</b>: a different role (position, not state) and untouched. The <b>attached ring</b> adopts the token pair <b>2 / 2</b> — offset measured from the <b>dot's outer edge to the ring's inner edge</b> — replacing the 1.5 / 1.5 the product drew; in 24px chrome the whole mark is 6 + 2×(2+2) = <b>14</b> (11.9 / 14 / 16.8). <b>Corrected 2026-09-28:</b> the one place a ring actually ships is the expanded-sidebar <b>workspace row</b>, a list row on the generic 8 — its mark is 8 + 2×(2+2) = <b>16</b> (13.6 / 16 / 19.2) and it sits in a reserved 16px slot (next spec). The 14 figure applies to no shipping surface today.</>}>
           <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 18, alignItems: "flex-start" }}>
             <div style={{ display: "flex", gap: 28, alignItems: "flex-end", flexWrap: "wrap" }}>
-              {[["generic · 8", "var(--tasty-status-dot-size)", null], ["dense chrome · 6", "var(--tasty-status-dot-size-compact)", null], ["attached · 6 + ring 2/2", "var(--tasty-status-dot-size-compact)", true], ["tab marker · 4 (other role)", "4px", null]].map(([label, size, ring]) => (
+              {/* the tab marker is the Dot active tab indicator, so it reads tab-indicator, not a status colour */}
+              {[["generic · 8", "var(--tasty-status-dot-size)", null, "var(--tasty-status-dot-success)"], ["dense chrome · 6", "var(--tasty-status-dot-size-compact)", null, "var(--tasty-status-dot-success)"], ["attached · 6 + ring 2/2", "var(--tasty-status-dot-size-compact)", true, "var(--tasty-status-dot-success)"], ["tab marker · 4 (other role)", "var(--tasty-tab-indicator-dot-size)", null, "var(--tasty-tab-indicator)"]].map(([label, size, ring, color]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                   <div style={{ height: 24, display: "flex", alignItems: "center", justifyContent: "center", width: 40, background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius-sm)" }}>
                     <span style={{ width: size, height: size, borderRadius: "var(--tasty-radius-pill)",
-                      background: ring ? "var(--tasty-status-dot-success)" : "var(--tasty-status-dot-success)",
+                      background: color,
                       boxShadow: ring ? "0 0 0 var(--tasty-status-dot-attached-ring-offset) var(--tasty-bg-sidebar), 0 0 0 calc(var(--tasty-status-dot-attached-ring-offset) + var(--tasty-status-dot-attached-ring-width)) var(--tasty-status-dot-attached-ring)" : "none" }} />
                   </div>
                   <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)" }}>{label}</span>
@@ -830,7 +944,7 @@ function Components() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)", border: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>
-                <span style={{ width: "100%", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · ui_scale 1</span>
+                <span className="g-cap" style={{ width: "100%", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · ui_scale 1</span>
                 {[["active", { active: true }], ["inactive", {}], ["hover", { hover: true }]].map(([st, p]) => (
                   <div key={st} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
                     <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>{st}</span>
@@ -874,10 +988,10 @@ function Components() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
             {[["file picker · remote attach", "fp"], ["Settings › Misc › Scripts", "scripts"]].map(([host, k]) => (
               <div key={k} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{host}</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{host}</span>
                 <div style={{ display: "flex", gap: "var(--tasty-space-md)", flexWrap: "wrap" }}>
                   {[["loading"], ["empty"], ["error"], ["error", true]].map(([v, act]) => (
-                    <div key={v + (act ? "-a" : "")} style={{ width: "var(--tasty-size-288)", height: k === "fp" ? "var(--tasty-size-220)" : "var(--tasty-size-160)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+                    <div key={v + (act ? "-a" : "")} style={{ width: "var(--tasty-size-288)", height: k === "fp" ? "var(--tasty-size-220)" : "var(--tasty-size-160)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
                       <div style={{ height: "var(--tasty-control-height)", flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", borderBottom: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>{k === "fp" ? "~/work/tasty/assets" : "Scripts · " + v + (act ? " + action" : "")}</div>
                       <CenterStateG variant={v} host={k} action={act} />
                     </div>
@@ -897,7 +1011,7 @@ function Components() {
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
                 {[false, true].map((act) => (
-                  <div key={String(act)} style={{ width: "var(--tasty-size-220)", height: "var(--tasty-size-220)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+                  <div key={String(act)} style={{ width: "var(--tasty-size-220)", height: "var(--tasty-size-220)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
                     <CenterStateG variant="error" host="fp" action={act} />
                   </div>
                 ))}
@@ -917,7 +1031,7 @@ function Components() {
                 {[["empty", false], ["error + action", true]].map(([capt, act]) => (
                   <div key={capt} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
                     <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>{label} · {capt}</span>
-                    <div style={{ width: "var(--tasty-size-220)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+                    <div style={{ width: "var(--tasty-size-220)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
                       <CenterState natural variant={act ? "error" : "empty"} glyph="scriptFile" title={CS_COPY.scripts[act ? "error" : "empty"][0]} sub={CS_COPY.scripts[act ? "error" : "empty"][1]}
                         action={act ? <Button variant="secondary" size="sm" leadingIcon={<CIcon name="refresh" size="var(--tasty-icon-size-sm)" />}>Retry</Button> : null} />
                       <div style={{ height: "var(--tasty-control-height)", flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", borderTop: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>next widget</div>
@@ -973,11 +1087,15 @@ function Components() {
 
         <Spec id="tooltip" title="Tooltip"
           when={<>The hover bubble itself — opaque raised card, 1px edge, popover lift, <b>no arrow</b> (calm, low-chrome). Wraps any anchor; shows on hover or keyboard focus after a short delay. Reusable beyond HelpHint. Shown here forced-open via <code>open</code>.</>}>
-          <Stage style={{ gap: 56, alignItems: "center", justifyContent: "center", paddingTop: 46, paddingBottom: 46, minHeight: 150 }}>
+          <Stage style={{ alignItems: "center", justifyContent: "safe center", minHeight: 150 }}>
+            {/* Each anchor sits centered in a cell as wide as the bubble's max width, with room above and below for a
+                top or bottom bubble, so every open bubble stays inside the stage when the cells wrap at a narrow width. */}
             {["top", "bottom", "left", "right"].map((p) => (
-              <Tooltip key={p} open placement={p} content={p === "left" || p === "right" ? "Terse hint." : "A short hint that wraps to two or three lines when the copy is longer."}>
-                <Tag>{p}</Tag>
-              </Tooltip>
+              <div key={p} style={{ display: "flex", justifyContent: "center", width: "var(--tasty-tooltip-max-width)", paddingTop: 46, paddingBottom: 46 }}>
+                <Tooltip open placement={p} content={p === "left" || p === "right" ? "Terse hint." : "A short hint that wraps to two or three lines when the copy is longer."}>
+                  <Tag>{p}</Tag>
+                </Tooltip>
+              </div>
             ))}
           </Stage>
           <Meta
@@ -1007,7 +1125,7 @@ function Components() {
           <Stage variant="column" style={{ gap: 16, alignItems: "stretch", maxWidth: 420 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span style={{ fontSize: 13, color: "var(--tasty-text-primary)" }}>Remote tasty path</span>
-              <Input mono placeholder="/usr/local/bin/tasty" style={{ width: "100%" }} />
+              <Input block mono placeholder="/usr/local/bin/tasty" />
               <span style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.5 }}>Leave empty to auto-detect on first connect.</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -1022,7 +1140,7 @@ function Components() {
           <Note>This is the same muted treatment used in the palette footer (<span className="ic">↑↓ navigate</span>), the Rename dialog hint, and every form sub-label — one consistent voice for “the quiet line.”</Note>
         </Spec>
         <Spec id="cli-runs-inside-ui-copy" title="CLI runs inside UI copy"
-          when={<>The proportional UI face joins two hyphens into one dash, so <code>--webhook-port</code> reads as an en dash. Any <b>CLI command, option or argument</b> inside a UI sentence (error screen, banner, settings caption, result card) is drawn as a <b>code run</b>: mono at the <b>sentence's own size</b>, a surface-raised fill, 4px side padding, no vertical padding (the line height does not change), radius-sm, text-primary ink. The run never breaks inside; the sentence wraps around it. The copy keeps the literal option, so it can be typed back. Terminal content is not affected.</>}>
+          when={<>Draw any <b>CLI command, option or argument</b> inside a UI sentence (error screen, banner, settings caption, result card) as a <b>code run</b> so it stands apart from the surrounding words. Use mono at the <b>sentence's own size</b>, a surface-raised fill, 4px side padding, no vertical padding (the line height does not change), radius-sm, and text-primary ink. The run never breaks inside; the sentence wraps around it. The copy keeps the literal option, so it can be typed back. Terminal content is not affected.</>}>
           <Stage variant="column" style={{ gap: 16, alignItems: "stretch", maxWidth: 420 }}>
             {[["13 body", 13, "var(--tasty-text-secondary)"], ["11 caption, muted", 11, "var(--tasty-text-muted)"]].map(([lab, fs, fg]) => (
               <div key={lab} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -1038,7 +1156,7 @@ function Components() {
         <Spec id="code-runs-on-raised-containers-info-modal-chips-line-start-centr" title="Code runs — on raised containers · info modal chips · line start · centred hints"
           when={<><b>On a raised container</b> (toast card, tooltip, any surface-raised box) the run's fill would equal the card, so it switches to <span className="tok">--tasty-ui-code-bg-on-raised</span> (bg-panel — a recessed well; ink on it Mocha 11.34 · Latte 7.06). Rule: the fill is always one step <i>off</i> the container — surface-raised on panels and app bg, bg-panel on raised. <b>Info modal command chips</b> become ordinary code runs: sentence size, 4px padding, radius-sm (the caption-size chip without padding goes). <b>A run that starts a wrapped line</b> keeps its text on the column and lets the fill extend 4px outward — acceptable, because every container that holds copy has at least space-sm inset. <b>Centred hints</b> centre every line, including the line the run moved to.</>}>
           <Stage variant="column" style={{ gap: 16, alignItems: "stretch", maxWidth: 420 }}>
-            <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-toast-bg, var(--tasty-surface-raised))", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", fontSize: 13, color: "var(--tasty-text-primary)", lineHeight: 1.5 }}>
+            <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-toast-bg, var(--tasty-surface-raised))", border: "var(--tasty-border-width) solid var(--tasty-toast-border)", borderRadius: "var(--tasty-radius)", fontSize: 13, color: "var(--tasty-text-primary)", lineHeight: 1.5 }}>
               Copied. Run <code style={{ ...{ fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)", whiteSpace: "nowrap" }, background: "var(--tasty-ui-code-bg-on-raised)" }}>tasty agent task-list</code> to see it.
             </div>
             <div style={{ fontSize: 13, color: "var(--tasty-text-secondary)", lineHeight: 1.5 }}>Reset the permission with <code style={{ ...{ fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)", whiteSpace: "nowrap" }, background: "var(--tasty-ui-code-bg)" }}>tccutil reset</code>, then sign the build with <code style={{ ...{ fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)", whiteSpace: "nowrap" }, background: "var(--tasty-ui-code-bg)" }}>./scripts/macos-codesign-identity.sh --create</code>.</div>
@@ -1097,7 +1215,7 @@ function Components() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-md)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ width: "var(--tasty-size-320)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
                 <ListCtrl selectedId="default" items={[
                   { id: "default", label: "Default", description: "enabled · success Tag", trailing: <Tag variant="success" dot>Active</Tag> },
                   { id: "d-success", label: "Readline", description: "disabled · success Tag", trailing: <Tag variant="success" dot>Active</Tag>, disabled: true },

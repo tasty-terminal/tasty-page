@@ -34,6 +34,10 @@ export default {
     footerFontNote: "The design gallery’s D2Coding font is licensed under",
     footerFontLicense: "SIL Open Font License 1.1",
     footerFontSource: "Source:",
+    footerIconNote: "Some design gallery icons match or are adapted from Lucide icons. ",
+    footerIconLicense: "ISC\u00a0License",
+    footerIconMitLicense: "MIT\u00a0License",
+    footerIconSource: "Source: ",
     stale: "The Korean original has changed. This English translation may be missing recent updates. Read the Korean original for the latest content.",
     translateCta: "Read the Korean original",
   },
@@ -151,6 +155,7 @@ export default {
     ctaInstall: "Installation guide",
     shellHeading: "Workspaces",
     shellTask: "prepare the next release",
+    shellSidebar: "Sidebar",
     shellDoc: {
       splitTitle: "Run it left, read it right",
       splitBody: "Keep a terminal and a document side by side in one tab. Run a command while keeping its instructions in view.",
@@ -189,6 +194,7 @@ export default {
   },
   diagrams: {
     windowAnatomy: {
+      name: "Window layout diagram",
       titlebar: "Title bar",
       sidebar: "Sidebar",
       tabstrip: "Tab strip",
@@ -196,6 +202,7 @@ export default {
       statusbar: "Status bar",
       workspaces: "Workspaces",
     },
+    settingsWindow: { name: "Settings window layout diagram" },
     workflow: {
       caption: "A layout example built from design components. Follow the steps below in Tasty.",
       labels: ["Implementation", "Tests"],

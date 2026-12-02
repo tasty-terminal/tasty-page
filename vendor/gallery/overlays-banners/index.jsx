@@ -1,7 +1,7 @@
 import React from "react";
 import { PageStates, Views, View } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
-import { IconButton, Kbd, Tag, Button as BButton, Icon as BIcon, Badge as BBadge, BadgeGroup as BBadgeGroup, Spinner as BSpinner } from "../../components/index.js";
+import { IconButton, Kbd, Tag, Button as BButton, Icon as BIcon, Spinner as BSpinner } from "../../components/index.js";
 import { HtmlSizeBanner, HtmlAddressBar } from "../../ui_kits/terminal/overlays/html_address_bar.jsx";
 import { HtmlRemoteSurfaceG, HtmlRemoteBanner, HtmlRemoteMarker, RC_WEB } from "../../ui_kits/terminal/overlays/html_remote_banner.jsx";
 import { HtmlScriptBanner, HtmlSurfaceG, TermSurfaceG, HsTab } from "../../ui_kits/terminal/overlays/html_script_banner.jsx";
@@ -20,12 +20,6 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.js
 
 
 
-// 2026-10-07 — auto-attach mapping refused. Workspace-scope banner + a persistent sidebar row mark.
-const REFUSAL = {
-  self: { target: "127.0.0.1:7420", reason: "This mapping points at this Tasty, so it was not attached." },
-  profile: { target: "prod-web", reason: "No SSH profile with this name." },
-  resolve: { target: "build-eu:7420", reason: "The endpoint could not be resolved." },
-};
 // Narrow rule (2026-10-09 b10, banner-narrow-scope): under --tasty-banner-narrow-below (judged on the SCOPE content width) the
 // action button wraps under the text, starting at the body's left edge; × stays in the top-right like the HTML banner.
 function BannerActionsG({ narrow, action, children }) {
@@ -41,21 +35,7 @@ function BannerActionsG({ narrow, action, children }) {
     </div>
   );
 }
-function AttachRefusalBannerG({ kind = "self", narrow }) {
-  const r = REFUSAL[kind];
-  return (
-    <BannerShellG>
-      <BannerActionsG narrow={narrow} action={<BButton variant="secondary" size="sm" style={{ background: "var(--tasty-banner-button-bg)", borderColor: "var(--tasty-banner-button-border)" }}>Remove mapping</BButton>}>
-        <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-banner-glyph-offset)", color: "var(--tasty-accent-warning-raised)" }}><BIcon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-banner-text-gap)" }}>
-          <span style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Remote not attached — <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-normal)" }}>{r.target}</span></span>
-          <span style={{ fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)" }}>{r.reason} Change or remove the mapping for this workspace.</span>
-        </div>
-      </BannerActionsG>
-    </BannerShellG>
-  );
-}
-// 2026-10-09 — attach mirror terminal-size sync failed (after the one automatic retry). Same family as the refusal banner.
+// 2026-10-09 — attach mirror terminal-size sync failed (after the one automatic retry).
 // Body = TWO lines (b10, attach-sync-banner-body-cut): names line (one line, names ellipsise) + fixed copy line (wraps, never cut).
 // b11 (attach-sync-name-floor): the 40 floor applies only while shrinking — box = min(natural, max(floor, shrunk)).
 // A name shorter than the floor keeps its own width, so ", " / " +n" follow right after it.
@@ -71,9 +51,37 @@ function SyncNameG({ n }) {
   }, [n]);
   return <span ref={ref} style={{ flex: "0 1 auto", minWidth: floor, maxWidth: "var(--tasty-attach-sync-name-max-width)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--tasty-text-secondary-raised)" }}>{n}</span>;
 }
+// The app's narrow rule for a banner whose scope is the box it sits in: narrow when that box's content width is under
+// --tasty-banner-narrow-below. The ink table passes narrow="auto", so at 390 the action wraps under the text as in the
+// app and the names line keeps its fixed pieces (", ", " ×k", " +n") inside the line instead of past its clip.
+// scope: a selector for an ancestor that stands for the app's surface. The judged width is then that box's outer width,
+// as the app measures the surface before the banner inset.
+function useScopeNarrow(on, scope) {
+  const ref = React.useRef(null);
+  const [narrow, setNarrow] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!on || !el) return undefined;
+    const box = (scope && el.closest(scope)) || el;
+    // The fractional box width, not clientWidth: clientWidth rounds, so 439.5 would read 440 and stay wide.
+    const judge = () => setNarrow(box.getBoundingClientRect().width < parseFloat(getComputedStyle(el).getPropertyValue("--tasty-banner-narrow-below")));
+    judge();
+    const ro = new ResizeObserver(judge); ro.observe(box);
+    return () => ro.disconnect();
+  }, [on, scope]);
+  return [ref, narrow];
+}
+// The same narrow rule for the other banners in the ink tables that have a narrow layout (HTML script, remote content,
+// size): children is a function of the judged narrow value.
+function ScopeNarrowG({ children, scope }) {
+  const [ref, narrow] = useScopeNarrow(true, scope);
+  return <div ref={ref} style={{ minWidth: 0 }}>{children(narrow)}</div>;
+}
 // b11 (attach-sync-duplicate-names): equal display names collapse into one entry + a muted “×k” that never shrinks.
 // “N surfaces” still counts surfaces; +n counts the remaining entries.
-function AttachSizeSyncBannerG({ names = ["build"], retrying = false, narrow }) {
+function AttachSizeSyncBannerG({ names = ["build"], retrying = false, narrow: narrowProp }) {
+  const auto = narrowProp === "auto";
+  const [scopeRef, scopeNarrow] = useScopeNarrow(auto);
+  const narrow = auto ? scopeNarrow : narrowProp;
 
   const many = names.length > 1;
   const groups = [];
@@ -81,7 +89,7 @@ function AttachSizeSyncBannerG({ names = ["build"], retrying = false, narrow }) 
   const shown = groups.slice(0, 2);
   const rest = groups.length - shown.length;
   const body = { fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)" };
-  return (
+  const banner = (
     <BannerShellG>
       <BannerActionsG narrow={narrow} action={<BButton variant="secondary" size="sm" disabled={retrying} leadingIcon={retrying ? <BSpinner size="var(--tasty-icon-size-sm)" /> : undefined}
           style={retrying ? undefined : { background: "var(--tasty-banner-button-bg)", borderColor: "var(--tasty-banner-button-border)" }}>{many ? "Retry all" : "Retry"}</BButton>}>
@@ -98,39 +106,8 @@ function AttachSizeSyncBannerG({ names = ["build"], retrying = false, narrow }) 
       </BannerActionsG>
     </BannerShellG>
   );
+  return auto ? <div ref={scopeRef} style={{ minWidth: 0 }}>{banner}</div> : banner;
 }
-function RefusalRowG({ name, active, refused, move, ni, done }) {
-  return (
-    <div title={refused ? "Remote not attached — 127.0.0.1:7420 points at this Tasty." : undefined} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", height: "var(--tasty-size-28)", padding: "0 var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
-      background: active ? "var(--tasty-surface-active)" : "transparent", color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)", fontSize: "var(--tasty-font-size-body)" }}>
-      <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-status-idle)", flex: "none" }} />
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
-      {move && <span aria-label="Move source inside" style={{ display: "inline-flex", flex: "none", color: "var(--tasty-move-source-glyph)" }}><BIcon name="move" size="var(--tasty-move-source-glyph-size)" /></span>}
-      {refused && <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-attach-refusal-glyph)" }}><BIcon name="alertTriangle" size="var(--tasty-icon-size-sm)" /></span>}
-      {(ni != null || done != null) && BBadgeGroup && (
-        <BBadgeGroup>
-          {ni != null && <BBadge variant="warning">{ni}</BBadge>}
-          {done != null && <BBadge variant="primary">{done}</BBadge>}
-        </BBadgeGroup>
-      )}
-    </div>
-  );
-}
-
-// Collapsed rail: the refusal chip takes the free top-left corner (TR attention dot · BR mirror chip · BL move chip).
-function RefusalRailG({ ch, refused, dot, move }) {
-  const chip = { position: "absolute", pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-bg-sidebar)" };
-  return (
-    <div title={refused ? "Remote not attached — 127.0.0.1:7420 points at this Tasty." : undefined} style={{ position: "relative", width: "var(--tasty-size-28)", height: "var(--tasty-size-28)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-      borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>
-      {ch}
-      {refused && <span aria-label="Remote not attached" style={{ ...chip, top: "calc(-1 * var(--tasty-border-width))", left: "calc(-1 * var(--tasty-border-width))", width: "var(--tasty-attach-refusal-chip-size)", height: "var(--tasty-attach-refusal-chip-size)", color: "var(--tasty-attach-refusal-glyph)" }}><BIcon name="alertTriangle" size="var(--tasty-attach-refusal-chip-glyph-size)" /></span>}
-      {dot && <span aria-hidden style={{ ...chip, top: "var(--tasty-size-1)", right: "var(--tasty-size-1)", width: "var(--tasty-status-dot-size-compact)", height: "var(--tasty-status-dot-size-compact)", background: `var(--tasty-status-dot-${dot})`, boxShadow: "0 0 0 var(--tasty-status-dot-ring-width) var(--tasty-status-dot-ring)" }} />}
-      {move && <span aria-label="Move source inside" style={{ ...chip, bottom: "calc(-1 * var(--tasty-border-width))", left: "calc(-1 * var(--tasty-border-width))", width: "var(--tasty-move-source-chip-size)", height: "var(--tasty-move-source-chip-size)", color: "var(--tasty-move-source-glyph)" }}><BIcon name="move" size="var(--tasty-move-source-chip-glyph-size)" /></span>}
-    </div>
-  );
-}
-
 const NAV = [
   { id: "banner", label: "Banner" },
   { id: "shellintegration", label: "Shell integration missing" },
@@ -138,7 +115,6 @@ const NAV = [
   { id: "more", label: "Banner more menu" },
   { id: "blacklist", label: "Capture blacklist" },
   { id: "htmlscript", label: "HTML script notice" },
-  { id: "attachrefusal", label: "Auto-attach refused" },
   { id: "attachsizesync", label: "Attach size sync failed" },
   { id: "htmlremotesize", label: "HTML mirror size notices" },
   { id: "htmlremote", label: "HTML remote content notice" },
@@ -169,13 +145,13 @@ function RcThemeGrid({ label, attr }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
         {RC_VARIANTS.map(([cap, p]) => (
           <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-size-480)" }}>
-            <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
+            <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
             <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><HtmlRemoteSurfaceG {...p} height={p.remote && p.script ? 400 : 300} /></div>
           </div>
         ))}
         {[["9a · narrow (360) — variant 1", { remote: "blocked" }, 340], ["9b · narrow (360) — variant 6a", { remote: "blocked", script: "blocked" }, 520]].map(([cap, p, h]) => (
           <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-            <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
+            <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
             <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><HtmlRemoteSurfaceG {...p} narrow width="var(--tasty-size-360)" height={h} /></div>
           </div>
         ))}
@@ -187,7 +163,7 @@ function RcThemeGrid({ label, attr }) {
 // 2026-11-10 — top-level http(s) page (decisions 20 · 25). States of both notices with the web copy, wide and narrow.
 function RcWebStateGrid({ label, attr }) {
 
-  const cap = (t) => <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {t}</span>;
+  const cap = (t) => <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {t}</span>;
   const rows = [
     ["remote · blocked", (n) => <HtmlRemoteBanner web narrow={n} />],
     ["remote · hover — × revealed", (n) => <HtmlRemoteBanner web hover narrow={n} />],
@@ -217,7 +193,7 @@ function RcWebStateGrid({ label, attr }) {
 // The two markers on a web page: remote = end of the `web` address field, scripts = tab cell right cluster.
 function RcWebMarkerGrid({ label, attr }) {
 
-  const cap = (t) => <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {t}</span>;
+  const cap = (t) => <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {t}</span>;
   const frame = (child) => <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>{child}</div>;
   const tab = (marker) => frame(<div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}><HsTab label={RC_WEB.label} icon="html" active marker={marker} markerWeb /></div>);
   const bar = (marker) => frame(<HtmlAddressBar kind="web" address={RC_WEB.address} trailing={<HtmlRemoteMarker kind={marker} web />} />);
@@ -262,15 +238,14 @@ function BodyInkGrid({ label, theme }) {
 
   const rows = [
     ["mouse capture", <MouseCaptureBannerG />],
-    ["HTML script", <HtmlScriptBanner />],
-    ["HTML script · reloading", <HtmlScriptBanner state="reloading" />],
-    ["HTML remote content", <HtmlRemoteBanner />],
-    ["HTML remote content · web page", <HtmlRemoteBanner web />],
-    ["HTML script · web page", <HtmlScriptBanner web />],
-    ["HTML mirror · large file, more waiting", <HtmlSizeBanner more={2} />],
-    ["HTML mirror · cumulative limit", <HtmlSizeBanner kind="limit" />],
-    ["auto-attach refused", <AttachRefusalBannerG />],
-    ["attach size sync · names line", <AttachSizeSyncBannerG names={["build", "build", "logs"]} />],
+    ["HTML script", <ScopeNarrowG>{(n) => <HtmlScriptBanner narrow={n} />}</ScopeNarrowG>],
+    ["HTML script · reloading", <ScopeNarrowG>{(n) => <HtmlScriptBanner state="reloading" narrow={n} />}</ScopeNarrowG>],
+    ["HTML remote content", <ScopeNarrowG>{(n) => <HtmlRemoteBanner narrow={n} />}</ScopeNarrowG>],
+    ["HTML remote content · web page", <ScopeNarrowG>{(n) => <HtmlRemoteBanner web narrow={n} />}</ScopeNarrowG>],
+    ["HTML script · web page", <ScopeNarrowG>{(n) => <HtmlScriptBanner web narrow={n} />}</ScopeNarrowG>],
+    ["HTML mirror · large file, more waiting", <ScopeNarrowG>{(n) => <HtmlSizeBanner more={2} narrow={n} />}</ScopeNarrowG>],
+    ["HTML mirror · cumulative limit", <ScopeNarrowG>{(n) => <HtmlSizeBanner kind="limit" narrow={n} />}</ScopeNarrowG>],
+    ["attach size sync · names line", <AttachSizeSyncBannerG names={["build", "build", "logs"]} narrow="auto" />],
     ["shell integration missing · TTL", <TtlBannerG ttl={10} glyph={<BIcon name="alertTriangle" size="var(--tasty-icon-size-md)" />} glyphColor="var(--tasty-accent-warning-raised)" title="Shell integration not detected" body="Command-completion hooks (docker build, just run, etc.) need OSC 133 shell integration. See docs/features/hooks for setup." />],
   ];
   return (
@@ -278,7 +253,7 @@ function BodyInkGrid({ label, theme }) {
       <span style={{ fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{label}</span>
       {rows.map(([cap, el]) => (
         <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
+          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
           {el}
         </div>
       ))}
@@ -291,9 +266,9 @@ function RemainingInkGrid({ label, theme }) {
   const rows = [
     ["TTL countdown", <TtlBannerG ttl={10} glyph={<BIcon name="alertTriangle" size="var(--tasty-icon-size-md)" />} glyphColor="var(--tasty-accent-warning-raised)" title="Shell integration not detected" />],
     ["⋯ menu · program name unknown · reason line", <BannerMoreMenuG app={null} />],
-    ["large file · ghost Decline", <HtmlSizeBanner />],
-    ["cumulative limit · ghost Stop", <HtmlSizeBanner kind="limit" />],
-    ["long title · wraps, no clamp", <HtmlSizeBanner title="Long title sample: a longer translation or a future string wraps to as many lines as it needs and is never cut off, whether it runs to two lines, to three, or to more than that at this card width" />],
+    ["large file · ghost Decline", <ScopeNarrowG>{(n) => <HtmlSizeBanner narrow={n} />}</ScopeNarrowG>],
+    ["cumulative limit · ghost Stop", <ScopeNarrowG>{(n) => <HtmlSizeBanner kind="limit" narrow={n} />}</ScopeNarrowG>],
+    ["long title · wraps, no clamp", <ScopeNarrowG>{(n) => <HtmlSizeBanner title="Long title sample: a longer translation or a future string wraps to as many lines as it needs and is never cut off, whether it runs to two lines, to three, or to more than that at this card width" narrow={n} />}</ScopeNarrowG>],
     ["sample title ink", <TtlBannerG />],
   ];
   return (
@@ -301,7 +276,7 @@ function RemainingInkGrid({ label, theme }) {
       <span style={{ fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{label}</span>
       {rows.map(([cap, el]) => (
         <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
+          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
           {el}
         </div>
       ))}
@@ -366,20 +341,20 @@ function Page() {
           <Meta
             specs={[["no action", "TTL — countdown, auto-dismiss at 0"], ["has action", "no TTL — until the action or ×"], ["×", "not an action"], ["exception", "developer-directed, code comment at the definition (none in use for mouse capture since 2026-11-03)"], ["plugin banners", "same rule as authoring guidance (host can't see plugin content)"]]}
             tokens={[{ tok: "--tasty-banner-countdown-fg", use: "TTL seconds", color: "var(--tasty-banner-countdown-fg)" }]} />
-          <Note>Host banners today: <b>TTL</b> — preset applied (6 s), shell integration missing (10 s). <b>No TTL</b> — mouse capture (⋯ rows), auto-attach refused (Remove mapping), attach size sync (Retry), HTML script notice (Allow), HTML remote content (Allow), HTML mirror size / aggregate (Allow · Continue).</Note>
+          <Note>Host banners today: <b>TTL</b> — preset applied (6 s), shell integration missing (10 s). <b>No TTL</b> — mouse capture (⋯ rows), attach size sync (Retry), HTML script notice (Allow), HTML remote content (Allow), HTML mirror size / aggregate (Allow · Continue).</Note>
         </Spec>
         <Spec id="dismiss-ttl-countdown-top-right-one-slot" title="Dismiss & TTL countdown — top-right, one slot"
           when={<>The top-right corner is an <b>affordance column</b> holding <b>one</b> dismiss slot (a banner that carries a ⋯ overflow trigger adds it to the left of that slot — see <i>Banner more menu</i>). A banner <b>with an action</b> (no TTL) keeps its <b>×</b> <b>hidden until you hover</b> the banner. An <b>action-less</b> banner (TTL) shows a <b>seconds countdown</b> there instead, flipping to the × on hover; at <b>0</b> it auto-dismisses. The countdown <b>pauses</b> while the banner is hovered or its scope is backgrounded, then resumes. Appear/dismiss is a <b>120ms alpha fade</b> — the banner never moves.</>}>
           <Stage variant="solo center" style={{ flexDirection: "column", gap: 16, padding: 20, background: "var(--tasty-bg-app)" }}>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>has an action → no TTL · hover the banner to reveal ×</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>has an action → no TTL · hover the banner to reveal ×</div>
               <BannerShellG><div style={{ display: "flex", alignItems: "center", gap: 12, padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
                 <span style={{ flex: 1, fontSize: 13, color: "var(--tasty-banner-fg)" }}>Stays until the action or × (× on hover, top-right)</span>
                 <BButton variant="secondary" size="sm" style={{ background: "var(--tasty-banner-button-bg)", borderColor: "var(--tasty-banner-button-border)" }}>Retry</BButton>
                 <IconButton size="sm" aria-label="Dismiss">{ic.x}</IconButton></div></BannerShellG>
             </div>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>no action → TTL 6s · live countdown · hover to pause + show ×</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>no action → TTL 6s · live countdown · hover to pause + show ×</div>
               <TtlBannerG />
             </div>
           </Stage>
@@ -405,7 +380,7 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", gap: "var(--tasty-space-md)", alignItems: "stretch" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · live countdown · hover to pause + show ×</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · live countdown · hover to pause + show ×</span>
                 <div style={{ width: "100%", maxWidth: "var(--tasty-size-480)" }}>
                   <TtlBannerG ttl={10} glyph={<BIcon name="alertTriangle" size="var(--tasty-icon-size-md)" />} glyphColor="var(--tasty-accent-warning-raised)"
                     title="Shell integration not detected" body="Command-completion hooks (docker build, just run, etc.) need OSC 133 shell integration. See docs/features/hooks for setup." />
@@ -426,15 +401,15 @@ function Page() {
           when={<>The canonical use: a TUI app turns on mouse tracking (DECSET 1000/1002/1003), so drag-to-select and right-click stop working. The banner explains <b>why</b> and the <b>bypass</b>. It is <b>persistent</b> (no TTL — it doesn't time out), fires <b>once per tracking session</b> and only on a <b>real user click</b> (never from agent/IPC). The top-right × is hidden until you hover; dismissing it suppresses the banner for that session. Leading glyph = a mouse (open decision resolved: keep it, in <span className="tok">--tasty-banner-icon-fg</span> tone). Card height is <b>variable</b> — body wraps to 1–3 lines depending on locale.</>}>
           <Stage variant="solo center" style={{ flexDirection: "column", gap: 16, padding: 20, background: "var(--tasty-bg-app)" }}>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>default · hover the card to reveal ×</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>default · hover the card to reveal ×</div>
               <MouseCaptureBannerG />
             </div>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>one-line body (short locale)</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>one-line body (short locale)</div>
               <MouseCaptureBannerG body="Mouse captured — hold Shift to select." />
             </div>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>recessed — dimmed behind a higher-scope banner</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>recessed — dimmed behind a higher-scope banner</div>
               <div data-audit-exempt="dimmed" style={{ opacity: "var(--tasty-banner-recessed-opacity)" }}><MouseCaptureBannerG /></div>
             </div>
           </Stage>
@@ -459,15 +434,15 @@ function Page() {
           when={<>The mouse-capture banner's two per-app opt-outs are <b>not</b> inline buttons — they sit behind a <b>⋯ trigger</b> in the banner's top-right affordance column, <b>left of the ×</b> with a <b>4px</b> gap. Both share the <b>same reveal rule</b>: hidden until the banner is hovered (this banner has no TTL, so no countdown competes for the slot), and the ⋯ additionally <b>stays lit while its menu is open</b>. The card's width and height are unchanged — only the body's right reserve grows from 28 to <b>56px</b>, so a 1-line body still fits on one line.</>}>
           <Stage variant="solo center" style={{ flexDirection: "column", gap: 16, padding: 20, background: "var(--tasty-bg-app)" }}>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>idle — no affordance drawn</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>idle — no affordance drawn</div>
               <MouseCaptureBannerG />
             </div>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>banner hovered — ⋯ then ×</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>banner hovered — ⋯ then ×</div>
               <MouseCaptureBannerG forceHover />
             </div>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>menu open — trigger stays lit (active)</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>menu open — trigger stays lit (active)</div>
               <MouseCaptureBannerG open />
             </div>
           </Stage>
@@ -478,38 +453,62 @@ function Page() {
           <Dont><b>Don't</b> keep the trigger permanently visible. A persistent banner with a permanently drawn ⋯ reads as a second dismiss control and adds chrome to a notice that is already at the top of live output — hover is where every other banner affordance lives.</Dont>
         </Spec>
         <Spec id="the-menu-2-rows-anchored-under-the-trigger" title="The menu — 2 rows, anchored under the trigger"
-          when={<>Clicking ⋯ opens a headless menu <b>4px below the trigger</b>, <b>right-aligned</b> to it (the trigger sits at the card's right edge, so left-aligning would overflow), at a higher z-order than the banner. It <b>flips above</b> the trigger when the viewport can't fit it below. Same anchored-popup contract as the Tools menu: <b>no scrim</b>, outside click · <Kbd keys="Esc" /> dismiss, ↑↓ move, <Kbd keys="↵" /> select. Selecting a row <b>acts immediately and closes</b> the menu — to run the other one, reopen ⋯.</>}>
+          when={<>With the menu closed, a primary-button click on ⋯ opens a headless menu with key focus <b>4px below the trigger</b>, <b>right-aligned</b> to it (the trigger sits at the card's right edge, so left-aligning would overflow), at a higher z-order than the banner. It <b>flips above</b> the trigger when the viewport can't fit it below. For each press, use the key-focus path just before the press. It is the scope path of the current key owner, taken from the logical scope of the popup holding key focus or from the focused terminal surface when no popup holds key focus. The path includes surface A when surface A itself, its banner menu, or another popup scoped to surface A, such as its search bar, holds key focus. Like the Tools menu, this anchored popup has <b>no scrim</b>. An outside press hits surface A outside the menu, clear of other popup boxes and any area covered by a higher popup. It closes the menu only when the key-focus path just before the press includes surface A. A press that hits another popup box, such as the search bar, goes to that popup and leaves the banner menu open · <Kbd keys="Esc" /> dismisses while the menu has key focus · ↑↓ move · <Kbd keys="↵" /> selects. Selecting a row <b>acts immediately and closes</b> the menu. To run the other row, reopen the menu with ⋯. Opening the menu with key focus keeps ⋯ lit with no focus ring and makes the terminal underneath paint unfocused. Tab and Shift+Tab move widget focus as usual, including to ⋯ or ×. The menu stays open and keeps key focus and its focused border, while the control with widget focus draws its own ring. A primary-button press on another terminal surface's body moves key focus there and leaves the menu open, even within the same pane. A press on the tab bar leaves the menu open. When the key-focus path already includes surface A, a press on ⋯ closes the open menu, and completing a primary-button click by releasing over ⋯ reopens it with key focus. When the key-focus path does not include surface A, a press in surface A outside the menu or on ⋯ is a first click in and leaves the menu open. A primary-button click on ⋯ in that case refreshes the open menu in place without giving it key focus. When another terminal surface has key focus, the arrow keys, Enter, and <Kbd keys="Esc" /> go to that surface, and the menu stays open. A press inside the menu restores key focus. The design uses <span className="tok">--tasty-popup-border-unfocused</span> without key focus and <span className="tok">--tasty-popup-border-focused</span> with key focus. The current app draws the surrounding border with <span className="tok">--tasty-banner-more-menu-border</span> in both states. While the menu has key focus, the app draws a separate top band inside that border with <span className="tok">--tasty-popup-focus-edge-focused</span>. Without key focus, the app draws no top band.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}>
             <BannerMoreDemoG />
           </Stage>
-          <Views><View name="more-menu" label="more menu"><BannerMoreDemoG defaultOpen /></View></Views>
+          <Views>
+            <View name="more-menu" label="more menu" wide>
+              {/* a frame is a picture: inert, so its trigger and rows take neither the pointer, focus nor keys. The view
+                  takes a whole row, so the pane is wide enough for the menu right-aligned under ⋯ with its left edge
+                  inside the pane, as the unfocused-pane view beside it. */}
+              <div inert="" style={{ pointerEvents: "none" }}><BannerScope height={230} bed="unfocused"><MouseCaptureBannerG open /></BannerScope></div>
+            </View>
+            <View name="more-menu-unfocused" label="more menu open in an unfocused pane" wide>
+              <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", marginBottom: "var(--tasty-space-sm)" }}>Pressing pane B’s terminal moves key focus there and leaves pane A’s banner menu open.</div>
+              {/* two panes of one split: the banner's pane keeps the open menu, the other pane holds key focus. The view
+                  takes a whole row, so pane A stays wide enough for the menu right-aligned under ⋯ with its left edge
+                  inside the pane; the panes wrap to a column when the page is narrow. Frames are pictures: inert, no
+                  pointer, focus or keys. */}
+              <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>
+                <div style={{ flex: "2 1 300px", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                  <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Pane A is unfocused. The menu stays open and ⋯ stays lit with no focus ring.</div>
+                  <BannerScope height={230} bed="unfocused"><MouseCaptureBannerG open menuFocused={false} /></BannerScope>
+                </div>
+                <div style={{ flex: "1 1 200px", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                  <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Pane B paints focused and its terminal receives keys.</div>
+                  <BannerScope height={230} tab="zsh" others={["logs"]} bed="focused" lines={["$ cargo test", "test result: ok. 42 passed"]} />
+                </div>
+              </div>
+            </View>
+          </Views>
           <Meta
-            specs={[["rows", "2 × 28px MenuItem, leading icon"], ["anchor", "4px below ⋯, right-aligned"], ["overflow", "flip above the trigger"], ["width", "min 200 · max 288 (elastic)"], ["scrim", "none"], ["dismiss", <>outside click · <span className="ic">Esc</span> · row select</>], ["keyboard", "↑↓ · ↵ · Esc"]]}
-            tokens={[{ tok: "--tasty-banner-more-menu-bg", use: "menu fill", color: "var(--tasty-banner-more-menu-bg)" }, { tok: "--tasty-banner-more-menu-border", use: "edge", color: "var(--tasty-banner-more-menu-border)" }, { tok: "--tasty-banner-more-menu-shadow", use: "popover lift" }, { tok: "--tasty-banner-more-menu-offset", use: "4px below trigger" }, { tok: "--tasty-banner-more-menu-min-width", use: "200px floor" }, { tok: "--tasty-banner-more-menu-max-width", use: "288px ceiling" }]} />
+            specs={[["rows", "2 × 28px MenuItem, leading icon"], ["anchor", "4px below ⋯, right-aligned"], ["overflow", "flip above the trigger"], ["width", "min 200 · max 288 (elastic)"], ["scrim", "none"], ["dismiss", "An outside press hits surface A outside the menu, clear of other popup boxes and any area covered by a higher popup. It closes the menu only when the key-focus path just before the press includes surface A. A press that hits another popup box, such as the search bar, goes to that popup and leaves the banner menu open · primary-button press on another terminal surface's body, including one in the same pane → that surface takes key focus and the menu stays open · press the tab bar → menu stays open · press in surface A outside the menu or on ⋯ when the key-focus path does not include surface A → first click in, menu stays open · first primary-button press back on surface A's terminal body when the key-focus path does not include surface A → surface A takes key focus and the menu stays open · press inside the menu frame outside its rows → menu takes key focus · press on ⋯ with the menu open when the key-focus path already includes surface A → close on press and reopen with key focus on completion of a primary-button click with release over ⋯ · primary-button click on ⋯ with the menu open when the key-focus path does not include surface A → refresh the menu in place without giving it key focus · primary-button click on ⋯ with the menu closed → open it with key focus · Esc with menu key focus → close the menu · Esc with key focus on another terminal surface → that surface receives Esc and the menu stays open · select an enabled row → run the row and close the menu (Don't show again also closes the banner) · press a disabled row when the program name is unknown → nothing runs and the menu stays open"], ["keyboard", "↑↓ · ↵ · Esc"], ["open in unfocused pane", "Design uses popup-border-unfocused · current app draws the surrounding border with banner-more-menu-border and no top band · ⋯ active, no focus ring · surface A unfocused · surface B focused"], ["presses and keys", "↑ ↓, Enter, Esc → surface B receives the keys and the menu stays open · primary-button press on the body of a terminal surface other than surface A → the pressed surface takes key focus and the menu stays open · press the tab bar → menu stays open · select an enabled row → run the row and close the menu (Don't show again also closes the banner) · press a disabled row when the program name is unknown → nothing runs and the menu stays open · press inside the menu frame outside its rows → menu takes key focus and surface B paints unfocused. The design uses popup-border-focused. The current app draws the surrounding border with banner-more-menu-border and draws a separate top band inside it with popup-focus-edge-focused · first primary-button press back on surface A's terminal body when the key-focus path does not include surface A → surface A takes key focus and the menu stays open. The design keeps popup-border-unfocused. The current app draws the surrounding border with banner-more-menu-border and no top band · An outside press hits surface A outside the menu, clear of other popup boxes and any area covered by a higher popup. It closes the menu only when the key-focus path just before the press includes surface A. A press that hits another popup box, such as the search bar, goes to that popup and leaves the banner menu open · primary-button click on ⋯ with the menu open when the key-focus path does not include surface A → refresh the menu in place without giving it key focus"]]}
+            tokens={[{ tok: "--tasty-banner-more-menu-bg", use: "menu fill", color: "var(--tasty-banner-more-menu-bg)" }, { tok: "--tasty-popup-border-focused", use: "Open menu border with key focus", color: "var(--tasty-popup-border-focused)" }, { tok: "--tasty-popup-border-unfocused", use: "Open menu border without key focus", color: "var(--tasty-popup-border-unfocused)" }, { tok: "--tasty-banner-more-menu-shadow", use: "popover lift" }, { tok: "--tasty-banner-more-menu-offset", use: "4px below trigger" }, { tok: "--tasty-banner-more-menu-min-width", use: "200px floor" }, { tok: "--tasty-banner-more-menu-max-width", use: "288px ceiling" }]} />
           <Note>Both rows write a <b>permanent</b>, per-program Settings entry (copy: see <i>Row copy</i> below): <code>Don't show again for {"{app}"}</code> → <code>mouse_capture_banner_blacklist</code> (capture stays delegated, only the notice is suppressed) · <code>Let Tasty handle clicks in {"{app}"}</code> → <code>mouse_capture_blacklist</code> (tasty takes clicks and drags back; the wheel still goes to the program). “Don't show again” also <b>closes the banner it was opened from</b> — suppressing the notice and leaving it on screen would contradict itself. “Let Tasty handle clicks” leaves the banner up (capture is already released; the user dismisses when done reading). Icons: <span className="ic">bell</span> for the notice row, <span className="ic">mouse</span> for the capture row.</Note>
           <Note>While the menu is open the banner is treated as <b>hover-equivalent</b> — a TTL banner would keep its countdown paused, and the affordance column stays drawn even if the pointer has left the card.</Note>
         </Spec>
         <Spec id="elastic-width-the-interpolated-program-name" title="Elastic width — the interpolated program name"
           when={<>Every row interpolates a program name of arbitrary length, and word order differs by locale (en: name last; ko/ja: name first; zh-Hans: name in the middle). So a row's label is <b>two parts</b>: the <b>fixed text</b> (never truncates) and the <b>program name</b> in <b>mono</b> (same row ink as the fixed text: text-secondary at rest, text-primary on hover — 2026-10-08), which is the part that <b>shrinks and ellipsises</b>. The menu grows with the content between <b>200px</b> and <b>288px</b> (a wider band than the Tools menu's 160–240, since every row carries a program name) and the full name is available as the row's tooltip.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>short name — content-sized (the vim row already passes the 200 floor)</div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>short name — content-sized (the vim row already passes the 200 floor)</div>
               <BannerMoreMenuG app="vim" />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>medium — grows to fit</div>
-              <BannerMoreMenuG app="python3.11" hovered={0} />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>medium — grows to fit</div>
+              <BannerMoreMenuG app="python" hovered={0} />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>long — capped at 288px, name ellipsises</div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>long — capped at 288px, name ellipsises</div>
               <BannerMoreMenuG app="some-very-long-tool-name" />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>ja — fixed copy alone exceeds 288: that row wraps, menu stays 288 (2026-10-08)</div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>ja — fixed copy alone exceeds 288: that row wraps, menu stays 288 (2026-10-08)</div>
               <BannerMoreMenuG app="vim" hovered={1} wrapRows={[1]} texts={[["", " の通知をオフにする"], ["", " について、このプログラムのマウスキャプチャを常に無効にする"]]} />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>rejected — danger tone on the capture row</div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>rejected — danger tone on the capture row</div>
               <BannerMoreMenuG app="vim" danger />
             </div>
           </Stage>
@@ -524,7 +523,7 @@ function Page() {
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
             {[["en", "vim"], ["ko", "vim"], ["ja", "vim"], ["zh-Hans", "vim"], ["en · long name", "some-very-long-tool-name", "en"], ["ja · long name", "some-very-long-tool-name", "ja"], ["zh-Hans · long name", "some-very-long-tool-name", "zh-Hans"]].map(([cap, app, l]) => (
               <div key={cap} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{cap}</div>
+                <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{cap}</div>
                 <BannerMoreMenuG app={app} lang={l || cap} />
               </div>
             ))}
@@ -538,14 +537,14 @@ function Page() {
           when={<>When the program name is unknown (remote attach mirror — no local PTY; before the first 1 Hz poll; OS lookup failed) the actions still exist but can't run, so they are <b>shown disabled, not hidden</b>. The ⋯ trigger is drawn exactly as with a known name (same hover reveal, lit while open, same 56 body reserve). The menu opens with a non-interactive <b>reason line</b> on top, a separator, then the <b>same two rows disabled</b> — worded with “this program” in place of the name. No “(unknown)” placeholder: a mono “(unknown)” would read as a process called that. Clicking a disabled row does nothing: nothing is saved, the menu stays open, the banner stays. Esc / outside click close as usual. Keyboard arrow navigation skips disabled rows (with both disabled, focus stays on the menu). If the name arrives while the menu is open the menu does not change; the next open shows the normal rows. On a remote mirror the name is always unknown, so this is the menu there — a note, no separate example.</>}>
           <Stage variant="solo center" style={{ flexDirection: "column", gap: 16, padding: 20, paddingBottom: 150, background: "var(--tasty-bg-app)" }}>
             <div style={{ width: "100%", maxWidth: 480 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>name unknown — menu open (en)</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 8 }}>name unknown — menu open (en)</div>
               <MouseCaptureBannerG app={null} open />
             </div>
           </Stage>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
             {["en", "ko", "ja", "zh-Hans"].map((l) => (
               <div key={l} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{l} · unknown</div>
+                <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{l} · unknown</div>
                 <BannerMoreMenuG app={null} lang={l} />
               </div>
             ))}
@@ -563,11 +562,11 @@ function Page() {
           when={<>The companion settings (labels aligned with the ⋯ rows 2026-11-02): <b>Don't show the capture notice for these programs</b> (<code>mouse_capture_banner_blacklist</code>) and <b>Let Tasty handle clicks in these programs</b> (<code>mouse_capture_blacklist</code>) — process-name patterns where mouse capture is <b>disabled</b>, so clicks/drags are handled locally (select / tasty menu) instead of being sent to the app. Promoted from the old newline textarea to a <b>list editor</b> (rows + Add) — resolved open decision. Grouped with the <b>Show mouse-capture hint</b> switch since both govern the same feature. Default is an <b>empty list</b>. Remove uses <span className="ic">×</span> (it un-lists a program, it doesn't delete anything).</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 18, flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>filled · one row hovered</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>filled · one row hovered</div>
               <BlacklistEditorG />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>empty (default) · Add disabled</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>empty (default) · Add disabled</div>
               <BlacklistEditorG empty />
             </div>
           </Stage>
@@ -584,9 +583,14 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", gap: "var(--tasty-space-lg)", alignItems: "stretch" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", background: "var(--tasty-bg-app)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · two surfaces side by side, banner on the HTML one only</span>
-                <div style={{ display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-border-frame)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-                  <HtmlSurfaceG />
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · two surfaces side by side, banner on the HTML one only</span>
+                {/* The row keeps each surface at least html-surface-specimen-min-width, so at a narrow column the stage scrolls instead of
+                    clipping the narrow banner's Allow button. Narrow is still judged on the HTML surface's own width, as the app does. */}
+                <div style={{ display: "flex", gap: "var(--tasty-border-width)", minWidth: "calc(2 * var(--tasty-html-surface-specimen-min-width) + 3 * var(--tasty-border-width))", background: "var(--tasty-border-frame)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+                  {/* The app judges narrow on the surface's width before the banner inset: the slot is the HTML surface's box. */}
+                  <div style={{ flex: 1, minWidth: "var(--tasty-html-surface-specimen-min-width)" }}>
+                    <ScopeNarrowG>{(n) => <HtmlSurfaceG narrow={n} />}</ScopeNarrowG>
+                  </div>
                   <TermSurfaceG />
                 </div>
               </div>
@@ -598,16 +602,16 @@ function Page() {
           <Dont><b>Don't</b> inject the notice into the document DOM (⒞): the page could hide or forge it, and its button can't run with scripts off. <b>Don't</b> build three native overlays (⒝) for one notice.</Dont>
         </Spec>
         <Spec id="banner-states" title="Banner states"
-          when={<>Informational, not a warning: blocking is the default working as intended. Leading glyph <b>lock</b> in <span className="tok">--tasty-html-script-banner-glyph</span> (→ accent-info). One action, <b>[Allow for this document]</b>, Secondary / Sm — a relaxation should not be the loudest thing on screen, and there is no second action (the global switch lives in Settings › Appearance › HTML). Title and body <b>wrap and never clamp</b> — the card grows (Tasty-owned copy, same rule as refusal / size sync / mouse capture, 2026-10-10 b12); the button never wraps. The scope ("this document", "until Tasty restarts") is in the body copy. After Allow the document reloads once: the action is replaced by a spinner + <i>Reloading with scripts allowed</i>, × is withheld, and the banner fades out (120ms) when the new load commits.</>}>
+          when={<>Informational, not a warning: blocking is the default working as intended. Leading glyph <b>lock</b> in <span className="tok">--tasty-html-script-banner-glyph</span> (→ accent-info). One action, <b>[Allow for this document]</b>, Secondary / Sm — a relaxation should not be the loudest thing on screen, and there is no second action (the global switch lives in Settings › Appearance › HTML). Title and body <b>wrap and never clamp</b> — the card grows (Tasty-owned copy, same rule as size sync / mouse capture, 2026-10-10 b12); the button never wraps. The scope ("this document", "until Tasty restarts") is in the body copy. After Allow the document reloads once: the action is replaced by a spinner + <i>Reloading with scripts allowed</i>, × is withheld, and the banner fades out (120ms) when the new load commits.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", gap: "var(--tasty-space-md)", alignItems: "stretch" }}>
             {[["1 · blocked (default)", {}], ["2 · hover — × revealed", { hover: true }], ["3 · after Allow — reloading", { state: "reloading" }], ["4 · surface loading a new document — Allow disabled until commit (tooltip on hover)", { state: "loading" }], ["remote content also blocked — body branch", { remote: true }]].map(([cap, p]) => (
               <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", maxWidth: "var(--tasty-size-600)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
                 <HtmlScriptBanner {...p} />
               </div>
             ))}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>6 · narrow surface (360) — action wraps under the body</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>6 · narrow surface (360) — action wraps under the body</span>
               <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", alignSelf: "flex-start" }}><HtmlSurfaceG width="var(--tasty-size-360)" narrow height={300} /></div>
             </div>
           </Stage>
@@ -620,9 +624,9 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-size-560)", maxWidth: "100%", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · blocked, hover the button</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · blocked, hover the button</span>
                 <HtmlScriptBanner />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · loading — disabled on the shell</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · loading — disabled on the shell</span>
                 <HtmlScriptBanner state="loading" />
               </div>
             ))}
@@ -638,7 +642,7 @@ function Page() {
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", gap: "var(--tasty-space-md)", flexWrap: "wrap", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
                 {[["current — stale banner over the failure (wrong)", { banner: "blocked", marker: "blocked" }], ["decided — failure state only", { banner: null, marker: null }]].map(([cap, p]) => (
                   <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-                    <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
                     <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><HtmlSurfaceG {...p} failed width="var(--tasty-size-360)" height={220} /></div>
                   </div>
                 ))}
@@ -656,7 +660,7 @@ function Page() {
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
                 {[["4a · dismissed — lock, click to re-show", "blocked"], ["4b · allowed this session", "allowed"]].map(([cap, m]) => (
                   <div key={m} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-                    <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
                     <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><HtmlSurfaceG banner={null} marker={m} width="var(--tasty-size-240)" height={120} /></div>
                   </div>
                 ))}
@@ -669,79 +673,27 @@ function Page() {
           <Note><b>Firing:</b> only when the user views the document (opened it, or selected the surface). Agent/IPC opens, session restore and background loads keep a "has scripts" flag and show the banner the first time the user looks at that surface.</Note>
         </Spec>
       </Section>
-      <Section id="attachrefusal" title="Auto-attach refused — mapping notice">
-        <Spec id="persistent-row-mark-workspace-banner-no-toast" title="Persistent row mark + workspace banner, no toast"
-          when={<>A workspace mapped with <code>tasty set workspace --ssh / --ssh-profile</code> whose target <b>is this Tasty</b> is not attached (a self-mirror would lock local input). Two signals, both <b>persistent</b> and neither takes focus: a <b>warning glyph</b> on the workspace's <b>sidebar row</b> (visible whether or not it is active, tooltip = target + reason), and a <b>Workspace-scope banner</b> at the top of that workspace's content while it is active — target in mono, the reason, and what to do. <b>Remove mapping</b> (banner button) clears the mapping as <code>tasty set workspace --id … --clear-mapping</code> would; × hides the banner for this activation only — the row mark stays until the mapping changes, is removed, or a profile re-check succeeds. <b>No toast</b>: the condition outlives a toast and must be findable later. The same pair covers the other mapping errors (profile not found, endpoint not resolvable) with their own reason line.</>}>
-          <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
-            {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, th]) => (
-              <div key={label} {...(th ? { "data-theme": th } : {})} style={{ display: "flex", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", alignItems: "flex-start" }}>
-                <div style={{ width: "var(--tasty-size-200)", display: "flex", flexDirection: "column", gap: "var(--tasty-size-1)", padding: "var(--tasty-space-xs)", background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius)" }}>
-                  <RefusalRowG name="tasty-core" />
-                  <RefusalRowG name="staging-mirror" active refused />
-                  <RefusalRowG name="scratch" />
-                </div>
-                <div style={{ width: "var(--tasty-size-460)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
-                  <AttachRefusalBannerG kind="self" />
-                  <div style={{ height: "var(--tasty-size-64)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-terminal-focused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", padding: "var(--tasty-space-sm)" }}>local terminal — still usable</div>
-                </div>
-              </div>
-            ))}
-          </Stage>
-          <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", gap: "var(--tasty-space-sm)", alignItems: "stretch" }}>
-            <div style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>other mapping errors — same banner, own reason</div>
-            <div style={{ maxWidth: "var(--tasty-size-560)" }}><AttachRefusalBannerG kind="profile" /></div>
-            <div style={{ maxWidth: "var(--tasty-size-560)" }}><AttachRefusalBannerG kind="resolve" /></div>
-          </Stage>
-          <Meta
-            specs={[["row mark", "alertTriangle 14 · accent-warning · trailing slot of the workspace row · tooltip = target + reason"], ["banner scope", "Workspace · shown while that workspace is active"], ["glyph", "alertTriangle 16 · accent-warning"], ["title", "Remote not attached — {target} (target mono)"], ["body", "{reason} Change or remove the mapping for this workspace."], ["action", "Remove mapping · banner button (secondary sm on banner-button tokens)"], ["×", "hides for this activation; the row mark stays"], ["clears", "mapping changed / removed · profile re-check succeeds"], ["focus", "never moved — agent-made mappings included"], ["toast", "none"]]}
-            tokens={[{ tok: "--tasty-accent-warning", use: "glyph + row mark", color: "var(--tasty-accent-warning-raised)" }, { tok: "--tasty-banner-bg", use: "shell", color: "var(--tasty-banner-bg)" }, { tok: "--tasty-banner-button-bg", use: "Remove mapping", color: "var(--tasty-banner-button-bg)" }, { tok: "--tasty-banner-body-font-size", use: "reason 11" }]} />
-          <Note>Strings (en): <code>remote.refusal.title</code> “Remote not attached — {"{target}"}” · <code>remote.refusal.self</code> “This mapping points at this Tasty, so it was not attached.” · <code>remote.refusal.profile_missing</code> “No SSH profile with this name.” · <code>remote.refusal.unresolved</code> “The endpoint could not be resolved.” · <code>remote.refusal.hint</code> “Change or remove the mapping for this workspace.” · <code>remote.refusal.remove</code> “Remove mapping”. No new tokens.</Note>
-          <Note><b>Saved remote workspaces (R-58).</b> A remote workspace added from the GUI has no mapping, so this banner never shows on it: its connection state, reason and Connect button live in one connection popup over its workspace (Layouts › Saved remote workspace). It keeps this pair's <b>row mark</b> and <b>rail chip</b> for a failed connection, with the reason in the tooltip, so a mapped workspace and a saved remote row warn in the same place.</Note>
-        </Spec>
-        <Spec id="collapsed-rail-beside-the-attention-badges" title="Collapsed rail · beside the attention badges"
-          when={<><b>Rail:</b> the refusal takes the one free avatar corner, <b>top-left</b>, as a 12px chip (alertTriangle 8 on bg-sidebar) — top-right stays the attention dot, bottom-right the mirror chip, bottom-left the move chip; all four can show at once, so there is no priority rule. Same tooltip as the row. <b>Row:</b> order after the name is <b>move glyph · refusal mark · badge group</b>, gap = the row item spacing (space-sm). The badges stay rightmost so the counts line up down the list; the two persistent marks sit before them. The mark never replaces a badge.</>}>
-          <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
-            {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, th]) => (
-              <div key={label} {...(th ? { "data-theme": th } : {})} style={{ display: "flex", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", alignItems: "flex-start" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm)", background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius)" }}>
-                  <RefusalRailG ch="T" />
-                  <RefusalRailG ch="S" refused />
-                  <RefusalRailG ch="D" refused dot="warning" move />
-                </div>
-                <div style={{ width: "var(--tasty-size-200)", display: "flex", flexDirection: "column", gap: "var(--tasty-size-1)", padding: "var(--tasty-space-xs)", background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius)" }}>
-                  <RefusalRowG name="tasty-core" done={3} />
-                  <RefusalRowG name="staging-mirror" active refused ni={1} done={5} />
-                  <RefusalRowG name="data-etl" refused move ni={2} />
-                </div>
-              </div>
-            ))}
-          </Stage>
-          <Meta
-            specs={[["rail chip", "top-left · 12 · alertTriangle 8 · accent-warning on bg-sidebar"], ["rail corners", "TR attention dot · BR mirror · BL move · TL refusal — no priority"], ["row order", "name · move · refusal · badges"], ["row gap", "space-sm (row item spacing)"], ["tooltip", "same as the row · not clickable"]]}
-            tokens={[{ tok: "--tasty-attach-refusal-glyph", use: "→ accent-warning", color: "var(--tasty-attach-refusal-glyph)" }, { tok: "--tasty-attach-refusal-chip-size", use: "→ move-source-chip-size 12" }, { tok: "--tasty-attach-refusal-chip-glyph-size", use: "→ move-source-chip-glyph-size 8" }]} />
-        </Spec>
-      </Section>
       <Section id="attachsizesync" title="Attach mirror — terminal size sync failed">
         <Spec id="workspace-banner-default-retrying-several-surfaces" title="Workspace banner · default · retrying · several surfaces"
-          when={<>An attached mirror asks the remote to resize each terminal to the local pane. When the remote does not answer within 5 s (or refuses) Tasty retries <b>once</b> on its own; if that also fails this banner appears in the <b>mirror workspace</b> that owns the surface. Same family as the refusal banner: <b>alertTriangle</b> in accent-warning, a semibold title, one muted body line, one banner-button action and the <b>×</b> dismiss. <b>Retry</b> re-sends only the failed surfaces' size requests (the connection and other surfaces are untouched). While waiting the button is <b>disabled with a leading Spinner</b> and keeps its label, so the width does not jump between languages; success removes the banner, failure returns it to the default state. <b>Several surfaces</b> failing together share <b>one card</b>: “N surfaces — a, b +n”, and the action reads <b>Retry all</b>. The banner also clears by itself when a later resize succeeds. A reconnecting mirror shows the reconnect notice instead (it wins the slot). Queue rules are the normal Workspace-scope ones: one card per scope.</>}>
+          when={<>An attached mirror asks the remote to resize each terminal to the local pane. When the remote does not answer within 5 s (or refuses) Tasty retries <b>once</b> on its own; if that also fails this banner appears in the <b>mirror workspace</b> that owns the surface. The banner uses <b>alertTriangle</b> in accent-warning, a semibold title, one muted body line, one banner-button action and the <b>×</b> dismiss. <b>Retry</b> re-sends only the failed surfaces' size requests (the connection and other surfaces are untouched). While waiting the button is <b>disabled with a leading Spinner</b> and keeps its label, so the width does not jump between languages; success removes the banner, failure returns it to the default state. <b>Several surfaces</b> failing together share <b>one card</b>: “N surfaces — a, b +n”, and the action reads <b>Retry all</b>. The banner also clears by itself when a later resize succeeds. A reconnecting mirror shows the reconnect notice instead (it wins the slot). Queue rules are the normal Workspace-scope ones: one card per scope.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, th]) => (
               <div key={label} {...(th ? { "data-theme": th } : {})} style={{ width: "var(--tasty-size-460)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — default</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — default</span>
                 <AttachSizeSyncBannerG names={["build"]} />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>retrying (≤ 5 s)</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>retrying (≤ 5 s)</span>
                 <AttachSizeSyncBannerG names={["build"]} retrying />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>3 surfaces · long tab title truncated</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>3 surfaces · long tab title truncated</span>
                 <AttachSizeSyncBannerG names={["release-pipeline-watch-logs-eu-west", "build", "tests"]} />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>split tab · same name twice (b11)</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>split tab · same name twice (b11)</span>
                 <AttachSizeSyncBannerG names={["Shell", "Shell"]} />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>duplicates + others (b11)</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>duplicates + others (b11)</span>
                 <AttachSizeSyncBannerG names={["Shell", "Shell", "build", "tests"]} />
               </div>
             ))}
           </Stage>
           <Meta
-            specs={[["boxes", "glyph 16 · text column (flex 1) · action group (Retry + ×, gap 4)"], ["glyph", "alertTriangle 16 · attach-sync-glyph → accent-warning (same as refusal)"], ["title", "banner-title 13 · semibold · never truncated"], ["body", "banner-body 11 · banner-body-fg · TWO lines (b10): ① names — one line ② “The remote may still be using the old size.” — wraps, never cut"], ["name", "text-secondary-raised · each name ≤ attach-sync-name-max-width 160, shrinks to fit the line down to attach-sync-name-min-width 40, then ellipsis · the floor applies only while shrinking: box = min(natural, max(40, shrunk)) — a short name keeps its own width (b11) · first two entries, then +n; separators, ×k and +n never shrink"], ["same name (b11)", "equal display names collapse into one entry + “ ×k” (text-muted, never shrinks) · “N surfaces” counts surfaces · +n counts remaining entries · Retry all retries every surface"], ["body lines (b11 · b12)", "Tasty-owned banner copy (refusal · size sync · mouse capture · HTML script) never clamps — the card grows · plugin-supplied body clamps at 3 lines, then ellipsis + full text in the tooltip"], ["plugin body rows (b12)", "rows = min(3, floor(content height ÷ body line height)) — a fixed size_hint that holds fewer lines clamps at what fits; the ellipsis sits on the last row that fits"], ["plugin tooltip (b12)", "drawn by the HOST, not inside the plugin mesh: the widget reports “truncated + full text” for the frame and the host shows the standard Tooltip BELOW the banner card (left = body x, offset tooltip-offset 4, max tooltip-max-width 240, delay tooltip-delay) — never over the pointer, never clipped by the content rect · interim (no channel yet): the widget opens its tooltip below the body inside the content rect, never above"], ["retrying", "Retry disabled + leading Spinner 14, label unchanged"], ["many", "one card · “N surfaces — a, b +n” · Retry all"], ["×", "IconButton sm · hides this card; a new failure shows it again"], ["clears", "Retry success · later resize success · surface closed"], ["priority", "reconnect notice wins the slot"]]}
+            specs={[["boxes", "glyph 16 · text column (flex 1) · action group (Retry + ×, gap 4)"], ["glyph", "alertTriangle 16 · attach-sync-glyph → accent-warning"], ["title", "banner-title 13 · semibold · never truncated"], ["body", "banner-body 11 · banner-body-fg · TWO lines (b10): ① names — one line ② “The remote may still be using the old size.” — wraps, never cut"], ["name", "text-secondary-raised · each name ≤ attach-sync-name-max-width 160, shrinks to fit the line down to attach-sync-name-min-width 40, then ellipsis · the floor applies only while shrinking: box = min(natural, max(40, shrunk)) — a short name keeps its own width (b11) · first two entries, then +n; separators, ×k and +n never shrink"], ["same name (b11)", "equal display names collapse into one entry + “ ×k” (text-muted, never shrinks) · “N surfaces” counts surfaces · +n counts remaining entries · Retry all retries every surface"], ["body lines (b11 · b12)", "Tasty-owned banner copy (size sync · mouse capture · HTML script) never clamps — the card grows · plugin-supplied body clamps at 3 lines, then ellipsis + full text in the tooltip"], ["plugin body rows (b12)", "rows = min(3, floor(content height ÷ body line height)) — a fixed size_hint that holds fewer lines clamps at what fits; the ellipsis sits on the last row that fits"], ["plugin tooltip (b12)", "drawn by the HOST, not inside the plugin mesh: the widget reports “truncated + full text” for the frame and the host shows the standard Tooltip BELOW the banner card (left = body x, offset tooltip-offset 4, max tooltip-max-width 240, delay tooltip-delay) — never over the pointer, never clipped by the content rect · interim (no channel yet): the widget opens its tooltip below the body inside the content rect, never above"], ["retrying", "Retry disabled + leading Spinner 14, label unchanged"], ["many", "one card · “N surfaces — a, b +n” · Retry all"], ["×", "IconButton sm · hides this card; a new failure shows it again"], ["clears", "Retry success · later resize success · surface closed"], ["priority", "reconnect notice wins the slot"]]}
             tokens={[{ tok: "--tasty-attach-sync-glyph", use: "→ accent-warning", color: "var(--tasty-attach-sync-glyph)" }, { tok: "--tasty-attach-sync-name-max-width", use: "→ size-160" }, { tok: "--tasty-attach-sync-name-min-width", use: "→ size-40 (new, b11)" }, { tok: "--tasty-banner-button-bg", use: "Retry", color: "var(--tasty-banner-button-bg)" }, { tok: "--tasty-spinner-indicator", use: "retrying", color: "var(--tasty-spinner-indicator)" }]} />
           <Note>Strings (en): <code>remote.size_sync.title</code> “Couldn't sync the terminal size with the remote” · <code>remote.size_sync.names</code> “{"{names}"}” (line 1) · <code>remote.size_sync.hint</code> “The remote may still be using the old size.” (line 2; replaces <code>remote.size_sync.body</code>) · <code>remote.size_sync.many</code> “{"{n}"} surfaces — {"{names}"}” · <code>remote.size_sync.retry</code> “Retry” · <code>remote.size_sync.retry_all</code> “Retry all”.</Note>
         </Spec>
@@ -750,13 +702,11 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, th]) => (
               <div key={label} {...(th ? { "data-theme": th } : {})} style={{ width: "var(--tasty-size-360)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — refused · 360</span>
-                <AttachRefusalBannerG kind="self" narrow />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>size sync · one surface</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} — size sync · one surface · 360</span>
                 <AttachSizeSyncBannerG names={["build"]} narrow />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>size sync · 3 surfaces · Retry all</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>size sync · 3 surfaces · Retry all</span>
                 <AttachSizeSyncBannerG names={["release-pipeline-watch-logs-eu-west", "build", "tests"]} narrow />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>size sync · retrying</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>size sync · retrying</span>
                 <AttachSizeSyncBannerG names={["release-pipeline-watch-logs-eu-west", "build", "tests"]} narrow retrying />
               </div>
             ))}
@@ -772,16 +722,16 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([th, dt]) => (
               <div key={th} data-theme={dt || undefined} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-560)" }}>
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{th} · large file · one file</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{th} · large file · one file</span>
                 <HtmlSizeBanner kind="file" />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{th} · large file · more waiting, long path</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{th} · large file · more waiting, long path</span>
                 <HtmlSizeBanner kind="file" name="assets/media/marketing/2026/launch/hero-background-loop-4k.mp4" size="12.4 MB" more={2} />
-                <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{th} · cumulative limit</span>
+                <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{th} · cumulative limit</span>
                 <HtmlSizeBanner kind="limit" />
               </div>
             ))}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-360)" }}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>narrow (&lt; 440) — actions wrap under the body</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>narrow (&lt; 440) — actions wrap under the body</span>
               <HtmlSizeBanner kind="file" narrow />
               <HtmlSizeBanner kind="limit" narrow />
             </div>
@@ -797,11 +747,11 @@ function Page() {
           when={<>When the global <b>Allow remote content</b> is off and the document references <code>http(s)</code> stylesheets, images, fonts, frames, media or scripts, the HTML surface shows a second inset notice. Same shell, life rules and state names as the script notice; it is told apart by its glyph, <b>globeOff</b> (new), in the same informational tone (<span className="tok">--tasty-html-remote-banner-glyph</span> → accent-info). The title states the policy (“…is blocked”), which is true whether the reference was found by the static scan or seen blocked by the OS, so the copy never has to tell those apart. The body names the <b>kinds</b>, not counts: a static count can differ from what the page actually loads. Title and body wrap and never clamp (Tasty-owned copy, b12). One action <b>[Allow remote content]</b>, Secondary / Sm — distinct from the script notice's “Allow for this document” so two stacked notices never show the same button label.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
-              <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-size-560)", maxWidth: "100%", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
+              <div key={label} data-banner-scope {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-size-560)", maxWidth: "100%", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
                 {[["blocked", {}], ["hover — × revealed", { hover: true }], ["loading — Allow disabled until commit", { state: "loading" }], ["reloading — spinner, no ×", { state: "reloading" }]].map(([cap, p]) => (
                   <React.Fragment key={cap}>
-                    <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
-                    <HtmlRemoteBanner {...p} />
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
+                    <ScopeNarrowG scope="[data-banner-scope]">{(n) => <HtmlRemoteBanner {...p} narrow={n} />}</ScopeNarrowG>
                   </React.Fragment>
                 ))}
               </div>
@@ -817,9 +767,9 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, attr]) => (
               <div key={label} {...(attr ? { "data-theme": attr } : {})} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: "var(--tasty-size-460)", maxWidth: "100%", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
-                {[["blocked", { trailing: <HtmlRemoteMarker kind="blocked" /> }], ["blocked · hover", { trailing: <HtmlRemoteMarker kind="blocked" hover /> }], ["allowed", { trailing: <HtmlRemoteMarker kind="allowed" /> }], ["mirror · after a declined large file — Tag, then marker", { kind: "remote", address: "build-eu:~/reports/q3/report.html", skipped: 2, trailing: <HtmlRemoteMarker kind="blocked" /> }]].map(([cap, p]) => (
+                {[["blocked", { trailing: <HtmlRemoteMarker kind="blocked" /> }], ["blocked · hover", { trailing: <HtmlRemoteMarker kind="blocked" hover /> }], ["allowed", { trailing: <HtmlRemoteMarker kind="allowed" /> }], ["mirror · after a declined large file — Tag, then marker", { kind: "remote", address: "/home/me/reports/q3/report.html", skipped: 2, trailing: <HtmlRemoteMarker kind="blocked" /> }]].map(([cap, p]) => (
                   <React.Fragment key={cap}>
-                    <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · {cap}</span>
                     <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><HtmlAddressBar kind="local" address="~/reports/q3/report.html" {...p} /></div>
                   </React.Fragment>
                 ))}
@@ -837,7 +787,7 @@ function Page() {
             <RcThemeGrid label="Mocha" />
             <RcThemeGrid label="Latte" attr="latte" />
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-              <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>mirror · all three notices — size → remote → script</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>mirror · all three notices — size → remote → script</span>
               <div style={{ alignSelf: "flex-start", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><HtmlRemoteSurfaceG mirror size="file" remote="blocked" script="blocked" width="var(--tasty-size-560)" height={460} /></div>
             </div>
           </Stage>

@@ -1,4 +1,4 @@
-<!-- source-hash: 375b54e92369 -->
+<!-- source-hash: 7bddab206936 -->
 # Themes
 
 Tasty supports the light Latte and dark Mocha themes, with options to adjust individual colours or create a custom theme in a TOML file. Theme files live in `~/.tasty/themes/`.
@@ -105,7 +105,7 @@ selection_bg = "#585b70"
 vi_cursor_bg = "#b4befe"
 search_match_bg = "#f9e2af4d"          # 8 digits = last two are opacity (blended over the cell background)
 search_match_active_bg = "#f9e2afb3"
-search_match_active_fg = "#1e1e2e"     # text inside the current match. This value when omitted
+search_match_active_fg = "#1e1e2e"     # text colour inside the current match
 
 [ansi]
 black = "#45475a"
@@ -142,6 +142,7 @@ Rules:
 - `[surfaces.<kind>]` holds the focused / unfocused background · text colours per Surface kind. Besides `terminal` · `markdown` you can use kind names registered by plugins, and kinds you do not define are drawn with safe default colours. The Markdown document background always uses `focused_bg` from `[surfaces.markdown]`, whether or not the surface is focused.
 - Translucent effects such as hover and selection highlights are derived from `is_light`. Spacing and font sizes are not configured in the theme file.
 - When making a light theme, be sure to write `is_light = true`. The direction of the overlay colours (black tint / white tint) depends on this value.
+- For custom themes, Tasty checks the contrast of certain text, icon and border colours against the backgrounds specified for each colour. These include hovered, pressed and accent-tinted backgrounds. Examples include menu shortcut text, text and check marks on selected items, default input borders and switch thumbs. Tasty also checks text on accent-filled buttons and the window close button icon when hovered. The targets are 4.5:1 for text and 3:1 for most icons and borders. The hovered window close button icon has a target of 4.5:1. If a colour falls below the target for any checked background, Tasty adjusts it only if blending it towards white or black can meet each checked background's target. It blends in only as much white or black as needed, keeping the colour's opacity. It tries towards white first for dark themes and towards black first for light themes. If neither direction can meet all the applicable targets, it uses the colour before adjustment. Colours set directly in the theme file keep their specified values wherever they are used as given.
 
 To apply the file you made, open **Settings** > **Appearance** > **Theme**. The folder is re-read every time this tab is opened, so no restart is needed. When the card appears, click it and **Save**.
 

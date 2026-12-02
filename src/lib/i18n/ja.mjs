@@ -34,6 +34,10 @@ export default {
     footerFontNote: "デザインギャラリーで使用する D2Coding フォントのライセンス:",
     footerFontLicense: "SIL Open Font License 1.1",
     footerFontSource: "出典:",
+    footerIconNote: "デザインギャラリーには Lucide のアイコンと同じ形のものや、その形を変更したものがあります。 ",
+    footerIconLicense: "ISC\u00a0License",
+    footerIconMitLicense: "MIT\u00a0License",
+    footerIconSource: "出典: ",
     stale: "韓国語の原文が変更されたため、この日本語訳には最新の内容が含まれていない可能性があります。最新の内容は韓国語の原文で確認してください。",
     translateCta: "韓国語の原文を見る",
   },
@@ -151,6 +155,7 @@ export default {
     ctaInstall: "インストールガイド",
     shellHeading: "ワークスペース",
     shellTask: "次のリリースの準備",
+    shellSidebar: "サイドバー",
     shellDoc: {
       splitTitle: "実行は左、文書は右",
       splitBody: "1 つのタブ内にターミナルと文書を並べてください。コマンドを実行しながら、必要な説明をすぐに確認できます。",
@@ -189,6 +194,7 @@ export default {
   },
   diagrams: {
     windowAnatomy: {
+      name: "ウィンドウの構成図",
       titlebar: "タイトルバー",
       sidebar: "サイドバー",
       tabstrip: "タブストリップ",
@@ -196,6 +202,7 @@ export default {
       statusbar: "ステータスバー",
       workspaces: "ワークスペース",
     },
+    settingsWindow: { name: "設定ウィンドウの構成図" },
     workflow: {
       caption: "デザインコンポーネントで構成したレイアウト例です。実際のターミナルは以下の手順で作成してください。",
       labels: ["実装する場所", "テストする場所"],

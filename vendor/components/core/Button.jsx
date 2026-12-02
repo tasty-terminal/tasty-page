@@ -1,4 +1,5 @@
 import React from "react";
+import { useFreshPress } from "./fresh-press.js";
 
 /**
  * Tasty Button — the primary interactive control.
@@ -60,11 +61,14 @@ const CSS = `
 .tasty-btn--ghost svg { color: var(--tasty-text-secondary); }
 .tasty-btn--ghost:hover, .tasty-btn--ghost:active { color: var(--tasty-button-ghost-fg-hover); }
 /* 2026-10-21 — ghost on a raised ground (ground="raised"): Latte text-secondary on surface0 is 4.05:1 */
+/* 2026-11-25 — secondary on a raised ground draws its own box on on-raised, the ground its contract names
+   (Button.secondary (on raised)); surface-raised would make it the card's own colour (Latte hover 4.34). */
 .tasty-btn--secondary.tasty-btn--on-raised { border-color: var(--tasty-banner-button-border); }
+.tasty-btn--secondary.tasty-btn--on-raised:not([disabled]) { background: var(--tasty-surface-on-raised); }
 .tasty-btn--secondary.tasty-btn--on-raised:hover { border-color: var(--tasty-border-frame); color: var(--tasty-text-primary); }
 .tasty-btn--secondary.tasty-btn--on-raised:active { border-color: var(--tasty-border-frame); color: var(--tasty-text-on-active-hover); }
 .tasty-btn--ghost.tasty-btn--on-raised { color: var(--tasty-button-ghost-raised-fg); }
-.tasty-btn--ghost.tasty-btn--on-raised:hover { color: var(--tasty-button-ghost-raised-fg-hover); }
+.tasty-btn--ghost.tasty-btn--on-raised:hover, .tasty-btn--ghost.tasty-btn--on-raised:active { color: var(--tasty-button-ghost-raised-fg-hover); }
 .tasty-btn--ghost.tasty-btn--on-active { color: var(--tasty-button-ghost-active-fg); }
 .tasty-btn--ghost.tasty-btn--on-active:hover, .tasty-btn--ghost.tasty-btn--on-active:active { color: var(--tasty-text-on-active-hover); }
 .tasty-btn--ghost.tasty-btn--on-active svg { color: var(--tasty-text-on-active); }
@@ -100,10 +104,13 @@ export function Button({
   trailingIcon = null,
   ground = "panel",
   className = "",
+  keyRepeat = false,
   children,
   ...rest
 }) {
   ensureCss();
+  // Enter and Space click only on a new press that began here (fresh-press.js).
+  const press = useFreshPress(rest, { keyRepeat });
   const cls = [
     "tasty-btn",
     `tasty-btn--${variant}`,
@@ -114,7 +121,7 @@ export function Button({
     className,
   ].filter(Boolean).join(" ");
   return (
-    <button className={cls} {...rest}>
+    <button className={cls} {...rest} {...press}>
       {leadingIcon}
       {children != null && <span>{children}</span>}
       {trailingIcon}

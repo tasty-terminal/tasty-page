@@ -2,6 +2,7 @@ import React from "react";
 import { Icon as MdI } from "../../components/core/Icon.jsx";
 import { IconButton } from "../../components/core/IconButton.jsx";
 import { Kbd } from "../../components/core/Kbd.jsx";
+import { useFreshPress } from "../../components/core/fresh-press.js";
 import { Tag } from "../../components/core/Tag.jsx";
 import { StatusDot } from "../../components/feedback/StatusDot.jsx";
 import { Input } from "../../components/forms/Input.jsx";
@@ -40,25 +41,67 @@ function resolveStatus(owner, activity) {
 const tabBusy = (activity) => activity === "running" || activity === "waiting" || activity === "error";
 const shouldPulse = (status) => status === "running" || status === "agent" || status === "waiting";
 
-function TabStrip({ tabs, active, onSelect, onClose, onNew, onSearch }) {
+// focused: the pane holds key focus, and the app paints its strip raised (tab_bar/view.rs), mantle otherwise. The kit
+// window has one pane and it is focused, so true is the default; a picture of an unfocused pane passes false. Each tab
+// takes the same ground (Tab's ground), and the + IconButton sits on it (IconButton on raised). Split and search have
+// no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their
+// buttons had (tab-strip-action-slot): an empty element, drawn in the strip fill with no hover, that never shrinks, so
+// tabs that overflow clip before they push the + into it. It is part of the strip's empty area, as the app's tab bar
+// takes a press there like any other empty spot of the strip.
+// onPane, onPaneMenu: a press on the strip's empty area (anything but a tab or a button: the gap after the tabs, the
+// room around the +, the right slot). A left click calls onPane, and the host gives the pane key focus; a right click
+// calls onPaneMenu(event) in place of the browser's menu, and the host opens the pane menu (the app's pane context
+// menu: New terminal, New markdown, New HTML, New image, the preset rows). A host that passes neither leaves the empty
+// area doing nothing. The app
+// draws no line under the strip (tab_bar/view.rs fills the strip and draws only the separators between and after tabs),
+// so the strip ends at its own fill. A tab keeps its full width, as the app's (tab_bar/view.rs lays every tab at
+// tab_width and clips the row to its viewport, which scrolls): when the tabs pass the room, the row clips them and a host
+// scrolls it (scrollLeft) to show the active tab; no tab shrinks.
+function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true, onPane, onPaneMenu }) {
+  const ground = focused ? "raised" : "mantle";
+  const empty = (e) => e.target instanceof Element && !e.target.closest(".tasty-tab, button");
+  // A press counts on the empty area only when it starts there and ends there: a press that starts on the + or a tab
+  // and is released on the empty area, or the other way round, is not a press on the empty area (the browser sends
+  // its click to the strip, the nearest box holding both ends). Each press is kept by its pointer and button, so a
+  // second pointer's press never stands in for the first's, and a cancelled press is dropped. Where it ends is read
+  // from the element under the pointer at pointerup: a touch's pointerup still targets the element it started on.
+  // The browser's own menu is held back on a right press from the empty area; the pane menu opens when that same
+  // right press ends on the empty area.
+  const stripRef = React.useRef(null);
+  const presses = React.useRef(new Map());
+  const leftDone = React.useRef(false);
+  const emptyAt = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return !!el && !!stripRef.current?.contains(el) && !el.closest(".tasty-tab, button");
+  };
+  const press = onPane || onPaneMenu ? {
+    onPointerDown: (e) => { presses.current.set(e.pointerId, { button: e.button, empty: empty(e) }); leftDone.current = false; },
+    onPointerCancel: (e) => { presses.current.delete(e.pointerId); },
+    onPointerUp: (e) => {
+      const p = presses.current.get(e.pointerId);
+      presses.current.delete(e.pointerId);
+      const ok = !!p && p.button === e.button && p.empty && emptyAt(e.clientX, e.clientY);
+      if (e.button === 0) leftDone.current = ok;
+      else if (e.button === 2 && ok && onPaneMenu) onPaneMenu(e);
+    },
+    onClick: onPane ? () => { if (leftDone.current) onPane(); leftDone.current = false; } : undefined,
+    onContextMenu: onPaneMenu ? (e) => { if (empty(e)) e.preventDefault(); } : undefined,
+  } : {};
   return (
-    <div style={{ display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)",
-      borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
-      <div style={{ display: "flex", overflow: "hidden" }}>
+    <div ref={stripRef} data-tab-strip="" style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}
+      {...press}>
+      <div style={{ display: "flex", minWidth: 0, overflow: "hidden" }}>
         {tabs.map((t) => (
           <Tab key={t.id} label={t.title} icon={t.kind === "markdown" ? ic.md : ic.term}
-            active={t.id === active} status={tabBusy(t.activity) ? "busy" : "idle"} attached={t.attached} notif={t.notif}
-            onClick={() => onSelect(t.id)} onClose={() => onClose(t.id)} />
+            active={t.id === active} ground={ground} status={tabBusy(t.activity) ? "busy" : "idle"} attached={t.attached} notif={t.notif}
+            style={{ flex: "none" }} onClick={() => onSelect(t.id)} onClose={() => onClose(t.id)} />
         ))}
       </div>
       <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}>
         <IconButton size="sm" aria-label="New tab" onClick={onNew}>{ic.plus}</IconButton>
       </div>
       <div style={{ flex: 1 }} />
-      <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)", gap: "var(--tasty-size-2)" }}>
-        <IconButton size="sm" aria-label="Split">{ic.split}</IconButton>
-        <IconButton size="sm" aria-label="Search" onClick={onSearch}>{ic.search}</IconButton>
-      </div>
+      <div aria-hidden="true" data-tab-strip-slot="" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
     </div>
   );
 }
@@ -74,23 +117,59 @@ function Prompt({ branch }) {
   );
 }
 
-function TerminalPane({ session, focused, searchOpen, onSearchClose }) {
+// searchOpen: the search bar is open on this terminal. The bar belongs to the surface (a surface-scope popup), so it is
+// drawn whether or not the terminal is focused: a press elsewhere or a popup that takes the keys (a window, the
+// landing's sidebar drawer) only takes key focus from it, and it stays open with popup-border-unfocused (RULES.md
+// section 4, When the popup lets go; the app's search_bar PopupDef has outside_click Unfocus). It stays at one place in
+// the tree, so a change of focused never mounts it again: its query, options and match stay, and its field does not
+// take the focus back. A host opens it only on a focused terminal, as the app's find opens it on the focused surface;
+// a bar mounted on an unfocused terminal (a frame) leaves the focus where it is. searchDefaultQuery: the query such a
+// frame starts with. The pane is its own stacking context (isolation), so the bar never rises above a scrim, a drawer
+// or a popup over the pane.
+// focused: the host's key focus for the pane. While the open bar holds key focus (its field, or a button Tab moved to)
+// the pane paints unfocused with no cursor, as a surface under a popup that holds key focus does (RULES.md section 4,
+// Under a popup that holds key focus; Popup focus, One focus). The bar tells the pane itself (SearchBar onKeyFocus), so
+// a host passes nothing more. A press in the terminal takes key focus out of the bar and the pane paints focused in
+// that frame, with the bar open on popup-border-unfocused. Once the bar closes, the pane paints from focused alone.
+// The bed, the default ink and the cursor change in one frame (RULES.md section 4, Rules for the bed, No motion; Terminal
+// cursor), and terminal content never animates (README Motion). So the pane and its content take no transition, also
+// where a page stretches every transition for reduced motion: an inherited ink change would otherwise reach the lines a
+// frame after the bed. The bar inside keeps its own controls' feedback.
+const PANE_CSS = `.tasty-terminal-pane, .tasty-terminal-pane > [data-terminal-content], .tasty-terminal-pane > [data-terminal-content] * { transition-property: none; }`;
+let paneCssInjected = false;
+function ensurePaneCss() {
+  if (paneCssInjected || typeof document === "undefined") return;
+  const el = document.createElement("style");
+  el.id = "tasty-terminal-pane-css";
+  el.textContent = PANE_CSS;
+  document.head.appendChild(el);
+  paneCssInjected = true;
+}
+
+function TerminalPane({ session, focused, searchOpen, onSearchClose, searchDefaultQuery }) {
+  ensurePaneCss();
+  const [barKeys, setBarKeys] = React.useState(false);
+  // A closed bar holds no keys. React passes no blur from the removed bar, so its onKeyFocus is not told false; the pane
+  // clears its own flag here, and paint never reads it while the bar is closed.
+  React.useEffect(() => { if (!searchOpen) setBarKeys(false); }, [searchOpen]);
+  const paintFocused = !!focused && !(searchOpen && barKeys);
   return (
-    <div style={{
-      flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative",
-      background: focused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
-      color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)",
+    <div className="tasty-terminal-pane" style={{
+      flex: 1, minWidth: 0, display: "flex", flexDirection: "column", position: "relative", isolation: "isolate",
+      background: paintFocused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)",
+      color: paintFocused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)",
       fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-body)", lineHeight: 1.6,
       border: "var(--tasty-border-width) solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
     }}>
-      {focused && searchOpen && (
-        <SearchBar lines={session.plainLines || []} onClose={onSearchClose} />
+      {searchOpen && (
+        <SearchBar lines={session.plainLines || []} onClose={onSearchClose} takeFocus={!!focused} defaultQuery={searchDefaultQuery}
+          onKeyFocus={setBarKeys} />
       )}
-      <div className="tasty-scroll" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", overflow: "auto", flex: 1 }}>
+      <div data-terminal-content="" className="tasty-scroll" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", overflow: "auto", flex: 1 }}>
         {session.lines.map((ln, i) => <div key={i}>{ln}</div>)}
         <div style={{ display: "flex", alignItems: "center" }}>
           <span style={{ color: C.mauve }}>❯&nbsp;</span>
-          {focused && <span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-16)", background: "var(--tasty-color-neutral-1100)",
+          {paintFocused && <span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-16)", background: "var(--tasty-surface-terminal-focused-fg)",
             display: "inline-block", animation: "tasty-blink 1.1s step-end infinite" }} />}
         </div>
       </div>
@@ -138,29 +217,77 @@ function MarkdownSurface({ focused, path = "~/work/tasty/README.md", remote = fa
   );
 }
 
-function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette }) {
+// paletteKeys: the palette shortcut the chip shows. A host passes the key it binds, so the chip never names a key that
+// does not open the palette: the kit app passes "Ctrl+Shift+P", the app's toggle_command_palette (it opens the palette
+// on every platform); the landing, which still binds Cmd+K on macOS and Ctrl+K elsewhere, passes those. The default
+// Cmd+K is the landing's form, kept until the landing takes the app's key.
+// It is a Kbd keys value: a chord string, or an array of keys when the host draws a key itself (the landing page draws
+// the modifier for both platforms and lets the page's platform pick one, so its first paint already names the right key).
+const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
+function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Cmd+K" }) {
   const cell = { display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)", height: "100%",
     fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
-  const btn = { ...cell, border: 0, background: "transparent", cursor: "pointer" };
+  const btn = { ...cell, flex: "none", whiteSpace: "nowrap", border: 0, background: "transparent", cursor: "pointer" };
+  const fixed = { ...cell, flex: "none", whiteSpace: "nowrap" };
+  // Room runs out in the status bar's drop order (vendor/RULES.md, status bar: items drop by the collapse order;
+  // gallery Layouts, status bar drop order): first the shell and grid cell, whole, then the surface id, whole, then the
+  // palette chip's keycap (the chip stays and a press still opens the palette), then the branch text (its glyph stays).
+  // The theme toggle never drops. No cell clips to a sliver, and the bar does not clip, so the focus ring outside a
+  // full-height button draws whole. Widths are read from the drawn items; an item that is out keeps the width it had
+  // when it was last drawn, with the gap it took beside its neighbour.
+  const ORDER = ["shell", "surface", "cap", "branch"];
+  const barRef = React.useRef(null);
+  const widths = React.useRef({});
+  const [drop, setDrop] = React.useState(0);
+  const out = (key) => ORDER.indexOf(key) < drop;
+  useBeforePaint(() => {
+    const bar = barRef.current;
+    if (!bar) return undefined;
+    const fit = () => {
+      bar.querySelectorAll("[data-drop]").forEach((el) => {
+        const parent = el.parentElement;
+        const gap = parent === bar ? 0 : parseFloat(getComputedStyle(parent).columnGap) || 0;
+        widths.current[el.getAttribute("data-drop")] = el.offsetWidth + gap;
+      });
+      let need = 0;
+      for (const el of bar.children) if (!el.hasAttribute("data-spacer")) need += el.offsetWidth;
+      ORDER.forEach((k, i) => { if (i < drop) need += widths.current[k] || 0; });
+      let next = 0;
+      while (next < ORDER.length && need > bar.clientWidth) need -= widths.current[ORDER[next++]] || 0;
+      if (next !== drop) setDrop(next);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [drop, surfaceId, theme, paletteKeys]);
+  // The palette chip opens a popup that hands the focus back to it, so it clicks only on a new press (fresh-press.js).
+  const palettePress = useFreshPress({ onClick: onPalette });
+  // A pointer press on the chip or the theme toggle runs it and moves no focus, so key focus stays on the surface that
+  // had it, as the app's status bar is no focus node (tasty src/adapters/ui/status_bar.rs:55; gallery Layouts, status
+  // bar: no item moves focus). Tab still reaches both buttons, and a button the keyboard reached holds the focus.
+  // data-keeps-focus tells a host's popup that a press there leaves the focus, and so the keys, where they are.
+  const keepFocus = (e) => e.preventDefault();
   return (
-    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none",
+    <div ref={barRef} style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0,
       background: "var(--tasty-bg-app)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      <div style={{ ...cell, color: "var(--tasty-accent-success-raised)" }}><span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
-        borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} /> main</div>
-      <div style={cell}>{surfaceId}</div>
-      <div style={cell}>bash · 80×24</div>
-      <div style={{ flex: 1 }} />
+      <div style={{ ...fixed, color: "var(--tasty-accent-success-raised)" }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
+        borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} />{!out("branch") && <span data-drop="branch">main</span>}</div>
+      {!out("surface") && <div data-drop="surface" style={fixed}>{surfaceId}</div>}
+      {!out("shell") && <div data-drop="shell" style={fixed}>bash · 80×24</div>}
+      <div data-spacer="" style={{ flex: 1 }} />
       {/* right cluster (B8-J4 canonical: screenshot shows palette chip + theme toggle) */}
-      <button type="button" style={btn} onClick={onPalette} aria-label="Command palette"
+      <button type="button" style={btn} {...palettePress} onMouseDown={keepFocus} data-keeps-focus="" aria-label="Command palette"
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tasty-text-secondary)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tasty-text-muted)")}>
-        <Kbd keys="Cmd+K" /> palette
+        {!out("cap") && <span data-drop="cap" style={{ display: "inline-flex" }}><Kbd keys={paletteKeys} /></span>}palette
       </button>
-      <button type="button" style={btn} onClick={onTheme} aria-label="Toggle theme"
+      <button type="button" style={btn} onClick={onTheme} onMouseDown={keepFocus} data-keeps-focus="" aria-label="Toggle theme"
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--tasty-text-secondary)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--tasty-text-muted)")}>
-        <span style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-8)", borderRadius: "var(--tasty-radius-pill)",
-          background: /latte/i.test(theme) ? "var(--tasty-color-yellow)" : "var(--tasty-color-mauve)" }} />{" "}
+        <span style={{ display: "inline-flex", color: "var(--tasty-statusbar-theme-glyph)" }}>
+          <MdI name={/latte/i.test(theme) ? "sun" : "theme"} size="var(--tasty-statusbar-glyph-size)" /></span>{" "}
         {theme ? theme.charAt(0).toUpperCase() + theme.slice(1) : "Mocha"}
       </button>
     </div>

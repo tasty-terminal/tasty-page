@@ -14,7 +14,7 @@ interface Props {
   lang: string;
   title: string;
   description: string;
-  /** Which top-nav item to mark as current. */
+  /** Which top-nav item to mark as current. "design" also marks the root as the design zone, where styles/d2coding.css declares the D2Coding faces. */
   active?: "guide" | "install" | "design" | null;
   /** This page's path per language code. The language switch lists the languages present here. */
   hrefs: Record<string, string>;
@@ -40,8 +40,9 @@ const listed = LANGS.filter((row) => hrefs[row.code] !== undefined);
 const hasOtherLanguage = announceLanguages && listed.length > 1;
 const defaultHref = hrefs[DEFAULT_LANG];
 const D2CODING_SOURCE = "https://github.com/naver/d2-coding-font";
+const LUCIDE_SOURCE = "https://lucide.dev";
 ---
-<html lang={s.lang} data-theme-default="mocha">
+<html lang={s.lang} data-theme-default="mocha" data-design-zone={active === "design" ? "" : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -185,6 +186,13 @@ const D2CODING_SOURCE = "https://github.com/naver/d2-coding-font";
       <p class="site-footer__font">
         <span>{s.footerFontNote} <a href={url("fonts/D2Coding-OFL.txt")}>{s.footerFontLicense}</a></span>
         <span>{s.footerFontSource} <a href={D2CODING_SOURCE}>{D2CODING_SOURCE}</a></span>
+      </p>
+      <p class="site-footer__font">
+        <span>
+          {s.footerIconNote}Lucide&nbsp;<a href={url("icons/LICENSE-lucide.txt")}>{s.footerIconLicense}</a>
+          {" · "}Feather&nbsp;<a href={url("icons/LICENSE-feather.txt")}>{s.footerIconMitLicense}</a>
+        </span>
+        <span>{s.footerIconSource}<a href={LUCIDE_SOURCE}>{LUCIDE_SOURCE}</a></span>
       </p>
     </footer>
 

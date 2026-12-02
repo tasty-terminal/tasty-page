@@ -1,7 +1,7 @@
 import React from "react";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
-import { elbow, ZoomCluster, Minimap, NODE_W, NODE_H, sTok, sBg, sLabel } from "./dag_view.jsx";
+import { elbow, ZoomCluster, Minimap, NODE_W, NODE_H, sTok, sBg, sBlock, sLabel } from "./dag_view.jsx";
 
 // Tasty UI kit — the shared graph component (2026-11-10).
 // The child graph and the Task DAG are ONE graph component with two contents:
@@ -370,15 +370,22 @@ const CHILD_STATE = {
 const CHILD_STATE_ORDER = ["active", "idle", "needs_input", "stale", "exited", "unknown"];
 function childTone(state) {
   const s = CHILD_STATE[state] || CHILD_STATE.unknown;
-  if (s.tone === "awaiting") return { ...s, tok: "var(--tasty-dag-phase-awaiting)", bg: "var(--tasty-dag-phase-awaiting-bg)", lbl: "var(--tasty-dag-phase-awaiting-label)", plain: false };
-  return { ...s, tok: sTok(s.tone), bg: sBg(s.tone), lbl: sLabel(s.tone), plain: s.tone === "waiting" || s.tone === "cancelled" };
+  if (s.tone === "awaiting") return { ...s, tok: "var(--tasty-dag-phase-awaiting)", bg: "var(--tasty-dag-phase-awaiting-bg)", blk: "var(--tasty-dag-phase-awaiting-block-bg)", lbl: "var(--tasty-dag-phase-awaiting-label)", plain: false };
+  return { ...s, tok: sTok(s.tone), bg: sBg(s.tone), blk: sBlock(s.tone), lbl: sLabel(s.tone), plain: s.tone === "waiting" || s.tone === "cancelled" };
 }
 const childColor = (n) => (n.kind && n.kind !== "surface" ? "var(--tasty-dag-minimap-node-dim)" : CHILD_STATE[n.state]?.dim ? "var(--tasty-dag-minimap-node-dim)" : childTone(n.state).tok);
 
 // Tidy left → right tree: depth = column, leaves take rows in order, a parent centres on its
 // children. Shape only (ids + parent), never state, so a poll repaints without moving a card.
-// CHIP_ROOM above row 0 keeps the base chip inside the fitted frame.
-const LAYER_GAP = 32, SIB_GAP = 24, CHIP_ROOM = 20;
+// The poll is the Task DAG's 0.5s (dag_view.jsx): one graph component, one cadence.
+// The layout runs before any element exists, so it holds the token values as numbers; each one
+// repeats its token (no token of its own):
+//   LAYER_GAP  --tasty-dag-layer-gap 32, between columns (the DAG's gap along the flow)
+//   SIB_GAP    --tasty-dag-sibling-gap 24, between rows (the DAG's gap across the flow)
+//   CHIP_ROOM  --tasty-graph-base-chip-height 16 + --tasty-graph-base-chip-gap 4 = 20 above row 0:
+//              the chip sits that far above its card (ChildNode), so a base on row 0 keeps its chip
+//              inside the fitted frame. Rows below take the chip inside the 24 sibling gap.
+const LAYER_GAP = 32, SIB_GAP = 24, CHIP_ROOM = 16 + 4;
 function childLayout(nodes) {
   const ids = new Set(nodes.map((n) => n.id));
   const kids = {};
@@ -402,13 +409,17 @@ function childLayout(nodes) {
 }
 // One relation, parent → child: the DAG's depends_on edge (solid neutral, arrow at the child),
 // accent when it touches the selected card. A parent and child on different machines take the same line.
+// The one dashed line: to or from a gap node (the chain is cut there, so the relation is not known),
+// in the dashed-edge rule's 4 / 4 (border-dash), same colour, same arrow.
+const GAP_DASH = "var(--tasty-border-dash) var(--tasty-border-dash-gap)";
 function childEdges(nodes, g) {
   const ids = new Set(nodes.map((n) => n.id));
+  const gaps = new Set(nodes.filter((n) => n.kind === "gap").map((n) => n.id));
   return nodes.filter((n) => n.parent && ids.has(n.parent) && g.pos[n.parent] && g.pos[n.id]).map((n) => {
     const a = g.pos[n.parent], b = g.pos[n.id];
     return { key: `${n.parent}->${n.id}`, from: n.parent, to: n.id, td: false,
       s: { x: a.x + NODE_W, y: a.y + NODE_H / 2 }, t: { x: b.x, y: b.y + NODE_H / 2 },
-      color: "var(--tasty-dag-edge-depends)", dash: null };
+      color: "var(--tasty-dag-edge-depends)", dash: gaps.has(n.id) || gaps.has(n.parent) ? GAP_DASH : null };
   });
 }
 // Base line only (checkbox off): ancestors to the root + every descendant of the base.

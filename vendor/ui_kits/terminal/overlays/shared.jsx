@@ -27,24 +27,101 @@ const Spinner = _TDS.Spinner || (() => {
   };
 })();
 
-// ── Popup focus edge — the bar a popup narrower than the window lights across the top of its frame while it
-// holds key focus (vendor/RULES.md "Popup focus"). Inside the 1px border, over the content margin, clipped by the frame's
-// radius (the frame clips its overflow), so nothing in the popup moves. Unfocused: not drawn. top: an offset for a frame
-// whose top row is already taken (the file picker's remote border mode draws its own 2px info row there).
-function PopupFocusEdge({ lit = true, top = 0 }) {
-  if (!lit) return null;
-  return <div data-popup-focus-edge="lit" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top, zIndex: 1,
-    height: "var(--tasty-popup-focus-edge-width)", background: "var(--tasty-popup-focus-edge-focused)", pointerEvents: "none" }} />;
+// The Esc that closes or steps back a popup or a window: Escape with no modifier, as the app reads a popup's basic Esc
+// and a window's Esc (tasty docs/design/policies/key-mapping.md, popup basic keys: the modifiers must match exactly).
+// Shift+Esc, Ctrl+Esc, Alt+Esc and Cmd+Esc close nothing. The kit shell and every popup and child control it opens read
+// this one test to decide whether to close, so a child never closes on an Esc that the shell would not close on, and
+// the other way round. This test says nothing about how far the key travels: a child open in a window ends every Esc,
+// modified ones included (endChildEscape below).
+function isCloseEscape(e) {
+  return e.key === "Escape" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
+}
+// A child control open in a window (a menu, a chooser, a filter, a confirm, a picker, an add bar, a rename field) takes
+// every Esc while it is open, with or without a modifier, and ends it there, so no host Esc behind it (the kit shell's,
+// the landing's) closes the window and drops its draft. Ending the key and closing are two steps: every Esc ends here,
+// and only the Esc isCloseEscape names closes the child; a modified Esc ends here and closes nothing. Returns whether the key was an Esc, so a handler stops reading it there.
+function endChildEscape(e, close) {
+  if (e.key !== "Escape") return false;
+  e.preventDefault();
+  e.stopImmediatePropagation?.();
+  e.stopPropagation();
+  if (isCloseEscape(e)) close();
+  return true;
+}
+
+// A binding's keycap as a window on `os` draws it. Off macOS the combo is shown as written. On macOS ("macos") the
+// binding's alt token reads as Command (tasty docs/design/policies/key-mapping.md:373) and is drawn in the kit's Cmd
+// style, and the modifiers sort Ctrl, Option, Shift, Cmd before the key, the order of the Settings keybinding rows and
+// the plugin command keycaps (gallery overlays-windows, plugin command keycap). The app draws the alt token as the
+// text Alt by default and lets the user pick another style (key-mapping.md:379); the kit draws Cmd. A modifier is read
+// without regard to case (ctrl+ALT+g draws as ctrl+alt+g does), as the app reads it. A chord's steps,
+// split on spaces, are each drawn so. "None" and an empty value stay as they are.
+const KEYCAP_ORDER = ["Ctrl", "Option", "Shift", "Cmd"];
+const KEYCAP_MODS = { ctrl: "Ctrl", option: "Option", shift: "Shift", cmd: "Cmd", alt: "Cmd" };
+function bindingKeycap(combo, os) {
+  if (os !== "macos" || !combo || combo === "None") return combo;
+  return String(combo).split(" ").map((step) => {
+    let body = step, key = null;
+    if (body.endsWith("++")) { key = "+"; body = body.slice(0, -2); }
+    const parts = body.split("+");
+    if (key === null) key = parts.pop();
+    const mods = parts.map((m) => KEYCAP_MODS[m.toLowerCase()] ?? m);
+    const rank = (m) => { const i = KEYCAP_ORDER.indexOf(m); return i < 0 ? KEYCAP_ORDER.length : i; };
+    mods.sort((a, b) => rank(a) - rank(b));
+    return [...mods, key].join("+");
+  }).join(" ");
+}
+
+// ── Popup focus border (vendor/RULES.md "Popup focus"). Only for a shell whose border shows focus: a popup scoped
+// narrower than the window, shown in its scope, that takes key focus, and whose border is not its own mark.
+// focused: the popup holds key focus → popup-border-focused; otherwise popup-border-unfocused. Only the color changes,
+// so nothing in the popup moves. A shell whose border does not show focus (window scope, a popup shown over the window
+// and its child, a passive menu or list, the file picker's remote border mode) draws its own token and calls neither.
+function popupBorderColor(focused) {
+  return focused ? "var(--tasty-popup-border-focused)" : "var(--tasty-popup-border-unfocused)";
+}
+// The data attribute a focus-showing shell carries, so a specimen's state can be read from the page. At most one
+// shell in a window mock carries "focused" (RULES.md "One focus").
+function popupFocusAttr(focused) {
+  return { "data-popup-focus": focused ? "focused" : "unfocused" };
+}
+
+// As the app's popup clamp_to_screen: a window is drawn at its own size, cut down to the room the scrim leaves, and
+// placed inside it. The room is the scrim's content box: the box under the window fills it, so its size is known,
+// and the window itself takes max-width and max-height of that room. The room is a column, so a window whose own
+// max-height is set inline (ports) still shrinks along it. A window wider or taller than the room shrinks
+// to it, both ways, and its frame clips the content; a window whose body is a flex column with a scrolling middle
+// (settings) keeps its footer at the bottom edge. The window keeps its own width and height wherever it fits.
+const SCRIM_CSS = `
+.tasty-kit-scrim__room { flex: 1 1 0; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+.tasty-kit-scrim__room > * { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; }
+`;
+function ensureScrimCss() {
+  if (typeof document === "undefined" || document.getElementById("tasty-kit-scrim-css")) return;
+  const el = document.createElement("style");
+  el.id = "tasty-kit-scrim-css";
+  el.textContent = SCRIM_CSS;
+  document.head.appendChild(el);
 }
 
 function Scrim({ onClose, children, align = "center" }) {
+  ensureScrimCss();
+  // A click on the scrim or on the empty room around the window closes; a click inside the window does not.
+  const closeOnSelf = (e) => { e.stopPropagation(); if (e.target === e.currentTarget && onClose) onClose(e); };
   return (
     <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)",
-      backdropFilter: "blur(var(--tasty-size-1))", display: "flex", alignItems: align === "top" ? "flex-start" : "center",
-      justifyContent: "center", paddingTop: align === "top" ? "var(--tasty-overlay-top-offset)" : 0, zIndex: 50 }}>
-      <div onClick={(e) => e.stopPropagation()}>{children}</div>
+      backdropFilter: "blur(var(--tasty-scrim-blur))", display: "flex",
+      paddingTop: align === "top" ? "var(--tasty-overlay-top-offset)" : 0, zIndex: 50 }}>
+      <ScrimRoom onClick={closeOnSelf} align={align}>{children}</ScrimRoom>
     </div>
   );
 }
 
-export { Scrim, Spinner, PopupFocusEdge };
+// The room inside the scrim that holds and bounds the window (max 100% of the room, as clamp_to_screen). The gallery
+// sets one in a box of a chosen size to draw a window on a small screen with the kit's own layout.
+function ScrimRoom({ align = "center", style, children, ...rest }) {
+  ensureScrimCss();
+  return <div className="tasty-kit-scrim__room" {...rest} style={{ justifyContent: align === "top" ? "flex-start" : "center", ...style }}>{children}</div>;
+}
+
+export { Scrim, ScrimRoom, Spinner, bindingKeycap, endChildEscape, isCloseEscape, popupBorderColor, popupFocusAttr };

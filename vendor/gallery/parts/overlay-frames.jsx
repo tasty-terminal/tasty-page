@@ -1,11 +1,13 @@
 import React from "react";
-import { MenuItem, Input, Select, Switch, Checkbox, Button, IconButton, Tag, Kbd, Table, StatusDot, Spinner, Icon, CenterState } from "../../components/index.js";
+import { MenuItem, Input, Select, Switch, Checkbox, Button, IconButton, Tag, Kbd, Table, StatusDot, Spinner, Icon, CenterState, Tooltip } from "../../components/index.js";
 import { Stage } from "./specimen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { AttachConnectionsSection } from "./settings-attach-section.jsx";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
-import { PopupFocusEdge } from "../../ui_kits/terminal/overlays/shared.jsx";
+import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
+import { useBannerMoreMenu, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
 import { PopupTitleBar } from "../../ui_kits/terminal/overlays/info_modal.jsx";
+import { WarnBadge, LocalSshSection as KitLocalSshSection } from "../../ui_kits/terminal/overlays/remote_tool.jsx";
 
 // Tasty Gallery — Overlays SHARED frames. Loaded by every overlays-*.html page
 // (Dialogs / Windows / Popups & menus / Banners). Defines the scrim Backdrop, the
@@ -65,24 +67,29 @@ const ic = {
   folder: <Icon name="folder" />,
 };
 
-// a faux app backdrop so the scrim reads correctly
-function Backdrop({ height = 360, blur = false, children }) {
+// a faux app backdrop so the scrim reads correctly. scrim={false} keeps the backdrop and drops the scrim, for a
+// centered popup that does not cover its scope (Approval).
+// The window sits in the backdrop's flow, so the backdrop is never narrower than the window and a space-lg margin on
+// each side (min-width: max-content). In a narrower column the stage scrolls to it instead of the backdrop cutting
+// both of its sides. The app hint and the scrim are layers under it.
+function Backdrop({ height = 360, blur = false, scrim = true, children }) {
+  const top = children.props.align === "top";
   return (
-    <div style={{ position: "relative", width: "100%", height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
+    <div style={{ position: "relative", display: "grid", width: "100%", minWidth: "max-content", height, boxSizing: "border-box", borderRadius: "var(--tasty-radius)", overflow: "hidden",
       border: "1px solid var(--tasty-border-default)", background: "var(--tasty-bg-app)" }}>
       {/* hint of app chrome behind */}
-      <div style={{ position: "absolute", inset: 0, padding: 14, opacity: 0.5 }}>
+      <div style={{ position: "absolute", inset: 0, padding: 14, opacity: 0.5, display: "flex", flexDirection: "column" }}>
         <div style={{ height: 28, background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius)", marginBottom: 10 }} />
-        <div style={{ display: "flex", gap: 10, height: "calc(100% - 38px)" }}>
+        <div style={{ display: "flex", gap: 10, flex: 1, minHeight: 0 }}>
           <div style={{ width: 120, background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius)" }} />
           <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", borderRadius: "var(--tasty-radius)" }} />
         </div>
       </div>
       {/* scrim — flat fill by default; the 1px blur (documented recipe) is opt-in
           so only the canonical Scrim spec pays the per-frame compositing cost */}
-      <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.5)", backdropFilter: blur ? "blur(1px)" : undefined,
-        display: "flex", alignItems: children.props.align === "top" ? "flex-start" : "center", justifyContent: "center",
-        paddingTop: children.props.align === "top" ? 40 : 0 }}>
+      <div style={{ position: "absolute", inset: 0, background: scrim ? "var(--tasty-scrim-bg)" : undefined, backdropFilter: scrim && blur ? "blur(var(--tasty-scrim-blur))" : undefined }} />
+      <div style={{ position: "relative", minHeight: 0, display: "flex", alignItems: top ? "flex-start" : "center", justifyContent: "center",
+        padding: `${top ? 40 : 0}px var(--tasty-space-lg) 0` }}>
         {children}
       </div>
     </div>
@@ -91,37 +98,100 @@ function Backdrop({ height = 360, blur = false, children }) {
 
 // opaque: popup over an opaque-mode WebView page (2026-10-21) — square corner, no shadow, border kept
 // ground: the search field is ground="raised" (2026-10-27). focused/value drive static state specimens.
-function PaletteFrame({ opaque = false, focused = false, value = "", rows = 4 } = {}) {
-  const items = [
-    { label: "New Terminal", sc: "Ctrl+T", icon: ic.term, active: true },
-    { label: "Split Pane Vertical", sc: "Ctrl+D", icon: ic.split },
-    { label: "Toggle Theme (Mocha / Latte)", sc: "", icon: <Icon name="theme" /> },
-    { label: "Settings", sc: "Ctrl+,", icon: ic.settings },
-  ];
+// The app's commands, in the app's order (tasty-settings keybindings crud.rs GENERAL_BINDING_FIELDS), with their
+// en labels less the trailing colon, their icons (command_palette.rs icon_for) and their default keys (preset_tasty;
+// open_port_scanner has none). Only the first ten are carried. The empty query lists every host command in the app
+// (74), so its frames show the first rows only; "split" (4 matches) and "zzz" (none) are the only queries the gallery
+// draws whose whole result lies among these ten.
+const PALETTE_APP_COMMANDS = [
+  { label: "New workspace", sc: "Alt+N", icon: "plus" },
+  { label: "New tab", sc: "Alt+T", icon: "terminal" },
+  { label: "Pane split vertical", sc: "Alt+E", icon: "split" },
+  { label: "Pane split horizontal", sc: "Alt+Shift+E", icon: "command" },
+  { label: "Surface split vertical", sc: "Alt+D", icon: "command" },
+  { label: "Surface split horizontal", sc: "Alt+Shift+D", icon: "command" },
+  { label: "Toggle settings", sc: "Ctrl+,", icon: "settings" },
+  { label: "Toggle notifications", sc: "Ctrl+Shift+I", icon: "command" },
+  { label: "Toggle DAG list", sc: "Ctrl+Shift+G", icon: "command" },
+  { label: "Open port scanner", sc: "", icon: "command" },
+];
+// The app's score (state/command_palette.rs match_score): a substring scores 1000 less its index, plus 500 at a word
+// start; otherwise a subsequence scores 100 less the gaps between its letters; no match is null. Higher first, ties
+// in command order.
+function paletteScore(q, text) {
+  const i = text.indexOf(q);
+  if (i >= 0) return 1000 - i + (i === 0 || !/[a-z0-9]/i.test(text[i - 1]) ? 500 : 0);
+  let k = 0, last = -1, gap = 0;
+  for (let j = 0; j < text.length && k < q.length; j++) {
+    if (text[j] === q[k]) { if (last >= 0) gap += j - last; last = j; k++; }
+  }
+  return k === q.length ? 100 - gap : null;
+}
+// value: the query. As the app (command_palette.rs row_highlighted), no row is highlighted while it is empty (the
+// frame then draws the first `rows` of the app's full list, cut to the six above); with
+// text the list keeps the commands that match, best score first, and the selection, back on the first match after
+// each change, is highlighted. When nothing matches, the list holds the no-results line the kit card draws. The list
+// keeps one row's height even then, as the app reserves it (command_palette.rs palette_row_height) and the kit card does.
+// commands: the rows to filter, PALETTE_APP_COMMANDS unless a frame passes its own. A row with unavailable set cannot
+// run, as the kit card's: a MenuItem disabled, never highlighted, so the highlight is the first match that can run and
+// none when no match can. tip: the index of a drawn row that cannot run whose reason shows, frozen, as the shared
+// Tooltip. tipSide "right" puts it right of the frame, level with the row (the kit card opens it there on pointer hover
+// when the room has the bubble's width on the right); "bottom" puts it over the frame, centred, below the row (the kit
+// card's place when neither side has that width and the row is in the upper half of the list). fitRoom: the frame
+// takes at most its box's width, as the kit card takes at most its room's (the scrim room's max-width 100%), so in a
+// box narrower than the palette it narrows instead of running past the box.
+function PaletteFrame({ opaque = false, focused = false, value = "", rows = 4, commands = PALETTE_APP_COMMANDS, tip = -1, tipSide = "right", fitRoom = false } = {}) {
+  const q = value.trim().toLowerCase();
+  const items = commands.map((c, n) => ({ ...c, n, score: q ? paletteScore(q, c.label.toLowerCase()) : 0 }))
+    .filter((c) => c.score !== null).sort((x, y) => y.score - x.score || x.n - y.n);
+  const lit = q !== "" ? items.slice(0, rows).findIndex((c) => !c.unavailable) : -1;
+  const outerRef = React.useRef(null);
+  const [tipY, setTipY] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const outer = outerRef.current;
+    const row = outer && tip >= 0 ? outer.querySelector(`[data-palette-frame-row="${tip}"]`) : null;
+    if (!row) return;
+    const y = row.getBoundingClientRect().top - outer.getBoundingClientRect().top + (tipSide === "bottom" ? row.offsetHeight : row.offsetHeight / 2);
+    if (y !== tipY) setTipY(y);
+  });
+  const tipItem = tip >= 0 ? items[tip] : null;
   return (
-    <div align="top" style={{ width: 480, background: "var(--tasty-surface-raised)", border: "1px solid var(--tasty-border-strong)",
+    <div ref={outerRef} style={{ position: "relative", width: "var(--tasty-palette-width)", ...(fitRoom ? { maxWidth: "100%" } : null) }}>
+    <div align="top" style={{ width: fitRoom ? "100%" : "var(--tasty-palette-width)", background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: opaque ? "var(--tasty-webview-opaque-radius)" : "var(--tasty-radius)", overflow: "hidden", boxShadow: opaque ? "var(--tasty-webview-opaque-shadow)" : "var(--tasty-shadow-modal)" }}>
-      <div style={{ padding: 10, borderBottom: "1px solid var(--tasty-separator)" }}>
+      {/* the kit card's and the app's measures (command_palette.rs): search space-md, list space-sm on all four sides,
+          footer space-sm × space-md with label_font hints at font_size_caption */}
+      <div style={{ padding: "var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-border-strong)" }}>
         <Input block ground="raised" focused={focused} icon={ic.search} placeholder="Type to search commands…" defaultValue={value} />
       </div>
-      <div style={{ padding: 6 }}>
-        {items.slice(0, rows).map((i) => (
-          <MenuItem key={i.label} label={i.label} icon={i.icon} active={i.active}
-            shortcut={i.sc ? <Kbd keys={i.sc} /> : null} />
+      <div style={{ padding: "var(--tasty-space-sm)", minHeight: "calc(1 * var(--tasty-menu-item-height) + 2 * var(--tasty-space-sm))" }}>
+        {items.length === 0 && <div style={{ fontSize: "var(--tasty-font-size-body)", fontStyle: "var(--tasty-font-style-absent)", color: "var(--tasty-text-muted-raised)" }}>No matching commands</div>}
+        {items.slice(0, rows).map((i, n) => (
+          <MenuItem key={i.label} label={i.label} icon={<Icon name={i.icon} />} active={n === lit} disabled={!!i.unavailable}
+            data-palette-frame-row={n} shortcut={i.sc ? <Kbd keys={i.sc} /> : null} />
         ))}
       </div>
-      <div style={{ display: "flex", gap: 14, padding: "8px 12px", borderTop: "1px solid var(--tasty-separator)",
-        fontFamily: "var(--tasty-font-mono)", fontSize: 10.5, color: "var(--tasty-text-muted-raised)" }}>
+      <div style={{ display: "flex", gap: "var(--tasty-palette-hint-gap)", padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderTop: "var(--tasty-border-width) solid var(--tasty-border-strong)",
+        fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted-raised)" }}>
         <span>↑↓ navigate</span><span>↵ run</span><span>esc close</span>
       </div>
+    </div>
+    {tipItem && tipItem.unavailable && tipItem.reason && tipY != null && (
+      /* a zero-size flex box at the row's point, so the Tooltip starts there (an inline box would sit it on a baseline) */
+      <span style={{ position: "absolute", display: "flex", width: 0, height: 0, top: tipY, left: tipSide === "bottom" ? "50%" : "100%" }}>
+        <Tooltip open placement={tipSide} content={tipItem.reason}><span style={{ display: "block", width: 0, height: 0 }} /></Tooltip>
+      </span>
+    )}
     </div>
   );
 }
 
+// Approval does not cover its scope (no scrim), so the window under it keeps taking input and the frame takes the
+// popover shadow, the lift of a floating surface with no scrim.
 function ApprovalFrame() {
   return (
-    <div style={{ width: 440, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
-      borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+    <div style={{ width: "var(--tasty-approval-width)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
+      borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-popover)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-header-pad-y) var(--tasty-transfer-pad-x)", borderBottom: "1px solid var(--tasty-separator)" }}>
         <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--tasty-accent-agent)" }} />
         <span style={{ fontSize: 14, fontWeight: 600 }}>Approve agent action</span>
@@ -149,7 +219,7 @@ git push --force origin main</pre>
 
 function RenameFrame() {
   return (
-    <div style={{ width: 360, background: "var(--tasty-dialog-bg)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: 360, background: "var(--tasty-dialog-bg)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ padding: "14px 14px 0" }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>Rename workspace</div>
@@ -164,12 +234,13 @@ function RenameFrame() {
   );
 }
 
+const THEME_PRESET_SWATCHES = ["var(--tasty-bg-app)", "var(--tasty-bg-panel)", "var(--tasty-accent-primary)", "var(--tasty-accent-agent)", "var(--tasty-accent-success)"];
 function SettingsFrame() {
   const L1 = ["General", "Appearance", "Keybindings", "Plugins"];
   const L2 = ["Theme", "General", "Terminal"];
   return (
     <div style={{ width: 620, height: 380, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       {/* L1 top tabs */}
       <div style={{ display: "flex", alignItems: "center", height: 44, flex: "none", padding: "0 12px", gap: 2,
         borderBottom: "1px solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
@@ -197,11 +268,12 @@ function SettingsFrame() {
           <div style={{ flex: 1, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>Theme preset</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              {[["Catppuccin Mocha", ["#11111b", "#1e1e2e", "#89b4fa", "#cba6f7", "#a6e3a1"], true],
-                ["Catppuccin Latte", ["#dce0e8", "#eff1f5", "#1e66f5", "#8839ef", "#40a02b"], false]].map(([label, cols, on]) => (
+              {/* Each card shows its own preset, whatever the page theme: the swatch strip takes that theme's
+                  data-theme and reads its roles (app, panel, primary, agent, success). */}
+              {[["Catppuccin Mocha", "mocha", true], ["Catppuccin Latte", "latte", false]].map(([label, preset, on]) => (
                 <div key={label} style={{ border: on ? "1px solid var(--tasty-accent-primary)" : "1px solid var(--tasty-border-default)",
                   borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: on ? "0 0 0 1px var(--tasty-accent-primary)" : "none" }}>
-                  <div style={{ display: "flex", height: 34 }}>{cols.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}</div>
+                  <div data-theme={preset} style={{ display: "flex", height: 34 }}>{THEME_PRESET_SWATCHES.map((c) => <div key={c} style={{ flex: 1, background: c }} />)}</div>
                   <div style={{ padding: "6px 9px", background: "var(--tasty-bg-panel)", fontSize: 12 }}>{label}</div>
                 </div>
               ))}
@@ -225,8 +297,8 @@ function ToastDragValue({ state = "rest", v = "2.0" }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <span style={{ flex: "none", width: "var(--tasty-field-width-xs)" }}>
-        <Input block defaultValue={bad ? "14" : v} aria-invalid={bad || undefined}
-          style={{ fontFamily: "var(--tasty-font-mono)", textAlign: "right", ...(bad ? { borderColor: "var(--tasty-accent-danger)" } : state === "editing" ? { borderColor: "var(--tasty-border-focus)" } : null) }} />
+        <Input block defaultValue={bad ? "14" : v} invalid={bad} focused={state === "editing"} aria-invalid={bad || undefined}
+          inputStyle={{ fontFamily: "var(--tasty-font-mono)", textAlign: "right" }} />
       </span>
       <span style={{ flex: "none", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>s</span>
     </span>
@@ -240,7 +312,7 @@ function SettingsGeneralOverlayFrame() {
   const active = 3;
   return (
     <div style={{ width: 620, height: 380, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ display: "flex", alignItems: "center", height: 44, flex: "none", padding: "0 12px", gap: 2,
         borderBottom: "1px solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
         <span style={{ fontSize: 14, fontWeight: 700 }}>Settings</span>
@@ -286,7 +358,7 @@ function SettingsRemoteFrameShell({ active, children }) {
   const L2 = ["General", "Notifications", "Accessibility", "Overlay", "Remote transfer", "Remote attach"];
   return (
     <div style={{ width: 620, height: 380, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ display: "flex", alignItems: "center", height: 44, flex: "none", padding: "0 12px", gap: 2,
         borderBottom: "1px solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
         <span style={{ fontSize: 14, fontWeight: 700 }}>Settings</span>
@@ -308,7 +380,8 @@ function SettingsRemoteFrameShell({ active, children }) {
           </div>
         </div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <div style={{ flex: 1, padding: "var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minHeight: 0, overflow: "hidden" }}>{children}</div>
+          {/* The content column scrolls vertically, as the app's settings body does, so a longer caption or range line stays readable in the fixed frame. */}
+          <div className="tasty-scroll" style={{ flex: 1, padding: "var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>{children}</div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-footer-pad-y) var(--tasty-transfer-pad-x)", borderTop: "1px solid var(--tasty-separator)" }}>
             <Button variant="ghost">Cancel</Button><Button variant="primary">Save</Button>
           </div>
@@ -342,7 +415,7 @@ function SettingsRemoteTransferFrame() {
         <div style={settingsRowGrid}>
           <span style={settingsRowLabel}>Maximum size</span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-number-field-unit-gap)" }}>
-            <span style={{ display: "inline-flex", flex: "none", width: "var(--tasty-number-field-min-width)" }}><Input block mono defaultValue="500" style={{ textAlign: "right" }} /></span>
+            <span style={{ display: "inline-flex", flex: "none", width: "var(--tasty-number-field-min-width)" }}><Input block mono defaultValue="500" inputStyle={{ textAlign: "right" }} /></span>
             <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>MiB</span>
           </span>
         </div>
@@ -368,7 +441,7 @@ function SettingsRemoteAttachFrame({ attachText }) {
 function TransferProgressFrame({ name = "sprint-42-demo.mp4", pct = 27, done = "34.6 MiB", total = "128.0 MiB", rate = "2.1 MiB/s",
   title = "Receiving file", action = "Cancel" }) {
   return (
-    <div style={{ width: "var(--tasty-transfer-popup-width)", background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: "var(--tasty-transfer-popup-width)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-header-pad-y) var(--tasty-transfer-pad-x)", borderBottom: "1px solid var(--tasty-separator)" }}>
         <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.download}</span>
@@ -404,7 +477,7 @@ function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason
     ? { fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)" }
     : { fontFamily: "var(--tasty-font-mono)", fontSize: 12 };
   return (
-    <div style={{ width: "var(--tasty-transfer-popup-width)", background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: "var(--tasty-transfer-popup-width)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-header-pad-y) var(--tasty-transfer-pad-x)", borderBottom: "1px solid var(--tasty-separator)" }}>
         <span style={{ display: "inline-flex", color: "var(--tasty-accent-danger-raised)" }}>{ic.warn}</span>
@@ -452,7 +525,7 @@ const DR_COPY = {
     largeBody: (size) => `파일 크기는 ${size}이며 1 MiB를 초과합니다. 다운로드에 시간이 걸릴 수 있습니다.`,
   },
 };
-const DR_SHELL = { width: "var(--tasty-transfer-popup-width)", background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+const DR_SHELL = { width: "var(--tasty-transfer-popup-width)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
   borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)", textAlign: "left" };
 const DR_HEAD = { padding: "var(--tasty-transfer-header-pad-y) var(--tasty-transfer-pad-x)", borderBottom: "1px solid var(--tasty-separator)",
   display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" };
@@ -461,14 +534,14 @@ const DR_FOOT = { display: "flex", justifyContent: "flex-end", gap: "var(--tasty
 
 // server: "ready" — the connection announced the file-download capability; "old" — it did not,
 // so the action is drawn disabled and the reason line says why (always visible, never a tooltip).
-function DownloadRunFrame({ host = "gx10", path = "reports/q3-summary.xlsx", server = "ready", lang = "en" }) {
+function DownloadRunFrame({ host = "host", path = "reports/q3-summary.xlsx", server = "ready", lang = "en" }) {
   const c = DR_COPY[lang];
   return (
     <div data-download-run={server} style={DR_SHELL}>
       <div style={DR_HEAD}>
         <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{c.title}</span>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
-          <FhRemoteMark host={host} />
+          <FhRemoteMark host={host} lang={lang} />
           <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)",
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip", minWidth: 0 }}>{path}</span>
         </div>
@@ -517,7 +590,8 @@ function DownloadRunLargeFrame({ name = "build-artifacts.tar.gz", size = "3.2 Mi
   );
 }
 
-// ── Tools menu — 160px, anchored above the sidebar Tools button, no scrim ──
+// ── Tools menu — as wide as its longest row (160 to 240), on the top edge of the sidebar Tools button, no scrim ──
+// The menu's bottom sits on the button's top edge (gap 0) and its left on the button's left edge, as the kit places it.
 // builtin / active (2026-11-10): the graph page reuses this frame for the child graph entry.
 const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Task DAGs", "Open child graph", "Open File…"];
 function ToolsMenuFrame({ builtin = TOOLS_MENU_BUILTIN, active, height = 400 }) {
@@ -527,11 +601,11 @@ function ToolsMenuFrame({ builtin = TOOLS_MENU_BUILTIN, active, height = 400 }) 
       border: "1px solid var(--tasty-border-default)", background: "var(--tasty-bg-app)" }}>
       {/* faux sidebar with a Tools button at the bottom */}
       <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 150, background: "var(--tasty-bg-sidebar)",
-        borderRight: "1px solid var(--tasty-separator)", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: 8 }}>
+        borderRight: "1px solid var(--tasty-separator)", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "var(--tasty-space-sm)" }}>
         <Button variant="ghost" size="sm" block ground="active" leadingIcon={ic.tools} style={{ justifyContent: "flex-start", background: "var(--tasty-surface-active)" }}>Tools</Button>
       </div>
       {/* the menu, anchored above the button */}
-      <div role="menu" aria-label="Tools" style={{ position: "absolute", left: 12, bottom: 52, width: "max-content", minWidth: "var(--tasty-tools-menu-min-width)", maxWidth: "var(--tasty-tools-menu-max-width)", boxSizing: "border-box", whiteSpace: "nowrap",
+      <div role="menu" aria-label="Tools" style={{ position: "absolute", left: "var(--tasty-space-sm)", bottom: "calc(var(--tasty-space-sm) + var(--tasty-button-height-sm))", width: "max-content", minWidth: "var(--tasty-tools-menu-min-width)", maxWidth: "var(--tasty-tools-menu-max-width)", boxSizing: "border-box", whiteSpace: "nowrap",
         background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)",
         borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-popup-content-margin)", boxShadow: "var(--tasty-shadow-popover)" }}>
         {builtin.map((l) => <MenuItem key={l} label={l} active={l === active} />)}
@@ -576,8 +650,8 @@ function PortsFavoritesG({ favorites = "mixed" }) {
   const cap = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
   return (
     <div style={{ flex: "none", background: "var(--tasty-port-favorites-bg)",
-      borderBottom: "1px solid var(--tasty-port-favorites-border)" }}>
-      <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tree)", padding: "0 14px" }}>
+      borderBottom: "var(--tasty-border-width) solid var(--tasty-port-favorites-border)" }}>
+      <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-ports-pad-x)" }}>
         <span style={{ ...cap, textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
           Favorites{rows.length > 0 && ` · ${rows.length}`}
         </span>
@@ -585,21 +659,20 @@ function PortsFavoritesG({ favorites = "mixed" }) {
         <span style={{ ...cap, color: "var(--tasty-text-placeholder)" }}>system-wide</span>
       </div>
       {rows.length === 0 ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 4, height: "var(--tasty-control-height-tree)", padding: "0 14px", color: "var(--tasty-text-muted)" }}>
-          <span style={{ display: "inline-flex", flex: "none" }}><Icon name="star" size="var(--tasty-icon-size-xs)" /></span>
-          <span style={{ fontSize: 12 }}>No favorites yet</span>
-          <span style={{ fontSize: 12, color: "var(--tasty-text-placeholder)" }}>— click a star in the list below to pin a port.</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-ports-pad-x)", color: "var(--tasty-text-muted)" }}>
+          <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-glyph-dim)" }}><Icon name="star" size="var(--tasty-icon-size-sm)" /></span>
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", fontStyle: "var(--tasty-font-style-absent)" }}>No favorites yet — click a star in the list below to pin a port.</span>
         </div>
       ) : (
         <div className="tasty-scroll" style={{ maxHeight: "var(--tasty-port-favorites-max-height)", overflowY: "auto" }}>
           {rows.map(([addr, meta, state]) => (
-            <div key={addr} style={{ display: "flex", alignItems: "center", height: "var(--tasty-port-favorites-row-height)", padding: "0 14px 0 0" }}>
+            <div key={addr} style={{ display: "flex", alignItems: "center", height: "var(--tasty-port-favorites-row-height)", padding: "0 var(--tasty-ports-pad-x) 0 0" }}>
               <span style={{ width: "var(--tasty-port-star-col-width)", display: "inline-flex", justifyContent: "center", flex: "none" }}>
                 <PortStarG on />
               </span>
-              <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 12, color: "var(--tasty-text-primary)", flex: "none" }}>{addr}</span>
-              <span style={{ flex: 1, minWidth: 12, paddingLeft: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--tasty-text-muted)" }}>{meta}</span>
-              <span style={{ flex: "none", display: "inline-flex", justifyContent: "flex-end", minWidth: 112 }}>
+              <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)", flex: "none" }}>{addr}</span>
+              <span style={{ flex: 1, minWidth: "var(--tasty-space-md)", paddingLeft: "var(--tasty-space-md)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{meta}</span>
+              <span style={{ flex: "none", display: "inline-flex", justifyContent: "flex-end", minWidth: "var(--tasty-port-favorites-state-min-width)" }}>
                 {state === "NONE"
                   ? <StatusDot status="idle" label="NONE" />
                   : <StatusDot status={state === "LISTEN" ? "running" : "waiting"} pulse={state === "LISTEN"} label={state} />}
@@ -618,14 +691,16 @@ const PortsDash = () => <span style={{ color: "var(--tasty-text-muted)" }}>—</
 const PORTS_COLUMNS = [
   { key: "fav", header: "", tight: true, width: "var(--tasty-port-star-col-width)",
     render: (_v, row) => <PortStarG on={row.port === 5173 || row.port === 8080} /> },
-  { key: "port", header: "Port", align: "right", mono: true, sortable: true, width: 72 },
-  { key: "proto", header: "Proto", mono: true, width: 64 },
+  { key: "port", header: "Port", align: "right", mono: true, sortable: true, width: "var(--tasty-port-port-col-width)" },
+  { key: "proto", header: "Proto", mono: true, width: "var(--tasty-port-proto-col-width)" },
   // 2026-10-08 (batch 8) — Address is pinned at its 140 floor; Process (width 100%) takes ALL spare width.
   { key: "addr", header: "Address", mono: true, sortable: true, width: "var(--tasty-port-addr-col-min-width)" },
   { key: "proc", header: "Process", strong: true, sortable: true, width: "100%", minWidth: "var(--tasty-port-process-col-min-width)",
-    render: (v, row) => (<span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{v}</span><Tag>{row.pid}</Tag></span>) },
-  { key: "ws", header: "Workspace", width: 104, render: (v) => v || <PortsDash /> },
-  { key: "state", header: "State", width: 132,
+    // As the app's ports_process_cell: the PID Tag keeps its width and only the name ellipsises, so the row is bound to the cell.
+    render: (v, row) => (<span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0, maxWidth: "100%" }}><span style={{ flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{v}</span><span style={{ flex: "none", display: "inline-flex" }}><Tag>{row.pid}</Tag></span></span>) },
+  { key: "ws", header: "Workspace", width: "var(--tasty-port-workspace-col-width)", render: (v) => v || <PortsDash /> },
+  { key: "tab", header: "Tab", sortable: true, width: "var(--tasty-port-tab-col-width)", render: (v) => v || <PortsDash /> },
+  { key: "state", header: "State", width: "var(--tasty-port-state-col-width)",
     render: (v) => <StatusDot status={v === "LISTEN" ? "running" : "waiting"} pulse={v === "LISTEN"} label={v} /> },
 ];
 function PortsFrame({ favorites = "mixed" }) {
@@ -638,26 +713,28 @@ function PortsFrame({ favorites = "mixed" }) {
   ];
   const columns = PORTS_COLUMNS;
   return (
-    <div style={{ width: "100%", maxWidth: 640, height: 460, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
+    <div style={{ width: "var(--tasty-ports-window-width)", flex: "none", height: "var(--tasty-ports-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-ports-pad-x)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.port}</span>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>Listening ports</span>
+        <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Listening ports</span>
         <Tag variant="accent">5 listening</Tag>
         <div style={{ flex: 1 }} />
-        <Input icon={ic.search} placeholder="Filter…" style={{ width: 160 }} />
+        {/* the app's right cluster, left to right: the 200 wide filter, Columns, refresh, close (port_scanner.rs) */}
+        <Input icon={ic.search} placeholder="Filter…" style={{ width: "var(--tasty-field-width-lg)" }} />
+        <IconButton aria-label="Columns"><Icon name="columns" /></IconButton>
         <IconButton aria-label="Refresh">{ic.refresh}</IconButton>
         <IconButton aria-label="Close">{ic.x}</IconButton>
       </div>
-      <div style={{ display: "flex", alignItems: "center", padding: "8px 14px", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <Checkbox label="Show all (system-wide)" />
       </div>
       <PortsFavoritesG favorites={favorites} />
       <div style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
         <Table columns={columns} rows={rows} rowKey="port" selectedKey={8080} />
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 14px", flex: "none", borderTop: "1px solid var(--tasty-separator)" }}>
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>5 of 5 ports</span>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>5 of 5 ports</span>
         <div style={{ flex: 1 }} />
         <Button variant="ghost">Copy address</Button>
         <Button variant="secondary">Close</Button>
@@ -666,92 +743,155 @@ function PortsFrame({ favorites = "mixed" }) {
   );
 }
 
+// Remote connections window header and tab bar, shared by the list frame and the form frame so both draw one chrome.
+function RemoteTabBtnG({ children, on }) {
+  return (
+    <span style={{ height: "var(--tasty-remote-tab-height)", padding: "0 var(--tasty-space-md)", display: "inline-flex", alignItems: "center", fontSize: "var(--tasty-font-size-body)",
+      color: on ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)", fontWeight: on ? "var(--tasty-font-weight-semibold)" : "var(--tasty-font-weight-normal)",
+      borderBottom: on ? "var(--tasty-tab-indicator-width) solid var(--tasty-accent-primary)" : "var(--tasty-tab-indicator-width) solid transparent",
+      /* keyboard focus: the kit's inset ring (remote_tool TabBtn), inside the tab and clear of the underline */
+      outlineOffset: "calc(-2 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset))", borderRadius: "var(--tasty-radius-none)" }}>{children}</span>
+  );
+}
+function RemoteChromeG({ tab }) {
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-md) var(--tasty-space-md) var(--tasty-remote-pad-x)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+        <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.remote}</span>
+        <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Remote connections</span>
+        <div style={{ flex: 1 }} />
+        <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
+      </div>
+      <div style={{ display: "flex", gap: "var(--tasty-remote-tab-gap)", padding: "0 var(--tasty-space-sm)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
+        <RemoteTabBtnG on={tab === "profiles"}>Remote profiles</RemoteTabBtnG><RemoteTabBtnG on={tab === "attach"}>Attach</RemoteTabBtnG><RemoteTabBtnG on={tab === "passkeys"}>Passkeys</RemoteTabBtnG>
+      </div>
+    </>
+  );
+}
+
+// The Profiles protocol filter, as the app gallery's draw_filter shows it. The button reads the applied set: plain
+// Filter while nothing is hidden, primary with selected/total once something is. The open menu holds the draft, here
+// snb unchecked before Apply.
+function RemoteFilterButtonG({ applied = "" }) {
+  return <Button variant={applied ? "primary" : "secondary"} size="sm" leadingIcon={ic.funnel}>{applied ? `Filter · ${applied}` : "Filter"}</Button>;
+}
+function RemoteFilterMenuG() {
+  return (
+    <div role="dialog" aria-label="Filter by protocol" style={{ width: "var(--tasty-remote-filter-menu-width)",
+      background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)",
+      boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
+      <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)", fontFamily: "var(--tasty-font-mono)",
+        fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>Filter by protocol</div>
+      <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+        {[["ssh", true, false], ["smb", true, false], ["http", true, false], ["snb", false, true]].map(([p, on, unknown]) => (
+          <div key={p} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            <Checkbox checked={on} readOnly label={p} />
+            {unknown && <WarnBadge raised title="This type is not supported yet. You can save it, but it cannot be used until Tasty or a plugin supports it.">unknown</WarnBadge>}
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderTop: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
+        <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-accent-primary-raised)" }}>Select all</span>
+        <span data-ink-grade="none" data-ink-why="ornament" style={{ color: "var(--tasty-separator)" }}>·</span>
+        <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-accent-primary-raised)" }}>Deselect all</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderTop: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
+        <Button variant="ghost" ground="raised" size="sm">Reset</Button>
+        <Button variant="primary" size="sm">Apply</Button>
+      </div>
+    </div>
+  );
+}
+
+// The stored profiles RemoteFrame lists, which its ssh config section also answers from. An ssh profile keeps user,
+// host and port, and its target line leaves out port 22 (the kit's sshTarget). Other types show their fields.
+const REMOTE_FRAME_PROFILES = [
+  { name: "prod-web", label: "us-east", type: "ssh", user: "deploy", host: "10.0.4.12", port: "22", passkey: "ed25519-main" },
+  { name: "db-primary", type: "ssh", user: "postgres", host: "db.internal", port: "2222", passkey: "" },
+  { name: "edge-cache", label: "staging", type: "ssh", user: "root", host: "edge.example.com", port: "22", passkey: "edge-pem", detecting: true },
+  { name: "legacy-box", type: "ssh", user: "admin", host: "203.0.113.40", port: "22", passkey: "old-rsa", failed: true },
+  { name: "media-nas", label: "lab", type: "smb", fields: "host=nas.local  share=media", passkey: "nas-cred" },
+  { name: "scratch", type: "snb", fields: "endpoint=10.2.2.9", passkey: "" },
+];
+const remoteFrameTarget = (p) => (p.type === "ssh" ? `${p.user}@${p.host}${p.port !== "22" ? ":" + p.port : ""}` : p.fields);
+
 // ── Remote connections — 520×460, three top tabs, list view ──
 function RemoteFrame({ tab = "profiles", ssh = "hosts" }) {
-  const Caption = ({ children }) => <span style={{ fontSize: 11, color: "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-mono)" }}>{children}</span>;
-  const ProfileRow = ({ name, label, type, target, passkey, detecting }) => (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 4px", borderBottom: "1px solid var(--tasty-separator)" }}>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>{name}{label && <span style={{ fontWeight: 400, color: "var(--tasty-text-muted)" }}>  ({label})</span>}</span>
-          <Tag>{type}</Tag>
+  // The Passkeys tab draws these four sample rows. Profile rows check their reference against the kit's seed store
+  // names instead (remote_tool.jsx SEED_PASSKEYS), as the app gallery's remote.rs keeps PASSKEY_NAMES apart from
+  // its Passkeys tab sample. A name outside the store draws the passkey missing badge.
+  const passkeyNames = ["ed25519-main", "edge-pem", "nas-cred", "deploy-token"];
+  const passkeys = [{ name: "ed25519-main", kind: "path", value: "~/.ssh/id_ed25519" },
+    { name: "deploy-key-with-a-very-long-name", kind: "path", value: "/Users/someone/Library/Application Support/tasty/keys/deploy/ci-runner/id_ed25519_deploy", revealed: true },
+    { name: "vault-token", kind: "inline", value: "••••••••" },
+    { name: "legacy", kind: "agent-x", value: "••••••••", unknown: true }];
+  const Caption = ({ children }) => <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-mono)" }}>{children}</span>;
+  const ProfileRow = ({ name, label, type, target, passkey, detecting, failed }) => (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-xs)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-remote-row-line-gap)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          <span style={{ fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)", color: failed ? "var(--tasty-text-muted)" : "var(--tasty-text-primary)" }}>{name}{label && <span style={{ fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-muted)" }}>  ({label})</span>}</span>
+          {["ssh", "smb", "http"].includes(type) ? <Tag mono>{type}</Tag> : <WarnBadge title="This type is not supported yet. You can save it, but it cannot be used until Tasty or a plugin supports it.">{type}</WarnBadge>}
         </div>
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>{target}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{target}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
           <Caption>passkey: {passkey || "—"}</Caption>
-          {detecting && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--tasty-text-muted)" }}><Spinner size={12} /> detecting…</span>}
+          {passkey && !passkeyNames.includes(passkey) && <WarnBadge title="Referenced passkey not found.">passkey missing</WarnBadge>}
+          {detecting && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><Spinner size="var(--tasty-remote-detect-spinner-size)" /> detecting…</span>}
+          {failed && <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-accent-danger-raised)" }}>detection failed (disabled)</span>}
         </div>
       </div>
-      <div style={{ display: "flex", gap: 1, flex: "none" }}>
-        <IconButton size="sm" aria-label="Re-detect">{ic.refresh}</IconButton>
+      <div style={{ display: "flex", gap: "var(--tasty-remote-row-action-gap)", flex: "none" }}>
+        {type === "ssh" && <IconButton size="sm" aria-label="Re-detect" disabled={detecting}>{ic.refresh}</IconButton>}
         <IconButton size="sm" aria-label="Edit">{ic.edit}</IconButton>
         <IconButton size="sm" aria-label="Delete"><Icon name="trash" /></IconButton>
       </div>
     </div>
   );
   const AttachRow = ({ name, label, mode, target, tasty, port, inactive, missing }) => (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 4px", borderBottom: "1px solid var(--tasty-separator)" }}>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: inactive ? "var(--tasty-text-muted)" : "var(--tasty-text-primary)" }}>{name}{label && <span style={{ fontWeight: 400, color: "var(--tasty-text-muted)" }}>  ({label})</span>}</span>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-xs)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-remote-row-line-gap)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          <span style={{ fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)", color: inactive ? "var(--tasty-text-muted)" : "var(--tasty-text-primary)" }}>{name}{label && <span style={{ fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-muted)" }}>  ({label})</span>}</span>
           <Tag>{mode}</Tag>
-          {inactive && <span style={{ display: "inline-flex", alignItems: "center", gap: 3, height: 16, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)",
-            fontFamily: "var(--tasty-font-mono)", fontSize: 10, fontWeight: 500, color: "var(--tasty-accent-warning-raised)",
-            border: "1px solid color-mix(in srgb, var(--tasty-accent-warning) 40%, transparent)",
-            background: "color-mix(in srgb, var(--tasty-accent-warning) 12%, transparent)" }}>inactive</span>}
+          {inactive && <WarnBadge title="Inactive — the referenced ssh profile or inline shell isn't reachable.">inactive</WarnBadge>}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>{target}</span>
-          {missing && <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-accent-warning-raised)" }}>profile missing</span>}
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{target}</span>
+          {missing && <WarnBadge title="Referenced ssh profile not found.">profile missing</WarnBadge>}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)" }}>
           <Caption>tasty: {tasty}</Caption><Caption>port: {port}</Caption>
         </div>
       </div>
-      <div style={{ display: "flex", gap: 1, flex: "none" }}>
+      <div style={{ display: "flex", gap: "var(--tasty-remote-row-action-gap)", flex: "none" }}>
         <IconButton size="sm" aria-label="Edit">{ic.edit}</IconButton>
         <IconButton size="sm" aria-label="Delete"><Icon name="trash" /></IconButton>
       </div>
     </div>
   );
-  const TabBtn = ({ children, on }) => (
-    <span style={{ height: 35, padding: "0 12px", display: "inline-flex", alignItems: "center", fontSize: 13,
-      color: on ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)", fontWeight: on ? 600 : 400,
-      borderBottom: on ? "2px solid var(--tasty-accent-primary)" : "2px solid transparent" }}>{children}</span>
-  );
   return (
-    <div style={{ width: 520, height: 440, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
-        <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.remote}</span>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>Remote connections</span>
-        <div style={{ flex: 1 }} />
-        <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
-      </div>
-      <div style={{ display: "flex", gap: 2, padding: "0 8px", flex: "none", borderBottom: "1px solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
-        <TabBtn on={tab === "profiles"}>Remote profiles</TabBtn><TabBtn on={tab === "attach"}>Attach</TabBtn><TabBtn on={tab === "passkeys"}>Passkeys</TabBtn>
-      </div>
+    <div style={{ width: "var(--tasty-remote-window-width)", flex: "none", height: "var(--tasty-remote-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+      <RemoteChromeG tab={tab} />
       {tab === "passkeys" ? (
         <>
-          <div style={{ display: "flex", alignItems: "center", padding: "10px 14px 6px", flex: "none" }}>
+          <div style={{ display: "flex", alignItems: "center", padding: "var(--tasty-remote-content-pad-top) var(--tasty-remote-pad-x) var(--tasty-space-sm)", flex: "none" }}>
             <Button variant="secondary" size="sm" leadingIcon={ic.plus}>Add passkey</Button>
           </div>
-          <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "0 14px 8px" }}>
-            {[{ name: "ed25519-main", kind: "file", value: "~/.ssh/id_ed25519" },
-              { name: "deploy-key-with-a-very-long-name", kind: "file", value: "/Users/hyunjun/Library/Application Support/tasty/keys/deploy/ci-runner/id_ed25519_deploy", revealed: true },
-              { name: "vault-token", kind: "secret", value: "••••••••" },
-              { name: "legacy", kind: "agent-x", value: "••••••••", unknown: true }].map((k) => (
+          <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "0 var(--tasty-remote-pad-x) var(--tasty-space-sm)" }}>
+            {passkeys.map((k) => (
               <div key={k.name} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-xs)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-remote-row-line-gap)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k.name}</span>
+                    <span style={{ fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k.name}</span>
                     {k.unknown
-                      ? <span title="Unknown kind." style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 16, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: 10, fontWeight: 500, color: "var(--tasty-accent-warning-raised)", border: "1px solid color-mix(in srgb, var(--tasty-accent-warning) 40%, transparent)", background: "color-mix(in srgb, var(--tasty-accent-warning) 12%, transparent)" }}>{k.kind}</span>
-                      : <span style={{ flex: "none", display: "inline-flex" }}><Tag>{k.kind}</Tag></span>}
+                      ? <span style={{ flex: "none", display: "inline-flex" }}><WarnBadge title="Unknown kind.">{k.kind}</WarnBadge></span>
+                      : <span style={{ flex: "none", display: "inline-flex" }}><Tag mono>{k.kind}</Tag></span>}
                   </div>
-                  <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k.kind} · {k.revealed ? k.value : "••••••••"}</span>
+                  <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k.kind} · {k.revealed ? k.value : "••••••••"}</span>
                 </div>
-                <div style={{ display: "flex", gap: 1, flex: "none" }}>
+                <div style={{ display: "flex", gap: "var(--tasty-remote-row-action-gap)", flex: "none" }}>
                   <IconButton size="sm" active={!!k.revealed} aria-label={k.revealed ? "Hide value" : "Show value (local only)"}><Icon name={k.revealed ? "eyeOff" : "eye"} /></IconButton>
                   <IconButton size="sm" aria-label="Edit">{ic.edit}</IconButton>
                   <IconButton size="sm" aria-label="Delete"><Icon name="trash" /></IconButton>
@@ -762,54 +902,26 @@ function RemoteFrame({ tab = "profiles", ssh = "hosts" }) {
         </>
       ) : tab === "attach" ? (
         <>
-          <div style={{ display: "flex", alignItems: "center", padding: "10px 14px 6px", flex: "none" }}>
+          <div style={{ display: "flex", alignItems: "center", padding: "var(--tasty-remote-content-pad-top) var(--tasty-remote-pad-x) var(--tasty-space-sm)", flex: "none" }}>
             <Button variant="secondary" size="sm" leadingIcon={ic.plus}>Add attach</Button>
           </div>
-          <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "0 14px 8px" }}>
-            <AttachRow name="gb10" label="us-east" mode="profile" target="→ prod-web" tasty="tasty" port="auto" />
+          <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "0 var(--tasty-remote-pad-x) var(--tasty-space-sm)" }}>
+            <AttachRow name="host" label="us-east" mode="profile" target="→ prod-web" tasty="tasty" port="auto" />
             <AttachRow name="edge-direct" mode="inline" target="root@edge.example.com" tasty="/opt/tasty/bin/tasty" port="file-unix" />
+            {/* legacy-box exists but failed detection, so the attach reads inactive. retired-box is in no profile, so the
+                attach reads profile missing instead, with its name at full ink (the app derives both in attach_status). */}
             <AttachRow name="legacy-attach" mode="profile" target="→ legacy-box" tasty="tasty" port="subcommand" inactive />
+            <AttachRow name="old-attach" mode="profile" target="→ retired-box" tasty="tasty" port="auto" missing />
           </div>
         </>
       ) : (
       <>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px 6px", flex: "none" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--tasty-remote-content-pad-top) var(--tasty-remote-pad-x) var(--tasty-space-sm)", flex: "none" }}>
         <Button variant="secondary" size="sm" leadingIcon={ic.plus}>Add profile</Button>
-        <div style={{ position: "relative" }}>
-          <Button variant="primary" size="sm" leadingIcon={ic.funnel}>Filter · 3/4</Button>
-          <div role="dialog" aria-label="Filter by protocol" style={{ position: "absolute", top: "calc(100% + 4px)", right: 0, zIndex: 5, width: "var(--tasty-remote-filter-menu-width)",
-            background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)",
-            boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
-            <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--tasty-separator)", fontFamily: "var(--tasty-font-mono)",
-              fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>Filter by protocol</div>
-            <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
-              {[["ssh", true, false], ["smb", true, false], ["http", true, false], ["snb", false, true]].map(([p, on, unknown]) => (
-                <div key={p} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Checkbox checked={on} readOnly label={p} />
-                  {unknown && <span style={{ display: "inline-flex", alignItems: "center", gap: 3, height: 16, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)",
-                    fontFamily: "var(--tasty-font-mono)", fontSize: 10, fontWeight: 500, color: "var(--tasty-accent-warning-raised)",
-                    border: "1px solid color-mix(in srgb, var(--tasty-accent-warning) 40%, transparent)",
-                    background: "color-mix(in srgb, var(--tasty-accent-warning) 12%, transparent)" }}>unknown</span>}
-                </div>
-              ))}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderTop: "1px solid var(--tasty-separator)" }}>
-              <span style={{ fontSize: 11, color: "var(--tasty-accent-primary-raised)" }}>Select all</span>
-              <span data-ink-grade="none" data-ink-why="ornament" style={{ color: "var(--tasty-separator)" }}>·</span>
-              <span style={{ fontSize: 11, color: "var(--tasty-accent-primary-raised)" }}>Deselect all</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderTop: "1px solid var(--tasty-separator)" }}>
-              <Button variant="ghost" ground="raised" size="sm">Reset</Button>
-              <Button variant="primary" size="sm">Apply</Button>
-            </div>
-          </div>
-        </div>
+        <RemoteFilterButtonG />
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "0 14px 8px" }}>
-        <ProfileRow name="prod-web" label="us-east" type="ssh" target="deploy@10.0.4.12" passkey="ed25519-main" />
-        <ProfileRow name="db-primary" type="ssh" target="postgres@db.internal:2222" passkey="" />
-        <ProfileRow name="edge-cache" label="staging" type="ssh" target="root@edge.example.com" passkey="edge-pem" detecting />
-        <ProfileRow name="media-nas" label="lab" type="smb" target="host=nas.local  share=media" passkey="nas-cred" />
+      <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "0 var(--tasty-remote-pad-x) var(--tasty-space-sm)" }}>
+        {REMOTE_FRAME_PROFILES.map((p) => <ProfileRow key={p.name} {...p} target={remoteFrameTarget(p)} />)}
         {ssh !== "none" && <LocalSshSection state={ssh} />}
       </div>
       </>
@@ -828,37 +940,15 @@ function RemoteFrame({ tab = "profiles", ssh = "hosts" }) {
 //     which is the existing import action (no new behaviour)
 //   · a host already imported shows a muted "in profiles" Tag and no action
 // Empty / failure are one muted line each — a missing ssh config is not an error.
-// Static specimen of the kit component ui_kits/terminal/overlays/remote_tool.jsx › LocalSshSection (the definition).
+// The kit component ui_kits/terminal/overlays/remote_tool.jsx › LocalSshSection is the definition, and its
+// measures are the app's (remote_tool.rs ssh section). The specimen draws it with the kit's sample hosts against the
+// host fields of the same profiles RemoteFrame lists above it (REMOTE_FRAME_PROFILES), as the app answers from the stored
+// profiles: db.internal matches db-primary by alias alone and shows the "in profiles" Tag, while edge matches edge-cache
+// by its target line alone and still offers Add profile (the app's imported_as compares the alias with a stored ssh
+// profile's host field and never reads the target line).
 function LocalSshSection({ state = "hosts" }) {
-  const hosts = [
-    { alias: "gb10", target: "maya@gb10.local:22" },
-    { alias: "prod-web", target: "deploy@10.0.4.12:22", have: true },
-    { alias: "eu-west-build-farm-bastion-01", target: "ci-runner@bastion-01.eu-west.build.example.com:2222" },
-  ];
-  return (
-    <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--tasty-border-frame)" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, padding: "2px 4px 6px" }}>
-        <span style={{ fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--tasty-text-secondary)" }}>From ssh config</span>
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>~/.ssh/config</span>
-        <div style={{ flex: 1 }} />
-        {state === "hosts" && <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>{hosts.length}</span>}
-      </div>
-      {state === "empty" && <div style={{ padding: "2px 4px 6px", fontSize: 12, color: "var(--tasty-text-muted)" }}>No hosts in ~/.ssh/config.</div>}
-      {state === "missing" && <div style={{ padding: "2px 4px 6px", fontSize: 12, color: "var(--tasty-text-muted)" }}>No ~/.ssh/config found.</div>}
-      {state === "unreadable" && <div style={{ padding: "2px 4px 6px", fontSize: 12, color: "var(--tasty-text-muted)" }}>Can't read ~/.ssh/config. Check the file and its permissions.</div>}
-      {state === "hosts" && hosts.map((h) => (
-        <div key={h.alias} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 4px", borderBottom: "1px solid var(--tasty-separator)" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, color: "var(--tasty-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{h.alias}</div>
-            <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{h.target}</div>
-          </div>
-          {h.have
-            ? <Tag>in profiles</Tag>
-            : <Button variant="ghost" size="sm" leadingIcon={ic.plus}>Add profile</Button>}
-        </div>
-      ))}
-    </div>
-  );
+  const profileHosts = REMOTE_FRAME_PROFILES.filter((p) => p.type === "ssh").map((p) => p.host);
+  return <KitLocalSshSection state={state} profileHosts={profileHosts} />;
 }
 
 // ── ShellMock — the whole window at 1/1 scale, small: CSD titlebar · sidebar ·
@@ -875,39 +965,64 @@ function LocalSshSection({ state = "hosts" }) {
 //   304.5, so its bounds (− 2 × 8) are 288.5 and the popup fits unshrunk.
 //   size: [W, H] override; pin: a window-scope popup bigger than the window: left/top on the window's edge, width
 //     fitted to the window so its title bar and buttons stay whole, the rest cut at the bottom.
-//   focus: "popup" (default) — the popup holds key focus, its edge is lit and the left surface paints focused under the
-//     scrim; "other" — the user clicked the right surface and types there: the right surface paints focused, the popup
-//     stays open and unlit, the collapsed button has no ring. Window-scope popups draw no edge.
+//   focus: "popup" (default) — the popup holds key focus, its frame draws popup-border-focused and the left surface
+//     paints unfocused under the scrim; "other" — the user clicked the right surface and types there: the right surface
+//     paints focused, the popup stays open with popup-border-unfocused, the collapsed button has no ring. Window-scope
+//     popups keep border-frame in every state and carry no data-popup-focus.
 //   expanded: a collapsed popup the user pressed, drawn over the window (use with scope "window"). The popup here is
 //     headless, so the host adds its title bar with no title and only the shrink button that collapses it back.
-//   agent: the popup was opened by an agent (passive): no focus anywhere in it, so no ring and no edge.
+//   agent: the popup was opened by an agent (passive): no focus anywhere in it, so no ring and popup-border-unfocused.
+//   onShow: a live frame — the collapsed show button takes part in Tab order and presses call onShow.
 function ShellMock({ scope = "none", split = "v", child = false, narrow = false, clamp = false,
   collapsed = null, ring = false, leftWidth = null, size = null, pin = false, label = "Show popup",
-  focus = "popup", agent = false, expanded = false }) {
+  focus = "popup", agent = false, expanded = false, under = false, onShow }) {
   const [W, H] = size || [narrow ? 560 : 760, 380];
   const surfaceScrim = scope === "surface";
-  const popupFocused = focus === "popup" && !agent;
-  const edgeLit = scope === "surface" && popupFocused;
+  // Live (onShow): key focus follows the page. The show button holding DOM focus is the popup holding key focus; a
+  // press on the right surface moves it there; any other blur hands it back to the surface under the popup.
+  const live = !!onShow;
+  const [liveAt, setLiveAt] = React.useState("left");
+  const onFocusChange = live ? (has) => setLiveAt((at) => (has ? "popup" : at === "popup" ? "left" : at)) : undefined;
+  const popupFocused = live ? liveAt === "popup" : focus === "popup" && !agent;
+  // A press on the surface scrim, outside the show button, belongs to the popup that covers its scope and does not
+  // close: it keeps or takes back key focus, so the button holds DOM focus and Enter or Space still show the popup.
+  const scrimPress = (e) => {
+    if (e.target.closest("button")) return;
+    e.preventDefault();
+    const b = e.currentTarget.querySelector("[data-collapsed-popup] button");
+    if (b) b.focus();
+  };
+  // Popup focus border (RULES.md "Popup focus"): a surface popup's border shows focus, popup-border-focused while it
+  // holds key focus and popup-border-unfocused while it does not. A window-scope popup, one shown over the window and
+  // its child do not show focus on the border: they keep border-frame and carry no data-popup-focus.
+  const showsFocus = scope === "surface";
+  const shellBorder = (f) => (showsFocus ? popupBorderColor(f) : "var(--tasty-border-frame)");
+  const shellAttr = (f) => (showsFocus ? popupFocusAttr(f) : {});
+  // Key focus is in one place (RULES.md "Surface focus"): while the popup holds it, no surface paints focused. A passive
+  // popup leaves the surface under it focused, and focus "other" lights the other surface.
+  // under: the caller draws a popup over this window that holds key focus, so no surface here is focused.
+  const popupHoldsKeys = (scope === "surface" || scope === "window") && popupFocused;
+  const leftFocused = !under && (live ? liveAt === "left" : focus !== "other" && !popupHoldsKeys);
+  const rightFocused = !under && (live ? liveAt === "right" : focus === "other");
   // The popup surface's rect in this mock: the window less its 1px border (top and bottom), the titlebar (28),
   // the pane tab strip (24) and the status bar (24) — border-box, so each bar's height already holds its 1px rule;
   // a stacked split takes the 1px divider and halves the rest. Its width is leftWidth when set, else wide enough
   // that the width term does not bind. spacing_sm is 8 at scale 1, and the mock computes with 8.
   const surfaceH = (H - 2 - 28 - 24 - 24 - (split === "h" ? 1 : 0)) / (split === "h" ? 2 : 1);
   const surfaceInset = Math.max(0, Math.min(8, leftWidth ? leftWidth / 2 : Infinity, surfaceH / 2));
-  const Term = ({ lines, focused, children, label }) => (
-    <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden",
+  const Term = ({ lines, focused, children, label, onPointerDown }) => (
+    <div onPointerDown={onPointerDown} style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden",
       background: focused ? "var(--tasty-surface-terminal-focused-bg)" : "var(--tasty-surface-terminal-unfocused-bg)" }}>
-      <div style={{ padding: "8px 10px", fontFamily: "var(--tasty-font-mono)", fontSize: 11, lineHeight: 1.6,
+      <div data-terminal-content="" style={{ padding: "8px 10px", fontFamily: "var(--tasty-font-mono)", fontSize: 11, lineHeight: 1.6,
         color: focused ? "var(--tasty-text-secondary)" : "var(--tasty-text-muted)", whiteSpace: "pre" }}>{lines}</div>
       {children}
     </div>
   );
   const popup = (
-    <div style={{ position: "relative", flex: "none", width: pin ? Math.min(clamp ? 220 : 280, W - 2) : (clamp ? 220 : 280), background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-frame)",
+    <div {...shellAttr(popupFocused && !child)} style={{ position: "relative", flex: "none", width: pin ? Math.min(clamp ? 220 : 280, W - 2) : (clamp ? 220 : 280), background: "var(--tasty-bg-panel)",
+      border: `var(--tasty-border-width) solid ${shellBorder(popupFocused && !child)}`,
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: child ? "visible" : "hidden" }}>
-      {/* the child picker holds focus, so the parent is unlit; the parent clips nothing when it has a child, so the bar is
-          not drawn there either way */}
-      <PopupFocusEdge lit={edgeLit && !child} />
+      {/* the child picker holds focus, so a surface parent takes popup-border-unfocused */}
       {expanded && <PopupTitleBar title={null} closable={false} collapse="Collapse popup" />}
       <div style={{ padding: "10px 12px 8px", display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ fontSize: 13, fontWeight: 600 }}>Open markdown file</div>
@@ -920,11 +1035,10 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
         <Button variant="primary" size="sm">Open</Button>
       </div>
       {child && (
-        <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 3,
-          width: clamp ? 200 : 260, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-frame)",
+        <div {...shellAttr(popupFocused)} style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 3,
+          width: clamp ? 200 : 260, background: "var(--tasty-bg-panel)", border: `var(--tasty-border-width) solid ${shellBorder(popupFocused)}`,
           borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-          <PopupFocusEdge lit={edgeLit} />
-          <div style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600, borderBottom: "1px solid var(--tasty-separator)" }}>Open file</div>
+          <div style={{ padding: "8px 10px", fontSize: 12, fontWeight: 600, borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>Open file</div>
           <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 4 }}>
             {["configs", "docs", "README.md"].map((n, i) => (
               <div key={n} style={{ display: "flex", alignItems: "center", gap: 6, height: 20, fontSize: 12,
@@ -938,19 +1052,19 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
     </div>
   );
   const collapsedFrame = collapsed && (
-    <CollapsedPopupButton kind={collapsed === "label" ? "label" : "icon"} ring={ring && popupFocused} edge={edgeLit} scrim={surfaceScrim} label={label} />
+    <CollapsedPopupButton kind={collapsed === "label" ? "label" : "icon"} ring={ring && popupFocused} focused={popupFocused} scrim={surfaceScrim} label={label} onShow={onShow} onFocusChange={onFocusChange} />
   );
   return (
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column", overflow: "hidden",
-      border: "1px solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-app)", position: "relative" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-app)", position: "relative" }}>
       {/* titlebar */}
       <div style={{ flex: "none", height: 28, display: "flex", alignItems: "center", gap: 6, padding: "0 10px",
-        background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+        background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>tasty — agents-prod</span>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         {/* sidebar */}
-        <div style={{ flex: "none", width: narrow ? 120 : 148, background: "var(--tasty-bg-sidebar)", borderRight: "1px solid var(--tasty-border-frame)", padding: 8,
+        <div style={{ flex: "none", width: narrow ? 120 : 148, background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-border-frame)", padding: 8,
           display: "flex", flexDirection: "column", gap: 6 }}>
           {["agents-prod", "build", "notes"].map((n, i) => (
             <div key={n} style={{ display: "flex", alignItems: "center", gap: 6, height: 22, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)",
@@ -963,21 +1077,21 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
         </div>
         {/* work area */}
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ flex: "none", height: 24, display: "flex", alignItems: "stretch", background: "var(--tasty-bg-panel)", borderBottom: "1px solid var(--tasty-separator)" }}>
+          <div style={{ flex: "none", height: 24, display: "flex", alignItems: "stretch", background: "var(--tasty-bg-panel)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
             {["zsh", "cargo watch"].map((t, i) => (
               <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "0 10px", fontSize: 11,
                 color: i === 0 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
                 borderBottom: i === 0 ? "2px solid var(--tasty-accent-primary)" : "2px solid transparent",
-                borderRight: "1px solid var(--tasty-separator)" }}>
+                borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
                 {t}
                 {i === 1 && <span style={{ width: "var(--tasty-tab-dot-size)", height: "var(--tasty-tab-dot-size)", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-status-dot-success)" }} />}
               </span>
             ))}
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: split === "v" ? "row" : "column" }}>
-            <div style={{ position: "relative", minWidth: 0, minHeight: 0, display: "flex", overflow: collapsed ? "hidden" : undefined,
+            <div onMouseDown={live && surfaceScrim ? scrimPress : undefined} style={{ position: "relative", minWidth: 0, minHeight: 0, display: "flex", overflow: collapsed ? "hidden" : undefined,
               ...(leftWidth ? { flex: "none", width: leftWidth } : { flex: 1 }) }}>
-              <Term focused={focus !== "other"} lines={"$ tail -f deploy.log\n[12:04] applied 3 manifests\n[12:05] waiting for rollout…"} />
+              <Term focused={leftFocused} lines={"$ tail -f deploy.log\n[12:04] applied 3 manifests\n[12:05] waiting for rollout…"} />
               {/* the scrim — surface scope: this rect, nothing else */}
               {surfaceScrim && <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", zIndex: 1 }} />}
               {scope === "surface" && (
@@ -987,14 +1101,14 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
                   padding: surfaceInset }}>{collapsedFrame || popup}</div>
               )}
             </div>
-            <div style={{ flex: "none", ...(split === "v" ? { width: 1 } : { height: 1 }), background: "var(--tasty-border-frame)" }} />
-            <Term focused={focus === "other"} lines={"$ git status\nOn branch feat/dag-detail\nnothing to commit"} />
+            <div style={{ flex: "none", ...(split === "v" ? { width: "var(--tasty-border-width)" } : { height: "var(--tasty-border-width)" }), background: "var(--tasty-border-frame)" }} />
+            <Term focused={rightFocused} onPointerDown={live ? () => setLiveAt("right") : undefined} lines={"$ git status\nOn branch feat/dag-detail\nnothing to commit"} />
           </div>
         </div>
       </div>
       {/* status bar */}
       <div style={{ flex: "none", height: "var(--tasty-status-bar-height)", display: "flex", alignItems: "center", gap: 10, padding: "0 10px",
-        background: "var(--tasty-bg-sidebar)", borderTop: "1px solid var(--tasty-separator)", fontSize: 11, color: "var(--tasty-text-muted)" }}>
+        background: "var(--tasty-bg-sidebar)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", fontSize: 11, color: "var(--tasty-text-muted)" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon name="gitBranch" size={12} />feat/dag-detail</span>
         <span style={{ fontFamily: "var(--tasty-font-mono)" }}>s3·p1</span>
         <div style={{ flex: 1 }} />
@@ -1017,55 +1131,102 @@ function ShellMock({ scope = "none", split = "v", child = false, narrow = false,
 // kind: "label" (Button.secondary, fit glyph + label) | "icon" (IconButton solid, same glyph).
 // scrim: the popup's own scrim entry — shadow-modal on a scrim, shadow-popover without one.
 // ring: the button holds key focus (the base.css :focus-visible pair, drawn static).
-// edge: the popup holds key focus, so its frame lights the popup focus edge (a surface popup; follows ring).
-function CollapsedPopupButton({ kind = "label", ring = false, edge = ring, scrim = true, label = "Show popup" }) {
-  const ringStyle = ring ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-border-width)" } : undefined;
+// focused: the popup holds key focus, so its frame draws popup-border-focused; otherwise popup-border-unfocused (the
+//   frame of a surface popup always shows focus). The button's own ring is separate: it follows ring.
+// onShow: live — the button is in Tab order and draws the ring whenever it holds key focus.
+// onFocusChange: live — told when the button gains or loses DOM focus, so the shell can set the border and the beds from it.
+function CollapsedPopupButton({ kind = "label", ring = false, focused = ring, scrim = true, label = "Show popup", onShow, onFocusChange }) {
+  const live = !!onShow;
+  const [hasFocus, setHasFocus] = React.useState(false);
+  const ringStyle = (live ? hasFocus : ring) ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : undefined;
+  const press = live ? {
+    onFocus: () => { setHasFocus(true); if (onFocusChange) onFocusChange(true); },
+    onBlur: () => { setHasFocus(false); if (onFocusChange) onFocusChange(false); },
+    // a pointer press (detail > 0) and a bare Enter or Space show the popup; with a modifier they do nothing. Only a new
+    // press shows it: the repeats of a held key are taken, so the Enter or Space that folded the popup and handed the
+    // focus here does not show it again while it is still down (the rule Button keeps, fresh-press.js).
+    onClick: (e) => { if (e.detail > 0) onShow(); },
+    onKeyDown: (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) onShow();
+    },
+    onKeyUp: (e) => { if (e.key === " ") e.preventDefault(); },
+  } : { tabIndex: -1 };
   return (
-    <div data-collapsed-popup={kind} style={{ position: "relative", overflow: "hidden", flex: "none", display: "flex", padding: "var(--tasty-popup-content-margin)",
-      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)",
+    <div data-collapsed-popup={kind} {...popupFocusAttr(focused)} style={{ position: "relative", overflow: "hidden", flex: "none", display: "flex", padding: "var(--tasty-popup-content-margin)",
+      background: "var(--tasty-bg-panel)", border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)",
       boxShadow: scrim ? "var(--tasty-shadow-modal)" : "var(--tasty-shadow-popover)" }}>
-      <PopupFocusEdge lit={edge} />
       {kind === "label"
-        ? <Button variant="secondary" leadingIcon={<Icon name="fit" size={14} />} style={ringStyle} tabIndex={-1}>{label}</Button>
-        : <IconButton variant="solid" aria-label={label} style={ringStyle} tabIndex={-1}><Icon name="fit" size={14} /></IconButton>}
+        ? <Button variant="secondary" leadingIcon={<Icon name="fit" size={14} />} style={ringStyle} {...press}>{label}</Button>
+        : <IconButton variant="solid" aria-label={label} style={ringStyle} {...press}><Icon name="fit" size={14} /></IconButton>}
+    </div>
+  );
+}
+
+// ── The search bar itself, as a picture: the 360 bar at the top right of the surface its parent box draws, inset 8.
+// Its height is the app's (search_bar_default_size): input-height plus two popup-content-margin bands, with the border
+// outside. focused, keyAt and invalid as SearchBarFrame below; count is the cur/total counter. Inert with no pointer.
+// As the app's row (search_bar.rs), the counter, buttons and divider keep their widths and the field takes what is left,
+// at least 60; a bar narrower than that sum is cut at its right edge, never squeezing a button.
+// SB_FIELD_MIN is the field's least width and search-bar-counter-width the counter's slot; SB_BAR_MIN sums the row into
+// the narrowest bar that holds it whole (with the bar's margin and border), for frames that must keep the row. The
+// divider takes no margin of its own: the row's 4 gap on each side is all the room it has, as the app's
+// (search_bar.rs reserves counter + 6 buttons + 8 gaps + the divider's 1).
+const SB_FIELD_MIN = 60;
+const SB_BAR_MIN = `calc(${SB_FIELD_MIN}px + var(--tasty-search-bar-counter-width) + 6 * var(--tasty-icon-button-size-sm) + 8 * var(--tasty-space-xs) + 3 * var(--tasty-border-width) + 2 * var(--tasty-popup-content-margin))`;
+function SearchBarG({ value = "tasty", focused = false, keyAt = "field", invalid = false, count = "2/3" } = {}) {
+  const Toggle = ({ label, active }) => (
+    <IconButton size="sm" active={active} aria-label={label} style={{ flex: "none" }}>
+      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-search-bar-toggle-font-size)", fontWeight: "var(--tasty-font-weight-normal)",
+        color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted-raised)" }}>{label}</span>
+    </IconButton>
+  );
+  return (
+    <div role="search" inert="" {...popupFocusAttr(focused)} style={{ position: "absolute", top: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", left: "var(--tasty-space-sm)", marginLeft: "auto", maxWidth: 360,
+      display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "var(--tasty-popup-content-margin)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-ui)", pointerEvents: "none",
+      border: `var(--tasty-border-width) solid ${popupBorderColor(focused)}`, borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
+      <span style={{ flex: 1, minWidth: SB_FIELD_MIN, display: "flex" }}><Input block ground="raised" focused={focused && keyAt === "field"} invalid={invalid} defaultValue={value} /></span>
+      <span style={{ flex: "none", width: "var(--tasty-search-bar-counter-width)", textAlign: "center", fontSize: "var(--tasty-search-bar-counter-font-size)", color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : count}</span>
+      <IconButton size="sm" aria-label="Previous" style={{ flex: "none" }}><Icon name="chevronUp" size={14} /></IconButton>
+      <IconButton size="sm" aria-label="Next" style={{ flex: "none", ...(focused && keyAt === "button" ? { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" } : null) }}><Icon name="chevronDown" size={14} /></IconButton>
+      <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
+      {/* The divider sits on the raised bar, so it reads border-strong, the raised cell of the separator role. It is
+          search-bar-divider-height tall, centered in the row. */}
+      <span style={{ flex: "none", width: "var(--tasty-border-width)", height: "var(--tasty-search-bar-divider-height)", alignSelf: "center", background: "var(--tasty-border-strong)" }} />
+      <IconButton size="sm" aria-label="Close" style={{ flex: "none" }}>{ic.x}</IconButton>
     </div>
   );
 }
 
 // ── Search bar — 360px headless popup floating top-right of the focused surface ──
 // ground: the query field is ground="raised" (2026-10-27). Props drive the state specimens:
-//   focused (static focus paint) · invalid (regex error, counter 0/0 red, .* on) · height of the faux terminal.
-function SearchBarFrame({ value = "tasty", focused = false, invalid = false, height = 240 } = {}) {
-  const Toggle = ({ label, active }) => (
-    <IconButton size="sm" active={active} aria-label={label}>
-      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, fontWeight: 600,
-        color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted-raised)" }}>{label}</span>
-    </IconButton>
-  );
+//   focused (the bar holds key focus: popup-border-focused, else popup-border-unfocused) · keyAt: which control holds
+//   widget focus while the bar holds key focus, "field" (default: the field's focus edge) or "button" (Tab moved on: the
+//   Next button draws the keyboard focus ring and the field draws no edge; the border still shows the bar's focus) ·
+//   invalid (regex error, counter 0/0 red, .* on) · height of the faux terminal.
+// A frame is a picture: inert with no pointer, so its field and buttons take no Tab stop, focus or keys (the live bar is
+// SearchBarLiveDemo). Focus is drawn from the props above.
+// The frame keeps room for the whole row (SB_BAR_MIN plus the 8 inset each side); a narrower column scrolls the outer box
+// sideways instead of cutting the Close button, as the stage rule for 390 asks (gallery/README.md).
+function SearchBarFrame({ value = "tasty", focused = false, keyAt = "field", invalid = false, height = 240 } = {}) {
+  // The bar holding key focus leaves the terminal unfocused (RULES.md "Surface focus"); focus back in the terminal lights it.
+  const term = focused ? "unfocused" : "focused";
   return (
-    <div style={{ position: "relative", width: "100%", height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
-      border: "1px solid var(--tasty-border-default)", background: "var(--tasty-surface-terminal-focused-bg)" }}>
+    <div style={{ width: "100%", maxWidth: "100%", overflowX: "auto" }}>
+    <div inert="" style={{ position: "relative", width: "100%", minWidth: `calc(${SB_BAR_MIN} + 2 * var(--tasty-space-sm) + 2px)`, boxSizing: "border-box", height, borderRadius: "var(--tasty-radius)", overflow: "hidden", pointerEvents: "none",
+      border: "1px solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${term}-bg)` }}>
       {/* faux terminal text */}
-      <div style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5, lineHeight: 1.7, color: "var(--tasty-surface-terminal-focused-fg)" }}>
-        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-green)" }}>~/tasty</span> $ cargo build --release</div>
+      <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12.5, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${term}-fg)` }}>
+        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> $ cargo build --release</div>
         <div>   Compiling tasty-core v0.5.0</div>
-        <div>   Compiling <mark style={{ background: "var(--tasty-accent-warning)", color: "#000" }}>tasty</mark>-ui-widgets v0.5.0</div>
-        <div>   Compiling <mark style={{ background: "var(--tasty-search-match-active-bg)", color: "var(--tasty-search-match-active-fg)" }}>tasty</mark>-gallery v0.5.0</div>
+        <div>   Compiling <mark style={{ background: "var(--tasty-search-match-bg)", color: "var(--tasty-text-primary)" }}>tasty</mark>-ui-widgets v0.5.0</div>
+        <div>   Compiling <mark style={{ background: "var(--tasty-search-match-active-bg)", color: focused ? "var(--tasty-search-match-active-unfocused-fg)" : "var(--tasty-search-match-active-fg)" }}>tasty</mark>-gallery v0.5.0</div>
         <div>    Finished release [optimized] target(s)</div>
       </div>
-      {/* the search bar */}
-      <div role="search" style={{ position: "absolute", top: 8, right: 8, width: 360, maxWidth: "calc(100% - 16px)",
-        display: "flex", alignItems: "center", gap: 4, padding: 4, background: "var(--tasty-surface-raised)",
-        border: "var(--tasty-border-width) solid var(--tasty-search-bar-border)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-popover)", overflow: "hidden" }}>
-        <PopupFocusEdge lit={focused} />
-        <span style={{ flex: 1, minWidth: 60, display: "flex" }}><Input block ground="raised" focused={focused} invalid={invalid} defaultValue={value} /></span>
-        <span style={{ flex: "none", width: 40, textAlign: "center", fontSize: 12, color: invalid ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-muted-raised)", fontVariantNumeric: "tabular-nums" }}>{invalid ? "0/0" : "2/3"}</span>
-        <IconButton size="sm" aria-label="Previous"><Icon name="chevronUp" size={14} /></IconButton>
-        <IconButton size="sm" aria-label="Next"><Icon name="chevronDown" size={14} /></IconButton>
-        <Toggle label="Aa" /><Toggle label=".*" active={invalid} /><Toggle label="ab" active={!invalid} />
-        <span style={{ width: 1, alignSelf: "stretch", margin: "0 2px", background: "var(--tasty-separator)" }} />
-        <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
-      </div>
+      <SearchBarG value={value} focused={focused} keyAt={keyAt} invalid={invalid} />
+    </div>
     </div>
   );
 }
@@ -1206,18 +1367,25 @@ function FhGroup({ label, count, caption, tone }) {
 // Remote mark on the path line — the target is a path on a mirror's remote host. The
 // explorer host mark form: remote glyph + host, mono caption, remote hue, no fill. It
 // caps the host text (fh-remote-max-width) and end-elides inside it; the path keeps its
-// front elision in what is left. A local path has no mark. The host text is the attach
-// profile name and nothing else: a mirror always attaches through a profile (R-57).
+// front elision in what is left. A local path has no mark. The host text names the
+// remote machine: the attach profile name (R-57); never 127.0.0.1:<port>, the local end
+// of the tunnel. With no profile name (--ssh or --target-port from the CLI or IPC) host
+// is empty and the slot holds attach.mirror_pill_label ("Remote") in the label font and
+// the same remote ink.
 // state "reconnecting" takes the status bar's reconnecting form on the panel ground:
 // glyph glyph-dim, host text-muted, then the status word (status_bar.remote_reconnecting,
 // label font, text-muted). The word belongs to the mark, so the path box shrinks by it.
-function FhRemoteMark({ host, state = "connected" }) {
+// attach.mirror_pill_label, the app catalog's values (tasty lang/*.toml)
+export const MIRROR_PILL_LABEL = { en: "Remote", ko: "원격", ja: "リモート", "zh-Hans": "远程" };
+function FhRemoteMark({ host, state = "connected", lang = "en" }) {
   const live = state === "connected";
   return (
     <span data-fh-remote={state} style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-fh-remote-gap)", flex: "0 0 auto", minWidth: 0,
       color: live ? "var(--tasty-fh-remote-fg)" : "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)" }}>
       <span style={{ display: "inline-flex", flex: "none", color: live ? "inherit" : "var(--tasty-glyph-dim)" }}><Icon name="remote" size="var(--tasty-icon-size-xs)" /></span>
-      <span style={{ minWidth: 0, maxWidth: "var(--tasty-fh-remote-max-width)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{host}</span>
+      {host
+        ? <span style={{ minWidth: 0, maxWidth: "var(--tasty-fh-remote-max-width)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{host}</span>
+        : <span data-fh-remote-host="none" lang={lang} style={{ flex: "none", fontFamily: "var(--tasty-font-label)", whiteSpace: "nowrap" }}>{MIRROR_PILL_LABEL[lang] || MIRROR_PILL_LABEL.en}</span>}
       {!live && <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)" }}>reconnecting</span>}
     </span>
   );
@@ -1231,7 +1399,9 @@ function FhHeader({ state, path, remote }) {
   // chose the candidates. The link menu's open action runs no detector, so its
   // candidates are the fallback: state "fallback" with no remote.format draws the
   // neutral "format unknown" Tag, the All handlers group and the one-time strip, over
-  // the remote handlers only (FH_REMOTE).
+  // the remote handlers only (FH_REMOTE). A path link Ctrl+click opens the picker only
+  // when the first handler cannot open the file remotely and another candidate can, so
+  // its detector has always matched; no match opens the download-and-run dialog instead.
   const fmt = remote?.format ?? (state === "fallback" ? "unknown" : "markdown");
   const unknown = state === "fallback" || (!!remote && !remote.format);
   return (
@@ -1257,7 +1427,7 @@ function FhHeader({ state, path, remote }) {
           With a remote mark the path box is what the mark leaves: 390 − mark − 8 (gap),
           mark = 12 glyph + 4 + host text (6px per char, capped at 160). Measure that box;
           where measuring is not available the cap is floor((366 − min(6 × host chars, 160)) / 6):
-          gx10 → 57, mac-company-attach → 43, and 34 at the host cap — use 34 when the host width is not known either.
+          'host' → 57, 'work-laptop-attach' → 43, and 34 at the host cap — use 34 when the host width is not known either.
           Reconnecting: the status word is part of the mark, so subtract 4 + its width from 366 too;
           when its width is not known, take 6 per mono cell in en and ko (a Hangul syllable is two cells: reconnecting 72, 재연결 중 54) and 12 per character in ja and zh-Hans, one 11px em rounded up (再接続中 48, 重新连接中 60). */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
@@ -1310,14 +1480,14 @@ function FileHandlerFrame({ state = "default", headless = true, footer = "action
   const allRows = remote ? FH_REMOTE.all : FH_ROWS.all;
   const listStyle = { padding: 6, ...(long ? { maxHeight: 264, overflow: "auto" } : null) };
   return (
-    <div style={{ width: 420, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: 420, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       {!headless && <FhTitlebar />}
       <FhHeader state={state} path={path} remote={remote} />
 
       {state === "fallback" && (
         <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "8px 14px",
-          background: "var(--tasty-surface-raised)", borderBottom: "1px solid var(--tasty-separator)" }}>
+          background: "var(--tasty-surface-raised)", borderBottom: "1px solid var(--tasty-border-strong)" }}>
           <span style={{ display: "inline-flex", color: "var(--tasty-accent-attention-raised)", flex: "0 0 auto" }}>{ic.warn}</span>
           <span style={{ fontSize: 11, color: "var(--tasty-text-secondary)", lineHeight: 1.5 }}>
             One-time choice — nothing is registered for this format. This screen shows again next time.
@@ -1380,7 +1550,7 @@ function PresetFrame() {
     { name: "Single shell", meta: "1 pane · zsh" },
   ];
   return (
-    <div style={{ width: 440, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: 440, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ padding: "14px 14px 12px", borderBottom: "1px solid var(--tasty-separator)", display: "flex", alignItems: "center", gap: 12 }}>
         <span style={{ fontSize: 14, fontWeight: 600 }}>Apply preset</span>
@@ -1413,7 +1583,7 @@ function MarkdownOpenFrame() {
   const Choice = ({ icon, title, sub, on }) => (
     <button style={{ appearance: "none", cursor: "pointer", textAlign: "left", flex: 1, display: "flex", flexDirection: "column", gap: 6,
       padding: 12, borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-raised)",
-      border: on ? "1px solid var(--tasty-accent-primary)" : "1px solid var(--tasty-border-default)",
+      border: on ? "1px solid var(--tasty-accent-primary)" : "1px solid var(--tasty-border-strong)",
       boxShadow: on ? "0 0 0 1px var(--tasty-accent-primary)" : "none" }}>
       <span style={{ display: "inline-flex", color: on ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{icon}</span>
       <span style={{ fontSize: 13, fontWeight: 600, color: "var(--tasty-text-primary)" }}>{title}</span>
@@ -1421,9 +1591,8 @@ function MarkdownOpenFrame() {
     </button>
   );
   return (
-    <div style={{ position: "relative", width: 420, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ position: "relative", width: 420, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
-      <PopupFocusEdge />
       <div style={{ padding: "14px 14px 0" }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>Open markdown file</div>
         <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 12 }}>README.md</div>
@@ -1646,22 +1815,25 @@ function BannerShellG({ recessed, zIndex, children }) {
 }
 
 // a faux scope: tab strip on top (must stay clear) + content; banner floats at content top
-function BannerScope({ height = 240, tab = "vim", children }) {
+// bed: "unfocused" while a popup in the scope (the open ⋯ menu) holds key focus (RULES.md "Surface focus")
+// lines: the terminal's lines; without them the scope shows vim, the program that captures the mouse. others: the
+// inactive tabs before the active one.
+const BANNER_SCOPE_LINES = [<><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> $ vim src/main.rs</>, "-- VISUAL --   1,1   Top"];
+function BannerScope({ height = 240, tab = "vim", others = ["server", "dev"], bed = "focused", lines = BANNER_SCOPE_LINES, children }) {
   return (
     <div style={{ position: "relative", width: "100%", maxWidth: 600, height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
-      border: "1px solid var(--tasty-border-default)", background: "var(--tasty-surface-terminal-focused-bg)" }}>
-      <div style={{ display: "flex", alignItems: "stretch", height: 28, background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
-        {["server", "dev", tab].map((t, i) => (
+      border: "1px solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${bed}-bg)` }}>
+      <div style={{ display: "flex", alignItems: "stretch", height: "var(--tasty-control-height)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+        {[...others, tab].map((t, i, all) => (
           <div key={t} style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: 13, borderRight: "1px solid var(--tasty-separator)",
-            background: i === 2 ? "var(--tasty-bg-panel)" : "transparent", color: i === 2 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
-            boxShadow: i === 2 ? "inset 0 -2px 0 var(--tasty-accent-primary)" : "none" }}>{t}</div>
+            background: i === all.length - 1 ? "var(--tasty-bg-panel)" : "transparent", color: i === all.length - 1 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
+            boxShadow: i === all.length - 1 ? "inset 0 -2px 0 var(--tasty-accent-primary)" : "none" }}>{t}</div>
         ))}
       </div>
-      <div style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: "var(--tasty-surface-terminal-focused-fg)" }}>
-        <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-color-green)" }}>~/tasty</span> $ vim src/main.rs</div>
-        <div>-- VISUAL --   1,1   Top</div>
+      <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
+        {lines.map((l, i) => <div key={i}>{l}</div>)}
       </div>
-      <div style={{ position: "absolute", top: "calc(28px + var(--tasty-banner-margin))",
+      <div style={{ position: "absolute", top: "calc(1 * var(--tasty-control-height) + 1 * var(--tasty-banner-margin))",
         left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>{children}</div>
     </div>
   );
@@ -1675,18 +1847,23 @@ function BannerScope({ height = 240, tab = "vim", children }) {
 // i.e. it inherits; only the mono face sets it apart. wrap: the fixed copy alone is wider than the menu's
 // max width (ja) → the whole label wraps as text, the menu stays at 288; the name never breaks mid-word and
 // ellipsises only if it alone exceeds a full line.
-function MoreLabel({ text, app, after, wrap = false }) {
+// The program name reads the kit's token pair (MORE_APP_CLASS): banner-more-app-fg at rest, -hover on a hovered or
+// keyboard-active row. Only the rejected danger variant keeps the row's danger ink.
+function MoreLabel({ text, app, after, wrap = false, danger = false }) {
+  const ink = danger ? { className: undefined, color: "inherit" } : { className: MORE_APP_CLASS };
   if (wrap) return (
     <span style={{ display: "block", whiteSpace: "normal" }}>
-      {text}<span style={{ display: "inline-block", maxWidth: "100%", verticalAlign: "bottom", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-        fontFamily: "var(--tasty-banner-more-app-font)", color: "inherit" }} title={app}>{app}</span>{after}
+      <MoreAppCss />
+      {text}<span className={ink.className} style={{ display: "inline-block", maxWidth: "100%", verticalAlign: "bottom", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+        fontFamily: "var(--tasty-banner-more-app-font)", color: ink.color }} title={app}>{app}</span>{after}
     </span>
   );
   return (
     <span style={{ display: "flex", minWidth: 0, whiteSpace: "nowrap" }}>
+      <MoreAppCss />
       <span style={{ flex: "none" }}>{text}</span>
-      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",
-        fontFamily: "var(--tasty-banner-more-app-font)", color: "inherit" }} title={app}>{app}</span>
+      <span className={ink.className} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",
+        fontFamily: "var(--tasty-banner-more-app-font)", color: ink.color }} title={app}>{app}</span>
       {after && <span style={{ flex: "none" }}>{after}</span>}
     </span>
   );
@@ -1709,12 +1886,15 @@ const MORE_COPY_UNKNOWN = {
   ja: { reason: "実行中のプログラムを特定できないため、保存できません。", rows: ["このプログラムでは今後表示しない", "このプログラムではクリックを Tasty で処理"] },
   "zh-Hans": { reason: "无法识别正在运行的程序，因此无法保存。", rows: ["不再为此程序显示横幅", "让 Tasty 处理此程序中的点击"] },
 };
-function BannerMoreMenuUnknownG({ lang = "en", style }) {
+// The open banner more menu is a surface-scoped popup that takes key focus, so its border shows focus:
+// popup-border-focused while it holds key focus, popup-border-unfocused once a press in another surface takes it
+// (RULES.md "Popup focus"). banner-more-menu-border is no longer read for its shell.
+function BannerMoreMenuUnknownG({ lang = "en", focused = true, style }) {
   const c = MORE_COPY_UNKNOWN[lang];
   return (
-    <div role="menu" aria-label="Banner options" style={{
+    <div role="menu" aria-label="Banner options" {...popupFocusAttr(focused)} style={{
       width: "var(--tasty-banner-more-menu-max-width)", boxSizing: "border-box",
-      background: "var(--tasty-banner-more-menu-bg)", border: "1px solid var(--tasty-banner-more-menu-border)",
+      background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(focused)}`,
       borderRadius: "var(--tasty-banner-more-menu-radius)", padding: "var(--tasty-banner-more-menu-padding)",
       boxShadow: "var(--tasty-banner-more-menu-shadow)", ...style }}>
       <div role="note" style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)",
@@ -1729,22 +1909,22 @@ function BannerMoreMenuUnknownG({ lang = "en", style }) {
     </div>
   );
 }
-function BannerMoreMenuG({ app = "vim", hovered = -1, danger = false, lang = "en", texts = null, wrapRows = [], style }) {
-  if (!app) return <BannerMoreMenuUnknownG lang={lang} style={style} />;
+function BannerMoreMenuG({ app = "vim", hovered = -1, danger = false, lang = "en", texts = null, wrapRows = [], focused = true, style }) {
+  if (!app) return <BannerMoreMenuUnknownG lang={lang} focused={focused} style={style} />;
   const copy = texts || MORE_COPY[lang];
   const rows = [
     { icon: <Icon name="bell" />, danger: false },
     { icon: <Icon name="mouse" />, danger },
   ].map((r, i) => ({ ...r, text: copy[i][0], after: copy[i][1] }));
   return (
-    <div role="menu" aria-label="Banner options" style={{
+    <div role="menu" aria-label="Banner options" {...popupFocusAttr(focused)} style={{
       minWidth: "var(--tasty-banner-more-menu-min-width)", maxWidth: "var(--tasty-banner-more-menu-max-width)",
-      background: "var(--tasty-banner-more-menu-bg)", border: "1px solid var(--tasty-banner-more-menu-border)",
+      background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(focused)}`,
       borderRadius: "var(--tasty-banner-more-menu-radius)", padding: "var(--tasty-banner-more-menu-padding)",
       boxShadow: "var(--tasty-banner-more-menu-shadow)", ...style }}>
       {rows.map((r, i) => (
         <MenuItem key={i} icon={r.icon} danger={r.danger} active={hovered === i} wrap={wrapRows.includes(i)}
-          label={<MoreLabel text={r.text} app={app} after={r.after} wrap={wrapRows.includes(i)} />} />
+          label={<MoreLabel text={r.text} app={app} after={r.after} wrap={wrapRows.includes(i)} danger={r.danger} />} />
       ))}
     </div>
   );
@@ -1755,7 +1935,7 @@ function BannerMoreMenuG({ app = "vim", hovered = -1, danger = false, lang = "en
 // mouse. Content = title + shift-bypass hint; the two per-app opt-outs live
 // behind the ⋯ trigger, so the card body is never crowded by action buttons.
 // 2026-11-03 — ⋯ is ALWAYS drawn (also when app is null = name unknown → disabled menu form).
-function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "en", open = false, hovered = -1, danger = false, forceHover = false }) {
+function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "en", open = false, menuFocused = true, hovered = -1, danger = false, forceHover = false }) {
   const more = true;
   const [hover, setHover] = React.useState(false);
   const shown = hover || forceHover || open;
@@ -1773,15 +1953,16 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
           <div style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: 600, color: "var(--tasty-banner-fg)", lineHeight: 1.4 }}>Mouse input captured</div>
           <div style={{ fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)", lineHeight: 1.45 }}>{body || defBody}</div>
         </div>
-        <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
+        {/* As the kit's Banner, the hidden column takes no Tab stop or focus: inert until the card is hovered or the menu is open. */}
+        <span inert={shown ? undefined : ""} style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
           display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
           opacity: shown ? 1 : 0, transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
           {more && (
             <span style={{ position: "relative", display: "inline-flex" }}>
               <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open}><Icon name="more" /></IconButton>
               {open && (
-                <div style={{ position: "absolute", top: "calc(100% + var(--tasty-banner-more-menu-offset))", right: 0, zIndex: 2 }}>
-                  <BannerMoreMenuG app={app} hovered={hovered} danger={danger} lang={lang} />
+                <div style={{ position: "absolute", top: "100%", marginTop: "var(--tasty-banner-more-menu-offset)", right: 0, zIndex: 2 }}>
+                  <BannerMoreMenuG app={app} hovered={hovered} danger={danger} lang={lang} focused={menuFocused} />
                 </div>
               )}
             </span>
@@ -1793,27 +1974,23 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
   );
 }
 
-// interactive: click ⋯ to open, outside-click / Esc to close, row click acts.
-function BannerMoreDemoG({ defaultOpen = false }) {
-  const [open, setOpen] = React.useState(defaultOpen);
+// interactive: click ⋯ to open, a press outside the menu box (the terminal included) or Esc closes, row click acts.
+// Pressing ⋯ on the open menu closes it and releasing on ⋯ opens it again with focus, as in the app. Keys and focus follow the kit's useBannerMoreMenu, matched to the app (RULES.md "Popup focus"):
+// the open menu keeps the popup key focus while Tab moves widget focus to the trigger or Dismiss, and the terminal
+// under it paints unfocused. This demo has one surface; the menu left open while another surface takes key focus is a View.
+function BannerMoreDemoG() {
+  const [open, setOpen] = React.useState(false);
   const [log, setLog] = React.useState(null);
-  const wrap = React.useRef(null);
-  React.useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [open]);
-  const act = (which) => { setOpen(false); setLog(which); };
+  const { anchor, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount: 2,
+    onRun: (i) => { const which = i === 0 ? "notice" : "capture"; setLog(which); return which !== "notice"; } });
+  const act = (which) => run(which === "notice" ? 0 : 1);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", maxWidth: 600 }}>
-      <div ref={wrap}>
-        <BannerScope height={230}>
+      <div>
+        <BannerScope height={230} bed={open ? "unfocused" : "focused"}>
           {log !== "notice" ? (
             <BannerShellG>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
+              <div data-banner-card="" style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
                 padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
                 <span style={{ display: "inline-flex", flex: "none", marginTop: 1, color: "var(--tasty-banner-icon-fg)" }}>{ic.mouse}</span>
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, paddingRight: "var(--tasty-banner-more-reserve)" }}>
@@ -1824,25 +2001,24 @@ function BannerMoreDemoG({ defaultOpen = false }) {
                 </div>
                 <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
                   display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)" }}>
-                  <span style={{ position: "relative", display: "inline-flex" }}>
-                    <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open}
-                      onClick={() => setOpen((o) => !o)}><Icon name="more" /></IconButton>
+                  <span ref={anchor} style={{ position: "relative", display: "inline-flex" }}>
+                    <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps}><Icon name="more" /></IconButton>
                     {open && (
-                      <div style={{ position: "absolute", top: "calc(100% + var(--tasty-banner-more-menu-offset))", right: 0, zIndex: 2 }}>
-                        <div role="menu" aria-label="Banner options" style={{
+                      <div style={{ position: "absolute", top: "100%", marginTop: "var(--tasty-banner-more-menu-offset)", right: 0, zIndex: 2 }}>
+                        <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(true)} style={{ outline: "none",
                           minWidth: "var(--tasty-banner-more-menu-min-width)", maxWidth: "var(--tasty-banner-more-menu-max-width)",
-                          background: "var(--tasty-banner-more-menu-bg)", border: "1px solid var(--tasty-banner-more-menu-border)",
+                          background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(true)}`,
                           borderRadius: "var(--tasty-banner-more-menu-radius)", padding: "var(--tasty-banner-more-menu-padding)",
                           boxShadow: "var(--tasty-banner-more-menu-shadow)" }}>
-                          <MenuItem icon={<Icon name="bell" />} onClick={() => act("notice")}
+                          <MenuItem icon={<Icon name="bell" />} active={kb === 0} {...rowProps(0)} onClick={() => act("notice")}
                             label={<MoreLabel text="Don't show again for " app="vim" />} />
-                          <MenuItem icon={<Icon name="mouse" />} onClick={() => act("capture")}
+                          <MenuItem icon={<Icon name="mouse" />} active={kb === 1} {...rowProps(1)} onClick={() => act("capture")}
                             label={<MoreLabel text="Let Tasty handle clicks in " app="vim" />} />
                         </div>
                       </div>
                     )}
                   </span>
-                  <IconButton size="sm" aria-label="Dismiss" onClick={() => setLog("dismissed")}>{ic.x}</IconButton>
+                  <IconButton size="sm" aria-label="Dismiss" onClick={() => { setOpen(false); setLog("dismissed"); }}>{ic.x}</IconButton>
                 </span>
               </div>
             </BannerShellG>
@@ -1866,7 +2042,7 @@ function MouseCaptureHitZone() {
     <div style={{ position: "relative", width: "100%", maxWidth: 560, height: 250, borderRadius: "var(--tasty-radius)", overflow: "hidden",
       border: "1px solid var(--tasty-border-default)", background: "var(--tasty-surface-terminal-focused-bg)" }}>
       {/* tab bar — banner must never cover this */}
-      <div style={{ display: "flex", alignItems: "stretch", height: 28, background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", alignItems: "stretch", height: "var(--tasty-control-height)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
         {["server", "dev", "htop"].map((t, i) => (
           <div key={t} style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: 13, borderRight: "1px solid var(--tasty-separator)",
             background: i === 2 ? "var(--tasty-bg-panel)" : "transparent", color: i === 2 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
@@ -1874,11 +2050,11 @@ function MouseCaptureHitZone() {
         ))}
       </div>
       {/* surface body — pass-through */}
-      <div style={{ position: "absolute", inset: "28px 0 0 0", display: "flex", alignItems: "flex-end", padding: 12 }}>
+      <div style={{ position: "absolute", inset: "var(--tasty-control-height) 0 0 0", display: "flex", alignItems: "flex-end", padding: 12 }}>
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>↑ surface body — pass-through · clicks/drag reach the app</span>
       </div>
       {/* the banner card, with an explicit consume-zone outline */}
-      <div style={{ position: "absolute", top: "calc(28px + var(--tasty-banner-margin))", left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>
+      <div style={{ position: "absolute", top: "calc(1 * var(--tasty-control-height) + 1 * var(--tasty-banner-margin))", left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>
         <div style={{ position: "relative" }}>
           <MouseCaptureBannerG />
           <span style={{ position: "absolute", top: -7, left: 8, fontFamily: "var(--tasty-font-mono)", fontSize: 9, letterSpacing: ".04em",
@@ -2015,7 +2191,7 @@ function StackDemoG() {
 }
 
 // ── Git worktree viewer — 960×640 read-only popup (status/log + diff) ──
-// token-colored pill — mirrors the Tag visual (outlined, color-mix tint); `info`
+// token-colored pill — mirrors the Tag visual (outlined, tint fill and edge tokens); `info`
 // is the tone Tag variants don't ship (main / oid / refs / hunk = sky).
 const GV_TONE = { info: "var(--tasty-accent-info)", success: "var(--tasty-accent-success)",
   warning: "var(--tasty-accent-warning)", danger: "var(--tasty-accent-danger)", primary: "var(--tasty-accent-primary)" };
@@ -2027,7 +2203,8 @@ function gvPill(txt, tone, dot, width) {
     fontFamily: "var(--tasty-font-mono)", fontSize: 10, fontWeight: 500, lineHeight: 1, whiteSpace: "nowrap", border: "1px solid" };
   const dotEl = dot ? <span style={{ width: 5, height: 5, borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} /> : null;
   if (!c) return <span key={txt} style={{ ...base, color: "var(--tasty-text-secondary)", borderColor: "var(--tasty-border-default)", background: "var(--tasty-surface-raised)" }}>{txt}</span>;
-  return <span key={txt} style={{ ...base, color: ink, borderColor: `color-mix(in srgb, ${c} 40%, transparent)`, background: `color-mix(in srgb, ${c} 12%, var(--sg-chip-base, transparent))` }}>{dotEl}{txt}</span>;
+  return <span key={txt} style={{ ...base, color: ink, borderColor: `var(--tasty-tint-${tone}-border)`,
+    backgroundColor: "var(--sg-chip-base, transparent)", backgroundImage: `linear-gradient(var(--tasty-tint-${tone}-bg), var(--tasty-tint-${tone}-bg))` }}>{dotEl}{txt}</span>;
 }
 const gvStrip = { display: "flex", alignItems: "center", gap: 8, height: 26, flex: "none", padding: "0 12px",
   background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)",
@@ -2064,19 +2241,21 @@ function GitViewerFrame({ diff }) {
   const dl = (oldn, newn, kind, content) => {
     const hunk = kind === "@", add = kind === "+", del = kind === "-";
     const fg = hunk ? "var(--tasty-accent-info-raised)" : add ? "var(--tasty-accent-success-raised)" : del ? "var(--tasty-accent-danger-raised)" : "var(--tasty-text-primary)";
-    const bg = hunk ? "color-mix(in srgb, var(--tasty-accent-info) 9%, transparent)" : add ? "color-mix(in srgb, var(--tasty-accent-success) 10%, transparent)" : del ? "color-mix(in srgb, var(--tasty-accent-danger) 10%, transparent)" : "transparent";
+    const bg = hunk ? "var(--tasty-git-diff-hunk-bg)" : add ? "var(--tasty-git-diff-add-bg)" : del ? "var(--tasty-git-diff-del-bg)" : "transparent";
+    // line numbers take the text-muted cell of the row: crust on a context row, tint-<hue>@crust on a filled row
+    const num = add || del ? "var(--tasty-text-muted-raised)" : "var(--tasty-text-muted)";
     return (
       <div style={{ display: "flex", ...mono, fontSize: 11, lineHeight: 1.65, background: bg, color: fg }}>
-        <span style={{ width: 30, textAlign: "right", color: "var(--tasty-text-muted-raised)", paddingRight: 6 }}>{hunk ? "" : oldn}</span>
-        <span style={{ width: 30, textAlign: "right", color: "var(--tasty-text-muted-raised)", paddingRight: 8 }}>{hunk ? "" : newn}</span>
+        <span style={{ width: 30, textAlign: "right", color: num, paddingRight: 6 }}>{hunk ? "" : oldn}</span>
+        <span style={{ width: 30, textAlign: "right", color: num, paddingRight: 8 }}>{hunk ? "" : newn}</span>
         <span style={{ width: 12, textAlign: "center" }}>{hunk || kind === " " ? "" : kind}</span>
         <span style={{ whiteSpace: "pre" }}>{content}</span>
       </div>
     );
   };
   return (
-    <div style={{ width: "100%", maxWidth: 640, height: 412, display: "flex", flexDirection: "column",
-      background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
+    <div style={{ width: "var(--tasty-git-viewer-specimen-width)", flex: "none", height: 412, display: "flex", flexDirection: "column",
+      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
       {/* header */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
         <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}><Icon name="gitBranch" size={16} /></span>
@@ -2144,7 +2323,7 @@ function GitViewerFrame({ diff }) {
                       <span style={{ ...mono, fontSize: 11, color: "var(--tasty-accent-info-raised)" }}>{o}</span>
                       {refs.map((r) => gvPill(r, "info"))}
                       <span style={{ flex: 1, fontSize: 13, color: "var(--tasty-text-primary)", overflow: "hidden", textOverflow: "ellipsis" }}>{s}</span>
-                      <span style={{ fontSize: 12, color: "var(--tasty-text-muted)" }}>zilhak</span>
+                      <span style={{ fontSize: 12, color: "var(--tasty-text-muted)" }}>user</span>
                       <span style={{ ...mono, fontSize: 11, color: "var(--tasty-text-muted)" }}>{t} ago</span>
                     </div>
                   ))}
@@ -2173,8 +2352,8 @@ tasty read screen --surface 3 --json
   );
   const clipGlyph = <Icon name="clipboard" size={28} />;
   const Frame = ({ children }) => (
-    <div style={{ width: "100%", maxWidth: 460, height: 320, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
+    <div style={{ width: "var(--tasty-clipboard-specimen-width)", flex: "none", height: 320, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
         <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}><Icon name="clipboard" size={16} /></span>
         <span style={{ fontSize: 14, fontWeight: 600 }}>Clipboard</span>
@@ -2194,15 +2373,19 @@ tasty read screen --surface 3 --json
       <span key={id} title={label} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: bare ? 0 : 4, height: 26,
         padding: bare ? "0 8px" : "0 10px", minWidth: bare ? 30 : 0,
         borderLeft: first ? "none" : "1px solid var(--tasty-border-default)", fontSize: 12, fontWeight: active ? 600 : 400,
-        color: active ? "var(--tasty-text-on-accent)" : "var(--tasty-text-secondary)", background: active ? "var(--tasty-accent-primary)" : "transparent" }}>
+        color: active ? "var(--tasty-text-on-accent)" : "var(--tasty-text-secondary)", background: active ? "var(--tasty-accent-primary-raised)" : "transparent" }}>
         <Icon name={glyph} size={13} />{bare ? null : label}</span>
     );
   };
   const ids = CB_SETS[state] || CB_SETS.data;
   const cur = state === "html" || state === "htmlPretty" ? "html" : state === "other" ? "other" : "text";
   const compact = ids.length >= 5;
-  const meta = cur === "html" ? "312 chars · 1 line" : cur === "other" ? "4 formats" : "284 chars · 6 lines · UTF-8";
-  const mime = cur === "html" ? "text/html · 312 chars · 1 line" : cur === "other" ? "4 unrecognized formats" : "text/plain";
+  // As the viewer (view.rs data_state): the type bar's right slot holds the Pretty print checkbox for HTML and the
+  // content's own meta otherwise, which only an image has (clipboard.rs meta_text), so a text or other type leaves it
+  // empty. The footer names the MIME, adds the HTML count (html_footer_meta) and, for other formats, gives the count
+  // in place of a MIME (other_footer_meta). Every count is taken from the content the frame shows.
+  const htmlMeta = cbHtmlMeta(CB_HTML_RAW);
+  const mime = cur === "html" ? `text/html · ${htmlMeta}` : cur === "other" ? `${CB_FORMATS.length} unrecognized formats` : "text/plain";
   const mono = { fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: "var(--tasty-text-primary)" };
   const metaMono = { fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" };
   const well = { flex: 1, minHeight: 0, overflow: "auto", margin: "8px 14px 14px", borderRadius: "var(--tasty-radius)",
@@ -2218,7 +2401,7 @@ tasty read screen --surface 3 --json
               <span style={metaMono}>{f.size}</span>
             </div>
             <pre style={{ ...mono, margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{f.content}</pre>
-            {f.moreLines ? <span style={{ ...metaMono, fontStyle: "italic" }}>+{f.moreLines} more lines</span> : null}
+            {f.moreLines ? <span style={{ ...metaMono, fontStyle: "var(--tasty-font-style-absent)" }}>+{f.moreLines} more lines</span> : null}
           </div>
         ))}
       </div>
@@ -2244,9 +2427,7 @@ tasty read screen --surface 3 --json
           </span>
         )}
         <span style={{ flex: 1 }} />
-        {cur === "html"
-          ? <Checkbox label="Pretty print" checked={state === "htmlPretty"} readOnly />
-          : <span style={metaMono}>{meta}</span>}
+        {cur === "html" && <Checkbox label="Pretty print" checked={state === "htmlPretty"} readOnly />}
       </div>
       {body}
       {/* footer */}
@@ -2261,14 +2442,23 @@ tasty read screen --surface 3 --json
 const TYPE_DEF = { text: ["Text", "textLeft"], image: ["Image", "image"], files: ["Files", "file"], html: ["HTML", "html"], other: ["Other", "layers"] };
 const CB_SETS = { data: ["text"], multi: ["text", "image", "files"], html: ["text", "html"], htmlPretty: ["text", "html"],
   other: ["text", "other"], five: ["text", "image", "files", "html", "other"] };
-const CB_HTML_RAW = `<div class="release"><h3>tasty 0.9.4</h3><ul><li><a href="https://github.com/zilhak/tasty/pull/812">#812</a> clipboard viewer: HTML type</li><li>#815 port scanner: refresh throttle</li></ul></div>`;
+// The HTML footer counts the clipboard text the way the viewer does (format_html_meta): characters, not bytes, and
+// lines as str::lines() counts them (a trailing newline adds none), at least 1, with the one-line form at 1.
+function cbHtmlMeta(html) {
+  const chars = [...html].length;
+  const parts = html.split("\n");
+  if (parts.length > 1 && parts[parts.length - 1] === "") parts.pop();
+  const lines = Math.max(1, html === "" ? 0 : parts.length);
+  return `${chars} chars · ${lines} ${lines === 1 ? "line" : "lines"}`;
+}
+const CB_HTML_RAW = `<div class="release"><h3>tasty 0.9.4</h3><ul><li><a href="https://github.com/tasty-terminal/tasty/pull/812">#812</a> clipboard viewer: HTML type</li><li>#815 port scanner: refresh throttle</li></ul></div>`;
 const CB_HTML_PRETTY = `<div class="release">
   <h3>
     tasty 0.9.4
   </h3>
   <ul>
     <li>
-      <a href="https://github.com/zilhak/tasty/pull/812">
+      <a href="https://github.com/tasty-terminal/tasty/pull/812">
         #812
       </a>
       clipboard viewer: HTML type
@@ -2292,65 +2482,57 @@ function RemoteFormFrame({ variant = "ssh", error }) {
   const attachInline = variant === "attach-inline";
   const FRow = ({ label, children, hint }) => (
     <>
-      <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: 12, alignItems: "center" }}>
-        <span style={{ textAlign: "right", fontSize: 13, color: "var(--tasty-text-muted)" }}>{label}</span>
+      <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: "var(--tasty-space-md)", alignItems: "center" }}>
+        <span style={{ textAlign: "right", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-muted)" }}>{label}</span>
         <div style={{ minWidth: 0 }}>{children}</div>
       </div>
-      {hint && <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: 12 }}><span /><span style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.4 }}>{hint}</span></div>}
+      {hint && <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: "var(--tasty-space-md)" }}><span /><span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>{hint}</span></div>}
     </>
   );
-  const peach = (txt) => (
-    <span style={{ display: "inline-flex", alignItems: "center", height: 16, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)",
-      fontFamily: "var(--tasty-font-mono)", fontSize: 10, fontWeight: 500, color: "var(--tasty-accent-warning-raised)", border: "1px solid var(--tasty-accent-warning)" }}>{txt}</span>
+  // unknown type: an indented hint caption under the Type field, as the app draws it — not a badge.
+  // Copy: [remote_tool] type_unknown_hint. The app shows it only for a type it does not know (ssh, smb and http
+  // are known), so the generic form types "snb", the same unknown value as the protocol filter above.
+  const typeHint = (txt) => (
+    <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: "var(--tasty-space-md)" }}><span />
+      <span style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-accent-warning-raised)", overflowWrap: "anywhere" }}>{txt}</span></div>
   );
   const seg = (label, active) => (
-    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height)", padding: "0 12px", borderRadius: "var(--tasty-radius)", fontSize: 13, cursor: "pointer",
+    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height)", padding: "0 var(--tasty-space-md)", borderRadius: "var(--tasty-radius)", fontSize: "var(--tasty-font-size-body)", cursor: "pointer",
       /* R1 — a SEGMENTED control's active segment is an accent FILL (same as
          Apply-preset scope and the clipboard type segment). surface-active is the
          row-selection fill and is not used here. Tab STRIPS keep the underline. */
       background: active ? "var(--tasty-accent-primary)" : "var(--tasty-surface-raised)", color: active ? "var(--tasty-text-on-accent)" : "var(--tasty-text-secondary)",
-      border: "1px solid " + (active ? "var(--tasty-border-strong)" : "var(--tasty-border-default)") }}>{label}</div>
+      border: "var(--tasty-border-width) solid " + (active ? "var(--tasty-accent-primary)" : "var(--tasty-border-strong)") }}>{label}</div>
   );
   return (
-    <div style={{ width: "100%", maxWidth: 460, height: 408, display: "flex", flexDirection: "column",
-      background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      {/* header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
-        <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.remote}</span>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>Remote connections</span>
-        <span style={{ flex: 1 }} />
-        <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
-      </div>
-      {/* tabs */}
-      <div style={{ display: "flex", gap: 4, padding: "6px 10px 0", flex: "none", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
-        {[["Remote profiles", !passkey && !attach], ["Attach", attach], ["Passkeys", passkey]].map(([t, a]) => (
-          <div key={t} style={{ padding: "6px 12px", fontSize: 13, cursor: "pointer", color: a ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
-            boxShadow: a ? "inset 0 -2px 0 var(--tasty-accent-primary)" : "none" }}>{t}</div>
-        ))}
-      </div>
+    <div style={{ width: "var(--tasty-remote-form-specimen-width)", flex: "none", height: "var(--tasty-remote-form-specimen-height)", display: "flex", flexDirection: "column",
+      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
+      {/* header and tabs: the same chrome as the list frame */}
+      <RemoteChromeG tab={passkey ? "passkeys" : attach ? "attach" : "profiles"} />
       {/* body */}
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "12px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{passkey ? "New passkey" : attach ? "New attach" : "New profile"}</div>
+      <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--tasty-space-md) var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+        <div style={{ fontSize: "var(--tasty-font-size-heading)", fontWeight: "var(--tasty-font-weight-semibold)", marginBottom: "var(--tasty-space-sm)" }}>{passkey ? "New passkey" : attach ? "New attach" : "New profile"}</div>
         {!passkey && !attach && (
           <>
-            <FRow label="Type"><div style={{ display: "flex", gap: 4 }}><Input block defaultValue={variant === "generic" ? "smb" : "ssh"} /><Select options={["ssh", "smb", "http"]} style={{ width: 64 }} /></div></FRow>
-            {variant === "generic" && error !== "type" && <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: 12 }}><span /><span>{peach("Unknown type")}</span></div>}
+            <FRow label="Type"><div style={{ display: "flex", gap: "var(--tasty-space-xs)" }}><Input block defaultValue={variant === "generic" ? "snb" : "ssh"} /><Select options={["ssh", "smb", "http"]} style={{ width: "var(--tasty-remote-type-suggest-width)" }} /></div></FRow>
+            {variant === "generic" && error !== "type" && typeHint("This type is not supported yet. You can save it, but it cannot be used until Tasty or a plugin supports it.")}
             <FRow label="Name"><Input block defaultValue={variant === "generic" ? "fileshare" : "prod-web"} /></FRow>
             {variant === "ssh" ? (
               <>
                 <FRow label="Host"><Input block defaultValue="10.0.0.4" /></FRow>
                 <FRow label="User"><Input block defaultValue="deploy" /></FRow>
-                <FRow label="Port"><Input style={{ width: 96 }} defaultValue="22" /></FRow>
+                <FRow label="Port"><Input style={{ width: "var(--tasty-remote-port-field-width)" }} defaultValue="22" /></FRow>
                 <FRow label="Label"><Input block placeholder="optional" /></FRow>
-                <FRow label="Shell" hint="Auto-detects the remote shell once when saved (runs an SSH probe)."><Select options={["auto", "bash", "zsh", "fish"]} block /></FRow>
-                <FRow label="Passkey"><Select options={["(none)", "id_ed25519", "deploy-key"]} block /></FRow>
+                <FRow label="Shell"><Select options={["auto", "bash", "zsh", "fish"]} block /></FRow>
+                {/* the app draws the shell=auto hint after the Passkey row, at the end of the SSH fields */}
+                <FRow label="Passkey" hint="Auto-detects the remote shell once when saved (runs an SSH probe)."><Select options={["(none)", "id_ed25519", "deploy-key"]} block /></FRow>
               </>
             ) : (
               <>
-                <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)", marginTop: 4 }}>Fields</div>
+                <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", textTransform: "uppercase", color: "var(--tasty-text-muted)", marginTop: "var(--tasty-space-xs)" }}>Fields</div>
                 {[["host", "fs.local"], ["share", "team"]].map(([k, v]) => (
-                  <div key={k} style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr 28px", columnGap: 12, alignItems: "center" }}>
-                    <Input defaultValue={k} style={{ width: "100%" }} /><Input defaultValue={v} block /><IconButton size="sm" aria-label="Remove field">{ic.x}</IconButton>
+                  <div key={k} style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr var(--tasty-control-height)", columnGap: "var(--tasty-space-md)", alignItems: "center" }}>
+                    <Input block defaultValue={k} /><Input defaultValue={v} block /><IconButton size="sm" aria-label="Remove field">{ic.x}</IconButton>
                   </div>
                 ))}
                 <div><Button variant="ghost" size="sm" leadingIcon={ic.plus}>Add field</Button></div>
@@ -2361,21 +2543,21 @@ function RemoteFormFrame({ variant = "ssh", error }) {
         )}
         {attach && (
           <>
-            <FRow label="Name"><Input block defaultValue="gb10" /></FRow>
+            <FRow label="Name"><Input block defaultValue="host" /></FRow>
             <FRow label="Label"><Input block placeholder="optional" defaultValue={attachInline ? "" : "us-east"} /></FRow>
-            <FRow label="Connection"><div style={{ display: "flex", gap: 6 }}>{seg("SSH profile", !attachInline)}{seg("Direct (inline)", attachInline)}</div></FRow>
+            <FRow label="Connection"><div style={{ display: "flex", gap: "var(--tasty-segmented-gap)" }}>{seg("SSH profile", !attachInline)}{seg("Direct (inline)", attachInline)}</div></FRow>
             {attachInline ? (
               <>
                 <FRow label="Host"><Input block defaultValue="edge.example.com" /></FRow>
                 <FRow label="User"><Input block defaultValue="root" /></FRow>
-                <FRow label="Port"><Input style={{ width: 96 }} defaultValue="22" /></FRow>
+                <FRow label="Port"><Input style={{ width: "var(--tasty-remote-port-field-width)" }} defaultValue="22" /></FRow>
                 <FRow label="Shell"><Select options={["auto", "bash", "zsh", "fish"]} block /></FRow>
                 <FRow label="Passkey"><Select options={["(none)", "edge-pem"]} block /></FRow>
               </>
             ) : (
               <FRow label="SSH profile"><Select options={["(select a profile)", "prod-web (us-east)", "db-primary", "legacy-box"]} block /></FRow>
             )}
-            <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)", marginTop: 4 }}>Remote tasty</div>
+            <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", textTransform: "uppercase", color: "var(--tasty-text-muted)", marginTop: "var(--tasty-space-xs)" }}>Remote tasty</div>
             <FRow label="Executable"><Input block defaultValue={attachInline ? "/opt/tasty/bin/tasty" : "tasty"} /></FRow>
             <FRow label="Port mode"><Select options={["auto", "subcommand", "file-unix", "file-windows"]} block /></FRow>
             <FRow label="Port file" hint="Optional — an explicit path takes precedence over the port mode."><Input block placeholder="optional path" defaultValue={attachInline ? "/run/user/1000/tasty/port" : ""} /></FRow>
@@ -2384,17 +2566,17 @@ function RemoteFormFrame({ variant = "ssh", error }) {
         {passkey && (
           <>
             <FRow label="Name"><Input block defaultValue="id_ed25519" /></FRow>
-            <FRow label="Kind"><div style={{ display: "flex", gap: 6 }}>{seg("path", variant === "passkey-path")}{seg("inline", variant === "passkey-inline")}</div></FRow>
+            <FRow label="Kind"><div style={{ display: "flex", gap: "var(--tasty-segmented-gap)" }}>{seg("path", variant === "passkey-path")}{seg("inline", variant === "passkey-inline")}</div></FRow>
             {variant === "passkey-path"
               ? <FRow label="Value" hint="References a key file you own."><Input block defaultValue="~/.ssh/id_ed25519" /></FRow>
-              : <FRow label="Value" hint="Pasted secret is materialized to a 0600-managed file."><textarea rows={3} placeholder="Paste secret / key contents" style={{ width: "100%", resize: "none", fontFamily: "var(--tasty-font-mono)", fontSize: 12, padding: 8, background: "var(--tasty-input-bg)", color: "var(--tasty-input-fg)", border: "1px solid var(--tasty-input-border)", borderRadius: "var(--tasty-radius)" }} /></FRow>}
-            <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: 12 }}><span /><span style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.4 }}>Local-only. Profiles reference this passkey by name; the secret is never shared.</span></div>
+              : <FRow label="Value" hint="Pasted secret is materialized to a 0600-managed file."><textarea rows={3} placeholder="Paste secret / key contents" style={{ width: "100%", resize: "none", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", padding: "var(--tasty-space-sm)", background: "var(--tasty-input-bg)", color: "var(--tasty-input-fg)", border: "var(--tasty-border-width) solid var(--tasty-input-border)", borderRadius: "var(--tasty-radius)" }} /></FRow>}
+            <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-remote-label-col) 1fr", columnGap: "var(--tasty-space-md)" }}><span /><span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>Local-only. Profiles reference this passkey by name; the secret is never shared.</span></div>
           </>
         )}
-        {error && <div style={{ fontSize: 11, color: "var(--tasty-accent-danger-raised)", marginTop: 4 }}>{error === "type" ? "Type is required." : error === "host" ? "Host is required." : "Port must be 1–65535."}</div>}
+        {error && <div style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-accent-danger-raised)", marginTop: "var(--tasty-space-xs)" }}>{error === "type" ? "Type is required." : error === "host" ? "Host is required." : "Port must be 1–65535."}</div>}
       </div>
       {/* footer — full-width separator, buttons inset */}
-      <div style={{ flex: "none", borderTop: "1px solid var(--tasty-separator)", padding: "12px 16px", display: "flex", justifyContent: "flex-end", gap: 8 }}>
+      <div style={{ flex: "none", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", padding: "var(--tasty-space-md) var(--tasty-space-lg)", display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)" }}>
         <Button variant="ghost" size="sm">Cancel</Button>
         <Button variant="primary" size="sm">Save</Button>
       </div>
@@ -2409,8 +2591,8 @@ function ScriptManagerFrame({ empty }) {
   const changedBadge = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 3, height: 16, padding: "0 6px", borderRadius: "var(--tasty-radius-sm)",
       fontFamily: "var(--tasty-font-mono)", fontSize: 10, fontWeight: 500, color: "var(--tasty-accent-warning-raised)",
-      border: "1px solid color-mix(in srgb, var(--tasty-accent-warning) 40%, transparent)",
-      background: "color-mix(in srgb, var(--tasty-accent-warning) 12%, transparent)" }}>changed</span>
+      border: "1px solid var(--tasty-tint-warning-border)",
+      background: "var(--tasty-tint-warning-bg)" }}>changed</span>
   );
   const xIcon = <Icon name="close" size={12} />;
   const caretIcon = <Icon name="chevronDown" size={12} />;
@@ -2453,7 +2635,7 @@ function ScriptManagerFrame({ empty }) {
         <TriggerRow triggers={triggers || []} />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 6, flex: "none" }}>
-        {shortcut ? <Kbd keys={shortcut} /> : <span style={{ fontSize: 12, color: "var(--tasty-text-muted)", fontStyle: "italic" }}>Unbound</span>}
+        {shortcut ? <Kbd keys={shortcut} /> : <span style={{ fontSize: 12, color: "var(--tasty-text-muted)", fontStyle: "var(--tasty-font-style-absent)" }}>Unbound</span>}
         <IconButton size="sm" aria-label="Bind shortcut">{kbdIcon}</IconButton>
         <IconButton size="sm" aria-label="Rename">{ic.edit}</IconButton>
         <IconButton size="sm" aria-label="Remove">{ic.x}</IconButton>
@@ -2462,10 +2644,10 @@ function ScriptManagerFrame({ empty }) {
   );
   return (
     <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", gap: 14, padding: 18,
-      background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)" }}>
+      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: "var(--tasty-text-primary)" }}>Scripts</div>
+          <div style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: 600, color: "var(--tasty-text-primary)" }}>Scripts</div>
           <p style={{ fontSize: 12, color: "var(--tasty-text-muted)", margin: "2px 0 0", lineHeight: 1.5 }}>Register and manage Lua scripts you can run with a shortcut. Binding a trigger is done in <b style={{ color: "var(--tasty-text-secondary)" }}>Keybindings</b>; each script is verified against the SHA recorded when it was added.</p>
         </div>
         <Button variant="secondary" size="sm" leadingIcon={ic.plus}>Add script</Button>
@@ -2587,13 +2769,13 @@ function RailCategoryFrame() {
 function CategoryEditFrame({ mode = "new", error }) {
   const errText = error === "empty" ? "Enter a category name." : error === "reserved" ? "\u201Cnormal\u201D is reserved." : error === "duplicate" ? "A category named \u201CServices\u201D already exists." : null;
   return (
-    <div style={{ width: 360, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: 360, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ padding: "14px 14px 0" }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>{mode === "new" ? "New category" : "Rename category"}</div>
         <div style={{ fontSize: 12, color: "var(--tasty-text-muted)", marginBottom: 12 }}>Press <Kbd keys="↵" /> to confirm, <Kbd keys="Esc" /> to cancel.</div>
         <Input block autoFocus defaultValue={mode === "new" ? "" : "Services"} placeholder="Category name"
-          style={errText ? { borderColor: "var(--tasty-accent-danger)" } : undefined} />
+          invalid={!!errText} aria-invalid={errText ? true : undefined} />
         {errText && <div style={{ fontSize: 11, color: "var(--tasty-accent-danger-raised)", marginTop: 6 }}>{errText}</div>}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: 14 }}>
@@ -2607,7 +2789,7 @@ function CategoryEditFrame({ mode = "new", error }) {
 // Delete category — destructive confirm; the category's workspaces move to normal.
 function CategoryDeleteFrame() {
   return (
-    <div style={{ width: 380, background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-strong)",
+    <div style={{ width: 380, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 14px 0" }}>
         <span style={{ display: "inline-flex", color: "var(--tasty-accent-danger-raised)" }}>{catIc.trash}</span>
@@ -2767,12 +2949,18 @@ function ModifierHintPanelG({ style, held = "Ctrl", sections = MH_SECTIONS, show
       borderRadius: "var(--tasty-modhint-radius)", boxShadow: "var(--tasty-modhint-shadow)", overflow: "hidden",
       position: "relative", ...style }}>
       {/* drag strip — muted (sidebar) fill, NOT a focus titlebar */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none", height: "var(--tasty-modhint-header-height)",
-        padding: "0 4px 0 10px", cursor: "move", userSelect: "none",
+      {/* As in the app, the strip content is laid out in the strip up to a strip-height square at the panel's right edge,
+          and the close button is centred in that square. The labels keep their full width, as the app's horizontal labels
+          do, so a long held combo runs on under the button and is cut at the panel edge, not at the square. */}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", flex: "none", height: "var(--tasty-modhint-header-height)",
+        padding: "0 calc(1 * var(--tasty-modhint-header-height) + -1 * var(--tasty-border-width)) 0 10px", cursor: "move", userSelect: "none",
         background: "var(--tasty-modhint-header-bg)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-        <Kbd keys={held} />
-        <span style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>held</span>
-        <span style={{ marginLeft: "auto" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0, whiteSpace: "nowrap" }}>
+          <span style={{ display: "flex", flex: "none" }}><Kbd keys={held} /></span>
+          <span style={{ flex: "none", fontSize: 11, color: "var(--tasty-text-muted)" }}>held</span>
+        </span>
+        <span style={{ position: "absolute", top: 0, bottom: 0, right: "calc(-1 * var(--tasty-border-width))", width: "var(--tasty-modhint-header-height)",
+          display: "flex", alignItems: "center", justifyContent: "center" }}>
           <IconButton size="sm" aria-label="Hide for this hold">{ic.x}</IconButton>
         </span>
       </div>
@@ -2812,7 +3000,7 @@ function RaBadge({ tone, children, title }) {
   // The Tag recipe: its own fill keeps the ink readable on a selected row.
   const attached = tone === "attached";
   const style = attached
-    ? { color: "var(--tasty-tag-attached-fg)", borderColor: "color-mix(in srgb, var(--tasty-accent-attached) 40%, transparent)" }
+    ? { color: "var(--tasty-tag-attached-fg)", borderColor: "var(--tasty-tag-attached-border)" }
     : { color: "var(--tasty-tag-warning-fg)" };
   return (
     <Tag variant={attached ? "attached" : "warning"} title={title} style={style}>
@@ -2903,8 +3091,8 @@ function RemoteAttachFrame({ state = "loaded", newPhase = "rest", newSelected, e
   );
   const errSel = state === "error";
   return (
-    <div style={{ width: 680, height: 460, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "1px solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
+    <div style={{ width: "var(--tasty-remote-picker-width)", flex: "none", height: "var(--tasty-remote-picker-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
       {/* header */}
       {/* section insets (2026-09-29): every section starts on fp-inset-start (12) — header glyph, first crumb, Name, row icon and footer label share one column */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)", padding: "var(--tasty-fp-header-pad-y) var(--tasty-fp-inset-end) var(--tasty-fp-header-pad-y) var(--tasty-fp-inset-start)", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
@@ -2920,7 +3108,7 @@ function RemoteAttachFrame({ state = "loaded", newPhase = "rest", newSelected, e
           <div style={{ ...caps, padding: "10px 12px 4px" }}>Attach profiles</div>
           <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
             <RaProfile name="prod-web" label="us-east" target="deploy@10.0.4.12" selected={state === "loaded"} />
-            <RaProfile name="gb10" target="→ prod-web" selected={state === "loading"} />
+            <RaProfile name="host" target="→ prod-web" selected={state === "loading"} />
             <RaProfile name="edge-direct" target="root@edge.example.com" />
             <RaProfile name="media-nas" label="lab" target="→ nas.local" selected={state === "empty"} />
             <RaProfile name="legacy-attach" target="→ legacy-box" inactive selected={errSel} />
@@ -2929,7 +3117,7 @@ function RemoteAttachFrame({ state = "loaded", newPhase = "rest", newSelected, e
         {/* right */}
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
           {state === "initial" && <CenterState variant="empty" glyph="remote" title="Select an attach profile" sub="Pick a profile on the left to connect and list the remote instance's workspaces." />}
-          {state === "loading" && <CenterState variant="loading" title="Connecting…" sub={<>Establishing the SSH tunnel to <span style={{ fontFamily: "var(--tasty-font-mono)" }}>gb10</span> and listing workspaces. This can take a few seconds.</>} />}
+          {state === "loading" && <CenterState variant="loading" title="Connecting…" sub={<>Establishing the SSH tunnel to <span style={{ fontFamily: "var(--tasty-font-mono)" }}>host</span> and listing workspaces. This can take a few seconds.</>} />}
           {state === "error" && <CenterState variant="error" title="Can't connect" sub="SSH authentication failed — passkey “old-rsa” was rejected by legacy-box." action={<Button variant="secondary" size="sm" leadingIcon={<Icon name="refresh" size="var(--tasty-icon-size-sm)" />}>Retry</Button>} />}
           {state === "loaded" && (<>
             <div style={{ ...caps, padding: "10px 12px 4px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -2981,29 +3169,54 @@ function RemoteAttachFrame({ state = "loaded", newPhase = "rest", newSelected, e
 // ── Native file picker — 640×480 modal "Open file" dialog ──────────────
 // A select-and-confirm dialog (NOT the Explorer surface): browse a dir,
 // pick a path, hand it back, close. One component, two modes — local vs.
-// a remote attach host — differing only in the header host indicator and
-// the breadcrumb root. Popup language: Scrim · content-drawn header ·
+// a remote attach host — differing only in the header host indicator (the
+// breadcrumb root is the path root, / or C:\, in both). Popup language: Scrim · content-drawn header ·
 // --tasty-bg-panel frame, same as remote_tool / Add remote workspace.
+// Row focus (target spec, not in the app yet): the keyboard's place in the list, apart from the selection,
+// drawn as the explorer's current item is: a 1px inset ring painted after the row, so it sits on top of the
+// selection fill and bar, and it never moves layout. The keys and when the ring shows are in the specimen's
+// Meta table (row-focus-and-list-keys).
+// Every part reads the cell of the row's ground (RULES.md section 6), as rows.rs and row_ink.rs paint it:
+//   ring (focus-ring)        base, base+hover fp-row-focus-ring (border-focus) · active fp-row-focus-ring-selected
+//                            (accent-primary-raised) · active+hover fp-row-focus-ring-selected-hover (accent-primary-on-active)
+//   bar (selection-bar)      active and active+hover accent-primary-on-active, painted over the fill and any hover wash
+//   hover (base+hover)       name text-secondary-raised · size, date text-muted · file glyph text-secondary · folder
+//                            glyph accent-primary
+//   selected+hover           name, size, date text-on-active-hover · file glyph text-on-active · folder glyph
+//                            accent-primary-on-active
+// Rest and selected keep their earlier inks (file glyph text-muted, folder glyph accent-primary-raised).
+// The hover wash is the inner box's own fill, so a selected row under the pointer reads active+hover.
 // inert (2026-10-21, folder mode): a file row that is listed for orientation but can't be selected —
 // ink state-disabled-fg (never opacity), no hover overlay, skipped by ↑↓, tooltip "Only folders can be selected."
-function FpRow({ kind, name, size, mod, selected, focus, multi, checked, dim, inert, tip }) {
+// The row focus never lands on an inert row: every list key skips it, so inert takes neither focus nor hover.
+function FpRow({ kind, name, size, mod, selected, multi, checked, inert, tip, focus = false, hover = false }) {
   const isFolder = kind === "folder";
+  const hov = hover && !inert;
+  const ink = (rest, restHover, sel, selHover) => inert ? "var(--tasty-fp-folder-file-fg)" : selected ? (hov ? selHover : sel) : (hov ? restHover : rest);
+  // Hover file glyph and meta read component tokens: the hover-wash scope in specimen.css re-points text-secondary and
+  // text-muted to their raised values, while the base+hover cells are text-secondary and text-muted.
+  const ring = selected ? (hov ? "var(--tasty-fp-row-focus-ring-selected-hover)" : "var(--tasty-fp-row-focus-ring-selected)") : "var(--tasty-fp-row-focus-ring)";
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-fp-row-pad-y) var(--tasty-fp-inset-start)", position: "relative", cursor: "default",
-      background: selected ? "var(--tasty-surface-active)" : "transparent",
-      boxShadow: selected ? "inset var(--tasty-selection-edge-width) 0 0 var(--tasty-accent-primary)" : "none",
-      outline: focus ? "1px solid var(--tasty-accent-primary)" : "none", outlineOffset: -1,
-      opacity: dim ? 0.5 : 1 }}>
+    <div data-fp-row={name} style={{ position: "relative", cursor: "default",
+      background: selected ? "var(--tasty-surface-active)" : "transparent" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-fp-row-pad-y) var(--tasty-fp-inset-start)",
+        background: hov ? "var(--tasty-overlay-hover)" : "transparent" }}>
       {multi && <span style={{ display: "inline-flex", flex: "none" }}><Checkbox checked={!!checked} /></span>}
-      <span style={{ flex: "none", display: "inline-flex", color: inert ? "var(--tasty-fp-folder-file-fg)" : isFolder ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>
-        <Icon name={isFolder ? "folder" : "file"} size={16} />
+      <span style={{ flex: "none", display: "inline-flex", color: isFolder
+        ? ink("var(--tasty-accent-primary-raised)", "var(--tasty-accent-primary)", "var(--tasty-accent-primary-raised)", "var(--tasty-accent-primary-on-active)")
+        : ink("var(--tasty-text-muted)", "var(--tasty-fp-row-glyph-fg-hover)", "var(--tasty-text-muted)", "var(--tasty-text-on-active)") }}>
+        <Icon name={isFolder ? "folder" : "file"} size="var(--tasty-icon-size-md)" />
       </span>
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-        fontSize: 13, fontWeight: isFolder ? 500 : 400, color: inert ? "var(--tasty-fp-folder-file-fg)" : selected ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)" }}>{name}</span>
-      <span style={{ flex: "none", width: 68, textAlign: "right", fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: inert ? "var(--tasty-fp-folder-file-fg)" : selected ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)" }}>{size}</span>
-      <span style={{ flex: "none", width: 108, textAlign: "right", fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: inert ? "var(--tasty-fp-folder-file-fg)" : selected ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)" }}>{mod}</span>
+        fontSize: "var(--tasty-font-size-body)", fontWeight: isFolder ? 500 : 400, color: ink("var(--tasty-text-secondary)", "var(--tasty-text-secondary-raised)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{name}</span>
+      <span style={{ flex: "none", width: "var(--tasty-fp-size-col-width)", textAlign: "right", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: ink("var(--tasty-text-muted)", "var(--tasty-fp-row-meta-fg-hover)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{size}</span>
+      <span style={{ flex: "none", width: "var(--tasty-fp-modified-col-width)", textAlign: "right", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: ink("var(--tasty-text-muted)", "var(--tasty-fp-row-meta-fg-hover)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{mod}</span>
+      </div>
+      {selected && <span aria-hidden="true" data-fp-row-bar="" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "var(--tasty-selection-edge-width)", pointerEvents: "none", background: "var(--tasty-accent-primary-on-active)" }} />}
+      {focus && !inert && <span aria-hidden="true" data-fp-row-focus="" style={{ position: "absolute", inset: 0, pointerEvents: "none", borderRadius: "var(--tasty-radius-sm)",
+        boxShadow: "inset 0 0 0 var(--tasty-fp-row-focus-ring-width) " + ring }} />}
       {tip && (
-        <span role="tooltip" style={{ position: "absolute", left: "calc(var(--tasty-fp-inset-start) + var(--tasty-size-96))", top: "100%", marginTop: "var(--tasty-space-xs)", zIndex: 4, whiteSpace: "nowrap",
+        <span role="tooltip" style={{ position: "absolute", left: "calc(1 * var(--tasty-fp-inset-start) + 1 * var(--tasty-fp-specimen-row-tooltip-left))", top: "100%", marginTop: "var(--tasty-space-xs)", zIndex: 4, whiteSpace: "nowrap",
           padding: "var(--tasty-tooltip-padding-y) var(--tasty-tooltip-padding-x)", background: "var(--tasty-tooltip-bg)", border: "var(--tasty-border-width) solid var(--tasty-tooltip-border)",
           borderRadius: "var(--tasty-tooltip-radius)", boxShadow: "var(--tasty-tooltip-shadow)", color: "var(--tasty-tooltip-fg)", fontSize: "var(--tasty-tooltip-font-size)", lineHeight: "var(--tasty-tooltip-line-height)" }}>{tip}</span>
       )}
@@ -3027,7 +3240,9 @@ function FpRow({ kind, name, size, mod, selected, focus, multi, checked, dim, in
 // Growing back needs 8px more than the floor (--tasty-fp-bar-hysteresis) so a
 // drag-resize cannot flap. The current folder elides at the FRONT ("…-bbbb"):
 // its tail is what tells two sibling folders apart. Ancestors elide at the tail.
-function FpCrumbs({ items, elide = false, single = false }) {
+// inert (session_lost): no folder can be read, so the root, the ancestors and the … menu are not
+// links. They take state-disabled-fg, no pointer and no tooltip; the current folder stays text-primary.
+function FpCrumbs({ items, elide = false, single = false, inert = false }) {
   const shown = single
     ? [{ label: "…", hidden: items.length - 1 }, items[items.length - 1]]
     : elide && items.length > 3
@@ -3043,11 +3258,13 @@ function FpCrumbs({ items, elide = false, single = false }) {
     <div style={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0, flex: 1, flexWrap: "nowrap", overflow: "hidden" }}>
       {shown.map((it, i) => (
         <React.Fragment key={i}>
-          {i > 0 && <span style={{ flex: "none", display: "inline-flex", color: "var(--tasty-text-disabled)" }}><Icon name="chevronRight" size={13} /></span>}
-          <span title={it.hidden ? "Show " + it.hidden + (it.hidden === 1 ? " hidden folder" : " hidden folders") : undefined} style={{ ...alloc(it, i, shown.length), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          {i > 0 && <span style={{ flex: "none", display: "inline-flex", color: "var(--tasty-text-disabled)" }}><Icon name="chevronRight" size="var(--tasty-fp-crumb-glyph-size)" /></span>}
+          <span title={it.hidden && !inert ? "Show " + it.hidden + (it.hidden === 1 ? " hidden folder" : " hidden folders") : undefined}
+            aria-disabled={inert && !it.current ? true : undefined} data-ink-grade={inert && !it.current ? "none" : undefined} data-ink-why={inert && !it.current ? "disabled" : undefined}
+            style={{ ...alloc(it, i, shown.length), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
             fontSize: "var(--tasty-font-size-caption)", fontFamily: it.root ? "var(--tasty-font-mono)" : "var(--tasty-font-ui)",
-            cursor: it.current ? "default" : "pointer",
-            color: it.current ? "var(--tasty-text-primary)" : "var(--tasty-accent-primary-raised)" }}>{it.label}</span>
+            cursor: it.current || inert ? "default" : "pointer",
+            color: it.current ? "var(--tasty-text-primary)" : inert ? "var(--tasty-state-disabled-fg)" : "var(--tasty-accent-primary-raised)" }}>{it.label}</span>
         </React.Fragment>
       ))}
     </div>
@@ -3072,13 +3289,24 @@ function FpCrumbMenu({ items, opaque = false, style }) {
     </div>
   );
 }
-// host indicator chip shown in the header on remote mode (indicator="badge")
-function FpHostBadge({ host }) {
+// host indicator chip shown in the header on remote mode (indicator="badge"). Every part reads a
+// --tasty-fp-host-badge-* token: tint pair fill and edge over bg-panel, accent-remote-raised ink.
+// The host text follows the host text rule (Dialogs › File handler › Remote path): the
+// attach profile name (R-57). With no profile name (--ssh or --target-port from the CLI or
+// IPC, a profile saved with an empty name) host is empty and the chip holds
+// attach.mirror_pill_label ("Remote") in the label font, same ink; never 127.0.0.1:<port>.
+// Two steps for an empty host, both required: pick the catalog word instead of the empty host string
+// (the chip never holds the glyph alone), and set that word in font-label, not mono caption.
+function FpHostText({ host, lang = "en" }) {
+  return host ? host
+    : <span data-fp-remote-host="none" lang={lang} style={{ fontFamily: "var(--tasty-font-label)" }}>{MIRROR_PILL_LABEL[lang] || MIRROR_PILL_LABEL.en}</span>;
+}
+function FpHostBadge({ host, lang = "en" }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 22, padding: "0 8px", borderRadius: "var(--tasty-radius)",
-      background: "color-mix(in srgb, var(--tasty-accent-info) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--tasty-accent-info) 45%, transparent)",
-      color: "var(--tasty-accent-info-raised)", fontFamily: "var(--tasty-font-mono)", fontSize: 11, whiteSpace: "nowrap" }}>
-      <span style={{ display: "inline-flex" }}><Icon name="remote" size={13} /></span>{host}
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-fp-host-badge-gap)", height: "var(--tasty-fp-host-badge-height)", padding: "0 var(--tasty-fp-host-badge-padding-x)", borderRadius: "var(--tasty-radius)",
+      background: "var(--tasty-fp-host-badge-bg)", border: "var(--tasty-border-width) solid var(--tasty-fp-host-badge-border)",
+      color: "var(--tasty-fp-host-badge-fg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-fp-host-badge-font-size)", whiteSpace: "nowrap" }}>
+      <span style={{ display: "inline-flex" }}><Icon name="remote" size="var(--tasty-fp-host-badge-icon-size)" /></span><FpHostText host={host} lang={lang} />
     </span>
   );
 }
@@ -3094,24 +3322,41 @@ const FP_FOLDER_COPY = {
   ja: { title: "フォルダーを選択", label: "フォルダー", confirm: "フォルダーを選択", cancel: "キャンセル", hintCur: "現在のフォルダーを使用します。サブフォルダーを選ぶとそのフォルダーを使用します。",
     hintSel: (n) => <><span style={{ fontFamily: "var(--tasty-font-mono)" }}>{n}</span> を開くにはダブルクリックします。</>, fileTip: "選択できるのはフォルダーだけです。", empty: "サブフォルダーはありません" },
 };
+// Loading copy: the app's filepicker.loading, loading_body_remote and loading_body_local (tasty lang/*.toml).
+const FP_LOADING_COPY = {
+  en: { title: "Loading…", remote: "Waiting for the remote directory listing.", local: "Reading the local directory." },
+  ko: { title: "불러오는 중…", remote: "원격 디렉토리 목록을 기다리는 중입니다.", local: "로컬 디렉토리를 읽는 중입니다." },
+  ja: { title: "読み込み中…", remote: "リモートディレクトリの一覧を待っています。", local: "ローカルディレクトリを読み込んでいます。" },
+  "zh-Hans": { title: "正在加载…", remote: "正在等待远程目录列表。", local: "正在读取本地目录。" },
+};
+// Error copy, quoted from tasty lang/*.toml: filepicker.error_perm.title / reason_permission / retry and
+// filepicker.error_conn.title / session_lost / timeout. connAction is filepicker.error_conn.reconnect with
+// its new value (written by Codex): the button reads the folder again and does not reconnect, so it says
+// what Permission denied's button says. The app still ships "Reconnect" / "재연결" / "再接続" / "重新连接".
+const FP_ERROR_COPY = {
+  en: { permTitle: "Permission denied", permReason: "You don't have permission to read this directory.", permAction: "Retry", connTitle: "Connection lost", sessionLost: "The remote session is no longer attached.", timeout: "The remote host did not respond in time.", connAction: "Retry" },
+  ko: { permTitle: "권한 거부됨", permReason: "이 디렉토리를 읽을 권한이 없습니다.", permAction: "재시도", connTitle: "연결 끊김", sessionLost: "원격 세션이 더 이상 연결되어 있지 않습니다.", timeout: "원격 호스트가 제시간에 응답하지 않았습니다.", connAction: "재시도" },
+  ja: { permTitle: "権限がありません", permReason: "このディレクトリを読み取る権限がありません。", permAction: "再試行", connTitle: "接続が切断されました", sessionLost: "リモートセッションは既に切断されています。", timeout: "リモートホストが時間内に応答しませんでした。", connAction: "再試行" },
+  "zh-Hans": { permTitle: "权限被拒绝", permReason: "没有读取此目录的权限。", permAction: "重试", connTitle: "连接已断开", sessionLost: "远程会话已不再附加。", timeout: "远程主机未及时响应。", connAction: "重试" },
+};
 function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge", multi = false, filters = [], mode = "open", save = "new", deep = false, crumbMenu = false, folderSel = false, w = 640, h = 480, pathKind, single = false, elideStage,
-  folderPick = "none", fileHover = false, lang = "en", opaque = false }) {
-  const host = "deploy@10.0.4.12";
+  folderPick = "none", fileHover = false, lang = "en", opaque = false, host = "work-laptop-attach", pick, focusRow = null, hoverRow = null }) {
   const saving = mode === "save";
   const folderMode = mode === "folder";
   const FC = FP_FOLDER_COPY[lang] || FP_FOLDER_COPY.en;
+  const FPL = FP_LOADING_COPY[lang] || FP_LOADING_COPY.en;
   const deepTail = [{ label: "tasty" }, { label: "config" }, { label: "keybindings" }, { label: "exports" }, { label: "2026-09", current: true }];
   const LONG_PARENT = "long-folder-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   const LONG_CURRENT = "current-folder-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
   const crumbs = pathKind === "longtwo"
-    ? [{ label: "/", root: true }, { label: "Users" }, { label: "maya" }, { label: LONG_PARENT }, { label: LONG_CURRENT, current: true }]
+    ? [{ label: "/", root: true }, { label: "home" }, { label: "me" }, { label: LONG_PARENT }, { label: LONG_CURRENT, current: true }]
     : pathKind === "longroot"
       ? [{ label: "\\\\build-farm-eu-west\\releases$", root: true }, { label: "2026" }, { label: "09" }, { label: "nightly", current: true }]
       : remote
-    ? [{ label: host, root: true }, { label: "home" }, { label: "deploy" }, { label: "agents-prod", current: true }]
+    ? [{ label: "/", root: true }, { label: "home" }, { label: "deploy" }, { label: "agents-prod", current: true }]
     : deep
-      ? [{ label: "/", root: true }, { label: "Users" }, { label: "maya" }, ...deepTail]
-      : [{ label: "/", root: true }, { label: "Users" }, { label: "maya" }, { label: "projects", current: true }];
+      ? [{ label: "/", root: true }, { label: "home" }, { label: "me" }, ...deepTail]
+      : [{ label: "/", root: true }, { label: "home" }, { label: "me" }, { label: "projects", current: true }];
   const borderMode = remote && indicator === "border";
   const files = [
     { kind: "folder", name: "configs", size: "—", mod: "Jul 12 09:14" },
@@ -3123,7 +3368,13 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
     { kind: "file", name: "deploy.sh", size: "902 B", mod: "Jul 11 14:02" },
     { kind: "file", name: ".env", size: "218 B", mod: "Jul 09 10:30" },
   ];
-  const fileName = multi ? "README.md, package.json, pipeline.yaml" : "README.md";
+  // pick overrides the selected row in every mode (a name, or null for none), as a key move or Space leaves it.
+  // In open mode it also sets the File name readout (a file's name, empty for a folder or none). In save mode it
+  // sets the selection only: the name and Overwrite still come from save, because picking a folder keeps the
+  // typed name (the app writes a name only for a file, file_picker.rs Select); draw a file pick with save="picked".
+  const pickedKind = pick ? (files.find((f) => f.name === pick) || {}).kind : null;
+  const selFolder = folderSel ? "configs" : !folderMode && pickedKind === "folder" ? pick : null;
+  const fileName = multi ? "README.md, package.json, pipeline.yaml" : pick !== undefined ? (pickedKind === "file" ? pick : "") : "README.md";
   // save mode: the INPUT is the only target. Picking a list row just writes its
   // name into the input — and since every listed name exists, a pick IS the
   // overwrite state (save="picked"). Editing the name away from the picked row
@@ -3131,48 +3382,62 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   const saveName = save === "picked" ? "pipeline.yaml" : save === "edited" ? "pipeline-v2.yaml" : "keybindings-2026-09-14.toml";
   const saveSelected = save === "picked" ? "pipeline.yaml" : null;
   const overwrite = saving && save === "picked";
-  const canOpen = (state === "loaded" || state === "empty" ? state === "loaded" : false);
+  // Open is enabled only with a loaded list and a selection, as the app's footer reads it (footer.rs can_confirm).
+  const openSel = pick !== undefined ? pick : folderSel ? "configs" : !multi ? "README.md" : null;
+  const canOpen = state === "loaded" && (multi || openSel != null);
   const center = (kids) => (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       textAlign: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-xl) var(--tasty-space-lg)" }}>{kids}</div>
   );
-  const errText = state === "error-conn"
-    ? { title: "Remote connection lost", body: <>The SSH tunnel to <span style={{ fontFamily: "var(--tasty-font-mono)" }}>{host}</span> dropped. Reconnect to resume browsing from the last folder.</> }
-    : { title: "Permission denied", body: <>You don't have permission to read <span style={{ fontFamily: "var(--tasty-font-mono)" }}>/home/deploy/agents-prod</span>. Try a different folder or check access.</> };
+  // Loading draws the app's values, quoted from tasty lang/*.toml: title filepicker.loading, body
+  // filepicker.loading_body_remote (remote) or loading_body_local (local). Neither names the host,
+  // so a host and an attach with no profile name draw the same text: no new key, no word Remote,
+  // never 127.0.0.1:<port>. The error blocks draw the app's values (FP_ERROR_COPY), with or without
+  // a host. Connection lost has two causes: session_lost (state "error-conn") and timeout (state
+  // "error-conn-timeout"). Its button, like Permission denied's, reads the current folder again.
+  // session_lost means there is no mirror projection, so the read is never sent: the action
+  // cannot happen, and the block's button and every path bar action are disabled: Refresh, Up and
+  // the breadcrumb's root, ancestors and … menu (the app's NavigateUp and NavigateTo send no read either).
+  const FE = FP_ERROR_COPY[lang] || FP_ERROR_COPY.en;
+  const connLost = state === "error-conn" || state === "error-conn-timeout";
+  const sessionLost = remote && state === "error-conn";
+  const errText = connLost
+    ? { title: FE.connTitle, body: state === "error-conn-timeout" ? FE.timeout : FE.sessionLost, action: FE.connAction }
+    : { title: FE.permTitle, body: FE.permReason, action: FE.permAction };
   return (
     <div style={{ position: "relative", width: w, height: h, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: borderMode ? "1px solid var(--tasty-accent-info)" : "1px solid var(--tasty-border-strong)",
+      border: borderMode ? "var(--tasty-border-width) solid var(--tasty-accent-info)" : "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: opaque ? "var(--tasty-webview-opaque-radius)" : "var(--tasty-radius)", overflow: "hidden", boxShadow: opaque ? "var(--tasty-webview-opaque-shadow)" : "var(--tasty-shadow-modal)" }}>
-      {borderMode && <div style={{ height: 2, flex: "none", background: "var(--tasty-accent-info)" }} />}
-      {/* the picker is scoped to its surface, so it lights the focus edge; in border mode the info row keeps the top and the edge sits under it */}
-      <PopupFocusEdge top={borderMode ? 2 : 0} />
+      {borderMode && <div style={{ height: "var(--tasty-fp-remote-strip-height)", flex: "none", background: "var(--tasty-accent-info)" }} />}
+      {/* the picker is scoped to its surface and drawn holding key focus, so it keeps its own border: border-frame, or the
+          info border in remote border mode */}
       {/* header */}
       {/* section insets (2026-09-29): every section starts on fp-inset-start (12) — header glyph, first crumb, Name, row icon and footer label share one column */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)", padding: "var(--tasty-fp-header-pad-y) var(--tasty-fp-inset-end) var(--tasty-fp-header-pad-y) var(--tasty-fp-inset-start)", flex: "none", borderBottom: "1px solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)", padding: "var(--tasty-fp-header-pad-y) var(--tasty-fp-inset-end) var(--tasty-fp-header-pad-y) var(--tasty-fp-inset-start)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <span style={{ display: "inline-flex", color: remote && indicator === "glyph" ? "var(--tasty-accent-info-raised)" : "var(--tasty-text-muted)" }}>
           {remote && (indicator === "glyph" || indicator === "border") ? <Icon name="remote" /> : <Icon name={folderMode ? "folder" : "file"} />}
         </span>
-        <span style={{ fontSize: 14, fontWeight: 600, color: "var(--tasty-text-primary)" }}>{folderMode ? FC.title : saving ? "Save file" : "Open file"}</span>
-        {remote && indicator === "badge" && <FpHostBadge host={host} />}
-        {remote && indicator === "glyph" && <span style={{ fontSize: 12, fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-accent-info-raised)" }}>{host}</span>}
+        <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{folderMode ? FC.title : saving ? "Save file" : "Open file"}</span>
+        {remote && indicator === "badge" && <FpHostBadge host={host} lang={lang} />}
+        {remote && indicator === "glyph" && <span style={{ fontSize: "var(--tasty-fp-host-badge-font-size)", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-accent-info-raised)" }}><FpHostText host={host} lang={lang} /></span>}
         <div style={{ flex: 1 }} />
         <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
       </div>
       {/* path bar */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)", padding: "var(--tasty-fp-path-pad-y) var(--tasty-fp-inset-end) var(--tasty-fp-path-pad-y) var(--tasty-fp-inset-start)", flex: "none", position: "relative", borderBottom: "1px solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
-        <FpCrumbs items={crumbs} elide={elideStage ?? (deep || pathKind === "longtwo")} single={single} />
-        <IconButton size="sm" aria-label="Up one folder"><Icon name="chevronUp" size="var(--tasty-icon-size-sm)" /></IconButton>
-        <IconButton size="sm" aria-label="Refresh">{ic.refresh}</IconButton>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)", padding: "var(--tasty-fp-path-pad-y) var(--tasty-fp-inset-end) var(--tasty-fp-path-pad-y) var(--tasty-fp-inset-start)", flex: "none", position: "relative", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
+        <FpCrumbs items={crumbs} elide={elideStage ?? (deep || pathKind === "longtwo")} single={single} inert={sessionLost} />
+        <IconButton size="sm" aria-label="Up one folder" disabled={sessionLost}><Icon name="chevronUp" size="var(--tasty-icon-size-sm)" /></IconButton>
+        <IconButton size="sm" aria-label="Refresh" disabled={sessionLost}>{ic.refresh}</IconButton>
         {crumbMenu && <FpCrumbMenu items={crumbs.slice(1, -2).map((c) => c.label)} />}
       </div>
       {/* list header */}
       {state === "loaded" && (
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-fp-list-head-pad-y) var(--tasty-fp-inset-start)", flex: "none", borderBottom: "1px solid var(--tasty-separator)",
-          fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>
-          {multi && <span style={{ width: 16, flex: "none" }} />}
-          <span style={{ width: 16, flex: "none" }} /><span style={{ flex: 1 }}>Name</span>
-          <span style={{ width: 68, textAlign: "right", flex: "none" }}>Size</span>
-          <span style={{ width: 108, textAlign: "right", flex: "none" }}>Modified</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-fp-list-head-pad-y) var(--tasty-fp-inset-start)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
+          fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps-wide)", color: "var(--tasty-text-muted)" }}>
+          {multi && <span style={{ width: "var(--tasty-checkbox-size)", flex: "none" }} />}
+          <span style={{ width: "var(--tasty-icon-size-md)", flex: "none" }} /><span style={{ flex: 1 }}>Name</span>
+          <span style={{ width: "var(--tasty-fp-size-col-width)", textAlign: "right", flex: "none" }}>Size</span>
+          <span style={{ width: "var(--tasty-fp-modified-col-width)", textAlign: "right", flex: "none" }}>Modified</span>
         </div>
       )}
       {/* body */}
@@ -3185,21 +3450,22 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
                 tip={folderMode && fileHover && f.name === "README.md" ? FC.fileTip : null}
                 multi={multi}
                 checked={multi && f.pick && ["README.md", "package.json", "pipeline.yaml"].includes(f.name)}
-                selected={folderMode ? folderPick === "row" && f.name === "configs" : folderSel ? f.name === "configs" : saving ? f.name === saveSelected : !multi && f.name === "README.md"}
-                focus={!folderMode && !saving && !multi && !folderSel && f.name === "pipeline.yaml"} />
+                focus={f.name === focusRow} hover={f.name === hoverRow}
+                selected={pick !== undefined ? f.name === pick : folderMode ? folderPick === "row" && f.name === "configs" : folderSel ? f.name === "configs" : saving ? f.name === saveSelected : !multi && f.name === "README.md"} />
             ))}
           </div>
         )}
-        {state === "loading" && <CenterState variant="loading" title="Loading folder…" sub={remote ? <>Reading <span style={{ fontFamily: "var(--tasty-font-mono)" }}>{host}</span> over SSH.</> : "Reading the directory contents."} />}
-        {(state === "error-perm" || state === "error-conn") && <CenterState variant="error" title={errText.title} sub={errText.body}
-          action={<Button variant="secondary" size="sm" leadingIcon={<Icon name="refresh" size="var(--tasty-icon-size-sm)" />}>{state === "error-conn" ? "Reconnect" : "Retry"}</Button>} />}
+        {state === "loading" && <CenterState variant="loading" title={FPL.title} sub={remote ? FPL.remote : FPL.local} />}
+        {(state === "error-perm" || connLost) && <CenterState variant="error" title={errText.title} sub={errText.body}
+          action={<Button variant="secondary" size="sm" disabled={connLost && sessionLost} leadingIcon={<Icon name="refresh" size="var(--tasty-icon-size-sm)" />}>{errText.action}</Button>} />}
         {state === "empty" && <CenterState variant="empty" glyph="folderOpen" title={folderMode ? FC.empty : "This folder is empty"} />}
       </div>
       {/* footer */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-fp-section-gap)", flex: "none", padding: "var(--tasty-fp-footer-pad-y) var(--tasty-fp-inset-start)", borderTop: "1px solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-fp-section-gap)", flex: "none", padding: "var(--tasty-fp-footer-pad-y) var(--tasty-fp-inset-start)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         {folderMode && (() => {
           const cur = "/" + crumbs.slice(1).map((c) => c.label).join("/");
-          const target = folderPick === "row" ? cur + "/configs" : cur;
+          const picked = pick !== undefined ? pick : folderPick === "row" ? "configs" : null;
+          const target = picked ? cur + "/" + picked : cur;
           const live = state === "loaded" || state === "empty";
           return (<>
             <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)" }}>
@@ -3215,16 +3481,16 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
             </div>
             {live && (
               <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-xs)", fontSize: "var(--tasty-font-size-micro)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-fp-folder-hint-fg)" }}>
-                <span style={{ display: "inline-flex", flex: "none", height: "calc(var(--tasty-font-size-micro) * var(--tasty-line-height-ui))", alignItems: "center" }}><Icon name="folder" size="var(--tasty-icon-size-sm)" /></span>
-                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{folderPick === "row" ? FC.hintSel("configs") : FC.hintCur}</span>
+                <span style={{ display: "inline-flex", flex: "none", height: "1lh", alignItems: "center" }}><Icon name="folder" size="var(--tasty-icon-size-sm)" /></span>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{picked ? FC.hintSel(picked) : FC.hintCur}</span>
               </div>
             )}
           </>);
         })()}
         {!folderMode && <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-fp-section-gap)" }}>
-          <span style={{ fontSize: 12, color: "var(--tasty-text-muted)", flex: "none", width: "var(--tasty-fp-footer-label-width)" }}>File name</span>
+          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", flex: "none", width: "var(--tasty-fp-footer-label-width)" }}>File name</span>
           <span style={{ flex: 1, minWidth: 0, display: "flex" }}>
-            <Input block defaultValue={saving ? saveName : folderSel ? "" : state === "loaded" ? fileName : ""} placeholder={saving ? "Type a file name" : "No file selected"} />
+            <Input block defaultValue={saving ? saveName : selFolder ? "" : state === "loaded" ? fileName : ""} placeholder={saving ? "Type a file name" : "No file selected"} />
           </span>
           {filters.length > 0 && (() => {
             /* 2026-10-06 — READ-ONLY readout of the caller's filter: no chevron, no hover, not focusable.
@@ -3239,22 +3505,24 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
             );
           })()}
         </div>}
-        {folderSel && (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 11, lineHeight: 1.5, color: "var(--tasty-text-muted)" }}>
-            <span style={{ display: "inline-flex", flex: "none", marginTop: 1 }}><Icon name="folder" size={13} /></span>
-            <span>{saving
-              ? <>Folders aren't save targets — double-click <span style={{ fontFamily: "var(--tasty-font-mono)" }}>configs</span> to open it.</>
-              : <><span style={{ fontFamily: "var(--tasty-font-mono)" }}>configs</span> is a folder — <b style={{ fontWeight: 600 }}>Open</b> enters it.</>}</span>
+        {/* The folder and overwrite lines are one line each, as the app draws them: glyph fp-footer-line-glyph-size,
+            then the text, cut at the end with an ellipsis (footer.rs folder_line / overwrite_line). */}
+        {selFolder && (
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", minWidth: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", flex: "none", height: "1lh" }}><Icon name="folder" size="var(--tasty-fp-footer-line-glyph-size)" /></span>
+            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{saving
+              ? <>Folders aren't save targets — double-click <span style={{ fontFamily: "var(--tasty-font-mono)" }}>{selFolder}</span> to open it.</>
+              : <><span style={{ fontFamily: "var(--tasty-font-mono)" }}>{selFolder}</span> is a folder — <b style={{ fontWeight: 600 }}>Open</b> enters it.</>}</span>
           </div>
         )}
         {overwrite && (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 11, lineHeight: 1.5, color: "var(--tasty-accent-warning-raised)" }}>
-            <span style={{ display: "inline-flex", flex: "none", marginTop: 1 }}><Icon name="alertTriangle" size={13} /></span>
-            <span><span style={{ fontFamily: "var(--tasty-font-mono)" }}>{saveName}</span> already exists in this folder. Saving replaces it.</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", minWidth: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-accent-warning-raised)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", flex: "none", height: "1lh" }}><Icon name="alertTriangle" size="var(--tasty-fp-footer-line-glyph-size)" /></span>
+            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><span style={{ fontFamily: "var(--tasty-font-mono)" }}>{saveName}</span> already exists in this folder. Saving replaces it.</span>
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {multi && <span style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>3 selected</span>}
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          {multi && <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>3 selected</span>}
           <div style={{ flex: 1, minWidth: 0 }} />
           <span style={{ flex: "none", display: "flex" }}><Button variant="ghost">{folderMode ? FC.cancel : "Cancel"}</Button></span>
           <span style={{ flex: "none", display: "flex" }}>
@@ -3266,4 +3534,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { PopupFocusEdge, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, LocalSshSection, SearchBarFrame, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, RailMock, CatSwitchSidebarMock, CatSwitchRailMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, RailCategoryFrame, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, RailMock, CatSwitchSidebarMock, CatSwitchRailMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, RailCategoryFrame, CategoryEditFrame, CategoryDeleteFrame };

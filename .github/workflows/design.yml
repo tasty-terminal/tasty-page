@@ -2,8 +2,9 @@ name: Design
 
 # Guards the design source in vendor/, which the Tasty app follows.
 # Every change builds the site and checks that the design pages keep their
-# contrast, that tasty.tokens.json is exactly what the token CSS generates,
-# and that the icon files and the icon component draw the same glyphs.
+# contrast, that the token tiers follow their rules, that both token lists
+# match the token CSS, and that the icon files and the icon component draw
+# the same glyphs.
 
 on:
   push:
@@ -34,24 +35,75 @@ jobs:
         with:
           python-version: "3.x"
 
-      - run: npm ci
+      # The build reads the committed token JSON, so the tiers and the JSON are
+      # checked against the token CSS before anything is built.
+      - name: Check token tiers
+        run: |
+          python3 -B scripts/design-tokens/test_verify_token_tiers.py -v
+          python3 -B scripts/design-tokens/test_gen_tokens_json.py -v
+          python3 -B scripts/design-tokens/verify_token_tiers.py vendor
 
-      - run: npm run build
-
-      # Install the Chromium build that matches playwright-core, so the contrast
-      # check renders with the same browser version everywhere it runs.
-      - run: npx playwright-core install --with-deps chromium
-
-      - run: npm run check-contrast
-
-      # The JSON must be regenerated from the CSS, never edited by hand.
+      # Generate the DTCG token JSON from the CSS and compare it with the committed file.
       - name: Check that the token JSON matches the token CSS
         run: |
           python3 scripts/design-tokens/gen_tokens_json.py vendor vendor/tokens/tasty.tokens.json vendor/tokens/tasty.tokens.json
           git diff --exit-code vendor/tokens/tasty.tokens.json
           python3 scripts/design-tokens/verify_tokens_json.py vendor vendor/tokens/tasty.tokens.json
 
+      - name: Test the ground-ink token verifier
+        run: python3 -B scripts/design-tokens/test_verify_ground_ink_tokens.py -v
+
+      - name: Test the contrast checker
+        run: node --test scripts/contrast-page.test.mjs scripts/contrast-site.test.mjs scripts/contrast-watchdog.test.mjs scripts/contrast-args.test.mjs scripts/contrast-report.test.mjs
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # Runs the contrast check itself against the build, with a stand-in
+      # browser, so it needs the build but not Chromium.
+      - name: Test the contrast checker's exits
+        timeout-minutes: 3
+        run: node --test scripts/contrast-cli.test.mjs
+
+      # Install the Chromium build that matches playwright-core, so the contrast
+      # check renders with the same browser version everywhere it runs.
+      - id: chromium
+        run: npx playwright-core install --with-deps chromium
+
+      - run: npm run check-contrast
+
+      - name: Test contrast measurements in Chromium
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/contrast-browser.test.mjs
+
+      - name: Check that the ground-ink token list matches the token CSS
+        run: python3 scripts/design-tokens/verify_ground_ink_tokens.py vendor vendor/tokens/ground-ink-rules.json
+
       # tokens.css repeats tier 1 values that the token tools read from primitives.css.
       - run: npm run check-tokens-copy
 
       - run: npm run check-icons
+
+      # Drives the gallery's live banner more menu in Chromium (scripts/banner-more.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the banner more menu trigger
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/banner-more.test.mjs
+
+      # Drives kit popups that take the keys once placed under reduced motion, and the Tools menu refit, in Chromium
+      # (scripts/reduce-keys.test.mjs). It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test kit popup keys under reduced motion
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/reduce-keys.test.mjs
+
+      # Drives the landing window's sidebar drawer at 700px and below, and how the window draws key focus under its
+      # popups, in Chromium (scripts/landing-drawer.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the landing sidebar drawer
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node --test scripts/landing-drawer.test.mjs

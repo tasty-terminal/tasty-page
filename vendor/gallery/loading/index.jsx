@@ -51,9 +51,11 @@ function BootFrame({ w, h, z = 1, phase, showPhase = true, theme }) {
     position: "absolute", inset: 0, background: "var(--tasty-bg-app)",
     display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
   };
+  // min-width: max-content keeps the frame at its window size in a narrow stage: the wrap clips (overflow hidden), so as a
+  // flex or grid item it would otherwise shrink to nothing and cut the window instead of letting the stage scroll.
   const wrap = {
-    display: "inline-block", border: "var(--tasty-border-width) solid var(--tasty-border-strong)",
-    borderRadius: "var(--tasty-radius-8)", overflow: "hidden",
+    display: "inline-block", minWidth: "max-content", border: "var(--tasty-border-width) solid var(--tasty-titlebar-csd-border)",
+    borderRadius: "var(--tasty-titlebar-csd-radius)", overflow: "hidden",
   };
   const vp = { position: "relative", overflow: "hidden", width: w * z, height: h * z };
   const content = (
@@ -110,7 +112,7 @@ function ShellSetupFrame({ check = "valid", os = "mac", notice = "missing", foun
   const win = os === "win";
   const value = valueProp ?? { empty: "", missing: win ? "C:/Program Files/Git/bin/bash.exe" : "/usr/local/bin/zsh", notShell: "C:/Windows/System32/cmd.exe", valid: win ? "D:/Tools/Git/bin/bash.exe" : "/bin/zsh" }[check];
   return (
-    <div style={{ display: "inline-block", border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius-8)", overflow: "hidden" }}>
+    <div style={{ display: "inline-block", minWidth: "max-content", border: "var(--tasty-border-width) solid var(--tasty-titlebar-csd-border)", borderRadius: "var(--tasty-titlebar-csd-radius)", overflow: "hidden" }}>
       <div {...(theme ? { "data-theme": theme } : {})} style={{ width: 640, height: 480, background: "var(--tasty-bg-app)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <Lockup />
         <div style={{ marginTop: "var(--tasty-space-xl)", width: "var(--tasty-size-360)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
@@ -142,13 +144,13 @@ function ShellSetupFrame({ check = "valid", os = "mac", notice = "missing", foun
 const lCode = { fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", background: "var(--tasty-ui-code-bg)", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)", whiteSpace: "nowrap" };
 const BOOT_ERRORS = {
   engine: { title: "Could not start the terminal", body: <>Tasty could not start a terminal. Details: No such file or directory (os error 2)</>, hint: <>Check <code style={lCode}>general.shell</code> in your config.toml and make sure the shell exists, then start Tasty again.</> },
-  datadir: { title: "Data folder already in use", body: <>Another Tasty is already using this data folder: /Users/hana/Library/Application Support/tasty-workspaces/personal/profile-default</>, hint: <>Use the Tasty that is already running, or start this one with a different <code style={lCode}>TASTY_HOME</code>.</> },
+  datadir: { title: "Data folder already in use", body: <>Another Tasty is already using this data folder: /home/me/.local/share/tasty-workspaces/personal/profile-default</>, hint: <>Use the Tasty that is already running, or start this one with a different <code style={lCode}>TASTY_HOME</code>.</> },
   webhook: { title: "Webhook port in use", body: <>The webhook port 7420 could not be opened: Address already in use (os error 48)</>, hint: <>Stop the app that is using port 7420, or start Tasty with <code style={lCode}>--webhook-port 7421</code>. <code style={lCode}>tasty --help</code> lists the other start options.</> },
 };
 function BootErrorFrame({ kind = "engine", theme, h = 480 }) {
   const e = BOOT_ERRORS[kind];
   return (
-    <div style={{ display: "inline-block", border: "var(--tasty-border-width) solid var(--tasty-border-strong)", borderRadius: "var(--tasty-radius-8)", overflow: "hidden" }}>
+    <div style={{ display: "inline-block", minWidth: "max-content", border: "var(--tasty-border-width) solid var(--tasty-titlebar-csd-border)", borderRadius: "var(--tasty-titlebar-csd-radius)", overflow: "hidden" }}>
       <div {...(theme ? { "data-theme": theme } : {})} style={{ width: 640, height: h, background: "var(--tasty-bg-app)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <Lockup />
         <div style={{ marginTop: "var(--tasty-space-xl)", width: "var(--tasty-boot-form-width)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", minHeight: 0 }}>
@@ -183,6 +185,7 @@ function Page() {
               ["lockup", "64px mark · space-sm 8 · tasty. mono 38px · melon dot (no overlap — 2026-10-07)"],
               ["spinner", "32px · stroke 3 · accent-primary · track 0.22 · 900ms linear"],
               ["phase slot", "fixed --tasty-size-16 · font-size-body · text-muted"],
+              ["window outline", "the mock's 1px outline reads --tasty-titlebar-csd-border, the crust-ground window outline in the rules · the app draws no such outline on the startup or boot error window today"],
             ]}
             tokens={[
               { tok: "--tasty-bg-app", use: "full surface", color: "var(--tasty-bg-app)" },

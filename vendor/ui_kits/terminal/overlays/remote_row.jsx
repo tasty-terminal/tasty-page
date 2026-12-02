@@ -5,6 +5,7 @@ import { Button } from "../../../components/core/Button.jsx";
 import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
+import { Tab } from "../../../components/navigation/Tab.jsx";
 import { rt } from "./remote_row_copy.js";
 
 // Tasty UI kit — a saved remote workspace (a mirror added from the GUI, kept across restarts).
@@ -19,9 +20,9 @@ import { rt } from "./remote_row_copy.js";
 // and a status word says why. The action (Connect / Reconnect) lives only in the connection popup and the menu.
 
 export const REMOTE_ROW_STATES = ["connected", "connecting", "reconnecting", "disconnected", "not_connected"];
-export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self"];
+export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self", "incompatible", "target_changed"];
 // the reason's argument: profile name or remote workspace name
-export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile" };
+export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile", incompatible: "profile", target_changed: "profile" };
 
 const TRYING = { connecting: true, reconnecting: true };
 // a row that had a screen in this run says Reconnect; one that never connected says Connect
@@ -85,7 +86,7 @@ export function RemoteDotSlot({ state = "connected", status = "idle", attached, 
   return <StatusDot status={status} attached={attached} pulse={pulse} />;
 }
 
-// The warning mark in the title line's trailing slot: the auto-attach refusal mark, reused.
+// The warning mark in the title line's trailing slot (attach-refusal-glyph tokens).
 export function RemoteWarnMark({ title }) {
   return (
     <span title={title} aria-label="Remote not connected" style={{ display: "inline-flex", flex: "none", color: "var(--tasty-attach-refusal-glyph)" }}>
@@ -95,7 +96,7 @@ export function RemoteWarnMark({ title }) {
 }
 
 // Rail marks over a 36 avatar: BR remote chip (live: sky, as before · not live: neutral edge and dim glyph),
-// a 28 spinner ring while trying (the rail loading ring), TL warning chip on a reason (the refusal chip).
+// a 28 spinner ring while trying (the rail loading ring), TL warning chip on a reason (attach-refusal-chip tokens).
 export function RemoteRailMarks({ state = "connected", warn = false, title }) {
   const live = state === "connected";
   const chip = { position: "absolute", pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
@@ -126,10 +127,10 @@ export function RemoteRailMarks({ state = "connected", warn = false, title }) {
 
 // ── The remote connection popup (one per row: state, reason, the connect action) ──
 // Workspace-scope popup, centred in the workspace content area, never takes focus on its own.
-// kind: connecting · idle · failed (empty workspace) · reconnecting · gave_up · user · failed · closed (over the last screen).
+// kind: connecting · idle · held · failed · closed (empty workspace) · reconnecting · gave_up · user · server · failed · closed (over the last screen).
 // shape = the last screen is kept under the scrim → shadow-modal; the empty workspace has no scrim → shadow-popover.
-export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profile = "gx10", remote, kind = "connecting", reason, seconds = 300,
-  userVariant = "stay", shape = false, width = "var(--tasty-size-360)" }) {
+export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profile = "host", remote, kind = "connecting", reason, seconds = 300,
+  userVariant = "stay", shape = false, width = "var(--tasty-remote-row-popup-width)" }) {
   const remoteName = remote || name;
   const warn = kind === "failed" || kind === "gave_up" || kind === "closed";
   const trying = kind === "connecting" || kind === "reconnecting";
@@ -138,14 +139,25 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
   if (kind === "reconnecting") { title = rt("remote.row.popup.lost_title", lang); body = rt("remote.row.popup.lost_body", lang, seconds); }
   if (kind === "gave_up") { title = rt("remote.row.popup.gave_up_title", lang); body = rt("remote.row.popup.gave_up_body", lang, seconds); }
   if (kind === "user") { title = rt("remote.row.popup.user_title", lang); body = rt(userVariant === "next" ? "remote.row.popup.user_body_next" : "remote.row.popup.user_body_stay", lang); }
+  // server: the remote Tasty force-detached this row (its border button, tasty remote detach, attach.force_detach*).
+  // Same place and outcome as user: disconnected, no automatic reconnect, Reconnect enabled, no warning glyph.
+  // Only the body says who; the client cannot tell a remote user from an agent, so it says the remote Tasty.
+  if (kind === "server") { title = rt("remote.row.popup.user_title", lang); body = rt("remote.row.popup.server_body", lang); }
+  // held: held by the remote workspace's force-detach mark without losing a connection of its own (another row of the
+  // same remote workspace, or after a restart). Not connected, with a body that says why it does not connect on its own.
+  // Over a last screen (shape) the row did lose its connection, so the title is Disconnected; the body is the same.
+  if (kind === "held") { title = rt(shape ? "remote.row.popup.user_title" : "remote.row.popup.idle_title", lang); body = rt("remote.row.popup.held_body", lang); }
   if (kind === "idle") title = rt("remote.row.popup.idle_title", lang);
   if (kind === "failed") { title = rt("remote.row.popup.failed_title", lang); body = remoteReasonText({ remoteReason: reason, remoteProfile: profile, remoteName }, lang); }
-  // closed: the remote workspace was closed elsewhere (another client, the remote Tasty) while this row was connected
-  // in this run. Nothing failed, so the title says it was closed; the body is the workspace-missing reason.
+  // closed: the remote workspace is gone. It was closed elsewhere (another client, the remote Tasty) while this row
+  // was connected in this run, or a connect or Reconnect found it missing (after a restart too). The failed kind never
+  // carries workspace_missing: that reason is always this kind. The title says it was closed; the body is the reason.
   if (kind === "closed") { title = rt("remote.row.popup.closed_title", lang); body = remoteReasonText({ remoteReason: "workspace_missing", remoteProfile: profile, remoteName }, lang); }
-  // closed: Reconnect stays in its place, disabled (2026-11-11, director: an action that cannot succeed is shown
+  // closed: the button stays in its place, disabled (2026-11-11, director: an action that cannot succeed is shown
   // disabled, never hidden). The remote workspace is gone, so it would always fail. The body above it is the reason;
-  // no tooltip or extra line repeats it. Not trying, so no Spinner and the label stays Reconnect.
+  // no tooltip or extra line repeats it. Not trying, so no Spinner, and the label keeps its word: Reconnect over the
+  // last screen (shape, row word disconnected), Connect on the bare workspace when the row had no screen in this run
+  // (row word not connected, after a restart too).
   const unavailable = kind === "closed";
   const label = trying
     ? rt(shape ? "child_graph.reconnecting" : "remote.row.popup.connecting", lang)
@@ -154,7 +166,7 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
   return (
     <div role="dialog" aria-label={name} lang={lang} data-remote-popup={kind}
       style={{ width, maxWidth: "calc(100% - 2 * var(--tasty-space-md))", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)",
-        padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)",
+        padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
         borderRadius: "var(--tasty-radius)", boxShadow: shape ? "var(--tasty-shadow-modal)" : "var(--tasty-shadow-popover)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
         <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-remote-raised)" }}><Icon name="remote" size="var(--tasty-icon-size-md)" /></span>
@@ -188,25 +200,27 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
 // shape = true: the last tab bar and panes as they were under the workspace-clipped scrim, the popup on it.
 // The scrim takes the pointer (user decision, R-58 Q1), so they are inert like anything under a scrim:
 // no selection, copy or scroll, no link is caught and no picker opens there.
-export function RemoteWorkspaceContent({ shape = false, width = "var(--tasty-size-560)", height = "var(--tasty-size-320)", children }) {
-  const line = (t, c) => <div style={{ whiteSpace: "pre", color: c || "var(--tasty-surface-terminal-focused-fg)" }}>{t}</div>;
+// The strip under the scrim is the Tab component's, on the raised ground of the focused pane: the remote row popup opens
+// without taking focus (remote_row.rs focus_on_open false), so the pane that held it keeps its raised strip
+// (tab_bar/view.rs is_focused), as its terminal keeps the focused bed. The scrim only takes the pointer. The strip takes
+// no line under it, as the app's.
+export function RemoteWorkspaceContent({ shape = false, width = "var(--tasty-remote-row-specimen-width)", height = "var(--tasty-remote-row-specimen-height)", children }) {
+  // Default cell ink follows each pane's key focus (RULES.md section 4): the left pane holds it, the right one does not.
+  const line = (t, focused = true) => <div style={{ whiteSpace: "pre", color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)" }}>{t}</div>;
   return (
     <div style={{ position: "relative", width, maxWidth: "100%", height, overflow: "hidden", boxSizing: "border-box",
       border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-app)" }}>
       {shape && (
         <div data-audit-exempt="under-scrim" aria-hidden style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-            {["build", "logs"].map((t, i) => (
-              <span key={t} style={{ display: "inline-flex", alignItems: "center", padding: "0 var(--tasty-space-md)", fontSize: "var(--tasty-font-size-caption)",
-                background: i === 0 ? "var(--tasty-tab-bg-active)" : "transparent", color: i === 0 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)" }}>{t}</span>
-            ))}
+          <div style={{ height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "stretch", background: "var(--tasty-tab-bg-raised)" }}>
+            {["build", "logs"].map((t, i) => <Tab key={t} label={t} icon={<Icon name="terminal" />} active={i === 0} ground="raised" />)}
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>
-            <div style={{ flex: 1, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-terminal-focused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" }}>
+            <div data-terminal-content="" style={{ flex: 1, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-terminal-focused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" }}>
               {line("$ cargo build --release")}{line("   Compiling tasty-core v0.9.0")}{line("   Compiling tasty-remote v0.9.0")}{line("error: mismatched types at src/main.rs:42")}
             </div>
-            <div style={{ flex: 1, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-bed-unfocused)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" }}>
-              {line("$ tail -f deploy.log")}{line("12:04:31 rollout 3/5")}{line("12:04:40 rollout 4/5")}
+            <div data-terminal-content="" style={{ flex: 1, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-bed-unfocused)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" }}>
+              {line("$ tail -f deploy.log", false)}{line("12:04:31 rollout 3/5", false)}{line("12:04:40 rollout 4/5", false)}
             </div>
           </div>
         </div>
@@ -219,10 +233,10 @@ export function RemoteWorkspaceContent({ shape = false, width = "var(--tasty-siz
 
 // ── Close the workspace on the remote — the confirmation ──
 // Window-scope centred confirm on the scrim, as Delete category. last = opened by closing the last tab or pane.
-export function CloseOnRemoteDialog({ lang = "en", name = "tasty-core", profile = "gx10", last = false }) {
+export function CloseOnRemoteDialog({ lang = "en", name = "tasty-core", profile = "host", last = false }) {
   return (
     <div role="alertdialog" lang={lang} aria-label={rt("remote.row.close_remote.title", lang, name)}
-      style={{ width: "var(--tasty-info-modal-width)", maxWidth: "100%", boxSizing: "border-box", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)",
+      style={{ width: "var(--tasty-info-modal-width)", maxWidth: "100%", boxSizing: "border-box", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
         borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)", textAlign: "left" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-md) 0" }}>
         <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-size-1)", color: "var(--tasty-accent-danger-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
@@ -243,14 +257,14 @@ export function CloseOnRemoteDialog({ lang = "en", name = "tasty-core", profile 
 // ── The saved remote row's menu (the OS menu in the app: order, wording, separators and disabled only) ──
 // What each state allows:
 //   Connect / Reconnect — disconnected, not connected (a row with a screen in this run says Reconnect)
-//                         · not when closed elsewhere
+//                         · not when the remote workspace is gone (closed)
 //   Disconnect          — connected, connecting, reconnecting
 //   Close locally       — always
 //   Close remote …      — connected only
-// closed = the remote workspace was closed elsewhere while this row was connected in this run (the popup's
-// kind "closed", ws.remoteClosed): disconnected, and Reconnect stays in its place, disabled (2026-11-11, director:
-// an action that cannot succeed is shown disabled, never hidden). It is not saved, so after a restart the row is
-// not connected again and Connect is enabled.
+// closed = the remote workspace is gone in this run: closed elsewhere while this row was connected, or a connect or
+// Reconnect found it missing (the popup's kind "closed", ws.remoteClosed). Connect or Reconnect stays in its place,
+// disabled (2026-11-11, director: an action that cannot succeed is shown disabled, never hidden). It is not saved, so
+// after a restart the row is not connected again and Connect is enabled until a connect finds it missing again.
 export function remoteMenuEnabled(state, closed = false) {
   return {
     connect: (state === "disconnected" || state === "not_connected") && !closed,
@@ -265,7 +279,9 @@ export function isSavedRemoteRow(ws) {
   return !!(ws && ws.mirror && ws.remoteProfile);
 }
 // onAct: called by every enabled item (the menu closes). categories: names to move the row to, or null when off.
-export function RemoteRowMenuItems({ state = "connected", closed = false, lang = "en", categories = null, forceDetach = false, onAct }) {
+// No Force detach: a saved remote row is a mirror, and no other client can hold a mirror, so the item and its
+// separator are left out, not disabled (local workspace menus only, sidebar_context_menu.jsx).
+export function RemoteRowMenuItems({ state = "connected", closed = false, lang = "en", categories = null, onAct }) {
   const on = remoteMenuEnabled(state, closed);
   return (
     <>
@@ -285,7 +301,6 @@ export function RemoteRowMenuItems({ state = "connected", closed = false, lang =
           <MenuItem label="New category" onClick={onAct} />
         </>
       )}
-      {forceDetach && (<><MenuItem separator /><MenuItem label="Force detach" onClick={onAct} /></>)}
       <MenuItem separator />
       <MenuItem label={rt(HAS_SHAPE[state] ? "child_graph.reconnect" : "remote.row.popup.connect", lang)} disabled={!on.connect} onClick={on.connect ? onAct : undefined} />
       <MenuItem label={rt("remote.row.menu.disconnect", lang)} disabled={!on.disconnect} onClick={on.disconnect ? onAct : undefined} />

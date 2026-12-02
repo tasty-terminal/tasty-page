@@ -85,7 +85,7 @@ function HtmlAddressField({ kind = "local", address = "", state = "idle", skippe
     <div style={{ flex: 1, minWidth: "var(--tasty-html-address-field-min-width)", display: "flex", alignItems: "center", gap: "var(--tasty-input-gap)",
       height: "var(--tasty-input-height)", padding: "0 var(--tasty-space-sm)", borderRadius: "var(--tasty-input-radius)",
       background: readOnly ? "var(--tasty-input-readonly-bg)" : "var(--tasty-input-bg)", border: "var(--tasty-border-width) solid " + border,
-      boxShadow: editing ? "0 0 0 var(--tasty-focus-ring-width) color-mix(in srgb, " + (state === "error" ? "var(--tasty-input-border-invalid)" : "var(--tasty-border-focus)") + " 35%, transparent)" : "none" }}>
+      boxShadow: editing ? "0 0 0 var(--tasty-border-width) " + border : "none" }}>
       <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-input-icon-fg)" }}><HaIcon name={glyph} size="var(--tasty-icon-size-sm)" /></span>
       <span style={{ flex: 1, minWidth: 0, fontFamily: empty ? "var(--tasty-font-ui)" : "var(--tasty-font-mono)", fontSize: "var(--tasty-input-font-size)",
         color: empty ? "var(--tasty-input-placeholder)" : editing ? "var(--tasty-input-fg)" : readOnly ? "var(--tasty-input-readonly-fg)" : "var(--tasty-html-address-value-fg)",
@@ -152,7 +152,7 @@ function HtmlSizeBanner({ kind = "file", name = "assets/hero-video.mp4", size = 
             <div style={{ fontSize: "var(--tasty-banner-body-font-size)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-banner-body-fg)" }}>{HA_COPY.limitBody}</div>
           )}
         </div>
-        <span style={{ flex: "none", display: "flex", gap: "var(--tasty-space-sm)", marginLeft: narrow ? "calc(var(--tasty-icon-size-md) + var(--tasty-banner-gap))" : 0, width: narrow ? "100%" : "auto" }}>
+        <span style={{ flex: "none", display: "flex", gap: "var(--tasty-space-sm)", marginLeft: narrow ? "calc(var(--tasty-icon-size-md) + var(--tasty-banner-gap))" : 0, width: narrow ? "calc(100% - var(--tasty-icon-size-md) - var(--tasty-banner-gap))" : "auto" }}>
           <Button size="sm" variant="ghost" ground="raised" style={{ whiteSpace: "nowrap" }}>{file ? HA_COPY.decline : HA_COPY.stop}</Button>
           <Button size="sm" variant="secondary" style={{ whiteSpace: "nowrap" }}>{file ? HA_COPY.allow : HA_COPY.cont}</Button>
         </span>
@@ -168,7 +168,7 @@ function HtmlAddressSurfaceG({ width, height = 300, label = "report.html", bar =
   
   return (
     <div style={{ width, height, flex: width ? "none" : 1, minWidth: 0, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", overflow: "hidden" }}>
-      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)" }}>
         <HsTab label={label} icon="html" active />
       </div>
       {!noBand && <HtmlAddressBar narrow={narrow} {...bar} />}

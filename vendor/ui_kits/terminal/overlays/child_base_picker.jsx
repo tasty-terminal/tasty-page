@@ -12,8 +12,9 @@ import { gt } from "./graph_copy.js";
 //
 // Source of the levels (tasty, read only): one engine per window holds that window's workspace categories and
 // workspaces (docs/architecture/multi-window.md, crates/tasty-model/src/workspace_category.rs); a window closed
-// while its sessions run is a parked engine. PaneGroup / SurfaceGroup are split layouts, not containers
-// (docs/concepts/ubiquitous-language.md), so they fold away: panes and surfaces list in layout order.
+// while its sessions run is a parked engine, listed like any other (user decision 14-6). PaneGroup / SurfaceGroup
+// are split layouts, not containers (docs/concepts/ubiquitous-language.md), so they are not levels (14-3): panes
+// and surfaces list in layout order.
 //
 // Rows reuse the sidebar's look: the category is the sidebar category band (caps label, count, hairlines),
 // the workspace is the sidebar row's status dot + name (remote glyph and host on a mirror); window, pane, tab
@@ -23,29 +24,38 @@ import { gt } from "./graph_copy.js";
 // child relations form only between terminals. A workspace, tab or pane with no terminal surface is left out; with no
 // terminal surface in any window the picker is disabled and reads child_graph.base_empty.
 //
-// Folding (recommended; the alternative `allLevels` draws every level):
-//   - category level only when workspace categories are on; the reserved one reads "Workspaces"; empty ones hide.
-//   - pane level only when the workspace has two or more panes.
-//   - a tab holding one surface is one row: tab title, the surface's glyph, the surface id as meta.
-// Windows: numbered in open order (Window 1, 2, …), the graph's own window marked This window; with one window in the
-// app the window level is left out (Q15, tasty recommendation 14-2, awaiting the user).
+// Levels (user decisions 14-1 to 14-4): every level is drawn even when it holds one item — a workspace with one
+// pane still has its pane row, a tab with one surface still has its tab row and its surface row. Only two levels are
+// left out: the category level when workspace categories are off (14-1; the reserved one reads "Workspaces", empty
+// ones hide), and the window level when the app has one window (14-2).
+// Categories on or off is one value for every window, `categoriesOn`: the app's setting
+// (general.workspace_categories_enabled) is app-wide, and a change to it reaches every window and every parked
+// window at once, so no two windows in the picker can differ. 14-1 reads per window; with one app-wide value that
+// is every window or none.
+// Windows (14-2, 14-2b, 14-6): numbered in the order they were opened (Window 1, 2, …), listed in that order; a
+// parked window keeps its number and its place, with no mark of its own. The window the graph is in adds
+// " · This window" after its number, in the muted ink, on the same line.
 // Open state: windows and categories open; the path to the current base open and its row selected; the rest closed.
 // Filter: surface name, surface id or workspace name; matches show with their path open; none → no_match.
 
 const SURF = (id, name, over) => ({ id, name, ...over });
 const ONE = (title, s) => ({ title, surfaces: [s] });
 
-// Mock tree. Ids match the child graph mocks so a pick shows a graph. Windows in open order (Q15, tasty
-// recommendation 14-2): Window 1, Window 2, …; the one the graph is in says "This window" wherever it falls.
-// Open and closed windows share one sequence and a window keeps its number when it closes, so no two
-// rows read the same number (recommended while Q12 and Q15 are open): here the closed window is 3.
+// Mock tree. Ids match the child graph mocks so a pick shows a graph. Windows in open order: Window 1, 2, 3; the
+// one the graph is in (3) says "This window". Window 2 is parked (its OS window closed, its sessions running): it is
+// drawn like the others (14-6); `parked` only documents the mock.
 const PICKER_WINDOWS = [
   { id: "w1", n: 1, categories: [
     { id: 0, reserved: true, workspaces: [
       { id: "ws-notes", name: "notes", status: "idle", panes: [{ tabs: [ONE("zsh", SURF("s_n1", "zsh"))] }] },
     ] },
   ] },
-  { id: "w2", n: 2, current: true, categories: [
+  { id: "p1", n: 2, parked: true, categories: [
+    { id: 0, reserved: true, workspaces: [
+      { id: "ws-nightly", name: "nightly", status: "running", panes: [{ tabs: [ONE("nightly-build", SURF("s_q1", "nightly-build"))] }] },
+    ] },
+  ] },
+  { id: "w2", n: 3, current: true, categories: [
     { id: 0, reserved: true, workspaces: [
       { id: "ws-tasty", name: "tasty", status: "agent", panes: [
         { tabs: [ONE("conductor", SURF("s_01HX4K", "conductor")), { title: "builder", surfaces: [SURF("s_01HX7Q", "builder"), SURF("s_01HX9A", "test-runner")] }] },
@@ -61,11 +71,6 @@ const PICKER_WINDOWS = [
       ] },
     ] },
   ] },
-  { id: "p1", n: 3, closed: true, categories: [
-    { id: 0, reserved: true, workspaces: [
-      { id: "ws-nightly", name: "nightly", status: "running", panes: [{ tabs: [ONE("nightly-build", SURF("s_q1", "nightly-build"))] }] },
-    ] },
-  ] },
 ];
 
 function surfacesOf(windows) {
@@ -76,13 +81,13 @@ function surfacesOf(windows) {
 }
 
 // Flatten the tree into rows: { key, kind, level, ... }. `open` is a Set of keys; `match` a Set of surface ids or null.
-function rowsOf(windows, { open, match, categoriesOn, allLevels, sel, lang }) {
+function rowsOf(windows, { open, match, categoriesOn }) {
   const rows = [];
   const keep = (s) => !match || match.has(s.id);
   const wsHas = (ws) => ws.panes.some((p) => p.tabs.some((t) => t.surfaces.some(keep)));
   const isOpen = (k) => (match ? true : open.has(k));
   const shown = windows.filter((w) => w.categories.some((c) => c.workspaces.some(wsHas)));
-  const oneWindow = windows.length === 1; // one window in the app: no window level (Q15, recommendation 14-2)
+  const oneWindow = windows.length === 1; // one window in the app: no window level (14-2)
   const wo = oneWindow ? 0 : 1;
   shown.forEach((w) => {
     const cats = w.categories.filter((c) => c.workspaces.some(wsHas));
@@ -100,17 +105,17 @@ function rowsOf(windows, { open, match, categoriesOn, allLevels, sel, lang }) {
         const wsk = `${ck}/${ws.id}`;
         rows.push({ key: wsk, kind: "workspace", level: wl, ws, open: isOpen(wsk) });
         if (!isOpen(wsk)) return;
-        const panes = ws.panes.filter((p) => p.tabs.some((t) => t.surfaces.some(keep)));
-        const paneRows = allLevels || panes.length > 1;
-        panes.forEach((p, pi) => {
+        // every pane, tab and surface level, even with one item in it (14-4)
+        ws.panes.forEach((p, pi) => {
+          if (!p.tabs.some((t) => t.surfaces.some(keep))) return;
           const pk = `${wsk}/p${pi}`;
-          if (paneRows) rows.push({ key: pk, kind: "pane", level: wl + 1, n: ws.panes.indexOf(p) + 1, open: isOpen(pk) });
-          if (paneRows && !isOpen(pk)) return;
-          const tl = wl + (paneRows ? 2 : 1);
-          p.tabs.filter((t) => t.surfaces.some(keep)).forEach((t, ti) => {
-            const tk = `${pk}/t${ti}`;
+          rows.push({ key: pk, kind: "pane", level: wl + 1, n: pi + 1, open: isOpen(pk) });
+          if (!isOpen(pk)) return;
+          const tl = wl + 2;
+          p.tabs.forEach((t, ti) => {
             const ss = t.surfaces.filter(keep);
-            if (!allLevels && t.surfaces.length === 1) { rows.push({ key: tk, kind: "surface", level: tl, s: ss[0], ws, w, label: t.title }); return; }
+            if (!ss.length) return;
+            const tk = `${pk}/t${ti}`;
             rows.push({ key: tk, kind: "tab", level: tl, t, open: isOpen(tk) });
             if (!isOpen(tk)) return;
             ss.forEach((s) => rows.push({ key: `${tk}/${s.id}`, kind: "surface", level: tl + 1, s, ws, w, label: s.name }));
@@ -161,21 +166,41 @@ function CategoryBand({ label, count, open, level, onToggle }) {
   );
 }
 
-function PickerTree({ windows = PICKER_WINDOWS, value, onPick, query = "", categoriesOn = true, allLevels = false, lang = "en", initialOpen }) {
-  const [open, setOpen] = React.useState(() => initialOpen || pathKeys(windows, value, categoriesOn));
+// every expandable key, for a gallery frame that shows the whole tree open
+function allKeys(windows) {
+  const keys = new Set();
+  windows.forEach((w) => { keys.add(w.id); w.categories.forEach((c) => { keys.add(`${w.id}/c${c.id}`);
+    c.workspaces.forEach((ws) => { const wsk = `${w.id}/c${c.id}/${ws.id}`; keys.add(wsk);
+      ws.panes.forEach((p, pi) => { keys.add(`${wsk}/p${pi}`); p.tabs.forEach((t, ti) => keys.add(`${wsk}/p${pi}/t${ti}`)); }); }); }); });
+  return keys;
+}
+
+function PickerTree({ windows = PICKER_WINDOWS, value, onPick, query = "", categoriesOn = true, lang = "en", openAll = false }) {
+  const [open, setOpen] = React.useState(() => (openAll ? allKeys(windows) : pathKeys(windows, value, categoriesOn)));
   const q = query.trim().toLowerCase();
   const match = q ? new Set(surfacesOf(windows).filter((s) => [s.name, s.id, s.ws.name].some((v) => String(v).toLowerCase().includes(q))).map((s) => s.id)) : null;
-  const rows = rowsOf(windows, { open, match, categoriesOn, allLevels, lang });
+  const rows = rowsOf(windows, { open, match, categoriesOn });
   const toggle = (k) => setOpen((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  // On open the base row is scrolled into the tree's scroll area (centred when it was outside it); only the
+  // tree moves, the filter field stays put. Later toggles and filtering do not scroll.
+  const treeRef = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = treeRef.current && treeRef.current.querySelector('[aria-selected="true"]');
+    const box = el && el.closest(".tasty-scroll");
+    if (!box) return;
+    const d = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (d < 0 || d + el.offsetHeight > box.clientHeight) box.scrollTop += d - (box.clientHeight - el.offsetHeight) / 2;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (match && !match.size) return <div style={{ ...muted, fontSize: "var(--tasty-select-font-size)", padding: "0 var(--tasty-menu-item-padding-x)", height: "var(--tasty-menu-item-height)", display: "flex", alignItems: "center" }}>{gt("child_graph.picker.no_match", lang)}</div>;
   return (
-    <div role="tree" style={{ display: "flex", flexDirection: "column" }}>
+    <div ref={treeRef} role="tree" style={{ display: "flex", flexDirection: "column" }}>
       {rows.map((r) => {
         if (r.kind === "category") return <CategoryBand key={r.key} level={r.level} open={r.open} count={r.count} label={r.c.reserved ? "Workspaces" : r.c.name} onToggle={() => toggle(r.key)} />;
         if (r.kind === "window") {
           return <TreeRow key={r.key} role="treeitem" aria-expanded={r.open} level={r.level} expandable open={r.open} onClick={() => toggle(r.key)}
-            icon={<Icon name="layoutGrid" />} label={r.w.closed ? gt("child_graph.picker.closed_window", lang, r.w.n) : gt("child_graph.picker.window", lang, r.w.n)}
-            meta={r.w.current ? <span style={muted}>{gt("child_graph.picker.this_window", lang)}</span> : null} />;
+            icon={<Icon name="layoutGrid" />}
+            label={<>{gt("child_graph.picker.window", lang, r.w.n)}{r.w.current && <span style={{ color: "var(--tasty-text-muted)" }}>{" · "}{gt("child_graph.picker.this_window", lang)}</span>}</>} />;
         }
         if (r.kind === "workspace") {
           return <TreeRow key={r.key} role="treeitem" aria-expanded={r.open} level={r.level} expandable open={r.open} onClick={() => toggle(r.key)}
@@ -197,7 +222,7 @@ function PickerTree({ windows = PICKER_WINDOWS, value, onPick, query = "", categ
 // open alone pins the popover (gallery frames); open with onOpenChange is a controlled picker that the
 // trigger, an outside click, Esc and a pick still open and close (the surface opens it from its canvas too).
 function BasePicker({ windows = PICKER_WINDOWS, value, onChange, lang = "en", block = false, open: openP, onOpenChange, query: queryP, inline = false,
-  categoriesOn = true, allLevels = false, style }) {
+  categoriesOn = true, openAll = false, style }) {
   const [openS, setOpenS] = React.useState(false);
   const [queryS, setQueryS] = React.useState("");
   const rootRef = React.useRef(null);
@@ -234,7 +259,7 @@ function BasePicker({ windows = PICKER_WINDOWS, value, onChange, lang = "en", bl
       </label>
       <div role="separator" style={{ flex: "none", height: "var(--tasty-border-width)", margin: "var(--tasty-space-xs) 0", background: "var(--tasty-menu-separator)" }} />
       <div className="tasty-scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
-        <PickerTree windows={windows} value={value} query={query} categoriesOn={categoriesOn} allLevels={allLevels} lang={lang}
+        <PickerTree windows={windows} value={value} query={query} categoriesOn={categoriesOn} openAll={openAll} lang={lang}
           onPick={(s) => { onChange && onChange(s.id); if (live) setOpen(false); }} />
       </div>
     </div>
@@ -259,6 +284,6 @@ function BasePicker({ windows = PICKER_WINDOWS, value, onChange, lang = "en", bl
   );
 }
 
-const PICKER_ONE_WINDOW = [{ ...PICKER_WINDOWS[1], id: "w1", n: 1 }];
+const PICKER_ONE_WINDOW = [{ ...PICKER_WINDOWS[2], id: "w1", n: 1 }];
 
 export { BasePicker, PickerTree, PICKER_WINDOWS, PICKER_ONE_WINDOW, surfacesOf };

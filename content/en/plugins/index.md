@@ -1,4 +1,4 @@
-<!-- source-hash: 806d3e373cba -->
+<!-- source-hash: 4f433685b9ef -->
 # Plugins
 
 Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Codex integrations. Manage bundled plugins or install new ones.
@@ -10,6 +10,8 @@ Features such as the Markdown viewer, the image viewer and the Claude Code integ
 - Plugins are installed in `~/.tasty/plugins/<id>/`, with logs in `~/.tasty/plugins-logs/<id>.log`.
 - The bundled plugins are installed automatically on first launch. After that they can be disabled or removed exactly like plugins you installed yourself. A bundled plugin you removed is not reinstalled on the next launch.
 - When a plugin is disabled, the Surface kinds · commands · menu items it added disappear with it. This takes effect right away when you disable or remove it while Tasty is running: opening a new Surface of such a kind fails with the reason that the plugin providing it is turned off or has not reconnected yet. Surfaces you already opened stay as they are and pick up again when you enable the plugin, but their scroll position and any unsaved content are lost.
+
+When you open a plugin screen as a tab from Tools, the command palette, or a plugin command shortcut, it opens in the pane containing the Surface targeted at the time of input. In the palette, pressing `Enter` determines the pane and the Surface that supplies the working directory. See [Resuming remote work](../remote/attach.md) for what happens while a mirror is creating a tab or split.
 
 When you enable or disable a plugin, Tasty confirms the save before applying the runtime change. Installation and trust choices also report their result after saving. A failed or unconfirmed save is not reported as success. An enable saved during shutdown takes effect on the next launch; shutdown does not start a new plugin process. A change whose result remains unconfirmed at the shutdown deadline is not reported as successful or automatically replayed.
 
@@ -25,6 +27,8 @@ When you enable or disable a plugin, Tasty confirms the save before applying the
 | **Claude Code** | `com.tasty.claude` | Multi-agent commands that launch Claude Code inside Tasty, spawn child instances, send them messages and get notified on completion | `tasty claude launch` · `spawn` · `tell` … — [Working with Claude and Codex](../agents/claude-codex.md) |
 | **Codex** | `com.tasty.codex` | Does the same as above for the Codex CLI | `tasty codex launch` · `spawn` · `tell` … — same page |
 
+Plugin popups such as Clipboard Viewer and Git appear only in the window where you open them from the **Tools** menu, the command palette, or a keyboard shortcut. If you try to reopen a popup from another window, it stays in the window where it first opened. Closing that window closes the popup immediately. When Tasty hides the last window or minimizes it to the background, the popup stays open. See [**Close behavior**](../customize/settings.md#general) for details. When a plugin opens a popup in response to an event on a Surface, the popup appears in the window containing that Surface. Events unrelated to a Surface cannot open these popups. Plugin popups also collapse on narrow Surfaces as described in [Popups](../using/panes-tabs-splits.md#popups).
+
 How to use each Surface kind is in [Managing and viewing files](../using/files.md). There are also demo · experimental plugins that ship only in development builds; they are not included in the distribution.
 
 ### Settings added by plugins
@@ -33,7 +37,7 @@ In the **Settings** window, plugin pages appear in two places.
 
 - **Appearance** > **Markdown** — Font settings applied only to Markdown Surfaces · **Allow remote content** (off by default — blocks external http/https resources the document loads).
 - **Appearance** > **HTML** — **Default zoom** (%) · **Color scheme** (follow theme / light / dark) · **Allow remote content** (off by default — blocks external http/https resources) · **Sandbox scripts** (on by default).
-- **Plugins** > **Claude Code** — **Spawn child warning threshold** · **Seconds without child output before notifying the parent** (`no_output_notice_secs`, default 600 seconds, range 60–86400 seconds). See [section 4 of Working with Claude and Codex](../agents/claude-codex.md#4-receiving-completion-notifications) for details.
+- **Plugins** > **Claude Code** — **Child count warning threshold** · **Seconds without child output before notifying the parent** (`no_output_notice_secs`, default 600 seconds, range 60–86400 seconds). See [section 4 of Working with Claude and Codex](../agents/claude-codex.md#4-receiving-completion-notifications) for details.
 - **Plugins** > **Codex** — **Spawn child warning threshold** · **Default approval policy** · **Default sandbox mode**.
 
 A plugin that adds a Surface drawn as a web page, even one you installed yourself, applies the zoom, color scheme, allow remote content, and sandbox scripts values from its own settings page to that Surface, the same way HTML does. Values you have not changed follow the defaults the plugin sets, and on a Surface that supports the zoom shortcuts, the shortcuts change that plugin's zoom value.
@@ -88,6 +92,10 @@ When one of these folders is newly found, one warning per folder is left in the 
 The **Add plugin** tab.
 
 Plugin ids starting with `com.tasty.` are reserved for official Tasty plugins. A `com.tasty.*` id absent from Tasty’s official list is rejected in every build before signature verification and cannot be installed with **Add anyway** or `--allow-unverified`. This check examines only the id; ids on the official list still undergo signature verification. A folder with a `com.tasty.*` id absent from the official list is not registered even if placed directly under the plugins folder; if its manifest can be read, it appears in **Attention**, where you can remove it.
+
+A plugin can specify the minimum Tasty version with the optional `min_tasty_version` manifest key. The value is a string with three numbers separated by dots, such as `"0.14.1"`. An invalid value, including one with a prerelease or build suffix, produces a manifest error.
+
+If a plugin requires a newer version of Tasty, the **Add plugin** tab shows the required and current versions and blocks the addition. `tasty plugin install` and `tasty plugin doctor` also report a version error. `tasty plugin upgrade-builtins` applies the same rule to bundled items it would copy or replace. Update Tasty to at least the required version or choose a compatible release of the same plugin. **Add anyway** and `--allow-unverified` apply only to signature verification.
 
 1. In the **Plugin folder** field, enter a folder containing `tasty-plugin.toml`, or pick one with **Find folder…**. The Tasty folder picker confirms the selected subfolder, or the current folder when no row is selected. Double-click enters a folder; Enter confirms it. Cancelling keeps the field unchanged.
 2. Choosing a folder validates it immediately. If you typed a path, press **Verify**. The manifest card appears right under the field: name · version · id · authors · description · surface kinds · source path, plus the homepage when the plugin has one. An `http://` or `https://` address is an underlined link that opens in your browser (if the browser can't be started, a notice says it couldn't be opened); any other value is shown as plain text. With several authors, the first one is followed by `+N`; hover to see them all. Editing the path clears the card, so press **Verify** again. If the folder has no `tasty-plugin.toml` or the file can't be parsed, a **Can't read tasty-plugin.toml** box takes the card's place with the reader's error on the line below. If the file reads but breaks a manifest rule (for example, the listed binary is not in the folder), a **tasty-plugin.toml is not valid** box appears in the same place with what is wrong on the line below. A `com.tasty.*` id absent from the official list is also rejected with this box. The line below shows the original English reason, `plugin id '<id>' uses the reserved com.tasty. prefix but is not an official Tasty plugin`, and no preview or add button appears. Fix the path and press **Verify** again.

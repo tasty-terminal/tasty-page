@@ -34,6 +34,10 @@ export default {
     footerFontNote: "디자인 갤러리에 사용된 D2Coding 글꼴의 라이선스:",
     footerFontLicense: "SIL Open Font License 1.1",
     footerFontSource: "출처:",
+    footerIconNote: "디자인 갤러리에는 Lucide 아이콘과 도형이 같거나 그 도형을 바탕으로 수정한 아이콘이 있습니다. ",
+    footerIconLicense: "ISC\u00a0License",
+    footerIconMitLicense: "MIT\u00a0License",
+    footerIconSource: "출처: ",
     stale: "한국어 원문이 바뀌어 영어 번역에 최신 내용이 빠져 있을 수 있습니다. 최신 내용은 한국어 원문에서 확인하세요.",
     translateCta: "한국어 원문 보기",
   },
@@ -151,6 +155,7 @@ export default {
     ctaInstall: "설치 가이드",
     shellHeading: "워크스페이스",
     shellTask: "다음 릴리스 준비",
+    shellSidebar: "사이드바",
     shellDoc: {
       splitTitle: "실행은 왼쪽, 문서는 오른쪽",
       splitBody: "한 탭 안에 터미널과 문서를 나란히 두세요. 명령을 실행하면서 필요한 설명을 바로 확인할 수 있습니다.",
@@ -189,6 +194,7 @@ export default {
   },
   diagrams: {
     windowAnatomy: {
+      name: "윈도우 구성도",
       titlebar: "타이틀바",
       sidebar: "사이드바",
       tabstrip: "탭 스트립",
@@ -196,6 +202,7 @@ export default {
       statusbar: "상태바",
       workspaces: "워크스페이스",
     },
+    settingsWindow: { name: "설정 윈도우 구성도" },
     workflow: {
       caption: "디자인 컴포넌트로 구성한 배치 예시입니다. 실제 터미널은 아래 순서로 만들어 보세요.",
       labels: ["구현하는 곳", "테스트하는 곳"],

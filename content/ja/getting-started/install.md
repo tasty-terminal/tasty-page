@@ -1,19 +1,21 @@
-<!-- source-hash: 5b61af467604 -->
+<!-- source-hash: 289ee5970b06 -->
 # インストール
 
 Tasty の Windows・macOS・Linux 用インストールファイルは、GitHub リリースページからアーキテクチャ別にダウンロードできます。macOS は Apple Silicon をサポートしています。
 
-インストールファイルは [GitHub リリースページ](https://github.com/zilhak/tasty/releases) からダウンロードしてください。現在、インストールスクリプトやパッケージマネージャー（apt リポジトリ、Homebrew、winget など）によるインストールは提供していません。
+インストールファイルは [GitHub リリースページ](https://github.com/tasty-terminal/tasty/releases) からダウンロードしてください。現在、インストールスクリプトやパッケージマネージャー（apt リポジトリ、Homebrew、winget など）によるインストールは提供していません。
 
 ## インストールファイルを選ぶ
 
 `{ver}` にはバージョン（例: `0.10.3`）が入ります。
 
+**Linux 版 Tasty はどのファイル形式でも glibc 2.39 以上が必要です。** 以下の形式ごとの条件は ARM64 にも適用されます。バージョン番号の後ろの `+` は、そのバージョン以上を表します。
+
 | OS | アーキテクチャ | ファイル | 説明 |
 |----|---------|------|------|
-| Linux | x86_64 | `tasty_{ver}-1_amd64.deb` | Debian / Ubuntu / Mint |
-| Linux | x86_64 | `tasty-{ver}-1.x86_64.rpm` | Fedora / RHEL / openSUSE |
-| Linux | x86_64 | `Tasty-{ver}-x86_64.AppImage` | ディストリビューションを問わない単一ファイル |
+| Linux | x86_64 | `tasty_{ver}-1_amd64.deb` | Ubuntu 24.04+ / Linux Mint 22+ / Debian 13+ |
+| Linux | x86_64 | `tasty-{ver}-1.x86_64.rpm` | Fedora 40+ / openSUSE Leap 16.0+ / Tumbleweed |
+| Linux | x86_64 | `Tasty-{ver}-x86_64.AppImage` | 単一ファイル。glibc 2.39+ が必要 |
 | Linux | x86_64 | `tasty-{ver}-linux-x64.tar.gz` | 手動インストール用の圧縮ファイル |
 | Linux | aarch64 | `_arm64.deb` / `.aarch64.rpm` / `-aarch64.AppImage` / `-linux-arm64.tar.gz` | ARM64 |
 | Linux | x86_64 | `tasty-headless-{ver}-linux-x64.tar.gz` | [ヘッドレスビルド](#ヘッドレスビルド)（ウィンドウなしでサーバー上で実行） |
@@ -33,12 +35,21 @@ Tasty の Windows・macOS・Linux 用インストールファイルは、GitHub 
 
 ## Linux
 
+表にないディストリビューションにも同じ glibc の条件が適用されます。`.deb` や `.rpm` のインストールには、必要なライブラリを提供するパッケージリポジトリが必要です。
+
+RHEL 10 は glibc 2.39 を提供しており、最低条件を満たしています。RHEL の標準リポジトリだけでは、`.rpm` が必要とする WebKitGTK の依存関係を満たせません。
+
+Ubuntu 22.04、Debian 12、RHEL 9、openSUSE Leap 15.6 では glibc のバージョンが古いため、パッケージのインストール時に glibc の依存関係エラーが発生するか、起動時に `GLIBC_2.39 not found` と表示されます。`ldd --version` を実行し、出力の 1 行目で glibc のバージョンを確認してください。古いディストリビューション向けのビルドは別途提供していません。
+
 ```sh
-# .deb (Debian / Ubuntu / Mint)
+# .deb (Ubuntu 24.04+ / Linux Mint 22+ / Debian 13+)
 sudo apt install ./tasty_{ver}-1_amd64.deb
 
-# .rpm (Fedora / RHEL / openSUSE)
+# .rpm (Fedora 40+)
 sudo dnf install ./tasty-{ver}-1.x86_64.rpm
+
+# .rpm (openSUSE Leap 16.0+ / Tumbleweed)
+sudo zypper install ./tasty-{ver}-1.x86_64.rpm
 
 # .AppImage — インストールせずに実行
 chmod +x Tasty-{ver}-x86_64.AppImage && ./Tasty-{ver}-x86_64.AppImage
@@ -52,11 +63,10 @@ tar -xzf tasty-{ver}-linux-x64.tar.gz && ./tasty-linux-x64/tasty
 - `.deb` / `.rpm` は `tasty` コマンドを PATH に登録し、アプリメニューにアイコンを追加します。パッケージマネージャーが必要なライブラリを一緒にインストールします。
 - GPU アクセラレーション（Vulkan）は `libvulkan1` / `vulkan-loader` がある場合に使用します。なくてもインストール・実行は可能で、OpenGL、それも使えない場合はソフトウェアレンダリングで動作します。
 - `zenity` は推奨パッケージです。すでに実行中の Tasty に新たな起動要求を渡せなかったときに、案内ダイアログを表示するために使います。ない場合はデスクトップ通知で代わりに知らせます。
-- `.AppImage` は実行に使うライブラリをまとめて配布します。アプリメニューへの登録は自分で行ってください（`appimaged` を使用するか、`.desktop` ファイルを `~/.local/share/applications/` に配置してください）。
+- `.AppImage` は実行に使うライブラリの一部を同梱し、glibc はシステムにインストールされているものを使います。アプリメニューへの登録は自分で行ってください（`appimaged` を使用するか、`.desktop` ファイルを `~/.local/share/applications/` に配置してください）。
 - `.tar.gz` は PATH 登録とメニュー登録を自分で行う必要があります。必要なシステムライブラリがない場合は、`tasty` の実行時に何が不足しているかを案内して終了します。
 - ライセンス表記（Tasty の MIT ライセンス本文・同梱するフォントと markdown レンダリングエンジンのライセンス本文・第三者に関する告知文書）は配布物内に同梱されています。配置場所は、`.deb` では `/usr/share/doc/tasty/`、`.rpm` と `.AppImage` では `usr/share/licenses/tasty/`、`.tar.gz` では解凍したディレクトリの最上位です。
-- ビルドの基準が Ubuntu 24.04（glibc 2.39）のため、それより古いディストリビューション（Ubuntu 20.04、Debian 11 など）では `GLIBC_2.39 not found` エラーで起動しない場合があります。古いディストリビューション向けのビルドは別途提供していません。
-- HTML・Markdown ビューアには WebKitGTK 2.40 以上が必要です。ビルドの基準である Ubuntu 24.04 の `libwebkit2gtk-4.1` はこの条件を満たしています。
+- HTML・Markdown ビューアには WebKitGTK 2.40 以上が必要です。Ubuntu 24.04 では `libwebkit2gtk-4.1-0` パッケージがこのライブラリを提供します。
 
 ## macOS
 
@@ -134,10 +144,12 @@ macOS でブラウザーからダウンロードしたファイルは、実行�
 
 ヘッドレスビルドの `tasty` はオプションなしで実行してもウィンドウなしで起動し、ターミナルの作成と操作は `tasty` CLI でのみ行います。別のコンピューターから [リモートアタッチ](../remote/attach.md) で、そのワークスペースを取り込んで表示できます。GUI ビルドに `--headless` を付けて実行しても、ウィンドウなしでは起動せず、通常どおり GUI で起動します。
 
+Tasty を 2 つ同時に実行するには、`TASTY_HOME` でインスタンスごとに別のデータフォルダーを指定してください。実行中の Tasty が同じデータフォルダーのロックを保持し続けている場合、ヘッドレスビルドは標準エラー出力にメッセージを書き込み、終了コード 1 で終了します。詳しくは [Tasty を再び起動した場合](../help/troubleshooting.md#tasty-を再び起動した場合)を参照してください。
+
 配布ファイルがない環境（例: Intel Mac）では、Rust がインストールされた環境でソースから直接ビルドしてください。
 
 ```sh
-git clone https://github.com/zilhak/tasty.git
+git clone https://github.com/tasty-terminal/tasty.git
 cd tasty
 cargo build --release --no-default-features
 ./target/release/tasty
@@ -161,9 +173,13 @@ cargo build --release --no-default-features
 | Linux `.rpm` | `sudo dnf remove tasty` | 上と同じです |
 | Linux AppImage / tar.gz | ファイル・フォルダーを削除してください | 上と同じです |
 | macOS | `Tasty.app` をゴミ箱に移動してください | 上と同じです |
-| Windows `.msi` | **設定 > アプリ** で Tasty をアンインストールしてください | **`~/.tasty/` も一緒に削除されます** — 設定・セッション・テーマを残すには、アンインストール前にバックアップしてください |
+| Windows `.msi` | **設定 > アプリ** で Tasty をアンインストールしてください | 既定では `~/.tasty` が残ります |
 | Windows `.zip` | 解凍したフォルダーを削除してください | `~/.tasty/` は残ります。自分で削除してください |
 | ヘッドレス圧縮ファイル（すべての OS） | 解凍したフォルダーを削除してください | `~/.tasty/` は残ります。自分で削除してください |
+
+ユーザーデータも削除するには、Windows の設定アプリの一覧で Tasty の **変更** <!-- en: Modify --> → **Remove** を選ぶか、`.msi` を再実行して **Remove** を選んでください。アンインストール画面で **Permanently delete settings, history, saved logins and profiles in .tasty** にチェックを入れてください。その状態でアンインストールが正常に完了すると、インストーラーは `~/.tasty` の削除を試みます。削除できないファイルがありデータが残った場合は、**Tasty data deletion incomplete** ダイアログが表示されます。
+
+アプリの一覧で直接 **アンインストール** <!-- en: Uninstall --> を選ぶか、`msiexec /qn` または `msiexec /qb` でアンインストールすると、ユーザーデータは残ります。アップグレードと修復でも残ります。
 
 Windows では `~` は `%USERPROFILE%`（通常は `C:\Users\<名前>`）です。
 
