@@ -105,7 +105,7 @@ export const CONFIG = [
   "    IdentityFile ~/.ssh/id_ed25519",
   "",
   "Host nas",
-  "    HostName 192.168.0.20",
+  "    HostName 10.0.0.20",
   "    User admin",
   "",
   "Host win-dev",
@@ -124,16 +124,16 @@ export const STDERR = [
 export const LONG_STDERR = [
   "debug1: Reading configuration data /data/user/0/dev.tasty.android/files/ssh/config",
   "debug1: /data/user/0/dev.tasty.android/files/ssh/config line 7: Applying options for nas",
-  "debug1: Connecting to 192.168.0.20 [192.168.0.20] port 22.",
+  "debug1: Connecting to 10.0.0.20 [10.0.0.20] port 22.",
   "debug1: Connection established.",
   "debug1: Remote protocol version 2.0, remote software version OpenSSH_9.6",
-  "debug1: Authenticating to 192.168.0.20:22 as 'admin'",
+  "debug1: Authenticating to 10.0.0.20:22 as 'admin'",
   "debug1: Server host key: ssh-ed25519 SHA256:3q2+7w1Jm0eXJ6Wj1mF0b8yQe1C4m9lS2nT7uV0wX4Y",
   "debug1: Authentications that can continue: publickey",
   "debug1: Offering public key: id_ed25519 ED25519 SHA256:hY5jw2R8mVq0bJt7Lk3sFq1nZ0aX9cWp4eUy6iO2dTg",
   "debug1: Authentications that can continue: publickey",
   "debug1: No more authentication methods to try.",
-  "admin@192.168.0.20: Permission denied (publickey).",
+  "admin@10.0.0.20: Permission denied (publickey).",
 ];
 
 export { s };

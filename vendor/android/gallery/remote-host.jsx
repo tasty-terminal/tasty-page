@@ -97,7 +97,7 @@ const CONNECTION = [
   ["conn-config", "SSH config problem", { tone: "error", title: s("conn_config_problem"), detail: <RemoteText label={s("text_from_config")} lines={["/data/ssh/config line 14: Bad configuration option: identitesonly"]} />, actions: <><FrameButton label={s("btn_edit_config")} />{retry}</> }],
   ["conn-local-denied-ask", "Local network off, can ask", { tone: "error", title: s("conn_local_denied"), text: s("conn_local_denied_body"), actions: <FrameButton label={s("btn_ask_permission")} /> }],
   ["conn-local-denied-settings", "Local network off, cannot ask again", { tone: "error", title: s("conn_local_denied"), text: s("conn_local_denied_body"), actions: <FrameButton label={s("btn_open_settings")} /> }],
-  ["conn-local-blocked-granted", "Blocked by Android, permission now given", { tone: "error", title: s("conn_local_blocked"), text: s("conn_local_blocked_body", "nas.local", "192.168.0.20"), actions: retry }],
+  ["conn-local-blocked-granted", "Blocked by Android, permission now given", { tone: "error", title: s("conn_local_blocked"), text: s("conn_local_blocked_body", "nas.local", "10.0.0.20"), actions: retry }],
   ["conn-failed", "Could not connect", { tone: "error", title: s("conn_failed", "build-box"), detail: remote(), actions: retry }],
   ["conn-app-error", "Internal error", { tone: "error", title: s("conn_app_error"), detail: details("russh: unexpected packet type 94 in state Kex"), actions: retry }],
   ["conn-cancelled", "Cancelled: no band, the row says so", null, "cancelled"],
