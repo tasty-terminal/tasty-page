@@ -128,14 +128,14 @@ export function RemoteConfigSection() {
             </View>
             <View name="add-stopped" label="Stopped at a step">
               <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
-                <Band tone="error" title={s("add_stopped_band", s("add_step_register"))} text={s("fail_target")} detail={details("Refused: unknown option IdentitesOnly")} />
+                <Band tone="error" title={s("add_stopped_band", s("add_step_register"))} text={s("fail_profile_store")} detail={details("read profiles.toml: I/O error (os error 5)")} />
                 <GroupHeading label="build-box" /><Steps at={2} failed />
               </AddPage></Phone>
             </View>
             <View name="add-sync-then-stopped" label="The first step's sync failed, then stopped at the third: both bands, the warning first (proposal, still asked)">
               <Phone><AddPage bar={<FormBar><FrameButton primary label={s("btn_try_again")} /></FormBar>}>
                 <Band tone="warning" title={s("add_step_config")} text={s("save_sync_failed")} detail={details("fsync ssh/config: I/O error (os error 5)")} closable />
-                <Band tone="error" title={s("add_stopped_band", s("add_step_register"))} text={s("fail_target")} detail={details("Refused: unknown option IdentitesOnly")} />
+                <Band tone="error" title={s("add_stopped_band", s("add_step_register"))} text={s("fail_profile_store")} detail={details("read profiles.toml: I/O error (os error 5)")} />
                 <GroupHeading label="build-box" /><Steps at={2} failed />
               </AddPage></Phone>
             </View>
