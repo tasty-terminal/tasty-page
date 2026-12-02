@@ -27,11 +27,12 @@ export function hostDetail(h, t = s) {
   return [h.shell !== "auto" && h.shell, ...sessions].filter(Boolean).join(" · ");
 }
 
-// A host row. One problem shows its short name; two or more show their count.
+// A host row. One problem shows its short name; two or more show their count. The mark sits on the name line after the
+// alias, so the detail line (shell, open and closed sessions) has the row's whole width; a long alias is cut first.
 export function HostRow({ h, pressed, t = s }) {
   const p = h.problems || [];
   const mark = p.length === 1 ? t(PROBLEM_SHORT[p[0]]) : p.length > 1 ? t("remote_host_problem", p.length) : null;
-  return <ListRow icon="remote" name={h.alias} detail={hostDetail(h, t)} pressed={pressed} chevron end={mark && <Mark tone="warning" pressed={pressed}>{mark}</Mark>} />;
+  return <ListRow icon="remote" name={h.alias} detail={hostDetail(h, t)} pressed={pressed} chevron nameEnd={mark && <Mark tone="warning" pressed={pressed}>{mark}</Mark>} />;
 }
 
 // The page's sessions group. closed: recent closings, each [alias, reason key, can retry].
@@ -140,7 +141,7 @@ export function RemotePageSection() {
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")})`],
-              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias. Detail line: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: one problem mark, then the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole"],
+              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias, then one problem mark; a long alias is cut before the mark. Detail line, with the row's whole width: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole at the row unit's 48 dp"],
               ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
               ["Sessions group", "A summary row of the sessions this app opened, then one row per recent closing kept: alias, reason, and Can retry when it can be retried. Closings past the kept number drop off without a row"],
               ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],

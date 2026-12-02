@@ -40,7 +40,8 @@ function Pages({ lang }) {
       <Phone lang={lang}>
         <PageFrame title={t("remote_title")} actions={<TitleButton icon="plus" label={t("remote_add_host")} />} more>
           <GroupHeading label={t("remote_hosts_heading")} />
-          {HOSTS.map((h) => <HostRow key={h.alias} h={h} t={t} />)}
+          {/* win-dev with an open session too, so one row has the shell, both counts and a problem mark. */}
+          {HOSTS.map((h) => <HostRow key={h.alias} h={h.alias === "win-dev" ? { ...h, open: 1 } : h} t={t} />)}
           <GroupHeading label={t("host_open_heading")} rule />
           <ListRow icon="folder" name={t("host_open_explorer")} detail={t("host_open_explorer_sub")} chevron />
           <ListRow icon="settings" name={t("host_check_settings")} detail={t("host_check_settings_sub")} chevron />

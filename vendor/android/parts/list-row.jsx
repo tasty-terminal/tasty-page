@@ -20,6 +20,7 @@ export const LIST_ROW_TOKENS = [
   ["icon-size-md", "", "Leading glyph, chevron, end button glyph"],
   ["space-md", "", "Gap between the leading glyph and the text, and before the end"],
   ["space-xs", "", "Gap between marks"],
+  ["space-sm", "", "Gap between the name and a mark on the name line"],
 ];
 
 const v = (name) => `var(--tasty-${name})`;
@@ -31,9 +32,10 @@ export function PathText({ children, style }) {
 }
 
 // lead: a RowCheck before the text. icon: leading glyph. name and detail: the two lines; mono or path draw a line in the mono face. end: marks, a value
-// or an end button. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
+// or an end button. nameEnd: a mark on the name line, after the name, when the detail line needs the row's whole width;
+// the name gives way first. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
 // pressed: a finger on it. rule: the row starts a group without a heading.
-export function ListRow({ lead, icon, name, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, chevron, disabled, reason, pressed, rule, selected }) {
+export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, chevron, disabled, reason, pressed, rule, selected }) {
   const sub = disabled && reason ? reason : detail;
   const subInk = disabled ? v("text-muted") : detailTone ? v(detailTone) : v(pressed ? "text-muted-raised" : "text-muted");
   const nameStyle = { ...cut, fontSize: v("android-popup-font-size"), lineHeight: v("line-height-ui"), color: disabled ? v("text-disabled") : v("text-primary"),
@@ -50,9 +52,11 @@ export function ListRow({ lead, icon, name, nameMono, namePath, detail, detailMo
           style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name={icon} size={v("icon-size-md")} /></span>
       )}
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-        {namePath
-          ? <PathText style={nameStyle}>{name}</PathText>
-          : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
+        {nameEnd
+          ? <span style={{ display: "flex", alignItems: "center", gap: v("space-sm"), minWidth: 0 }}><span style={{ ...nameStyle, minWidth: 0 }}>{name}</span>{nameEnd}</span>
+          : namePath
+            ? <PathText style={nameStyle}>{name}</PathText>
+            : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
         {sub && (detailPath && !disabled ? <PathText style={subStyle}>{sub}</PathText> : <span style={subStyle}>{sub}</span>)}
       </div>
       {end && <span style={{ flex: "none", minWidth: 0, maxWidth: "50%", display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: v("space-xs") }}>{end}</span>}
