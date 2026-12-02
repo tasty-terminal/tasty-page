@@ -172,10 +172,11 @@ export function RemoteConfigSection() {
               ["Refused field", "Its edge and ring in input-border-invalid, its reason under it. Add stays not available while a field is refused"],
               ["Add", "The bottom bar's one button"],
               ["In progress", "The four steps in order: done, the one running as a progress row, the ones waiting"],
-              ["Done, values as entered", "The host page opens"],
+              ["Done, values as entered", "The new host's page opens, and Back from it goes to Remote. The request allows Remote as the end instead; when, if ever, it is Remote is a product choice still asked"],
               ["Done, other values in effect", "A warning band, then each field that differs: the value in effect at the end, what you entered under the name"],
               ["Stopped", "An error band naming the step and why, the steps with the failed one marked, and Try again, which goes on from what is already done"],
               ["Where a stop comes from", "Step 1, the Host block into SSH config: the config conflict, or a save that failed before writing (Not saved. Nothing changed. and the kind). Step 2, the host: the block is already in SSH config, so the band says the block was added and only the host was not created, then the cause (a save that failed before writing, or a ProfileFailure). Nothing changed is said only for a stop at step 1. Step 3, registering: the registration failure kinds. Step 4, reading the values in effect: the settings check failure. A sync failure after a save does not stop the steps; it shows as a warning band at the end"],
+              ["Save results per step", "Steps 1 and 2 each write, and each write gives one of the four save results. Written: the step is done and the next one runs. Nothing changed (the same block, or the same host, is already there): the step counts as done, with no band, and the next one runs. Failed before writing: the steps stop there, as above. Written, sync failed: the step is done, the steps go on, and the end shows the sync warning band. Step 1 can also meet the config conflict, which stops it"],
               ["Try again", "Reads what is there and does only the steps left. A Host block already in SSH config is never added again, and a host already saved is not saved twice"],
             ]} />
           <Prose k="remoteAddNote" />
