@@ -16,18 +16,21 @@ import { ConfirmActions, KEYBOARD, OverPage, Phone, TABLET, TABLET_HEIGHT, colum
 // Sample result. Values are examples.
 const TARGET = [["HostName", "win-dev.example.com"], ["Port", "22"], ["User", "dev"]];
 const HOP = [["HostName", "build.example.com"], ["Port", "22"], ["User", "dev"]];
-const LINES = [
-  ["HostName", "win-dev.example.com", "config", 12],
-  ["User", "dev", "config", 13],
-  ["ProxyJump", "build-box", "config", 14],
-  ["IdentityFile", "~/.ssh/retired", "config", 15],
-  ["ServerAliveInterval", "30", "config", 19],
-  ["StrictHostKeyChecking", "yes", "config", 18],
-  ["UserKnownHostsFile", "~/.ssh/known_hosts", "config", 21],
-  ["ConnectTimeout", "10", "config", 22],
-  ["Compression", "no", "config", 23],
-  ["LogLevel", "INFO", "config", 24],
+// Tasty's own SSH settings, as the check gives them: [key, value as shown, source]. The same for every host; nothing
+// here comes from a host's SSH config. Defaults are the core's; embedded.auth_timeout is shown as set in Tasty.
+const SETTINGS = [
+  ["ssh.connect_timeout", "10 s", "default"],
+  ["ssh.server_alive_interval", "15 s", "default"],
+  ["ssh.server_alive_count_max", "3", "default"],
+  ["embedded.channel_open_timeout", "10 s", "default"],
+  ["embedded.auth_timeout", "1 min", "configured"],
+  ["sftp.request_timeout", "10 s", "default"],
+  ["sessions.keep_closed", "16", "default"],
+  ["ssh.backend", "auto", "default"],
+  ["ssh.overrides", "-", "default"],
+  ["embedded.config_file", "-", "default"],
 ];
+const SOURCE = { default: "inspect_source_default", configured: "inspect_source_configured", os_default: "inspect_source_os" };
 const FOLD = 8;
 // [path, state, reason, note sent with the file, line quoted from the file].
 const FILES = [
@@ -44,25 +47,24 @@ const values = (rows) => rows.map(([k, val]) => val === null
   : <ListRow key={k} name={k} nameMono end={<RowValue mono>{val}</RowValue>} />);
 const block = (label, lines) => <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}><RemoteText label={label} lines={lines} /></div>;
 
-// line14: [keyword, value] read from config line 14 in place of the sample ProxyJump build-box, so a band that quotes
-// that line, or a backend reason that names its keyword, shows the same line as the list.
-function Lines({ open, noUser, line14 }) {
-  const lines = (noUser ? LINES.filter(([k]) => k !== "User") : LINES).map((l) => (line14 && l[3] === 14 ? [line14[0], line14[1], l[2], l[3]] : l));
-  const shown = open ? lines : lines.slice(0, FOLD);
+// The settings group. backend: the ssh.backend value, when it is set in Tasty.
+function Settings({ open, backend }) {
+  const rows = backend ? SETTINGS.map((r) => (r[0] === "ssh.backend" ? [r[0], backend, "configured"] : r)) : SETTINGS;
+  const shown = open ? rows : rows.slice(0, FOLD);
   return (
     <>
-      <GroupHeading label={s("inspect_lines_heading")} rule />
-      {shown.map(([k, val, file, line]) => <ListRow key={k} name={k} nameMono detail={s("inspect_line_source", file, line)} end={<RowValue mono>{val}</RowValue>} />)}
-      {lines.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", lines.length)} />}
+      <GroupHeading label={s("inspect_settings_heading")} rule />
+      {shown.map(([k, val, src]) => <ListRow key={k} name={k} nameMono detail={s(SOURCE[src])} end={<RowValue mono>{val}</RowValue>} />)}
+      {rows.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", rows.length)} />}
     </>
   );
 }
 
 const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral", "inspect_file_missing"], refused: ["danger", "inspect_file_refused"] };
-function Common({ open, backend = "builtin", noUser, line14 }) {
+function Common({ open, backend = "builtin" }) {
   return (
     <>
-      <Lines open={open} noUser={noUser} line14={line14} />
+      <Settings open={open} />
       <GroupHeading label={s("inspect_backend_heading")} rule />
       <ListRow name={s(backend === "shown" ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>{backend === "builtin" ? "builtin" : "system"}</RowValue>} />
       <ListRow name={s("inspect_backend_reason")} detail={backend === "builtin" ? "No ProxyCommand or Match exec" : backend === "shown" ? "ProxyJump names a command" : "ProxyCommand is set, config line 14"} />
@@ -84,7 +86,7 @@ function Common({ open, backend = "builtin", noUser, line14 }) {
   );
 }
 
-export function InspectPage({ bands = null, target = true, hop = true, open, backend, noUser, line14, children }) {
+export function InspectPage({ bands = null, target = true, hop = true, open, backend, noUser, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
@@ -93,7 +95,7 @@ export function InspectPage({ bands = null, target = true, hop = true, open, bac
           {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noUser ? TARGET.map(([k, val]) => [k, k === "User" ? null : val]) : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
           {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
-          <Common open={open} backend={backend} noUser={noUser} line14={line14} />
+          <Common open={open} backend={backend} />
         </>
       )}
     </PageFrame>
@@ -111,10 +113,10 @@ export function RemoteInspectSection() {
           </Stage>
           <Views>
             <View name="inspect-reading" label="Reading"><Phone><InspectPage><ProgressBlock title={s("inspect_reading")} /></InspectPage></Phone></View>
-            <View name="inspect-lines-open" label="Config lines shown in full"><Phone><InspectPage open hop={false} /></Phone></View>
-            <View name="inspect-system" label="System backend: the program"><Phone><InspectPage hop={false} backend="system" line14={["ProxyCommand", "ssh -W %h:%p build.example.com"]} /></Phone></View>
+            <View name="inspect-lines-open" label="SSH settings shown in full"><Phone><InspectPage open hop={false} /></Phone></View>
+            <View name="inspect-system" label="System backend: the program"><Phone><InspectPage hop={false} backend="system" /></Phone></View>
             <View name="inspect-refused" label="Destination refused">
-              <Phone><InspectPage hop={false} backend="shown" line14={["ProxyJump", "-oProxyCommand=sh"]} bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
+              <Phone><InspectPage hop={false} backend="shown" bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
             <View name="inspect-undecided" label="Not decided: no user name">
               <Phone><InspectPage hop={false} noUser bands={<Band tone="info" text={s("inspect_undecided_band")} />} /></Phone>
@@ -142,7 +144,7 @@ export function RemoteInspectSection() {
             rows={[
               ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
               ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
-              ["Config lines", `Keyword, the value, and the file and line it came from. Eight rows, then ${s("text_show_all", LINES.length)}`],
+              ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value at the end in mono, and under the key where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the count. Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
               ["Backend", "The backend chosen, or the one config would choose for a refused destination; why; the program for a system backend; the resolver"],
               ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
               ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. A note about one file sits under that file's row, labeled ${s("text_details")}; a line quoted from that file is labeled ${s("text_from_config")}`],
