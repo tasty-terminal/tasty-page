@@ -21,8 +21,9 @@ const caption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tast
 
 // A page at a screen size. The frame shows the whole page: when the page is longer than the screen, the frame grows and
 // a line under it says that the app scrolls the page there. lang: the language the frame's words are in.
-// For a page frame it also says what the app shows: the title row and the bar stay, and the content area between them
-// holds a whole number of rows; the rest scrolls with the scroll lane at the right and comes to rest on row edges.
+// For a page frame it also says what the app shows first: the title row and the bar stay, and the line counts the parts
+// of the content (rows, group headings, bands, text blocks) that fit whole in the height between them, measured from the
+// drawn frame; the rest scrolls with the scroll lane at the right.
 export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) {
   const inner = useRef(null);
   const [long, setLong] = useState(null);
@@ -33,8 +34,12 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) 
     const parts = page ? [...page.children] : [];
     const title = parts.length >= 2 ? parts[0].offsetHeight : 0;
     const bar = parts.length >= 3 ? parts[parts.length - 1].offsetHeight : 0;
-    const row = parseFloat(getComputedStyle(el).getPropertyValue("--tasty-android-popup-row-height")) || 48;
-    setLong({ bar: bar > 0, rows: title ? Math.floor((height - title - bar) / row) : 0 });
+    const free = height - title - bar;
+    const content = parts.length >= 2 ? parts[1] : null;
+    const items = content ? [...content.children] : [];
+    const top = content ? content.getBoundingClientRect().top : 0;
+    const fit = items.findIndex((c) => c.getBoundingClientRect().bottom - top > free + 0.5);
+    setLong(title ? { bar: bar > 0, free: Math.round(free), whole: fit < 0 ? items.length : fit, count: items.length } : { whole: -1 });
   }, [height]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
@@ -43,7 +48,7 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) 
       {long && (
         <span style={caption}>
           Shown in full. In the app at {width} by {height}, the page scrolls
-          {long.rows > 0 && <>: the title row{long.bar ? " and the bar stay" : " stays"}, the content between holds {long.rows} whole rows, and the rest scrolls under them with the scroll lane at the right, coming to rest on row edges, as the Popup menus section's Scrolling spec shows</>}.
+          {long.whole >= 0 && <>: the title row{long.bar ? " and the bar stay" : " stays"}, and the {long.free} between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The rest scrolls under them with the scroll lane at the right, coming to rest on row edges, as the Popup menus section's Scrolling spec shows</>}.
         </span>
       )}
     </div>
