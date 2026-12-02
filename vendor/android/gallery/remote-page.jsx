@@ -49,9 +49,10 @@ export function Sessions({ open = 1, closed = [["build-box", "conn_session_lost_
   );
 }
 
-export function RemotePage({ hosts = HOSTS, pressed, sessions = {}, children }) {
+export function RemotePage({ hosts = HOSTS, pressed, sessions = {}, bands = null, children }) {
   return (
     <PageFrame title={s("remote_title")} actions={<TitleButton icon="plus" label={s("remote_add_host")} pressed={pressed === "add"} />} more pressed={pressed}>
+      {bands}
       {children || (
         <>
           <GroupHeading label={s("remote_hosts_heading")} />

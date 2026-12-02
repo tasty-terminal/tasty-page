@@ -80,6 +80,7 @@ export const STRINGS = {
   delete_host_title: { en: "Delete host" },
   delete_host_body: { en: "Delete %1$s from Tasty's hosts?", args: ["alias"] },
   delete_host_ok: { en: "Delete" },
+  host_deleted_band: { en: "Deleted %1$s", args: ["alias"] },
 
   // SSH config (S3)
   config_title: { en: "SSH config" },
