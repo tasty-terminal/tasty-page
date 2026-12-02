@@ -20,15 +20,31 @@ const caption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tast
 
 // A page at a screen size. The frame shows the whole page: when the page is longer than the screen, the frame grows and
 // a line under it says that the app scrolls the page there. lang: the language the frame's words are in.
+// For a page frame it also says what the app shows: the title row and the bar stay, and the content area between them
+// holds a whole number of rows; the rest scrolls with the scroll lane at the right and comes to rest on row edges.
 export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) {
   const inner = useRef(null);
-  const [long, setLong] = useState(false);
-  useLayoutEffect(() => { setLong(inner.current.scrollHeight > height + 1); }, [height]);
+  const [long, setLong] = useState(null);
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (el.scrollHeight <= height + 1) { setLong(null); return; }
+    const page = el.firstElementChild;
+    const parts = page ? [...page.children] : [];
+    const title = parts.length >= 2 ? parts[0].offsetHeight : 0;
+    const bar = parts.length >= 3 ? parts[parts.length - 1].offsetHeight : 0;
+    const row = parseFloat(getComputedStyle(el).getPropertyValue("--tasty-android-popup-row-height")) || 48;
+    setLong({ bar: bar > 0, rows: title ? Math.floor((height - title - bar) / row) : 0 });
+  }, [height]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
       <div ref={inner} lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box",
         outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>{children}</div>
-      {long && <span style={caption}>Shown in full. In the app at {width} by {height}, the page scrolls.</span>}
+      {long && (
+        <span style={caption}>
+          Shown in full. In the app at {width} by {height}, the page scrolls
+          {long.rows > 0 && <>: the title row{long.bar ? " and the bar stay" : " stays"}, the content between holds {long.rows} whole rows, and the rest scrolls under them with the scroll lane at the right, coming to rest on row edges, as the Popup menus section's Scrolling spec shows</>}.
+        </span>
+      )}
     </div>
   );
 }
