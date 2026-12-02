@@ -55,7 +55,7 @@ export function ListRow({ lead, icon, name, nameMono, namePath, detail, detailMo
           : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
         {sub && (detailPath && !disabled ? <PathText style={subStyle}>{sub}</PathText> : <span style={subStyle}>{sub}</span>)}
       </div>
-      {end && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: v("space-xs") }}>{end}</span>}
+      {end && <span style={{ flex: "none", minWidth: 0, maxWidth: "50%", display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: v("space-xs") }}>{end}</span>}
       {chevron && (
         <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
           style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name="chevronRight" size={v("icon-size-md")} /></span>
@@ -64,9 +64,10 @@ export function ListRow({ lead, icon, name, nameMono, namePath, detail, detailMo
   );
 }
 
-// A value at the end of a row, such as the shell in effect. One line, secondary ink.
+// A value at the end of a row, such as the shell in effect. One line, secondary ink. The row's end takes at most half
+// the row; a longer value is cut at its end.
 export function RowValue({ children, mono, pressed }) {
-  return <span style={{ ...cut, maxWidth: "50%", fontSize: v("font-size-body"), color: v(pressed ? "text-secondary-raised" : "text-secondary"), fontFamily: mono ? v("font-mono") : undefined }}>{children}</span>;
+  return <span style={{ ...cut, minWidth: 0, fontSize: v("font-size-body"), color: v(pressed ? "text-secondary-raised" : "text-secondary"), fontFamily: mono ? v("font-mono") : undefined }}>{children}</span>;
 }
 
 // An icon button at the end of a row, a row unit square that reaches the row's right edge. label: content description.

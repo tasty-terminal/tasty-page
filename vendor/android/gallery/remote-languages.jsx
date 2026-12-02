@@ -82,7 +82,7 @@ export function RemoteLanguagesSection() {
         </Spec>
         {LANGS.map(([lang, name]) => (
           <Spec key={lang} id={`remote-languages-${lang}`} title={name}>
-            <Stage eager variant="column" style={column}><Cluster label={`${name}: pages, bands, form, confirmation`}><div style={{ display: "flex", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Pages lang={lang} /></div></Cluster></Stage>
+            <Stage eager variant="column"><Cluster label={`${name}: pages, bands, form, confirmation`}><div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Pages lang={lang} /></div></Cluster></Stage>
           </Spec>
         ))}
         <Spec id="remote-languages-rules" title="Long words">
