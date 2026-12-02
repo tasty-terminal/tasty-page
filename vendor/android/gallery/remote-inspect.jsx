@@ -115,24 +115,30 @@ const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral",
 // names it, and the resolver is the built-in one's.
 // target: the check has a destination (file notes come only then). file: "read", "missing", or [line, keyword] when the
 // destination was refused for an unknown keyword at that line of this file.
-function Common({ open, target, file = "read" }) {
+// keysRefused: the host was refused before anything was read (over 100 keys). The record still has the settings, the
+// backend the settings would choose and the resolver for reference, but no file rows.
+function Common({ open, target, file = "read", keysRefused }) {
   const refused = Array.isArray(file) ? file : null;
   const state = refused ? "refused" : file;
   return (
     <>
       <Settings open={open} />
       <GroupHeading label={s("inspect_backend_heading")} rule />
-      <ListRow name={s("inspect_backend_chosen")} end={<RowValue mono>embedded</RowValue>} />
+      <ListRow name={s(keysRefused ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>embedded</RowValue>} />
       <ListRow name={s("inspect_backend_reason")} />
       {/* The reason wraps under its row (P3 c, muted), so a long one reads in full in every language. */}
       <div style={{ padding: "0 var(--tasty-android-popup-padding-x) var(--tasty-space-sm)" }}>
         <Reason>{s("inspect_reason_configured")}</Reason>
       </div>
-      <ListRow name={s("inspect_resolver")} end={<RowValue>{s("inspect_resolver_builtin")}</RowValue>} />
-      <GroupHeading label={s("inspect_files_heading")} rule />
-      <ListRow icon="file" name={CONFIG_FILE} namePath detail={refused && s("inspect_file_refused_line", ...refused)} detailTone={refused && "accent-danger-raised"}
-        end={<Mark tone={FILE_MARK[state][0]}>{s(FILE_MARK[state][1])}</Mark>} />
-      {target && block(s("text_details"), FILE_NOTES)}
+      <ListRow name={s("inspect_resolver")} end={<RowValue>{s(keysRefused ? "inspect_resolver_reference" : "inspect_resolver_builtin")}</RowValue>} />
+      {!keysRefused && (
+        <>
+          <GroupHeading label={s("inspect_files_heading")} rule />
+          <ListRow icon="file" name={CONFIG_FILE} namePath detail={refused && s("inspect_file_refused_line", ...refused)} detailTone={refused && "accent-danger-raised"}
+            end={<Mark tone={FILE_MARK[state][0]}>{s(FILE_MARK[state][1])}</Mark>} />
+          {target && block(s("text_details"), FILE_NOTES)}
+        </>
+      )}
       <ListRow icon="terminal" name={s("inspect_exec")} detail={s("inspect_exec_sub")} chevron rule />
     </>
   );
@@ -140,7 +146,7 @@ function Common({ open, target, file = "read" }) {
 
 // noConfig: the app's SSH folder has no config file yet. Nothing sets the destination's values, so HostName is the
 // alias, Port the default, and User is not set: the check cannot decide yet. The file row is Missing, with no notes.
-export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, children }) {
+export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, keysRefused, children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
@@ -149,7 +155,7 @@ export function InspectPage({ bands = null, target = true, hop = true, open, noC
           {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noConfig ? [["HostName", "win-dev"], ["Port", "22"], ["User", null]] : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
           {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
-          <Common open={open} target={target && !noConfig} file={noConfig ? "missing" : file} />
+          <Common open={open} target={target && !noConfig} file={noConfig ? "missing" : file} keysRefused={keysRefused} />
         </>
       )}
     </PageFrame>
@@ -181,7 +187,7 @@ export function RemoteInspectSection() {
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_target")} detail={<RemoteText label={s("text_details")} lines={["Refused: unknown option IdentitesOnly"]} />} />} /></Phone>
             </View>
             <View name="inspect-refused-keys" label="Over 100 keys: refused before reading">
-              <Phone><InspectPage><Replace tone="error" title={s("inspect_refused_keys_title")} body={s("inspect_refused_keys_body")} /></InspectPage></Phone>
+              <Phone><InspectPage target={false} keysRefused bands={<Band tone="error" title={s("inspect_refused_keys_title")} text={s("inspect_refused_keys_body")} />} /></Phone>
             </View>
             <View name="inspect-unknown" label="Alias not registered">
               <Phone><InspectPage><Replace tone="error" title={s("inspect_unknown_title")} body={s("fail_target")} actions={<FrameButton block primary label={s("btn_try_again")} />} /></InspectPage></Phone>
@@ -202,12 +208,13 @@ export function RemoteInspectSection() {
               ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
               ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value under it in mono (a path cut at its start), and at the end where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the record's row count; open, every row (51 in the sample, the number of rows the check gives). Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
               ["SSH settings on Android", `The app's network setup sets ssh.backend (embedded), ssh.overrides (GlobalKnownHostsFile=none), embedded.system_config_file (none), embedded.home and embedded.ssh_dir (the app's own folders): those rows are ${s("inspect_source_configured")}. It sets nothing else, so the rest are ${s("inspect_source_default")}. ${s("inspect_source_os")} comes only for embedded.local_user when the app's process has USER set; whether it does on Android is still being checked, so the sample shows - (${s("inspect_source_default")})`],
-              ["Backend", `The backend chosen, ${s("inspect_backend_chosen")} embedded; why, under the Why row and wrapping there; the resolver, ${s("inspect_resolver_builtin")}. The same with a destination, with none, and when SSH config refuses the destination: that refusal comes while the destination is resolved, after the backend is chosen, and shows only as the destination's band and quote`],
-              ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver. A backend the settings would choose with the resolver for reference only comes only when a destination is refused before anything is read (over 100 keys), which replaces the whole page"],
+              ["Backend", `The backend chosen, ${s("inspect_backend_chosen")} embedded; why, under the Why row and wrapping there; the resolver, ${s("inspect_resolver_builtin")}. The same with a destination, with none, and when SSH config refuses the destination: that refusal comes while the destination is resolved, after the backend is chosen, and shows only as the destination's band and quote. When the host is refused before anything is read (over 100 keys), no backend is chosen: ${s("inspect_backend_shown")} embedded with the same reason, and the resolver ${s("inspect_resolver_reference")}`],
+              ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver"],
               ["Files read", `One row in the Android app: the top-level config in the app's SSH folder, its path cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, or ${s("inspect_file_refused")} with the line and keyword when an unknown keyword there refused the destination. Files it includes are not rows. The file record carries no mode, so no mode is shown`],
               ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. The file notes (unknown, ignored or dropped keywords, in the top-level file or a file it includes) sit under the file row, labeled ${s("text_details")}, and come only with a destination. A line quoted from SSH config, as in a refusal band, is labeled ${s("text_from_config")}`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
-              ["Refused before reading, unknown alias, failure", "Replace for the whole page"],
+              ["Refused before reading", `Over 100 keys: an error band over what the check still gives: the SSH settings, the backend the settings would choose and the resolver ${s("inspect_resolver_reference")}. No destination and no file rows, since nothing was read`],
+              ["Unknown alias, failure", "Replace for the whole page"],
               ["Check a command", "An input popup for the exact command. The result is a check for that command only"],
             ]} />
           <Prose k="remoteInspectNote" />
