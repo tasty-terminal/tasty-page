@@ -140,7 +140,7 @@ export function RemotePageSection() {
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")})`],
-              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias. Detail line: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: one problem mark, then the chevron"],
+              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias. Detail line: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: one problem mark, then the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole"],
               ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
               ["Sessions group", "A summary row of the sessions this app opened, then one row per recent closing kept: alias, reason, and Can retry when it can be retried. Closings past the kept number drop off without a row"],
               ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],

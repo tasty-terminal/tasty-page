@@ -21,10 +21,10 @@ export const STRINGS = {
   remote_loading: { en: "Loading" },
   remote_hosts_empty_title: { en: "No hosts" },
   remote_hosts_empty_body: { en: "Add a host, or paste an SSH config to add several at once." },
-  remote_host_sessions: { en: { one: "%1$d open", other: "%1$d open" }, args: ["open sessions"] },
-  remote_host_closed: { en: { one: "%1$d closed", other: "%1$d closed" }, args: ["recent closed sessions kept"] },
+  remote_host_sessions: { en: { one: "%1$d open", other: "%1$d open" }, note: "On a phone host row: a short form, about as long as the English", args: ["open sessions"] },
+  remote_host_closed: { en: { one: "%1$d closed", other: "%1$d closed" }, note: "On a phone host row: a short form, about as long as the English", args: ["recent closed sessions kept"] },
   remote_host_no_sessions: { en: "No sessions" },
-  remote_host_problem: { en: { one: "Problem", other: "%1$d problems" }, args: ["problems on this host"] },
+  remote_host_problem: { en: { one: "Problem", other: "%1$d problems" }, note: "On a phone host row: a short form, about as long as the English", args: ["problems on this host"] },
   remote_sessions_summary: { en: "Opened by Tasty: %1$d open, %2$d recently closed", args: ["open", "recent closed kept"] },
   remote_sessions_none: { en: "No sessions opened by Tasty" },
   remote_sessions_note: { en: "Only recent closings are kept. Older ones drop off." },
@@ -34,11 +34,11 @@ export const STRINGS = {
   remote_profiles_failed_title: { en: "Can't load hosts" },
 
   // Problems on a host (S1 mark, S2 band)
-  problem_alias_short: { en: "Not a destination" },
+  problem_alias_short: { en: "Not a destination", note: "On a phone host row: a short form, about as long as the English" },
   problem_alias_long: { en: "SSH can't use this alias as a destination. Change its Host block in SSH config." },
-  problem_keys_short: { en: "Over 100 keys" },
+  problem_keys_short: { en: "Over 100 keys", note: "On a phone host row: a short form, about as long as the English" },
   problem_keys_long: { en: "This host uses more than 100 keys. Remove keys until it uses 100 or fewer." },
-  problem_missing_key_short: { en: "Missing key" },
+  problem_missing_key_short: { en: "Missing key", note: "On a phone host row: a short form, about as long as the English" },
   problem_missing_key_long: { en: "This host uses the key %1$s, which no longer exists. Opening the host fails until you remove it.", args: ["key name"] },
 
   // The host page (S2)
