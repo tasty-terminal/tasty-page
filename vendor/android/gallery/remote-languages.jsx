@@ -26,7 +26,7 @@ const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 const LONG_ALIAS = "lab-gateway.internal.example.com";
 const USERS = ["build-box", "nas", "win-dev", LONG_ALIAS, "staging"];
 
-// Remote page, host page rows, the bands and the form, the title row with a second line, the queue with a long alias in
+// Remote page, host page rows, the bands and the form, the title row with a second line, text quoted from SSH config, the queue with a long alias in
 // a row and in place of the content with its two cancels, the add result bar with two buttons, the config page, the
 // list popups, and the confirmations (key and host delete, leaving with changes), one set per language.
 function Pages({ lang }) {
@@ -75,6 +75,9 @@ function Pages({ lang }) {
         <PageFrame title={t("host_check_settings")} sub={LONG_ALIAS}>
           <ProgressRow label={t("conn_opening", LONG_ALIAS)} cancel={<FrameButton label={t("btn_cancel")} />} />
           <Band tone="info" text={t("conn_queued_body", t("conn_owner_check"), LONG_ALIAS)} actions={<FrameButton label={t("btn_cancel_other")} />} />
+          <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}>
+            <RemoteText label={t("text_from_config")} lines={["/home/dev/.ssh/config, line 14: ProxyCommand ssh -W %h:%p jump.internal.example.com -o ServerAliveInterval=15"]} />
+          </div>
         </PageFrame>
       </Phone>
       <Phone lang={lang}>
