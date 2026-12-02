@@ -41,14 +41,19 @@ function ensureCss() {
   injected = true;
 }
 
-// A "+"-joined string as its keys. A "+" that is the key itself, at the end after a "+" (Ctrl++) or alone, stays one
-// key, as the app keeps it (tasty crates/tasty-settings/src/keybindings/crud.rs:893), so Ctrl++ draws Ctrl and +.
+// A "+"-joined string as its keys. A "+" where a key name starts (the start, after a space or after a "+") is the key
+// itself, as the app keeps it (tasty crates/tasty-settings/src/keybindings/crud.rs:893), so Ctrl++ draws Ctrl and +,
+// and a chord step keeps it too (Ctrl++ Ctrl+K draws Ctrl, + Ctrl, K, a space inside a cap as before).
 function splitKeys(keys) {
-  const text = String(keys);
-  if (text.trim() === "+") return ["+"];
-  const plusKey = text.endsWith("++");
-  const list = (plusKey ? text.slice(0, -2) : text).split("+").map((s) => s.trim());
-  return plusKey ? [...list, "+"] : list;
+  const text = String(keys).trim();
+  const list = [];
+  let cur = "", nameStart = true;
+  for (const c of text) {
+    if (c === "+" && !nameStart) { list.push(cur.trim()); cur = ""; nameStart = true; }
+    else { cur += c; nameStart = c === " "; }
+  }
+  list.push(cur.trim());
+  return list;
 }
 
 export function Kbd({ keys = [], ground, className = "", ...rest }) {
