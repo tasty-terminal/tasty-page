@@ -27,7 +27,13 @@ export function Editor({ lines, placeholder, caret, first = 1 }) {
   // One gutter width for the whole editor, set by the digits of the largest line number (three at least), so every line
   // and the gutter's empty end line up, and the text starts at one place on every line.
   const digits = Math.max(3, String(first + Math.max(lines.length, 1) - 1).length);
-  const mark = <span aria-hidden="true" style={{ display: "inline-block", verticalAlign: "text-bottom", width: v("selection-edge-width"), height: "1.2em", background: v("text-primary") }} />;
+  // The caret takes no width: a zero-width box at the column holds the bar, which is drawn over the text from that point.
+  // So a line wraps at the same place with the caret in it as without.
+  const mark = (
+    <span data-caret="" aria-hidden="true" style={{ display: "inline-block", position: "relative", width: 0, height: "1.2em", verticalAlign: "text-bottom" }}>
+      <span style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: v("selection-edge-width"), background: v("text-primary") }} />
+    </span>
+  );
   const gutter = { flex: "none", boxSizing: "content-box", width: `${digits}ch`, padding: `0 ${v("space-sm")}`, background: v("bg-sidebar"), fontSize: v("font-size-caption") };
   return (
     <div role="textbox" aria-multiline="true" aria-readonly="true" style={{ flex: 1, display: "flex", flexDirection: "column", background: v("input-bg"), fontFamily: v("font-mono") }}>

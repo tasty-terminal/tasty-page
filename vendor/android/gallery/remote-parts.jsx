@@ -282,6 +282,9 @@ export function RemotePartsSection() {
             <Cluster label="A config with a long line"><Phone height={480}><PageFrame title={s("config_title")} actions={<TitleButton icon="check" label={s("config_save")} />}>
               <Editor lines={[...CONFIG.slice(0, 5), "    LocalForward 127.0.0.1:15432 db.internal.example.com:5432 # the reporting database for the nightly jobs", ...CONFIG.slice(5, 9)]} caret={[3, 12]} />
             </PageFrame></Phone></Cluster>
+            <Cluster label="The caret inside the long line, at the column where its second row starts: the rows break where they break without it"><Phone height={480}><PageFrame title={s("config_title")} actions={<TitleButton icon="check" label={s("config_save")} />}>
+              <Editor lines={[...CONFIG.slice(0, 5), "    LocalForward 127.0.0.1:15432 db.internal.example.com:5432 # the reporting database for the nightly jobs", ...CONFIG.slice(5, 9)]} caret={[5, 47]} />
+            </PageFrame></Phone></Cluster>
             <Cluster label="Lines 996 to 1001 of a long config: one gutter width"><Phone height={300}><PageFrame title={s("config_title")} actions={<TitleButton icon="check" label={s("config_save")} />}>
               <Editor first={996} lines={["Host ci-runner-02", "    HostName 10.0.0.42", "    User ci", "", "Host backup", "    HostName 10.0.0.43"]} />
             </PageFrame></Phone></Cluster>
@@ -294,6 +297,7 @@ export function RemotePartsSection() {
             rows={[
               ["Line numbers", "In a gutter, on the first row of each line. The gutter has one width for the whole file, set by the digits of the largest line number, three at least"],
               ["Long lines", "Wrap. The rows after the first have no number. Nothing scrolls sideways"],
+              ["Caret", "Takes no width: a line wraps at the same column with the caret in it as without"],
               ["Pasting", "The system's long press menu. A whole desktop config pastes at once"],
               ["Save", "The title row's check button. Not available while nothing has changed"],
               ["Results", "Bands above the editor: saved, not saved, sync failed, conflict"],
