@@ -54,7 +54,9 @@ function Settings({ open, backend }) {
   return (
     <>
       <GroupHeading label={s("inspect_settings_heading")} rule />
-      {shown.map(([k, val, src]) => <ListRow key={k} name={k} nameMono detail={s(SOURCE[src])} end={<RowValue mono>{val}</RowValue>} />)}
+      {/* The value takes the detail line, the row's whole width, so a path (cut at its start) or a list keeps the most
+          of itself; the source is a short word at the end. */}
+      {shown.map(([k, val, src]) => <ListRow key={k} name={k} nameMono detail={val} detailMono detailPath={val.startsWith("/")} end={<RowValue>{s(SOURCE[src])}</RowValue>} />)}
       {rows.length > FOLD && <ListRow icon={open ? "chevronUp" : "chevronDown"} name={open ? s("text_show_less") : s("text_show_all", rows.length)} />}
     </>
   );
@@ -150,7 +152,7 @@ export function RemoteInspectSection() {
             rows={[
               ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
               ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
-              ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value at the end in mono, and under the key where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the count. Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
+              ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value under it in mono (a path cut at its start), and at the end where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the count. Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
               ["Backend", `The backend chosen, or for a refused destination the one the settings would choose without it (${s("inspect_backend_shown")}); why, under the Why row and wrapping there, from Tasty's settings only, never a destination's config or its refusal; the resolver: ${s("inspect_resolver_builtin")} when the built-in backend is chosen, ${s("inspect_resolver_reference")} for a refused destination`],
               ["Backend on Android", "The Android app is built with the built-in (embedded) backend only. So the backend is always embedded, the reason is either ssh.backend auto in a build without the system backend, or ssh.backend naming it, and there is no program row. A system program found or not found, and a build with no resolver, do not occur in this app"],
               ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
