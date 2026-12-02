@@ -3,7 +3,7 @@
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { PopupField } from "../parts/input-popup.jsx";
-import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
+import { Band, FrameButton, Reason, Replace } from "../parts/feedback.jsx";
 import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
@@ -61,15 +61,21 @@ function Settings({ open, backend }) {
 }
 
 const FILE_MARK = { read: ["success", "inspect_file_read"], missing: ["neutral", "inspect_file_missing"], refused: ["danger", "inspect_file_refused"] };
-function Common({ open, backend = "builtin" }) {
+// backend: "auto" (chosen; ssh.backend is auto), "configured" (chosen; ssh.backend names it, set in Tasty) or "shown"
+// (the destination is refused; what the settings choose without it). The reason comes from the settings only, never
+// from the destination's config. This app has only the built-in backend, so it is always embedded and has no program.
+function Common({ open, backend = "auto" }) {
   return (
     <>
-      <Settings open={open} />
+      <Settings open={open} backend={backend === "configured" ? "embedded" : null} />
       <GroupHeading label={s("inspect_backend_heading")} rule />
-      <ListRow name={s(backend === "shown" ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>{backend === "builtin" ? "builtin" : "system"}</RowValue>} />
-      <ListRow name={s("inspect_backend_reason")} detail={backend === "builtin" ? "No ProxyCommand or Match exec" : backend === "shown" ? "ProxyJump names a command" : "ProxyCommand is set, config line 14"} />
-      {backend !== "builtin" && <ListRow name={s("inspect_backend_program")} detail="/system/bin/ssh" detailPath />}
-      <ListRow name={s("inspect_resolver")} end={<RowValue>{s(backend === "builtin" ? "inspect_resolver_builtin" : backend === "shown" ? "inspect_resolver_none" : "inspect_resolver_reference")}</RowValue>} />
+      <ListRow name={s(backend === "shown" ? "inspect_backend_shown" : "inspect_backend_chosen")} end={<RowValue mono>embedded</RowValue>} />
+      <ListRow name={s("inspect_backend_reason")} />
+      {/* The reason wraps under its row (P3 c, muted), so a long one reads in full in every language. */}
+      <div style={{ padding: "0 var(--tasty-android-popup-padding-x) var(--tasty-space-sm)" }}>
+        <Reason>{s(backend === "configured" ? "inspect_reason_configured" : "inspect_reason_auto")}</Reason>
+      </div>
+      <ListRow name={s("inspect_resolver")} end={<RowValue>{s(backend === "shown" ? "inspect_resolver_reference" : "inspect_resolver_builtin")}</RowValue>} />
       <GroupHeading label={s("inspect_files_heading")} rule />
       {FILES.map(([path, state, why, note, quote]) => {
         const [tone, word] = FILE_MARK[state];
@@ -114,7 +120,7 @@ export function RemoteInspectSection() {
           <Views>
             <View name="inspect-reading" label="Reading"><Phone><InspectPage><ProgressBlock title={s("inspect_reading")} /></InspectPage></Phone></View>
             <View name="inspect-lines-open" label="SSH settings shown in full"><Phone><InspectPage open hop={false} /></Phone></View>
-            <View name="inspect-system" label="System backend: the program"><Phone><InspectPage hop={false} backend="system" /></Phone></View>
+            <View name="inspect-configured" label="Backend named in Tasty's settings: ssh.backend set to embedded"><Phone><InspectPage hop={false} backend="configured" /></Phone></View>
             <View name="inspect-refused" label="Destination refused">
               <Phone><InspectPage hop={false} backend="shown" bands={<Band tone="error" text={s("inspect_refused_band")} detail={<RemoteText label={s("text_from_config")} lines={["config line 14: ProxyJump -oProxyCommand=sh"]} />} />} /></Phone>
             </View>
@@ -145,7 +151,8 @@ export function RemoteInspectSection() {
               ["Title row", `Back, ${s("inspect_title")}, the alias on the second line`],
               ["Destination", "HostName, Port, User as resolved, keyword in mono, value at the end in mono. One group per ProxyJump hop after it. A value SSH config does not set shows Not set"],
               ["SSH settings", `Tasty's own SSH settings, the same for every host and also shown with no destination: the key in mono, its value at the end in mono, and under the key where the value comes from: ${s("inspect_source_default")}, ${s("inspect_source_configured")} or ${s("inspect_source_os")}. A setting with no value shows -. Eight rows, then Show all with the count. Nothing from a host's SSH config is listed here; a host's values are in Destination, and a line quoted from a file sits under that file`],
-              ["Backend", "The backend chosen, or the one config would choose for a refused destination; why; the program for a system backend; the resolver"],
+              ["Backend", `The backend chosen, or for a refused destination the one the settings would choose without it (${s("inspect_backend_shown")}); why, under the Why row and wrapping there, from Tasty's settings only, never a destination's config or its refusal; the resolver: ${s("inspect_resolver_builtin")} when the built-in backend is chosen, ${s("inspect_resolver_reference")} for a refused destination`],
+              ["Backend on Android", "The Android app is built with the built-in (embedded) backend only. So the backend is always embedded, the reason is either ssh.backend auto in a build without the system backend, or ssh.backend naming it, and there is no program row. A system program found or not found, and a build with no resolver, do not occur in this app"],
               ["Files read", `Each file's path, cut at its start, and a mark: ${s("inspect_file_read")}, ${s("inspect_file_missing")}, ${s("inspect_file_refused")} with the mode or the line and keyword`],
               ["Notes", `Notes on the destination as a whole sit under the hops, labeled ${s("text_details")}. A note about one file sits under that file's row, labeled ${s("text_details")}; a line quoted from that file is labeled ${s("text_from_config")}`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
