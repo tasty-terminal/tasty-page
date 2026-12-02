@@ -8,9 +8,10 @@
 //                 deadline, so Cancel is always there. Waiting in line for another connection names the screen and
 //                 the host that hold the line, and gives both cancels.
 //
-// The track is border-control, the track ground of RULES section 3 (track). An Android bar sits on the page ground
-// (bg-app), so it takes this token in place of the desktop Progress's progress-track-bg (bg-app), which would match the
-// page and hide the track's end. The fill stays progress-fill-bg.
+// The track is surface-raised (raised), a ground the rules allow under the progress fill. An Android bar sits on the
+// page ground (bg-app), so it takes this token in place of the desktop Progress's progress-track-bg (bg-app), which
+// would match the page and hide the track's end. On raised the fill keeps 3:1 (Mocha 5.97, Latte 3.18), and raised
+// differs from bg-app. The fill stays progress-fill-bg.
 //
 // The words do not change with time: opening that takes long says the same thing, because the app sets no deadline.
 import React from "react";
@@ -22,7 +23,7 @@ export const PROGRESS_TOKENS = [
   ["progress-height", "", "Bar thickness"],
   ["progress-radius", "", "Bar ends"],
   ["progress-fill-bg", "", "Fill, and the sliding part of an indeterminate bar"],
-  ["border-control", "", "Track. An Android bar sits on the page ground (bg-app), so it takes this token in place of the desktop Progress's progress-track-bg (bg-app)"],
+  ["surface-raised", "", "Track: a ground the rules allow under the progress fill. An Android bar sits on the page ground (bg-app), so it takes this token in place of the desktop Progress's progress-track-bg (bg-app)"],
   ["spinner-duration", "", "One pass of the indeterminate slide"],
   ["android-popup-row-height", "size-48", "ProgressRow height, and Cancel"],
 ];
@@ -32,7 +33,7 @@ export function ProgressBar({ value = null, at = 0.3 }) {
   const part = value === null ? { left: `${at * 66.7}%`, width: "33.3%" } : { left: 0, width: `${value * 100}%` };
   return (
     <div role="progressbar" aria-valuenow={value === null ? undefined : Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}
-      style={{ position: "relative", height: v("progress-height"), borderRadius: v("progress-radius"), background: v("border-control"), overflow: "hidden" }}>
+      style={{ position: "relative", height: v("progress-height"), borderRadius: v("progress-radius"), background: v("surface-raised"), overflow: "hidden" }}>
       <span style={{ position: "absolute", top: 0, bottom: 0, ...part, borderRadius: v("progress-radius"), background: v("progress-fill-bg") }} />
     </div>
   );
