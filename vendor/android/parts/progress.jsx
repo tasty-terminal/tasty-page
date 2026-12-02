@@ -18,7 +18,7 @@ export const PROGRESS_TOKENS = [
   ["progress-height", "", "Bar thickness"],
   ["progress-radius", "", "Bar ends"],
   ["progress-fill-bg", "", "Fill, and the sliding part of an indeterminate bar"],
-  ["surface-raised", "", "Track"],
+  ["progress-track-bg", "", "Track, the canon Progress track"],
   ["spinner-duration", "", "One pass of the indeterminate slide"],
   ["android-popup-row-height", "size-48", "ProgressRow height, and Cancel"],
 ];
@@ -28,7 +28,7 @@ export function ProgressBar({ value = null, at = 0.3 }) {
   const part = value === null ? { left: `${at * 66.7}%`, width: "33.3%" } : { left: 0, width: `${value * 100}%` };
   return (
     <div role="progressbar" aria-valuenow={value === null ? undefined : Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}
-      style={{ position: "relative", height: v("progress-height"), borderRadius: v("progress-radius"), background: v("surface-raised"), overflow: "hidden" }}>
+      style={{ position: "relative", height: v("progress-height"), borderRadius: v("progress-radius"), background: v("progress-track-bg"), overflow: "hidden" }}>
       <span style={{ position: "absolute", top: 0, bottom: 0, ...part, borderRadius: v("progress-radius"), background: v("progress-fill-bg") }} />
     </div>
   );
