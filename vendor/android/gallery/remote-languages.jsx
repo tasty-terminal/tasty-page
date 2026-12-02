@@ -41,7 +41,7 @@ function Pages({ lang }) {
           <Band tone="error" title={t("conn_local_denied")} text={t("conn_local_denied_body")} actions={<FrameButton label={t("btn_ask_permission")} />} />
           <Band tone="warning" title={t("problem_alias_short")} text={t("problem_alias_long")} actions={<FrameButton label={t("btn_edit_config")} />} />
           <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}>
-            <RemoteText label={t("text_from_remote")} lines={LONG_STDERR} showAll={t("text_show_all", LONG_STDERR.length)} showLess={t("text_show_less")} />
+            <RemoteText label={t("text_from_remote")} lines={LONG_STDERR} showAll={(n) => t("text_show_all", n)} showLess={t("text_show_less")} />
           </div>
         </PageFrame>
       </Phone>

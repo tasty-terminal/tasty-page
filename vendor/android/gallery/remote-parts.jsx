@@ -20,6 +20,9 @@ const Strip = ({ children }) => <div style={strip}>{children}</div>;
 const tokenRows = (list) => list.map(([name, from, use]) => [name, from || "", <TokenValue name={name} />, use]);
 const TOKEN_HEAD = ["Token", "Reads", "Value", "Sets"];
 
+// One line the remote sent with no line break, long enough to wrap past the folded rows at phone width.
+const LONG_LINE = "Permission denied (publickey). Offered: " + Array.from({ length: 12 }, (_, i) => `ED25519 SHA256:hY5jw2R8mVq0bJt7Lk3sFq1nZ0aX9cWp4eUy6iO2d${i}`).join(", ");
+
 export function RemotePartsSection() {
   return (
     <Section id="remote-parts" title="Remote parts">
@@ -212,8 +215,11 @@ export function RemotePartsSection() {
         <Spec id="remote-text" title="Text sent by others" when={COPY.remoteTextWhen}>
           <Stage eager variant="column" style={column}>
             <Cluster label="Short"><Strip><div style={{ padding: "var(--tasty-space-lg)" }}><RemoteText label={s("text_from_remote")} lines={STDERR} /></div></Strip></Cluster>
-            <Cluster label="Long: folded after eight lines"><Strip><div style={{ padding: "var(--tasty-space-lg)" }}><RemoteText label={s("text_from_remote")} lines={LONG_STDERR} showAll={s("text_show_all", LONG_STDERR.length)} showLess={s("text_show_less")} /></div></Strip></Cluster>
-            <Cluster label="Long: Show all opened"><Strip><div style={{ padding: "var(--tasty-space-lg)" }}><RemoteText label={s("text_from_remote")} lines={LONG_STDERR} open showAll={s("text_show_all", LONG_STDERR.length)} showLess={s("text_show_less")} /></div></Strip></Cluster>
+            <Cluster label="Long: folded after eight lines"><Strip><div style={{ padding: "var(--tasty-space-lg)" }}><RemoteText label={s("text_from_remote")} lines={LONG_STDERR} showLess={s("text_show_less")} /></div></Strip></Cluster>
+            <Cluster label="One long line, wrapped past eight rows: folded too">
+              <Strip><div style={{ padding: "var(--tasty-space-lg)" }}><RemoteText label={s("text_from_remote")} lines={[LONG_LINE]} /></div></Strip>
+            </Cluster>
+            <Cluster label="Long: Show all opened"><Strip><div style={{ padding: "var(--tasty-space-lg)" }}><RemoteText label={s("text_from_remote")} lines={LONG_STDERR} open showLess={s("text_show_less")} /></div></Strip></Cluster>
             <Cluster label="From SSH config, and Details"><Strip><div style={{ padding: "var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
               <RemoteText label={s("text_from_config")} lines={["/data/ssh/config line 14: Bad configuration option: identitesonly"]} />
               <RemoteText label={s("text_details")} lines={["profiles.toml: expected a table at line 3, column 1"]} />
