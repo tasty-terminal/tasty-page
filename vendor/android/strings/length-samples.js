@@ -2,7 +2,8 @@
 // desktop catalog's terms and the zh-Hans glossary. They are here so the gallery can draw the length frames in every
 // language the app ships. They are not reviewed translations; the app's i18n work owns the translations and may start
 // from these. A key missing here draws in English. Generated as written; the only edits since are removing keys that
-// remote.js no longer has, so every key here is a key there.
+// remote.js no longer has, so every key here is a key there, and appending drafts made the same way for keys added
+// to remote.js later.
 export const SAMPLES = {
   menu_remote: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
   remote_title: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
@@ -281,4 +282,14 @@ export const SAMPLES = {
   fail_setup: { ja: "SSH を起動できませんでした", ko: "SSH를 시작하지 못했습니다", "zh-Hans": "无法启动 SSH" },
   fail_target: { ja: "ホストを SSH に登録できませんでした", ko: "SSH에 호스트를 등록하지 못했습니다", "zh-Hans": "无法向 SSH 注册主机" },
   fail_picker: { ja: "選択したファイルを読み込めませんでした", ko: "선택한 파일을 읽지 못했습니다", "zh-Hans": "无法读取所选文件" },
+  host_deleted_band: { ja: "%1$s を削除しました", ko: "%1$s 항목을 삭제했습니다", "zh-Hans": "已删除 %1$s" },
+  step_done: { ja: "完了", ko: "완료", "zh-Hans": "已完成" },
+  step_waiting: { ja: "待機", ko: "대기", "zh-Hans": "等待中" },
+  step_failed: { ja: "失敗", ko: "실패", "zh-Hans": "失败" },
+  keys_loading: { ja: "鍵を読み込んでいます", ko: "키를 읽는 중", "zh-Hans": "正在读取密钥" },
+  key_more: { ja: "%1$s のその他の操作", ko: "%1$s 옵션 더 보기", "zh-Hans": "%1$s 的更多操作" },
+  key_deleted_band: { ja: "%1$s を削除しました", ko: "%1$s 항목을 삭제했습니다", "zh-Hans": "已删除 %1$s" },
+  inspect_value_unset: { ja: "未設定", ko: "설정 안 됨", "zh-Hans": "未设置" },
+  conn_reopenable_title: { ja: "再接続できます", ko: "재연결할 수 있습니다", "zh-Hans": "可以重新连接" },
+  conn_network_back_body: { ja: "ネットワーク接続が復旧しました。", ko: "네트워크 연결이 복구되었습니다.", "zh-Hans": "网络连接已恢复。" },
 };
