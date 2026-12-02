@@ -9,7 +9,6 @@ import { Editor } from "../parts/editor.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
 import { GroupHeading, ListRow, RowCheck, RowValue } from "../parts/list-row.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
-import { PopupButton } from "../parts/input-popup.jsx";
 import { ProgressRow } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { sIn } from "../strings/remote.js";
@@ -18,7 +17,7 @@ import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { Screen, TALL } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
-import { HOSTS, LONG_STDERR, OverPage, Phone, column } from "./remote-kit.jsx";
+import { ConfirmActions, ConfirmBody, HOSTS, LONG_STDERR, OverPage, Phone, column } from "./remote-kit.jsx";
 import { HostRow, TastyMenuWithRemote } from "./remote-page.jsx";
 
 export const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
@@ -26,7 +25,6 @@ const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 
 const LONG_ALIAS = "lab-gateway.internal.example.com";
 const USERS = ["build-box", "nas", "win-dev", LONG_ALIAS, "staging"];
-const body = { fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" };
 
 // Remote page, host page rows, the bands and the form, the title row with a second line, the config page, the list
 // popups, the queue with a long alias, and the confirmations, one set per language.
@@ -69,8 +67,8 @@ function Pages({ lang }) {
         </PageFrame>
       </Phone>
       <OverPage lang={lang} title={t("delete_key_title")} page={<PageFrame title={t("keys_title")} />}
-        actions={<><PopupButton label={t("btn_cancel")} /><PopupButton label={t("delete_key_ok")} primary /></>}>
-        <span style={body}>{t("delete_key_body_unused", "yubi-backup")}</span>
+        actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("delete_key_ok")} />}>
+        <ConfirmBody text={t("delete_key_body_unused", "yubi-backup")} />
       </OverPage>
       <Phone lang={lang}>
         <PageFrame title={t("host_check_settings")} sub={LONG_ALIAS}>
@@ -105,18 +103,12 @@ function Pages({ lang }) {
         <ListPopupRow label={t("host_key_deleting_row", "old-laptop")} disabled />
       </OverPage>
       <OverPage lang={lang} title={t("delete_key_title")} page={<PageFrame title={t("keys_title")} />}
-        actions={<><PopupButton label={t("btn_cancel")} /><PopupButton label={t("delete_key_ok")} primary /></>}>
-        <div style={{ ...body, display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
-          <span>{t("delete_key_body_used", "id_ed25519")}</span>
-          <div style={{ display: "flex", flexDirection: "column", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>
-            {USERS.map((n) => <span key={n} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>)}
-            <span style={{ fontFamily: "var(--tasty-font-ui)" }}>{t("delete_key_more", 3)}</span>
-          </div>
-        </div>
+        actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("delete_key_ok")} />}>
+        <ConfirmBody t={t} text={t("delete_key_body_used", "id_ed25519")} list={USERS} more={3} />
       </OverPage>
       <OverPage lang={lang} title={t("discard_title")} page={<PageFrame title={t("config_title")} />}
-        actions={<><PopupButton label={t("discard_keep")} /><PopupButton label={t("discard_ok")} primary /></>}>
-        <span style={body}>{t("discard_body")}</span>
+        actions={<ConfirmActions cancel={t("discard_keep")} ok={t("discard_ok")} />}>
+        <ConfirmBody text={t("discard_body")} />
       </OverPage>
     </>
   );

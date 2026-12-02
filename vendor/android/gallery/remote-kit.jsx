@@ -103,15 +103,16 @@ export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "i
 }
 
 // The body of a confirmation: the input popup's field place holds words instead, which may run to several lines.
-// list: names under the words, such as the hosts that use a key. more: how many are not listed.
-export function ConfirmBody({ text, list, more }) {
+// list: names under the words, such as the hosts that use a key. more: how many are not listed. t: the words function,
+// for a frame in another language.
+export function ConfirmBody({ text, list, more, t = s }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" }}>
       <span>{text}</span>
       {list && (
         <div style={{ display: "flex", flexDirection: "column", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>
           {list.map((n) => <span key={n} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>)}
-          {more > 0 && <span style={{ fontFamily: "var(--tasty-font-ui)" }}>{s("delete_key_more", more)}</span>}
+          {more > 0 && <span style={{ fontFamily: "var(--tasty-font-ui)" }}>{t("delete_key_more", more)}</span>}
         </div>
       )}
     </div>
