@@ -182,7 +182,7 @@ export function RemoteConfigSection() {
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Fields", `${s("add_alias")}, ${s("add_hostname")}, ${s("add_user")}, ${s("add_port")}, in that order. The labels are the SSH config keywords they write, so they read the same in every language. Placeholders are examples`],
+              ["Fields", `${s("add_alias")}, ${s("add_hostname")}, ${s("add_user")}, ${s("add_port")}, in that order. ${s("add_hostname")}, ${s("add_user")} and ${s("add_port")} are the SSH config keywords their fields write, so those three labels read the same in every language. ${s("add_alias")} is a word, not a keyword: it is translated, as it is in the reasons under its field. Placeholders are example values, the same in every language`],
               ["Refused field", "Its edge and ring in input-border-invalid, its reason under it. Add stays not available while a field is refused"],
               ["Alias reasons", `One reason shows, the first that applies in this order. Longer than 255 bytes: ${s("add_alias_too_long", 255)}. A space, a control character, or one of * ? ! , " ' \\: ${s("add_alias_rules")}. # or = at the start: ${s("add_alias_hash")}. Not usable as a destination (ssh:// at the start, - at the start, an @ anywhere, or one of \` $ ; & < > | ( ) { }): ${s("add_alias_not_destination")}. An empty alias has no reason: Add is not available until there is one`],
               ["Empty fields", "HostName, User and Port may stay empty. An empty one is passed to the save as no value, never as an empty text, and its line is not written. Whether an empty HostName keeps Add not available, as drawn here, is the product's"],
