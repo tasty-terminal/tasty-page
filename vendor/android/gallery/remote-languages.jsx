@@ -89,6 +89,12 @@ function Pages({ lang }) {
         </PageFrame>
       </Phone>
       <Phone lang={lang}>
+        <PageFrame title={t("host_check_settings")} sub={LONG_ALIAS}>
+          <Band tone="info" title={t("inspect_stopped_band")} text={t("inspect_stopped_passphrase")} actions={<FrameButton label={t("btn_try_again")} />} />
+          <Band tone="info" title={t("inspect_stopped_band")} text={t("inspect_stopped_changed")} actions={<FrameButton label={t("btn_try_again")} />} />
+        </PageFrame>
+      </Phone>
+      <Phone lang={lang}>
         <PageFrame title={t("host_open_explorer")} sub={LONG_ALIAS}>
           <ProgressBlock title={t("conn_queued_title")} body={t("conn_queued_body", longestOwner(t), LONG_ALIAS)}
             actions={<><FrameButton block label={t("btn_cancel")} /><FrameButton block label={t("btn_cancel_other")} /></>} />

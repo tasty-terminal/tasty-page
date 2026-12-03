@@ -301,6 +301,9 @@ export const SAMPLES = {
   remote_session_lost: { ja: "接続が切断されました", ko: "연결이 끊겼습니다", "zh-Hans": "连接已断开。" },
   import_key_title: { ja: "鍵をインポート", ko: "키 가져오기", "zh-Hans": "导入密钥" },
   import_key_ok: { ja: "インポート", ko: "가져오기", "zh-Hans": "导入" },
+  inspect_stopped_band: { ja: "接続先ごとの設定値はありません。ホストの登録が中断されました。", ko: "연결 대상별 설정값이 없습니다. 호스트 등록이 중단되었습니다.", "zh-Hans": "没有针对连接目标的设置值。主机注册已中断。" },
+  inspect_stopped_changed: { ja: "ホストの設定を読み込んでいる間に、設定が変更されました。", ko: "호스트 설정을 읽는 중에 설정이 변경되었습니다.", "zh-Hans": "读取主机配置时，配置发生了变化。" },
+  inspect_stopped_passphrase: { ja: "制限時間内にパスフレーズが入力されませんでした。", ko: "제한 시간 내에 암호 문구를 입력하지 않았습니다.", "zh-Hans": "未在规定时间内输入口令。" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
