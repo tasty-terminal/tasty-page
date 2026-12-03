@@ -102,7 +102,7 @@ export const SAMPLES = {
   add_port_hint: { ja: "22", ko: "22", "zh-Hans": "22" },
   add_ok: { ja: "追加", ko: "추가", "zh-Hans": "添加" },
   add_alias_rules: { ja: "空白、制御文字、および以下の記号は使用できません：* ? ! , \"", ko: "공백, 제어 문자, 다음 기호는 사용할 수 없습니다: * ? ! , \"", "zh-Hans": "不能使用空格、控制字符或以下符号：* ? ! , \"" },
-  add_alias_hash: { ja: "別名の先頭に # は使えません", ko: "별칭은 #으로 시작할 수 없습니다", "zh-Hans": "别名不能以 # 开头" },
+  add_alias_hash: { ja: "別名の先頭に # または = は使えません", ko: "별칭은 # 또는 =로 시작할 수 없습니다", "zh-Hans": "别名不能以 # 或 = 开头" },
   add_alias_not_destination: { ja: "SSH はこの別名を接続先として使用できません", ko: "SSH에서 이 별칭을 연결 대상으로 사용할 수 없습니다", "zh-Hans": "SSH 无法将此别名用作连接目标" },
   add_alias_exists: { ja: "%1$s という名前のホストまたは Host ブロックがすでに存在します", ko: "%1$s 이름을 쓰는 호스트 또는 Host 블록이 이미 있습니다", "zh-Hans": "名为 %1$s 的主机或 Host 块已存在" },
   add_port_range: { ja: "%1$d から %2$d までの数値を入力してください", ko: "%1$d에서 %2$d 사이의 숫자를 입력하세요", "zh-Hans": "请输入 %1$d 到 %2$d 之间的数字" },

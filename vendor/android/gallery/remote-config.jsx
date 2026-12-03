@@ -121,6 +121,7 @@ export function RemoteConfigSection() {
               <Phone><AddPage alias={{ value: "my box", invalid: true, reason: s("add_alias_rules") }} host={{ value: "box.example.com" }} port={{ value: "0", invalid: true, reason: s("add_port_range", 1, 65535) }} /></Phone>
             </View>
             <View name="add-refused-hash" label="Alias starting with #"><Phone><AddPage alias={{ value: "#box", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
+            <View name="add-refused-equals" label="Alias starting with =: the same reason"><Phone><AddPage alias={{ value: "=office", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
             <View name="add-refused-destination" label="Alias SSH cannot use as a destination"><Phone><AddPage alias={{ value: "-oProxyCommand", invalid: true, reason: s("add_alias_not_destination") }} /></Phone></View>
             <View name="add-refused-exists" label="Alias already there"><Phone><AddPage alias={{ value: "nas", invalid: true, reason: s("add_alias_exists", "nas") }} host={{ value: "10.0.0.21" }} /></Phone></View>
             <View name="add-progress" label="In progress: step 3 of 4">

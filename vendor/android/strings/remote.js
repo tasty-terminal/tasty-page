@@ -116,7 +116,7 @@ export const STRINGS = {
   add_port_hint: { en: "22" },
   add_ok: { en: "Add" },
   add_alias_rules: { en: "No spaces, control characters or * ? ! , \"" },
-  add_alias_hash: { en: "An alias can't start with #" },
+  add_alias_hash: { en: "An alias can't start with # or =" },
   add_alias_not_destination: { en: "SSH can't use this alias as a destination" },
   add_alias_exists: { en: "A host or Host block named %1$s already exists", args: ["alias"] },
   add_port_range: { en: "Use a number from %1$d to %2$d", args: ["lowest port", "highest port"] },
