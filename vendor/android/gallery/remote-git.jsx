@@ -21,6 +21,11 @@ import { SAMPLES } from "../strings/length-samples.js";
 // Sample data. Paths, names, commits and versions are examples, not product values.
 const REPO = "/home/dev/work/tasty";
 const HEAD = { shell: "posix", set: false, version: "2.43.0" };
+// One version per case, so a frame's head and every version in its words agree. 2.15 is the least Tasty runs; under
+// 2.36 Status may be incomplete and worktrees are read without -z. NO_WT is an example of a Git of 2.15 or later whose
+// worktree list failed; when that can happen is still asked, so the version is only an example.
+const OLD = { ...HEAD, version: "2.30.1" };
+const NO_WT = { ...HEAD, version: "2.20.1" };
 // st: the change's mark; stage: staged, unstaged or both; from: a rename's old path.
 const STATUS = [
   { path: "crates/tasty-net/src/sftp.rs", st: "modified", stage: "staged" },
@@ -264,11 +269,11 @@ function GitPages({ lang }) {
   const statusOff = { status: true };
   return (
     <>
-      <Phone lang={lang}><GitPage t={t} bands={<Band tone="info" text={t("git_old_band", "2.30.1")} />}><StatusView t={t} /></GitPage></Phone>
-      <Phone lang={lang}><GitPage t={t} view="log" off={{ ...statusOff, worktrees: true }}
-        reasons={<><Reason>{t("git_off_status_bare")}</Reason><Reason>{t("git_off_worktrees_old", "2.4.1")}</Reason></>}
+      <Phone lang={lang}><GitPage t={t} head={OLD} bands={<Band tone="info" text={t("git_old_band", OLD.version)} />}><StatusView t={t} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} head={NO_WT} view="log" off={{ ...statusOff, worktrees: true }}
+        reasons={<><Reason>{t("git_off_status_bare")}</Reason><Reason>{t("git_off_worktrees_old", NO_WT.version)}</Reason></>}
         bands={<Band tone="warning" text={t("git_cut_band")} />}><LogView t={t} /></GitPage></Phone>
-      <Phone lang={lang}><GitPage t={t} view="worktrees" bands={<Band tone="info" text={t("git_wt_no_z_band")} />}><WorktreesView t={t} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} head={OLD} view="worktrees" bands={<Band tone="info" text={t("git_wt_no_z_band")} />}><WorktreesView t={t} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="worktrees"><WorktreesView t={t} shared="cross_target_differs" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="log" off={{ worktrees: true }} reasons={<Reason>{t("git_off_view_shell", t("git_view_worktrees"), "cmd")}</Reason>}>
         <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"])} actions={one(t("btn_try_again"))} />
@@ -300,16 +305,17 @@ export function RemoteGitSection() {
           <Views>
             <View name="git-status-detached" label="Detached, no upstream"><Phone><GitPage><StatusView branch={{ detached: "e4f5a6b", upstream: null }} entries={STATUS.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-status-empty" label="No changes: the branch row stays, the rest is empty"><Phone><GitPage><BranchRow /><Replace tone="empty" glyph="gitBranch" title={s("git_status_empty")} /></GitPage></Phone></View>
-            <View name="git-status-old" label="Git older than 2.36: an info band over the status"><Phone><GitPage head={{ ...HEAD, version: "2.30.1" }} bands={<Band tone="info" text={s("git_old_band", "2.30.1")} />}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-status-old" label="Git older than 2.36: an info band over the status"><Phone><GitPage head={OLD} bands={<Band tone="info" text={s("git_old_band", OLD.version)} />}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-status-cut" label="Cut short at the display limit"><Phone><GitPage bands={<Band tone="warning" text={s("git_cut_band")} />}><StatusView /></GitPage></Phone></View>
             <View name="git-status-pressed" label="A status row pressed: it opens that file's uncommitted diff"><Phone><GitPage><StatusView pressed="src/main.rs" /></GitPage></Phone></View>
             <View name="git-bare" label="A bare repository: Status is off, the page opens on Log"><Phone><GitPage view="log" off={{ status: true }} reasons={<Reason>{s("git_off_status_bare")}</Reason>}><LogView /></GitPage></Phone></View>
             <View name="git-log-cut" label="Log read up to the display limit, once: cut short, no reading on"><Phone><GitPage view="log" bands={<Band tone="warning" text={s("git_cut_band")} />}><LogView /></GitPage></Phone></View>
             <View name="git-log-empty" label="No commits"><Phone><GitPage view="log"><Replace tone="empty" glyph="gitBranch" title={s("git_log_empty")} /></GitPage></Phone></View>
             <View name="git-log-pressed" label="A log row pressed: it opens that commit's diff"><Phone><GitPage view="log"><LogView pressed="9f8e7d6" /></GitPage></Phone></View>
-            <View name="git-worktrees-old" label="Worktrees off: this Git cannot list them"><Phone><GitPage head={{ ...HEAD, version: "2.4.1" }} off={{ worktrees: true }} reasons={<Reason>{s("git_off_worktrees_old", "2.4.1")}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-worktrees-old" label="Worktrees off: the worktree list failed on a Git of 2.15 or later (an example, still asked); the other views stay, with the band of a Git under 2.36"><Phone><GitPage head={NO_WT} off={{ worktrees: true }} reasons={<Reason>{s("git_off_worktrees_old", NO_WT.version)}</Reason>}
+              bands={<Band tone="info" text={s("git_old_band", NO_WT.version)} />}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-view-shell" label="A view this shell cannot carry: off, with the reason"><Phone><GitPage head={{ shell: "cmd", set: true, version: "2.43.0" }} alias="win-dev" path="C:/Users/dev/work/tasty" off={{ worktrees: true }} reasons={<Reason>{s("git_off_view_shell", s("git_view_worktrees"), "cmd")}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
-            <View name="git-worktrees-no-z" label="Worktrees read without -z"><Phone><GitPage view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
+            <View name="git-worktrees-no-z" label="Git 2.15 or later but under 2.36: worktrees read without -z, under a band"><Phone><GitPage head={OLD} view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-worktrees-explorer-off" label="Open in Explorer off for every row: one reason over them"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_path_style_unknown" worktrees={WORKTREES.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-worktrees-unchecked" label="Not checked yet: the shared conditions are not known"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_not_checked" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-worktrees-pressed" label="A worktree row pressed: it opens Explorer at that path"><Phone><GitPage view="worktrees"><WorktreesView pressed="/home/dev/work/tasty-image-zoom" /></GitPage></Phone></View>
@@ -349,8 +355,8 @@ export function RemoteGitSection() {
               ["Git too old", "Page: Replace, under 2.15", "git-too-old", "git_too_old_*", "None"],
               ["Path not reached, not a repository, safe.directory", "Page: Replace with what Git wrote, under the head. safe.directory has its own words", "git-path-failed, git-not-repo, git-safe-dir", "git_path_failed_title, git_not_repo_title, git_safe_dir_*", `None: ${s("git_reload")} tries again, Back leads out`],
               ["Characters this shell cannot take", "Page: Replace, before anything runs", "git-path-chars", "git_path_chars_*", "None"],
-              ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
-              ["Worktrees without -z, old Git, cut short", "View: a band over it", "git-worktrees-no-z, git-status-old, git-status-cut, git-log-cut", "git_wt_no_z_band, git_old_band, git_cut_band", "None"],
+              ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it. The worktree list failing on a Git of 2.15 or later is drawn with an example version; when it happens is still asked. Under 2.15 the whole page is Git too old", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
+              ["Worktrees without -z, old Git, cut short", "View: a band over it. Without -z and old Git are both a Git of 2.15 or later under 2.36; the head shows that version", "git-worktrees-no-z, git-status-old, git-status-cut, git-log-cut", "git_wt_no_z_band, git_old_band, git_cut_band", "None"],
               ["Empty result: no changes, no commits (a repository with none yet included), no differences", "View: Replace (empty), not a failure", "git-status-empty, git-log-empty, git-diff-empty", "git_status_empty, git_log_empty, git_diff_empty", "None"],
               ["Exit: status, signal, 255, session lost, no status", "View: Replace in the view's place, what git wrote under it. A signal's name is shown as the record gives it, without SIG", "git-view-exit, -signal, -exit-255, -session-lost, -no-exit", "git_exit_title, git_signal_title, git_exit_255_*, conn_session_lost_title, git_no_exit_title", "Try again; Reconnect for a lost session"],
               ["Exec failures", "View: Replace. A buffer passed names the stream the app had not read, stdout or stderr, as the record does; no size is claimed", "git-view-empty-command, -overflow, -timeout, -cancelled, -idle, -unregistered, -no-setup, -other", "git_exec_*, file_timeout, conn_cancelled, file_unknown_target, file_no_setup", "Try again; none for not registered and SSH not set up"],
@@ -390,7 +396,7 @@ export function RemoteGitSection() {
             <Cluster label="Log pressed"><Strip><ViewSwitch views={VIEWS(s)} selected="status" pressed="log" /></Strip></Cluster>
             <Cluster label="The selected view pressed"><Strip><ViewSwitch views={VIEWS(s)} selected="status" pressed="status" /></Strip></Cluster>
             <Cluster label="Two off, each with its reason"><Strip><ViewSwitch views={VIEWS(s, { status: true, worktrees: true })} selected="log"
-              reasons={<><Reason>{s("git_off_status_bare")}</Reason><Reason>{s("git_off_worktrees_old", "2.4.1")}</Reason></>} /></Strip></Cluster>
+              reasons={<><Reason>{s("git_off_status_bare")}</Reason><Reason>{s("git_off_worktrees_old", NO_WT.version)}</Reason></>} /></Strip></Cluster>
           </Stage>
           <SpecTable head={TOKEN_HEAD} mono={[0, 1, 2]} rows={tokenRows(VIEW_SWITCH_TOKENS)} />
           <SpecTable head={["Rule", "Value"]}
