@@ -298,6 +298,7 @@ export function RemotePartsSection() {
               ["Line numbers", "In a gutter, on the first row of each line. The gutter has one width for the whole file, set by the digits of the largest line number, three at least"],
               ["Long lines", "Wrap. The rows after the first have no number. Nothing scrolls sideways. Where a line breaks is the system's text layout in the app, a word boundary first and inside a word longer than the row; the specimen breaks at any character. No character is added to the text"],
               ["Caret", "Takes no width: a line wraps at the same column with the caret in it as without"],
+              ["Typing", "The system keyboard, with autocorrect and automatic capitals off: the config is saved as it was typed"],
               ["Pasting", "The system's long press menu. A whole desktop config pastes at once"],
               ["Save", "The title row's check button. Not available while nothing has changed"],
               ["Results", "Bands above the editor: saved, not saved, sync failed, conflict"],
