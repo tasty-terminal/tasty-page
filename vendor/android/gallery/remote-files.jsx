@@ -187,13 +187,14 @@ function ImageArea({ zoom, picture }) {
 }
 
 // The image viewer page. zoom: null when fitted, or the percent. info: the row under the image, [dimensions, size];
-// null while there is no image to describe. children: what takes the image's place.
-export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, "2.4 MiB"], picture, pressed, children, t = s }) {
+// null while there is no image to describe. bands: over the image's place. children: what takes the image's place.
+export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, "2.4 MiB"], picture, pressed, bands = null, children, t = s }) {
   const shown = !children;
   return (
     <PageFrame title={name} sub={`${FOLDER}/${name}`} path pressed={pressed}
       actions={<TitleButton icon="fit" label={t("image_fit")} disabled={!shown || !zoom} pressed={pressed === "fit"} />}
       bar={shown && info ? <ListRow rule name={[t("image_dimensions", info[0], info[1]), info[2]].filter(Boolean).join(" · ")} end={<RowValue>{zoom ? `${zoom}%` : t("image_zoom_fit")}</RowValue>} /> : null}>
+      {bands}
       {children || <ImageArea zoom={zoom} picture={picture} />}
     </PageFrame>
   );
@@ -317,7 +318,7 @@ export function RemoteFilesSection() {
           </Views>
           <SpecTable head={["Rule", "Value"]}
             rows={[
-              ["Form", "Explorer holds one SFTP connection. A state that leaves no listing to show takes the listing's place, as a progress block or a Replace, with the button where the listing was. A state under which the listing is still good is a band over it: waiting for a network, and the hint that the connection may be lost"],
+              ["Form", "Explorer holds one SFTP connection. A state that leaves no listing to show takes the listing's place, as a progress block or a Replace, with the button where the listing was. A state under which the listing is still good is a band over it: waiting for a network, and the hint that the connection may be lost. When there is no listing yet, while opening or reading a folder, waiting for a network is a band over the progress block, which stays"],
               ["Words and buttons", "The connection table's and the SFTP table's, as the host page shows them in bands: the same strings, the same button for each state. Only the form differs"],
               ["Title row", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place"],
               ["Cancelled", `Not a failure: ${s("conn_cancelled")} with no glyph, and ${s("btn_try_again")} to open again`],
@@ -363,6 +364,9 @@ export function RemoteFilesSection() {
             <View name="image-sftp-timeout" label="No answer in time"><Phone><ImagePage><Replace tone="error" title={s("file_timeout", 10)} actions={one(s("btn_try_again"))} /></ImagePage></Phone></View>
             <View name="image-sftp-not-found" label="The file is gone since it was listed"><Phone><ImagePage><Replace tone="error" title={s("file_not_found")} /></ImagePage></Phone></View>
             <View name="image-sftp-other" label="SFTP other, with a code"><Phone><ImagePage><Replace tone="error" title={s("file_other", "4")} detail={remote(["Failure"])} /></ImagePage></Phone></View>
+            <View name="image-receiving-no-network" label="No network, waiting, while receiving: the receiving block stays under a band">
+              <Phone><ImagePage bands={<Band tone="warning" title={s("conn_no_network_title")} text={s("conn_no_network_wait")} />}>{receiving(0.26, s("recv_amount_known", "3.2 MiB", "12.4 MiB"))}</ImagePage></Phone>
+            </View>
             <View name="image-conn-queued" label="Reconnecting, in line behind another screen">
               <Phone><ImagePage><ProgressBlock title={s("conn_queued_title")} body={s("conn_queued_body", s("conn_owner_git"), "build-box")}
                 actions={<><FrameButton block label={s("btn_cancel")} /><FrameButton block label={s("btn_cancel_other")} /></>} /></ImagePage></Phone>
@@ -383,13 +387,17 @@ export function RemoteFilesSection() {
               ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which does what Back does. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", "12.4 MiB")}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
               ["The size confirmation", "Asked on Explorer, before the viewer opens, so Cancel leaves the listing as it was. The Explorer spec draws it"],
               ["Failures", `In place of the image, each its own words. Past the limit while receiving: ${s("recv_over_title")}, with the limit. More pixels than Tasty shows: ${s("image_too_big_title")}, with the dimensions and the limit that was passed, one side or the total. Content that is damaged or does not match the extension: ${s("image_decode_failed_title")}. None of these has a button: trying again gives the same result, and Back returns to the folder. A file with no viewer never reaches this page`],
-              ["SFTP and connection states", "While receiving, the same words and buttons as Explorer, in place of the image. Reconnect and Try again receive the file again. Once the image is on screen it stays: a connection lost after that changes nothing here, and Explorer shows its state when the user goes back"],
+              ["SFTP and connection states", "While receiving, the same words and buttons as Explorer. A state that stops the transfer takes the receiving block's place, as a progress block or a Replace. A state under which the transfer still runs is a band over the receiving block, which stays with its Cancel: waiting for a network, and the hint that the connection may be lost. Reconnect and Try again receive the file again. Once the image is on screen it stays: a connection lost after that changes nothing here, and Explorer shows its state when the user goes back"],
             ]} />
           <SpecTable head={["State while receiving", "Frame", "Words", "Buttons"]} mono={[1, 2]}
             rows={[
               ["Opening, another connection in front", "image-conn-queued (Explorer: explorer-opening, explorer-queued)", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
               ["Closed in the background, back in front", "image-conn-background (Explorer: explorer-background, explorer-background-back)", "conn_reopenable_title, conn_background_body", "None"],
-              ["No network, network back, network changed", "As explorer-no-network-closed, explorer-network-back, explorer-network-changed", "conn_no_network_*, conn_reopenable_title, conn_network_back_body, conn_network_changed_title", "Reconnect"],
+              ["No network, waiting; may be lost (hint)", "image-receiving-no-network: a band over the receiving block (Explorer: explorer-no-network-wait, explorer-maybe-lost)", "conn_no_network_title, conn_no_network_wait, conn_maybe_lost_band", "None on the band; the block keeps Cancel"],
+              ["No network, closed", "As explorer-no-network-closed, in place of the receiving block", "conn_no_network_title, conn_no_network_closed", "Reconnect, not available until a network is back"],
+              ["Network back, network changed", "As explorer-network-back, explorer-network-changed", "conn_reopenable_title, conn_network_back_body, conn_network_changed_title", "Reconnect, available"],
+              ["Host deleted", "As explorer-host-gone", "conn_profile_gone_title", "Go to Remote"],
+              ["Cancelled", "While receiving, Cancel does what Back does. While reopening, as explorer-cancelled. Both are product questions still asked: whether the receiving block keeps Cancel, and whether a cancelled page stays or closes", "conn_cancelled", "Try again, as drawn until the questions are answered"],
               ["Session lost, SFTP connection lost", "image-conn-session-lost, image-sftp-lost", "conn_session_lost_title, file_lost", "Reconnect"],
               ["Channel refused, app state signal missing, the SSH causes", "As the Explorer frames of the same names", "conn_channel_failed_*, conn_no_signal_*, conn_auth_failed and the rest", "As Explorer"],
               ["SFTP: permission denied, not found, other with a code", "image-sftp-not-found, image-sftp-other", "file_permission_denied, file_not_found, file_other", "None"],
