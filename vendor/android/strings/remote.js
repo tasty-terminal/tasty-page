@@ -418,7 +418,7 @@ export const STRINGS = {
   git_view_log: { en: "Log", note: "A view name: one line in a third of a phone's width" },
   git_view_worktrees: { en: "Worktrees", note: "A view name: one line in a third of a phone's width" },
   git_off_status_bare: { en: "Status is off: this repository has no working tree" },
-  git_off_worktrees_old: { en: "Worktrees is off: Git %1$s can't list worktrees", args: ["version"] },
+  git_off_worktrees_old: { en: "Worktrees is off: this Git can't list worktrees", note: "The worktree list kept failing on an option this Git does not know, after it was read again without -z" },
   git_off_view_shell: { en: "%1$s is off: %2$s can't carry its output", args: ["view name", "shell"] },
   git_detecting: { en: "Detecting the shell and Git" },
   git_running: { en: "Running git" },

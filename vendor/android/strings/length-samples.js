@@ -355,7 +355,7 @@ export const SAMPLES = {
   git_view_log: { ja: "ログ", ko: "로그", "zh-Hans": "日志" },
   git_view_worktrees: { ja: "ワークツリー", ko: "워크트리", "zh-Hans": "工作树" },
   git_off_status_bare: { ja: "このリポジトリには作業ツリーがないため、状態を表示できません。", ko: "이 저장소에는 작업 트리가 없어 상태를 표시할 수 없습니다.", "zh-Hans": "此仓库没有工作树，无法显示状态。" },
-  git_off_worktrees_old: { ja: "Git %1$s はワークツリーを一覧表示できないため、ワークツリー画面は利用できません。", ko: "Git %1$s에서는 워크트리 목록을 가져올 수 없어 워크트리 화면을 사용할 수 없습니다.", "zh-Hans": "Git %1$s 无法列出工作树，工作树视图不可用。" },
+  git_off_worktrees_old: { ja: "この Git ではワークツリーを一覧表示できないため、ワークツリー画面は利用できません。", ko: "이 Git에서는 워크트리 목록을 가져올 수 없어 워크트리 화면을 사용할 수 없습니다.", "zh-Hans": "当前 Git 无法列出工作树，因此工作树视图不可用。" },
   git_off_view_shell: { ja: "%2$s では出力を転送できないため、%1$s を表示できません。", ko: "%2$s에서 출력을 전달할 수 없어 %1$s 화면을 사용할 수 없습니다.", "zh-Hans": "%2$s 无法传输所需的输出，%1$s 视图不可用。" },
   git_detecting: { ja: "シェルと Git を検出中", ko: "셸과 Git 감지 중", "zh-Hans": "正在检测 Shell 和 Git" },
   git_running: { ja: "git を実行中", ko: "git 실행 중", "zh-Hans": "正在运行 git" },
