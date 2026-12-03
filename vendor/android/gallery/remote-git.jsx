@@ -156,13 +156,19 @@ function WorktreeRow({ w, open, pressed, t = s }) {
   const where = w.bare ? t("git_wt_bare") : w.detached ? t("git_detached", w.detached) : w.branch;
   const detail = [where, w.locked && t("git_wt_lock_reason", w.locked)].filter(Boolean).join(" · ");
   const p = pressed === w.path;
+  // One mark shows, then +n for the rest, as on a log row, so the path keeps its room. The first is the one that matters
+  // most: the row's own reason (why it does not open), then Locked, Prunable, Main.
+  const marks = [
+    own && <Mark key="own" tone={own[0]} pressed={p}>{t(own[1])}</Mark>,
+    w.locked && <Mark key="locked" tone="warning" glyph={false} pressed={p}>{t("git_wt_locked")}</Mark>,
+    w.prunable && <Mark key="prunable" pressed={p}>{t("git_wt_prunable")}</Mark>,
+    w.main && <Mark key="main" pressed={p}>{t("git_wt_main")}</Mark>,
+  ].filter(Boolean);
   return (
     <ListRow name={w.path} namePath detail={detail} chevron={open && !own} pressed={p && open && !own}
-      end={<>
-        {w.main && <Mark pressed={p}>{t("git_wt_main")}</Mark>}
-        {w.locked && <Mark tone="warning" glyph={false} pressed={p}>{t("git_wt_locked")}</Mark>}
-        {w.prunable && <Mark pressed={p}>{t("git_wt_prunable")}</Mark>}
-        {own && <Mark tone={own[0]} pressed={p}>{t(own[1])}</Mark>}
+      end={marks.length > 0 && <>
+        {marks[0]}
+        {marks.length > 1 && <Mark pressed={p}>{t("git_refs_more", marks.length - 1)}</Mark>}
       </>} />
   );
 }
@@ -317,7 +323,7 @@ export function RemoteGitSection() {
               ["Status", `First the branch row: the branch in mono, or ${s("git_detached", "the short id")}, and under it the upstream with how far ahead and behind, or ${s("git_no_upstream")}. Then a row per entry: the path in mono cut at its start, a mark for the change, and under it whether the change is staged; a rename adds where it came from. Every entry row opens its uncommitted diff`],
               ["Status marks", `${s("git_st_modified")}, ${s("git_st_added")} (success), ${s("git_st_deleted")} (danger), ${s("git_st_renamed")}, ${s("git_st_copied")}, ${s("git_st_type")}, ${s("git_st_untracked")}, ${s("git_st_conflict")} (warning, with its glyph). The word carries the meaning; the hue only repeats it`],
               ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff"],
-              ["Worktrees", `A row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")}, and a lock's reason. Marks at the end: ${s("git_wt_main")}, ${s("git_wt_locked")}, ${s("git_wt_prunable")}, and the row's own reason Explorer is off: ${s("git_wt_missing")} (not there now), ${s("explorer_mark_not_utf8")} (the path Git gave), ${s("git_wt_unchecked")} (not checked yet)`],
+              ["Worktrees", `A row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")}, and a lock's reason. Marks at the end: ${s("git_wt_main")}, ${s("git_wt_locked")}, ${s("git_wt_prunable")}, and the row's own reason Explorer is off: ${s("git_wt_missing")} (not there now), ${s("explorer_mark_not_utf8")} (the path Git gave), ${s("git_wt_unchecked")} (not checked yet). One mark shows, then ${s("git_refs_more", 2)} for the rest, as on a log row; the first is the row's own reason, then ${s("git_wt_locked")}, ${s("git_wt_prunable")}, ${s("git_wt_main")}`],
               ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the shell, the path style and the destination allow it and the path itself is checked and there. When a shared condition is off, one line over the rows says ${s("git_wt_explorer_off", "the reason")} and no row opens; the reasons are Explorer's: ${s("cross_shell_unknown")}, ${s("cross_path_style_unknown")}, ${s("cross_target_differs")}, ${s("cross_not_checked")}`],
               ["Bands", `Over the view's content, no close: ${s("git_old_band", "2.30.1")} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
               ["Empty", `${s("git_status_empty")} under the branch row, ${s("git_log_empty")}, and ${s("git_diff_empty")} on the diff page. Worktrees always lists the main worktree`],
