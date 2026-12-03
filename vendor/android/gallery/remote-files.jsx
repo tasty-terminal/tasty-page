@@ -228,20 +228,20 @@ function FilePages({ lang }) {
         <ExplorerPage t={t} git="cross_target_differs" entries={WORD_ROWS}
           bands={<>
             <Band tone="info" text={t("explorer_unsupported_band", "Cargo.toml")} closable />
-            <Band tone="error" title={t("size_over_title")} text={t("size_over_body_doc", "handbook.md", "9.6 MiB", "8 MiB")} closable />
+            <Band tone="error" title={t("size_over_title")} text={t("size_over_body_doc", "handbook.md", "9.6 MiB", "8.0 MiB")} closable />
           </>} />
       </Phone>
       <Phone lang={lang}>
         <ExplorerPage t={t} off><Replace tone="warning" title={t("conn_no_network_title")} body={t("conn_no_network_closed")} actions={one(t("btn_reconnect"), { disabled: true })} /></ExplorerPage>
       </Phone>
       <Phone lang={lang}><ExplorerPage t={t} git="cross_path_style_unknown" empty={<Replace tone="empty" glyph="folder" title={t("explorer_empty_title")} />} /></Phone>
-      <SizeConfirm lang={lang} t={t} kind="doc" name="README.md" size="3.2 MiB" limit="1 MiB" />
-      <SizeConfirm lang={lang} t={t} kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10 MiB" />
+      <SizeConfirm lang={lang} t={t} kind="doc" name="README.md" size="3.2 MiB" limit="1.0 MiB" />
+      <SizeConfirm lang={lang} t={t} kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10.0 MiB" />
       <Phone lang={lang}><ImagePage t={t} /></Phone>
       <Phone lang={lang}><ImagePage t={t}>{receiving(null, t("recv_amount_unknown", "3.2 MiB"), t)}</ImagePage></Phone>
       <Phone lang={lang}><ImagePage t={t}>{receiving(0.26, t("recv_amount_known", "3.2 MiB", "12.4 MiB"), t)}</ImagePage></Phone>
       <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("image_too_big_title")} body={t("image_too_big_side", 12000, 3000, 8192)} /></ImagePage></Phone>
-      <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("recv_over_title")} body={t("recv_over_body_image", "50 MiB")} /></ImagePage></Phone>
+      <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("recv_over_title")} body={t("recv_over_body_image", "50.0 MiB")} /></ImagePage></Phone>
       <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("image_decode_failed_title")} body={t("image_decode_failed_body", "png")} /></ImagePage></Phone>
     </>
   );
@@ -274,12 +274,12 @@ export function RemoteFilesSection() {
             <View name="explorer-unsupported" label="A file with no viewer was tapped">
               <Phone><ExplorerPage bands={<Band tone="info" text={s("explorer_unsupported_band", "Cargo.toml")} closable />} entries={ENTRIES.slice(0, 8)} /></Phone>
             </View>
-            <View name="explorer-over-limit-doc" label="A document over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("doc", "handbook.md", "9.6 MiB", "8 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
-            <View name="explorer-over-limit-image" label="An image over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("image", "panorama-full.tiff", "61.3 MiB", "50 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
+            <View name="explorer-over-limit-doc" label="A document over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("doc", "handbook.md", "9.6 MiB", "8.0 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
+            <View name="explorer-over-limit-image" label="An image over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("image", "panorama-full.tiff", "61.3 MiB", "50.0 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
           </Views>
           <Views>
-            <View name="explorer-size-confirm-doc" label="A document over 1 MiB: asked first"><SizeConfirm kind="doc" name="README.md" size="3.2 MiB" limit="1 MiB" /></View>
-            <View name="explorer-size-confirm-image" label="An image over 10 MiB: asked first, a long name wraps"><SizeConfirm kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10 MiB" /></View>
+            <View name="explorer-size-confirm-doc" label="A document over 1.0 MiB: asked first"><SizeConfirm kind="doc" name="README.md" size="3.2 MiB" limit="1.0 MiB" /></View>
+            <View name="explorer-size-confirm-image" label="An image over 10.0 MiB: asked first, a long name wraps"><SizeConfirm kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10.0 MiB" /></View>
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
@@ -293,7 +293,7 @@ export function RemoteFilesSection() {
               ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} alone while the target is still being read`],
               ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}`],
               ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
-              ["Size before opening", `Over the size that asks (documents 1 MiB, images 10 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8 MiB, images 50 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
+              ["Size before opening", `Over the size that asks (documents 1.0 MiB, images 10.0 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8.0 MiB, images 50.0 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
               ["Receiving", "The viewer opens at once and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
               ["Reading", `A folder being opened: ${s("explorer_reading")} in place of the listing, the title row already showing its path. The same folder read again by Reload: the listing stays and the bar runs on the title row's bottom edge`],
               ["Empty folder", `${s("explorer_empty_title")} in place of the entries, under the Git row, with a folder glyph and no button`],
@@ -347,7 +347,7 @@ export function RemoteFilesSection() {
             <View name="image-receiving" label="Receiving, size known: the share and the amount"><Phone><ImagePage>{receiving(0.26, s("recv_amount_known", "3.2 MiB", "12.4 MiB"))}</ImagePage></Phone></View>
             <View name="image-receiving-unknown" label="Receiving, size unknown: the amount alone"><Phone><ImagePage name="latest.png">{receiving(null, s("recv_amount_unknown", "3.2 MiB"))}</ImagePage></Phone></View>
             <View name="image-over-limit" label="Stopped while receiving: past the limit">
-              <Phone><ImagePage name="latest.png"><Replace tone="error" title={s("recv_over_title")} body={s("recv_over_body_image", "50 MiB")} /></ImagePage></Phone>
+              <Phone><ImagePage name="latest.png"><Replace tone="error" title={s("recv_over_title")} body={s("recv_over_body_image", "50.0 MiB")} /></ImagePage></Phone>
             </View>
             <View name="image-too-big-side" label="Too large to show: one side over the limit">
               <Phone><ImagePage name="strip.png"><Replace tone="error" title={s("image_too_big_title")} body={s("image_too_big_side", 12000, 3000, 8192)} /></ImagePage></Phone>
