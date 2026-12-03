@@ -389,6 +389,26 @@ export const STRINGS = {
   image_decode_failed_title: { en: "Can't show this image" },
   image_decode_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"] },
 
+  // Document viewer (S9)
+  recv_over_body_doc: { en: "The file passed %1$s, the most Tasty receives for a document.", args: ["largest size"] },
+  doc_failed_title: { en: "Can't show this document" },
+  doc_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"] },
+  doc_blocked_title: { en: "Tasty blocked some of what this document loads" },
+  doc_blocked_body: { en: "The document is shown without it. Blocked:", note: "The kinds blocked follow as lines under it" },
+  doc_blocked_web: { en: "Addresses on the web", note: "A line in the blocked band: one kind of what was blocked" },
+  doc_blocked_scheme: { en: "Other kinds of address", note: "A line in the blocked band: addresses that are neither files of this host nor web addresses" },
+  doc_blocked_outside: { en: "Files outside the document's folder", note: "A line in the blocked band" },
+  doc_blocked_unverified: { en: "Files Tasty could not confirm are in the folder", note: "A line in the blocked band" },
+  doc_blocked_type: { en: "Files other than images, styles and fonts", note: "A line in the blocked band" },
+  doc_blocked_read: { en: "Files that could not be read", note: "A line in the blocked band" },
+  doc_emptied_title: { en: "Tasty stopped loading files for this document" },
+  doc_emptied_body: { en: { one: "It loads up to %1$d file or %2$s for one document. The rest are left empty.", other: "It loads up to %1$d files or %2$s for one document. The rest are left empty." }, args: ["most files", "most bytes, as a size"] },
+  doc_link_title: { en: "Open in browser" },
+  doc_link_body: { en: "Your browser will open this address:", note: "The whole address follows under it, in mono" },
+  doc_link_ok: { en: "Open" },
+  doc_link_refused: { en: "Tasty opens only web links from a document. %1$s is not one.", args: ["the link as the document gives it"] },
+  doc_image_failed: { en: "Failed to load image", note: "Drawn inside the document, in place of an image that did not load. The desktop Markdown viewer's words" },
+
   // Git (S10)
   git_reload: { en: "Run the view again", note: "Content description of the reload button" },
   git_check_command: { en: "Check SSH settings for Git", note: "Content description of the button that opens Settings check for the Git command" },
