@@ -60,6 +60,8 @@ The Android app looks different from the desktop, so its parts are drawn separat
 | Form fields and the bottom bar | `parts/form.jsx` | `Input` |
 | Multi-line editor with line numbers | `parts/editor.jsx` | `CodeArea` |
 | Progress bar, row and block | `parts/progress.jsx` | `LoadingOverlay`, `PendingIndicator` |
+| View switch (views of one page, one row unit) | `parts/view-switch.jsx` | `Tab` with the underline indicator |
+| Diff lines (hunk header, added, removed, context, two number columns) | `parts/diff.jsx` | The Git viewer's diff |
 
 Colors stay canon tokens, and icons stay `vendor/icons`. A size an Android part needs is a `--tasty-android-*` token in `tokens/components.css` that reads a canon token, so the Android theme takes it from `tasty.tokens.json` like every other value. Adding one is a shared change: report it first, then add it with the JSON and its class in `ground-ink-rules.json`. The part file lists its tokens for the page tables.
 
