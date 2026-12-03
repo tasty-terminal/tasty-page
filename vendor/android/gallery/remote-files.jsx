@@ -1,0 +1,259 @@
+// Explorer (S7) and the image viewer (S8): a remote folder read over SFTP, and one image from it. What a folder lists,
+// which files open, the size limits and what each state lets the user do are the product's; this section draws them
+// with the parts the other remote pages use, and adds no part of its own.
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
+import { ListRow, RowValue } from "../parts/list-row.jsx";
+import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
+import { ProgressBar, ProgressBlock } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
+import { COPY } from "./copy.js";
+import { Prose, SpecTable } from "./kit.jsx";
+import { ConfirmActions, OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+
+// Sample data. Names, paths, sizes and times are examples, not product values.
+export const FOLDER = "/home/dev/work/tasty";
+const DIR = "rwxr-xr-x";
+const FILE = "rw-r--r--";
+export const LONG_IMAGE = "screenshot-2026-11-30-terminal-split.png";
+// kind: folder, file, link or other. view: the viewer a file opens in, when it has one. A file with no size is one the
+// server gave no size for. to and target: what a link points at. broken, denied, failed, badName: why a row cannot be opened.
+export const ENTRIES = [
+  { kind: "folder", name: ".git", time: "2026-12-01 09:15", mode: DIR },
+  { kind: "folder", name: "crates", time: "2026-11-28 17:40", mode: DIR },
+  { kind: "folder", name: "docs", time: "2026-11-21 11:03", mode: DIR },
+  { kind: "other", name: "agent.sock", time: "2026-12-01 08:59" },
+  { kind: "link", name: "assets", to: "folder", target: "../shared/assets" },
+  { kind: "file", name: "Cargo.toml", size: "1.2 KiB", time: "2026-11-28 17:40", mode: FILE },
+  { kind: "link", name: "latest.png", to: "file", view: "image", target: "shots/2026-11-30.png" },
+  { kind: "file", name: "logo.svg", view: "svg", size: "3.1 KiB", time: "2026-10-02 16:20", mode: FILE },
+  { kind: "link", name: "old-config", broken: true, target: "../etc/config.old" },
+  { kind: "file", name: "README.md", view: "markdown", size: "8.4 KiB", time: "2026-11-30 14:02", mode: FILE },
+  { kind: "file", name: "r\uFFFDsum\uFFFD.md", badName: true },
+  { kind: "file", name: LONG_IMAGE, view: "image", size: "2.4 MiB", time: "2026-11-30 13:57", mode: FILE },
+  { kind: "file", name: "site.html", view: "html", size: "14.0 KiB", time: "2026-11-12 10:31", mode: FILE },
+  { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14" },
+];
+// Every reason a row cannot be opened.
+const CLOSED_ROWS = [
+  { kind: "file", name: "r\uFFFDsum\uFFFD.md", badName: true },
+  { kind: "folder", name: "\uFFFD\uFFFD\uFFFD-archive", badName: true },
+  { kind: "link", name: "old-config", broken: true, target: "../etc/config.old" },
+  { kind: "link", name: "secrets", denied: true },
+  { kind: "link", name: "nightly", failed: "file_timeout" },
+];
+// What the server may leave out: a folder with nothing but its name, files with no size, a link still being read.
+const BARE_ROWS = [
+  { kind: "folder", name: "cache" },
+  { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14" },
+  { kind: "file", name: "dump.bin" },
+  { kind: "link", name: "current" },
+  { kind: "link", name: "run", to: "other", target: "/var/run/tasty" },
+];
+
+const KIND_ICON = { folder: "folder", link: "link", other: "file" };
+const VIEW_ICON = { image: "image", svg: "image", markdown: "markdown", html: "html" };
+
+// The detail line of an entry: for a link, what it points at; otherwise the size (files only), the modified time and
+// the permissions, each only when the server gave it. A file with no size says so where the size would be.
+function entryDetail(e, t) {
+  if (e.kind === "link") return e.to ? t({ folder: "explorer_link_folder", file: "explorer_link_file", other: "explorer_link_other" }[e.to], e.target) : t("explorer_link_pending");
+  return [e.kind === "other" && t("explorer_kind_other"), e.kind === "file" && (e.size || t("explorer_size_unknown")), e.time, e.mode].filter(Boolean).join(" · ");
+}
+function entryReason(e, t) {
+  if (e.badName) return t("explorer_name_not_utf8");
+  if (e.broken) return t("explorer_link_broken", e.target);
+  if (e.denied) return t("explorer_link_denied");
+  if (e.failed) return t("explorer_link_failed", t(e.failed, 10));
+  return null;
+}
+
+// An entry row. A row that opens something ends in a chevron: a folder, a link to a folder, a file with a viewer. A
+// file with no viewer has none and keeps its ink, so the list still reads; tapping it gives the band that says so.
+export function EntryRow({ e, rule, pressed, t = s }) {
+  const reason = entryReason(e, t);
+  const opens = !reason && (e.kind === "folder" || (e.kind === "link" && e.to === "folder") || Boolean(e.view));
+  return <ListRow icon={e.kind === "file" ? VIEW_ICON[e.view] || "file" : KIND_ICON[e.kind]} name={e.name} detail={entryDetail(e, t)}
+    chevron={opens} disabled={Boolean(reason)} reason={reason} rule={rule} pressed={pressed === e.name} />;
+}
+
+// The Explorer page. git: the key of the reason the way to Git is off, or null. root: the folder is /, so Up is not
+// available. off: there is no listing to act on (opening, closed), so Up and Reload are not available. busy: the
+// folder is being read again under its listing. children: what takes the listing's place.
+export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENTRIES, bands = null, git = null, root = false, off = false, busy = false, pressed, children, t = s }) {
+  return (
+    <PageFrame title={alias} sub={path} path pressed={pressed} busy={busy ? <ProgressBar /> : null}
+      actions={<>
+        <TitleButton icon="chevronUp" label={t("explorer_up")} disabled={root || off} pressed={pressed === "up"} />
+        <TitleButton icon="refresh" label={t("explorer_reload")} disabled={off} pressed={pressed === "reload"} />
+      </>}>
+      {bands}
+      {children || (
+        <>
+          <ListRow icon="gitBranch" name={t("explorer_open_git")} chevron={!git} disabled={Boolean(git)} reason={git && t(git)} pressed={pressed === "git"} />
+          {entries.map((e, i) => <EntryRow key={e.name} e={e} rule={i === 0} pressed={pressed} t={t} />)}
+        </>
+      )}
+    </PageFrame>
+  );
+}
+
+const one = (label, props) => <FrameButton block primary label={label} {...props} />;
+const remote = (lines = STDERR) => <RemoteText label={s("text_from_remote")} lines={lines} />;
+const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
+
+// The connection states of the request's table as Explorer shows them. [frame, label, kind, props, page props].
+// kind: "progress" a ProgressBlock, "replace" a Replace, "band" a band over the listing. Under a progress block or a
+// Replace there is no connection to act on, so Up and Reload are not available.
+const CONNECTION = [
+  ["explorer-opening", "Opening: before the first folder is known, the title row has no path", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }, { path: null }],
+  ["explorer-queued", "Waiting in line behind another screen", "progress",
+    { title: s("conn_queued_title"), body: s("conn_queued_body", s("conn_owner_check"), "nas"), actions: <><FrameButton block label={s("btn_cancel")} /><FrameButton block label={s("btn_cancel_other")} /></> }, { path: null }],
+  ["explorer-cancelled", "Cancelled by the user: no failure, only that it was cancelled", "replace", { tone: "empty", title: s("conn_cancelled"), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-background", "Closed in the background: reopens once on return, no button", "replace", { tone: "info", title: s("conn_reopenable_title"), body: s("conn_background_body") }],
+  ["explorer-background-back", "Back in front: the one reopen, drawn as Opening, then the same folder is read", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }],
+  ["explorer-no-network-wait", "No network, waiting: the listing stays under a band", "band", { tone: "warning", title: s("conn_no_network_title"), text: s("conn_no_network_wait") }],
+  ["explorer-no-network-closed", "No network, closed: Reconnect waits for a network", "replace", { tone: "warning", title: s("conn_no_network_title"), body: s("conn_no_network_closed"), actions: one(s("btn_reconnect"), { disabled: true }) }],
+  ["explorer-network-back", "Network back: can reconnect", "replace", { tone: "info", title: s("conn_reopenable_title"), body: s("conn_network_back_body"), actions: one(s("btn_reconnect")) }],
+  ["explorer-network-changed", "Network changed", "replace", { tone: "warning", title: s("conn_network_changed_title"), actions: one(s("btn_reconnect")) }],
+  ["explorer-session-lost", "Session lost", "replace", { tone: "error", title: s("conn_session_lost_title"), actions: one(s("btn_reconnect")) }],
+  ["explorer-maybe-lost", "May be lost: a hint over the listing, no button", "band", { tone: "warning", text: s("conn_maybe_lost_band") }],
+  ["explorer-channel-failed", "Channel refused", "replace", { tone: "error", title: s("conn_channel_failed_title"), body: s("conn_channel_failed_body"), actions: one(s("btn_try_again")) }],
+  ["explorer-no-signal", "App state signal missing", "replace", { tone: "error", title: s("conn_no_signal_title"), body: s("conn_no_signal_body"), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-host-gone", "Host deleted while opening", "replace", { tone: "error", title: s("conn_profile_gone_title"), actions: one(s("btn_go_remote")) }, { path: null }],
+  ["explorer-auth", "Authentication failed", "replace", { tone: "error", title: s("conn_auth_failed"), detail: remote(["dev@build.example.com: Permission denied (publickey)."]), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-host-key-unknown", "New host key not accepted", "replace", { tone: "error", title: s("conn_host_key_unknown"), body: s("conn_host_key_unknown_body"), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-host-key-rejected", "Host key rejected", "replace", { tone: "error", title: s("conn_host_key_rejected"), body: s("conn_host_key_rejected_body", "the key changed"), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-user-missing", "No user name: goes on to the user name popup or the SSH config guidance popup, not drawn here", "replace", { tone: "error", title: s("conn_user_missing") }, { path: null }],
+  ["explorer-config", "SSH config problem", "replace", { tone: "error", title: s("conn_config_problem"), detail: <RemoteText label={s("text_from_config")} lines={["/data/ssh/config line 14: Bad configuration option: identitesonly"]} />, actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-local-denied-ask", "Local network off, can ask", "replace", { tone: "error", title: s("conn_local_denied"), body: s("conn_local_denied_body"), actions: one(s("btn_ask_permission")) }, { path: null }],
+  ["explorer-local-denied-settings", "Local network off, cannot ask again", "replace", { tone: "error", title: s("conn_local_denied"), body: s("conn_local_denied_body"), actions: one(s("btn_open_settings")) }, { path: null }],
+  ["explorer-local-blocked-granted", "Blocked by Android, permission now given", "replace", { tone: "error", title: s("conn_local_blocked"), body: s("conn_local_blocked_body", "nas.local", "10.0.0.20"), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-failed", "Could not connect", "replace", { tone: "error", title: s("conn_failed", "build-box"), detail: remote(), actions: one(s("btn_try_again")) }, { path: null }],
+  ["explorer-app-error", "Internal error", "replace", { tone: "error", title: s("conn_app_error"), detail: details("russh: unexpected packet type 94 in state Kex"), actions: one(s("btn_try_again")) }, { path: null }],
+];
+// FileFailure as Explorer shows it. The first four come when SFTP opens; the rest when a folder is read. off: no
+// connection is left, so Up and Reload are not available.
+const FILE_FAILURES = [
+  ["explorer-file-subsystem", "SFTP request refused: no reason is claimed", { title: s("file_subsystem"), body: s("file_subsystem_body") }, { path: null, off: true }],
+  ["explorer-file-ended", "SSH ended before SFTP", { title: s("file_ended"), body: s("file_ended_body", "1"), detail: remote(["This account is not available."]) }, { path: null, off: true }],
+  ["explorer-file-unknown-target", "Host not registered", { title: s("file_unknown_target") }, { path: null, off: true }],
+  ["explorer-file-no-setup", "SSH not set up", { title: s("file_no_setup") }, { path: null, off: true }],
+  ["explorer-file-permission", "Folder: permission denied. Up and Back lead out", { title: s("file_permission_denied") }, { path: "/root" }],
+  ["explorer-file-not-found", "Folder: not found, such as one deleted since it was listed", { title: s("file_not_found") }, { path: `${FOLDER}/target` }],
+  ["explorer-file-lost", "SFTP connection lost: Reconnect reads this folder again", { title: s("file_lost"), actions: one(s("btn_reconnect")) }, { off: true }],
+  ["explorer-file-timeout", "Folder: no answer in time", { title: s("file_timeout", 10), actions: one(s("btn_try_again")) }],
+  ["explorer-file-other", "Folder: other, with a code", { title: s("file_other", "4"), detail: remote(["Failure"]) }],
+  ["explorer-file-other-no-code", "Folder: other, no code: not called a disconnect", { title: s("file_other_no_code"), detail: details("unexpected end of stream"), actions: one(s("btn_reconnect")) }],
+];
+
+const connectionFrame = ([name, label, kind, props, page = {}]) => (
+  <View key={name} name={name} label={label}>
+    <Phone>
+      {kind === "band"
+        ? <ExplorerPage bands={<Band {...props} />} />
+        : <ExplorerPage off {...page}>{kind === "progress" ? <ProgressBlock {...props} /> : <Replace {...props} />}</ExplorerPage>}
+    </Phone>
+  </View>
+);
+
+const sizeBand = (kind, name, size, limit) => <Band tone="error" title={s("size_over_title")} text={s(`size_over_body_${kind}`, name, size, limit)} closable />;
+// The words of a confirmation. A file name has no spaces to wrap at, so it may break anywhere.
+function ConfirmWords({ children }) {
+  return <div style={{ fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{children}</div>;
+}
+export function SizeConfirm({ kind, name, size, limit, lang, t = s }) {
+  return (
+    <OverPage lang={lang} title={t("size_confirm_title")} page={<ExplorerPage pressed={name} t={t} />} actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("size_confirm_ok")} />}>
+      <ConfirmWords>{t(`size_confirm_body_${kind}`, name, size, limit)}</ConfirmWords>
+    </OverPage>
+  );
+}
+
+export function RemoteFilesSection() {
+  return (
+    <Section id="remote-files" title="Explorer and image viewer">
+      <div>
+        <Spec id="remote-explorer" title="Explorer" when={COPY.remoteExplorerWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: a folder"><Phone><ExplorerPage /></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><ExplorerPage /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="explorer-reading" label="Reading a folder: the title row already shows where">
+              <Phone><ExplorerPage path={`${FOLDER}/crates`}><ProgressBlock title={s("explorer_reading")} /></ExplorerPage></Phone>
+            </View>
+            <View name="explorer-rereading" label="Reading the folder again: the listing stays, the bar runs on the title row"><Phone><ExplorerPage busy pressed="reload" entries={ENTRIES.slice(0, 6)} /></Phone></View>
+            <View name="explorer-empty" label="Empty folder">
+              <Phone><ExplorerPage path={`${FOLDER}/docs/drafts`}><Replace tone="empty" glyph="folder" title={s("explorer_empty_title")} /></ExplorerPage></Phone>
+            </View>
+            <View name="explorer-root" label="At /: Up is not available"><Phone><ExplorerPage path="/" root entries={["bin", "etc", "home", "srv", "usr", "var"].map((name) => ({ kind: "folder", name, mode: DIR }))} /></Phone></View>
+            <View name="explorer-windows" label="A Windows OpenSSH path, shown as the server gives it"><Phone><ExplorerPage alias="win-dev" path="/C:/Users/dev/source/tasty" entries={ENTRIES.slice(1, 6)} /></Phone></View>
+            <View name="explorer-rows-closed" label="Rows that cannot be opened, each with its reason"><Phone><ExplorerPage entries={CLOSED_ROWS} /></Phone></View>
+            <View name="explorer-rows-bare" label="What the server left out: no time or permissions, no size, a link still being read"><Phone><ExplorerPage entries={BARE_ROWS} /></Phone></View>
+            <View name="explorer-git-path-style" label="Git off: the path style is not known"><Phone><ExplorerPage git="cross_path_style_unknown" entries={ENTRIES.slice(0, 4)} /></Phone></View>
+            <View name="explorer-git-target" label="Git off: SFTP and Git would reach different destinations"><Phone><ExplorerPage git="cross_target_differs" entries={ENTRIES.slice(0, 4)} /></Phone></View>
+            <View name="explorer-git-unchecked" label="Git off: not checked yet"><Phone><ExplorerPage git="cross_not_checked" entries={ENTRIES.slice(0, 4)} /></Phone></View>
+            <View name="explorer-unsupported" label="A file with no viewer was tapped">
+              <Phone><ExplorerPage bands={<Band tone="info" text={s("explorer_unsupported_band", "Cargo.toml")} closable />} entries={ENTRIES.slice(0, 8)} /></Phone>
+            </View>
+            <View name="explorer-over-limit-doc" label="A document over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("doc", "handbook.md", "9.6 MiB", "8 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
+            <View name="explorer-over-limit-image" label="An image over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("image", "panorama-full.tiff", "61.3 MiB", "50 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
+          </Views>
+          <Views>
+            <View name="explorer-size-confirm-doc" label="A document over 1 MiB: asked first"><SizeConfirm kind="doc" name="README.md" size="3.2 MiB" limit="1 MiB" /></View>
+            <View name="explorer-size-confirm-image" label="An image over 10 MiB: asked first, a long name wraps"><SizeConfirm kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10 MiB" /></View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", `Back, the host's alias, and under it the folder's path in mono, cut at its start so the folder's own name stays. Two actions: ${s("explorer_up")} (chevronUp), not available at /, and ${s("explorer_reload")} (refresh). No More`],
+              ["Path", "As SFTP gives it: / between parts, a leading / for an absolute path, /C:/... from a Windows OpenSSH server. The page does not guess the remote system from it and does not rewrite it. No breadcrumb: the one line holds the path and Up walks it"],
+              ["Back and Up", "Back, the button and the system's, goes to the folder shown before this one, and from the folder Explorer opened with it closes Explorer. Up goes to the parent folder, also above the folder Explorer opened with. Each folder shown, by a row or by Up, is one step for Back"],
+              [s("explorer_open_git"), "The first row of every listing, above the entries. When the way to Git is off it stays in place and its second line says why: the path style is not known, SFTP and Git reach different destinations, or not checked yet"],
+              ["Entry row", "One row unit. A glyph for the kind, the name in the UI face cut at its end, and a second line. A row that opens something ends in a chevron: a folder, a link to a folder, a file with a viewer"],
+              ["Kind glyph", "folder for a folder, link for a link, image for an image file and an SVG, markdown, html, and file for a file with no viewer and for a special file"],
+              ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it. Folders show no size. A file the server gave no size for says ${s("explorer_size_unknown")} where the size would be. A special file starts with ${s("explorer_kind_other")}`],
+              ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} alone while the target is still being read`],
+              ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, ${s("explorer_link_failed", "the SFTP failure's words")}`],
+              ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
+              ["Size before opening", `Over the size that asks (documents 1 MiB, images 10 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8 MiB, images 50 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
+              ["Receiving", "The viewer opens at once and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
+              ["Reading", `A folder being opened: ${s("explorer_reading")} in place of the listing, the title row already showing its path. The same folder read again by Reload: the listing stays and the bar runs on the title row's bottom edge`],
+              ["Empty folder", `${s("explorer_empty_title")} in place of the listing, with a folder glyph and no button`],
+            ]} />
+          <SpecTable head={["Value", "Form"]}
+            rows={[
+              ["Size", "Binary units, as the limits are counted: B below 1024, then KiB, MiB, GiB. One decimal below 100 (8.4 KiB, 12.4 MiB), none from 100 (203 MiB) and for B. A point for the decimal in every language"],
+              ["Modified time", "Absolute, in the device's time zone, to the minute: 2026-11-30 14:02. The same form in every language. Not relative: a listing can stay on screen for a long time"],
+              ["Permissions", "The nine characters ls -l prints after the kind: rwxr-xr-x, with s, S, t and T where they apply. The kind is the glyph, so its character is left out. No numeric form"],
+              ["Link target", "The path the link holds, as it is, relative or absolute. Cut at the end of the line"],
+              ["Names", "A name is cut at its end. The row's second line and the viewer's title row show more of a long one"],
+            ]} />
+          <Prose k="remoteExplorerNote" />
+        </Spec>
+
+        <Spec id="remote-explorer-states" title="Explorer: connection and SFTP states" when={COPY.remoteExplorerStatesWhen}>
+          <Views>{CONNECTION.map(connectionFrame)}</Views>
+          <Views>
+            {FILE_FAILURES.map(([name, label, props, page = {}]) => (
+              <View key={name} name={name} label={label}><Phone><ExplorerPage {...page}><Replace tone="error" {...props} /></ExplorerPage></Phone></View>
+            ))}
+          </Views>
+          <SpecTable head={["Rule", "Value"]}
+            rows={[
+              ["Form", "Explorer holds one SFTP connection. A state that leaves no listing to show takes the listing's place, as a progress block or a Replace, with the button where the listing was. A state under which the listing is still good is a band over it: waiting for a network, and the hint that the connection may be lost"],
+              ["Words and buttons", "The connection table's and the SFTP table's, as the host page shows them in bands: the same strings, the same button for each state. Only the form differs"],
+              ["Title row", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place"],
+              ["Cancelled", `Not a failure: ${s("conn_cancelled")} with no glyph, and ${s("btn_try_again")} to open again`],
+              ["Closed in the background", "No button: back in front, the page reopens once, drawn as Opening, and reads the folder it was showing"],
+              ["Reconnect", "Opens SFTP again and reads the folder the title row shows"],
+              ["A folder that cannot be read", "The SFTP failure's words in place of the listing. Permission denied, not found and a failure with a code have no button: Up and Back lead out, Reload reads again. No answer in time gives Try again; a lost connection and a failure with no code give Reconnect"],
+              ["Text sent by the remote", "Under the words, in its labeled box, as on the host page"],
+            ]} />
+          <Prose k="remoteExplorerStatesNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}
