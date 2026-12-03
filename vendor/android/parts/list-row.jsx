@@ -33,7 +33,7 @@ export function PathText({ children, style }) {
 
 // lead: a RowCheck before the text. icon: leading glyph. name and detail: the two lines; mono or path draw a line in the mono face. end: marks, a value
 // or an end button. nameEnd: a mark on the name line, after the name, when the detail line needs the row's whole width;
-// the name gives way first. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
+// the name gives way first, cut as it is without a mark: a path at its start, so its last part stays. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
 // pressed: a finger on it. rule: the row starts a group without a heading.
 export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, chevron, disabled, reason, pressed, rule, selected }) {
   const sub = disabled && reason ? reason : detail;
@@ -53,7 +53,7 @@ export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail,
       )}
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         {nameEnd
-          ? <span style={{ display: "flex", alignItems: "center", gap: v("space-sm"), minWidth: 0 }}><span style={{ ...nameStyle, minWidth: 0 }}>{name}</span>{nameEnd}</span>
+          ? <span style={{ display: "flex", alignItems: "center", gap: v("space-sm"), minWidth: 0 }}>{namePath ? <PathText style={{ ...nameStyle, minWidth: 0 }}>{name}</PathText> : <span style={{ ...nameStyle, minWidth: 0 }}>{name}</span>}{nameEnd}</span>
           : namePath
             ? <PathText style={nameStyle}>{name}</PathText>
             : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
