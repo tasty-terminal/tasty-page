@@ -42,11 +42,13 @@ export function KeysPage({ keys = KEYS, bands = null, pressed, children }) {
   );
 }
 
-// The deleting key, with its steps under the list.
+// The deleting key, with its steps under the list. The list is the stored key names, so the key's row is there until
+// the step that deletes the stored key is done (at past that step), and gone after it, whatever comes later.
 function Deleting({ at, failed, bands }) {
+  const keys = at > DELETE_STEPS.indexOf("delete_step_key") ? KEYS.filter((k) => !k.deleting) : KEYS;
   return (
     <KeysPage bands={bands}>
-      {KEYS.map((k) => <KeyRow key={k.name} k={k} />)}
+      {keys.map((k) => <KeyRow key={k.name} k={k} />)}
       <GroupHeading label={s("key_deleting")} rule />
       <StepList steps={DELETE_STEPS} at={at} failed={failed} />
     </KeysPage>
@@ -143,7 +145,7 @@ export function RemoteKeysSection() {
             </View>
             <View name="keys-deleted" label="Deleted: the row gone, a success band"><Phone><KeysPage keys={KEYS.filter((k) => k.name !== "old-laptop")} bands={<Band tone="success" text={s("key_deleted_band", "old-laptop")} closable />} /></Phone></View>
             <View name="keys-deleting" label="Deleting: step 2 of 4"><Phone><Deleting at={1} /></Phone></View>
-            <View name="keys-delete-stopped" label="Stopped at a step: Try again does what is left">
+            <View name="keys-delete-stopped" label="Stopped at the public key file, after the stored key was deleted: the key's row is gone, Try again does what is left">
               <Phone><Deleting at={2} failed bands={<Band tone="error" title={s("key_delete_stopped_band", "old-laptop", s("delete_step_public"))} text={s("fail_io")}
                 detail={details("remove ssh/old-laptop.pub: Read-only file system (os error 30)")} actions={<FrameButton label={s("btn_try_again")} />} />} /></Phone>
             </View>
@@ -172,7 +174,7 @@ export function RemoteKeysSection() {
               ["Delete", "A confirmation with the hosts that use the key, five at most, then how many more. While it runs, the key's row says Deleting and the four steps show under the list"],
               ["Deleted", "The row leaves the list and a success band says which key, closable"],
               ["Delete results", `Deleting gives one of four results. Deleted: the three steps ended, and each says whether it changed anything. When any step changed something, the row leaves and the success band shows; when a step's sync failed, the warning band shows; when no step had anything to do (no reference, no stored key, no public key file), it is not an error and nothing is said: the list is read again and the name has no row. Unfinished: the references are removed and a later step failed, the Delete stopped row below. Nothing changed: the references could not be removed and everything is as it was, an error band with ${s("key_delete_unchanged_band")} and why. Busy: the same name is already being deleted, so this call did nothing: an info band, ${s("key_blocked_deleting_band", "the name")}, and the row keeps its ${s("key_deleting")} mark`],
-              ["Delete stopped", "An error band naming the step and why. Try again reads what is left and does only that. When the first step fails before anything is written, the band says nothing changed"],
+              ["Delete stopped", "An error band naming the step and why. Try again reads what is left and does only that. The list holds the stored keys, so a stop at the step that deletes the stored key leaves the key's row with its Deleting mark, and a stop at the public key file comes after the stored key is gone: no row, only the band and the steps. When the first step fails before anything is written, the band says nothing changed"],
             ]} />
           <Prose k="remoteKeysNote" />
         </Spec>
