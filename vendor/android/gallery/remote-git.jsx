@@ -234,7 +234,7 @@ const SCREEN = [
 // States of one view: under the head and the view switch, in place of the view's content. [frame, label, view, content].
 const VIEW_STATES = [
   ["git-view-running", "A view being read: Cancel stops the command", "log", <ProgressBlock title={s("git_running")} actions={cancel()} />],
-  ["git-view-exit", "git exited with a status: what it wrote, and Try again", "log", <Replace title={s("git_exit_title", 128)} detail={GIT_STDERR(["fatal: your current branch 'main' does not have any commits yet"])} actions={one(s("btn_try_again"))} />],
+  ["git-view-exit", "git exited with a status: what it wrote, and Try again", "log", <Replace title={s("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"])} actions={one(s("btn_try_again"))} />],
   ["git-view-signal", "Stopped by a signal", "status", <Replace title={s("git_signal_title", "SIGKILL")} actions={one(s("btn_try_again"))} />],
   ["git-view-exit-255", "Exit status 255 on the system backend: git or SSH, not told apart", "status", <Replace title={s("git_exit_255_title")} body={s("git_exit_255_body")} actions={one(s("btn_try_again"))} />],
   ["git-view-no-exit", "No exit status came back", "status", <Replace title={s("git_no_exit_title")} actions={one(s("btn_try_again"))} />],
@@ -271,7 +271,7 @@ function GitPages({ lang }) {
       <Phone lang={lang}><GitPage t={t} view="worktrees" bands={<Band tone="info" text={t("git_wt_no_z_band")} />}><WorktreesView t={t} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="worktrees"><WorktreesView t={t} shared="cross_target_differs" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="log" off={{ worktrees: true }} reasons={<Reason>{t("git_off_view_shell", t("git_view_worktrees"), "cmd")}</Reason>}>
-        <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["fatal: bad revision 'HEAD'"])} actions={one(t("btn_try_again"))} />
+        <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"])} actions={one(t("btn_try_again"))} />
       </GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} head={null} view={null}><Replace title={t("git_target_differs_title")} body={t("git_target_differs_body")} actions={one(t("btn_set_shell"))} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view={null}><Replace title={t("git_safe_dir_title")} body={t("git_safe_dir_body")} /></GitPage></Phone>
@@ -351,7 +351,7 @@ export function RemoteGitSection() {
               ["Characters this shell cannot take", "Page: Replace, before anything runs", "git-path-chars", "git_path_chars_*", "None"],
               ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
               ["Worktrees without -z, old Git, cut short", "View: a band over it", "git-worktrees-no-z, git-status-old, git-status-cut, git-log-cut", "git_wt_no_z_band, git_old_band, git_cut_band", "None"],
-              ["Empty result", "View: Replace (empty)", "git-status-empty, git-log-empty, git-diff-empty", "git_status_empty, git_log_empty, git_diff_empty", "None"],
+              ["Empty result: no changes, no commits (a repository with none yet included), no differences", "View: Replace (empty), not a failure", "git-status-empty, git-log-empty, git-diff-empty", "git_status_empty, git_log_empty, git_diff_empty", "None"],
               ["Exit: status, signal, 255, session lost, no status", "View: Replace in the view's place, what git wrote under it", "git-view-exit, -signal, -exit-255, -session-lost, -no-exit", "git_exit_title, git_signal_title, git_exit_255_*, conn_session_lost_title, git_no_exit_title", "Try again; Reconnect for a lost session"],
               ["Exec failures", "View: Replace", "git-view-empty-command, -overflow, -timeout, -cancelled, -idle, -unregistered, -no-setup, -other", "git_exec_*, file_timeout, conn_cancelled, file_unknown_target, file_no_setup", "Try again; none for not registered and SSH not set up"],
               ["Ended, then stopped by Tasty", "View: the command's result as the title, Tasty's reason under it", "git-view-then-stopped", "git_then_stopped", "Try again"],
