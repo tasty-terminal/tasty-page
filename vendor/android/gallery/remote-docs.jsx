@@ -354,7 +354,7 @@ export function RemoteDocsSection() {
             <View name="doc-blocked-emptied" label="Both bands: blocked first, then left empty">
               <Phone><DocPage bands={<><BlockedBand kinds={blockedKinds} />{emptiedBand()}</>}><Readme images={failedImages([...BLOCKED.map(([src]) => src), ...EMPTIED])} /></DocPage></Phone>
             </View>
-            <View name="doc-shown-lost" label="The connection is lost after the document is shown: it stays; images still to load count as could not be read (question 3)">
+            <View name="doc-shown-lost" label="The connection is lost after the document is shown: it stays; images still to load count as could not be read (a proposal until question 3 is answered)">
               <Phone><DocPage bands={<BlockedBand kinds={["doc_blocked_read"]} />}><Readme images={failedImages(["shots/split-view.png"])} /></DocPage></Phone>
             </View>
           </Views>
@@ -385,12 +385,12 @@ export function RemoteDocsSection() {
               ["SFTP: no answer in time", "doc-sftp-timeout", "file_timeout", "Try again"],
               ["SFTP: other, no code", "doc-sftp-other-no-code", "file_other_no_code", "Reconnect"],
               ["SFTP: refused, ended before SFTP, host not registered, SSH not set up", "As explorer-file-subsystem, -ended, -unknown-target, -no-setup, in the document's place", "file_subsystem, file_ended, file_unknown_target, file_no_setup", "None"],
-              ["After the document is shown", "doc-shown-lost: the document stays; a connection state does not replace it (question 3)", "doc_blocked_read for what could not be read", "Close on the band"],
+              ["After the document is shown", "doc-shown-lost: the document stays; a connection state does not replace it (a proposal until question 3 is answered)", "doc_blocked_read for what could not be read", "Close on the band"],
             ]} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Form", "As the image viewer: a state that stops the transfer takes the receiving block's place, as a progress block or a Replace; waiting for a network and the hint that the connection may be lost are bands over the receiving block, which stays. Reconnect and Try again receive the document again"],
-              ["Once shown", "The document stays whatever happens to the connection. What it still loads, such as an image further down, goes through the same connection; a read that fails is a blocked kind, Files that could not be read"],
+              ["Once shown", "A proposal until question 3 is answered: the document stays whatever happens to the connection. What it still loads, such as an image further down, goes through the same connection; a read that fails is a blocked kind, Files that could not be read"],
             ]} />
           <Prose k="remoteDocStatesNote" />
         </Spec>
