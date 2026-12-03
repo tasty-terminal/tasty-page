@@ -2,9 +2,8 @@
 // desktop catalog's terms and the zh-Hans glossary. They are here so the gallery can draw the length frames in every
 // language the app ships. They are not reviewed translations; the app's i18n work owns the translations and may start
 // from these. A key missing here draws in English. Generated as written; the only edits since are removing keys that
-// remote.js no longer has, so every key here is a key there, adding drafts made the same way for keys added to
-// remote.js later or that had none, and replacing a key's drafts with new ones made the same way when its English
-// changed. The settings.js drafts are the last block.
+// remote.js no longer has, so every key here is a key there, appending drafts made the same way for keys added
+// to remote.js later, and replacing a key's drafts with new ones made the same way when its English changed. The settings.js drafts are the last block.
 export const SAMPLES = {
   menu_remote: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
   remote_title: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
@@ -185,7 +184,6 @@ export const SAMPLES = {
   inspect_unknown_title: { ja: "このホストは登録されていません", ko: "등록되지 않은 호스트", "zh-Hans": "此主机未注册" },
   inspect_failed_title: { ja: "設定の確認に失敗しました", ko: "설정 확인 실패", "zh-Hans": "配置检查失败" },
   text_from_remote: { ja: "リモートから受信", ko: "원격에서 받은 내용", "zh-Hans": "来自远程端" },
-  text_from_remote: { ja: "リモートから受信した内容", ko: "원격에서 받은 내용", "zh-Hans": "来自远程端" },
   text_from_config: { ja: "SSH 設定から取得", ko: "SSH 설정에서 가져온 내용", "zh-Hans": "来自 SSH 配置" },
   text_details: { ja: "詳細", ko: "세부 정보", "zh-Hans": "详情" },
   text_show_all: { ja: "全 %1$d 行を表示", ko: "%1$d줄 모두 보기", "zh-Hans": "显示全部 %1$d 行" },
