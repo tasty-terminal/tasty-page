@@ -346,16 +346,15 @@ export const STRINGS = {
   explorer_link_folder: { en: "Link to folder %1$s", args: ["target path"] },
   explorer_link_file: { en: "Link to file %1$s", args: ["target path"] },
   explorer_link_other: { en: "Link to %1$s", args: ["target path"], note: "The target is neither a file nor a folder" },
-  explorer_link_broken: { en: "Broken link to %1$s", args: ["target path"] },
-  explorer_link_denied: { en: "Can't follow the link: permission denied" },
-  explorer_link_failed: { en: "Can't follow the link: %1$s", args: ["the SFTP failure's words, such as file_timeout"] },
-  explorer_name_not_utf8: { en: "Can't open: the remote name is not UTF-8" },
+  explorer_link_broken: { en: "Broken link to %1$s", args: ["target path"], note: "On a phone row: one line. A translation keeps it about as long as the English" },
+  explorer_link_denied: { en: "Can't follow the link: permission denied", note: "On a phone row: one line. A translation keeps it about as long as the English" },
+  explorer_name_not_utf8: { en: "Can't open: the remote name is not UTF-8", note: "On a phone row: one line. A translation keeps it about as long as the English" },
   explorer_unsupported_band: { en: "Tasty has no viewer for %1$s. It opens images, Markdown, HTML and SVG.", args: ["file name"] },
 
   // Moving between Explorer and Git (S7 row, S10 rows): why the way across is off
-  cross_path_style_unknown: { en: "The host's path style is not known" },
-  cross_target_differs: { en: "SFTP and Git reach different destinations" },
-  cross_not_checked: { en: "Not checked yet" },
+  cross_path_style_unknown: { en: "The host's path style is not known", note: "On a phone row: one line. A translation keeps it about as long as the English" },
+  cross_target_differs: { en: "SFTP and Git reach different destinations", note: "On a phone row: one line. A translation keeps it about as long as the English" },
+  cross_not_checked: { en: "Not checked yet", note: "On a phone row: one line. A translation keeps it about as long as the English" },
 
   // Size before a file opens (S7, for S8 and S9)
   size_confirm_title: { en: "Large file" },

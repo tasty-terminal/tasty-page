@@ -18,7 +18,8 @@ const DIR = "rwxr-xr-x";
 const FILE = "rw-r--r--";
 export const LONG_IMAGE = "screenshot-2026-11-30-terminal-split.png";
 // kind: folder, file, link or other. view: the viewer a file opens in, when it has one. A file with no size is one the
-// server gave no size for. to and target: what a link points at. broken, denied, failed, badName: why a row cannot be opened.
+// server gave no size for. to and target: what a link points at. broken, denied, failed, badName: why a row cannot be opened;
+// failed is the key of the SFTP failure that stopped the link's target from being read.
 export const ENTRIES = [
   { kind: "folder", name: ".git", time: "2026-12-01 09:15", mode: DIR },
   { kind: "folder", name: "crates", time: "2026-11-28 17:40", mode: DIR },
@@ -65,7 +66,7 @@ function entryReason(e, t) {
   if (e.badName) return t("explorer_name_not_utf8");
   if (e.broken) return t("explorer_link_broken", e.target);
   if (e.denied) return t("explorer_link_denied");
-  if (e.failed) return t("explorer_link_failed", t(e.failed, 10));
+  if (e.failed) return t(e.failed, 10);
   return null;
 }
 
@@ -253,7 +254,7 @@ export function RemoteFilesSection() {
               ["Kind glyph", "folder for a folder, link for a link, image for an image file and an SVG, markdown, html, and file for a file with no viewer and for a special file"],
               ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it. Folders show no size. A file the server gave no size for says ${s("explorer_size_unknown")} where the size would be. A special file starts with ${s("explorer_kind_other")}`],
               ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} alone while the target is still being read`],
-              ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, ${s("explorer_link_failed", "the SFTP failure's words")}`],
+              ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}`],
               ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
               ["Size before opening", `Over the size that asks (documents 1 MiB, images 10 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8 MiB, images 50 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
               ["Receiving", "The viewer opens at once and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
