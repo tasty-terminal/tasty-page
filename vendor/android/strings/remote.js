@@ -448,6 +448,8 @@ export const STRINGS = {
   git_wt_prunable: { en: "Can prune", note: "A mark: one or two words" },
   git_wt_missing: { en: "Missing", note: "A mark: one or two words" },
   git_wt_unchecked: { en: "Not checked", note: "A mark: one or two words" },
+  git_wt_not_folder: { en: "Not a folder", note: "A mark: one or two words. The path is there but is a file, a link or something else" },
+  git_wt_denied: { en: "Permission denied", note: "A mark: one or two words. Tasty was refused when it looked at the path" },
   git_wt_bare: { en: "Bare" },
   git_wt_lock_reason: { en: "Lock reason: %1$s", args: ["reason"] },
   git_wt_explorer_off: { en: "Open in Explorer is off: %1$s", args: ["reason"] },

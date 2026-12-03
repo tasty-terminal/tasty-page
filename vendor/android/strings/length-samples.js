@@ -385,6 +385,8 @@ export const SAMPLES = {
   git_wt_prunable: { ja: "整理可能", ko: "정리 가능", "zh-Hans": "可清理" },
   git_wt_missing: { ja: "見つからない", ko: "누락", "zh-Hans": "缺失" },
   git_wt_unchecked: { ja: "未確認", ko: "미확인", "zh-Hans": "未检查" },
+  git_wt_not_folder: { ja: "フォルダではない", ko: "폴더 아님", "zh-Hans": "非文件夹" },
+  git_wt_denied: { ja: "アクセス拒否", ko: "접근 거부", "zh-Hans": "访问被拒" },
   git_wt_bare: { ja: "ベア", ko: "베어", "zh-Hans": "裸仓库" },
   git_wt_lock_reason: { ja: "ロック理由: %1$s", ko: "잠금 이유: %1$s", "zh-Hans": "锁定原因：%1$s" },
   git_wt_explorer_off: { ja: "エクスプローラーで開けません: %1$s", ko: "탐색기에서 열 수 없습니다: %1$s", "zh-Hans": "无法在文件浏览器中打开：%1$s" },

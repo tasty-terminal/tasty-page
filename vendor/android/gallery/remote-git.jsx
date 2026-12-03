@@ -51,8 +51,9 @@ const LOG = [
   { oid: "e4f5a6b", summary: "Merge branch 'feature/ssh-config'", author: "Mei Chen", time: "2026-11-28 10:03:57", refs: ["tag: v0.3.0"] },
   { oid: "7d8e9f0", summary: "Open one SSH connection at a time", author: "Mei Chen", time: "2026-11-27 18:31:44", refs: [] },
 ];
-// branch, detached (a short commit id) or bare. valid: the path is there now (true), is not (false), or is not checked (null),
-// from the app's own SFTP check, which runs only where the way to Explorer is open. A locked worktree is never prunable:
+// branch, detached (a short commit id) or bare. valid: what the app's own SFTP stat of the path gave, which runs only
+// where the way to Explorer is open: a folder (true), not found (false), there but not a folder ("notFolder"), permission
+// denied ("denied"), or not checked (null), which is also what a stat that timed out or lost its connection leaves. A locked worktree is never prunable:
 // the lock keeps Git from pruning it, so a locked worktree whose path is gone is only locked and missing.
 const WORKTREES = [
   { path: REPO, branch: "main", main: true, valid: true },
@@ -62,6 +63,8 @@ const WORKTREES = [
   { path: "/home/dev/work/tasty-old-ui", branch: "feature/old-ui", prunable: true, valid: false },
   { path: "/home/dev/work/tasty-r\uFFFDsum\uFFFD", branch: "docs/resume", badName: true, valid: null },
   { path: "/home/dev/work/tasty-docs", branch: "docs/guide", valid: null },
+  { path: "/home/dev/work/tasty-notes", branch: "docs/notes", valid: "notFolder" },
+  { path: "/home/shared/tasty-review", branch: "review/ssh", valid: "denied" },
 ];
 // A bare repository: its first record is the bare one, with no branch and no commit.
 const BARE_PATH = "/srv/git/tasty.git";
@@ -170,8 +173,8 @@ export function LogView({ commits = LOG, pressed, t = s }) {
 // The worktrees view. A row opens Explorer at that path when the way to Explorer is on for it: the shared conditions
 // (path style, the same destination, checked) and the path itself (UTF-8, there now). When a shared condition is off,
 // one reason line over the rows says why, every row is off, and the app has not checked whether a path is there, so no
-// row says Missing or Not checked. A row's own reason is a mark: Not UTF-8 comes from what Git gave and shows either
-// way; Missing and Not checked come from the app's check and show only when the shared conditions hold.
+// row says Missing, Not a folder, Permission denied or Not checked. A row's own reason is a mark: Not UTF-8 comes from
+// what Git gave and shows either way; the other four come from the app's check and show only when the shared conditions hold.
 //
 // Every mark a row has shows, on the name line after the path (P2's nameEnd), so the second line keeps the row's
 // whole width for the branch and the lock's reason. A row has two marks at most: Main, Locked or Can prune, and one
@@ -179,7 +182,8 @@ export function LogView({ commits = LOG, pressed, t = s }) {
 // line as they are, since they are read; its reason is the mark or the shared line.
 function WorktreeRow({ w, shared, pressed, t = s }) {
   const own = w.badName ? ["warning", "explorer_mark_not_utf8"] : shared ? null
-    : w.valid === false ? ["warning", "git_wt_missing"] : w.valid === null ? ["neutral", "git_wt_unchecked"] : null;
+    : w.valid === false ? ["warning", "git_wt_missing"] : w.valid === "notFolder" ? ["warning", "git_wt_not_folder"]
+    : w.valid === "denied" ? ["warning", "git_wt_denied"] : w.valid === null ? ["neutral", "git_wt_unchecked"] : null;
   const off = Boolean(shared || own);
   const where = w.bare ? t("git_wt_bare") : w.detached ? t("git_detached", w.detached) : w.branch;
   const detail = [where, w.locked && t("git_wt_lock_reason", w.locked)].filter(Boolean).join(" · ");
@@ -365,8 +369,8 @@ export function RemoteGitSection() {
               ["Status", `First the branch row: the branch in mono, or ${s("git_detached", "the short id")}, and under it the upstream with how far ahead and behind, or ${s("git_no_upstream")}. Then a row per entry: the path in mono cut at its start, a mark for the change, and under it whether the change is staged; a rename adds where it came from (product question 10, still asked, the proposal drawn here: it needs the old path in the app's model). Every entry row opens its uncommitted diff; a Conflict row's diff is drawn as a sample until question 2 (the combined diff) is answered`],
               ["Status marks", `${s("git_st_modified")}, ${s("git_st_added")} (success), ${s("git_st_deleted")} (danger), ${s("git_st_renamed")}, ${s("git_st_copied")}, ${s("git_st_type")}, ${s("git_st_untracked")}, ${s("git_st_conflict")} (warning, with its glyph). The word carries the meaning; the hue only repeats it`],
               ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff, whose head lists every ref"],
-              ["Worktrees", `Over the rows, ${s("git_wt_count", 7)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), ${s("git_wt_missing")} (not there now), ${s("git_wt_unchecked")} (not checked yet). With marks on the name line the path is still cut at its start, so its last folder stays; the marks are kept whole`],
-              ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
+              ["Worktrees", `Over the rows, ${s("git_wt_count", WORKTREES.length)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), and the app's stat of the path: ${s("git_wt_missing")} (not found), ${s("git_wt_not_folder")} (there, but a file, a link or anything else), ${s("git_wt_denied")} (permission denied), ${s("git_wt_unchecked")} (not checked yet, or the stat timed out or lost its connection); a folder has no mark. With marks on the name line the path is still cut at its start, so its last folder stays; the marks are kept whole`],
+              ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")}, ${s("git_wt_not_folder")}, ${s("git_wt_denied")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
               ["Bands", `Over the view's content, no close: ${s("git_old_band", OLD.version)} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
               ["Empty", `${s("git_status_empty")} under the branch row, ${s("git_log_empty")}, and ${s("git_diff_empty")} on the diff page. Worktrees always lists the main worktree`],
               ["Run again", "Product question 11, still asked; the proposal drawn here: runs the selected view's command again, the view stays and the bar runs on the title row's bottom edge. Off while no view is selected"],
@@ -402,7 +406,7 @@ export function RemoteGitSection() {
               ["Exec failures", "View: Replace. A buffer passed names the stream the app had not read, stdout or stderr, as the record does; no size is claimed", "git-view-empty-command, -overflow, -timeout, -cancelled, -idle, -unregistered, -no-setup, -other", "git_exec_*, file_timeout, conn_cancelled, file_unknown_target, file_no_setup", "Try again (proposal, question 13); none for not registered and SSH not set up"],
               ["Ended, then stopped by Tasty", "View: the command's result as the title, and under it Tasty's own reason as a sentence of its own: its time limit, the user's cancel, or the display limit (that last is drawn as the result with the cut short band, git-status-cut)", "git-view-then-stopped", "git_then_stopped", "Try again (proposal, question 13)"],
               ["Channel or session request refused", "View: Replace; the session stays", "git-view-channel", "conn_channel_failed_*", "Try again"],
-              ["Way to Explorer off", "Worktree rows: one shared reason line, every row off; or the row's own mark. On the Git page the shell and Git are settled, so the shared reasons are the path style, the destination (SFTP against the Git command's exec, final destination and hops) and not checked yet", "git-worktrees-explorer-off, git-worktrees-unchecked; the own marks in the Phone: worktrees cluster", "git_wt_explorer_off, cross_path_style_unknown, cross_target_differs, cross_not_checked, git_wt_missing, git_wt_unchecked, explorer_mark_not_utf8", "None"],
+              ["Way to Explorer off", "Worktree rows: one shared reason line, every row off; or the row's own mark. On the Git page the shell and Git are settled, so the shared reasons are the path style, the destination (SFTP against the Git command's exec, final destination and hops) and not checked yet", "git-worktrees-explorer-off, git-worktrees-unchecked; the own marks in the Phone: worktrees cluster", "git_wt_explorer_off, cross_path_style_unknown, cross_target_differs, cross_not_checked, git_wt_missing, git_wt_not_folder, git_wt_denied, git_wt_unchecked, explorer_mark_not_utf8", "None"],
               ["Diagnosis", "Title row action of the Git view page only: Settings check for the Git command. It is there on the views and on every page state, the failures included. The diff page has no title row actions; from a diff failure, Back returns to the view page, where the diagnosis opens", "Every frame of the Git view page; none on the diff page", "git_check_command", "—"],
             ]} />
           <SpecTable head={["Connection state", "Frame", "Words", "Buttons", "What the Git page keeps", "Opens again"]} mono={[1, 2]}
