@@ -397,7 +397,7 @@ export function RemoteGitSection() {
               ["Ended, then stopped by Tasty", "View: the command's result as the title, and under it Tasty's own reason as a sentence of its own: its time limit, the user's cancel, or the display limit (that last is drawn as the result with the cut short band, git-status-cut)", "git-view-then-stopped", "git_then_stopped", "Try again (proposal, still asked)"],
               ["Channel or session request refused", "View: Replace; the session stays", "git-view-channel", "conn_channel_failed_*", "Try again"],
               ["Way to Explorer off", "Worktree rows: one shared reason line, every row off; or the row's own mark. On the Git page the shell and Git are settled, so the shared reasons are the path style, the destination (SFTP against the Git command's exec, final destination and hops) and not checked yet", "git-worktrees-explorer-off, git-worktrees-unchecked; the own marks in the Phone: worktrees cluster", "git_wt_explorer_off, cross_path_style_unknown, cross_target_differs, cross_not_checked, git_wt_missing, git_wt_unchecked, explorer_mark_not_utf8", "None"],
-              ["Diagnosis", "Title row action: Settings check for the Git command", "Every Git frame", "git_check_command", "—"],
+              ["Diagnosis", "Title row action of the Git view page only: Settings check for the Git command. It is there on the views and on every page state, the failures included. The diff page has no title row actions; from a diff failure, Back returns to the view page, where the diagnosis opens", "Every frame of the Git view page; none on the diff page", "git_check_command", "—"],
             ]} />
           <SpecTable head={["Connection state", "Frame", "Words", "Buttons", "What the Git page keeps", "Opens again"]} mono={[1, 2]}
             rows={[
@@ -438,7 +438,7 @@ export function RemoteGitSection() {
               ["Refs", "From a log row whose commit has refs: every ref, as marks in Git's order, wrapping under the title row over a menu-separator rule. A log row shows only the first and a count; here none is left out"],
               ["File head", `One row per file: a file glyph and the path in mono cut at its start; from a status row the second line says ${s("git_diff_uncommitted")}`],
               ["Lines", "The diff lines part (P8) below, file after file. The page scrolls; nothing scrolls sideways"],
-              ["States", "Being read, failures and cut short take the same forms as in a view"],
+              ["States", "Being read, failures and cut short take the same forms as in a view. The diagnosis is not here: Back returns to the view page, whose title row opens it"],
             ]} />
           <Prose k="remoteGitDiffNote" />
         </Spec>
