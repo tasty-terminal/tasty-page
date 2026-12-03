@@ -68,7 +68,7 @@ function Link({ children }) {
 function Pre({ lines }) {
   return (
     <div style={{ ...mono, fontSize: "1em", margin: "0 0 1em", padding: v("space-sm"), background: v("md-code-bg"), border: `${v("border-width")} solid ${v("md-code-border")}`,
-      borderRadius: v("radius"), color: v("text-secondary"), whiteSpace: "pre", overflow: "hidden" }}>
+      borderRadius: v("radius"), color: v("text-secondary-raised"), whiteSpace: "pre", overflow: "hidden" }}>
       {lines.join("\n")}
     </div>
   );
@@ -95,7 +95,7 @@ function ImageFailed({ src, t = s }) {
       padding: `${v("space-xs")} ${v("space-sm")}`, border: `${v("border-width")} dashed ${v("accent-danger")}`, borderRadius: v("radius"), background: v("md-code-bg") }}>
       <span style={{ display: "inline-flex", color: v("accent-danger-raised") }}><Icon name="image" size={v("icon-size-md")} /></span>
       <span style={{ color: v("accent-danger-raised"), fontWeight: v("font-weight-semibold") }}>{t("doc_image_failed")}</span>
-      <span style={{ ...mono, color: v("text-muted"), wordBreak: "break-all" }}>{src}</span>
+      <span style={{ ...mono, color: v("text-muted-raised"), wordBreak: "break-all" }}>{src}</span>
     </div>
   );
 }
@@ -324,11 +324,11 @@ export function RemoteDocsSection() {
               ["Strong", "text-primary, semibold", "Desktop"],
               ["Lists", "Indent 1.5 em; a task box 0.4 em before its text", "Desktop"],
               ["Inline code", "Mono at the body size, md-code-bg, radius, padding 0.1 em and 0.35 em", "Desktop"],
-              ["Code block", "Mono at the body size, md-code-bg, a 1 border of md-code-border, radius, padding space-sm. Colours of the desktop's highlight map: keyword mauve, string green, title blue, number peach, type yellow, tag teal, variable lavender, built-in red, comment text-muted in italic. A long line scrolls inside the block. No copy button", "Desktop, less the copy button, which the request does not give"],
+              ["Code block", "Mono at the body size, md-code-bg, a 1 border of md-code-border, radius, padding space-sm, ink text-secondary-raised. Colours of the desktop's highlight map: keyword mauve, string green, title blue, number peach, type yellow, tag teal, variable lavender, built-in red, comment text-muted-raised in italic. A long line scrolls inside the block. No copy button", "Desktop, less the copy button, which the request does not give; the raised inks for the code ground in Latte are Android's"],
               ["Quote", "A 2 bar of md-quote-bar, margin 0.5 em above and below, padding 0.1 em and space-md, ink md-quote-fg. A quote inside a quote takes its own bar", "Desktop"],
               ["Table", "Grid md-table-border, header md-table-header-bg and -fg, cells md-table-cell-fg, padding md-table-cell-padding-y and -x, every second row md-table-row-bg-zebra. Wider than the column: it scrolls sideways in its own box", "Desktop; the sideways scroll is Android's"],
               ["Rule", "A 1 line of md-rule, space-md above and below", "Desktop"],
-              ["Image", "At most the column's width. One that did not load: the failed image box, its words in accent-danger-raised", "Desktop; the raised ink for the code ground in Latte is Android's"],
+              ["Image", "At most the column's width. One that did not load: the failed image box, its words in accent-danger-raised and its address in text-muted-raised", "Desktop; the raised inks for the code ground in Latte are Android's"],
               ["Math", "KaTeX's own style and fonts, bundled; inline math at 1.21 em of the body, display math in its own line, scrolling sideways when wider than the column", "Desktop, with the sideways scroll"],
               ["Diagram", "mermaid, dark theme on Mocha and default on Latte, at most the column's width", "Desktop"],
               ["HTML and SVG", "No Tasty style. Ground: the WebView's white, under the document's own; margins: the WebView's own (8 for an HTML body, none for an SVG). The WebView does not darken them", "Android: a page written for a white ground stays readable"],
