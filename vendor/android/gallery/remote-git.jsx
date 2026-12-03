@@ -14,6 +14,7 @@ import { VIEW_SWITCH_TOKENS, ViewSwitch } from "../parts/view-switch.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { ENTRIES, ExplorerPage } from "./remote-files.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
@@ -96,7 +97,7 @@ const COMMIT_DIFF = [
     { kind: "add", text: "Folders come first, then names.", new: 4 },
   ] },
 ];
-const GIT_STDERR = (lines) => <RemoteText label={s("text_from_remote")} lines={lines} />;
+const GIT_STDERR = (lines, t = s) => <RemoteText label={t("text_from_remote")} lines={lines} />;
 
 const VIEWS = (t, off = {}) => [
   { key: "status", label: t("git_view_status"), off: off.status },
@@ -289,8 +290,9 @@ const viewFrame = ([name, label, view, content]) => (
 );
 
 // The length-sensitive spots in one language: the view names, a view that is off with its reason, the status marks, the
-// ref marks, the worktree marks and the shared reason, a Replace with Set shell, a view failure with Try again, the
-// bands, the diff head.
+// ref marks, the worktree count, marks and shared reason, a Replace with Set shell, a view failure with Try again and
+// what the remote sent, the bands, the diff head and its longest line, and Explorer's Git row with the two reasons this
+// screen added (the shell not known, no Git).
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 function GitPages({ lang }) {
   const t = tr(lang);
@@ -304,12 +306,14 @@ function GitPages({ lang }) {
       <Phone lang={lang}><GitPage t={t} head={OLD} view="worktrees" bands={<Band tone="info" text={t("git_wt_no_z_band")} />}><WorktreesView t={t} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="worktrees"><WorktreesView t={t} shared="cross_target_differs" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="log" off={{ worktrees: true }} reasons={<Reason>{t("git_off_view_shell", t("git_view_worktrees"), "cmd")}</Reason>}>
-        <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"])} actions={one(t("btn_try_again"))} />
+        <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"], t)} actions={one(t("btn_try_again"))} />
       </GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} head={null} view={null}><Replace title={t("git_target_differs_title")} body={t("git_target_differs_body")} actions={one(t("btn_set_shell"))} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view={null}><Replace title={t("git_safe_dir_title")} body={t("git_safe_dir_body")} /></GitPage></Phone>
       <Phone lang={lang}><DiffPage t={t} title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 9) }]} head={t("git_diff_uncommitted")}
         bands={<Band tone="warning" text={t("git_cut_band")} />} /></Phone>
+      <Phone lang={lang}><ExplorerPage t={t} git="cross_shell_unknown" entries={ENTRIES.slice(0, 2)} /></Phone>
+      <Phone lang={lang}><ExplorerPage t={t} git="cross_no_git" entries={ENTRIES.slice(0, 2)} /></Phone>
     </>
   );
 }
@@ -495,7 +499,9 @@ export function RemoteGitSection() {
               ["View names (P7)", "One line in a third of the width, cut at the end. The translations keep them one word"],
               ["Reason under the strip", "Wraps; one line per view that is off"],
               ["Marks", "Kept whole; the path or summary before them gives way. Refs are values and the same in every language"],
-              ["Second lines", "One line, cut at the end. Staging words, upstream counts and the lock reason; ids, authors and times are values"],
+              ["Second lines", "One line, cut at the end. Staging words, upstream counts and the lock reason; ids, authors and times are values. A worktree row's marks sit on the name line, so its second line has the row's whole width"],
+              ["Lines over the rows", "The worktree count and the shared reason wrap"],
+              ["Explorer's Git row", "Its reason takes the second line: one line, as Explorer's other reasons; the two this screen added are in the last two frames"],
               ["Bands and Replace", "Words wrap; buttons are full width and their words wrap inside"],
               ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary. Not reviewed translations"],
             ]} />
