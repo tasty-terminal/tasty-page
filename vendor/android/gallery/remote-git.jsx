@@ -257,6 +257,9 @@ const SCREEN = [
   ["git-path-chars", "A path this shell cannot take: refused before anything runs", { head: { shell: "cmd", set: true, version: "2.43.0" }, view: null, alias: "win-dev", path: "C:\\Users\\dev\\work\\100%\\tasty" },
     <Replace title={s("git_path_chars_title", "cmd")} body={s("git_path_chars_body")} />],
   ["git-no-network-wait", "No network, waiting: the view stays under a band", { bands: <Band tone="warning" title={s("conn_no_network_title")} text={s("conn_no_network_wait")} /> }, <StatusView entries={STATUS.slice(0, 4)} />],
+  ["git-maybe-lost", "May be lost: a hint over the view, which stays; no button", { bands: <Band tone="warning" text={s("conn_maybe_lost_band")} /> }, <StatusView entries={STATUS.slice(0, 4)} />],
+  ["git-channel-opening", "The server refused a channel while the page opened: no view yet, the session stays", { head: null, view: null },
+    <Replace title={s("conn_channel_failed_title")} body={s("conn_channel_failed_body")} actions={one(s("btn_try_again"))} />],
   ["git-session-lost", "Session lost: in place of the whole page", { head: null, view: null, dead: true }, <Replace title={s("conn_session_lost_title")} actions={one(s("btn_reconnect"))} />],
   ["git-host-gone", "Host deleted while opening", { head: null, view: null, dead: true }, <Replace title={s("conn_profile_gone_title")} actions={one(s("btn_go_remote"))} />],
 ];
@@ -378,8 +381,7 @@ export function RemoteGitSection() {
             ]} />
           <SpecTable head={["State", "Scope and form", "Frame", "Words", "Buttons"]} mono={[2, 3]}
             rows={[
-              ["Opening, another connection in front, the connection states", "Page: as Explorer, in place of the page; no head, no views", "git-opening, git-queued, git-session-lost, git-host-gone; the rest as the Explorer frames of the same names", "conn_*", "As Explorer"],
-              ["No network, waiting; may be lost (hint)", "A band over the view, which stays", "git-no-network-wait (Explorer: explorer-maybe-lost)", "conn_no_network_title, conn_no_network_wait, conn_maybe_lost_band", "None"],
+              ["Connection states", "Each as the connection table below says: a state that stops the views takes the page's place; waiting for a network and the may-be-lost hint are bands over the view, which stays", "See the connection table", "conn_*", "See the connection table"],
               ["Detecting", "Page: progress block, no button", "git-detecting", "git_detecting", "None"],
               ["Shell not detected", "Page: Replace. A shell the user set is never replaced. Explorer's Git row says the same as its reason (explorer-git-shell)", "git-shell-unknown", "git_shell_unknown_*", "Set shell"],
               ["Different destinations per command", "Page: Replace. Detection's exec and the Git command's exec reached different destinations, hops included. Not the SFTP and Git comparison, which only turns off the way to Explorer", "git-target-differs", "git_target_differs_*", "Set shell"],
@@ -396,6 +398,24 @@ export function RemoteGitSection() {
               ["Channel or session request refused", "View: Replace; the session stays", "git-view-channel", "conn_channel_failed_*", "Try again"],
               ["Way to Explorer off", "Worktree rows: one shared reason line, every row off; or the row's own mark. On the Git page the shell and Git are settled, so the shared reasons are the path style, the destination (SFTP against the Git command's exec, final destination and hops) and not checked yet", "git-worktrees-explorer-off, git-worktrees-unchecked; the own marks in the Phone: worktrees cluster", "git_wt_explorer_off, cross_path_style_unknown, cross_target_differs, cross_not_checked, git_wt_missing, git_wt_unchecked, explorer_mark_not_utf8", "None"],
               ["Diagnosis", "Title row action: Settings check for the Git command", "Every Git frame", "git_check_command", "—"],
+            ]} />
+          <SpecTable head={["Connection state", "Frame", "Words", "Buttons", "What the Git page keeps", "Opens again"]} mono={[1, 2]}
+            rows={[
+              ["Opening", "git-opening", "conn_opening", "Cancel", "Nothing yet: no head, no views", "Then detection, then the first view"],
+              ["Another connection in front", "git-queued", "conn_queued_title, conn_queued_body", "Cancel, Cancel other", "Nothing yet", "As opening"],
+              ["Cancelled while opening", "explorer-cancelled, drawn the same on the Git page", "conn_cancelled", "Try again", "Nothing; whether this screen stays follows the open question on a cancel while opening", "As opening"],
+              ["Closed in the background", "explorer-background, the same on the Git page", "conn_reopenable_title, conn_background_body", "None", "The path and the selected view", "Once, on return: drawn as opening (explorer-background-back), then the selected view runs again"],
+              ["No network, waiting", "git-no-network-wait", "conn_no_network_title, conn_no_network_wait", "None", "The head, the switch and the view, under the band", "Nothing to open: the view never left"],
+              ["No network, closed", "explorer-no-network-closed, the same on the Git page", "conn_no_network_title, conn_no_network_closed", "Reconnect, off until a network is back", "The path and the selected view", "After Reconnect: the selected view"],
+              ["A network is back", "explorer-network-back, the same on the Git page", "conn_reopenable_title, conn_network_back_body", "Reconnect", "The path and the selected view", "After Reconnect: the selected view"],
+              ["The network changed", "explorer-network-changed, the same on the Git page", "conn_network_changed_title", "Reconnect", "The path and the selected view", "After Reconnect: the selected view"],
+              ["Session lost", "git-session-lost (the page), git-view-session-lost (under a view's command)", "conn_session_lost_title", "Reconnect", "The path and the selected view", "After Reconnect: the selected view"],
+              ["May be lost (hint)", "git-maybe-lost", "conn_maybe_lost_band", "None", "The head, the switch and the view, under the band", "Nothing to open"],
+              ["Channel refused while opening", "git-channel-opening", "conn_channel_failed_title, conn_channel_failed_body", "Try again", "The session; no head or view yet", "Detection, then the first view"],
+              ["Channel refused for a view's command", "git-view-channel", "conn_channel_failed_title, conn_channel_failed_body", "Try again", "The session, the head and the switch", "That view"],
+              ["App state signal missing", "explorer-no-signal, the same on the Git page", "conn_no_signal_title, conn_no_signal_body", "Try again", "Nothing", "As opening"],
+              ["Host deleted while opening", "git-host-gone", "conn_profile_gone_title", "Go to Remote", "Nothing", "None"],
+              ["Authentication, host key, no user name, SSH config, local network, could not connect, internal error", "explorer-auth, explorer-host-key-unknown, explorer-host-key-rejected, explorer-user-missing, explorer-config, explorer-local-denied-ask, explorer-local-denied-settings, explorer-local-blocked-granted, explorer-failed, explorer-app-error; each the same on the Git page", "conn_* of those frames", "As each Explorer frame", "Nothing: these come while opening", "As opening"],
             ]} />
           <Prose k="remoteGitStatesNote" />
         </Spec>
