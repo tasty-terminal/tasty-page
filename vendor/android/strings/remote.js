@@ -156,6 +156,8 @@ export const STRINGS = {
   create_key_title: { en: "Create key" },
   create_key_hint: { en: "Key name" },
   create_key_ok: { en: "Create" },
+  import_key_title: { en: "Import key", note: "Title of the popup that asks for the name of a key imported from a file" },
+  import_key_ok: { en: "Import" },
   key_created_band: { en: "Created %1$s", args: ["key name"] },
   key_imported_band: { en: "Imported %1$s", args: ["key name"] },
   key_kept_band: { en: "A key named %1$s already exists. Tasty kept it.", args: ["key name"] },

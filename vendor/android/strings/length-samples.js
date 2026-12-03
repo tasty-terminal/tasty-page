@@ -299,6 +299,8 @@ export const SAMPLES = {
   add_alias_too_long: { ja: "別名は %1$d バイトまで入力できます", ko: "별칭의 최대 길이는 %1$d바이트입니다", "zh-Hans": "别名最长为 %1$d 字节。" },
   remote_session_released: { ja: "このアプリで終了", ko: "이 앱에서 종료", "zh-Hans": "由此应用关闭" },
   remote_session_lost: { ja: "接続が切断されました", ko: "연결이 끊겼습니다", "zh-Hans": "连接已断开。" },
+  import_key_title: { ja: "鍵をインポート", ko: "키 가져오기", "zh-Hans": "导入密钥" },
+  import_key_ok: { ja: "インポート", ko: "가져오기", "zh-Hans": "导入" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },

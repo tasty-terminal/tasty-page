@@ -3,7 +3,8 @@
 // the longest words without cutting a button, a mark or a title. The page prose stays English, as the README says.
 import React from "react";
 import { Cluster, Section, Spec, Stage } from "../../gallery/parts/specimen.jsx";
-import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
+import { Band, FrameButton, Reason, Replace } from "../parts/feedback.jsx";
+import { PopupField } from "../parts/input-popup.jsx";
 import { Form, FormBar, FormField } from "../parts/form.jsx";
 import { Editor } from "../parts/editor.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
@@ -129,6 +130,11 @@ function Pages({ lang }) {
       <OverPage lang={lang} title={t("delete_key_title")} page={<PageFrame title={t("keys_title")} />}
         actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("delete_key_ok")} />}>
         <ConfirmBody t={t} text={t("delete_key_body_used", "id_ed25519")} list={USERS} more={3} />
+      </OverPage>
+      <OverPage lang={lang} title={t("import_key_title")} page={<PageFrame title={t("keys_title")} />}
+        actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("import_key_ok")} okProps={{ disabled: true }} />}>
+        <PopupField value="work key" caret="end" placeholder={t("create_key_hint")} />
+        <Reason tone="error">{t("fail_key_name")}</Reason>
       </OverPage>
       <OverPage lang={lang} title={t("delete_host_title")} page={<PageFrame title={LONG_ALIAS} more />}
         actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("delete_host_ok")} />}>

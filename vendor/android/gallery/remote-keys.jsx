@@ -94,6 +94,17 @@ export function RemoteKeysSection() {
                 <Reason tone="error">{s("fail_key_name")}</Reason>
               </OverPage>
             </View>
+            <View name="keys-import-name" label="Import: the name, after the file is picked. The file's name without its last extension, selected">
+              <OverPage title={s("import_key_title")} keyboard={KEYBOARD} page={<KeysPage />} actions={<ConfirmActions ok={s("import_key_ok")} />}>
+                <PopupField value="id_ed25519_work" selected placeholder={s("create_key_hint")} />
+              </OverPage>
+            </View>
+            <View name="keys-import-bad-name" label="Import: a name against the rule">
+              <OverPage title={s("import_key_title")} keyboard={KEYBOARD} page={<KeysPage />} actions={<ConfirmActions ok={s("import_key_ok")} okProps={{ disabled: true }} />}>
+                <PopupField value="work key" caret="end" placeholder={s("create_key_hint")} />
+                <Reason tone="error">{s("fail_key_name")}</Reason>
+              </OverPage>
+            </View>
             <View name="keys-row-actions" label="A key's actions">
               <OverPage kind="list" title="id_ed25519" page={<KeysPage pressed="id_ed25519:more" />}>
                 <ListPopupRow label={s("key_copy_public")} />
@@ -169,8 +180,8 @@ export function RemoteKeysSection() {
               ["Title row", `Back, ${s("keys_title")}, + (${s("keys_add")}), which opens ${s("keys_create")} and ${s("keys_import")}`],
               ["Key row", `Lock glyph, the name in mono, then the hosts that use it by alias (one host: its alias; more: the count, then the aliases), or ${s("key_unused")}, and ${s("key_locked")} for a key locked with a passphrase. The line is cut at its end; the Delete confirmation lists the hosts, five at most, then how many more. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
               ["Key actions", `${s("key_copy_public")}, not available for a key with no public key. ${s("key_delete")}; for a key being deleted, ${s("key_finish_delete")} in its place`],
-              ["Create", "An input popup for the name. A name against the rule keeps Create not available and says the rule under the field"],
-              ["Import", "The system file picker, then the same results as Create"],
+              ["Create", "An input popup for the name, and nothing else: no comment is asked. The comment of the public key line is the key's name, so the line pasted on a server says which key it is. A name against the rule keeps Create not available and says the rule under the field"],
+              ["Import", `The system file picker, then an input popup for the name (${s("import_key_title")}, ${s("import_key_ok")}). The field opens with the picked file's name without its last extension, selected; when that is not a name the rule takes, the field opens empty. The rule and its reason are Create's. Then the same results as Create`],
               ["Results", "Bands: created or imported, the same name kept, blocked with the way to clear it, the key kind's failure. Copied is a band too: no toast"],
               ["Delete", "A confirmation with the hosts that use the key, five at most, then how many more. While it runs, the key's row says Deleting and nothing else: the steps are not shown one by one. The four steps show under the list only after a stop, drawn from the result: the ones done, the one that failed, the ones left"],
               ["Deleted", "When no sync failed and at least one step changed something: the row leaves the list and a success band says which key, closable. The other two cases of a finished delete are in Delete results below"],
