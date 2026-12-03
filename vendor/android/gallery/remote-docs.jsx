@@ -362,8 +362,8 @@ export function RemoteDocsSection() {
           <SpecTable head={["State", "Frame", "Words", "Buttons"]} mono={[1, 2]}
             rows={[
               ["Receiving", "doc-receiving, doc-receiving-unknown", "recv_title, recv_amount_known, recv_amount_unknown", `${s("btn_cancel")}, which does what Back does: as the image viewer, still asked (L3a question 5)`],
-              ["Size confirmation, over the limit, size unknown", `As S7: explorer-size-confirm-doc (over ${DOC_ASK}), explorer-over-limit-doc (over ${DOC_LIMIT}); no size: doc-receiving-unknown`, "size_confirm_title, size_confirm_body_doc, size_confirm_ok, size_over_title, size_over_body_doc", "Cancel and Open; none on the band"],
-              ["Past the limit while receiving", "doc-over-limit", "recv_over_title, recv_over_body_doc", "None: Back returns to the folder"],
+              ["Size confirmation, over the limit, size unknown", `As S7: explorer-size-confirm-doc (over ${DOC_ASK}), explorer-over-limit-doc (over ${DOC_LIMIT}); no size: doc-receiving-unknown`, "size_confirm_title, size_confirm_body_doc, size_confirm_ok, size_over_title, size_over_body_doc", "Before receiving, in Explorer: Cancel and Open on the confirmation; Close on the over-the-limit band, as on every Explorer band. The viewer does not open"],
+              ["Past the limit while receiving", "doc-over-limit: a Replace in the viewer, in the receiving block's place", "recv_over_title, recv_over_body_doc", "None on the Replace: Back returns to the folder"],
               ["Cannot be opened", "doc-failed", "doc_failed_title, doc_failed_body", "None"],
               ["Blocked (observed)", "doc-blocked, doc-blocked-emptied", "doc_blocked_title, doc_blocked_body, doc_blocked_web and the five other kinds, doc_image_failed", "Close on the band"],
               ["Blocked where the app could not see", "doc-maybe-blocked", "None", "None"],
