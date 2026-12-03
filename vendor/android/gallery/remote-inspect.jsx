@@ -105,8 +105,12 @@ const UNDECIDED = ["No remote user for win-dev: give one in the target, the SSH 
 const UNDECIDED_MATCH = ["config line 20", "match exec", "Match exec decides whether the block applies and cannot be evaluated"];
 // Over 100 keys, refused before anything is read.
 const REFUSED_KEYS = ["target", "Too many identity files specified (max 100)"];
-// Notes on resolving the destination, not tied to one file.
+// Notes on resolving the destination, not tied to one file: the record's destination notes, every note whose class is
+// not one of the three file classes. They show whenever the record has any, with a hop or without.
 const TARGET_NOTES = ["ProxyJump build-box: hop 1 resolved from the same files."];
+// The note the Match exec refusal comes with: keyword match, the same origin as the refusal, action refused, class
+// security, not implemented. It is not a file class, so it is a destination note, in the file notes' line form.
+const MATCH_NOTES = ["config line 20: match is refused; a security condition that is not implemented."];
 
 const values = (rows) => rows.map(([k, val]) => val === null
   ? <ListRow key={k} name={k} nameMono end={<RowValue>{s("inspect_value_unset")}</RowValue>} />
@@ -167,7 +171,9 @@ function Common({ open, target, file = "read", keysRefused, notes = FILE_NOTES }
 
 // noConfig: the app's SSH folder has no config file yet. Nothing sets the destination's values, so HostName is the
 // alias, Port the default, and User is not set: the check cannot decide yet. The file row is Missing, with no notes.
-export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, keysRefused, notes, children }) {
+// targetNotes: the record's destination notes. The Notes group shows when there are any: under the hops, or right under
+// the Destination group when there is no hop.
+export function InspectPage({ bands = null, target = true, hop = true, open, noConfig, file, keysRefused, notes, targetNotes = hop ? TARGET_NOTES : [], children }) {
   return (
     <PageFrame title={s("inspect_title")} sub="win-dev">
       {bands}
@@ -175,7 +181,7 @@ export function InspectPage({ bands = null, target = true, hop = true, open, noC
         <>
           {target && <><GroupHeading label={s("inspect_target_heading")} />{values(noConfig ? [["HostName", "win-dev"], ["Port", "22"], ["User", null]] : TARGET)}</>}
           {target && hop && <><GroupHeading label={s("inspect_hop_heading", 1)} rule />{values(HOP)}</>}
-          {target && hop && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), TARGET_NOTES)}</>}
+          {target && targetNotes.length > 0 && <><GroupHeading label={s("inspect_notes_heading")} rule />{block(s("text_details"), targetNotes)}</>}
           <Common open={open} target={target && !noConfig} file={noConfig ? "missing" : file} keysRefused={keysRefused} notes={notes} />
         </>
       )}
@@ -204,8 +210,8 @@ export function RemoteInspectSection() {
             <View name="inspect-undecided" label="Not decided: no config file yet, so no user name; the file Missing">
               <Phone><InspectPage hop={false} noConfig bands={<Band tone="info" text={s("inspect_undecided_band")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED} />} />} /></Phone>
             </View>
-            <View name="inspect-undecided-match" label="Not decided: a Match exec condition cannot be evaluated; the reason from the record">
-              <Phone><InspectPage hop={false} bands={<Band tone="info" text={s("inspect_undecided_generic")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED_MATCH} />} />} /></Phone>
+            <View name="inspect-undecided-match" label="Not decided: a Match exec condition cannot be evaluated; the reason from the record, and the record's match note under Destination">
+              <Phone><InspectPage hop={false} targetNotes={MATCH_NOTES} bands={<Band tone="info" text={s("inspect_undecided_generic")} detail={<RemoteText label={s("text_details")} lines={UNDECIDED_MATCH} />} />} /></Phone>
             </View>
             <View name="inspect-untargeted" label="No destination: the host did not register, its key retired is missing">
               <Phone><InspectPage target={false} bands={<Band tone="warning" title={s("inspect_untargeted_band")} text={s("fail_key_missing", "retired")} />} /></Phone>
@@ -235,7 +241,7 @@ export function RemoteInspectSection() {
               ["Backend", `The backend chosen, ${s("inspect_backend_chosen")} embedded; why, under the Why row and wrapping there; the resolver, ${s("inspect_resolver_builtin")}. The same with a destination, with none, and when SSH config refuses the destination: that refusal is part of the destination's record, so it shows in the refusal band at the top, never here. When the host is refused before anything is read (over 100 keys), no backend is chosen: ${s("inspect_backend_shown")} embedded with the same reason, and the resolver ${s("inspect_resolver_reference")}`],
               ["Backend on Android", "The Android app's network setup sets ssh.backend to embedded, and the app is built with that backend only. So the reason is always that ssh.backend names it, and there is no program row. Not in this app: ssh.backend auto (no system backend built), a system program found or not found, a build with no resolver"],
               ["Files read", `One row in the Android app: the top-level config in the app's SSH folder, its path cut at its start, and a mark for the state the record gives that row, as it is: Loaded as ${s("inspect_file_read")}, Missing as ${s("inspect_file_missing")}, Refused as ${s("inspect_file_refused")} with the line and keyword the record gives. Files it includes are not rows. The file record carries no mode, so no mode is shown`],
-              ["Notes", `The destination's own notes sit under the hops, labeled ${s("text_details")}. The record's file_notes sit under the file row, labeled ${s("text_details")}, one line each in the record's order: the note's file and line, its keyword, and what its class and action say (an unknown keyword refused, an unknown keyword IgnoreUnknown names and so ignored, a keyword OpenSSH dropped). They come only with a destination`],
+              ["Notes", `The destination's own notes (the record's notes that are not file notes) show whenever the record has any, in a Notes group labeled ${s("text_details")}: under the hops, or right under Destination when there is no hop, as with the match note a Match condition that cannot be evaluated comes with. The record's file_notes sit under the file row, labeled ${s("text_details")}, one line each in the record's order: the note's file and line, its keyword, and what its class and action say (an unknown keyword refused, an unknown keyword IgnoreUnknown names and so ignored, a keyword OpenSSH dropped). They come only with a destination`],
               ["Refusal band", `The record's refusal. The band's sentence follows its kind: undeterminable gives ${s("inspect_undecided_generic")} (info), and the reason is the message under Details; only an undeterminable refusal with neither keyword nor origin, which in v0.3.0 is the no user name case alone, gives ${s("inspect_undecided_band")}; the other kinds give ${s("inspect_refused_band")} (error), and over 100 keys its own title and text. Under it, labeled ${s("text_details")}, one line each: where (the origin: a file origin as the file name and line (the file name alone at line 0), another origin as the label the record gives, such as destination or target; none when the record has none), the keyword when the record has one, and the message as it is. The record has no field holding the text of a config line, so the band quotes no line`],
               ["Refused, not decided, no destination", "A band over the result; the rest of the result stays. Not decided is a normal result: its band explains and has no button. No destination drops the destination groups and says why the host did not register"],
               ["Refused before reading", `Over 100 keys: an error band over what the check still gives: the SSH settings, the backend the settings would choose and the resolver ${s("inspect_resolver_reference")}. No resolved destination (the record's destination part holds only the refusal, which is the band) and no file rows, since nothing was read`],
