@@ -16,6 +16,7 @@ import { FileHandlerSection as OverlaysWindowsFileHandlers_FileHandlerSection } 
 import { PerfSection as OverlaysWindowsPerf_PerfSection } from "./settings-performance.jsx";
 import { FrameRateSection as OverlaysWindowsFrameRate_FrameRateSection } from "./settings-frame-rate.jsx";
 import { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec } from "./settings-font.jsx";
+import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
@@ -1109,6 +1110,7 @@ function Page() {
             specs={[["initial", "remote glyph + prompt · Connect disabled"], ["connecting", "Spinner + “Connecting…”"], ["error", "danger glyph + reason + Retry"], ["empty", "caps header + pre-selected “+ New workspace” row + one muted line · Create & connect enabled"]]}
             tokens={[{ tok: "--tasty-text-placeholder", use: "initial glyph", color: "var(--tasty-text-placeholder)" }, { tok: "--tasty-accent-danger", use: "error glyph", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-spinner-track", use: "connecting spinner" }]} />
         </Spec>
+        <RemoteConnectToastSpec />
         <Spec id="new-workspace-row-the-escape-from-a-dead-end-remote" title="“+ New workspace” row — the escape from a dead-end remote"
           when={<>The <b>first row</b> of the loaded list opens the other path: instead of mirroring a workspace the remote already has, <b>create one there</b> and mirror that. It is deliberately a <b>row in the list</b>, not a button or a second tab — so it inherits the list's <b>select-then-confirm</b> contract: clicking selects, the footer confirms (§6-5). No name or cwd is ever asked for; the remote's defaults are used, which the row's tooltip states outright.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}><RemoteAttachFrame state="loaded" newSelected /></Stage>

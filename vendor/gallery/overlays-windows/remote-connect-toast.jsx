@@ -1,0 +1,72 @@
+// Tasty Gallery — Overlays · Windows › Add remote workspace › the toast after a failed Connect.
+// Copy: ui_kits/terminal/overlays/remote_connect_toast_copy.js (base sentence, force-detached reason, the length rule)
+// and remote_row_copy.js (the remote.row.reason.* sentences the saved row's connection popup also shows).
+import React from "react";
+import { Toast } from "../../components/index.js";
+import { Spec, Meta, Note, Dont, Views, View } from "../parts/specimen.jsx";
+import { ThemePair } from "../parts/theme-frame.jsx";
+import { REMOTE_CONNECT_TOAST_LANGS, connectFailedToast, connectFailedReason } from "../../ui_kits/terminal/overlays/remote_connect_toast_copy.js";
+import { MainCorner } from "./settings-font.jsx";
+
+const PROFILE = "host";
+// longer than the 26 characters an en target_changed reason has room for, so the reason is shortened
+const LONG_PROFILE = "build-farm-eu-west-2-staging-mirror";
+const REMOTE_NUMBER = "3";
+// stands for an error with no translation; sample text, not app copy
+const RAW_SAMPLE = "connection refused";
+
+const text = (kind, lang, arg) => connectFailedToast(lang, connectFailedReason(kind, lang, arg));
+const col = (children) => <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", minWidth: 0 }}>{children}</div>;
+const Card = ({ lang = "en", label, children }) => (
+  <div lang={lang} style={{ display: "flex", minWidth: 0 }}>
+    <MainCorner label={label}><Toast variant="danger">{children}</Toast></MainCorner>
+  </div>
+);
+
+export function RemoteConnectToastSpec() {
+  return (
+    <Spec id="remote-connect-failed-toast" title="Connect failed toast"
+      when={<>A connection started with <b>Connect</b> in this popup that then fails raises one toast in the window where it was started: the <b>danger</b> card, because an action the user took failed. Its text is the base sentence followed by the reason in parentheses. The reasons a refusal can give are the sentences the saved row's connection popup shows (Layouts › a saved remote workspace); any other error is shown as its own text. The card is not raised when that window was closed or shows another View by then. Attempts the user did not start here raise none: a saved row connecting or reconnecting on its own, an automatic attach, a request over IPC.</>}>
+      <Views>
+        <View name="remote-connect-toast-reasons" label="Every reason, en — profile host, remote workspace number 3" wide>
+          <ThemePair render={() => col(<>
+            <Card label="target_changed · the longest reason">{text("target_changed", "en", PROFILE)}</Card>
+            <Card label="incompatible">{text("incompatible", "en", PROFILE)}</Card>
+            <Card label="chain · filled with the remote workspace number">{text("chain", "en", REMOTE_NUMBER)}</Card>
+            <Card label="force-detached before the connection was installed">{text("force_detached", "en")}</Card>
+            <Card label="any other error · its own text, not translated (sample text)">{connectFailedToast("en", RAW_SAMPLE)}</Card>
+          </>)} />
+        </View>
+        <View name="remote-connect-toast-languages" label="Every language — the longest reason and the shortest" wide>
+          <ThemePair render={() => col(REMOTE_CONNECT_TOAST_LANGS.flatMap((lang) => [
+            <Card key={lang + "t"} lang={lang} label={lang + " · target_changed"}>{text("target_changed", lang, PROFILE)}</Card>,
+            <Card key={lang + "f"} lang={lang} label={lang + " · force-detached"}>{text("force_detached", lang)}</Card>,
+          ]))} />
+        </View>
+        <View name="remote-connect-toast-shortened" label="Shortened — en target_changed with a 35-character profile name, 200 characters in all" wide>
+          <ThemePair render={() => col(<>
+            <Card label={"profile " + LONG_PROFILE + " · the reason loses its middle"}>{text("target_changed", "en", LONG_PROFILE)}</Card>
+          </>)} />
+        </View>
+      </Views>
+      <Meta
+        specs={[
+          ["card", "Toast variant danger, which is ToastKind::Error in the app · rail and body, no icon, no hint, no button"],
+          ["text", <>base sentence <code>attach.toast.mirror_connect_failed</code> + space + the reason in parentheses</>],
+          ["reason", <><code>remote.row.reason.target_changed</code> and <code>remote.row.reason.incompatible</code>, filled with the profile name · <code>remote.row.reason.chain</code>, filled with the remote workspace number · <code>cli.attach.force_detached</code> when the remote Tasty force-detached a ready connection before it was installed · any other error: its own text, in the language it came in</>],
+          ["unknown profile name", "filled as ?"],
+          ["length", "200 characters at most · only the reason is shortened, in its middle, with one … (about a third of what fits before it, the rest after it) · the base sentence and the parentheses stay whole"],
+          ["shortened from", "a profile name longer than 26 characters in en, 106 in ko and ja, 141 in zh-Hans, for target_changed, the longest reason"],
+          ["long text", "wraps inside toast-max-width · the card grows down, never wider"],
+          ["once", "one card per failed attempt"],
+          ["scope", "Window: the window where Connect was pressed · not raised when that window was closed or shows another View"],
+          ["not raised", "a saved row's own attempts (opened, on screen, reconnecting), an automatic attach, a request over IPC"],
+          ["with a saved row", "when the attempt had taken over a saved row, that row also keeps the reason: its mark, its tooltips and its connection popup (Layouts › a saved remote workspace). The toast answers the press, the row keeps the reason after the card is gone"],
+          ["position", "that window's toast stack, as any Window toast · drawn here in the main window's corner, toast-stack-offset-bottom"],
+        ]}
+        tokens={[{ tok: "--tasty-accent-danger", use: "rail", color: "var(--tasty-accent-danger)" }, { tok: "--tasty-toast-max-width", use: "card cap" }, { tok: "--tasty-toast-stack-offset-bottom", use: "main window offset" }]} />
+      <Note><b>Copy.</b> <code>attach.toast.mirror_connect_failed</code> and <code>cli.attach.force_detached</code> are existing app keys, copied as they are into <code>ui_kits/terminal/overlays/remote_connect_toast_copy.js</code>, four languages each. The <code>remote.row.reason.*</code> sentences stay in <code>remote_row_copy.js</code>. The toast adds no words of its own. The shortened frame follows the length rule above; the exact cut points are the app's. No token and no toast kind was added.</Note>
+      <Dont><b>Don't</b> shorten the base sentence or drop the parentheses to make room. The base says what failed in every language; the reason is the part that can lose its middle.</Dont>
+    </Spec>
+  );
+}
