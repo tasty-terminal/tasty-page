@@ -11,6 +11,9 @@ import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmActions, OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { LANGS } from "./remote-languages.jsx";
+import { sIn } from "../strings/remote.js";
+import { SAMPLES } from "../strings/length-samples.js";
 
 // Sample data. Names, paths, sizes and times are examples, not product values.
 export const FOLDER = "/home/dev/work/tasty";
@@ -210,6 +213,38 @@ export function SizeConfirm({ kind, name, size, limit, lang, t = s }) {
   );
 }
 
+// The length-sensitive spots of the two pages in one language: the title row with two actions, the Git row's reason,
+// every word a row's second line can hold, the bands, a Replace with a button, both confirmations, the receiving
+// block, the info row's end and the two longest failure bodies. The ja, ko and zh-Hans words are the length samples.
+const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
+const WORD_ROWS = [ENTRIES[0], ENTRIES[3], ENTRIES[4], ENTRIES[6], ...BARE_ROWS.slice(1), ...CLOSED_ROWS.filter((e) => e.kind !== "folder")];
+function FilePages({ lang }) {
+  const t = tr(lang);
+  return (
+    <>
+      <Phone lang={lang}>
+        <ExplorerPage t={t} git="cross_target_differs" entries={WORD_ROWS}
+          bands={<>
+            <Band tone="info" text={t("explorer_unsupported_band", "Cargo.toml")} closable />
+            <Band tone="error" title={t("size_over_title")} text={t("size_over_body_doc", "handbook.md", "9.6 MiB", "8 MiB")} closable />
+          </>} />
+      </Phone>
+      <Phone lang={lang}>
+        <ExplorerPage t={t} off><Replace tone="warning" title={t("conn_no_network_title")} body={t("conn_no_network_closed")} actions={one(t("btn_reconnect"), { disabled: true })} /></ExplorerPage>
+      </Phone>
+      <Phone lang={lang}><ExplorerPage t={t} git="cross_path_style_unknown" entries={[]}><Replace tone="empty" glyph="folder" title={t("explorer_empty_title")} /></ExplorerPage></Phone>
+      <SizeConfirm lang={lang} t={t} kind="doc" name="README.md" size="3.2 MiB" limit="1 MiB" />
+      <SizeConfirm lang={lang} t={t} kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10 MiB" />
+      <Phone lang={lang}><ImagePage t={t} /></Phone>
+      <Phone lang={lang}><ImagePage t={t}>{receiving(null, t("recv_amount_unknown", "3.2 MiB"), t)}</ImagePage></Phone>
+      <Phone lang={lang}><ImagePage t={t}>{receiving(0.26, t("recv_amount_known", "3.2 MiB", "12.4 MiB"), t)}</ImagePage></Phone>
+      <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("image_too_big_title")} body={t("image_too_big_side", 12000, 3000, 8192)} /></ImagePage></Phone>
+      <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("recv_over_title")} body={t("recv_over_body_image", "50 MiB")} /></ImagePage></Phone>
+      <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("image_decode_failed_title")} body={t("image_decode_failed_body", "png")} /></ImagePage></Phone>
+    </>
+  );
+}
+
 export function RemoteFilesSection() {
   return (
     <Section id="remote-files" title="Explorer and image viewer">
@@ -361,6 +396,27 @@ export function RemoteFilesSection() {
               ["SFTP: other, no code", "As explorer-file-other-no-code", "file_other_no_code", "Reconnect"],
             ]} />
           <Prose k="remoteImageNote" />
+        </Spec>
+
+        {LANGS.map(([lang, name]) => (
+          <Spec key={lang} id={`remote-files-${lang}`} title={`Explorer and image viewer words: ${name}`} when={lang === "en" ? COPY.remoteFilesLanguagesWhen : undefined}>
+            <Stage eager variant="column"><Cluster label={`${name}: listing, bands, confirmations, receiving, failures`}><div data-files-lang={lang} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><FilePages lang={lang} /></div></Cluster></Stage>
+          </Spec>
+        ))}
+        <Spec id="remote-files-languages-rules" title="Explorer and image viewer: long words">
+          <SpecTable head={["Spot", "Rule"]}
+            rows={[
+              ["Title row with two actions", "The alias or the file name is one line cut at its end; the path under it is cut at its start. The buttons keep their place"],
+              ["Git row and its reason", "One line each, cut at the end, as every list row"],
+              ["Second line of an entry", "One line, cut at the end. The values in it (size, time, permissions, link target) are the same in every language, so only the words differ: Size unknown, Special file, the link words"],
+              ["Reason of a row that cannot be opened", "One line, cut at the end. A translation keeps it about as long as the English so it reads whole on a phone"],
+              ["Bands", "Words wrap; the close button keeps its place"],
+              ["Replace and receiving block", "Title and body wrap, centred. Buttons are full width, words wrap inside"],
+              ["Size confirmation", "The input popup's row, unchanged: Cancel and Open. The words wrap, and a long file name breaks anywhere"],
+              ["Info row", "The dimensions and size are values. The word at the end, Fit, keeps its whole width; the line before it gives way"],
+              ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary. Not reviewed translations"],
+            ]} />
+          <Prose k="remoteFilesLanguagesNote" />
         </Spec>
       </div>
     </Section>
