@@ -183,7 +183,8 @@ function Picture({ style, checker, label }) {
 }
 
 // The image area: the page ground around the image, the image in its middle. zoom: null when fitted, or the percent.
-// A zoomed image is larger than the area and is cut by it; two fingers move it.
+// A zoomed image is larger than the area and is cut by it; two fingers move it. The zoomed rectangle is drawn 2.5 times
+// the fitted width; its percent is worked out from that by the Zoom rule in the table.
 function ImageArea({ zoom, picture }) {
   return (
     <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
@@ -342,7 +343,7 @@ export function RemoteFilesSection() {
         <Spec id="remote-image" title="Image viewer" when={COPY.remoteImageWhen}>
           <Stage eager variant="column" style={column}>
             <Cluster label="Phone: fitted"><Phone><ImagePage /></Phone></Cluster>
-            <Cluster label="Phone: zoomed with two fingers, Fit comes on"><Phone><ImagePage zoom={250} /></Phone></Cluster>
+            <Cluster label="Phone: zoomed with two fingers, Fit comes on"><Phone><ImagePage zoom={47} /></Phone></Cluster>
             <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><ImagePage /></Phone></Cluster>
           </Stage>
           <Views>
@@ -391,7 +392,7 @@ export function RemoteFilesSection() {
               ["Image area", "Everything between the title row and the info row. The image sits in its middle on the page ground. No frame, no shadow, nothing drawn over the image"],
               ["Transparent parts", "A checker of two canon grounds, bg-sidebar and surface-raised, in squares of space-sm, under the image's own rectangle only. The area around the image stays the page ground"],
               ["Fitted", "How the image opens: the whole image in the area, its proportions kept. An image smaller than the area is shown at 100% and is not enlarged"],
-              ["Zoom", `Two fingers zoom and move the image, from fitted up to 800%. 100% is one image pixel on one screen pixel. The image is cut by the area's edges. ${s("image_fit")} goes back to fitted`],
+              ["Zoom", `Two fingers zoom and move the image, from fitted up to 800%. 100% is one image pixel on one screen pixel. The image is cut by the area's edges. ${s("image_fit")} goes back to fitted. The percent is the image's width on screen in screen pixels over its width in image pixels, rounded; the frames draw one dp as one screen pixel, so on the 360 dp phone the fitted 1920 px image is 360 px wide (19%) and the zoomed frame, 2.5 times that at 900 px, is 47%`],
               ["Info row", `One row unit under the image, over a rule: the dimensions and the file's size, and at the end ${s("image_zoom_fit")} or the zoom percent. Not a target. The size is left out when the server gave none. No row while there is no image`],
               ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which does what Back does. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", "12.4 MiB")}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
               ["The size confirmation", "Asked on Explorer, before the viewer opens, so Cancel leaves the listing as it was. The Explorer spec draws it"],
