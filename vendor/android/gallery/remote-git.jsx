@@ -23,9 +23,10 @@ import { SAMPLES } from "../strings/length-samples.js";
 const REPO = "/home/dev/work/tasty";
 const HEAD = { shell: "posix", set: false, version: "2.43.0" };
 // One version per case, so a frame's head and every version in its words agree. 2.15 is the least Tasty runs; under
-// 2.36 Status may be incomplete and worktrees are read without -z. NO_WT is an example of a Git of 2.15 or later whose
-// worktree list failed; when that can happen is still asked, so the version is only an example.
-const OLD = { ...HEAD, version: "2.30.1" };
+// 2.36 Status may be incomplete and worktrees are read without -z. The worktree list gives the locked and prunable
+// lines from 2.31, so OLD (2.31 or later, under 2.36) draws those marks without -z. NO_WT is an example of a Git of
+// 2.15 or later whose worktree list failed; when that can happen is still asked, so the version is only an example.
+const OLD = { ...HEAD, version: "2.34.1" };
 const NO_WT = { ...HEAD, version: "2.20.1" };
 // st: the change's mark; stage: staged, unstaged or both; from: a rename's old path.
 const STATUS = [
@@ -348,7 +349,7 @@ export function RemoteGitSection() {
             <View name="git-worktrees-old" label="Worktrees off: the worktree list failed on a Git of 2.15 or later (an example, still asked); the other views stay, with the band of a Git under 2.36"><Phone><GitPage head={NO_WT} off={{ worktrees: true }} reasons={<Reason>{s("git_off_worktrees_old", NO_WT.version)}</Reason>}
               bands={<Band tone="info" text={s("git_old_band", NO_WT.version)} />}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-view-shell" label="A view this shell cannot carry: off, with the reason"><Phone><GitPage head={{ shell: "cmd", set: true, version: "2.43.0" }} alias="win-dev" path="C:/Users/dev/work/tasty" off={{ worktrees: true }} reasons={<Reason>{s("git_off_view_shell", s("git_view_worktrees"), "cmd")}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
-            <View name="git-worktrees-no-z" label="Git 2.15 or later but under 2.36: worktrees read without -z, under a band"><Phone><GitPage head={OLD} view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
+            <View name="git-worktrees-no-z" label="Git 2.31 or later but under 2.36: worktrees read without -z, under a band, with their locked and prunable marks"><Phone><GitPage head={OLD} view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-worktrees-explorer-off" label="A path typed in directly, the path style not known: the views open; Open in Explorer is off for every row, one reason over them"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_path_style_unknown" worktrees={WORKTREES.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-worktrees-unchecked" label="Not checked yet: the shared conditions are not known"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_not_checked" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-worktrees-pressed" label="A worktree row pressed: it opens Explorer at that path"><Phone><GitPage view="worktrees"><WorktreesView pressed="/home/dev/work/tasty-image-zoom" /></GitPage></Phone></View>
@@ -365,7 +366,7 @@ export function RemoteGitSection() {
               ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff, whose head lists every ref"],
               ["Worktrees", `Over the rows, ${s("git_wt_count", 7)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), ${s("git_wt_missing")} (not there now), ${s("git_wt_unchecked")} (not checked yet). With marks on the name line the path is cut at its end, as P2 cuts a name with a mark`],
               ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
-              ["Bands", `Over the view's content, no close: ${s("git_old_band", "2.30.1")} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
+              ["Bands", `Over the view's content, no close: ${s("git_old_band", OLD.version)} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
               ["Empty", `${s("git_status_empty")} under the branch row, ${s("git_log_empty")}, and ${s("git_diff_empty")} on the diff page. Worktrees always lists the main worktree`],
               ["Run again", "A product question still asked; the proposal drawn here: runs the selected view's command again, the view stays and the bar runs on the title row's bottom edge. Off while no view is selected"],
             ]} />
