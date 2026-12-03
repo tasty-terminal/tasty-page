@@ -13,6 +13,7 @@ import { RemoteLanguagesSection } from "./remote-languages.jsx";
 import { RemotePageSection } from "./remote-page.jsx";
 import { RemotePartsSection } from "./remote-parts.jsx";
 import { PartsSection } from "./parts.jsx";
+import { SettingsSection } from "./settings.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
 import { TokensSection } from "./tokens.jsx";
 import { TouchSection } from "./touch.jsx";
@@ -34,6 +35,7 @@ const NAV = [
   { id: "remote-keys", label: "Keys" },
   { id: "remote-inspect", label: "Settings check" },
   { id: "remote-languages", label: "Remote words in each language" },
+  { id: "settings", label: "Settings" },
 ];
 
 function AndroidGallery() {
@@ -54,6 +56,7 @@ function AndroidGallery() {
       <RemoteKeysSection />
       <RemoteInspectSection />
       <RemoteLanguagesSection />
+      <SettingsSection />
     </>
   );
 }
