@@ -28,9 +28,12 @@ const HEAD = { shell: "posix", set: false, version: "2.43.0" };
 // worktree list fail: the one way left is an option error that stays after the list is read again without -z, so the
 // frames of that case show an ordinary version, HEAD's.
 const OLD = { ...HEAD, version: "2.34.1" };
-// A shell no measure has covered yet, detected as POSIX, such as the one on a NAS: the only kind of shell for which the
-// frame of a view the shell cannot carry is drawn, since every shell measured so far carries all the views.
+// A shell no measure has covered yet, detected as POSIX, such as the one on a NAS. In the measures no view is off for
+// any detected kind (posix, powershell, cmd), so a view the shell cannot carry is only the place kept for when the
+// shell table comes to turn a view off; its frames, the state frame and the language frames, all draw this host.
 const UNMEASURED = { shell: "posix", set: false, version: "2.39.2" };
+const SHELL_OFF = { head: UNMEASURED, alias: "nas", path: "/volume1/work/tasty", off: { worktrees: true } };
+const shellOffReason = (t) => <Reason>{t("git_off_view_shell", t("git_view_worktrees"), UNMEASURED.shell)}</Reason>;
 // st: the change's mark; stage: staged, unstaged or both; from: a rename's old path.
 const STATUS = [
   { path: "crates/tasty-net/src/sftp.rs", st: "modified", stage: "staged" },
@@ -315,7 +318,7 @@ function GitPages({ lang }) {
         bands={<Band tone="warning" text={t("git_cut_band")} />}><LogView t={t} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} head={OLD} view="worktrees" bands={<Band tone="info" text={t("git_wt_no_z_band")} />}><WorktreesView t={t} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view="worktrees"><WorktreesView t={t} shared="cross_target_differs" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone>
-      <Phone lang={lang}><GitPage t={t} view="log" off={{ worktrees: true }} reasons={<Reason>{t("git_off_view_shell", t("git_view_worktrees"), UNMEASURED.shell)}</Reason>}>
+      <Phone lang={lang}><GitPage t={t} view="log" {...SHELL_OFF} reasons={shellOffReason(t)}>
         <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"], t)} actions={one(t("btn_try_again"))} />
       </GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} head={null} view={null}><Replace title={t("git_target_differs_title")} body={t("git_target_differs_body")} actions={one(t("btn_set_shell"))} /></GitPage></Phone>
@@ -356,7 +359,7 @@ export function RemoteGitSection() {
             <View name="git-log-empty" label="No commits"><Phone><GitPage view="log"><Replace tone="empty" glyph="gitBranch" title={s("git_log_empty")} /></GitPage></Phone></View>
             <View name="git-log-pressed" label="A log row pressed: it opens that commit's diff"><Phone><GitPage view="log"><LogView pressed="9f8e7d6" /></GitPage></Phone></View>
             <View name="git-worktrees-old" label="Worktrees off: the worktree list still gives an option error after it is read again without -z; the other views stay"><Phone><GitPage off={{ worktrees: true }} reasons={<Reason>{s("git_off_worktrees_old")}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
-            <View name="git-view-shell" label="A view a shell cannot carry: off, with the reason. No shell measured so far does this; drawn for a shell not yet measured, here a POSIX shell on a NAS"><Phone><GitPage head={UNMEASURED} alias="nas" path="/volume1/work/tasty" off={{ worktrees: true }} reasons={<Reason>{s("git_off_view_shell", s("git_view_worktrees"), UNMEASURED.shell)}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-view-shell" label="A view a shell cannot carry: off, with the reason. In the measures no view is off for any detected kind (posix, powershell, cmd); this is the place kept for when the shell table turns a view off, drawn for a shell not yet measured, a POSIX shell on a NAS"><Phone><GitPage {...SHELL_OFF} reasons={shellOffReason(s)}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-worktrees-no-z" label="Git 2.31 or later but under 2.36: worktrees read without -z, under a band, with their locked and prunable marks"><Phone><GitPage head={OLD} view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-worktrees-explorer-off" label="A path typed in directly, the path style not known: the views open; Open in Explorer is off for every row, one reason over them"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_path_style_unknown" worktrees={WORKTREES.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-worktrees-unchecked" label="Not checked yet: the shared conditions are not known"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_not_checked" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
@@ -402,7 +405,7 @@ export function RemoteGitSection() {
               ["Git too old", "Page: Replace, under 2.15", "git-too-old", "git_too_old_*", "None"],
               ["Path not reached, not a repository, safe.directory", "Page: Replace with what Git wrote, under the head. safe.directory has its own words", "git-path-failed, git-not-repo, git-safe-dir", "git_path_failed_title, git_not_repo_title, git_safe_dir_*", `None. Back leads out. ${s("git_reload")} is off here, as no view is selected; how these try again follows the answer to question 11`],
               ["Characters this shell cannot take", "Page: Replace, before anything runs", "git-path-chars", "git_path_chars_*", "None"],
-              ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it. Which views a shell cannot carry comes from the shell table once detection has settled the shell; in the measures so far no view is off for any shell (bash, dash and PowerShell 5.1 over a real sshd, pwsh, cmd and Git Bash approximated), so git-view-shell is drawn for a shell not yet measured. Worktrees is off when the worktree list still gives an option error after it is read again without -z; no version from 2.15 does this by its version alone, so the frame's head shows an ordinary version. Under 2.15 the whole page is Git too old", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
+              ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it. Which views a shell cannot carry comes from the shell table once detection has settled the shell; in the measures so far no view is off for any detected kind, posix, powershell or cmd (bash, dash and PowerShell 5.1 over a real sshd, pwsh, cmd and Git Bash approximated). This state is only the place kept for when the shell table turns a view off: git-view-shell and the language frames draw it for a shell not yet measured, a POSIX shell on a NAS. Worktrees is off when the worktree list still gives an option error after it is read again without -z; no version from 2.15 does this by its version alone, so the frame's head shows an ordinary version. Under 2.15 the whole page is Git too old", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
               ["Worktrees without -z, old Git, cut short", "View: a band over it. Without -z and old Git are both a Git of 2.15 or later under 2.36; the head shows that version", "git-worktrees-no-z, git-status-old, git-status-cut, git-log-cut", "git_wt_no_z_band, git_old_band, git_cut_band", "None"],
               ["Empty result: no changes, no commits (a repository with none yet included), no differences", "View: Replace (empty), not a failure", "git-status-empty, git-log-empty, git-diff-empty", "git_status_empty, git_log_empty, git_diff_empty", "None"],
               ["Exit: status, signal, 255, session lost, no status", "View: Replace in the view's place, what git wrote under it. A signal's name is shown as the record gives it, without SIG", "git-view-exit, -signal, -exit-255, -session-lost, -no-exit", "git_exit_title, git_signal_title, git_exit_255_*, conn_session_lost_title, git_no_exit_title", "Try again (proposal, question 13); Reconnect for a lost session"],
@@ -506,7 +509,7 @@ export function RemoteGitSection() {
           <SpecTable head={["Spot", "Rule"]}
             rows={[
               ["View names (P7)", "One line in a third of the width, cut at the end. The translations keep them one word"],
-              ["Reason under the strip", "Wraps; one line per view that is off"],
+              ["Reason under the strip", "Wraps; one line per view that is off. The frame with a view a shell cannot carry draws the same host as git-view-shell, a shell not yet measured: the place kept for when the shell table turns a view off"],
               ["Marks", "Kept whole; the path or summary before them gives way, a path cut at its start and a summary at its end. Refs are values and the same in every language"],
               ["Second lines", "One line, cut at the end. Staging words, upstream counts and the lock reason; ids, authors and times are values. A worktree row's marks sit on the name line, so its second line has the row's whole width"],
               ["Lines over the rows", "The worktree count and the shared reason wrap"],
