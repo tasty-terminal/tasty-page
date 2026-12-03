@@ -133,7 +133,7 @@ export const PROFILE_FAILURES = [
 
 const pageWith = (props) => <HostPage {...props} />;
 // The Remote page's sessions after build-box is deleted: only the other hosts' sessions are left.
-const AFTER_DELETE = { open: 0, closed: [["win-dev", "conn_network_changed_title", true], ["win-dev", "conn_background_title", false]] };
+const AFTER_DELETE = { open: 0, closed: [["win-dev", "lost", "Connection reset by 203.0.113.7 port 22"], ["win-dev", "released"]] };
 
 export function RemoteHostSection() {
   const win = HOSTS[2];

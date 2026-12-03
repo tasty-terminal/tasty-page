@@ -297,4 +297,6 @@ export const SAMPLES = {
   add_profile_failed_body: { ja: "Tasty は SSH 設定に Host ブロックを追加しました。ホストは作成できませんでした。", ko: "Tasty가 SSH 설정에 Host 블록을 추가했습니다. 호스트는 생성하지 못했습니다.", "zh-Hans": "Tasty 已将 Host 块添加到 SSH 配置中。未能创建主机。" },
   add_value_chars: { ja: "制御文字、および以下の記号は使用できません：\" ' \\ % ${", ko: "제어 문자, 다음 기호는 사용할 수 없습니다: \" ' \\ % ${", "zh-Hans": "不能使用控制字符或以下符号：\" ' \\ % ${" },
   add_alias_too_long: { ja: "別名は %1$d バイトまで入力できます", ko: "별칭의 최대 길이는 %1$d바이트입니다", "zh-Hans": "别名最长为 %1$d 字节。" },
+  remote_session_released: { ja: "このアプリで終了", ko: "이 앱에서 종료", "zh-Hans": "由此应用关闭" },
+  remote_session_lost: { ja: "接続が切断されました", ko: "연결이 끊겼습니다", "zh-Hans": "连接已断开。" },
 };

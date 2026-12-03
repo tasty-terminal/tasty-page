@@ -29,6 +29,8 @@ export const STRINGS = {
   remote_sessions_none: { en: "No sessions opened by Tasty" },
   remote_sessions_note: { en: "Only recent closings are kept. Older ones drop off." },
   remote_session_retryable: { en: "Can retry" },
+  remote_session_released: { en: "Closed here", note: "Why a recent session closed: the app let it go while the connection was alive. Not a failure" },
+  remote_session_lost: { en: "Connection lost", note: "Why a recent session closed: the connection ended while in use" },
   remote_profiles_bad_title: { en: "Can't read the hosts file" },
   remote_profiles_bad_body: { en: "The file is not in Tasty's format. Tasty left it unchanged." },
   remote_profiles_failed_title: { en: "Can't load hosts" },
