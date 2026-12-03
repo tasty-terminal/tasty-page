@@ -72,7 +72,7 @@ export const COPY = {
   remotePageFrameWhen: "The specimen shows the title row of a page that covers the workspace, with Back, an optional second line, and room for actions. The loading example puts a progress bar along the bottom edge of the title row.",
   remotePageFrameNote: "The workspace keeps running beneath the page in this design. These screens are specimens for a possible Android version of Tasty, and the gallery remains unpublished.",
   remoteListRowWhen: "The specimen shows grouped rows for opening pages, changing settings, and picking items. A second line fits inside the same row height and gives the reason when a row is unavailable.",
-  remoteListRowNote: "The specimen draws every row. At screen size, an overflowing list keeps a scroll lane in view and comes to rest with whole rows visible.",
+  remoteListRowNote: "The specimen draws every row. At screen size, a page with overflowing content keeps the scroll lane in view and comes to rest with the top edge of a part at the top of the content area, and the last visible part may be cut off at the bottom.",
   remoteMarksWhen: "The specimen shows short state words on their own and at the end of pressed rows. A glyph and color can repeat the meaning of the word.",
   remoteMarksNote: "The mark keeps its full width when the name beside it runs out of room. The row is the tap target.",
   remoteFeedbackWhen: "Replace takes the place of content that cannot be shown, a Band sits above content that stays visible, and a Reason explains an unavailable row or a refused field. Short results such as Saved appear as closable bands, and the design uses no toast.",
