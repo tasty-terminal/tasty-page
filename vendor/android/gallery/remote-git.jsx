@@ -387,6 +387,7 @@ export function RemoteGitSection() {
           <Stage eager variant="column" style={column}>
             <Cluster label="Status selected"><Strip><ViewSwitch views={VIEWS(s)} selected="status" /></Strip></Cluster>
             <Cluster label="Log pressed"><Strip><ViewSwitch views={VIEWS(s)} selected="status" pressed="log" /></Strip></Cluster>
+            <Cluster label="The selected view pressed"><Strip><ViewSwitch views={VIEWS(s)} selected="status" pressed="status" /></Strip></Cluster>
             <Cluster label="Two off, each with its reason"><Strip><ViewSwitch views={VIEWS(s, { status: true, worktrees: true })} selected="log"
               reasons={<><Reason>{s("git_off_status_bare")}</Reason><Reason>{s("git_off_worktrees_old", "2.4.1")}</Reason></>} /></Strip></Cluster>
           </Stage>
@@ -394,8 +395,8 @@ export function RemoteGitSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Shape", "One row unit, on the page ground over a rule. The views share the width equally; each view is its own target"],
-              ["Selected", "Name in text-primary, semibold, with an edge of selection-edge-width in accent-primary along the view's bottom"],
-              ["Others", "Name in text-secondary. Pressed: overlay-active"],
+              ["Selected", "Name in text-primary, semibold, with an edge of selection-edge-width in accent-primary along the view's bottom. Pressed: overlay-active, the name stays text-primary and the edge takes accent-primary-raised, which holds 3:1 on the pressed ground in both themes"],
+              ["Others", "Name in text-secondary. Pressed: overlay-active, and the name takes text-secondary-raised, as on a pressed list row"],
               ["Off", "Stays in place, name in text-disabled, not a target. Its reason is a muted line under the strip, one per view that is off, so the strip keeps its shape"],
               ["Long names", "One line, cut at its end. The names are short words; the language frames check them in a third of a phone"],
             ]} />
