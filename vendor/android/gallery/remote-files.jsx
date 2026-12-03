@@ -20,24 +20,24 @@ export const FOLDER = "/home/dev/work/tasty";
 const DIR = "rwxr-xr-x";
 const FILE = "rw-r--r--";
 export const LONG_IMAGE = "screenshot-2026-11-30-terminal-split.png";
-// kind: folder, file, link or other. view: the viewer a file opens in, when it has one. A file with no size is one the
-// server gave no size for. to and target: what a link points at. broken, denied, failed, badName: why a row cannot be opened;
+// kind: folder, file, link or other. view: the viewer a file opens in, when it has one. size, time and mode are what the
+// server gave, for any kind; a file with no size is one the server gave no size for. to and target: what a link points at. broken, denied, failed, badName: why a row cannot be opened;
 // failed is the key of the SFTP failure that stopped the link's target from being read.
 export const ENTRIES = [
-  { kind: "folder", name: ".git", time: "2026-12-01 09:15", mode: DIR },
-  { kind: "folder", name: "crates", time: "2026-11-28 17:40", mode: DIR },
-  { kind: "folder", name: "docs", time: "2026-11-21 11:03", mode: DIR },
-  { kind: "other", name: "agent.sock", time: "2026-12-01 08:59" },
-  { kind: "link", name: "assets", to: "folder", target: "../shared/assets" },
-  { kind: "file", name: "Cargo.toml", size: "1.2 KiB", time: "2026-11-28 17:40", mode: FILE },
+  { kind: "folder", name: ".git", size: "4.0 KiB", time: "2026-12-01 09:15:42", mode: DIR },
+  { kind: "folder", name: "crates", size: "4.0 KiB", time: "2026-11-28 17:40:08", mode: DIR },
+  { kind: "folder", name: "docs", time: "2026-11-21 11:03:51", mode: DIR },
+  { kind: "other", name: "agent.sock", size: "0 B", time: "2026-12-01 08:59:30", mode: "rwxrwxr-x" },
+  { kind: "link", name: "assets", to: "folder", target: "../shared/assets", size: "16 B", time: "2026-11-28 17:40:09", mode: "rwxrwxrwx" },
+  { kind: "file", name: "Cargo.toml", size: "1.2 KiB", time: "2026-11-28 17:40:11", mode: FILE },
   { kind: "link", name: "latest.png", to: "file", view: "image", target: "shots/2026-11-30.png" },
-  { kind: "file", name: "logo.svg", view: "svg", size: "3.1 KiB", time: "2026-10-02 16:20", mode: FILE },
+  { kind: "file", name: "logo.svg", view: "svg", size: "3.1 KiB", time: "2026-10-02 16:20:33", mode: FILE },
   { kind: "link", name: "old-config", broken: true, target: "../etc/config.old" },
-  { kind: "file", name: "README.md", view: "markdown", size: "8.4 KiB", time: "2026-11-30 14:02", mode: FILE },
+  { kind: "file", name: "README.md", view: "markdown", size: "8.4 KiB", time: "2026-11-30 14:02:17", mode: FILE },
   { kind: "file", name: "r\uFFFDsum\uFFFD.md", badName: true },
-  { kind: "file", name: LONG_IMAGE, view: "image", size: "2.4 MiB", time: "2026-11-30 13:57", mode: FILE },
-  { kind: "file", name: "site.html", view: "html", size: "14.0 KiB", time: "2026-11-12 10:31", mode: FILE },
-  { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14" },
+  { kind: "file", name: LONG_IMAGE, view: "image", size: "2.4 MiB", time: "2026-11-30 13:57:04", mode: FILE },
+  { kind: "file", name: "site.html", view: "html", size: "14.0 KiB", time: "2026-11-12 10:31:56", mode: FILE },
+  { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14:27" },
 ];
 // Every reason a row cannot be opened.
 const CLOSED_ROWS = [
@@ -50,7 +50,7 @@ const CLOSED_ROWS = [
 // What the server may leave out: a folder with nothing but its name, files with no size, a link still being read.
 const BARE_ROWS = [
   { kind: "folder", name: "cache" },
-  { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14" },
+  { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14:27" },
   { kind: "file", name: "dump.bin" },
   { kind: "link", name: "current" },
   { kind: "link", name: "run", to: "other", target: "/var/run/tasty" },
@@ -59,11 +59,13 @@ const BARE_ROWS = [
 const KIND_ICON = { folder: "folder", link: "link", other: "file" };
 const VIEW_ICON = { image: "image", svg: "image", markdown: "markdown", html: "html" };
 
-// The detail line of an entry: for a link, what it points at; otherwise the size (files only), the modified time and
-// the permissions, each only when the server gave it. A file with no size says so where the size would be.
+// The detail line of an entry: for a link, first what it points at; for a special file, first that it is one. Then the
+// size, the modified time and the permissions, for any kind, each only when the server gave it. A file with no size
+// says so where the size would be.
 function entryDetail(e, t) {
-  if (e.kind === "link") return e.to ? t({ folder: "explorer_link_folder", file: "explorer_link_file", other: "explorer_link_other" }[e.to], e.target) : t("explorer_link_pending");
-  return [e.kind === "other" && t("explorer_kind_other"), e.kind === "file" && (e.size || t("explorer_size_unknown")), e.time, e.mode].filter(Boolean).join(" · ");
+  const head = e.kind === "link" ? (e.to ? t({ folder: "explorer_link_folder", file: "explorer_link_file", other: "explorer_link_other" }[e.to], e.target) : t("explorer_link_pending"))
+    : e.kind === "other" ? t("explorer_kind_other") : null;
+  return [head, e.size || (e.kind === "file" && t("explorer_size_unknown")), e.time, e.mode].filter(Boolean).join(" · ");
 }
 function entryReason(e, t) {
   if (e.badName) return t("explorer_name_not_utf8");
@@ -289,8 +291,8 @@ export function RemoteFilesSection() {
               [s("explorer_open_git"), "The first row of every folder that was read, an empty one too, above the entries. On only when the shell is settled, Git is there, the path style is settled, and SFTP and Git reach the same destination, the final host and every hop on the way. When the way to Git is off it stays in place and its second line says why: the path style is not known, SFTP and Git reach different destinations, or not checked yet. A folder that could not be read has no listing, so no Git row either"],
               ["Entry row", "One row unit. A glyph for the kind, the name in the UI face cut at its end, and a second line. A row that opens something ends in a chevron: a folder, a link to a folder, a file with a viewer"],
               ["Kind glyph", "folder for a folder, link for a link, image for an image file and an SVG, markdown, html, and file for a file with no viewer and for a special file"],
-              ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it. Folders show no size. A file the server gave no size for says ${s("explorer_size_unknown")} where the size would be. A special file starts with ${s("explorer_kind_other")}`],
-              ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} alone while the target is still being read`],
+              ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it, for every kind: a folder or a special file shows its size too when the server gave one. A file the server gave no size for says ${s("explorer_size_unknown")} where the size would be. A special file starts with ${s("explorer_kind_other")}`],
+              ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} while the target is still being read. After it, the link's own size, modified time and permissions when the server gave them, as for a file: ${s("explorer_link_folder", "../shared/assets")} · 16 B · 2026-11-28 17:40:09 · rwxrwxrwx. The line is cut at its end, so a long target pushes the values out first`],
               ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}`],
               ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
               ["Size before opening", `Over the size that asks (documents 1.0 MiB, images 10.0 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8.0 MiB, images 50.0 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
@@ -301,7 +303,7 @@ export function RemoteFilesSection() {
           <SpecTable head={["Value", "Form"]}
             rows={[
               ["Size", "Binary units, as the limits are counted: B below 1024, then KiB, MiB, GiB. One decimal below 100 (8.4 KiB, 12.4 MiB), none from 100 (203 MiB) and for B. A point for the decimal in every language"],
-              ["Modified time", "Absolute, in the device's time zone, to the minute: 2026-11-30 14:02. The same form in every language. Not relative: a listing can stay on screen for a long time"],
+              ["Modified time", "Absolute, in the device's time zone, to the second, as the server gives it: 2026-11-30 14:02:17. The same form in every language. Not relative: a listing can stay on screen for a long time"],
               ["Permissions", "The nine characters ls -l prints after the kind: rwxr-xr-x, with s, S, t and T where they apply. The kind is the glyph, so its character is left out. No numeric form"],
               ["Link target", "The path the link holds, as it is, relative or absolute. Cut at the end of the line"],
               ["Names", "A name is cut at its end. The row's second line and the viewer's title row show more of a long one"],

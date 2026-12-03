@@ -6,7 +6,7 @@
 //
 // Words that are values, not copy, are not here and are never translated: the shell values auto, posix, powershell and
 // cmd, the OpenSSH keywords HostName, User, Port and ProxyJump, paths, aliases and key names. So are the values the
-// file screens show: file names, a size (512 B, 8.4 KiB, 12.4 MiB, 1.2 GiB), a modified time (2026-11-30 14:02), a
+// file screens show: file names, a size (512 B, 8.4 KiB, 12.4 MiB, 1.2 GiB), a modified time (2026-11-30 14:02:17), a
 // permission string (rwxr-xr-x) and a zoom (250%). A size that goes into a string as an argument is already in that form.
 
 export const STRINGS = {
