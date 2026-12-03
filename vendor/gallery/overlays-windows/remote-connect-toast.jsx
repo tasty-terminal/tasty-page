@@ -66,7 +66,7 @@ export function RemoteConnectToastSpec() {
           ["position", "the toast stack of the window in scope, as any Window toast · drawn here in the main window's corner, toast-stack-offset-bottom"],
         ]}
         tokens={[{ tok: "--tasty-accent-danger", use: "rail", color: "var(--tasty-accent-danger)" }, { tok: "--tasty-toast-max-width", use: "card cap" }, { tok: "--tasty-toast-stack-offset-bottom", use: "main window offset" }]} />
-      <Note><b>Copy.</b> <code>attach.toast.mirror_connect_failed</code> and <code>cli.attach.force_detached</code> are existing app keys, copied as they are into <code>ui_kits/terminal/overlays/remote_connect_toast_copy.js</code>, four languages each. The <code>remote.row.reason.*</code> sentences stay in <code>remote_row_copy.js</code>. The toast adds no words of its own. The shortened frame follows the length rule above; the exact cut points are the app's. No token and no toast kind was added.</Note>
+      <Note><b>Copy.</b> <code>attach.toast.mirror_connect_failed</code> and <code>cli.attach.force_detached</code> are existing app keys, copied as they are into <code>ui_kits/terminal/overlays/remote_connect_toast_copy.js</code>, four languages each. The <code>remote.row.reason.*</code> sentences stay in <code>remote_row_copy.js</code>. The toast adds no words of its own. The shortened frame follows the app's length rule, so its cut points are the ones the app gives for this text. No token and no toast kind was added.</Note>
       <Dont><b>Don't</b> shorten the base sentence or drop the parentheses to make room. The base says what failed in every language; the reason is the part that can lose its middle.</Dont>
     </Spec>
   );

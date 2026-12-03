@@ -15,7 +15,10 @@
 //
 // Length: the whole text is at most 200 characters. Only the reason is shortened, in its middle, with one "…": about a
 // third of what fits stays before it and the rest after it. The base sentence and the parentheses are never shortened.
-// fitReason below follows that rule so the gallery can draw the shortened form. The exact cut points are the app's.
+// fitReason below is the app's rule (one character for the "…", a third of the rest rounded down before it, what is
+// left after it), so for the values the gallery draws the cut points are the app's. The app also never gives the
+// reason fewer than 12 characters; fitReason leaves that out, because the room here is 156 (en), 175 (ko), 174 (ja)
+// and 186 (zh-Hans) characters and never comes near it.
 import { rt } from "./remote_row_copy.js";
 
 export const REMOTE_CONNECT_TOAST_LANGS = ["en", "ko", "ja", "zh-Hans"];
