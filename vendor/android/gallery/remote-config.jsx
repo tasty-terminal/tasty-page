@@ -122,6 +122,9 @@ export function RemoteConfigSection() {
             </View>
             <View name="add-refused-hash" label="Alias starting with #"><Phone><AddPage alias={{ value: "#box", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
             <View name="add-refused-equals" label="Alias starting with =: the same reason"><Phone><AddPage alias={{ value: "=office", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
+            <View name="add-refused-value" label="HostName or User with a character SSH config cannot hold: one reason for both fields">
+              <Phone><AddPage alias={{ value: "build-box" }} host={{ value: "build%h.example.com", invalid: true, reason: s("add_value_chars") }} user={{ value: "'dev'", invalid: true, reason: s("add_value_chars") }} /></Phone>
+            </View>
             <View name="add-refused-destination" label="Alias SSH cannot use as a destination"><Phone><AddPage alias={{ value: "-oProxyCommand", invalid: true, reason: s("add_alias_not_destination") }} /></Phone></View>
             <View name="add-refused-exists" label="Alias already there"><Phone><AddPage alias={{ value: "nas", invalid: true, reason: s("add_alias_exists", "nas") }} host={{ value: "10.0.0.21" }} /></Phone></View>
             <View name="add-progress" label="In progress: step 3 of 4">
@@ -178,6 +181,7 @@ export function RemoteConfigSection() {
             rows={[
               ["Fields", `${s("add_alias")}, ${s("add_hostname")}, ${s("add_user")}, ${s("add_port")}, in that order. The labels are the SSH config keywords they write, so they read the same in every language. Placeholders are examples`],
               ["Refused field", "Its edge and ring in input-border-invalid, its reason under it. Add stays not available while a field is refused"],
+              ["HostName and User values", `Refused with one reason for both fields (${s("add_value_chars")}) when the value holds a control character, a double or single quote, a backslash, a percent sign, or a dollar sign followed by an opening brace. A space inside the value, or # or = at its start, is not refused: the save writes such a value in double quotes`],
               ["Add", "The bottom bar's one button"],
               ["In progress", "The four steps in order: done, the one running as a progress row, the ones waiting"],
               ["Done, values as entered", "The new host's page opens, and Back from it goes to Remote. The request allows Remote as the end instead; when, if ever, it is Remote is a product choice still asked"],

@@ -119,6 +119,7 @@ export const STRINGS = {
   add_alias_hash: { en: "An alias can't start with # or =" },
   add_alias_not_destination: { en: "SSH can't use this alias as a destination" },
   add_alias_exists: { en: "A host or Host block named %1$s already exists", args: ["alias"] },
+  add_value_chars: { en: "No control characters or \" ' \\ % ${", note: "Under the HostName field or the User field: the value has a character the SSH config cannot hold there" },
   add_port_range: { en: "Use a number from %1$d to %2$d", args: ["lowest port", "highest port"] },
   add_step_config: { en: "Add the Host block to SSH config" },
   add_step_profile: { en: "Create the host" },
