@@ -12,6 +12,7 @@ import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { ProgressBlock, ProgressRow } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { sIn } from "../strings/remote.js";
+import { stIn } from "../strings/settings.js";
 import { SAMPLES } from "../strings/length-samples.js";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
@@ -22,6 +23,7 @@ import { HostRow, TastyMenuWithRemote } from "./remote-page.jsx";
 
 export const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
+const trSettings = (lang) => (key, ...args) => stIn(SAMPLES, lang, key, ...args);
 
 const LONG_ALIAS = "lab-gateway.internal.example.com";
 // The owner words that take the most room in a language: a wide (CJK) character counts as two.
@@ -147,7 +149,7 @@ export function RemoteLanguagesSection() {
         <Spec id="remote-languages-menu" title="The Remote row" when={COPY.remoteLanguagesWhen}>
           <Stage eager variant="column" style={column}>
             {LANGS.map(([lang, name]) => (
-              <Cluster key={lang} label={name}><div lang={lang}><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote t={tr(lang)} /></Screen></div></Cluster>
+              <Cluster key={lang} label={name}><div lang={lang}><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote t={tr(lang)} ts={trSettings(lang)} /></Screen></div></Cluster>
             ))}
           </Stage>
         </Spec>

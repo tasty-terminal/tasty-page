@@ -14,6 +14,7 @@ import { Prose, SpecTable } from "./kit.jsx";
 import { Screen, TALL } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
 import { HOSTS, OverPage, PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { st } from "../strings/settings.js";
 
 const PROBLEM_SHORT = { alias: "problem_alias_short", keys: "problem_keys_short", missing_key: "problem_missing_key_short" };
 
@@ -75,8 +76,10 @@ export function RemotePage({ hosts = HOSTS, pressed, sessions = {}, bands = null
   );
 }
 
-// The Tasty menu with the Remote row: in the last group, with About.
-export function TastyMenuWithRemote({ pressed, t = s }) {
+// The Tasty menu with its last group, the entries that open a page over the workspace: Remote, Settings, About.
+// pressed: true or "remote" for the Remote row, "settings" for the Settings row. t, ts: the words functions of the
+// remote table and the settings table, for a frame in another language.
+export function TastyMenuWithRemote({ pressed, t = s, ts = st }) {
   return (
     <>
       <ListPopupHeading label="Workspaces" />
@@ -90,7 +93,8 @@ export function TastyMenuWithRemote({ pressed, t = s }) {
       <ListPopupRow label="Split surface down" />
       <ListPopupRow label="Close surface" />
       <ListPopupRow label="Close workspace" rule />
-      <ListPopupRow label={t("menu_remote")} rule pressed={pressed} />
+      <ListPopupRow label={t("menu_remote")} rule pressed={pressed === true || pressed === "remote"} />
+      <ListPopupRow label={ts("menu_settings")} pressed={pressed === "settings"} />
       <ListPopupRow label="About" />
     </>
   );
@@ -104,13 +108,13 @@ export function RemotePageSection() {
       <div>
         <Spec id="remote-menu" title="Remote in the Tasty menu" when={COPY.remoteMenuWhen}>
           <Stage eager variant="column" style={column}>
-            <Cluster label="The Remote row, in the last group with About"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote /></Screen></Cluster>
+            <Cluster label="The Remote row, in the last group with Settings and About"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote /></Screen></Cluster>
             <Cluster label="Remote pressed"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote pressed /></Screen></Cluster>
           </Stage>
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Label", s("menu_remote")],
-              ["Place", "In the last group, above About: both open a page that covers the workspace. The workspace, pane and surface groups act on what has focus, so the pages stay apart from them. Any other entry that opens a page covering the workspace joins this group, above About"],
+              ["Place", "First in the last group, above Settings and About: all three open a page that covers the workspace. The workspace, pane and surface groups act on what has focus, so the pages stay apart from them. Any other entry that opens a page covering the workspace joins this group, above About"],
               ["Row", "A list popup action row, unchanged. Tapping it closes the menu and opens the Remote page"],
             ]} />
           <Prose k="remoteMenuNote" />
