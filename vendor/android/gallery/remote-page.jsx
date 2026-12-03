@@ -36,7 +36,10 @@ export function HostRow({ h, pressed, t = s }) {
   return <ListRow icon="remote" name={h.alias} detail={hostDetail(h, t)} pressed={pressed} chevron nameEnd={mark && <Mark tone="warning" pressed={pressed}>{mark}</Mark>} />;
 }
 
-// The page's sessions group. closed: recent closings, each [alias, cause, text, can retry]. cause is the kind the session
+// The page's sessions group. closed: recent closings, each [name, cause, text, can retry, unmatched]. name is the
+// alias of the one host the session's host, port and user answer to; unmatched: no single host answers to them (two
+// or more do, or none), so name is user@host, with :port when the port is not 22, in mono.
+// The rest of a closing: cause is the kind the session
 // record gives: "released" (let go here, not a failure), "lost" (the connection ended while in use; text is the record's
 // detail, the server's disconnect message or the connection's error as it came, so it shows in a box labeled as sent
 // by the remote and never as the app's own words) or "other"
@@ -49,9 +52,9 @@ export function Sessions({ open = 1, closed = [["build-box", "lost", "Connection
       {open + closed.length === 0
         ? <ListRow name={s("remote_sessions_none")} detail={s("remote_sessions_note")} />
         : <ListRow name={s("remote_sessions_summary", open, closed.length)} detail={s("remote_sessions_note")} />}
-      {closed.map(([alias, cause, text, retry], i) => (
+      {closed.map(([alias, cause, text, retry, unmatched], i) => (
         <React.Fragment key={i}>
-          <ListRow name={alias} detail={cause === "other" ? text : s(cause === "lost" ? "remote_session_lost" : "remote_session_released")}
+          <ListRow name={alias} nameMono={unmatched} detail={cause === "other" ? text : s(cause === "lost" ? "remote_session_lost" : "remote_session_released")}
             end={(cause === "lost" || retry) && <Mark tone="info">{s("remote_session_retryable")}</Mark>} />
           {cause === "lost" && text && (
             <div style={{ padding: "0 var(--tasty-android-popup-padding-x) var(--tasty-space-sm)" }}><RemoteText label={s("text_from_remote")} lines={[text]} /></div>
@@ -145,6 +148,9 @@ export function RemotePageSection() {
               </RemotePage></Phone>
             </View>
             <View name="remote-hosts-no-sessions" label="No sessions"><Phone><RemotePage hosts={HOSTS.slice(0, 3).map((h) => ({ ...h, open: 0, closed: 0 }))} sessions={{ open: 0, closed: [] }} /></Phone></View>
+            <View name="remote-hosts-session-unmatched" label="A closed session no single host answers for: user@host, and the port when it is not 22">
+              <Phone><RemotePage sessions={{ closed: [["dev@build.example.com:2222", "lost", "Connection reset by 203.0.113.7 port 22", undefined, true], ["win-dev", "released"]] }} /></Phone>
+            </View>
             <View name="remote-hosts-pressed" label="A host pressed"><Phone><RemotePage pressed="win-dev" /></Phone></View>
             <View name="remote-hosts-more" label="More: the other ways in">
               <OverPage kind="list" title={s("remote_title")} page={<RemotePage />}>
@@ -156,9 +162,9 @@ export function RemotePageSection() {
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")})`],
-              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias, then one problem mark; a long alias is cut before the mark. Detail line, with the row's whole width: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole at the row unit's 48 dp"],
+              ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias, then one problem mark; a long alias is cut before the mark. Detail line, with the row's whole width: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole at the row unit's 48 dp. A closed session counts on a host's row only when that host alone answers to the session's host, port and user; one that two hosts or none answer to counts in the Sessions summary only"],
               ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
-              ["Sessions group", `A summary row of the sessions this app opened, then one row per recent closing kept: alias, why it closed, and ${s("remote_session_retryable")} when the record says it can be retried. Closings past the kept number drop off without a row`],
+              ["Sessions group", `A summary row of the sessions this app opened, then one row per recent closing kept: alias, why it closed, and ${s("remote_session_retryable")} when the record says it can be retried. Closings past the kept number drop off without a row. The row's name: a session record gives the host, port and user, not the alias. When one host alone answers to them, its alias. When two or more do, or none, user@host in mono, with :port when the port is not 22; no alias is guessed`],
               ["Why a session closed", `The session record's cause, one of three kinds. Released: ${s("remote_session_released")}, not a failure, no mark. Lost: ${s("remote_session_lost")} with ${s("remote_session_retryable")}; the record's detail, the server's disconnect message or the connection's error as it came, shows under the row in a box labeled ${s("text_from_remote")}, display only and gone with the page. A kind this version does not know: the record's own text on the detail line, and the mark as the record says. Why the app closed a connection (in the background, the network changed) is not kept with the session; the host page says it while that screen is open`],
               ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],
               ["Hosts file not readable", "Replace for the whole page, with its reason under Details. The file is a whole, so no row can be fixed alone"],
