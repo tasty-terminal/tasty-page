@@ -26,7 +26,7 @@ const Card = ({ lang = "en", label, children }) => (
 export function RemoteConnectToastSpec() {
   return (
     <Spec id="remote-connect-failed-toast" title="Connect failed toast"
-      when={<>A connection started with <b>Connect</b> in this popup that then fails raises one toast in the window where it was started: the <b>danger</b> card, because an action the user took failed. Its text is the base sentence followed by the reason in parentheses. The reasons a refusal can give are the sentences the saved row's connection popup shows (Layouts › a saved remote workspace); any other error is shown as its own text. The card is not raised when that window was closed or shows another View by then. Attempts the user did not start here raise none: a saved row connecting or reconnecting on its own, an automatic attach, a request over IPC.</>}>
+      when={<>A connection this popup hands over to be installed, and that then fails, raises one toast in the window where it was started: the <b>danger</b> card, because an action the user took failed. Two presses hand one over: <b>Connect</b> on a remote workspace in the list, and <b>Create &amp; connect</b> once the workspace was created and the connection went on (a creation that fails stays in the popup, on its row). Its text is the base sentence followed by the reason in parentheses. The reasons a refusal can give are the sentences the saved row's connection popup shows (Layouts › a saved remote workspace); any other error is shown as its own text. The card is not raised when that window was closed or shows another View by then. Attempts the user did not start here raise none: a saved row connecting or reconnecting on its own, an automatic attach, a request over IPC. One Connect here raises none either: when the chosen remote workspace has a saved row that still holds its screen from this run (connecting, or dropped with its last screen kept), Connect becomes that row's own reconnect and moves to that row, and a failure shows in the row's connection popup only.</>}>
       <Views>
         <View name="remote-connect-toast-reasons" label="Every reason, en — profile host, remote workspace number 3" wide>
           <ThemePair render={() => col(<>
@@ -58,9 +58,10 @@ export function RemoteConnectToastSpec() {
           ["length", "200 characters at most · only the reason is shortened, in its middle, with one … (about a third of what fits before it, the rest after it) · the base sentence and the parentheses stay whole"],
           ["shortened from", "a profile name longer than 26 characters in en, 106 in ko and ja, 141 in zh-Hans, for target_changed, the longest reason"],
           ["long text", "wraps inside toast-max-width · the card grows down, never wider"],
-          ["once", "one card per failed attempt"],
+          ["once", "one request per failed attempt · requests with the same text coalesce, as for any toast"],
           ["scope", "Window: the window where Connect was pressed · not raised when that window was closed or shows another View"],
-          ["not raised", "a saved row's own attempts (opened, on screen, reconnecting), an automatic attach, a request over IPC"],
+          ["raised for", "a connection the popup handed over to be installed: Connect on a listed remote workspace · Create & connect after the workspace was created"],
+          ["not raised", "a saved row's own attempts (opened, on screen, reconnecting), an automatic attach, a request over IPC · Connect on a remote workspace whose saved row still holds its screen from this run: it becomes that row's reconnect and moves to the row, and a failure shows in the row's connection popup only"],
           ["with a saved row", "when the attempt had taken over a saved row, that row also keeps the reason: its mark, its tooltips and its connection popup (Layouts › a saved remote workspace). The toast answers the press, the row keeps the reason after the card is gone"],
           ["position", "that window's toast stack, as any Window toast · drawn here in the main window's corner, toast-stack-offset-bottom"],
         ]}
