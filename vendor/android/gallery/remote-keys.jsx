@@ -143,7 +143,7 @@ export function RemoteKeysSection() {
                 <ConfirmBody text={s("delete_key_body_unused", "yubi-backup")} />
               </OverPage>
             </View>
-            <View name="keys-deleted" label="Deleted: the row gone, a success band"><Phone><KeysPage keys={KEYS.filter((k) => k.name !== "old-laptop")} bands={<Band tone="success" text={s("key_deleted_band", "old-laptop")} closable />} /></Phone></View>
+            <View name="keys-deleted" label="Deleted, no sync failed: the row gone, a success band"><Phone><KeysPage keys={KEYS.filter((k) => k.name !== "old-laptop")} bands={<Band tone="success" text={s("key_deleted_band", "old-laptop")} closable />} /></Phone></View>
             <View name="keys-deleting" label="Deleting: step 2 of 4"><Phone><Deleting at={1} /></Phone></View>
             <View name="keys-delete-stopped" label="Stopped at the public key file, after the stored key was deleted: the key's row is gone, Try again does what is left">
               <Phone><Deleting at={2} failed bands={<Band tone="error" title={s("key_delete_stopped_band", "old-laptop", s("delete_step_public"))} text={s("fail_io")}
@@ -158,7 +158,7 @@ export function RemoteKeysSection() {
             <View name="keys-delete-busy" label="Delete while the same name is already being deleted: this call did nothing">
               <Phone><KeysPage bands={<Band tone="info" text={s("key_blocked_deleting_band", "old-laptop")} closable />} /></Phone>
             </View>
-            <View name="keys-delete-sync-failed" label="Deleted, a save's sync failed">
+            <View name="keys-delete-sync-failed" label="Deleted, a step's sync failed: the warning band alone, no success band">
               <Phone><KeysPage keys={KEYS.slice(0, 3)} bands={<Band tone="warning" text={s("save_sync_failed")} detail={details("fsync profiles.toml: I/O error (os error 5)")} closable />} /></Phone>
             </View>
           </Views>
@@ -173,7 +173,7 @@ export function RemoteKeysSection() {
               ["Results", "Bands: created or imported, the same name kept, blocked with the way to clear it, the key kind's failure. Copied is a band too: no toast"],
               ["Delete", "A confirmation with the hosts that use the key, five at most, then how many more. While it runs, the key's row says Deleting and the four steps show under the list"],
               ["Deleted", "The row leaves the list and a success band says which key, closable"],
-              ["Delete results", `Deleting gives one of four results. Deleted: the three steps ended, and each says whether it changed anything. When any step changed something, the row leaves and the success band shows; when a step's sync failed, the warning band shows; when no step had anything to do (no reference, no stored key, no public key file), it is not an error and nothing is said: the list is read again and the name has no row. Unfinished: the references are removed and a later step failed, the Delete stopped row below. Nothing changed: the references could not be removed and everything is as it was, an error band with ${s("key_delete_unchanged_band")} and why. Busy: the same name is already being deleted, so this call did nothing: an info band, ${s("key_blocked_deleting_band", "the name")}, and the row keeps its ${s("key_deleting")} mark`],
+              ["Delete results", `Deleting gives one of four results. Deleted: the three steps ended, and each says whether it changed nothing, changed something, or changed something with a failed sync. Three cases, read in this order. A sync failed at any step: the warning band, and no success band. No sync failed and at least one step changed something: the success band. No step had anything to do (no reference, no stored key, no public key file): not an error, and nothing is said. In all three the list is read again and the name has no row; when the stored key step changed nothing and only the references or the public key file did, the name had no row to begin with, and the band is all that shows. Unfinished: the references are removed and a later step failed, the Delete stopped row below. Nothing changed: the references could not be removed and everything is as it was, an error band with ${s("key_delete_unchanged_band")} and why. Busy: the same name is already being deleted, so this call did nothing: an info band, ${s("key_blocked_deleting_band", "the name")}, and the row keeps its ${s("key_deleting")} mark`],
               ["Delete stopped", "An error band naming the step and why. Try again reads what is left and does only that. The list holds the stored keys, so a stop at the step that deletes the stored key leaves the key's row with its Deleting mark, and a stop at the public key file comes after the stored key is gone: no row, only the band and the steps. When the first step fails before anything is written, the band says nothing changed"],
             ]} />
           <Prose k="remoteKeysNote" />
