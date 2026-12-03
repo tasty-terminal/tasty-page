@@ -235,7 +235,7 @@ export function RemotePartsSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Labels", `${s("text_from_remote")}: what the remote sent. ${s("text_from_config")}: what was read from a config file. ${s("text_details")}: the reason text that comes with a failure inside the app`],
-              ["Wrapping", "Long lines wrap anywhere; nothing scrolls sideways"],
+              ["Wrapping", "Long lines wrap; nothing scrolls sideways and no part of a line is hidden. The specimen breaks a line at any character. The app breaks where the system's text layout does: at a word boundary first, and inside a word longer than the row. It adds no character to make a break, so what is copied is what was sent"],
               ["Length", "Eight lines show. More lines fold behind Show all, which opens the whole text in place; the block itself never scrolls"],
               ["Selecting", "The text can be selected and copied with the system's long press"],
               ["Keeping", "Only while the screen is open"],
@@ -296,7 +296,7 @@ export function RemotePartsSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Line numbers", "In a gutter, on the first row of each line. The gutter has one width for the whole file, set by the digits of the largest line number, three at least"],
-              ["Long lines", "Wrap. The rows after the first have no number. Nothing scrolls sideways"],
+              ["Long lines", "Wrap. The rows after the first have no number. Nothing scrolls sideways. Where a line breaks is the system's text layout in the app, a word boundary first and inside a word longer than the row; the specimen breaks at any character. No character is added to the text"],
               ["Caret", "Takes no width: a line wraps at the same column with the caret in it as without"],
               ["Pasting", "The system's long press menu. A whole desktop config pastes at once"],
               ["Save", "The title row's check button. Not available while nothing has changed"],
