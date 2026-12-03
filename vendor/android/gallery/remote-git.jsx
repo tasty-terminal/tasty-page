@@ -53,9 +53,10 @@ const WORKTREES = [
   { path: "/home/dev/work/tasty-r\uFFFDsum\uFFFD", branch: "docs/resume", badName: true, valid: null },
   { path: "/home/dev/work/tasty-docs", branch: "docs/guide", valid: null },
 ];
-// One file's hunks, with a line longer than a phone row.
+// One file's hunks, with a line longer than a phone row. A hunk header's counts are the hunk's own lines: old = context +
+// removed, new = context + added, and the second hunk's new start carries the first hunk's offset (two more lines).
 const FILE_DIFF = [
-  { kind: "hunk", text: "@@ -88,9 +88,12 @@ impl SftpReader {" },
+  { kind: "hunk", text: "@@ -88,5 +88,7 @@ impl SftpReader {" },
   { kind: "ctx", text: "    pub fn read_dir(&mut self, path: &str) -> Result<Vec<SftpEntryRecord>, FileFailure> {", old: 88, new: 88 },
   { kind: "ctx", text: "        let handle = self.session.opendir(path)?;", old: 89, new: 89 },
   { kind: "del", text: "        let entries = handle.read_all()?;", old: 90 },
@@ -64,11 +65,11 @@ const FILE_DIFF = [
   { kind: "add", text: "        entries.sort_by(|a, b| b.is_dir().cmp(&a.is_dir()).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));", new: 92 },
   { kind: "ctx", text: "        Ok(entries)", old: 91, new: 93 },
   { kind: "ctx", text: "    }", old: 92, new: 94 },
-  { kind: "hunk", text: "@@ -140,7 +143,6 @@ impl SftpReader {" },
-  { kind: "ctx", text: "    pub fn stat(&mut self, path: &str) -> Result<SftpEntryRecord, FileFailure> {", old: 140, new: 143 },
+  { kind: "hunk", text: "@@ -140,4 +142,3 @@ impl SftpReader {" },
+  { kind: "ctx", text: "    pub fn stat(&mut self, path: &str) -> Result<SftpEntryRecord, FileFailure> {", old: 140, new: 142 },
   { kind: "del", text: "        // TODO: follow links", old: 141 },
-  { kind: "ctx", text: "        self.session.stat(path).map(SftpEntryRecord::from)", old: 142, new: 144 },
-  { kind: "ctx", text: "    }", old: 143, new: 145 },
+  { kind: "ctx", text: "        self.session.stat(path).map(SftpEntryRecord::from)", old: 142, new: 143 },
+  { kind: "ctx", text: "    }", old: 143, new: 144 },
 ];
 const COMMIT_DIFF = [
   { path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 9) },
@@ -274,7 +275,7 @@ function GitPages({ lang }) {
       </GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} head={null} view={null}><Replace title={t("git_target_differs_title")} body={t("git_target_differs_body")} actions={one(t("btn_set_shell"))} /></GitPage></Phone>
       <Phone lang={lang}><GitPage t={t} view={null}><Replace title={t("git_safe_dir_title")} body={t("git_safe_dir_body")} /></GitPage></Phone>
-      <Phone lang={lang}><DiffPage t={t} title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 5) }]} head={t("git_diff_uncommitted")}
+      <Phone lang={lang}><DiffPage t={t} title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 9) }]} head={t("git_diff_uncommitted")}
         bands={<Band tone="warning" text={t("git_cut_band")} />} /></Phone>
     </>
   );
@@ -369,7 +370,7 @@ export function RemoteGitSection() {
           </Stage>
           <Views>
             <View name="git-diff-empty" label="No differences"><Phone>{fileDiff({ children: <Replace tone="empty" glyph="file" title={s("git_diff_empty")} /> })}</Phone></View>
-            <View name="git-diff-cut" label="Cut short at the display limit"><Phone>{commitDiff({ bands: <Band tone="warning" text={s("git_cut_band")} /> })}</Phone></View>
+            <View name="git-diff-cut" label="Cut short at the display limit: the last unit that did not end is dropped; what ended stays, under the band"><Phone>{commitDiff({ files: COMMIT_DIFF.slice(0, 1), bands: <Band tone="warning" text={s("git_cut_band")} /> })}</Phone></View>
             <View name="git-diff-running" label="Being read"><Phone>{fileDiff({ children: <ProgressBlock title={s("git_running")} actions={cancel()} /> })}</Phone></View>
             <View name="git-diff-exit" label="A failure: as the views' frames, in the diff's place"><Phone>{commitDiff({ children: <Replace title={s("git_exit_title", 128)} detail={GIT_STDERR(["fatal: bad object 1a2b3c4"])} actions={one(s("btn_try_again"))} /> })}</Phone></View>
           </Views>
@@ -406,7 +407,7 @@ export function RemoteGitSection() {
           <Stage eager variant="column" style={column}>
             <Cluster label="Phone: hunks, added and removed lines, a long line wrapping"><Strip><DiffLines lines={FILE_DIFF} /></Strip></Cluster>
             <Cluster label="Line numbers past 9999: one column width for the file"><Strip><DiffLines lines={[
-              { kind: "hunk", text: "@@ -9998,4 +9998,5 @@" },
+              { kind: "hunk", text: "@@ -9998,3 +9998,4 @@" },
               { kind: "ctx", text: "Host backup", old: 9998, new: 9998 },
               { kind: "ctx", text: "    HostName 10.0.0.43", old: 9999, new: 9999 },
               { kind: "add", text: "    User backup", new: 10000 },
@@ -420,7 +421,7 @@ export function RemoteGitSection() {
               ["Numbers", "Old and new, each in its own column; an added line has no old number and a removed line no new one. text-muted-raised on a filled row, text-muted on context. One width per column for the whole file, set by its largest number, three digits at least"],
               ["Long lines", "Wrap. The rows after the first have no numbers. Nothing scrolls sideways. As in the editor, the app's text layout chooses the break; the specimen breaks at any character"],
               ["Text", "As Git gives it: no conversion, no syntax color. A line's kind is said by its sign, not by its hue alone"],
-              ["Cut short", "A warning band over the page, not inside the lines"],
+              ["Cut short", "A warning band over the page, not inside the lines. The last unit that had not ended at the limit is dropped, so every hunk shown is whole"],
             ]} />
         </Spec>
 
