@@ -158,6 +158,44 @@ const connectionFrame = ([name, label, kind, props, page = {}]) => (
   </View>
 );
 
+// A stand-in for the picture, which the gallery does not have. It marks the rectangle the image takes. checker: the
+// image has transparent parts, so the checker shows through them and the stand-in covers only the opaque part.
+const CHECKER = "repeating-conic-gradient(var(--tasty-bg-sidebar) 0 25%, var(--tasty-surface-raised) 0 50%) 0 0 / calc(2 * var(--tasty-space-sm)) calc(2 * var(--tasty-space-sm))";
+function Picture({ style, checker, label }) {
+  const solid = { boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", background: "var(--tasty-bg-sidebar)",
+    border: "var(--tasty-border-width) dashed var(--tasty-border-control)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
+  return checker
+    ? <div style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: CHECKER, ...style }}><div style={{ ...solid, width: "50%", height: "50%" }}>{label}</div></div>
+    : <div style={{ flex: "none", ...solid, ...style }}>{label}</div>;
+}
+
+// The image area: the page ground around the image, the image in its middle. zoom: null when fitted, or the percent.
+// A zoomed image is larger than the area and is cut by it; two fingers move it.
+function ImageArea({ zoom, picture }) {
+  return (
+    <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      {zoom
+        ? <Picture style={{ position: "absolute", left: "-70%", top: "var(--tasty-space-xl)", width: "250%", aspectRatio: "16 / 9" }} />
+        : picture || <Picture style={{ width: "100%", aspectRatio: "16 / 9" }} label="The image, fitted: 1920 by 1080" />}
+    </div>
+  );
+}
+
+// The image viewer page. zoom: null when fitted, or the percent. info: the row under the image, [dimensions, size];
+// null while there is no image to describe. children: what takes the image's place.
+export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, "2.4 MiB"], picture, pressed, children, t = s }) {
+  const shown = !children;
+  return (
+    <PageFrame title={name} sub={`${FOLDER}/${name}`} path pressed={pressed}
+      actions={<TitleButton icon="fit" label={t("image_fit")} disabled={!shown || !zoom} pressed={pressed === "fit"} />}
+      bar={shown && info ? <ListRow rule name={[t("image_dimensions", info[0], info[1]), info[2]].filter(Boolean).join(" · ")} end={<RowValue>{zoom ? `${zoom}%` : t("image_zoom_fit")}</RowValue>} /> : null}>
+      {children || <ImageArea zoom={zoom} picture={picture} />}
+    </PageFrame>
+  );
+}
+
+const receiving = (value, body, t = s) => <ProgressBlock title={t("recv_title")} value={value} body={body} actions={<FrameButton block label={t("btn_cancel")} />} />;
+
 const sizeBand = (kind, name, size, limit) => <Band tone="error" title={s("size_over_title")} text={s(`size_over_body_${kind}`, name, size, limit)} closable />;
 // The words of a confirmation. A file name has no spaces to wrap at, so it may break anywhere.
 function ConfirmWords({ children }) {
@@ -252,6 +290,76 @@ export function RemoteFilesSection() {
               ["Text sent by the remote", "Under the words, in its labeled box, as on the host page"],
             ]} />
           <Prose k="remoteExplorerStatesNote" />
+        </Spec>
+
+        <Spec id="remote-image" title="Image viewer" when={COPY.remoteImageWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: fitted"><Phone><ImagePage /></Phone></Cluster>
+            <Cluster label="Phone: zoomed with two fingers, Fit comes on"><Phone><ImagePage zoom={250} /></Phone></Cluster>
+            <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><ImagePage /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="image-transparent" label="An image with transparent parts: the checker shows through them">
+              <Phone><ImagePage name="logo.png" info={[512, 512, "48.3 KiB"]} picture={<Picture checker style={{ width: "100%", aspectRatio: "1 / 1" }} label="The opaque part" />} /></Phone>
+            </View>
+            <View name="image-small" label="A small image is not enlarged: fitted is 100%">
+              <Phone><ImagePage name="favicon.ico" info={[64, 64, "1.4 KiB"]} picture={<Picture style={{ width: "calc(4 * var(--tasty-space-lg))", aspectRatio: "1 / 1" }} />} /></Phone>
+            </View>
+            <View name="image-no-size" label="The server gave no size: the info row has the dimensions alone"><Phone><ImagePage name="latest.png" info={[1920, 1080, null]} /></Phone></View>
+            <View name="image-receiving" label="Receiving, size known: the share and the amount"><Phone><ImagePage>{receiving(0.26, s("recv_amount_known", "3.2 MiB", "12.4 MiB"))}</ImagePage></Phone></View>
+            <View name="image-receiving-unknown" label="Receiving, size unknown: the amount alone"><Phone><ImagePage name="latest.png">{receiving(null, s("recv_amount_unknown", "3.2 MiB"))}</ImagePage></Phone></View>
+            <View name="image-over-limit" label="Stopped while receiving: past the limit">
+              <Phone><ImagePage name="latest.png"><Replace tone="error" title={s("recv_over_title")} body={s("recv_over_body_image", "50 MiB")} /></ImagePage></Phone>
+            </View>
+            <View name="image-too-big-side" label="Too large to show: one side over the limit">
+              <Phone><ImagePage name="strip.png"><Replace tone="error" title={s("image_too_big_title")} body={s("image_too_big_side", 12000, 3000, 8192)} /></ImagePage></Phone>
+            </View>
+            <View name="image-too-big-pixels" label="Too large to show: each side within the limit, the total over it">
+              <Phone><ImagePage name="scan.tiff"><Replace tone="error" title={s("image_too_big_title")} body={s("image_too_big_pixels", 8000, 6000, 40)} /></ImagePage></Phone>
+            </View>
+            <View name="image-decode-failed" label="The content is damaged or is not what the extension says">
+              <Phone><ImagePage name="broken.png"><Replace tone="error" title={s("image_decode_failed_title")} body={s("image_decode_failed_body", "png")} /></ImagePage></Phone>
+            </View>
+          </Views>
+          <Views>
+            <View name="image-sftp-lost" label="SFTP connection lost while receiving: Reconnect receives again"><Phone><ImagePage><Replace tone="error" title={s("file_lost")} actions={one(s("btn_reconnect"))} /></ImagePage></Phone></View>
+            <View name="image-sftp-timeout" label="No answer in time"><Phone><ImagePage><Replace tone="error" title={s("file_timeout", 10)} actions={one(s("btn_try_again"))} /></ImagePage></Phone></View>
+            <View name="image-sftp-not-found" label="The file is gone since it was listed"><Phone><ImagePage><Replace tone="error" title={s("file_not_found")} /></ImagePage></Phone></View>
+            <View name="image-sftp-other" label="SFTP other, with a code"><Phone><ImagePage><Replace tone="error" title={s("file_other", "4")} detail={remote(["Failure"])} /></ImagePage></Phone></View>
+            <View name="image-conn-queued" label="Reconnecting, in line behind another screen">
+              <Phone><ImagePage><ProgressBlock title={s("conn_queued_title")} body={s("conn_queued_body", s("conn_owner_git"), "build-box")}
+                actions={<><FrameButton block label={s("btn_cancel")} /><FrameButton block label={s("btn_cancel_other")} /></>} /></ImagePage></Phone>
+            </View>
+            <View name="image-conn-background" label="Closed in the background while receiving: reopens once on return and receives again">
+              <Phone><ImagePage><Replace tone="info" title={s("conn_reopenable_title")} body={s("conn_background_body")} /></ImagePage></Phone>
+            </View>
+            <View name="image-conn-session-lost" label="Session lost while receiving"><Phone><ImagePage><Replace tone="error" title={s("conn_session_lost_title")} actions={one(s("btn_reconnect"))} /></ImagePage></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", `Back, the file's name cut at its end, and under it the file's whole path in mono cut at its start, so the two lines together show both ends of a long name. One action: ${s("image_fit")} (fit), not available while the image is already fitted and while there is no image`],
+              ["Image area", "Everything between the title row and the info row. The image sits in its middle on the page ground. No frame, no shadow, nothing drawn over the image"],
+              ["Transparent parts", "A checker of two canon grounds, bg-sidebar and surface-raised, in squares of space-sm, under the image's own rectangle only. The area around the image stays the page ground"],
+              ["Fitted", "How the image opens: the whole image in the area, its proportions kept. An image smaller than the area is shown at 100% and is not enlarged"],
+              ["Zoom", `Two fingers zoom and move the image, from fitted up to 800%. 100% is one image pixel on one screen pixel. The image is cut by the area's edges. ${s("image_fit")} goes back to fitted`],
+              ["Info row", `One row unit under the image, over a rule: the dimensions and the file's size, and at the end ${s("image_zoom_fit")} or the zoom percent. Not a target. The size is left out when the server gave none. No row while there is no image`],
+              ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which does what Back does. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", "12.4 MiB")}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
+              ["The size confirmation", "Asked on Explorer, before the viewer opens, so Cancel leaves the listing as it was. The Explorer spec draws it"],
+              ["Failures", `In place of the image, each its own words. Past the limit while receiving: ${s("recv_over_title")}, with the limit. More pixels than Tasty shows: ${s("image_too_big_title")}, with the dimensions and the limit that was passed, one side or the total. Content that is damaged or does not match the extension: ${s("image_decode_failed_title")}. None of these has a button: trying again gives the same result, and Back returns to the folder. A file with no viewer never reaches this page`],
+              ["SFTP and connection states", "While receiving, the same words and buttons as Explorer, in place of the image. Reconnect and Try again receive the file again. Once the image is on screen it stays: a connection lost after that changes nothing here, and Explorer shows its state when the user goes back"],
+            ]} />
+          <SpecTable head={["State while receiving", "Frame", "Words", "Buttons"]} mono={[1, 2]}
+            rows={[
+              ["Opening, another connection in front", "image-conn-queued (Explorer: explorer-opening, explorer-queued)", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
+              ["Closed in the background, back in front", "image-conn-background (Explorer: explorer-background, explorer-background-back)", "conn_reopenable_title, conn_background_body", "None"],
+              ["No network, network back, network changed", "As explorer-no-network-closed, explorer-network-back, explorer-network-changed", "conn_no_network_*, conn_reopenable_title, conn_network_back_body, conn_network_changed_title", "Reconnect"],
+              ["Session lost, SFTP connection lost", "image-conn-session-lost, image-sftp-lost", "conn_session_lost_title, file_lost", "Reconnect"],
+              ["Channel refused, app state signal missing, the SSH causes", "As the Explorer frames of the same names", "conn_channel_failed_*, conn_no_signal_*, conn_auth_failed and the rest", "As Explorer"],
+              ["SFTP: permission denied, not found, other with a code", "image-sftp-not-found, image-sftp-other", "file_permission_denied, file_not_found, file_other", "None"],
+              ["SFTP: no answer in time", "image-sftp-timeout", "file_timeout", "Try again"],
+              ["SFTP: other, no code", "As explorer-file-other-no-code", "file_other_no_code", "Reconnect"],
+            ]} />
+          <Prose k="remoteImageNote" />
         </Spec>
       </div>
     </Section>
