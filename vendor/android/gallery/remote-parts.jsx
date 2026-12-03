@@ -325,7 +325,7 @@ export function RemotePartsSection() {
           <SpecTable head={TOKEN_HEAD} mono={[0, 1, 2]} rows={tokenRows(PROGRESS_TOKENS)} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
-              ["Indeterminate", "A third of the bar slides from start to end, one pass per spinner-duration, then starts again. It stands still under reduced motion"],
+              ["Indeterminate", "A third of the bar slides from start to end, one pass per spinner-duration, then starts again. Under reduced motion it stands still where the specimen draws it: the part starts a fifth of the bar's width from the bar's start"],
               ["Determinate", "Fills its share, for receiving with a known size. Unknown size: indeterminate, with the amount in the words"],
               ["Opening", "Has no deadline, so Cancel is always there. The words stay the same however long it takes"],
               ["Waiting in line", "Names the screen and the host that hold the line. Cancel stops this screen's attempt; Cancel other stops the one in front"],
