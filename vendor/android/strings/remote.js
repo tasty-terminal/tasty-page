@@ -5,7 +5,9 @@
 // The specimens on this page draw from these entries, so a specimen and the app read the same words.
 //
 // Words that are values, not copy, are not here and are never translated: the shell values auto, posix, powershell and
-// cmd, the OpenSSH keywords HostName, User, Port and ProxyJump, paths, aliases and key names.
+// cmd, the OpenSSH keywords HostName, User, Port and ProxyJump, paths, aliases and key names. So are the values the
+// file screens show: file names, a size (512 B, 8.4 KiB, 12.4 MiB, 1.2 GiB), a modified time (2026-11-30 14:02), a
+// permission string (rwxr-xr-x) and a zoom (250%). A size that goes into a string as an argument is already in that form.
 
 export const STRINGS = {
   // The Tasty menu and the Remote page (S1)
@@ -332,6 +334,54 @@ export const STRINGS = {
   fail_setup: { en: "SSH couldn't start" },
   fail_target: { en: "Couldn't register the host with SSH" },
   fail_picker: { en: "Couldn't read the chosen file" },
+  // Explorer (S7)
+  explorer_up: { en: "Up one folder", note: "Content description of the up button" },
+  explorer_reload: { en: "Read the folder again", note: "Content description of the reload button" },
+  explorer_reading: { en: "Reading folder" },
+  explorer_empty_title: { en: "Empty folder" },
+  explorer_open_git: { en: "Open this folder in Git" },
+  explorer_size_unknown: { en: "Size unknown", note: "On a file row, where the size would be" },
+  explorer_kind_other: { en: "Special file", note: "On a row that is not a file, a folder or a link, such as a socket or a device" },
+  explorer_link_pending: { en: "Link", note: "On a link row while its target is still being read" },
+  explorer_link_folder: { en: "Link to folder %1$s", args: ["target path"] },
+  explorer_link_file: { en: "Link to file %1$s", args: ["target path"] },
+  explorer_link_other: { en: "Link to %1$s", args: ["target path"], note: "The target is neither a file nor a folder" },
+  explorer_link_broken: { en: "Broken link to %1$s", args: ["target path"] },
+  explorer_link_denied: { en: "Can't follow the link: permission denied" },
+  explorer_link_failed: { en: "Can't follow the link: %1$s", args: ["the SFTP failure's words, such as file_timeout"] },
+  explorer_name_not_utf8: { en: "Can't open: the remote name is not UTF-8" },
+  explorer_unsupported_band: { en: "Tasty has no viewer for %1$s. It opens images, Markdown, HTML and SVG.", args: ["file name"] },
+
+  // Moving between Explorer and Git (S7 row, S10 rows): why the way across is off
+  cross_path_style_unknown: { en: "The host's path style is not known" },
+  cross_target_differs: { en: "SFTP and Git reach different destinations" },
+  cross_not_checked: { en: "Not checked yet" },
+
+  // Size before a file opens (S7, for S8 and S9)
+  size_confirm_title: { en: "Large file" },
+  size_confirm_body_doc: { en: "%1$s is %2$s. Tasty asks before it opens a document over %3$s.", args: ["file name", "size", "size that asks"] },
+  size_confirm_body_image: { en: "%1$s is %2$s. Tasty asks before it opens an image over %3$s.", args: ["file name", "size", "size that asks"] },
+  size_confirm_ok: { en: "Open" },
+  size_over_title: { en: "Too large to open" },
+  size_over_body_doc: { en: "%1$s is %2$s. Tasty opens documents up to %3$s.", args: ["file name", "size", "largest size"] },
+  size_over_body_image: { en: "%1$s is %2$s. Tasty opens images up to %3$s.", args: ["file name", "size", "largest size"] },
+
+  // Receiving a file (S8, S9)
+  recv_title: { en: "Receiving" },
+  recv_amount_known: { en: "%1$s of %2$s", args: ["size received", "file size"] },
+  recv_amount_unknown: { en: "%1$s received. Size unknown.", args: ["size received"] },
+  recv_over_title: { en: "Stopped: too large" },
+  recv_over_body_image: { en: "The file passed %1$s, the most Tasty receives for an image.", args: ["largest size"] },
+
+  // Image viewer (S8)
+  image_fit: { en: "Fit to screen", note: "Content description of the fit button" },
+  image_zoom_fit: { en: "Fit", note: "At the end of the info row when the image is fitted; a zoomed image shows its percent there" },
+  image_dimensions: { en: "%1$d × %2$d px", args: ["width in pixels", "height in pixels"], note: "Not translated: a value" },
+  image_too_big_title: { en: "Too large to show" },
+  image_too_big_side: { en: "%1$d × %2$d px. Tasty shows images up to %3$d px on a side.", args: ["width", "height", "longest side allowed"] },
+  image_too_big_pixels: { en: "%1$d × %2$d px. Tasty shows images up to %3$d megapixels.", args: ["width", "height", "megapixels allowed"] },
+  image_decode_failed_title: { en: "Can't show this image" },
+  image_decode_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"] },
 };
 
 // One string, with its arguments put in. n picks the plural quantity, as Android does for English: one or other.
