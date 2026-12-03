@@ -84,8 +84,9 @@ export function EntryRow({ e, rule, pressed, t = s }) {
 
 // The Explorer page. git: the key of the reason the way to Git is off, or null. root: the folder is /, so Up is not
 // available. off: there is no listing to act on (opening, closed), so Up and Reload are not available. busy: the
-// folder is being read again under its listing. children: what takes the listing's place.
-export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENTRIES, bands = null, git = null, root = false, off = false, busy = false, pressed, children, t = s }) {
+// folder is being read again under its listing. empty: the folder was read and holds nothing; this takes the entries'
+// place under the Git row. children: what takes the whole listing's place, the Git row too.
+export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENTRIES, bands = null, git = null, root = false, off = false, busy = false, pressed, empty, children, t = s }) {
   return (
     <PageFrame title={alias} sub={path} path pressed={pressed} busy={busy ? <ProgressBar /> : null}
       actions={<>
@@ -96,7 +97,7 @@ export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENT
       {children || (
         <>
           <ListRow icon="gitBranch" name={t("explorer_open_git")} chevron={!git} disabled={Boolean(git)} reason={git && t(git)} pressed={pressed === "git"} />
-          {entries.map((e, i) => <EntryRow key={e.name} e={e} rule={i === 0} pressed={pressed} t={t} />)}
+          {empty || entries.map((e, i) => <EntryRow key={e.name} e={e} rule={i === 0} pressed={pressed} t={t} />)}
         </>
       )}
     </PageFrame>
@@ -232,7 +233,7 @@ function FilePages({ lang }) {
       <Phone lang={lang}>
         <ExplorerPage t={t} off><Replace tone="warning" title={t("conn_no_network_title")} body={t("conn_no_network_closed")} actions={one(t("btn_reconnect"), { disabled: true })} /></ExplorerPage>
       </Phone>
-      <Phone lang={lang}><ExplorerPage t={t} git="cross_path_style_unknown" entries={[]}><Replace tone="empty" glyph="folder" title={t("explorer_empty_title")} /></ExplorerPage></Phone>
+      <Phone lang={lang}><ExplorerPage t={t} git="cross_path_style_unknown" empty={<Replace tone="empty" glyph="folder" title={t("explorer_empty_title")} />} /></Phone>
       <SizeConfirm lang={lang} t={t} kind="doc" name="README.md" size="3.2 MiB" limit="1 MiB" />
       <SizeConfirm lang={lang} t={t} kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10 MiB" />
       <Phone lang={lang}><ImagePage t={t} /></Phone>
@@ -259,8 +260,8 @@ export function RemoteFilesSection() {
               <Phone><ExplorerPage path={`${FOLDER}/crates`}><ProgressBlock title={s("explorer_reading")} /></ExplorerPage></Phone>
             </View>
             <View name="explorer-rereading" label="Reading the folder again: the listing stays, the bar runs on the title row"><Phone><ExplorerPage busy pressed="reload" entries={ENTRIES.slice(0, 6)} /></Phone></View>
-            <View name="explorer-empty" label="Empty folder">
-              <Phone><ExplorerPage path={`${FOLDER}/docs/drafts`}><Replace tone="empty" glyph="folder" title={s("explorer_empty_title")} /></ExplorerPage></Phone>
+            <View name="explorer-empty" label="Empty folder: the Git row stays above it">
+              <Phone><ExplorerPage path={`${FOLDER}/docs/drafts`} empty={<Replace tone="empty" glyph="folder" title={s("explorer_empty_title")} />} /></Phone>
             </View>
             <View name="explorer-root" label="At /: Up is not available"><Phone><ExplorerPage path="/" root entries={["bin", "etc", "home", "srv", "usr", "var"].map((name) => ({ kind: "folder", name, mode: DIR }))} /></Phone></View>
             <View name="explorer-windows" label="A Windows OpenSSH path, shown as the server gives it"><Phone><ExplorerPage alias="win-dev" path="/C:/Users/dev/source/tasty" entries={ENTRIES.slice(1, 6)} /></Phone></View>
@@ -284,7 +285,7 @@ export function RemoteFilesSection() {
               ["Title row", `Back, the host's alias, and under it the folder's path in mono, cut at its start so the folder's own name stays. Two actions: ${s("explorer_up")} (chevronUp), not available at /, and ${s("explorer_reload")} (refresh). No More`],
               ["Path", "As SFTP gives it: / between parts, a leading / for an absolute path, /C:/... from a Windows OpenSSH server. The page does not guess the remote system from it and does not rewrite it. No breadcrumb: the one line holds the path and Up walks it"],
               ["Back and Up", "Back, the button and the system's, goes to the folder shown before this one, and from the folder Explorer opened with it closes Explorer. Up goes to the parent folder, also above the folder Explorer opened with. Each folder shown, by a row or by Up, is one step for Back"],
-              [s("explorer_open_git"), "The first row of every listing, above the entries. When the way to Git is off it stays in place and its second line says why: the path style is not known, SFTP and Git reach different destinations, or not checked yet"],
+              [s("explorer_open_git"), "The first row of every folder that was read, an empty one too, above the entries. On only when the shell is settled, Git is there, the path style is settled, and SFTP and Git reach the same destination, the final host and every hop on the way. When the way to Git is off it stays in place and its second line says why: the path style is not known, SFTP and Git reach different destinations, or not checked yet. A folder that could not be read has no listing, so no Git row either"],
               ["Entry row", "One row unit. A glyph for the kind, the name in the UI face cut at its end, and a second line. A row that opens something ends in a chevron: a folder, a link to a folder, a file with a viewer"],
               ["Kind glyph", "folder for a folder, link for a link, image for an image file and an SVG, markdown, html, and file for a file with no viewer and for a special file"],
               ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it. Folders show no size. A file the server gave no size for says ${s("explorer_size_unknown")} where the size would be. A special file starts with ${s("explorer_kind_other")}`],
@@ -294,7 +295,7 @@ export function RemoteFilesSection() {
               ["Size before opening", `Over the size that asks (documents 1 MiB, images 10 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8 MiB, images 50 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
               ["Receiving", "The viewer opens at once and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
               ["Reading", `A folder being opened: ${s("explorer_reading")} in place of the listing, the title row already showing its path. The same folder read again by Reload: the listing stays and the bar runs on the title row's bottom edge`],
-              ["Empty folder", `${s("explorer_empty_title")} in place of the listing, with a folder glyph and no button`],
+              ["Empty folder", `${s("explorer_empty_title")} in place of the entries, under the Git row, with a folder glyph and no button`],
             ]} />
           <SpecTable head={["Value", "Form"]}
             rows={[
