@@ -120,6 +120,9 @@ export function RemoteConfigSection() {
             <View name="add-refused-rules" label="Alias against the rules, port out of range">
               <Phone><AddPage alias={{ value: "my box", invalid: true, reason: s("add_alias_rules") }} host={{ value: "box.example.com" }} port={{ value: "0", invalid: true, reason: s("add_port_range", 1, 65535) }} /></Phone>
             </View>
+            <View name="add-refused-long" label="Alias longer than 255 bytes">
+              <Phone><AddPage alias={{ value: `${"lab-gateway-".repeat(21)}internal`, invalid: true, reason: s("add_alias_too_long", 255) }} /></Phone>
+            </View>
             <View name="add-refused-hash" label="Alias starting with #"><Phone><AddPage alias={{ value: "#box", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
             <View name="add-refused-equals" label="Alias starting with =: the same reason"><Phone><AddPage alias={{ value: "=office", invalid: true, reason: s("add_alias_hash") }} /></Phone></View>
             <View name="add-refused-value" label="HostName or User with a character SSH config cannot hold: one reason for both fields">
@@ -181,6 +184,8 @@ export function RemoteConfigSection() {
             rows={[
               ["Fields", `${s("add_alias")}, ${s("add_hostname")}, ${s("add_user")}, ${s("add_port")}, in that order. The labels are the SSH config keywords they write, so they read the same in every language. Placeholders are examples`],
               ["Refused field", "Its edge and ring in input-border-invalid, its reason under it. Add stays not available while a field is refused"],
+              ["Alias reasons", `One reason shows, the first that applies in this order. Longer than 255 bytes: ${s("add_alias_too_long", 255)}. A space, a control character, or one of * ? ! , " ' \\: ${s("add_alias_rules")}. # or = at the start: ${s("add_alias_hash")}. Not usable as a destination (ssh:// at the start, - at the start, an @ anywhere, or one of \` $ ; & < > | ( ) { }): ${s("add_alias_not_destination")}. An empty alias has no reason: Add is not available until there is one`],
+              ["Empty fields", "HostName, User and Port may stay empty. An empty one is passed to the save as no value, never as an empty text, and its line is not written. Whether an empty HostName keeps Add not available, as drawn here, is the product's"],
               ["HostName and User values", `Refused with one reason for both fields (${s("add_value_chars")}) when the value holds a control character, a double or single quote, a backslash, a percent sign, or a dollar sign followed by an opening brace. A space inside the value, or # or = at its start, is not refused: the save writes such a value in double quotes`],
               ["Add", "The bottom bar's one button"],
               ["In progress", "The four steps in order: done, the one running as a progress row, the ones waiting"],

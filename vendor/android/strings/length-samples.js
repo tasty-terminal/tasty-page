@@ -101,7 +101,7 @@ export const SAMPLES = {
   add_port: { ja: "Port", ko: "Port", "zh-Hans": "Port" },
   add_port_hint: { ja: "22", ko: "22", "zh-Hans": "22" },
   add_ok: { ja: "追加", ko: "추가", "zh-Hans": "添加" },
-  add_alias_rules: { ja: "空白、制御文字、および以下の記号は使用できません：* ? ! , \"", ko: "공백, 제어 문자, 다음 기호는 사용할 수 없습니다: * ? ! , \"", "zh-Hans": "不能使用空格、控制字符或以下符号：* ? ! , \"" },
+  add_alias_rules: { ja: "空白、制御文字、および以下の記号は使用できません：* ? ! , \" ' \\", ko: "공백, 제어 문자, 다음 기호는 사용할 수 없습니다: * ? ! , \" ' \\", "zh-Hans": "不能使用空格、控制字符或以下符号：* ? ! , \" ' \\" },
   add_alias_hash: { ja: "別名の先頭に # または = は使えません", ko: "별칭은 # 또는 =로 시작할 수 없습니다", "zh-Hans": "别名不能以 # 或 = 开头" },
   add_alias_not_destination: { ja: "SSH はこの別名を接続先として使用できません", ko: "SSH에서 이 별칭을 연결 대상으로 사용할 수 없습니다", "zh-Hans": "SSH 无法将此别名用作连接目标" },
   add_alias_exists: { ja: "%1$s という名前のホストまたは Host ブロックがすでに存在します", ko: "%1$s 이름을 쓰는 호스트 또는 Host 블록이 이미 있습니다", "zh-Hans": "名为 %1$s 的主机或 Host 块已存在" },
@@ -296,4 +296,5 @@ export const SAMPLES = {
   host_delete_failed_band: { ja: "削除されませんでした。変更はありません。", ko: "삭제되지 않았습니다. 변경된 내용은 없습니다.", "zh-Hans": "未删除。未做任何更改。" },
   add_profile_failed_body: { ja: "Tasty は SSH 設定に Host ブロックを追加しました。ホストは作成できませんでした。", ko: "Tasty가 SSH 설정에 Host 블록을 추가했습니다. 호스트는 생성하지 못했습니다.", "zh-Hans": "Tasty 已将 Host 块添加到 SSH 配置中。未能创建主机。" },
   add_value_chars: { ja: "制御文字、および以下の記号は使用できません：\" ' \\ % ${", ko: "제어 문자, 다음 기호는 사용할 수 없습니다: \" ' \\ % ${", "zh-Hans": "不能使用控制字符或以下符号：\" ' \\ % ${" },
+  add_alias_too_long: { ja: "別名は %1$d バイトまで入力できます", ko: "별칭의 최대 길이는 %1$d바이트입니다", "zh-Hans": "别名最长为 %1$d 字节。" },
 };
