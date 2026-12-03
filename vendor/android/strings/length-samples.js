@@ -311,7 +311,7 @@ export const SAMPLES = {
   explorer_open_git: { ja: "このフォルダーを Git で開く", ko: "Git에서 이 폴더 열기", "zh-Hans": "在 Git 中打开此文件夹" },
   explorer_size_unknown: { ja: "サイズ不明", ko: "크기 알 수 없음", "zh-Hans": "大小未知" },
   explorer_kind_other: { ja: "特殊ファイル", ko: "특수 파일", "zh-Hans": "特殊文件" },
-  explorer_link_pending: { ja: "リンク", ko: "링크", "zh-Hans": "链接" },
+  explorer_link_pending: { ja: "リンク先を読み込み中…", ko: "링크 대상을 읽는 중…", "zh-Hans": "正在读取链接目标…" },
   explorer_link_folder: { ja: "フォルダー %1$s へのリンク", ko: "폴더 %1$s 링크", "zh-Hans": "指向文件夹 %1$s 的链接" },
   explorer_link_file: { ja: "ファイル %1$s へのリンク", ko: "파일 %1$s 링크", "zh-Hans": "指向文件 %1$s 的链接" },
   explorer_link_other: { ja: "%1$s へのリンク", ko: "%1$s 링크", "zh-Hans": "指向 %1$s 的链接" },
@@ -342,6 +342,9 @@ export const SAMPLES = {
   image_too_big_pixels: { ja: "%1$d × %2$d px。Tasty で表示できる画像は %3$d メガピクセルまでです。", ko: "%1$d × %2$d px입니다. Tasty는 최대 %3$d메가픽셀까지 표시할 수 있습니다.", "zh-Hans": "图像尺寸为 %1$d × %2$d px。Tasty 可显示总像素数不超过 %3$d 百万像素的图像。" },
   image_decode_failed_title: { ja: "この画像を表示できません", ko: "이 이미지를 표시할 수 없습니다", "zh-Hans": "无法显示此图像" },
   image_decode_failed_body: { ja: "ファイルの内容が破損しているか、拡張子 .%1$s と実際の形式が一致しません。", ko: "파일 내용이 손상되었거나 실제 형식이 .%1$s 확장자와 일치하지 않습니다.", "zh-Hans": "文件内容已损坏，或实际格式与扩展名 .%1$s 不符。" },
+  explorer_mark_link: { ja: "リンク", ko: "링크", "zh-Hans": "链接" },
+  explorer_mark_broken: { ja: "リンク切れ", ko: "끊긴 링크", "zh-Hans": "失效链接" },
+  explorer_mark_not_utf8: { ja: "非UTF-8", ko: "UTF-8 아님", "zh-Hans": "非 UTF-8" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },

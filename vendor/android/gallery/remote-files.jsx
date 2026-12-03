@@ -5,6 +5,7 @@ import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { ListRow, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { ProgressBar, ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
@@ -60,12 +61,17 @@ const KIND_ICON = { folder: "folder", link: "link", other: "file" };
 const VIEW_ICON = { image: "image", svg: "image", markdown: "markdown", html: "html" };
 
 // The detail line of an entry: for a link, first what it points at; for a special file, first that it is one. Then the
-// size, the modified time and the permissions, for any kind, each only when the server gave it. A file with no size
-// says so where the size would be.
+// size, the modified time and the permissions, for any kind, each only when the server gave it.
 function entryDetail(e, t) {
   const head = e.kind === "link" ? (e.to ? t({ folder: "explorer_link_folder", file: "explorer_link_file", other: "explorer_link_other" }[e.to], e.target) : t("explorer_link_pending"))
     : e.kind === "other" ? t("explorer_kind_other") : null;
-  return [head, e.size || (e.kind === "file" && t("explorer_size_unknown")), e.time, e.mode].filter(Boolean).join(" · ");
+  return [head, e.size, e.time, e.mode].filter(Boolean).join(" · ");
+}
+// The mark (P9) after an entry's name: a name that was not UTF-8, a broken link, a link, a file with no size. One at most.
+function entryMark(e, t, pressed) {
+  const [tone, key] = e.badName ? ["warning", "explorer_mark_not_utf8"] : e.broken ? ["danger", "explorer_mark_broken"] : e.kind === "link" ? ["neutral", "explorer_mark_link"]
+    : e.kind === "file" && !e.size ? ["neutral", "explorer_size_unknown"] : [];
+  return key ? <Mark tone={tone} pressed={pressed}>{t(key)}</Mark> : null;
 }
 function entryReason(e, t) {
   if (e.badName) return t("explorer_name_not_utf8");
@@ -80,7 +86,7 @@ function entryReason(e, t) {
 export function EntryRow({ e, rule, pressed, t = s }) {
   const reason = entryReason(e, t);
   const opens = !reason && (e.kind === "folder" || (e.kind === "link" && e.to === "folder") || Boolean(e.view));
-  return <ListRow icon={e.kind === "file" ? VIEW_ICON[e.view] || "file" : KIND_ICON[e.kind]} name={e.name} detail={entryDetail(e, t)}
+  return <ListRow icon={e.kind === "file" ? VIEW_ICON[e.view] || "file" : KIND_ICON[e.kind]} name={e.name} nameEnd={entryMark(e, t, pressed === e.name)} detail={entryDetail(e, t)}
     chevron={opens} disabled={Boolean(reason)} reason={reason} rule={rule} pressed={pressed === e.name} />;
 }
 
@@ -290,8 +296,9 @@ export function RemoteFilesSection() {
               ["Back and Up", "A product question still asked; the proposal drawn here, until it is answered: Back, the button and the system's, goes to the folder shown before this one, and from the folder Explorer opened with it closes Explorer. Up goes to the parent folder, also above the folder Explorer opened with. Each folder shown, by a row or by Up, is one step for Back"],
               [s("explorer_open_git"), "The first row of every folder that was read, an empty one too, above the entries. On only when the shell is settled, Git is there, the path style is settled, and SFTP and Git reach the same destination, the final host and every hop on the way. When the way to Git is off it stays in place and its second line says why: the path style is not known, SFTP and Git reach different destinations, or not checked yet. A folder that could not be read has no listing, so no Git row either"],
               ["Entry row", "One row unit. A glyph for the kind, the name in the UI face cut at its end, and a second line. A row that opens something ends in a chevron: a folder, a link to a folder, a file with a viewer"],
+              ["Mark", `One mark (P9) on the name line, after the name; the name gives way to it, so the second line keeps the row's whole width. ${s("explorer_mark_link")} (neutral) on a link, ${s("explorer_mark_broken")} (danger) on a link whose target is gone, ${s("explorer_mark_not_utf8")} (warning) on a name that was not UTF-8, ${s("explorer_size_unknown")} (neutral) on a file the server gave no size for. A row that cannot be opened keeps its mark at full ink; its name and glyph are disabled`],
               ["Kind glyph", "folder for a folder, link for a link, image for an image file and an SVG, markdown, html, and file for a file with no viewer and for a special file"],
-              ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it, for every kind: a folder or a special file shows its size too when the server gave one. A file the server gave no size for says ${s("explorer_size_unknown")} where the size would be. A special file starts with ${s("explorer_kind_other")}`],
+              ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it, for every kind: a folder or a special file shows its size too when the server gave one. A file the server gave no size for has the ${s("explorer_size_unknown")} mark instead. A special file starts with ${s("explorer_kind_other")}`],
               ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} while the target is still being read. After it, the link's own size, modified time and permissions when the server gave them, as for a file: ${s("explorer_link_folder", "../shared/assets")} · 16 B · 2026-11-28 17:40:09 · rwxrwxrwx. The line is cut at its end, so a long target pushes the values out first`],
               ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}`],
               ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
@@ -419,7 +426,8 @@ export function RemoteFilesSection() {
             rows={[
               ["Title row with two actions", "The alias or the file name is one line cut at its end; the path under it is cut at its start. The buttons keep their place"],
               ["Git row and its reason", "One line each, cut at the end, as every list row"],
-              ["Second line of an entry", "One line, cut at the end. The values in it (size, time, permissions, link target) are the same in every language, so only the words differ: Size unknown, Special file, the link words"],
+              ["Second line of an entry", "One line, cut at the end. The values in it (size, time, permissions, link target) are the same in every language, so only the words differ: Special file, the link words"],
+              ["Mark after a name", "One or two words, kept whole. The name before it is cut first"],
               ["Reason of a row that cannot be opened", "One line, cut at the end. A translation keeps it about as long as the English so it reads whole on a phone"],
               ["Bands", "Words wrap; the close button keeps its place"],
               ["Replace and receiving block", "Title and body wrap, centred. Buttons are full width, words wrap inside"],
