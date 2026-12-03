@@ -379,6 +379,7 @@ export const SAMPLES = {
   git_cut_band: { ja: "Tasty の表示上限に達したため、残りは表示されません。", ko: "Tasty의 표시 한도에 도달해 나머지는 표시되지 않습니다.", "zh-Hans": "已达到 Tasty 的显示上限，其余内容不显示。" },
   git_log_empty: { ja: "コミットなし", ko: "커밋 없음", "zh-Hans": "无提交" },
   git_refs_more: { ja: "+%1$d", ko: "+%1$d", "zh-Hans": "+%1$d" },
+  git_wt_count: { ja: { one: "ワークツリー %1$d 個", other: "ワークツリー %1$d 個" }, ko: { one: "워크트리 %1$d개", other: "워크트리 %1$d개" }, "zh-Hans": { one: "%1$d 个工作树", other: "%1$d 个工作树" } },
   git_wt_main: { ja: "メイン", ko: "기본", "zh-Hans": "主工作树" },
   git_wt_locked: { ja: "ロック中", ko: "잠김", "zh-Hans": "已锁定" },
   git_wt_prunable: { ja: "整理可能", ko: "정리 가능", "zh-Hans": "可清理" },
