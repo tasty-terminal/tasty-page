@@ -1,9 +1,9 @@
-// Length samples: ja, ko and zh-Hans drafts of the strings in remote.js, written by Codex from the English, with the
+// Length samples: ja, ko and zh-Hans drafts of the strings in remote.js and settings.js, written by Codex from the English, with the
 // desktop catalog's terms and the zh-Hans glossary. They are here so the gallery can draw the length frames in every
 // language the app ships. They are not reviewed translations; the app's i18n work owns the translations and may start
 // from these. A key missing here draws in English. Generated as written; the only edits since are removing keys that
 // remote.js no longer has, so every key here is a key there, and appending drafts made the same way for keys added
-// to remote.js later.
+// to remote.js later. The settings.js drafts are the last block.
 export const SAMPLES = {
   menu_remote: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
   remote_title: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
@@ -299,4 +299,13 @@ export const SAMPLES = {
   add_alias_too_long: { ja: "別名は %1$d バイトまで入力できます", ko: "별칭의 최대 길이는 %1$d바이트입니다", "zh-Hans": "别名最长为 %1$d 字节。" },
   remote_session_released: { ja: "このアプリで終了", ko: "이 앱에서 종료", "zh-Hans": "由此应用关闭" },
   remote_session_lost: { ja: "接続が切断されました", ko: "연결이 끊겼습니다", "zh-Hans": "连接已断开。" },
+  // settings.js
+  menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
+  settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
+  settings_general_heading: { ja: "一般", ko: "일반", "zh-Hans": "常规" },
+  settings_language: { ja: "言語", ko: "언어", "zh-Hans": "语言" },
+  settings_language_popup_title: { ja: "言語", ko: "언어", "zh-Hans": "语言" },
+  settings_language_system: { ja: "システムのデフォルト", ko: "시스템 기본값", "zh-Hans": "系统默认设置" },
+  settings_language_using: { ja: "%1$sを使用中", ko: "%1$s 사용 중", "zh-Hans": "正在使用 %1$s" },
+  settings_language_missing: { ja: "%1$s (見つかりません)", ko: "%1$s (없음)", "zh-Hans": "%1$s（未找到）" },
 };

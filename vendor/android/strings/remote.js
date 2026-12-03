@@ -343,11 +343,12 @@ export function sIn(table, lang, key, ...args) {
   return fill(pick(value, args[0]), args);
 }
 
-function pick(value, n) {
+// The two steps of a lookup, for the other string tables in this folder.
+export function pick(value, n) {
   if (typeof value === "string") return value;
   return n === 1 && value.one ? value.one : value.other;
 }
 
-function fill(text, args) {
+export function fill(text, args) {
   return text.replace(/%(\d)\$[sd]/g, (_, i) => String(args[Number(i) - 1]));
 }
