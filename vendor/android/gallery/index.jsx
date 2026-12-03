@@ -8,6 +8,7 @@ import { RenameSection } from "./rename.jsx";
 import { RemoteConfigSection } from "./remote-config.jsx";
 import { RemoteFilesSection } from "./remote-files.jsx";
 import { RemoteGitSection } from "./remote-git.jsx";
+import { RemoteDocsSection } from "./remote-docs.jsx";
 import { RemoteHostSection } from "./remote-host.jsx";
 import { RemoteInspectSection } from "./remote-inspect.jsx";
 import { RemoteKeysSection } from "./remote-keys.jsx";
@@ -38,6 +39,7 @@ const NAV = [
   { id: "remote-inspect", label: "Settings check" },
   { id: "remote-files", label: "Explorer and image viewer" },
   { id: "remote-git", label: "Git" },
+  { id: "remote-docs", label: "Document viewer" },
   { id: "remote-languages", label: "Remote words in each language" },
   { id: "settings", label: "Settings" },
 ];
@@ -61,6 +63,7 @@ function AndroidGallery() {
       <RemoteInspectSection />
       <RemoteFilesSection />
       <RemoteGitSection />
+      <RemoteDocsSection />
       <RemoteLanguagesSection />
       <SettingsSection />
     </>
