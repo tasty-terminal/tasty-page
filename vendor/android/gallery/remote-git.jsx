@@ -266,14 +266,15 @@ const SCREEN = [
   ["git-host-gone", "Host deleted while opening", { head: null, view: null, dead: true }, <Replace title={s("conn_profile_gone_title")} actions={one(s("btn_go_remote"))} />],
 ];
 
-// States of one view: under the head and the view switch, in place of the view's content. [frame, label, view, content].
+// States of one view: under the head and the view switch, in place of the view's content. [frame, label, view, content,
+// page props]. Only a lost session leaves no connection; a refused channel keeps the session, so Run again stays.
 const VIEW_STATES = [
   ["git-view-running", "A view being read: Cancel stops the command", "log", <ProgressBlock title={s("git_running")} actions={cancel()} />],
   ["git-view-exit", "git exited with a status: what it wrote, and Try again", "log", <Replace title={s("git_exit_title", 128)} detail={GIT_STDERR(["error: object file .git/objects/9f/8e7d6a1c is empty", "fatal: loose object 9f8e7d6a1c is corrupt"])} actions={one(s("btn_try_again"))} />],
   ["git-view-signal", "Stopped by a signal", "status", <Replace title={s("git_signal_title", "KILL")} actions={one(s("btn_try_again"))} />],
   ["git-view-exit-255", "Exit status 255 on the system backend: git or SSH, not told apart", "status", <Replace title={s("git_exit_255_title")} body={s("git_exit_255_body")} actions={one(s("btn_try_again"))} />],
   ["git-view-no-exit", "No exit status came back", "status", <Replace title={s("git_no_exit_title")} actions={one(s("btn_try_again"))} />],
-  ["git-view-session-lost", "The session was lost under the command", "status", <Replace title={s("conn_session_lost_title")} actions={one(s("btn_reconnect"))} />],
+  ["git-view-session-lost", "The session was lost under the command: no connection, so Run the view again is off until Reconnect", "status", <Replace title={s("conn_session_lost_title")} actions={one(s("btn_reconnect"))} />, { dead: true }],
   ["git-view-then-stopped", "The command had ended, then Tasty stopped: the result with Tasty's reason, here its time limit", "log",
     <Replace title={s("git_exit_title", 1)} body={s("git_then_stopped", s("file_timeout", 30))} detail={GIT_STDERR(["error: object file .git/objects/3f/0a9c is empty"])} actions={one(s("btn_try_again"))} />],
   ["git-view-timeout", "No answer in time, Tasty's limit included", "status", <Replace title={s("file_timeout", 30)} actions={one(s("btn_try_again"))} />],
@@ -286,8 +287,9 @@ const VIEW_STATES = [
   ["git-view-cancelled", "Cancelled by the user: no failure", "log", <Replace tone="empty" title={s("conn_cancelled")} actions={one(s("btn_try_again"))} />],
   ["git-view-channel", "The server refused a channel: the session itself stays", "status", <Replace title={s("conn_channel_failed_title")} body={s("conn_channel_failed_body")} actions={one(s("btn_try_again"))} />],
 ];
-const viewFrame = ([name, label, view, content]) => (
-  <View key={name} name={name} label={label}><Phone><GitPage view={view}>{content}</GitPage></Phone></View>
+// page: more page props, as dead for a state that leaves no connection.
+const viewFrame = ([name, label, view, content, page]) => (
+  <View key={name} name={name} label={label}><Phone><GitPage view={view} {...page}>{content}</GitPage></Phone></View>
 );
 
 // The length-sensitive spots in one language: the view names, a view that is off with its reason, the status marks, the
