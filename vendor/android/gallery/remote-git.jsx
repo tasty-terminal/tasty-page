@@ -1,0 +1,440 @@
+// Git (S10): one host's Git at one remote path, read only. What Git is asked, which views exist, when a view or the way
+// to Explorer is off and what each state lets the user do are the product's; this section draws them with the parts the
+// other remote pages use, and adds the two parts only this page needs: the view switch (P7) and diff lines (P8).
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { DIFF_TOKENS, DiffLines } from "../parts/diff.jsx";
+import { Band, FrameButton, Reason, Replace } from "../parts/feedback.jsx";
+import { ListRow, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
+import { ProgressBar, ProgressBlock } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
+import { VIEW_SWITCH_TOKENS, ViewSwitch } from "../parts/view-switch.jsx";
+import { COPY } from "./copy.js";
+import { Prose, SpecTable, TokenValue } from "./kit.jsx";
+import { PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { LANGS } from "./remote-languages.jsx";
+import { sIn } from "../strings/remote.js";
+import { SAMPLES } from "../strings/length-samples.js";
+
+// Sample data. Paths, names, commits and versions are examples, not product values.
+const REPO = "/home/dev/work/tasty";
+const HEAD = { shell: "posix", set: false, version: "2.43.0" };
+// st: the change's mark; stage: staged, unstaged or both; from: a rename's old path.
+const STATUS = [
+  { path: "crates/tasty-net/src/sftp.rs", st: "modified", stage: "staged" },
+  { path: "src/main.rs", st: "modified", stage: "unstaged" },
+  { path: "README.md", st: "modified", stage: "both" },
+  { path: "docs/guide/remote-files.md", st: "added", stage: "staged" },
+  { path: "src/ssh/connect.rs", st: "renamed", stage: "staged", from: "src/ssh/open.rs" },
+  { path: "scripts/old-build.sh", st: "deleted", stage: "unstaged" },
+  { path: "Cargo.lock", st: "conflict" },
+  { path: "notes/remote-todo.txt", st: "untracked" },
+];
+const ST_MARK = { modified: ["neutral", "git_st_modified"], added: ["success", "git_st_added"], deleted: ["danger", "git_st_deleted"], renamed: ["neutral", "git_st_renamed"],
+  copied: ["neutral", "git_st_copied"], type: ["neutral", "git_st_type"], untracked: ["neutral", "git_st_untracked"], conflict: ["warning", "git_st_conflict"] };
+const STAGE = { staged: "git_st_staged", unstaged: "git_st_unstaged", both: "git_st_both" };
+// refs: the decorations Git gives, as it gives them.
+const LOG = [
+  { oid: "1a2b3c4", summary: "Read the remote folder over SFTP", author: "Ana Kim", time: "2026-12-01 09:15:42", refs: ["HEAD -> main", "origin/main", "tag: v0.4.0"] },
+  { oid: "9f8e7d6", summary: "Keep a file row's reason to one line", author: "Ana Kim", time: "2026-11-30 17:02:11", refs: [] },
+  { oid: "5c4d3e2", summary: "Show the image viewer's zoom from the screen's pixels", author: "Jun Park", time: "2026-11-30 11:48:20", refs: ["origin/feature/image-zoom"] },
+  { oid: "0b1c2d3", summary: "Add the Explorer page", author: "Jun Park", time: "2026-11-29 16:20:05", refs: [] },
+  { oid: "e4f5a6b", summary: "Merge branch 'feature/ssh-config'", author: "Mei Chen", time: "2026-11-28 10:03:57", refs: ["tag: v0.3.0"] },
+  { oid: "7d8e9f0", summary: "Open one SSH connection at a time", author: "Mei Chen", time: "2026-11-27 18:31:44", refs: [] },
+];
+// branch, detached (a short commit id) or bare. valid: the path is there now (true), is not (false), or is not checked (null).
+const WORKTREES = [
+  { path: REPO, branch: "main", main: true, valid: true },
+  { path: "/home/dev/work/tasty-image-zoom", branch: "feature/image-zoom", valid: true },
+  { path: "/home/dev/work/tasty-release", detached: "e4f5a6b", valid: true },
+  { path: "/media/usb/tasty-ssh", branch: "feature/ssh-config", locked: "on a USB drive", valid: false, prunable: true },
+  { path: "/home/dev/work/tasty-r\uFFFDsum\uFFFD", branch: "docs/resume", badName: true, valid: null },
+  { path: "/home/dev/work/tasty-docs", branch: "docs/guide", valid: null },
+];
+// One file's hunks, with a line longer than a phone row.
+const FILE_DIFF = [
+  { kind: "hunk", text: "@@ -88,9 +88,12 @@ impl SftpReader {" },
+  { kind: "ctx", text: "    pub fn read_dir(&mut self, path: &str) -> Result<Vec<SftpEntryRecord>, FileFailure> {", old: 88, new: 88 },
+  { kind: "ctx", text: "        let handle = self.session.opendir(path)?;", old: 89, new: 89 },
+  { kind: "del", text: "        let entries = handle.read_all()?;", old: 90 },
+  { kind: "add", text: "        let mut entries = handle.read_all()?;", new: 90 },
+  { kind: "add", text: "        // Folders first, then names; the case of a name does not count.", new: 91 },
+  { kind: "add", text: "        entries.sort_by(|a, b| b.is_dir().cmp(&a.is_dir()).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));", new: 92 },
+  { kind: "ctx", text: "        Ok(entries)", old: 91, new: 93 },
+  { kind: "ctx", text: "    }", old: 92, new: 94 },
+  { kind: "hunk", text: "@@ -140,7 +143,6 @@ impl SftpReader {" },
+  { kind: "ctx", text: "    pub fn stat(&mut self, path: &str) -> Result<SftpEntryRecord, FileFailure> {", old: 140, new: 143 },
+  { kind: "del", text: "        // TODO: follow links", old: 141 },
+  { kind: "ctx", text: "        self.session.stat(path).map(SftpEntryRecord::from)", old: 142, new: 144 },
+  { kind: "ctx", text: "    }", old: 143, new: 145 },
+];
+const COMMIT_DIFF = [
+  { path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 9) },
+  { path: "docs/guide/remote-files.md", lines: [
+    { kind: "hunk", text: "@@ -0,0 +1,4 @@" },
+    { kind: "add", text: "# Remote files", new: 1 },
+    { kind: "add", text: "", new: 2 },
+    { kind: "add", text: "Explorer lists a remote folder over SFTP.", new: 3 },
+    { kind: "add", text: "Folders come first, then names.", new: 4 },
+  ] },
+];
+const GIT_STDERR = (lines) => <RemoteText label={s("text_from_remote")} lines={lines} />;
+
+const VIEWS = (t, off = {}) => [
+  { key: "status", label: t("git_view_status"), off: off.status },
+  { key: "log", label: t("git_view_log"), off: off.log },
+  { key: "worktrees", label: t("git_view_worktrees"), off: off.worktrees },
+];
+
+// The head: the shell in effect and how it was settled, and the Git version at the end.
+function HeadRow({ head = HEAD, t = s }) {
+  return <ListRow icon="terminal" name={head.shell} nameMono detail={head.set ? t("host_shell_set_sub") : t("git_shell_detected")}
+    end={head.version && <RowValue mono>{t("git_version", head.version)}</RowValue>} />;
+}
+
+// The Git page. head: null before detection. view: the selected view, or null when no view strip is shown. off: the
+// views that are off, { status: reason key or text, ... }. dead: there is no connection to act on, so Run again is not
+// available. bands: over the view's content. children: the view's content, or what takes the page's place.
+export function GitPage({ alias = "build-box", path = REPO, head = HEAD, view = "status", off = {}, reasons, dead = false, busy = false, bands = null, pressed, children, t = s }) {
+  return (
+    <PageFrame title={alias} sub={path} path pressed={pressed} busy={busy ? <ProgressBar /> : null}
+      actions={<>
+        <TitleButton icon="refresh" label={t("git_reload")} disabled={dead} pressed={pressed === "reload"} />
+        <TitleButton icon="settings" label={t("git_check_command")} pressed={pressed === "check"} />
+      </>}>
+      {head && <HeadRow head={head} t={t} />}
+      {view && <ViewSwitch views={VIEWS(t, off)} selected={view} pressed={pressed} reasons={reasons} />}
+      {bands}
+      {children}
+    </PageFrame>
+  );
+}
+
+// The status view: the branch row (U-b), then one row per entry. A row opens that file's uncommitted diff.
+function BranchRow({ branch = "main", detached, upstream = "origin/main", ahead = 2, behind = 1, t = s }) {
+  return <ListRow icon="gitBranch" name={detached ? t("git_detached", detached) : branch} nameMono={!detached}
+    detail={upstream ? t("git_ahead_behind", upstream, ahead, behind) : t("git_no_upstream")} />;
+}
+function StatusRow({ e, rule, pressed, t = s }) {
+  const [tone, key] = ST_MARK[e.st];
+  const detail = [e.stage && t(STAGE[e.stage]), e.from && t("git_st_from", e.from)].filter(Boolean).join(" · ");
+  return <ListRow name={e.path} namePath detail={detail || undefined} rule={rule} chevron pressed={pressed === e.path}
+    end={<Mark tone={tone} glyph={tone === "warning"} pressed={pressed === e.path}>{t(key)}</Mark>} />;
+}
+export function StatusView({ entries = STATUS, branch, pressed, t = s }) {
+  return (
+    <>
+      <BranchRow t={t} {...branch} />
+      {entries.map((e, i) => <StatusRow key={e.path} e={e} rule={i === 0} pressed={pressed} t={t} />)}
+    </>
+  );
+}
+
+// The log view: one row per commit. The summary is the name; refs are marks after it, the first one and then a count;
+// the second line is the short id, the author and the committer time. A row opens that commit's diff.
+function LogRow({ c, pressed, t = s }) {
+  const shown = c.refs.slice(0, 1);
+  const marks = c.refs.length > 0 && (
+    <>
+      {shown.map((r) => <Mark key={r} pressed={pressed === c.oid}>{r}</Mark>)}
+      {c.refs.length > 1 && <Mark pressed={pressed === c.oid}>{t("git_refs_more", c.refs.length - 1)}</Mark>}
+    </>
+  );
+  return <ListRow name={c.summary} nameEnd={marks || undefined} detail={`${c.oid} · ${c.author} · ${c.time}`} chevron pressed={pressed === c.oid} />;
+}
+export function LogView({ commits = LOG, pressed, t = s }) {
+  return <>{commits.map((c) => <LogRow key={c.oid} c={c} pressed={pressed} t={t} />)}</>;
+}
+
+// The worktrees view. A row opens Explorer at that path when the way to Explorer is on for it: the shared conditions
+// (shell, path style, the same destination) and the path itself (UTF-8, there now). When a shared condition is off,
+// one reason line over the rows says why and no row opens; a row's own reason is a mark.
+function WorktreeRow({ w, open, pressed, t = s }) {
+  const own = w.badName ? ["warning", "explorer_mark_not_utf8"] : w.valid === false ? ["warning", "git_wt_missing"] : w.valid === null ? ["neutral", "git_wt_unchecked"] : null;
+  const where = w.bare ? t("git_wt_bare") : w.detached ? t("git_detached", w.detached) : w.branch;
+  const detail = [where, w.locked && t("git_wt_lock_reason", w.locked)].filter(Boolean).join(" · ");
+  const p = pressed === w.path;
+  return (
+    <ListRow name={w.path} namePath detail={detail} chevron={open && !own} pressed={p && open && !own}
+      end={<>
+        {w.main && <Mark pressed={p}>{t("git_wt_main")}</Mark>}
+        {w.locked && <Mark tone="warning" glyph={false} pressed={p}>{t("git_wt_locked")}</Mark>}
+        {w.prunable && <Mark pressed={p}>{t("git_wt_prunable")}</Mark>}
+        {own && <Mark tone={own[0]} pressed={p}>{t(own[1])}</Mark>}
+      </>} />
+  );
+}
+const ReasonLine = ({ children }) => (
+  <div style={{ flex: "none", padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}><Reason>{children}</Reason></div>
+);
+export function WorktreesView({ worktrees = WORKTREES, shared = null, pressed, t = s }) {
+  return (
+    <>
+      {shared && <ReasonLine>{t("git_wt_explorer_off", t(shared))}</ReasonLine>}
+      {worktrees.map((w) => <WorktreeRow key={w.path} w={w} open={!shared} pressed={pressed} t={t} />)}
+    </>
+  );
+}
+
+// The diff page, opened from a status row (one file, uncommitted) or a log row (one commit, each file it changed).
+// files: [{ path, lines }]. head: the file head's second line.
+export function DiffPage({ title, sub, path = false, files, head, bands = null, pressed, children, t = s }) {
+  return (
+    <PageFrame title={title} sub={sub} path={path} pressed={pressed}>
+      {bands}
+      {children || files.map((f, i) => (
+        <React.Fragment key={f.path}>
+          <ListRow icon="file" name={f.path} namePath detail={head} rule={i > 0} />
+          <DiffLines lines={f.lines} />
+        </React.Fragment>
+      ))}
+    </PageFrame>
+  );
+}
+const fileDiff = (props = {}) => <DiffPage title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF }]} head={s("git_diff_uncommitted")} {...props} />;
+const commitDiff = (props = {}) => <DiffPage title={LOG[0].summary} sub={`${LOG[0].oid} · ${LOG[0].author} · ${LOG[0].time}`} files={COMMIT_DIFF} {...props} />;
+
+const one = (label, props) => <FrameButton block primary label={label} {...props} />;
+const cancel = (t = s) => <FrameButton block label={t("btn_cancel")} />;
+
+// States of the whole page: before the views exist, or when the path cannot be used. [frame, label, page props, content].
+const SCREEN = [
+  ["git-opening", "Opening: the connection table's frame, before detection", { head: null, view: null, dead: true }, <ProgressBlock title={s("conn_opening", "build-box")} actions={cancel()} />],
+  ["git-queued", "Waiting in line behind Explorer", { head: null, view: null, dead: true },
+    <ProgressBlock title={s("conn_queued_title")} body={s("conn_queued_body", s("conn_owner_explorer"), "build-box")} actions={<>{cancel()}<FrameButton block label={s("btn_cancel_other")} /></>} />],
+  ["git-detecting", "Detecting the shell and Git: no button, as a folder being read", { head: null, view: null }, <ProgressBlock title={s("git_detecting")} />],
+  ["git-shell-unknown", "The shell could not be detected: the way to set it", { head: null, view: null },
+    <Replace title={s("git_shell_unknown_title")} body={s("git_shell_unknown_body")} actions={one(s("btn_set_shell"))} />],
+  ["git-target-differs", "Detection and the Git command reached different destinations", { head: null, view: null },
+    <Replace title={s("git_target_differs_title")} body={s("git_target_differs_body")} actions={one(s("btn_set_shell"))} />],
+  ["git-missing", "No git on the host, from detection: the shell is not asked again", { head: { ...HEAD, version: null }, view: null }, <Replace title={s("git_missing_title")} />],
+  ["git-too-old", "Git older than 2.15", { head: { ...HEAD, version: "2.11.0" }, view: null }, <Replace title={s("git_too_old_title", "2.11.0")} body={s("git_too_old_body")} />],
+  ["git-path-failed", "The path cannot be reached", { head: HEAD, view: null, path: "/srv/build/tasty" },
+    <Replace title={s("git_path_failed_title")} detail={GIT_STDERR(["fatal: cannot change to '/srv/build/tasty': Permission denied"])} />],
+  ["git-not-repo", "Not a repository", { head: HEAD, view: null, path: "/home/dev/downloads" },
+    <Replace title={s("git_not_repo_title")} detail={GIT_STDERR(["fatal: not a git repository (or any of the parent directories): .git"])} />],
+  ["git-safe-dir", "Refused by safe.directory: apart from other failures", { head: HEAD, view: null, path: "/srv/shared/tasty" },
+    <Replace title={s("git_safe_dir_title")} body={s("git_safe_dir_body")} detail={GIT_STDERR(["fatal: detected dubious ownership in repository at '/srv/shared/tasty'"])} />],
+  ["git-path-chars", "A path this shell cannot take: refused before anything runs", { head: { shell: "cmd", set: true, version: "2.43.0" }, view: null, alias: "win-dev", path: "C:\\Users\\dev\\work\\100%\\tasty" },
+    <Replace title={s("git_path_chars_title", "cmd")} body={s("git_path_chars_body")} />],
+  ["git-no-network-wait", "No network, waiting: the view stays under a band", { bands: <Band tone="warning" title={s("conn_no_network_title")} text={s("conn_no_network_wait")} /> }, <StatusView entries={STATUS.slice(0, 4)} />],
+  ["git-session-lost", "Session lost: in place of the whole page", { head: null, view: null, dead: true }, <Replace title={s("conn_session_lost_title")} actions={one(s("btn_reconnect"))} />],
+  ["git-host-gone", "Host deleted while opening", { head: null, view: null, dead: true }, <Replace title={s("conn_profile_gone_title")} actions={one(s("btn_go_remote"))} />],
+];
+
+// States of one view: under the head and the view switch, in place of the view's content. [frame, label, view, content].
+const VIEW_STATES = [
+  ["git-view-running", "A view being read: Cancel stops the command", "log", <ProgressBlock title={s("git_running")} actions={cancel()} />],
+  ["git-view-exit", "git exited with a status: what it wrote, and Try again", "log", <Replace title={s("git_exit_title", 128)} detail={GIT_STDERR(["fatal: your current branch 'main' does not have any commits yet"])} actions={one(s("btn_try_again"))} />],
+  ["git-view-signal", "Stopped by a signal", "status", <Replace title={s("git_signal_title", "SIGKILL")} actions={one(s("btn_try_again"))} />],
+  ["git-view-exit-255", "Exit status 255 on the system backend: git or SSH, not told apart", "status", <Replace title={s("git_exit_255_title")} body={s("git_exit_255_body")} actions={one(s("btn_try_again"))} />],
+  ["git-view-no-exit", "No exit status came back", "status", <Replace title={s("git_no_exit_title")} actions={one(s("btn_try_again"))} />],
+  ["git-view-session-lost", "The session was lost under the command", "status", <Replace title={s("conn_session_lost_title")} actions={one(s("btn_reconnect"))} />],
+  ["git-view-then-stopped", "The command had ended, then Tasty stopped: the result with Tasty's reason", "log",
+    <Replace title={s("git_exit_title", 1)} body={s("git_then_stopped", s("git_exec_overflow_title", "1.0 MiB"))} detail={GIT_STDERR(["error: object file .git/objects/3f/0a9c is empty"])} actions={one(s("btn_try_again"))} />],
+  ["git-view-timeout", "No answer in time, Tasty's limit included", "status", <Replace title={s("file_timeout", 30)} actions={one(s("btn_try_again"))} />],
+  ["git-view-overflow", "The output passed the buffer", "log", <Replace title={s("git_exec_overflow_title", "1.0 MiB")} body={s("git_exec_overflow_body")} actions={one(s("btn_try_again"))} />],
+  ["git-view-idle", "The channel was idle too long", "status", <Replace title={s("git_exec_idle")} actions={one(s("btn_try_again"))} />],
+  ["git-view-empty-command", "An empty command", "status", <Replace title={s("git_exec_empty")} actions={one(s("btn_try_again"))} />],
+  ["git-view-unregistered", "Host not registered", "status", <Replace title={s("file_unknown_target")} />],
+  ["git-view-no-setup", "SSH not set up", "status", <Replace title={s("file_no_setup")} />],
+  ["git-view-other", "Another exec failure: Details", "status", <Replace title={s("git_exec_other")} detail={<RemoteText label={s("text_details")} lines={["channel exec request returned an unexpected reply"]} />} actions={one(s("btn_try_again"))} />],
+  ["git-view-cancelled", "Cancelled by the user: no failure", "log", <Replace tone="empty" title={s("conn_cancelled")} actions={one(s("btn_try_again"))} />],
+  ["git-view-channel", "The server refused a channel: the session itself stays", "status", <Replace title={s("conn_channel_failed_title")} body={s("conn_channel_failed_body")} actions={one(s("btn_try_again"))} />],
+];
+const viewFrame = ([name, label, view, content]) => (
+  <View key={name} name={name} label={label}><Phone><GitPage view={view}>{content}</GitPage></Phone></View>
+);
+
+// The length-sensitive spots in one language: the view names, a view that is off with its reason, the status marks, the
+// ref marks, the worktree marks and the shared reason, a Replace with Set shell, a view failure with Try again, the
+// bands, the diff head.
+const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
+function GitPages({ lang }) {
+  const t = tr(lang);
+  const statusOff = { status: true };
+  return (
+    <>
+      <Phone lang={lang}><GitPage t={t} bands={<Band tone="info" text={t("git_old_band", "2.30.1")} />}><StatusView t={t} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} view="log" off={{ ...statusOff, worktrees: true }}
+        reasons={<><Reason>{t("git_off_status_bare")}</Reason><Reason>{t("git_off_worktrees_old", "2.4.1")}</Reason></>}
+        bands={<Band tone="warning" text={t("git_cut_band")} />}><LogView t={t} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} view="worktrees" bands={<Band tone="info" text={t("git_wt_no_z_band")} />}><WorktreesView t={t} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} view="worktrees"><WorktreesView t={t} shared="cross_target_differs" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} view="log" off={{ worktrees: true }} reasons={<Reason>{t("git_off_view_shell", t("git_view_worktrees"), "cmd")}</Reason>}>
+        <Replace title={t("git_exit_title", 128)} detail={GIT_STDERR(["fatal: bad revision 'HEAD'"])} actions={one(t("btn_try_again"))} />
+      </GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} head={null} view={null}><Replace title={t("git_target_differs_title")} body={t("git_target_differs_body")} actions={one(t("btn_set_shell"))} /></GitPage></Phone>
+      <Phone lang={lang}><GitPage t={t} view={null}><Replace title={t("git_safe_dir_title")} body={t("git_safe_dir_body")} /></GitPage></Phone>
+      <Phone lang={lang}><DiffPage t={t} title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 5) }]} head={t("git_diff_uncommitted")}
+        bands={<Band tone="warning" text={t("git_cut_band")} />} /></Phone>
+    </>
+  );
+}
+
+// A part alone on the page ground, at phone width.
+const Strip = ({ children }) => <div style={{ width: `${PHONE}px`, flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-app)", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>{children}</div>;
+const tokenRows = (list) => list.map(([name, from, use]) => [name, from || "", <TokenValue name={name} />, use]);
+const TOKEN_HEAD = ["Token", "Reads", "Value", "Sets"];
+
+export function RemoteGitSection() {
+  return (
+    <Section id="remote-git" title="Git">
+      <div>
+        <Spec id="remote-git-page" title="Git" when={COPY.remoteGitWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: status"><Phone><GitPage><StatusView /></GitPage></Phone></Cluster>
+            <Cluster label="Phone: log"><Phone><GitPage view="log"><LogView /></GitPage></Phone></Cluster>
+            <Cluster label="Phone: worktrees"><Phone><GitPage view="worktrees"><WorktreesView /></GitPage></Phone></Cluster>
+            <Cluster label="Tablet: status"><Phone width={TABLET} height={TABLET_HEIGHT}><GitPage><StatusView /></GitPage></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="git-status-detached" label="Detached, no upstream"><Phone><GitPage><StatusView branch={{ detached: "e4f5a6b", upstream: null }} entries={STATUS.slice(0, 3)} /></GitPage></Phone></View>
+            <View name="git-status-empty" label="No changes: the branch row stays, the rest is empty"><Phone><GitPage><BranchRow /><Replace tone="empty" glyph="gitBranch" title={s("git_status_empty")} /></GitPage></Phone></View>
+            <View name="git-status-old" label="Git older than 2.36: an info band over the status"><Phone><GitPage head={{ ...HEAD, version: "2.30.1" }} bands={<Band tone="info" text={s("git_old_band", "2.30.1")} />}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-status-cut" label="Cut short at the display limit"><Phone><GitPage bands={<Band tone="warning" text={s("git_cut_band")} />}><StatusView /></GitPage></Phone></View>
+            <View name="git-status-pressed" label="A status row pressed: it opens that file's uncommitted diff"><Phone><GitPage><StatusView pressed="src/main.rs" /></GitPage></Phone></View>
+            <View name="git-bare" label="A bare repository: Status is off, the page opens on Log"><Phone><GitPage view="log" off={{ status: true }} reasons={<Reason>{s("git_off_status_bare")}</Reason>}><LogView /></GitPage></Phone></View>
+            <View name="git-log-cut" label="Log read up to the display limit, once: cut short, no reading on"><Phone><GitPage view="log" bands={<Band tone="warning" text={s("git_cut_band")} />}><LogView /></GitPage></Phone></View>
+            <View name="git-log-empty" label="No commits"><Phone><GitPage view="log"><Replace tone="empty" glyph="gitBranch" title={s("git_log_empty")} /></GitPage></Phone></View>
+            <View name="git-log-pressed" label="A log row pressed: it opens that commit's diff"><Phone><GitPage view="log"><LogView pressed="9f8e7d6" /></GitPage></Phone></View>
+            <View name="git-worktrees-old" label="Worktrees off: this Git cannot list them"><Phone><GitPage head={{ ...HEAD, version: "2.4.1" }} off={{ worktrees: true }} reasons={<Reason>{s("git_off_worktrees_old", "2.4.1")}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-view-shell" label="A view this shell cannot carry: off, with the reason"><Phone><GitPage head={{ shell: "cmd", set: true, version: "2.43.0" }} alias="win-dev" path="C:/Users/dev/work/tasty" off={{ worktrees: true }} reasons={<Reason>{s("git_off_view_shell", s("git_view_worktrees"), "cmd")}</Reason>}><StatusView entries={STATUS.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-worktrees-no-z" label="Worktrees read without -z"><Phone><GitPage view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
+            <View name="git-worktrees-explorer-off" label="Open in Explorer off for every row: one reason over them"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_path_style_unknown" worktrees={WORKTREES.slice(0, 4)} /></GitPage></Phone></View>
+            <View name="git-worktrees-unchecked" label="Not checked yet: the shared conditions are not known"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_not_checked" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
+            <View name="git-worktrees-pressed" label="A worktree row pressed: it opens Explorer at that path"><Phone><GitPage view="worktrees"><WorktreesView pressed="/home/dev/work/tasty-image-zoom" /></GitPage></Phone></View>
+            <View name="git-rerunning" label="Run again: the view stays, the bar runs on the title row"><Phone><GitPage busy pressed="reload"><StatusView entries={STATUS.slice(0, 5)} /></GitPage></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", `Back, the host's alias, and under it the remote path in mono, cut at its start. Two actions: ${s("git_reload")} (refresh), not available while there is no connection, and ${s("git_check_command")} (settings), which opens Settings check with the Git command in its Check a command field. No More`],
+              ["Head", `One row under the title row: the shell in effect in mono, how it was settled (${s("git_shell_detected")} or ${s("host_shell_set_sub")}), and at the end the Git version. Shown once detection has settled them; before that there is no head`],
+              ["View switch (P7)", `${s("git_view_status")}, ${s("git_view_log")} and ${s("git_view_worktrees")}, each a third of the width. A view that is off stays in place in the disabled ink and gives its reason on a line under the strip. The page opens on Status, or on Log when Status is off`],
+              ["Diff", "Not a view: a page of its own, opened from a status row (that file's uncommitted changes) or a log row (that commit's changes). Back returns to the view it came from"],
+              ["Status", `First the branch row: the branch in mono, or ${s("git_detached", "the short id")}, and under it the upstream with how far ahead and behind, or ${s("git_no_upstream")}. Then a row per entry: the path in mono cut at its start, a mark for the change, and under it whether the change is staged; a rename adds where it came from. Every entry row opens its uncommitted diff`],
+              ["Status marks", `${s("git_st_modified")}, ${s("git_st_added")} (success), ${s("git_st_deleted")} (danger), ${s("git_st_renamed")}, ${s("git_st_copied")}, ${s("git_st_type")}, ${s("git_st_untracked")}, ${s("git_st_conflict")} (warning, with its glyph). The word carries the meaning; the hue only repeats it`],
+              ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff"],
+              ["Worktrees", `A row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")}, and a lock's reason. Marks at the end: ${s("git_wt_main")}, ${s("git_wt_locked")}, ${s("git_wt_prunable")}, and the row's own reason Explorer is off: ${s("git_wt_missing")} (not there now), ${s("explorer_mark_not_utf8")} (the path Git gave), ${s("git_wt_unchecked")} (not checked yet)`],
+              ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the shell, the path style and the destination allow it and the path itself is checked and there. When a shared condition is off, one line over the rows says ${s("git_wt_explorer_off", "the reason")} and no row opens; the reasons are Explorer's: ${s("cross_shell_unknown")}, ${s("cross_path_style_unknown")}, ${s("cross_target_differs")}, ${s("cross_not_checked")}`],
+              ["Bands", `Over the view's content, no close: ${s("git_old_band", "2.30.1")} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
+              ["Empty", `${s("git_status_empty")} under the branch row, ${s("git_log_empty")}, and ${s("git_diff_empty")} on the diff page. Worktrees always lists the main worktree`],
+              ["Run again", "Runs the selected view's command again. The view stays and the bar runs on the title row's bottom edge"],
+            ]} />
+          <Prose k="remoteGitNote" />
+        </Spec>
+
+        <Spec id="remote-git-states" title="Git: page and view states" when={COPY.remoteGitStatesWhen}>
+          <Views>
+            {SCREEN.map(([name, label, page, content]) => <View key={name} name={name} label={label}><Phone><GitPage {...page}>{content}</GitPage></Phone></View>)}
+          </Views>
+          <Views>{VIEW_STATES.map(viewFrame)}</Views>
+          <SpecTable head={["State", "Scope and form", "Frame", "Words", "Buttons"]} mono={[2, 3]}
+            rows={[
+              ["Opening, another connection in front, the connection states", "Page: as Explorer, in place of the page; no head, no views", "git-opening, git-queued, git-session-lost, git-host-gone; the rest as the Explorer frames of the same names", "conn_*", "As Explorer"],
+              ["No network, waiting; may be lost (hint)", "A band over the view, which stays", "git-no-network-wait (Explorer: explorer-maybe-lost)", "conn_no_network_title, conn_no_network_wait, conn_maybe_lost_band", "None"],
+              ["Detecting", "Page: progress block, no button", "git-detecting", "git_detecting", "None"],
+              ["Shell not detected", "Page: Replace. A shell the user set is never replaced", "git-shell-unknown", "git_shell_unknown_*", "Set shell"],
+              ["Different destinations per command", "Page: Replace", "git-target-differs", "git_target_differs_*", "Set shell"],
+              ["No git", "Page: Replace, the head without a version", "git-missing", "git_missing_title", "None: the shell is not asked again"],
+              ["Git too old", "Page: Replace, under 2.15", "git-too-old", "git_too_old_*", "None"],
+              ["Path not reached, not a repository, safe.directory", "Page: Replace with what Git wrote, under the head. safe.directory has its own words", "git-path-failed, git-not-repo, git-safe-dir", "git_path_failed_title, git_not_repo_title, git_safe_dir_*", `None: ${s("git_reload")} tries again, Back leads out`],
+              ["Characters this shell cannot take", "Page: Replace, before anything runs", "git-path-chars", "git_path_chars_*", "None"],
+              ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
+              ["Worktrees without -z, old Git, cut short", "View: a band over it", "git-worktrees-no-z, git-status-old, git-status-cut, git-log-cut", "git_wt_no_z_band, git_old_band, git_cut_band", "None"],
+              ["Empty result", "View: Replace (empty)", "git-status-empty, git-log-empty, git-diff-empty", "git_status_empty, git_log_empty, git_diff_empty", "None"],
+              ["Exit: status, signal, 255, session lost, no status", "View: Replace in the view's place, what git wrote under it", "git-view-exit, -signal, -exit-255, -session-lost, -no-exit", "git_exit_title, git_signal_title, git_exit_255_*, conn_session_lost_title, git_no_exit_title", "Try again; Reconnect for a lost session"],
+              ["Exec failures", "View: Replace", "git-view-empty-command, -overflow, -timeout, -cancelled, -idle, -unregistered, -no-setup, -other", "git_exec_*, file_timeout, conn_cancelled, file_unknown_target, file_no_setup", "Try again; none for not registered and SSH not set up"],
+              ["Ended, then stopped by Tasty", "View: the command's result as the title, Tasty's reason under it", "git-view-then-stopped", "git_then_stopped", "Try again"],
+              ["Channel or session request refused", "View: Replace; the session stays", "git-view-channel", "conn_channel_failed_*", "Try again"],
+              ["Way to Explorer off", "Worktree rows: one shared reason line, or the row's own mark", "git-worktrees-explorer-off, git-worktrees-unchecked, git-worktrees (marks)", "git_wt_explorer_off, cross_*, git_wt_missing, git_wt_unchecked, explorer_mark_not_utf8", "None"],
+              ["Diagnosis", "Title row action: Settings check for the Git command", "Every Git frame", "git_check_command", "—"],
+            ]} />
+          <Prose k="remoteGitStatesNote" />
+        </Spec>
+
+        <Spec id="remote-git-diff" title="Git: diff" when={COPY.remoteGitDiffWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: one file, uncommitted"><Phone>{fileDiff()}</Phone></Cluster>
+            <Cluster label="Phone: one commit, two files"><Phone>{commitDiff()}</Phone></Cluster>
+            <Cluster label="Tablet: one file"><Phone width={TABLET} height={TABLET_HEIGHT}>{fileDiff()}</Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="git-diff-empty" label="No differences"><Phone>{fileDiff({ children: <Replace tone="empty" glyph="file" title={s("git_diff_empty")} /> })}</Phone></View>
+            <View name="git-diff-cut" label="Cut short at the display limit"><Phone>{commitDiff({ bands: <Band tone="warning" text={s("git_cut_band")} /> })}</Phone></View>
+            <View name="git-diff-running" label="Being read"><Phone>{fileDiff({ children: <ProgressBlock title={s("git_running")} actions={cancel()} /> })}</Phone></View>
+            <View name="git-diff-exit" label="A failure: as the views' frames, in the diff's place"><Phone>{commitDiff({ children: <Replace title={s("git_exit_title", 128)} detail={GIT_STDERR(["fatal: bad object 1a2b3c4"])} actions={one(s("btn_try_again"))} /> })}</Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Shows"]}
+            rows={[
+              ["Title row", "From a status row: the file's name, and its path in mono under it. From a log row: the summary, and the short id, author and time under it. No actions"],
+              ["File head", `One row per file: a file glyph and the path in mono cut at its start; from a status row the second line says ${s("git_diff_uncommitted")}`],
+              ["Lines", "The diff lines part (P8) below, file after file. The page scrolls; nothing scrolls sideways"],
+              ["States", "Being read, failures and cut short take the same forms as in a view"],
+            ]} />
+          <Prose k="remoteGitDiffNote" />
+        </Spec>
+
+        <Spec id="remote-view-switch" title="View switch" when={COPY.remoteViewSwitchWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Status selected"><Strip><ViewSwitch views={VIEWS(s)} selected="status" /></Strip></Cluster>
+            <Cluster label="Log pressed"><Strip><ViewSwitch views={VIEWS(s)} selected="status" pressed="log" /></Strip></Cluster>
+            <Cluster label="Two off, each with its reason"><Strip><ViewSwitch views={VIEWS(s, { status: true, worktrees: true })} selected="log"
+              reasons={<><Reason>{s("git_off_status_bare")}</Reason><Reason>{s("git_off_worktrees_old", "2.4.1")}</Reason></>} /></Strip></Cluster>
+          </Stage>
+          <SpecTable head={TOKEN_HEAD} mono={[0, 1, 2]} rows={tokenRows(VIEW_SWITCH_TOKENS)} />
+          <SpecTable head={["Rule", "Value"]}
+            rows={[
+              ["Shape", "One row unit, on the page ground over a rule. The views share the width equally; each view is its own target"],
+              ["Selected", "Name in text-primary, semibold, with an edge of selection-edge-width in accent-primary along the view's bottom"],
+              ["Others", "Name in text-secondary. Pressed: overlay-active"],
+              ["Off", "Stays in place, name in text-disabled, not a target. Its reason is a muted line under the strip, one per view that is off, so the strip keeps its shape"],
+              ["Long names", "One line, cut at its end. The names are short words; the language frames check them in a third of a phone"],
+            ]} />
+        </Spec>
+
+        <Spec id="remote-diff" title="Diff lines" when={COPY.remoteDiffWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Phone: hunks, added and removed lines, a long line wrapping"><Strip><DiffLines lines={FILE_DIFF} /></Strip></Cluster>
+            <Cluster label="Line numbers past 9999: one column width for the file"><Strip><DiffLines lines={[
+              { kind: "hunk", text: "@@ -9998,4 +9998,5 @@" },
+              { kind: "ctx", text: "Host backup", old: 9998, new: 9998 },
+              { kind: "ctx", text: "    HostName 10.0.0.43", old: 9999, new: 9999 },
+              { kind: "add", text: "    User backup", new: 10000 },
+              { kind: "ctx", text: "", old: 10000, new: 10001 },
+            ]} /></Strip></Cluster>
+          </Stage>
+          <SpecTable head={TOKEN_HEAD} mono={[0, 1, 2]} rows={tokenRows(DIFF_TOKENS)} />
+          <SpecTable head={["Rule", "Value"]}
+            rows={[
+              ["Kinds", "Hunk header: git-diff-hunk-bg row, accent-info-raised ink, across the number columns. Added: git-diff-add-bg, accent-success-raised, sign +. Removed: git-diff-del-bg, accent-danger-raised, sign -. Context: no fill, text-primary"],
+              ["Numbers", "Old and new, each in its own column; an added line has no old number and a removed line no new one. text-muted-raised on a filled row, text-muted on context. One width per column for the whole file, set by its largest number, three digits at least"],
+              ["Long lines", "Wrap. The rows after the first have no numbers. Nothing scrolls sideways. As in the editor, the app's text layout chooses the break; the specimen breaks at any character"],
+              ["Text", "As Git gives it: no conversion, no syntax color. A line's kind is said by its sign, not by its hue alone"],
+              ["Cut short", "A warning band over the page, not inside the lines"],
+            ]} />
+        </Spec>
+
+        {LANGS.map(([lang, name]) => (
+          <Spec key={lang} id={`remote-git-${lang}`} title={`Git words: ${name}`} when={lang === "en" ? COPY.remoteGitLanguagesWhen : undefined}>
+            <Stage eager variant="column"><Cluster label={`${name}: views, marks, reasons, failures, diff`}><div data-git-lang={lang} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><GitPages lang={lang} /></div></Cluster></Stage>
+          </Spec>
+        ))}
+        <Spec id="remote-git-languages-rules" title="Git: long words">
+          <SpecTable head={["Spot", "Rule"]}
+            rows={[
+              ["View names (P7)", "One line in a third of the width, cut at the end. The translations keep them one word"],
+              ["Reason under the strip", "Wraps; one line per view that is off"],
+              ["Marks", "Kept whole; the path or summary before them gives way. Refs are values and the same in every language"],
+              ["Second lines", "One line, cut at the end. Staging words, upstream counts and the lock reason; ids, authors and times are values"],
+              ["Bands and Replace", "Words wrap; buttons are full width and their words wrap inside"],
+              ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary. Not reviewed translations"],
+            ]} />
+          <Prose k="remoteGitLanguagesNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}

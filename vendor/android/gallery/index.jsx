@@ -7,6 +7,7 @@ import { PopupMenuSection } from "./popup-menu.jsx";
 import { RenameSection } from "./rename.jsx";
 import { RemoteConfigSection } from "./remote-config.jsx";
 import { RemoteFilesSection } from "./remote-files.jsx";
+import { RemoteGitSection } from "./remote-git.jsx";
 import { RemoteHostSection } from "./remote-host.jsx";
 import { RemoteInspectSection } from "./remote-inspect.jsx";
 import { RemoteKeysSection } from "./remote-keys.jsx";
@@ -36,6 +37,7 @@ const NAV = [
   { id: "remote-keys", label: "Keys" },
   { id: "remote-inspect", label: "Settings check" },
   { id: "remote-files", label: "Explorer and image viewer" },
+  { id: "remote-git", label: "Git" },
   { id: "remote-languages", label: "Remote words in each language" },
   { id: "settings", label: "Settings" },
 ];
@@ -58,6 +60,7 @@ function AndroidGallery() {
       <RemoteKeysSection />
       <RemoteInspectSection />
       <RemoteFilesSection />
+      <RemoteGitSection />
       <RemoteLanguagesSection />
       <SettingsSection />
     </>
