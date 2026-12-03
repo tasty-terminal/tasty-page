@@ -98,8 +98,10 @@ const REFUSED_JUMP = ["destination", "hostname contains invalid characters"];
 // An unknown keyword at line 12 of the top-level config.
 const REFUSED_KEYWORD = ["config line 12", "identitesonly",
   `${CONFIG_FILE}: terminating, 1 bad configuration options (Bad configuration option: identitesonly)`];
-// No config file and no user name: no origin and no keyword. In v0.3.0 only this case gives an undeterminable refusal
-// with neither, so the band may name the user name; every other undeterminable refusal takes the plain sentence.
+// No user name from the target, SSH config or the local account: an undeterminable refusal with no origin and no
+// keyword. In v0.3.0 only a missing user name gives one with neither, so the band may name the user name; every other
+// undeterminable refusal takes the plain sentence. This sample reaches it with no config file; a config that sets no
+// user gives the same refusal.
 const UNDECIDED = ["No remote user for win-dev: give one in the target, the SSH configuration or embedded.local_user."];
 // A Match exec condition at line 20 that cannot be evaluated: the user name is set, the condition decides.
 const UNDECIDED_MATCH = ["config line 20", "match exec", "Match exec decides whether the block applies and cannot be evaluated"];
