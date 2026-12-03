@@ -149,7 +149,8 @@ export function RemotePageSection() {
             </View>
             <View name="remote-hosts-no-sessions" label="No sessions"><Phone><RemotePage hosts={HOSTS.slice(0, 3).map((h) => ({ ...h, open: 0, closed: 0 }))} sessions={{ open: 0, closed: [] }} /></Phone></View>
             <View name="remote-hosts-session-unmatched" label="A closed session no single host answers for: user@host, and the port when it is not 22">
-              <Phone><RemotePage sessions={{ closed: [["dev@build.example.com:2222", "lost", "Connection reset by 203.0.113.7 port 22", undefined, true], ["win-dev", "released"]] }} /></Phone>
+              <Phone><RemotePage hosts={HOSTS.map((h) => ({ ...h, closed: { "build-box": 0, "win-dev": 1 }[h.alias] ?? h.closed }))}
+                sessions={{ closed: [["dev@build.example.com:2222", "lost", "Connection reset by 203.0.113.7 port 2222", undefined, true], ["win-dev", "released"]] }} /></Phone>
             </View>
             <View name="remote-hosts-pressed" label="A host pressed"><Phone><RemotePage pressed="win-dev" /></Phone></View>
             <View name="remote-hosts-more" label="More: the other ways in">
