@@ -210,10 +210,15 @@ export function WorktreesView({ worktrees = WORKTREES, shared = null, pressed, t
 }
 
 // The diff page, opened from a status row (one file, uncommitted) or a log row (one commit, each file it changed).
-// files: [{ path, lines }]. head: the file head's second line.
-export function DiffPage({ title, sub, path = false, files, head, bands = null, pressed, children, t = s }) {
+// files: [{ path, lines }]. head: the file head's second line. refs: a commit's refs, every one, as marks that wrap
+// under the title row, so the refs a log row counts as +n can all be read here.
+export function DiffPage({ title, sub, path = false, files, head, refs = null, bands = null, pressed, children, t = s }) {
   return (
     <PageFrame title={title} sub={sub} path={path} pressed={pressed}>
+      {refs && refs.length > 0 && (
+        <div style={{ flex: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)",
+          borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>{refs.map((r) => <Mark key={r}>{r}</Mark>)}</div>
+      )}
       {bands}
       {children || files.map((f, i) => (
         <React.Fragment key={f.path}>
@@ -225,7 +230,7 @@ export function DiffPage({ title, sub, path = false, files, head, bands = null, 
   );
 }
 const fileDiff = (props = {}) => <DiffPage title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF }]} head={s("git_diff_uncommitted")} {...props} />;
-const commitDiff = (props = {}) => <DiffPage title={LOG[0].summary} sub={`${LOG[0].oid} · ${LOG[0].author} · ${LOG[0].time}`} files={COMMIT_DIFF} {...props} />;
+const commitDiff = (props = {}) => <DiffPage title={LOG[0].summary} sub={`${LOG[0].oid} · ${LOG[0].author} · ${LOG[0].time}`} refs={LOG[0].refs} files={COMMIT_DIFF} {...props} />;
 
 const one = (label, props) => <FrameButton block primary label={label} {...props} />;
 const cancel = (t = s) => <FrameButton block label={t("btn_cancel")} />;
@@ -349,7 +354,7 @@ export function RemoteGitSection() {
               ["Diff", "Not a view: a page of its own, opened from a status row (that file's uncommitted changes) or a log row (that commit's changes). Back returns to the view it came from"],
               ["Status", `First the branch row: the branch in mono, or ${s("git_detached", "the short id")}, and under it the upstream with how far ahead and behind, or ${s("git_no_upstream")}. Then a row per entry: the path in mono cut at its start, a mark for the change, and under it whether the change is staged; a rename adds where it came from. Every entry row opens its uncommitted diff`],
               ["Status marks", `${s("git_st_modified")}, ${s("git_st_added")} (success), ${s("git_st_deleted")} (danger), ${s("git_st_renamed")}, ${s("git_st_copied")}, ${s("git_st_type")}, ${s("git_st_untracked")}, ${s("git_st_conflict")} (warning, with its glyph). The word carries the meaning; the hue only repeats it`],
-              ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff"],
+              ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff, whose head lists every ref"],
               ["Worktrees", `Over the rows, ${s("git_wt_count", 7)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), ${s("git_wt_missing")} (not there now), ${s("git_wt_unchecked")} (not checked yet). With marks on the name line the path is cut at its end, as P2 cuts a name with a mark`],
               ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
               ["Bands", `Over the view's content, no close: ${s("git_old_band", "2.30.1")} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
@@ -403,6 +408,7 @@ export function RemoteGitSection() {
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", "From a status row: the file's name, and its path in mono under it. From a log row: the summary, and the short id, author and time under it. No actions"],
+              ["Refs", "From a log row whose commit has refs: every ref, as marks in Git's order, wrapping under the title row over a menu-separator rule. A log row shows only the first and a count; here none is left out"],
               ["File head", `One row per file: a file glyph and the path in mono cut at its start; from a status row the second line says ${s("git_diff_uncommitted")}`],
               ["Lines", "The diff lines part (P8) below, file after file. The page scrolls; nothing scrolls sideways"],
               ["States", "Being read, failures and cut short take the same forms as in a view"],
