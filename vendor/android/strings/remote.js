@@ -447,16 +447,16 @@ export const STRINGS = {
   git_path_chars_title: { en: "%1$s can't take this path", args: ["shell"] },
   git_path_chars_body: { en: "It has characters this shell can't pass. Tasty did not run the command." },
   git_exit_title: { en: "git exited with status %1$d", args: ["status"] },
-  git_signal_title: { en: "git was stopped by %1$s", args: ["signal name"] },
+  git_signal_title: { en: "git was stopped by signal %1$s", args: ["signal name as the record gives it, without SIG, such as KILL"], note: "The signal name is a value, not translated" },
   git_exit_255_title: { en: "Exit status 255" },
   git_exit_255_body: { en: "Either git or SSH itself failed. This backend can't tell which." },
   git_no_exit_title: { en: "No exit status came back" },
   git_exec_empty: { en: "Tasty sent an empty command" },
-  git_exec_overflow_title: { en: "The output passed %1$s", args: ["size"] },
-  git_exec_overflow_body: { en: "Tasty stops reading a command's output there." },
+  git_exec_overflow_title: { en: "Too much of the command's %1$s waited unread", args: ["stream: stdout or stderr, as the record names it"], note: "stdout and stderr are values, not translated" },
+  git_exec_overflow_body: { en: "Tasty had not read it yet, and more came than the buffer holds." },
   git_exec_idle: { en: "The channel was idle for too long" },
   git_exec_other: { en: "Couldn't run the command" },
-  git_then_stopped: { en: "Then Tasty stopped: %1$s", args: ["the app's reason"] },
+  git_then_stopped: { en: "Then Tasty stopped. %1$s", args: ["the app's reason, a sentence of its own, such as the time limit's words"] },
 };
 
 // One string, with its arguments put in. n picks the plural quantity, as Android does for English: one or other.

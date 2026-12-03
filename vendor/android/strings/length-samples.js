@@ -2,8 +2,8 @@
 // desktop catalog's terms and the zh-Hans glossary. They are here so the gallery can draw the length frames in every
 // language the app ships. They are not reviewed translations; the app's i18n work owns the translations and may start
 // from these. A key missing here draws in English. Generated as written; the only edits since are removing keys that
-// remote.js no longer has, so every key here is a key there, and appending drafts made the same way for keys added
-// to remote.js later. The settings.js drafts are the last block.
+// remote.js no longer has, so every key here is a key there, appending drafts made the same way for keys added
+// to remote.js later, and replacing a key's drafts with new ones made the same way when its English changed. The settings.js drafts are the last block.
 export const SAMPLES = {
   menu_remote: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
   remote_title: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
@@ -404,16 +404,16 @@ export const SAMPLES = {
   git_path_chars_title: { ja: "%1$s ではこのパスを扱えません", ko: "%1$s에서 이 경로를 처리할 수 없습니다", "zh-Hans": "%1$s 无法处理此路径" },
   git_path_chars_body: { ja: "このパスには、シェルがコマンドに渡せない文字が含まれています。Tasty はコマンドを実行しませんでした。", ko: "이 경로에 셸이 명령에 전달할 수 없는 문자가 있습니다. Tasty는 명령을 실행하지 않았습니다.", "zh-Hans": "此路径包含当前 Shell 无法传给命令的字符。Tasty 未运行该命令。" },
   git_exit_title: { ja: "git が終了コード %1$d で終了しました", ko: "git이 종료 코드 %1$d로 종료되었습니다", "zh-Hans": "git 已退出，退出码为 %1$d" },
-  git_signal_title: { ja: "git はシグナル %1$s により停止しました", ko: "git이 %1$s 신호로 중지되었습니다", "zh-Hans": "git 因收到 %1$s 信号而停止" },
+  git_signal_title: { ja: "シグナル %1$s により git が停止しました", ko: "시그널 %1$s로 인해 git이 중지되었습니다", "zh-Hans": "git 因信号 %1$s 而停止" },
   git_exit_255_title: { ja: "終了コード 255", ko: "종료 코드 255", "zh-Hans": "退出码 255" },
   git_exit_255_body: { ja: "git または SSH 自体でエラーが発生しました。このバックエンドでは、どちらで発生したかを判別できません。", ko: "git 또는 SSH 자체에서 오류가 발생했습니다. 이 백엔드에서는 어느 쪽에서 오류가 났는지 구분할 수 없습니다.", "zh-Hans": "git 或 SSH 本身发生了错误。当前后端无法判断是哪一方出错。" },
   git_no_exit_title: { ja: "終了コードが返されませんでした", ko: "종료 코드가 반환되지 않았습니다", "zh-Hans": "未返回退出码" },
   git_exec_empty: { ja: "Tasty が空のコマンドを送信しました", ko: "Tasty가 빈 명령을 보냈습니다", "zh-Hans": "Tasty 发送了空命令" },
-  git_exec_overflow_title: { ja: "出力が %1$s を超えました", ko: "출력이 %1$s을(를) 초과했습니다", "zh-Hans": "输出超过 %1$s" },
-  git_exec_overflow_body: { ja: "Tasty はこの上限に達すると、コマンド出力の読み取りを打ち切ります。", ko: "Tasty는 이 한도에 도달하면 명령 출력을 더 이상 읽지 않습니다.", "zh-Hans": "达到此上限后，Tasty 会停止读取命令输出。" },
+  git_exec_overflow_title: { ja: "コマンドの %1$s に未読み取りのデータがたまりすぎました", ko: "명령의 %1$s에 아직 읽지 않은 데이터가 너무 많이 쌓였습니다", "zh-Hans": "命令的 %1$s 中积压了过多未读取的数据" },
+  git_exec_overflow_body: { ja: "Tasty が読み取る前に、バッファに収まりきらない量のデータが届きました。", ko: "Tasty가 데이터를 읽기 전에 버퍼에 담을 수 있는 양보다 많은 데이터가 들어왔습니다.", "zh-Hans": "Tasty 还没来得及读取这些数据，收到的数据量就超过了缓冲区的容量。" },
   git_exec_idle: { ja: "チャネルが長時間アイドル状態でした", ko: "채널이 너무 오래 유휴 상태였습니다", "zh-Hans": "通道空闲时间过长" },
   git_exec_other: { ja: "コマンドを実行できませんでした", ko: "명령을 실행하지 못했습니다", "zh-Hans": "无法运行命令" },
-  git_then_stopped: { ja: "その後、Tasty は処理を中止しました: %1$s", ko: "이후 Tasty가 처리를 중단했습니다: %1$s", "zh-Hans": "随后 Tasty 停止了处理：%1$s" },
+  git_then_stopped: { ja: "その後、Tasty が停止しました。 %1$s", ko: "그 후 Tasty가 중지되었습니다. %1$s", "zh-Hans": "随后，Tasty 停止了。%1$s" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
