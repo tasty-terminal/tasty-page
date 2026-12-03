@@ -80,6 +80,7 @@ Colors stay canon tokens, and icons stay `vendor/icons`. A size an Android part 
 - A list shows whole rows only. Every item is one row unit, a group heading included. A group rule sits inside the top edge of its first row. The list area is a whole number of rows tall, and scrolling comes to rest on row edges.
 - While any row is out of view, a scroll lane stands at the right of the list for the whole time, not only during a scroll. It has a chevron at each end, lit when rows lie that way and dimmed when that end is reached, and a thumb between them. A row cut at the edge never stands in for it.
 - A short area follows the same rules: the same margin, and the whole rows that fit, at least one. If whole rows and a clear lane ever conflict, the lane wins.
+- A page's content scrolls by the same rules with one difference. Its parts are not all rows: a band and a text block have heights of their own, and the content area follows the screen, so the area cannot be a whole number of rows. A page comes to rest with the top edge of a part at the top of the area and keeps the lane; the last part in view may be cut at the bottom edge. The whole-number height is for a popup's list, whose items are all one row unit.
 
 The Touch, Widths and Shared parts sections predate this rule and still draw desktop components.
 
