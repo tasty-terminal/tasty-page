@@ -3,8 +3,6 @@ import { Button, IconButton, Icon, Checkbox, Spinner, Select, MenuItem } from ".
 import { XCol, XThemes } from "./create-drag-search.jsx";
 import * as K from "../parts/explorer-kit.jsx";
 import { Section, Spec, Stage, Meta, Note } from "../parts/specimen.jsx";
-import { TimeFormatCaption } from "../../ui_kits/terminal/overlays/settings_window.jsx";
-import { TIME_ZONE_LANGS, tzc } from "../../ui_kits/terminal/overlays/time_zone_copy.js";
 
 // Tasty Gallery — Explorer Properties: time format setting · Open footer · permission editor · OS menu rows / link note check
 // (2026-10-21). Loaded before explorer-ops/index.jsx.
@@ -34,7 +32,6 @@ const PA = {
     tfLabel: "プロパティの日時形式", tfCaption: "エクスプローラーのプロパティの更新日時・作成日時・リンク先の更新日時に使います。このコンピューターのタイムゾーンで表示します。", example: "例:",
     tf: ["分まで", "秒まで", "秒＋UTCオフセット"], kind: "種類", size: "サイズ", modified: "更新日時", created: "作成日時", path: "パス", perms: "権限" },
 };
-const LONG_ZONE = "America/Argentina/ComodRivadavia";
 const TF = [["minutes", "%Y-%m-%d %H:%M", "2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S", "2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z", "2026-10-21 12:12:05 +09:00"]];
 
 const pLbl = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-explorer-props-row-line)" };
@@ -174,8 +171,7 @@ function PermEditor({ L, mode, from, folder, state = "editing", special, reason,
   );
 }
 
-// zone: as TimeFormatCaption takes it. example: the example as the app writes it for that zone (default: TF's, at +09:00).
-function SettingsTimeRow({ lang = "en", pick = 0, zone = { name: "Asia/Seoul" }, example }) {
+function SettingsTimeRow({ lang = "en", pick = 0 }) {
   const L = PA[lang];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
@@ -183,7 +179,9 @@ function SettingsTimeRow({ lang = "en", pick = 0, zone = { name: "Asia/Seoul" },
         <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{L.tfLabel}:</span>
         <span style={{ display: "flex", width: "var(--tasty-field-width-lg)" }}><Select block options={TF.map(([v], i) => ({ value: v, label: L.tf[i] }))} defaultValue={TF[pick][0]} /></span>
       </div>
-      <TimeFormatCaption lang={lang} caption={L.tfCaption} exampleLabel={L.example} example={example || TF[pick][2]} zone={zone} />
+      <p style={{ margin: 0, maxWidth: "var(--tasty-measure-md)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>
+        {L.tfCaption} {L.example} <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>{TF[pick][2]}</span>
+      </p>
     </div>
   );
 }
@@ -260,34 +258,16 @@ function PropsActionsSection() {
   return (
     <Section id="propsactions" title="Properties — time format · Open · permissions">
       <Spec id="time-format-setting-settings-general-general" title="Time format setting — Settings › General › General"
-        when={<>One Select row under <b>Language</b>, because it is a display preference like the language. Three choices, all in the computer's <b>local time zone</b>: <b>Minutes</b> (default, today's format), <b>Seconds</b>, <b>Seconds and UTC offset</b>. The offset is numeric (<code>+09:00</code>): zone abbreviations differ by OS and are ambiguous (CST), and a UTC choice would contradict “local time”. The caption under the row names the fields it changes and shows the chosen format with a fixed example date; the option labels stay short words. After the example the caption names the <b>time zone</b> the app shows times in, so a wrong zone can be seen where the format is chosen. It is the <b>IANA name</b> the time zone database gives (<code>Asia/Seoul</code>), not an abbreviation: an IANA name is not ambiguous the way CST is, so the reason above for a numeric offset still holds and no abbreviation is shown anywhere. A zone read with no IANA name (a fixed offset, a POSIX <code>TZ</code> rule) shows its offset at the example instant, marked as having no name. When the computer's time zone could not be read, Tasty shows times in <code>UTC</code> and raises no toast or warning about it; this row is where that shows, as the zone <code>UTC</code>. Saving applies to open Properties popups on their next draw. The Detail list date column is not affected.</>}>
+        when={<>One Select row under <b>Language</b>, because it is a display preference like the language. Three choices, all in the computer's <b>local time zone</b>: <b>Minutes</b> (default, today's format), <b>Seconds</b>, <b>Seconds and UTC offset</b>. The offset is numeric (<code>+09:00</code>): zone abbreviations differ by OS and are ambiguous (CST), and a UTC choice would contradict “local time”. The caption under the row names the fields it changes and shows the chosen format with a fixed example date; the option labels stay short words. Saving applies to open Properties popups on their next draw. The Detail list date column is not affected.</>}>
         <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
           <XThemes render={() => <SettingsTimeRow pick={0} />} />
           <XCol label="ko · Seconds" w={560}><SettingsTimeRow lang="ko" pick={1} /></XCol>
-          <XCol label="ja · Seconds and UTC offset" w={560}><SettingsTimeRow lang="ja" pick={2} zone={{ name: "Asia/Tokyo" }} /></XCol>
-        </Stage>
-        <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <XThemes render={() => (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", width: "var(--tasty-size-560)", maxWidth: "100%" }}>
-              <XCol label="zone read · IANA name"><SettingsTimeRow pick={2} /></XCol>
-              <XCol label="zone read · no IANA name — offset at the example instant"><SettingsTimeRow pick={2} zone={{ offset: "UTC+09:00" }} /></XCol>
-              <XCol label="zone not read — UTC, +00:00 in the example"><SettingsTimeRow pick={2} zone={{ unread: true }} example="2026-10-21 12:12:05 +00:00" /></XCol>
-            </div>
-          )} />
-          <XCol label="ko · no IANA name" w={560}><SettingsTimeRow lang="ko" pick={0} zone={{ offset: "UTC+09:00" }} /></XCol>
-          <XCol label="ja · not read" w={560}><SettingsTimeRow lang="ja" pick={0} zone={{ unread: true }} /></XCol>
-        </Stage>
-        <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <XCol label="long IANA name · window width" w={560}><SettingsTimeRow pick={0} zone={{ name: LONG_ZONE }} /></XCol>
-          <XCol label="long IANA name · narrow — the run moves to a new line whole" w="var(--tasty-size-320)"><SettingsTimeRow pick={1} zone={{ name: LONG_ZONE }} /></XCol>
-          <XCol label="ko · long IANA name · narrow" w="var(--tasty-size-320)"><SettingsTimeRow lang="ko" pick={2} zone={{ name: LONG_ZONE }} example="2026-10-21 12:12:05 -03:00" /></XCol>
-          <XCol label="ja · no IANA name · narrow" w="var(--tasty-size-320)"><SettingsTimeRow lang="ja" pick={2} zone={{ offset: "UTC+09:00" }} /></XCol>
+          <XCol label="ja · Seconds and UTC offset" w={560}><SettingsTimeRow lang="ja" pick={2} /></XCol>
         </Stage>
         <Meta
-          specs={[["place", "Settings › General › General, after Language · SettingsRow + Select field-width-lg 200 · RowCaption under the row"], ["minutes (default)", "%Y-%m-%d %H:%M → 2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S → 2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z → 2026-10-21 12:12:05 +09:00 (local offset, DST-aware per value)"], ["applies to", "Properties Modified · Created · Target modified only"], ["example", "fixed sample instant rendered in the chosen format, mono, text-secondary"], ["time zone", "after the example: “·”, then settings.general.props_time_zone filled with the zone as a mono run, text-secondary like the example"], ["IANA name", "TimeZone::iana_name() when it gives one (Asia/Seoul, UTC) · never an abbreviation"], ["no IANA name", "props_time_zone_unnamed filled with the offset at the example instant, written UTC+09:00 · the mono run ends with the offset"], ["not read", "zone run UTC · the example reads +00:00 for Seconds and UTC offset · no callout, no toast"], ["wrap", "the “·” stays on the example's line · the zone run starts a new line whole when it doesn't fit the rest of the line · it breaks inside, anywhere, only when longer than a whole line · same rule at every width"]]}
-          tokens={[{ tok: "--tasty-settings-label-width", use: "150" }, { tok: "--tasty-field-width-lg", use: "200" }, { tok: "--tasty-settings-row-caption-gap", use: "4" }, { tok: "--tasty-measure-md", use: "caption width" }]} />
+          specs={[["place", "Settings › General › General, after Language · SettingsRow + Select field-width-lg 200 · RowCaption under the row"], ["minutes (default)", "%Y-%m-%d %H:%M → 2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S → 2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z → 2026-10-21 12:12:05 +09:00 (local offset, DST-aware per value)"], ["applies to", "Properties Modified · Created · Target modified only"], ["example", "fixed sample instant rendered in the chosen format, mono, text-secondary"]]}
+          tokens={[{ tok: "--tasty-settings-label-width", use: "150" }, { tok: "--tasty-field-width-lg", use: "200" }, { tok: "--tasty-settings-row-caption-gap", use: "4" }]} />
         <Note>i18n, under <code>[settings.general]</code>: <code>props_time_format_label</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” · <code>props_time_format_caption</code> (above) · <code>props_time_format_example</code> “Example:” / “예:” / “例:” · options <code>props_time_format_minutes</code> “Minutes” / “분까지” / “分まで” · <code>props_time_format_seconds</code> “Seconds” / “초까지” / “秒まで” · <code>props_time_format_seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
-        <Note><b>New keys</b>, under <code>[settings.general]</code>, en / ko / ja / zh-Hans: {["props_time_zone", "props_time_zone_unnamed"].map((k, n) => <React.Fragment key={k}>{n > 0 && " · "}<code>{k}</code> {TIME_ZONE_LANGS.map((l) => "“" + tzc("settings.general." + k, l) + "”").join(" / ")}</React.Fragment>)}. The spacing around <code>{"{}"}</code> is part of each value, so the app fills it rather than joining pieces. Copy lives in <code>ui_kits/terminal/overlays/time_zone_copy.js</code>, and this row and the Settings window draw the caption from one part, <code>TimeFormatCaption</code>. The existing six keys have no zh-Hans here yet, so no zh-Hans row is drawn. No token was added.</Note>
       </Spec>
 
       <Spec id="time-fields-in-each-format-wrapping-in-the-value-column" title="Time fields in each format — wrapping in the value column"
