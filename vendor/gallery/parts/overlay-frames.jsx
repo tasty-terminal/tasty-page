@@ -1819,22 +1819,28 @@ function BannerShellG({ recessed, zIndex, children }) {
 // lines: the terminal's lines; without them the scope shows vim, the program that captures the mouse. others: the
 // inactive tabs before the active one.
 const BANNER_SCOPE_LINES = [<><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> $ vim src/main.rs</>, "-- VISUAL --   1,1   Top"];
+// The terminal area under the tab bar is the surface ([data-banner-surface], as the kit's BannerHost): it fills the
+// rest of the scope and holds the banner zone, which stays positioned against the scope. The kit's ⋯ menu closes on a
+// press there and not on the tab bar.
 function BannerScope({ height = 240, tab = "vim", others = ["server", "dev"], bed = "focused", lines = BANNER_SCOPE_LINES, children }) {
   return (
     <div style={{ position: "relative", width: "100%", maxWidth: 600, height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
+      display: "flex", flexDirection: "column",
       border: "1px solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${bed}-bg)` }}>
-      <div style={{ display: "flex", alignItems: "stretch", height: "var(--tasty-control-height)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", alignItems: "stretch", flex: "none", height: "var(--tasty-control-height)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
         {[...others, tab].map((t, i, all) => (
           <div key={t} style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: 13, borderRight: "1px solid var(--tasty-separator)",
             background: i === all.length - 1 ? "var(--tasty-bg-panel)" : "transparent", color: i === all.length - 1 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
             boxShadow: i === all.length - 1 ? "inset 0 -2px 0 var(--tasty-accent-primary)" : "none" }}>{t}</div>
         ))}
       </div>
-      <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
-        {lines.map((l, i) => <div key={i}>{l}</div>)}
+      <div data-banner-surface="" style={{ flex: "1 1 auto", minHeight: 0 }}>
+        <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
+          {lines.map((l, i) => <div key={i}>{l}</div>)}
+        </div>
+        <div style={{ position: "absolute", top: "calc(1 * var(--tasty-control-height) + 1 * var(--tasty-banner-margin))",
+          left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>{children}</div>
       </div>
-      <div style={{ position: "absolute", top: "calc(1 * var(--tasty-control-height) + 1 * var(--tasty-banner-margin))",
-        left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>{children}</div>
     </div>
   );
 }
@@ -1977,7 +1983,9 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
   );
 }
 
-// interactive: click ⋯ to open, a press outside the menu box (the terminal included) or Esc closes, row click acts.
+// interactive: click ⋯ to open, a press on the surface outside the menu box (the terminal and the card included) or Esc
+// closes, row click acts. A press on the tab bar or outside the scope, and focus leaving the card, leave it open; such
+// a press takes the key focus away (unfocused border, terminal painted focused) until a press inside the menu.
 // Pressing ⋯ on the open menu closes it and releasing on ⋯ opens it again with focus, as in the app. Keys and focus follow the kit's useBannerMoreMenu, matched to the app (RULES.md "Popup focus"):
 // the open menu keeps the popup key focus while Tab moves widget focus to the trigger or Dismiss (Dismiss only while the
 // pointer is on the card), and the terminal
@@ -1988,13 +1996,13 @@ function BannerMoreDemoG() {
   const [open, setOpen] = React.useState(false);
   const [log, setLog] = React.useState(null);
   const { hidden, cardProps, columnProps, dismissProps } = useBannerAffordance({ more: true, menuOpen: open });
-  const { anchor, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount: 2,
+  const { anchor, kb, keys, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount: 2,
     onRun: (i) => { const which = i === 0 ? "notice" : "capture"; setLog(which); return which !== "notice"; } });
   const act = (which) => run(which === "notice" ? 0 : 1);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", maxWidth: 600 }}>
       <div>
-        <BannerScope height={230} bed={open ? "unfocused" : "focused"}>
+        <BannerScope height={230} bed={keys ? "unfocused" : "focused"}>
           {log !== "notice" && log !== "dismissed" ? (
             <BannerShellG>
               <div data-banner-card="" {...cardProps} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
@@ -2013,9 +2021,9 @@ function BannerMoreDemoG() {
                     <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps} {...(hidden ? { tabIndex: -1 } : null)}><Icon name="more" /></IconButton>
                     {open && (
                       <div style={{ position: "absolute", top: "100%", marginTop: "var(--tasty-banner-more-menu-offset)", right: 0, zIndex: 2 }}>
-                        <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(true)} style={{ outline: "none",
+                        <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(keys)} style={{ outline: "none",
                           minWidth: "var(--tasty-banner-more-menu-min-width)", maxWidth: "var(--tasty-banner-more-menu-max-width)",
-                          background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(true)}`,
+                          background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(keys)}`,
                           borderRadius: "var(--tasty-banner-more-menu-radius)", padding: "var(--tasty-banner-more-menu-padding)",
                           boxShadow: "var(--tasty-banner-more-menu-shadow)" }}>
                           <MenuItem icon={<Icon name="bell" />} active={kb === 0} {...rowProps(0)} onClick={() => act("notice")}
@@ -2037,7 +2045,7 @@ function BannerMoreDemoG() {
         {log === "notice" && <>Added <code>vim</code> to <code>mouse_capture_banner_blacklist</code> — banner closed with the action.</>}
         {log === "capture" && <>Added <code>vim</code> to <code>mouse_capture_blacklist</code> — capture released; the banner stays until dismissed.</>}
         {log === "dismissed" && <>Dismissed for this tracking session — nothing written to Settings.</>}
-        {!log && <>Hover the banner and click <b>⋯</b> to open · outside click or <span className="ic">Esc</span> closes.</>}
+        {!log && <>Hover the banner and click <b>⋯</b> to open · a press elsewhere on this surface or <span className="ic">Esc</span> closes · the tab bar and the page outside leave it open.</>}
       </div>
     </div>
   );

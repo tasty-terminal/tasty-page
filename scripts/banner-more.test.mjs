@@ -6,6 +6,8 @@
 // focus in the menu, as the app does; released off the trigger, the menu stays closed.
 // The affordance column follows the kit's useBannerAffordance: the × shows only while the pointer is on the card,
 // also with the menu open, while the open menu keeps the ⋯ drawn and lit.
+// The open menu closes on a press on the banner's surface outside the menu box ([data-banner-surface], the terminal area
+// that holds the card), and stays open for a press on the tab bar or outside the scope and for focus leaving the card.
 // The tests drive the gallery's live specimen on Overlays > Banners, which calls the same hook. They need the build
 // (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
@@ -254,5 +256,124 @@ test("the × shows only while the pointer is on the card, also with the menu ope
     await dismiss.click();
     await settle(page);
     assert.equal(await cards.count(), 0, "the live card after a click on the ×");
+  });
+});
+
+test("the open menu closes on a press on its surface and stays open for a press elsewhere or focus leaving the card", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    const open = async () => {
+      await moveTo(page, trigger, "card");
+      const b = await trigger.boundingBox();
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await waitExpanded(page, "true");
+    };
+    // The centre of an element near the specimen, checked as the real hit target. "tabbar": the scope's tab bar, the
+    // sibling before the surface. "caption": the demo's caption under the scope, outside it.
+    const pointOn = (where) => trigger.evaluate((t, where) => {
+      const surface = t.closest("[data-banner-surface]");
+      if (!surface) return null;
+      const el = where === "tabbar" ? surface.previousElementSibling : surface.parentElement.parentElement.nextElementSibling;
+      if (!el) return { miss: "no element" };
+      el.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const r = el.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      for (const x of [r.left + 4, r.left + 12, r.left + r.width / 2]) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && el.contains(hit) && !surface.contains(hit)) return { x, y };
+      }
+      const hit = document.elementFromPoint(r.left + 4, y);
+      return { miss: `${el.tagName} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} hit ${hit ? hit.tagName + "." + hit.className : "none"}` };
+    }, where);
+    const pressOn = async (where) => {
+      const p = await pointOn(where);
+      assert.ok(p && !p.miss, `no ${where} point next to the live specimen (${p && p.miss})`);
+      await page.mouse.click(p.x, p.y);
+      await settle(page);
+    };
+    const expanded = () => trigger.getAttribute("aria-expanded");
+
+    // The menu's border state and the terminal bed under it, and the row ↓ makes keyboard-active.
+    const keyState = () => trigger.evaluate((t) => {
+      const card = t.closest("[data-banner-card]");
+      const menu = card.querySelector('[role="menu"]');
+      const scope = t.closest("[data-banner-surface]").parentElement;
+      return {
+        border: menu ? menu.getAttribute("data-popup-focus") : null,
+        bed: scope.style.background.includes("terminal-unfocused") ? "unfocused" : "focused",
+        active: menu ? [...menu.querySelectorAll("[data-more-row]")].findIndex((r) => r.classList.contains("tasty-menuitem--active")) : null,
+      };
+    });
+
+    await open();
+    assert.deepEqual(await keyState(), { border: "focused", bed: "unfocused", active: -1 }, "menu just opened");
+    // A press on the tab bar: in the app it is the pane's, not the surface's, so the menu stays open. It lands on no
+    // popup, so the menu loses the key focus: unfocused border, the terminal paints focused, and ↓ moves no row.
+    await pressOn("tabbar");
+    assert.equal(await expanded(), "true", "press on the tab bar");
+    assert.deepEqual(await keyState(), { border: "unfocused", bed: "focused", active: -1 }, "after a press on the tab bar");
+    await page.keyboard.press("ArrowDown");
+    // With no control focused the ↓ scrolls the page, smoothly, so wait until it stops before measuring a point.
+    await page.waitForFunction(() => new Promise((resolve) => {
+      const y = window.scrollY;
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.scrollY === y)));
+    }));
+    assert.deepEqual(await keyState(), { border: "unfocused", bed: "focused", active: -1 }, "↓ after a press on the tab bar");
+    // A press inside the menu box, off its rows: the menu takes the key focus back, and ↓ marks the first row.
+    // The click goes through the menu's locator at a point in its top padding, so Playwright waits for the box to stop
+    // moving, scrolls it into view and checks the hit target at the moment of the click, where page coordinates
+    // measured ahead could land on a row once the page scrolled.
+    const menuBox = page.locator(`#${SPEC} [data-banner-card] [role="menu"][aria-label="Banner options"]:not([inert] *)`);
+    const size = await menuBox.boundingBox();
+    assert.ok(size, "the open menu has no box");
+    await menuBox.click({ position: { x: size.width / 2, y: 1 } });
+    await settle(page);
+    assert.deepEqual(await keyState(), { border: "focused", bed: "unfocused", active: -1 }, "after a press inside the menu box");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.deepEqual(await keyState(), { border: "focused", bed: "unfocused", active: 0 }, "↓ after a press inside the menu box");
+    // Shift+Esc is not the closing Esc: the menu stays open.
+    await page.keyboard.press("Shift+Escape");
+    await settle(page);
+    assert.equal(await expanded(), "true", "Shift+Esc");
+    // A press on the tab bar with a row keyboard-active: the menu stays open and the row's mark goes with the focus.
+    await pressOn("tabbar");
+    assert.equal(await expanded(), "true", "press on the tab bar with a row active");
+    assert.deepEqual(await keyState(), { border: "unfocused", bed: "focused", active: -1 }, "after a press on the tab bar with a row active");
+    // A press outside the scope, on the caption under it: the menu stays open.
+    await pressOn("caption");
+    assert.equal(await expanded(), "true", "press outside the scope");
+
+    // Focus leaving the card for a control outside it, and the window's focus event after that: the menu stays open.
+    await trigger.evaluate((t) => {
+      const b = document.createElement("button");
+      b.id = "banner-more-outside";
+      b.textContent = "outside";
+      t.closest("[data-banner-surface]").parentElement.after(b);
+    });
+    await page.locator("#banner-more-outside").focus();
+    await settle(page);
+    assert.equal(await expanded(), "true", "focus moved out of the card");
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+    await page.waitForTimeout(50);
+    await settle(page);
+    assert.equal(await expanded(), "true", "window focus event with focus outside the card");
+
+    // A press on the surface's terminal body, outside the card and the menu: the menu closes.
+    await moveTo(page, trigger, "terminal");
+    await page.mouse.down();
+    await page.mouse.up();
+    await waitExpanded(page, "false");
+
+    // A press on the card's body, off the affordance column: the card lies on the surface, so the menu closes.
+    await open();
+    await moveTo(page, trigger, "card");
+    await page.mouse.down();
+    await page.mouse.up();
+    await waitExpanded(page, "false");
+
+    // Control for Shift+Esc above: Esc with no modifier, with the menu holding the key focus, closes it.
+    await open();
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
   });
 });
