@@ -6,12 +6,13 @@ import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { Icon } from "../../components/index.js";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
+import { ListPopupRow } from "../parts/list-popup.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
 import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { ENTRIES, ExplorerPage, FOLDER } from "./remote-files.jsx";
 import { sIn } from "../strings/remote.js";
@@ -31,12 +32,32 @@ const DOC_ASK = "1.0 MiB";
 const DOC_LIMIT = "8.0 MiB";
 const SUB_FILES = 64;
 const SUB_BYTES = "16.0 MiB";
-// The links the README sample holds: a web address, and a link to another file of the folder.
+// The links the samples tap, one of each kind in the link table. The README sample holds the web address and the file.
 const WEB_LINK = "https://example.com/tasty/docs/build";
 const LONG_LINK = "https://example.com/tasty/docs/remote-hosts/ssh-config?section=proxy-jump&platform=android&ref=readme-2026-11-30#through-two-hosts-with-different-users";
 const FILE_LINK = "docs/remote-setup.md";
-// A link the viewer does not open, for the refused band.
+const HEADING_LINK = "#settings";
+const MISSING_LINK = "#install";
+const TOP_LINK = "#";
+const SELF_LINK = "./README.md#settings";
+const NO_VIEWER_LINK = "dist/tasty-linux.tar.gz";
+const FOLDER_LINK = "docs/";
+const APP_LINK = "mailto:dev@example.com";
 const OTHER_LINK = "ssh://dev@build.example.com";
+const GONE_LINK = "docs/old-setup.md";
+// The rows of the list a tapped link opens, by kind, in order. Decided 2026-12-04 (C20): every link opens this list.
+const LINK_ROWS = {
+  target: ["doc_link_go_target", "doc_link_copy"],
+  targetPath: ["doc_link_go_target", "doc_link_show_explorer", "doc_link_copy", "doc_link_copy_path"],
+  top: ["doc_link_go_top", "doc_link_copy"],
+  topPath: ["doc_link_go_top", "doc_link_show_explorer", "doc_link_copy", "doc_link_copy_path"],
+  web: ["doc_link_open_browser", "doc_link_copy"],
+  app: ["doc_link_open_app", "doc_link_copy"],
+  other: ["doc_link_copy"],
+  file: ["doc_link_open", "doc_link_show_explorer", "doc_link_copy", "doc_link_copy_path"],
+  folder: ["doc_link_open_explorer", "doc_link_copy", "doc_link_copy_path"],
+  failed: ["doc_link_copy", "doc_link_copy_path"],
+};
 // The images the README sample asks for, each with the kind it is blocked as. A blocked or emptied image is drawn as the
 // desktop's failed image box with its address. The band lists the kinds of exactly these.
 const BLOCKED = [
@@ -158,7 +179,7 @@ export function DocPage({ name = README.name, path, bands = null, children, t = 
 }
 
 // The bands. kinds: the kinds observed, in the fixed order of ALL_KINDS. The bands sit under the title row, over the
-// document, in this order: blocked, emptied, a refused link. Each can be closed.
+// document, in this order: blocked, emptied, the result of a link. Each can be closed.
 function BlockedBand({ kinds, t = s }) {
   const lines = ALL_KINDS.filter((k) => kinds.includes(k));
   return (
@@ -167,17 +188,19 @@ function BlockedBand({ kinds, t = s }) {
   );
 }
 const emptiedBand = (t = s) => <Band tone="warning" title={t("doc_emptied_title")} text={t("doc_emptied_body", SUB_FILES, SUB_BYTES)} closable />;
-const refusedBand = (t = s) => <Band tone="info" text={t("doc_link_refused", OTHER_LINK)} closable />;
 const blockedKinds = BLOCKED.map(([, k]) => k);
+// The result of a link: copied, a success band; a path that could not be followed, an error band whose title is the
+// failure's words and whose text is the link as the document gives it, in mono, breaking anywhere.
+const copiedBand = (key, t = s) => <Band tone="success" text={t(key)} closable />;
+const linkFailedBand = (title, link) => <Band tone="error" title={title} text={<span style={{ ...mono, overflowWrap: "anywhere" }}>{link}</span>} closable />;
 
-// The external link confirmation, over the document. The whole address, in mono, breaks anywhere.
-export function LinkConfirm({ address = WEB_LINK, lang, t = s }) {
+// The list a tapped link opens over the document (P2 list popup, unchanged): its title is the link as the document gives
+// it, one line cut at its end; its rows are the kind's, in order. off: rows that cannot run for this link, disabled in place.
+// bands: over the document under the list, such as the failure band of a path that could not be followed.
+export function LinkList({ link, kind, off = [], bands = null, lang, t = s }) {
   return (
-    <OverPage lang={lang} title={t("doc_link_title")} page={<DocPage t={t} />} actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("doc_link_ok")} />}>
-      <div style={{ display: "flex", flexDirection: "column", gap: v("space-sm"), fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), color: v("text-primary") }}>
-        <span>{t("doc_link_body")}</span>
-        <span style={{ ...mono, color: v("text-secondary"), overflowWrap: "anywhere" }}>{address}</span>
-      </div>
+    <OverPage kind="list" lang={lang} title={link} page={<DocPage t={t} bands={bands} />}>
+      {LINK_ROWS[kind].map((k) => <ListPopupRow key={k} label={t(k)} disabled={off.includes(k)} />)}
     </OverPage>
   );
 }
@@ -224,19 +247,25 @@ const receivingFrame = ([name, label, kind, props]) => (
   </View>
 );
 
-// The length-sensitive spots of the viewer in one language: both bands with every kind, the refused link band, the
-// failed image words inside a document, the link confirmation with a long address, receiving and the two failures.
+// The length-sensitive spots of the viewer in one language: both bands with every kind, the link result bands, the
+// failed image words inside a document, the link lists with every row (a long address as a title), receiving and the
+// two failures.
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 function DocPages({ lang }) {
   const t = tr(lang);
   return (
     <>
       <Phone lang={lang}>
-        <DocPage t={t} bands={<><BlockedBand kinds={ALL_KINDS} t={t} />{emptiedBand(t)}{refusedBand(t)}</>}>
+        <DocPage t={t} bands={<><BlockedBand kinds={ALL_KINDS} t={t} />{emptiedBand(t)}{copiedBand("doc_link_copied", t)}{copiedBand("doc_path_copied", t)}{linkFailedBand(t("file_not_found"), GONE_LINK)}</>}>
           <Readme t={t} images={failedImages(BLOCKED.map(([src]) => src), t)} />
         </DocPage>
       </Phone>
-      <LinkConfirm lang={lang} t={t} address={LONG_LINK} />
+      <LinkList lang={lang} t={t} link={LONG_LINK} kind="web" />
+      <LinkList lang={lang} t={t} link={HEADING_LINK} kind="target" />
+      <LinkList lang={lang} t={t} link={TOP_LINK} kind="top" />
+      <LinkList lang={lang} t={t} link={APP_LINK} kind="app" />
+      <LinkList lang={lang} t={t} link={FILE_LINK} kind="file" />
+      <LinkList lang={lang} t={t} link={FOLDER_LINK} kind="folder" />
       <Phone lang={lang}><DocPage t={t} name={LARGE[0]}>{recvLarge(t)}</DocPage></Phone>
       <Phone lang={lang}><DocPage t={t} name={TRACE.name}>{receiving(null, t("recv_amount_unknown", "2.6 MiB"), t)}</DocPage></Phone>
       <Phone lang={lang}><DocPage t={t} name={TRACE.name}><Replace tone="error" title={t("recv_over_title")} body={t("recv_over_body_doc", DOC_LIMIT)} /></DocPage></Phone>
@@ -286,45 +315,75 @@ export function RemoteDocsSection() {
             <View name="doc-svg" label="An SVG document: drawn without scripts on the same white ground">
               <Phone><DocPage name={LOGO.name}><Stand label="The drawing at its own size from the top left, on the WebView's white ground. Tasty adds no style" style={{ flex: 1 }} /></DocPage></Phone>
             </View>
-            <View name="doc-link-confirm" label="A web link was tapped: the whole address, then the browser"><LinkConfirm /></View>
-            <View name="doc-link-confirm-long" label="A long address: shown whole, broken anywhere"><LinkConfirm address={LONG_LINK} /></View>
-            <View name="doc-link-file" label="A link to a Markdown file of the same remote: it opens in the viewer (decided 2026-12-04, C20). Back to the document is recommended before the C20 answer">
+            <View name="doc-link-web" label="Any link opens a list of what can be done with its kind (decided 2026-12-04, C20). A web link: Open in browser hands it to the device's browser">
+              <LinkList link={WEB_LINK} kind="web" />
+            </View>
+            <View name="doc-link-web-long" label="A long address: the title shows its start, the scheme and the host, and is cut at its end"><LinkList link={LONG_LINK} kind="web" /></View>
+            <View name="doc-link-target" label="A place in this document: a heading in Markdown, any element with that id in HTML or SVG"><LinkList link={HEADING_LINK} kind="target" /></View>
+            <View name="doc-link-target-missing" label="A #name with no such place: Go to target stays in place, disabled">
+              <LinkList link={MISSING_LINK} kind="target" off={["doc_link_go_target"]} />
+            </View>
+            <View name="doc-link-top" label="A lone #: this document's top"><LinkList link={TOP_LINK} kind="top" /></View>
+            <View name="doc-link-self-path" label="A path to this document, here with #name: the move, then the file rows Show in Explorer and Copy path, as for any file of the remote">
+              <LinkList link={SELF_LINK} kind="targetPath" />
+            </View>
+            <View name="doc-link-app" label="mailto:, tel: or sms:: Open in app hands it to the device"><LinkList link={APP_LINK} kind="app" /></View>
+            <View name="doc-link-other" label="Any other kind, such as ssh: or javascript:: only Copy link; nothing opens or runs"><LinkList link={OTHER_LINK} kind="other" /></View>
+            <View name="doc-link-file-list" label="A file of the same remote with a viewer, found by one SFTP stat; nothing changes on the screen until it answers">
+              <LinkList link={FILE_LINK} kind="file" />
+            </View>
+            <View name="doc-link-file" label="Open on that file: it opens in its viewer, as from Explorer; Back returns to the document where it was">
               <Phone><DocPage name="remote-setup.md" path={`${FOLDER}/${FILE_LINK}`}><Stand label={`${FILE_LINK}, drawn as any Markdown document`} style={{ flex: 1 }} /></DocPage></Phone>
             </View>
-            <View name="doc-link-refused" label="A link of a kind the viewer does not open, such as ssh: not opened, an info band (recommended before the C20 answer)">
-              <Phone><DocPage bands={refusedBand()} /></Phone>
+            <View name="doc-link-file-no-viewer" label="A file with no viewer, or a special file such as a socket: Open stays in place, disabled">
+              <LinkList link={NO_VIEWER_LINK} kind="file" off={["doc_link_open"]} />
+            </View>
+            <View name="doc-link-folder" label="A folder of the same remote: Open in Explorer opens Explorer there"><LinkList link={FOLDER_LINK} kind="folder" /></View>
+            <View name="doc-link-copied" label="After Copy link: a band over the document. Copy path gives Path copied">
+              <Phone><DocPage bands={copiedBand("doc_link_copied")} /></Phone>
+            </View>
+            <View name="doc-link-not-found" label="A path that is not there: the list with Copy link and Copy path, and over the document an error band with the SFTP failure's words and the link. A path that cannot be read is the same, with Permission denied">
+              <LinkList link={GONE_LINK} kind="failed" bands={linkFailedBand(s("file_not_found"), GONE_LINK)} />
+            </View>
+            <View name="doc-link-conn-failed" label="Finding out what a path is ends in a connection failure: the same list and band, with that failure's words; the document stays">
+              <LinkList link={FILE_LINK} kind="failed" bands={linkFailedBand(s("file_lost"), FILE_LINK)} />
             </View>
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
               ["Title row", "Back, the file's name cut at its end, and under it the file's whole path in mono cut at its start, as on the image viewer. No action: the request gives the viewer none, so there is no reload, find or share"],
               ["Document", "Everything under the title row and the bands, in a WebView that scrolls up and down. A Markdown document is drawn with Tasty's document style below; an HTML or SVG document with its own"],
-              ["Bands", "Under the title row, over the document, in this order: what was blocked, what was left empty, a refused link (recommended before the C20 answer). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23)"],
+              ["Bands", "Under the title row, over the document, in this order: what was blocked, what was left empty, the result of a link (copied, or a path that could not be followed, which shows under that link's list and stays when the list closes). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23). A link's result is one band: the next result takes its place"],
               ["Blocked", `${s("doc_blocked_title")}. The kinds the app observed, one line each, in a fixed order: ${ALL_KINDS.map((k) => s(k)).join("; ")}. No count, even of what was observed: a request the WebView refused on its own never reaches the app, so a count would read as all of them. A request the app did not observe adds nothing: with none observed, there is no band (doc-maybe-blocked)`],
               ["Left empty", `${s("doc_emptied_title")}, with both limits, ${SUB_FILES} files and ${SUB_BYTES}, whichever was passed. The document stays; every file it asks for after that gets an empty answer`],
               ["An image that did not load", `Inside a Markdown document, the desktop's failed image box in the image's place: ${s("doc_image_failed")}, the image glyph and the address as the document gives it. A blocked image and an emptied one look the same; the bands say why. An HTML or SVG document shows what the WebView shows for a missing image`],
-              ["Web link", `A tap on an http or https link opens a confirmation over the document: ${s("doc_link_title")}, ${s("doc_link_body")}, the whole address in mono, breaking anywhere, so a long one is read to its end. ${s("btn_cancel")} closes it; ${s("doc_link_ok")} hands the address to the device's browser and the viewer stays. The WebView itself never leaves the document`],
-              ["Other links", "Each kind of link has its own rule, in the link table below. Its rows are read from the top, and the first that matches a link applies. Links in an HTML or SVG document follow the same rows as in Markdown. That a file of the same remote with a viewer opens in that viewer is decided (2026-12-04, C20); the rest of the table is recommended before the C20 answer"],
+              ["Links", "Decided 2026-12-04 (C20): a tap on any link finds out its kind, then opens a list popup over the document with every action for that kind, as the link table below gives them. The popup is the menu list popup (P2) unchanged: its title is the link as the document gives it, one line cut at its end, so an address shows its scheme and host; a tap on a row runs it; the scrim or Back closes it and the document stays. A row that cannot run for this link stays in place, disabled. Links in an HTML or SVG document follow the same table. The WebView itself never leaves the document"],
               ["Scripts", "HTML and SVG run none, and the page says nothing about it: there is no button to allow them. A Markdown document runs only Tasty's bundled scripts, for code, math and diagrams"],
               ["Zoom", "Decided 2026-12-04 (C21): no pinch zoom on a Markdown document, whose text follows the font size setting; an HTML or SVG document wider than the screen opens fitted to the width, and two fingers zoom it, as a phone browser does"],
             ]} />
-          <SpecTable head={["Link", "A tap", "Status"]}
+          <SpecTable head={["Link kind, read from the top: the first that matches applies", "Rows of the list, in order", "When a row cannot run, or the kind cannot be found"]}
             rows={[
-              ["http, https", "The existing rule: the whole address in a confirmation, then the device's browser; the viewer stays (doc-link-confirm)", "Drawn"],
-              ["A heading of this document: #name, or the document's own path with #name", `Scrolls to the heading. A name with no heading: nothing moves, and an info band says ${s("file_not_found")} with the link`, "Recommended before the C20 answer"],
-              ["This document with no #name: its own path, or a lone #", "Scrolls to the top", "Recommended before the C20 answer"],
-              ["A file of the same remote with a viewer (Markdown, HTML, SVG, an image)", "Opens in its viewer (doc-link-file)", "Decided 2026-12-04 (C20)"],
-              ["The same link, how it opens", "Paths are read from the document's folder, or from / when they start with it. The size confirmation and the over the limit band show over the document, then the viewer receives it. A #name after the path scrolls there once it is shown. Back returns to the document where it was", "Recommended before the C20 answer"],
-              ["A special file of the same remote, such as a socket or a device, as Explorer marks it", `Not opened: the band for a file with no viewer, ${s("explorer_unsupported_band", "the file")}`, "Recommended before the C20 answer"],
-              ["A file of the same remote with no viewer", `Not opened. The band Explorer shows for it: ${s("explorer_unsupported_band", "the file")}`, "Recommended before the C20 answer"],
-              ["A folder of the same remote", "Opens Explorer at that folder; Back returns to the document", "Recommended before the C20 answer"],
-              ["A path that is not there or cannot be read", "Not opened. An error band with the SFTP failure's words, as Explorer gives them, and the link as the document gives it", "Recommended before the C20 answer"],
-              ["While Tasty finds out what a path is", "Nothing on the screen changes", "Recommended before the C20 answer"],
-              ["When finding that out ends in a connection failure", "Not opened. An error band with the connection failure's words and the link as the document gives it", "Recommended before the C20 answer"],
-              ["//host/path, a web address with no scheme", "As https: the confirmation with the whole address", "Recommended before the C20 answer"],
-              ["mailto:, tel:, sms:", "A confirmation like the web link's, then the device's app for it; the viewer stays. Its words are set with the answer", "Recommended before the C20 answer"],
-              ["javascript:, data:", `Nothing runs and nothing opens: ${s("doc_link_refused", "the link")}`, "Recommended before the C20 answer"],
-              ["ssh:, sftp:, file:, content:, intent: and any other scheme", `Not opened: ${s("doc_link_refused", OTHER_LINK)} (doc-link-refused)`, "Recommended before the C20 answer"],
+              ["A place in this document: #name with no path", `${s("doc_link_go_target")}, ${s("doc_link_copy")}`, `The place is a heading with that name in a Markdown document, and any element with that id in an HTML or SVG document. With none: ${s("doc_link_go_target")} is disabled (doc-link-target-missing)`],
+              ["A path to this document with #name, such as ./README.md#settings", `${s("doc_link_go_target")}, ${s("doc_link_show_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The place as in the row above; with none, ${s("doc_link_go_target")} is disabled. ${s("doc_link_show_explorer")} runs while the connection holds and is disabled once it is lost. ${s("doc_link_copy")} and ${s("doc_link_copy_path")} always run (doc-link-self-path)`],
+              ["A lone #", `${s("doc_link_go_top")}, ${s("doc_link_copy")}`, "Both always run"],
+              ["A path to this document with no #name, such as ./README.md", `${s("doc_link_go_top")}, ${s("doc_link_show_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `${s("doc_link_show_explorer")} runs while the connection holds and is disabled once it is lost; the other three always run`],
+              ["http, https, and //host/path read as https", `${s("doc_link_open_browser")}, ${s("doc_link_copy")}`, `The device has no browser: ${s("doc_link_open_browser")} is disabled`],
+              ["mailto:, tel:, sms:", `${s("doc_link_open_app")}, ${s("doc_link_copy")}`, `The device has no app for it: ${s("doc_link_open_app")} is disabled`],
+              ["Any other scheme: javascript:, data:, ssh:, sftp:, file:, content:, intent: and the rest", s("doc_link_copy"), "Nothing else: Tasty does not open or run these kinds (doc-link-other)"],
+              ["A path of the same remote that is a file with a viewer: Markdown, HTML, SVG, an image", `${s("doc_link_open")}, ${s("doc_link_show_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "All four run"],
+              ["A path that is a file with no viewer, or a special file such as a socket or a device", `${s("doc_link_open")}, ${s("doc_link_show_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `${s("doc_link_open")} is disabled (doc-link-file-no-viewer)`],
+              ["A path that is a folder", `${s("doc_link_open_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "All three run"],
+              ["A path that is not there or cannot be read", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "The kind is not known, so the list holds the two copies, which need no kind. Over the document, an error band: the SFTP failure's words, as Explorer gives them, such as Not found or Permission denied, over the link as the document gives it (doc-link-not-found)"],
+              ["A path whose stat ends in a connection failure", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "The same list and band with that failure's words; the document stays (doc-link-conn-failed)"],
+            ]} />
+          <SpecTable head={["Link rule", "Value"]}
+            rows={[
+              ["Finding out the kind", `The scheme, the #name and the path tell every kind but a path's. A path is first read from the document's folder: when it is this document's own path, it takes this document's rows with no stat, so ${s("doc_link_go_target")} and ${s("doc_link_go_top")} still run in a document kept after the connection is lost. Any other path is one SFTP stat on the connection the document holds; nothing on the screen changes until it answers, and then the list opens, with the failure band under it when the stat failed`],
+              ["Paths", "Read from the document's folder, or from / when they start with it"],
+              [s("doc_link_open"), "As opening from Explorer: the size confirmation and the over the limit band show over the document, then the viewer receives the file. A #name after the path goes to that place once it is shown, by the rule of the first row, in the Markdown, HTML and SVG viewers; the image viewer ignores it. Back returns to the document where it was (doc-link-file)"],
+              [`${s("doc_link_show_explorer")}, ${s("doc_link_open_explorer")}`, "Explorer at the folder that holds the file, or at the folder. Back returns to the document"],
+              [`${s("doc_link_open_browser")}, ${s("doc_link_open_app")}`, "The link goes to the device, which opens the browser or the app for it; the viewer stays"],
+              [`${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The link as the document gives it, with its relative path and #name, or the file's or folder's whole path on the remote. Then a band over the document: ${s("doc_link_copied")} or ${s("doc_path_copied")} (doc-link-copied)`],
             ]} />
           <Prose k="remoteDocNote" />
         </Spec>
@@ -395,9 +454,9 @@ export function RemoteDocsSection() {
               ["Blocked (observed)", "doc-blocked, doc-blocked-emptied", "doc_blocked_title, doc_blocked_body, doc_blocked_web and the five other kinds, doc_image_failed", "Close on the band"],
               ["Blocked where the app could not see", "doc-maybe-blocked", "None", "None"],
               ["Subresources past the limit", "doc-emptied, doc-blocked-emptied", "doc_emptied_title, doc_emptied_body, doc_image_failed", "Close on the band"],
-              ["External link", "doc-link-confirm, doc-link-confirm-long", "doc_link_title, doc_link_body, doc_link_ok", "Cancel and Open"],
-              ["A link to a file of the same remote with a viewer", "doc-link-file: it opens in its viewer (decided 2026-12-04, C20). The confirmation and limits over the document, and Back to the document, are recommended before the C20 answer", "As opening from Explorer", "As opening from Explorer"],
-              ["A link of a kind the viewer does not open (recommended before the C20 answer)", "doc-link-refused", "doc_link_refused", "Close on the band"],
+              ["A tapped link (decided 2026-12-04, C20)", "doc-link-web, doc-link-web-long, doc-link-target, doc-link-target-missing, doc-link-top, doc-link-self-path, doc-link-app, doc-link-other, doc-link-file-list, doc-link-file-no-viewer, doc-link-folder", "doc_link_open_browser, doc_link_open_app, doc_link_go_target, doc_link_go_top, doc_link_open, doc_link_show_explorer, doc_link_open_explorer, doc_link_copy, doc_link_copy_path", "The list's rows; the scrim and Back close it"],
+              ["Open on a file of the same remote", "doc-link-file: it opens in its viewer", "As opening from Explorer", "As opening from Explorer"],
+              ["A link's result", "doc-link-copied, doc-link-not-found, doc-link-conn-failed", "doc_link_copied, doc_path_copied; the SFTP and connection failure words", "Close on the band"],
               ["Opening, another connection in front", "doc-conn-opening, doc-conn-queued", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
               ["Cancelled", "doc-conn-cancelled: Cancel while reopening closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it. No band (decided 2026-12-04, C11)", "None", "None: the viewer is closed"],
               ["Closed in the background", "doc-conn-background", "conn_reopenable_title, conn_background_body", "None: reopens once on return"],
@@ -425,7 +484,7 @@ export function RemoteDocsSection() {
 
         {LANGS.map(([lang, name]) => (
           <Spec key={lang} id={`remote-docs-${lang}`} title={`Document viewer words: ${name}`} when={lang === "en" ? COPY.remoteDocLanguagesWhen : undefined}>
-            <Stage eager variant="column"><Cluster label={`${name}: bands, link confirmation, receiving, failures`}><div data-docs-lang={lang} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><DocPages lang={lang} /></div></Cluster></Stage>
+            <Stage eager variant="column"><Cluster label={`${name}: bands, link lists, receiving, failures`}><div data-docs-lang={lang} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><DocPages lang={lang} /></div></Cluster></Stage>
           </Spec>
         ))}
         <Spec id="remote-docs-languages-rules" title="Document viewer: long words">
@@ -433,7 +492,7 @@ export function RemoteDocsSection() {
             rows={[
               ["Title row", "The file name is one line cut at its end; the path under it is cut at its start"],
               ["Bands", "Words wrap; each kind is its own line and wraps too. The close button keeps its place"],
-              ["Link confirmation", "The input popup's row, unchanged: Cancel and Open. The address is a value: it breaks anywhere and is never cut"],
+              ["Link list", "The list popup's rules, unchanged: the title is the link, a value, on one line cut at its end; each row is one line. No row is cut in any language here. The link in a failure band breaks anywhere and is never cut"],
               ["Failed image box", "The words and the address wrap inside the box, which is never wider than the column"],
               ["Replace and receiving block", "Title and body wrap, centred. Buttons are full width, words wrap inside"],
               ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary; the failed image words are the desktop Markdown viewer's own. Not reviewed translations"],
