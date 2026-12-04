@@ -933,7 +933,7 @@ const WarnCallout = ({ children }) => (
 // The time format row's caption (General › General): the caption, the example in the chosen format, then the time zone the
 // app shows times in. zone: { name } an IANA name · { offset } read with no IANA name · { unread: true } not read.
 // The "·" stays on the example's line. The zone run starts a new line whole when it doesn't fit the rest of the line, and
-// breaks inside, anywhere, only when it is longer than a whole line. Not read adds the row's warning callout.
+// breaks inside, anywhere, only when it is longer than a whole line. Not read shows UTC and nothing else.
 const TZ_MONO = { fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" };
 function TimeFormatCaption({ lang = "en", caption, exampleLabel, example, zone = { name: "Asia/Seoul" } }) {
   let run;
@@ -943,7 +943,6 @@ function TimeFormatCaption({ lang = "en", caption, exampleLabel, example, zone =
   return (
     <>
       <RowCaption>{caption} {exampleLabel} <span style={TZ_MONO}>{example}</span>{"\u00a0·"} <span data-time-zone="" style={{ display: "inline-block", maxWidth: "100%", overflowWrap: "anywhere" }}>{zb}{run}{za}</span></RowCaption>
-      {zone.unread && <WarnCallout>{tzc("settings.general.props_time_zone_unread", lang)}</WarnCallout>}
     </>
   );
 }
