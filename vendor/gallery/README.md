@@ -73,7 +73,7 @@ A demo may hide states behind a tab, a fold or an open menu. The check does not 
 - Drill-down detail, DAG popup list and detail, category collapse.
 - Explorer view modes.
 - Any open menu or Select: use the `open` prop.
-- Tooltip: use the `open` prop.
+- Tooltip: use the `open` prop. An open bubble is drawn in place, next to its anchor. A hovered one opens in the top layer and is closed while the check runs.
 
 Rows below a scroll fold stay in the DOM and are measured, so a list needs no frame. Do not virtualize a specimen.
 

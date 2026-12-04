@@ -1104,7 +1104,9 @@ function Components() {
               ["border", <>1px <span className="tok">--tasty-tooltip-border</span></>],
               ["radius", <span className="tok">--tasty-tooltip-radius</span>],
               ["max-width", <>240 <span className="tok">--tasty-tooltip-max-width</span></>],
-              ["placement", "top / bottom / left / right"],
+              ["placement", "top / bottom / left / right · align center or end (end edge on the anchor's end edge)"],
+              ["layer", "hover / focus: drawn above every surface, never clipped by a frame; shown only while the anchor is on screen · open: drawn in place, next to the anchor"],
+              ["window edge", "hover / focus on a web page: top → bottom when top does not fit · then clamped to the window edges. The top → bottom order for every top anchor is the web's own choice; the app keeps the placement each call asks for"],
               ["over native content", "tab strip · pane head: top → bottom → inside the strip (1px border-width tolerance) · none clears → inside the strip — Layouts › Pane tab strip. No anchor cell (outside a strip): top clamped, 4 from the window edge"],
               ["delay", <>150ms <span className="tok">--tasty-tooltip-delay</span></>],
             ]}

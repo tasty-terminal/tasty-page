@@ -1,21 +1,27 @@
-import React from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { placeTooltip, tooltipMaxWidth } from "./tooltip-place.js";
 
 /**
  * Tasty Tooltip — a hover/focus bubble that explains its anchor. Opaque
  * surface-raised card, 1px edge, popover lift, no arrow (calm, low-chrome).
  * Wraps any trigger; the bubble shows on hover of the anchor or keyboard
  * focus within it. Motion is minimal — a short fade with a small show delay,
- * suppressed under prefers-reduced-motion. Pass `open` to force it visible
- * (used by specimens / always-on demos). A closed bubble is out of the layout (display: none), as the app draws
- * no closed tooltip: its box never widens a scroll area or reaches past the stage's start.
+ * suppressed under prefers-reduced-motion. A closed bubble is out of the layout (display: none), as the app draws
+ * no closed tooltip.
  *
  * <Tooltip content="Explanation…" placement="top"><HelpHint … /></Tooltip>
  *
- * Chrome over native content (2026-09-29): tooltips anchored in a pane tab strip
- * or pane head open TOP. Candidates: top, then bottom; the first whose rect fits
- * the window and clears every native content rect (WebView) wins. If neither
- * clears, top is used, clamped to the window. Horizontally the bubble is clamped
- * to the window edges with --tasty-tooltip-offset. Other anchors keep their own placement.
+ * Two ways to draw, by `open`:
+ * - Hovered (no `open`): the app draws tooltips on a layer above every surface, so the bubble goes to the top
+ *   layer (popover="manual") and no frame clips it. It stays where it is in the DOM, so it keeps the theme and
+ *   tokens of the box it sits in. Its place in the window is placeTooltip (tooltip-place.js): top, then bottom, for
+ *   a top anchor; any other side kept; clamped to the window edges. It shows only while the anchor is on screen
+ *   (not clipped away, not covered), and comes back when the anchor does. Before hydration, and where popover is
+ *   missing, it falls back to the in-place bubble below.
+ * - Forced (`open`, specimens and kits that place it themselves): drawn in place, next to the anchor.
+ *
+ * `align="end"` puts the bubble's end edge on the anchor's end edge (the Linux settings close button).
+ * Tooltips anchored in a pane tab strip or pane head over native content follow Layouts › Pane tab strip.
  */
 
 const CSS = `
@@ -39,27 +45,51 @@ const CSS = `
   display: none;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--tasty-motion-ui-fast) var(--tasty-ease-ui), display var(--tasty-motion-ui-fast) allow-discrete;
+  transition: opacity var(--tasty-motion-ui-fast) var(--tasty-ease-ui);
 }
-.tasty-tooltip:hover > .tasty-tooltip__bubble,
-.tasty-tooltip:focus-within > .tasty-tooltip__bubble,
-.tasty-tooltip.is-open > .tasty-tooltip__bubble {
+@supports (transition-behavior: allow-discrete) {
+  .tasty-tooltip__bubble {
+    transition: opacity var(--tasty-motion-ui-fast) var(--tasty-ease-ui), display var(--tasty-motion-ui-fast) allow-discrete;
+  }
+}
+/* In place: hover and focus before hydration or without popover; open always, with no delay. */
+.tasty-tooltip:not(.is-open):hover > .tasty-tooltip__bubble:not([popover]),
+.tasty-tooltip:not(.is-open):focus-within > .tasty-tooltip__bubble:not([popover]) {
   display: block;
   opacity: 1;
   transition-delay: var(--tasty-tooltip-delay);
 }
 @starting-style {
-  .tasty-tooltip:hover > .tasty-tooltip__bubble,
-  .tasty-tooltip:focus-within > .tasty-tooltip__bubble { opacity: 0; }
+  .tasty-tooltip:not(.is-open):hover > .tasty-tooltip__bubble:not([popover]),
+  .tasty-tooltip:not(.is-open):focus-within > .tasty-tooltip__bubble:not([popover]) { opacity: 0; }
 }
-.tasty-tooltip.is-open > .tasty-tooltip__bubble { transition-delay: 0s; }
-/* placement */
+.tasty-tooltip.is-open > .tasty-tooltip__bubble { display: block; opacity: 1; transition-delay: 0s; }
+/* placement (in place) */
 .tasty-tooltip--top    > .tasty-tooltip__bubble { bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: var(--tasty-tooltip-offset); }
 .tasty-tooltip--bottom > .tasty-tooltip__bubble { top: 100%;    left: 50%; transform: translateX(-50%); margin-top: var(--tasty-tooltip-offset); }
 .tasty-tooltip--left   > .tasty-tooltip__bubble { right: 100%;  top: 50%;  transform: translateY(-50%); margin-right: var(--tasty-tooltip-offset); }
 .tasty-tooltip--right  > .tasty-tooltip__bubble { left: 100%;   top: 50%;  transform: translateY(-50%); margin-left: var(--tasty-tooltip-offset); }
+.tasty-tooltip--align-end.tasty-tooltip--top    > .tasty-tooltip__bubble,
+.tasty-tooltip--align-end.tasty-tooltip--bottom > .tasty-tooltip__bubble { left: auto; right: 0; transform: none; }
+.tasty-tooltip--align-end.tasty-tooltip--left  > .tasty-tooltip__bubble,
+.tasty-tooltip--align-end.tasty-tooltip--right > .tasty-tooltip__bubble { top: auto; bottom: 0; transform: none; }
+/* Top layer: window coordinates come inline from placeTooltip. The display flip is not delayed, so the bubble
+   can be measured and placed before it paints; the opacity keeps the delay. */
+.tasty-tooltip--layer > .tasty-tooltip__bubble[popover] {
+  position: fixed; inset: auto; margin: 0; transform: none; overflow: visible;
+}
+@supports (transition-behavior: allow-discrete) and (overlay: auto) {
+  .tasty-tooltip--layer > .tasty-tooltip__bubble[popover] {
+    transition: opacity var(--tasty-motion-ui-fast) var(--tasty-ease-ui), display var(--tasty-motion-ui-fast) allow-discrete, overlay var(--tasty-motion-ui-fast) allow-discrete;
+  }
+}
+.tasty-tooltip--layer > .tasty-tooltip__bubble[popover]:popover-open { display: block; opacity: 1; transition-delay: var(--tasty-tooltip-delay), 0s, 0s; }
+@starting-style {
+  .tasty-tooltip--layer > .tasty-tooltip__bubble[popover]:popover-open { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .tasty-tooltip__bubble { transition: none; }
+  .tasty-tooltip__bubble,
+  .tasty-tooltip--layer > .tasty-tooltip__bubble[popover] { transition: none; }
 }
 `;
 
@@ -73,13 +103,125 @@ function ensureCss() {
   injected = true;
 }
 
-export function Tooltip({ content, placement = "top", open = false, className = "", children, ...rest }) {
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const canPopover = () => typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
+// A token's length in px, or null when it cannot be read. No number stands in for a token here.
+const px = (el, name) => {
+  const v = parseFloat(getComputedStyle(el).getPropertyValue(name));
+  return Number.isFinite(v) ? v : null;
+};
+const isOpen = (bubble) => { try { return bubble.matches(":popover-open"); } catch { return false; } };
+
+// The part of the anchor that is on screen: its rect cut by every ancestor that clips, then by the window. Null
+// when nothing is left.
+function visibleRect(anchor) {
+  const r = anchor.getBoundingClientRect();
+  let { left, top, right, bottom } = r;
+  for (let e = anchor.parentElement; e && e !== document.documentElement; e = e.parentElement) {
+    const s = getComputedStyle(e);
+    if (s.display === "contents") continue;
+    const clipsX = s.overflowX !== "visible", clipsY = s.overflowY !== "visible";
+    if (!clipsX && !clipsY) continue;
+    const b = e.getBoundingClientRect();
+    const x0 = b.left + e.clientLeft, y0 = b.top + e.clientTop;
+    if (clipsX) { left = Math.max(left, x0); right = Math.min(right, x0 + e.clientWidth); }
+    if (clipsY) { top = Math.max(top, y0); bottom = Math.min(bottom, y0 + e.clientHeight); }
+  }
+  const root = document.documentElement;
+  left = Math.max(left, 0); top = Math.max(top, 0);
+  right = Math.min(right, root.clientWidth); bottom = Math.min(bottom, root.clientHeight);
+  return right > left && bottom > top ? { left, top, right, bottom } : null;
+}
+
+// Whether something that is not the anchor covers all of its visible part (the site's sticky header, a drawer).
+// The bubble passes the pointer through, so it is never the hit. An anchor that takes no pointer cannot be hit-tested.
+function covered(anchor, rect) {
+  if (getComputedStyle(anchor).pointerEvents === "none") return false;
+  for (const fx of [1 / 6, 1 / 2, 5 / 6]) {
+    for (const fy of [1 / 6, 1 / 2, 5 / 6]) {
+      const hit = document.elementFromPoint(rect.left + (rect.right - rect.left) * fx, rect.top + (rect.bottom - rect.top) * fy);
+      if (hit && anchor.contains(hit)) return false;
+    }
+  }
+  return true;
+}
+
+// A hovered bubble in the top layer. Runs a frame loop while the anchor is hovered or holds focus, open or not, so it
+// closes when the anchor is clipped or covered and opens again when the anchor comes back.
+function liveTooltip(anchor, bubble, settings) {
+  let raf = 0, last = "";
+  const intent = () => anchor.matches(":hover") || anchor.matches(":focus-within");
+  const metrics = () => {
+    const offset = px(bubble, "--tasty-tooltip-offset"), tokenWidth = px(bubble, "--tasty-tooltip-max-width");
+    return offset === null || tokenWidth === null ? null : { offset, tokenWidth };
+  };
+  const place = ({ offset, tokenWidth }) => {
+    const a = anchor.getBoundingClientRect();
+    const root = document.documentElement;
+    const bounds = { width: root.clientWidth, height: root.clientHeight };
+    const { placement, align } = settings();
+    const key = [a.left, a.top, a.right, a.bottom, bounds.width, bounds.height, placement, align, bubble.textContent].join(",");
+    if (key === last) return;
+    last = key;
+    const mw = tooltipMaxWidth({ anchor: a, bounds, offset, placement, tokenWidth });
+    bubble.style.maxWidth = mw === null ? "" : mw + "px";
+    // Measured at the window's corner, so the room left of the old place does not narrow the wrap.
+    bubble.style.left = "0px";
+    bubble.style.top = "0px";
+    const b = bubble.getBoundingClientRect();
+    const p = placeTooltip({ anchor: a, size: { width: b.width, height: b.height }, bounds, offset, placement, align });
+    bubble.style.left = p.x + "px";
+    bubble.style.top = p.y + "px";
+  };
+  const update = () => {
+    const want = intent();
+    const rect = want ? visibleRect(anchor) : null;
+    const show = rect !== null && !covered(anchor, rect);
+    const m = show ? metrics() : null;
+    if (show && m === null) return want; // the tokens cannot be read: nothing is opened or moved this frame
+    if (show && !isOpen(bubble)) { last = ""; bubble.showPopover(); place(m); }
+    else if (!show && isOpen(bubble)) bubble.hidePopover();
+    else if (show) place(m);
+    return want;
+  };
+  const tick = () => { raf = 0; if (update()) raf = requestAnimationFrame(tick); };
+  // An event may arrive before :hover or :focus-within has changed (Firefox sets :hover after pointerenter), so
+  // every event is judged at once and again on the next frame.
+  const wake = () => { if (raf) return; update(); raf = requestAnimationFrame(tick); };
+  const events = ["pointerenter", "pointerleave", "focusin", "focusout"];
+  events.forEach((t) => anchor.addEventListener(t, wake));
+  wake(); // hovered or focused already when it switched to the layer
+  return () => {
+    events.forEach((t) => anchor.removeEventListener(t, wake));
+    if (raf) cancelAnimationFrame(raf);
+    if (isOpen(bubble)) bubble.hidePopover();
+    bubble.style.left = bubble.style.top = bubble.style.maxWidth = "";
+  };
+}
+
+export function Tooltip({ content, placement = "top", align = "center", open = false, className = "", children, ...rest }) {
   ensureCss();
-  const cls = ["tasty-tooltip", `tasty-tooltip--${placement}`, open ? "is-open" : "", className].filter(Boolean).join(" ");
+  const anchorRef = useRef(null);
+  const bubbleRef = useRef(null);
+  const [layer, setLayer] = useState(false);
+  const settings = useRef({ placement, align });
+  settings.current = { placement, align };
+
+  useIsoLayoutEffect(() => { setLayer(!open && canPopover()); }, [open]);
+
+  useIsoLayoutEffect(() => {
+    const anchor = anchorRef.current, bubble = bubbleRef.current;
+    if (!anchor || !bubble) return undefined;
+    if (layer && !open) return liveTooltip(anchor, bubble, () => settings.current);
+    return undefined;
+  }, [layer, open]);
+
+  const cls = ["tasty-tooltip", `tasty-tooltip--${placement}`, align === "end" ? "tasty-tooltip--align-end" : "",
+    layer && !open ? "tasty-tooltip--layer" : "", open ? "is-open" : "", className].filter(Boolean).join(" ");
   return (
-    <span className={cls} {...rest}>
+    <span ref={anchorRef} className={cls} {...rest}>
       {children}
-      <span className="tasty-tooltip__bubble" role="tooltip">{content}</span>
+      <span ref={bubbleRef} className="tasty-tooltip__bubble" role="tooltip" {...(layer && !open ? { popover: "manual" } : {})}>{content}</span>
     </span>
   );
 }
