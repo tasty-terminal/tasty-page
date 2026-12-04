@@ -53,6 +53,8 @@ function Pages({ lang }) {
           <ProgressRow label={t("conn_queued_title")} cancel={<FrameButton label={t("btn_cancel")} />} />
           <Band tone="info" text={t("conn_queued_body", t("conn_owner_explorer"), "nas")} actions={<FrameButton label={t("btn_cancel_other")} />} />
           <Band tone="error" title={t("conn_local_denied")} text={t("conn_local_denied_body")} actions={<FrameButton label={t("btn_ask_permission")} />} />
+          <Band tone="error" title={t("conn_host_key_rejected")} text={t("conn_host_key_rejected_body", t("conn_host_key_reason_revoked_list"))}
+            detail={<RemoteText label={t("text_details")} lines={["/data/ssh/revoked_keys"]} />} actions={<FrameButton label={t("btn_try_again")} />} />
           <Band tone="warning" title={t("problem_alias_short")} text={t("problem_alias_long")} actions={<FrameButton label={t("btn_edit_config")} />} />
           <div style={{ padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)" }}>
             <RemoteText label={t("text_from_remote")} lines={LONG_STDERR} showAll={(n) => t("text_show_all", n)} showLess={t("text_show_less")} />

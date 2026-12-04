@@ -442,6 +442,11 @@ export const SAMPLES = {
   doc_image_failed: { ja: "画像を読み込めませんでした", ko: "이미지를 불러오지 못했습니다", "zh-Hans": "图像加载失败" },
   remote_profiles_reset_title: { ja: "ホストファイルを読み込めませんでした", ko: "호스트 파일을 읽을 수 없음", "zh-Hans": "无法读取主机文件" },
   remote_profiles_reset_body: { ja: "Tasty は元のホストファイルを別名で残し、空のホスト一覧に切り替えました。鍵と SSH 設定に変更はありません。", ko: "Tasty가 기존 호스트 파일의 이름을 바꿔 보관하고 빈 호스트 목록으로 전환했습니다. 키와 SSH 설정은 그대로입니다.", "zh-Hans": "Tasty 将原主机文件改名保留，并改用空的主机列表。密钥和 SSH 配置均未更改。" },
+  conn_host_key_reason_changed: { ja: "サーバーの鍵が変わった", ko: "서버 키가 변경됨", "zh-Hans": "服务器密钥已更改" },
+  conn_host_key_reason_revoked: { ja: "サーバーの鍵が失効している", ko: "서버 키가 폐기됨", "zh-Hans": "服务器密钥已撤销" },
+  conn_host_key_reason_revoked_list: { ja: "失効した鍵の一覧を読み込めない", ko: "폐기된 키 목록을 읽을 수 없음", "zh-Hans": "无法读取已撤销的密钥列表" },
+  conn_host_key_reason_rsa_short: { ja: "サーバーの RSA 鍵が短すぎる", ko: "서버 RSA 키 길이 부족", "zh-Hans": "服务器的 RSA 密钥过短" },
+  conn_host_key_reason_other: { ja: "その他", ko: "기타", "zh-Hans": "其他" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
