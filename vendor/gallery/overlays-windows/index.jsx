@@ -17,7 +17,6 @@ import { PerfSection as OverlaysWindowsPerf_PerfSection } from "./settings-perfo
 import { FrameRateSection as OverlaysWindowsFrameRate_FrameRateSection } from "./settings-frame-rate.jsx";
 import { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec } from "./settings-font.jsx";
 import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
-import { TimeZoneToastSpec } from "./time-zone-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
@@ -1734,7 +1733,6 @@ function Page() {
         <FontFileRejectedSpec />
         <FontFamilyRejectedSpec />
         <FontToastSpec />
-        <TimeZoneToastSpec />
         <Spec id="filehandler-file-extension-mapping-order-add" title="FileHandler › File Extension Mapping — order + Add"
           when={<>The product's structure is the design (it replaces the earlier per-extension Select). An extension <b>Input + Add</b> (Button secondary sm, the same pair as the capture blacklist), then per extension an <b>ordered detector list</b> — first match wins. Reorder with <b>IconButton sm</b> <code>chevronUp</code> / <code>chevronDown</code> (the ▲ ▼ text glyphs go). Arrows are <b>disabled, not hidden</b>: ▲ on the top row, ▼ on the last candidate, both on a row whose detector is off (muted name + disabled Tag), so rows keep one slot layout. Add is disabled while the input is empty or no detector is installed.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
