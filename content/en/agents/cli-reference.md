@@ -1,4 +1,4 @@
-<!-- source-hash: d20419d44c3f -->
+<!-- source-hash: c533c43a7840 -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -66,7 +66,11 @@ For `tasty <command> …`, add `--permission ipc.invoke:<command>` — `tasty ma
 `ipc.invoke:markdown`, and a `-` in the command name becomes `_`. Without it the call is refused and a permission approval request goes to a person.
 A Claude started with `tasty claude spawn` already holds the permissions for `tasty claude …` and `tasty codex …`.
 
-<a id="idle-checks-for-claude-children"></a>
+## Idle checks for Claude children
+
+Use `tasty claude idle-check --surface 57` from a parent Claude or a shell to set an idle check without sending a message to the child. The required `--surface` option selects the child to watch. The optional `--caller-surface` option selects where the warning line goes. By default, it goes to the Surface running the command (`TASTY_SURFACE_ID`).
+
+See [Working with Claude and Codex](claude-codex.md#idle-checks-for-claude-children) for timing, automatic registration, and when a check ends.
 
 ## Sending notifications
 

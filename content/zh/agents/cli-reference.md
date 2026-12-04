@@ -1,4 +1,4 @@
-<!-- source-hash: d20419d44c3f -->
+<!-- source-hash: c533c43a7840 -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -68,7 +68,11 @@ tasty session revoke --token <令牌>
 `ipc.invoke:markdown`，命令名称中的 `-` 要替换为 `_`。未添加权限就调用时，请求会被拒绝，并向用户发送权限批准请求。
 通过 `tasty claude spawn` 启动的 Claude 已获得 `tasty claude …` · `tasty codex …` 权限。
 
-<a id="claude-子智能体的-idle-检查"></a>
+## Claude 子智能体的 idle 检查
+
+可在父 Claude 或 Shell 中运行 `tasty claude idle-check --surface 57`，在不向子智能体发送消息的情况下设置 idle 检查。`--surface` 为必填项，指定要监视的子智能体。可选项 `--caller-surface` 指定接收警告行的 Surface。省略该选项时，警告行会发送到运行命令的 Surface（`TASTY_SURFACE_ID`）。
+
+检查时间、自动登记和检查结束条件，见[配合 Claude 和 Codex 使用](claude-codex.md#claude-子智能体的-idle-检查)。
 
 ## 发送通知
 

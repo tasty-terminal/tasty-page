@@ -1,4 +1,4 @@
-<!-- source-hash: b6aee5cc0fa5 -->
+<!-- source-hash: 8230541b402f -->
 # Hooks, notifications, and webhooks
 
 Hooks run actions in response to Tasty events, notifications show items to check in the app, and webhooks receive HTTP requests from external services. Choose the path that fits your task.
@@ -32,7 +32,7 @@ tasty unset hook --hook <HOOK_ID>
 | `command-completed` | When one command finishes inside the shell (requires bash/zsh shell integration) |
 | `command-completed:<code>` | Only commands that finished with that exit code (e.g. `command-completed:1` = failed commands) |
 | `claude-idle` / `needs-input` / `codex-idle` | Events emitted by the Claude Code / Codex plugins ([Claude and Codex](claude-codex.md)) |
-| `claude-stop-failure` | When a Claude Code turn ends on an API error (server overload, rate limit, authentication failure, and so on). It usually comes with `claude-idle`; when background work is still running, only this one comes |
+| `claude-stop-failure` | Fires when a Claude Code turn ends on an API error (such as server overload, a rate limit, or authentication failure). It usually comes with `claude-idle`, including when the only work left is work the hooks recognize as Monitor. If a background shell or subagent is still running, the child keeps waiting and only `claude-stop-failure` fires. |
 | `claude-error` | When a known error message appears in Claude Code's screen output |
 | `claude-error-stalled` | When Claude Code output remains unchanged for 10 minutes by default (configurable). Outside a background wait, an error in recent output sets a fixed 30-second threshold. Tasty excludes only tasks it recognizes as Monitor from no-output checks. If an older hook reports Monitor as a shell task, that task still counts ([wait-specific thresholds and receiving requirements](claude-codex.md#4-receiving-completion-notifications)) |
 | `claude-quiet-released` | When a `tasty claude quiet` declaration holds no-output warnings and expires, its specified task ends, it is cleared, or the same scope is switched to `-1` |

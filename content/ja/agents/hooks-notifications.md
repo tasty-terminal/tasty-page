@@ -1,4 +1,4 @@
-<!-- source-hash: b6aee5cc0fa5 -->
+<!-- source-hash: 8230541b402f -->
 # フック・通知・ウェブフック
 
 フックは Tasty のイベントに合わせて動作を実行し、通知は確認すべきことをアプリ内に表示します。ウェブフックは外部サービスの HTTP リクエストを受け取ります。必要な経路を選んで設定してください。
@@ -32,7 +32,7 @@ tasty unset hook --hook <HOOK_ID>
 | `command-completed` | シェル内でコマンドが 1 つ終了したとき（bash/zsh シェル統合が必要です） |
 | `command-completed:<コード>` | その終了コードで終了したコマンドのみ（例: `command-completed:1` = 失敗したコマンド） |
 | `claude-idle` / `needs-input` / `codex-idle` | Claude Code / Codex プラグインが送るイベント（[Claude・Codex](claude-codex.md)） |
-| `claude-stop-failure` | Claude Code のターンが API エラー（サーバー過負荷・リクエスト上限・認証失敗など）で終了したとき。通常は `claude-idle` と一緒に届き、バックグラウンドタスクが残っている場合はこれだけが届きます |
+| `claude-stop-failure` | Claude Code のターンが API エラー（サーバー過負荷・リクエスト上限・認証失敗など）で終了したときに発生します。通常は `claude-idle` も発生し、フックが Monitor と認識したタスクだけが残っている場合も両方のイベントが発生します。バックグラウンドのシェルやサブエージェントが残っている場合、子は待機を続け、`claude-stop-failure` だけが発生します。 |
 | `claude-error` | Claude Code の画面出力に既知のエラーメッセージが表示されたとき |
 | `claude-error-stalled` | Claude Code の出力がデフォルトで 10 分間（設定可能）変わらないとき。バックグラウンドタスクの待機中ではないターンでは、直近の出力にエラーがあると 30 秒に固定されます。Tasty が Monitor と認識したタスクだけを出力なし通知の判定から除外します。以前のバージョンのフックが Monitor をシェルタスクとして報告すると、通知の対象になります（[待機ごとの基準と受信条件](claude-codex.md#4-完了通知を受け取る)） |
 | `claude-quiet-released` | `tasty claude quiet` で保留した出力なしの警告があり、時間切れ、指定したタスクの終了、宣言の解除、または同じ対象を `-1` に切り替えたとき |

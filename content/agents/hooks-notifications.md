@@ -31,7 +31,7 @@ tasty unset hook --hook <HOOK_ID>
 | `command-completed` | 셸 안에서 명령 하나가 끝났을 때 (bash/zsh 셸 통합 필요) |
 | `command-completed:<코드>` | 그 종료 코드로 끝난 명령만 (예: `command-completed:1` = 실패한 명령) |
 | `claude-idle` / `needs-input` / `codex-idle` | Claude Code / Codex 플러그인이 보내는 이벤트 ([Claude · Codex](claude-codex.md)) |
-| `claude-stop-failure` | Claude Code 의 턴이 API 에러(서버 과부하·요청 한도·인증 실패 등)로 끝났을 때. 보통 `claude-idle` 과 함께 오고, 백그라운드 작업이 남아 있으면 이것만 옵니다 |
+| `claude-stop-failure` | Claude Code 턴이 API 오류(서버 과부하·요청 한도·인증 실패 등)로 끝날 때 발생합니다. 보통 `claude-idle`도 발생하며, 훅이 Monitor로 인식한 작업만 남았을 때도 두 이벤트가 발생합니다. 백그라운드 셸이나 서브에이전트가 남아 있으면 자식은 계속 기다리며 `claude-stop-failure`만 발생합니다. |
 | `claude-error` | Claude Code 화면 출력에 알려진 에러 문구가 나타났을 때 |
 | `claude-error-stalled` | Claude Code 출력이 기본 10분(설정 가능) 동안 바뀌지 않을 때. 백그라운드 작업 대기가 아닌 턴에서 최근 출력에 오류가 있으면 30초로 고정됩니다. Tasty가 Monitor로 인식한 작업만 무출력 판정에서 제외합니다. 이전 버전의 훅이 Monitor를 셸 작업으로 보고하면 알림 대상에 남습니다([대기별 기준과 수신 조건](claude-codex.md#4-완료-알림-받기)) |
 | `claude-quiet-released` | `tasty claude quiet`로 보류한 출력 없음 경고가 있고 선언 시간이 다 됐거나, 지정한 작업이 끝났거나, 선언을 해제했거나 같은 범위를 `-1`로 바꿨을 때 |

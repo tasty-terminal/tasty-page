@@ -1,4 +1,4 @@
-<!-- source-hash: d20419d44c3f -->
+<!-- source-hash: c533c43a7840 -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -68,7 +68,11 @@ tasty session revoke --token <トークン>
 `ipc.invoke:markdown` で、コマンド名に `-` がある場合は `_` に置き換えます。指定せずに呼び出すと拒否され、人に権限の承認リクエストが届きます。
 `tasty claude spawn` で起動した Claude には、`tasty claude …` · `tasty codex …` の権限がすでに与えられています。
 
-<a id="claude-の子の-idle-チェック"></a>
+## Claude の子の idle チェック
+
+親 Claude またはシェルで `tasty claude idle-check --surface 57` を実行すると、子にメッセージを送らずに idle チェックを設定できます。必須オプションの `--surface` で監視する子を指定します。任意の `--caller-surface` で警告行の送信先サーフェスを指定できます。省略すると、警告行はコマンドを実行したサーフェス（`TASTY_SURFACE_ID`）に送られます。
+
+チェックの時間、自動登録、チェックの終了条件は [Claude・Codex と一緒に使う](claude-codex.md#claude-の子の-idle-チェック) を参照してください。
 
 ## 通知を送る
 

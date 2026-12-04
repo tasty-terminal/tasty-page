@@ -1,4 +1,4 @@
-<!-- source-hash: 6d2708380520 -->
+<!-- source-hash: 6211ec710dc3 -->
 # Working with Claude and Codex
 
 Run Claude Code and Codex CLI in Tasty terminals and follow their status. Install each CLI separately. To delegate work across agents, configure both the hooks and the parent’s result delivery path.
@@ -103,7 +103,7 @@ tasty codex spawn --workspace workers --cwd ~/proj --sandbox read-only \
 | `--prompt <text>` | First instruction sent right after launch |
 | `--surface <ID>` | Parent Surface (default: yourself) |
 
-`spawn` **returns immediately**. There is no separate wait command. With the child’s hooks and [receiving setup](#4-receiving-completion-notifications) in place, the child’s reported idle state is delivered to the parent. Idle does not establish task success. A Claude child is not idle when one of its subagents finishes or when it ends a response while background work is still running. It is reported once the background work finishes and the response that follows ends. The same holds when a [Stop gate](#8-claude-session-profiles-and-the-stop-gate) sends the checklist back and the response continues: the child is reported idle once the response passes the gate and ends. If it leaves a command running in the background that never ends, such as a dev server, it never becomes idle. While a child waits on background work, the parent is notified once if there is no output. The default threshold is 10 minutes; the rules depend on whether Tasty finds the output files ([no-output notifications in section 4](#4-receiving-completion-notifications)).
+`spawn` **returns immediately**. There is no separate wait command. With the child’s hooks and [receiving setup](#4-receiving-completion-notifications) in place, the child’s reported idle state is delivered to the parent. Idle does not establish task success. A Claude child is not idle when one of its subagents finishes or when it ends a response while background work is still running. It is reported once the background work finishes and the response that follows ends. If the only work left when the turn ends is work the hooks recognize as Monitor, the child becomes `idle`. With a [Stop gate](#8-claude-session-profiles-and-the-stop-gate), the child stays `active` while it waits for the decision, even if only Monitor remains. If the gate blocks, the response continues. The child is reported idle once the turn is confirmed to have ended. The turn end is confirmed when all gates pass, with any decision that does not arrive in time counting as a pass. If the next turn starts in the same session while a decision is pending, the previous turn is confirmed to have ended with its last response. If it leaves a command running in the background that never ends, such as a dev server, it never becomes idle. While a child waits on background work, the parent is notified once if there is no output. The default threshold is 10 minutes, and the rules depend on whether Tasty finds the output files. [No-output notifications in section 4](#4-receiving-completion-notifications) are suppressed when the child finishes its turn with only Monitor remaining or waits only on Monitor.
 
 It is safer for the parent to put children in a **different Workspace** than its own. See “[Creating children in an attached remote workspace](#creating-children-in-an-attached-remote-workspace)” below for remote child execution and result delivery requirements. Children run with the tools and settings on the remote computer.
 
@@ -142,7 +142,23 @@ Omitted options follow existing Claude settings. Parent, other child and global 
 
 A returned command does not mean the model has answered. If the provider rejects a model, Tasty does not retry with another model. Check Claude's screen for the actual model and effort.
 
-<a id="idle-checks-for-claude-children"></a>
+### Idle checks for Claude children
+
+Set an idle check from a parent Claude or a shell to watch for the end of a turn without sending the child a message. For a child in a connected remote workspace, the check clears when the turn for an instruction sent after the check was set ends. Pass the required `--surface` option to select the child. The optional `--caller-surface` option selects where the warning line goes. By default, it goes to the Surface running the command (`TASTY_SURFACE_ID`).
+
+```sh
+tasty claude idle-check --surface 57
+```
+
+Once the fixed 120-second interval has elapsed, Tasty writes one warning line to the receiving Surface and ends the check when it reads a state other than `active`. Whenever Tasty sees the child as `active`, including from screen output without a new hook report, the timer resets. If Tasty fails to read the child’s state, the timer keeps running, and Tasty holds the warning for that check and tries reading the state again next time. A state Tasty reads counts as inactivity if it indicates neither `active` nor a child that has exited. This includes `unknown`, which can appear for a disconnected remote child and triggers a warning after 120 seconds. The timer also keeps resetting while the child waits on background work or while a Surface-wide `quiet` declaration is in effect. A fresh 120 seconds starts when the wait or declaration ends. A `quiet --task` declaration for a single task leaves the idle-check timer unchanged.
+
+When the turn being watched ends, the check clears without a warning. This includes a normal `Stop`, a `StopFailure` that ends the turn, and a confirmed turn end when a Stop gate is enabled. The check also clears without a warning if the child exits or its Surface disappears. For a child in a connected remote workspace, the check clears when a turn ends for an instruction sent after the check was set, or when the child exits. If a result arrives later for an instruction sent before the check was set, the check stays in place. A `Stop` while waiting on background work, a response that continues because of the gate, or a subagent finishing keeps the check in place. When a turn ends with only Monitor remaining, the check clears as it does for a normal `Stop`.
+
+`tell` automatically sets the same check only if the message is sent successfully and a Surface other than the target child’s own Surface is available to receive the warning. If you message a working child or answer a child waiting on a question, the check clears when the turn that handles the message or answer ends. `spawn` and `respawn` set the check for a Surface parent only when it gives the child work with `--prompt`. They skip automatic registration for children started from a Codex parent conversation, children with no parent, and children started without a prompt.
+
+After a warning, inspect the child’s state and output and set another check if needed. The warning sends no input to the child and triggers no restart.
+
+When a silent child is marked `stale` without an error, Tasty decides whether to send the no-output warning for each parent separately. If the child is not waiting on background work, Tasty skips the separate no-output warning for a parent that has an idle check set for the child or already received an idle-check warning for the same stretch of silence. The usual no-output notification rules apply to other parents, and a `quiet` declaration may defer or drop the notification. If output stalls while the child is waiting on background work, while it is `active`, or after an error, the same usual rules also apply to parents with idle checks.
 
 ## 4. Receiving completion notifications
 
@@ -166,9 +182,11 @@ The default threshold for a Claude child’s no-output notification is 10 minute
 
 For a child waiting on a background shell or subagent, if all located task output files remain unchanged for the configured time, one line naming the work is written once per wait. In English, it reads `[warning] surface 12: background work <name> has written no output for <min> min`. If Tasty cannot find the work’s output, it writes one line per wait after screen output remains unchanged for the greater of 10 minutes and the configured time. In English, this reads `[warning] surface 12: waiting on background work (<kind>) for <min> min, with no output meanwhile`. Actual notifications follow the app language.
 
-Monitor produces output only when an event occurs. If Monitor is still running in the background when the child finishes its response, the child stays `active`, just as it does when waiting for other background work. There is no `claude-idle` hook event or normal completion notification, and DAG nodes waiting for `spawn` or `tell` to complete keep waiting.
+Monitor produces output only when an event occurs. When the child finishes its response with only work the hooks recognize as Monitor still running, it becomes `idle` once the turn ends. With a Stop gate, the child stays `active` while it waits for the decision. If the gate blocks, the response continues without a `claude-idle` event. Once the turn end is confirmed, Tasty emits `claude-idle` and sends the parent one completion notification. `tasty claude children` shows the child as `idle` even if it stays quiet, so the state does not change to `stale`. A Monitor event briefly makes the child `active` before it returns to `idle`. The parent Surface’s completion log normally requires a new `spawn` or `tell` for another completion line. A `tell` sent to a working child or one waiting for input can produce up to two completion lines. If the message is handled in the turn already in progress, the second line can appear when a later turn the child starts on its own ends, including a turn triggered by a Monitor event. A Codex parent conversation receives a result for each turn through its separate result channel.
 
-Tasty excludes tasks it recognizes as Monitor from no-output checks. If a background Bash task or subagent is still running alongside Monitor, Tasty checks only the other work for output.
+When the child becomes `idle` after a confirmed turn end with only Monitor remaining, task graph (DAG) nodes waiting for `spawn` or `tell` also finish. The next node can start while Monitor is still running.
+
+Tasty suppresses no-output notifications when a child is `idle` after finishing its turn with only Monitor remaining, or when it is waiting only on Monitor. The usual no-output rules apply during a new turn triggered by a Monitor event. If a background Bash task or subagent is still running alongside Monitor, the child waits in `active`. Tasty skips Monitor when checking individual tasks. It uses the other tasks’ output files if it finds them and falls back to screen output if it finds none. When Bash finishes and the child ends its turn with only Monitor remaining, the child becomes `idle` and the parent receives a completion notification.
 
 The no-output notification is recorded in the completion log and wakes a new turn in a parent Claude Code with the mod or Monitor receiving setup described below. This notification path does not apply to children created from a Codex parent conversation. Codex parents receive turn results through the separate return path below.
 
@@ -182,7 +200,7 @@ Pass either `--secs` or `--clear`. `--secs` accepts a positive integer or `-1` a
 
 State and error notifications still arrive during a declaration. When the Claude plugin treats an error as a notification, it ends every declaration on that Surface. When the parent’s completion log records the error, any held warnings go at the end of that line and `claude-quiet-released` does not fire. If the plugin detects error text and emits only `claude-error` while output continues, that event alone leaves the declarations in place.
 
-If you have older hooks installed, run `tasty claude install` again and start a new Claude Code process. If a hook reports Monitor as shell work, a no-output notification may be sent.
+To get hooks that recognize Monitor, run `tasty claude install` again and start a new Claude Code process. If an older hook reports Monitor as shell work, the child keeps waiting and a no-output notification may be sent.
 
 A supported Codex parent conversation receives a result reference when the child’s response ends. Use the event ID in that reference with `tasty codex result` to read the answer. See [Automatic delivery to a Codex parent](#automatic-delivery-to-a-codex-parent) below for connection requirements and supported paths.
 
