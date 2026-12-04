@@ -21,6 +21,7 @@ import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
+import { tzc, fill } from "./time_zone_copy.js";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
 // Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
@@ -929,6 +930,23 @@ const WarnCallout = ({ children }) => (
     <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
   </div>
 );
+// The time format row's caption (General › General): the caption, the example in the chosen format, then the time zone the
+// app shows times in. zone: { name } an IANA name · { offset } read with no IANA name · { unread: true } not read.
+// The "·" stays on the example's line. The zone run starts a new line whole when it doesn't fit the rest of the line, and
+// breaks inside, anywhere, only when it is longer than a whole line. Not read adds the row's warning callout.
+const TZ_MONO = { fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" };
+function TimeFormatCaption({ lang = "en", caption, exampleLabel, example, zone = { name: "Asia/Seoul" } }) {
+  let run;
+  if (zone.unread || zone.name != null) run = <span style={TZ_MONO}>{zone.unread ? "UTC" : zone.name}</span>;
+  else { const [b, r, a] = fill(tzc("settings.general.props_time_zone_unnamed", lang), zone.offset); run = <>{b}<span style={TZ_MONO}>{r}</span>{a}</>; }
+  const [zb, , za] = fill(tzc("settings.general.props_time_zone", lang), null);
+  return (
+    <>
+      <RowCaption>{caption} {exampleLabel} <span style={TZ_MONO}>{example}</span>{"\u00a0·"} <span data-time-zone="" style={{ display: "inline-block", maxWidth: "100%", overflowWrap: "anywhere" }}>{zb}{run}{za}</span></RowCaption>
+      {zone.unread && <WarnCallout>{tzc("settings.general.props_time_zone_unread", lang)}</WarnCallout>}
+    </>
+  );
+}
 const Mono = ({ children }) => (
   <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
     letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{children}</div>
@@ -1270,7 +1288,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         </Row>
         <Row label="Language:" caption={<RowCaption>Changing the language takes effect after Tasty restarts.</RowCaption>}><SSelect options={["English", "한국어", "日本語", "简体中文"]} style={{ width: "var(--tasty-field-width-md)" }} /></Row>
         {/* 2026-10-21 — explorer Properties time format. Applies on Save. */}
-        <Row label="Time format in Properties:" caption={<RowCaption>Used for Modified, Created and Target modified in Explorer Properties, in this computer's time zone. Example: <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>2026-10-21 12:12</span></RowCaption>}>
+        <Row label="Time format in Properties:" caption={<TimeFormatCaption caption="Used for Modified, Created and Target modified in Explorer Properties, in this computer's time zone." exampleLabel="Example:" example="2026-10-21 12:12" zone={{ name: "Asia/Seoul" }} />}>
           <SSelect options={[{ value: "minutes", label: "Minutes" }, { value: "seconds", label: "Seconds" }, { value: "seconds_offset", label: "Seconds and UTC offset" }]} defaultValue="minutes" style={{ width: "var(--tasty-field-width-lg)" }} />
         </Row>
         {/* 2026-10-07 — [webhook] allow_external. On the row grid; the warning callout is the row's own and is ALWAYS shown. Save/Cancel flow. */}
@@ -1381,4 +1399,4 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   return <Scrim onClose={onClose}>{drafted}</Scrim>;
 }
 
-export { SettingsWindow };
+export { SettingsWindow, TimeFormatCaption };
