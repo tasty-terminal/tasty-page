@@ -1,6 +1,7 @@
 // Shared setup for the browser tests in scripts/ (banner-more.test.mjs, reduce-keys.test.mjs): where the build is,
 // the URL prefix the site is served under, a static server for that build, and the Chromium to drive. The tests keep
-// their own checks and their own cleanup. contrast-browser.test.mjs takes only the Chromium (browserPath).
+// their own checks and their own cleanup, and launch the browser with launchBrowser (browser-launch.mjs), which owns
+// its temp folder. contrast-browser.test.mjs takes only the Chromium (browserPath).
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";

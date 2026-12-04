@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 
 // Each test has a node:test timeout of PAGE_MS, so a stuck page fails by name and the runner goes on. The CI step's own
@@ -34,7 +34,7 @@ async function withLanding(t, { path = "/", width = 390, height = 844, motion = 
     server.closeAllConnections();
     await Promise.all([closed, browser?.close()]);
   }, { timeout: LIMIT_MS });
-  browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
+  browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US", hasTouch: touch });
   if (mac !== undefined) {
     await context.addInitScript((platform) => {

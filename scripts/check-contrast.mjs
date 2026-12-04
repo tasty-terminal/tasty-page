@@ -41,6 +41,7 @@ import { PART_MAP } from "../vendor/gallery/parts/part-map.js";
 import { USAGE, parseArgs } from "./contrast-args.mjs";
 import { reportExit, timeoutWriteNote, writeReport } from "./contrast-report.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
+import { launchBrowser } from "./lib/browser-launch.mjs";
 import { installPageLib, missingCellRows, stylesSettled } from "./contrast-page.mjs";
 import { CHECK_LOCALE, SPECIMEN_ROUTES, emptySiteTally, galleryPages, measureRest, reportChrome, runSite, sitePages, siteRules } from "./contrast-site.mjs";
 import { closingTab, createWatchdog, tracked } from "./contrast-watchdog.mjs";
@@ -137,7 +138,7 @@ async function launch() {
   const candidates = [process.env.CHROMIUM_PATH, chromium.executablePath(), "/snap/bin/chromium"].filter(Boolean);
   const executablePath = candidates.find((p) => existsSync(p));
   if (!executablePath) fail(`No browser. Tried: ${candidates.join(", ")}. Set CHROMIUM_PATH.`);
-  return chromium.launch({ executablePath });
+  return launchBrowser({ executablePath });
 }
 
 async function run() {

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath } from "./lib/browser-test.mjs";
 import { installPageLib } from "./contrast-page.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
 import { emptySiteTally, measurePointer, recordAlts, recordReading, walkFocus } from "./contrast-site.mjs";
 
 let browser;
-before(async () => { browser = await chromium.launch({ executablePath: browserPath() }); });
+before(async () => { browser = await launchBrowser({ executablePath: browserPath() }); });
 after(() => browser?.close());
 
 async function fixture(t, html) {

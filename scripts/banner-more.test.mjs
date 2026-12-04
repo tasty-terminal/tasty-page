@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 
 const PAGE = "/design/gallery/overlays-banners/";
@@ -32,7 +32,7 @@ async function withTrigger(t, run) {
     await Promise.all([serverClosed, browser?.close()]);
   }, { timeout: LIMIT_MS });
 
-  browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
+  browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(LIMIT_MS);
   const url = `${urlFor(server, PAGE)}#${SPEC}`;
