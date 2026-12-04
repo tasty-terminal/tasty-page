@@ -36,7 +36,7 @@ export function TimeZoneToastSpec() {
           ["lifetime", "overlay.toast_duration_ms, unchanged (default 2000 ms)"],
           ["after the card", "Settings › General, time format row: zone UTC and a warning callout with props_time_zone_unread, the same words"],
           ["position", "main window stack, toast-stack-offset-bottom"],
-          ["long text", "wraps inside toast-max-width · the card grows down, never wider"],
+          ["long text", "wraps inside toast-max-width · the card grows up from its bottom anchor, never wider"],
         ]}
         tokens={[{ tok: "--tasty-accent-warning", use: "rail", color: "var(--tasty-toast-accent-warning)" }, { tok: "--tasty-toast-max-width", use: "card cap" }, { tok: "--tasty-toast-stack-offset-bottom", use: "main window offset" }]} />
       <Note><b>Copy.</b> <code>toast.time_zone_unread</code>: {TIME_ZONE_LANGS.map((l) => l + " “" + tzc("toast.time_zone_unread", l) + "”").join(" · ")}. It names what happened and what Tasty does instead, and asks nothing: the fix is in the computer's settings, not in Tasty's. Its danger sibling, ToastKind::Error, is for an action that failed, which this isn't. No token and no toast kind was added.</Note>
