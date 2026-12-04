@@ -181,7 +181,7 @@
   합성 값의 재료와 토큰의 의미는 리뷰에서 판단한다.
   변수 함수 표기와 토큰 이름 문법은 별개의 규칙이며, 세부 기준은 [`vendor/TOKENS.md`의 Adding a token](../../vendor/TOKENS.md#adding-a-token)과 검사기 docstring에 있다.
 - `scripts/design-tokens/gen_tokens_json.py`로 `vendor/tokens/tasty.tokens.json`을 다시 만들고 `git diff --exit-code`로 커밋된 파일과 차이가 없는지 확인한다. 이어 `scripts/design-tokens/verify_tokens_json.py`로 이름, 값, 별칭, Latte 값과 CSS에서 추론한 `$type`을 대조한다. 최상위 `$description` 한 필드를 제외하면 JSON은 손으로 고치지 않는다.
-- `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L56-L57)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험(Linux 전용), 배너 더보기 메뉴 시험, 모션 감소 설정의 팝업 키 입력 시험, 랜딩 사이드바 서랍 시험, 대비 측정 브라우저 시험도 자동으로 찾아 실행하므로 빌드 결과(`dist`)와 Chromium이 필요하다.
+- `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L56-L57)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험(Linux 전용), 브라우저 임시 폴더 시험(Linux 전용), 배너 더보기 메뉴 시험, 모션 감소 설정의 팝업 키 입력 시험, 랜딩 사이드바 서랍 시험, 대비 측정 브라우저 시험도 자동으로 찾아 실행하므로 빌드 결과(`dist`)와 Chromium이 필요하다.
 - `npm ci`와 `npm run build`를 실행한다. 빌드 직후 `node --test scripts/contrast-cli.test.mjs`를 별도 단계로 실행한다. 이 시험은 Linux 전용이며 `/proc`를 읽고 `mkfifo`로 FIFO를 만든다. 이어 Chromium을 설치하고 `npm run check-contrast`를 실행한다(위 "렌더링 대비 검사").
 - Chromium에서 작은 HTML을 측정하는 시험은 `scan()`·`measureMarks()`·`measureRows()`·`measureGallery()`·`recordAlts()`·`measurePointer()`·`recordReading()`·`walkFocus()`를 검증한다. [contrast-browser.test.mjs](../../scripts/contrast-browser.test.mjs)
 - `scripts/design-tokens/verify_ground_ink_tokens.py`로 `vendor/tokens/ground-ink-rules.json`의 토큰 목록을 토큰 CSS와 대조한다.
@@ -194,7 +194,7 @@
   키 포커스를 가진 팝업 아래 랜딩 창의 그림은 [`popupKeyFocus`](../../scripts/landing-drawer.test.mjs#L1269)와 [`searchUnderWindow`](../../scripts/landing-drawer.test.mjs#L1303)에서, 검색 바와 그 터미널의 키 포커스 그림은 [`searchKeyFocus`](../../scripts/landing-drawer.test.mjs#L1340)에서 확인한다.
 - 세 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
 - 대비 검사와 브라우저 시험, 공유 이미지 렌더러는 Chromium을 [`scripts/lib/browser-launch.mjs`](../../scripts/lib/browser-launch.mjs)의 `launchBrowser`로 띄운다. 이 도우미가 실행마다 임시 폴더를 만들고 프로세스가 끝날 때 지운다. 지원 범위와 동작은 파일 머리 주석에 있다.
-  실행이 끝나는 경우마다 임시 폴더에 남는 것이 없는지는 [`scripts/browser-temp.test.mjs`](../../scripts/browser-temp.test.mjs)가 확인한다.
+  실행이 끝나는 경우마다 임시 폴더에 남는 것이 없는지는 [`scripts/browser-temp.test.mjs`](../../scripts/browser-temp.test.mjs)가 확인한다. `design.yml`은 이 시험을 `design-source`의 20분 제한에 넣지 않으려고 별도 job `browser-temp`에서 빌드와 Chromium 설치 뒤 5분 제한으로 실행한다.
 
 ## 빌드
 

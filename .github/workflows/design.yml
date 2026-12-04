@@ -107,3 +107,29 @@ jobs:
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         timeout-minutes: 5
         run: node --test scripts/landing-drawer.test.mjs
+
+  # Checks that a browser run leaves nothing in its temp folder however it ends (scripts/browser-temp.test.mjs). It has
+  # its own job so its run does not count against design-source's 20 minutes.
+  browser-temp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - id: chromium
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Test that browser runs leave no temp files
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node --test scripts/browser-temp.test.mjs
