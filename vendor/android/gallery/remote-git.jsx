@@ -419,7 +419,7 @@ export function RemoteGitSection() {
             rows={[
               ["Opening", "git-opening", "conn_opening", "Cancel", "Nothing yet: no head, no views", "Then detection, then the first view"],
               ["Another connection in front", "git-queued", "conn_queued_title, conn_queued_body", "Cancel, Cancel other", "Nothing yet", "As opening"],
-              ["Cancelled while opening", "explorer-cancelled, drawn the same on the Git page", "conn_cancelled", "Try again", "Nothing; whether this screen stays follows the open question on a cancel while opening", "As opening"],
+              ["Cancelled while opening", "As explorer-cancelled: the Git page closes and the host page shows as it was, with no band (decided 2026-12-04, C11)", "None", "None: the page is closed", "Nothing", "From the host page's Git row"],
               ["Closed in the background", "explorer-background, the same on the Git page", "conn_reopenable_title, conn_background_body", "None", "The path and the selected view", "Once, on return: drawn as opening (explorer-background-back), then the selected view runs again"],
               ["No network, waiting", "git-no-network-wait", "conn_no_network_title, conn_no_network_wait", "None", "The head, the switch and the view, under the band", "Nothing to open: the view never left"],
               ["No network, closed", "explorer-no-network-closed, the same on the Git page", "conn_no_network_title, conn_no_network_closed", "Reconnect, off until a network is back", "The path and the selected view", "After Reconnect: the selected view"],

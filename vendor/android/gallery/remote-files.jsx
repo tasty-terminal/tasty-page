@@ -12,6 +12,7 @@ import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmActions, OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { HostPage } from "./remote-host.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
@@ -123,7 +124,6 @@ const CONNECTION = [
   ["explorer-opening", "Opening: before the first folder is known, the title row has no path", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }, { path: null }],
   ["explorer-queued", "Waiting in line behind another screen", "progress",
     { title: s("conn_queued_title"), body: s("conn_queued_body", s("conn_owner_check"), "nas"), actions: <><FrameButton block label={s("btn_cancel")} /><FrameButton block label={s("btn_cancel_other")} /></> }, { path: null }],
-  ["explorer-cancelled", "Cancelled by the user: no failure, only that it was cancelled", "replace", { tone: "empty", title: s("conn_cancelled"), actions: one(s("btn_try_again")) }, { path: null }],
   ["explorer-background", "Closed in the background: reopens once on return, no button", "replace", { tone: "info", title: s("conn_reopenable_title"), body: s("conn_background_body") }],
   ["explorer-background-back", "Back in front: the one reopen, drawn as Opening, then the same folder is read", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }],
   ["explorer-no-network-wait", "No network, waiting: the listing stays under a band", "band", { tone: "warning", title: s("conn_no_network_title"), text: s("conn_no_network_wait") }],
@@ -322,7 +322,12 @@ export function RemoteFilesSection() {
         </Spec>
 
         <Spec id="remote-explorer-states" title="Explorer: connection and SFTP states" when={COPY.remoteExplorerStatesWhen}>
-          <Views>{CONNECTION.map(connectionFrame)}</Views>
+          <Views>
+            {CONNECTION.map(connectionFrame)}
+            <View name="explorer-cancelled" label="Cancelled while opening: Explorer closes and the screen that opened it shows as it was, here the host page, with no band (decided 2026-12-04, C11)">
+              <Phone><HostPage /></Phone>
+            </View>
+          </Views>
           <Views>
             {FILE_FAILURES.map(([name, label, props, page = {}]) => (
               <View key={name} name={name} label={label}><Phone><ExplorerPage {...page}><Replace tone="error" {...props} /></ExplorerPage></Phone></View>
@@ -333,7 +338,7 @@ export function RemoteFilesSection() {
               ["Form", "Explorer holds one SFTP connection. A state that leaves no listing to show takes the listing's place, as a progress block or a Replace, with the button where the listing was. A state under which the listing is still good is a band over it: waiting for a network, and the hint that the connection may be lost. When there is no listing yet, while opening or reading a folder, waiting for a network is a band over the progress block, which stays"],
               ["Words and buttons", "The connection table's and the SFTP table's, as the host page shows them in bands: the same strings, the same button for each state. Only the form differs"],
               ["Title row", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place"],
-              ["Cancelled", `Not a failure: ${s("conn_cancelled")} with no glyph, and ${s("btn_try_again")} to open again`],
+              ["Cancelled", "Cancel while opening, waiting in line, or reopening on return closes Explorer and goes back to the screen that opened it, as it was, with no band: the host page, or the Git page for Explorer opened from a worktree row. It is not a failure, and the row that opened Explorer opens it again. Decided 2026-12-04 (C11)"],
               ["Closed in the background", "No button: back in front, the page reopens once, drawn as Opening, and reads the folder it was showing"],
               ["Reconnect", "Opens SFTP again and reads the folder the title row shows"],
               ["A folder that cannot be read", "The SFTP failure's words in place of the listing. Permission denied, not found and a failure with a code have no button: Up and Back lead out, Reload reads again. No answer in time gives Try again; a lost connection and a failure with no code give Reconnect"],
@@ -410,7 +415,7 @@ export function RemoteFilesSection() {
               ["No network, closed", "As explorer-no-network-closed, in place of the receiving block", "conn_no_network_title, conn_no_network_closed", "Reconnect, not available until a network is back"],
               ["Network back, network changed", "As explorer-network-back, explorer-network-changed", "conn_reopenable_title, conn_network_back_body, conn_network_changed_title", "Reconnect, available"],
               ["Host deleted", "As explorer-host-gone", "conn_profile_gone_title", "Go to Remote"],
-              ["Cancelled", "While receiving, Cancel does what Back does. While reopening, as explorer-cancelled. Both are product questions still asked: whether the receiving block keeps Cancel, and whether a cancelled page stays or closes", "conn_cancelled", "Try again, as drawn until the questions are answered"],
+              ["Cancelled", "While receiving, Cancel does what Back does (decided 2026-12-04, C12). While reopening, Cancel closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it. No band (decided 2026-12-04, C11)", "None", "None: the viewer is closed"],
               ["Session lost, SFTP connection lost", "image-conn-session-lost, image-sftp-lost", "conn_session_lost_title, file_lost", "Reconnect"],
               ["Channel refused, app state signal missing, the SSH causes", "As the Explorer frames of the same names", "conn_channel_failed_*, conn_no_signal_*, conn_auth_failed and the rest", "As Explorer"],
               ["SFTP: permission denied, not found, other with a code", "image-sftp-not-found, image-sftp-other", "file_permission_denied, file_not_found, file_other", "None"],

@@ -13,7 +13,7 @@ import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmActions, OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { LANGS } from "./remote-languages.jsx";
-import { ENTRIES, FOLDER } from "./remote-files.jsx";
+import { ENTRIES, ExplorerPage, FOLDER } from "./remote-files.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
 
@@ -193,7 +193,6 @@ const RECEIVING_STATES = [
   ["doc-conn-opening", "Reopening after Reconnect or Try again", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }],
   ["doc-conn-queued", "Reopening, in line behind another screen", "progress",
     { title: s("conn_queued_title"), body: s("conn_queued_body", s("conn_owner_git"), "build-box"), actions: <><FrameButton block label={s("btn_cancel")} /><FrameButton block label={s("btn_cancel_other")} /></> }],
-  ["doc-conn-cancelled", "Reopening cancelled: as explorer-cancelled, still asked (L3a question 4)", "replace", { tone: "empty", title: s("conn_cancelled"), actions: one(s("btn_try_again")) }],
   ["doc-conn-background", "Closed in the background while receiving: reopens once on return and receives again", "replace", { tone: "info", title: s("conn_reopenable_title"), body: s("conn_background_body") }],
   ["doc-receiving-no-network", "No network, waiting: a band over the receiving block, which keeps its last progress", "band", { tone: "warning", title: s("conn_no_network_title"), text: s("conn_no_network_wait") }],
   ["doc-receiving-maybe-lost", "May be lost: the hint band over the receiving block, no button", "band", { tone: "warning", text: s("conn_maybe_lost_band") }],
@@ -358,12 +357,17 @@ export function RemoteDocsSection() {
               <Phone><DocPage bands={<BlockedBand kinds={["doc_blocked_read"]} />}><Readme images={failedImages(["shots/split-view.png"])} /></DocPage></Phone>
             </View>
           </Views>
-          <Views>{RECEIVING_STATES.map(receivingFrame)}</Views>
+          <Views>
+            {RECEIVING_STATES.map(receivingFrame)}
+            <View name="doc-conn-cancelled" label="Reopening cancelled: closes the viewer and returns to the screen that opened it, with no band, here Explorer (decided 2026-12-04, C11)">
+              <Phone><ExplorerPage /></Phone>
+            </View>
+          </Views>
           <SpecTable head={["State", "Frame", "Words", "Buttons"]} mono={[1, 2]}
             rows={[
               ["Receiving", "doc-receiving, doc-receiving-unknown", "recv_title, recv_amount_known, recv_amount_unknown", `${s("btn_cancel")}, which does what Back does: as the image viewer, still asked (L3a question 5)`],
               ["Size confirmation, over the limit, size unknown", `As S7: explorer-size-confirm-doc (over ${DOC_ASK}), explorer-over-limit-doc (over ${DOC_LIMIT}); no size: doc-receiving-unknown`, "size_confirm_title, size_confirm_body_doc, size_confirm_ok, size_over_title, size_over_body_doc", "Before receiving, in Explorer: Cancel and Open on the confirmation; Close on the over-the-limit band, as on every Explorer band. The viewer does not open"],
-              ["Past the limit while receiving", "doc-over-limit: a Replace in the viewer, in the receiving block's place", "recv_over_title, recv_over_body_doc", "None on the Replace: Back returns to the folder"],
+              ["Past the limit while receiving", "doc-over-limit: a Replace in the viewer, in the receiving block's place", "recv_over_title, recv_over_body_doc", "None on the Replace: Back closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it"],
               ["Cannot be opened", "doc-failed", "doc_failed_title, doc_failed_body", "None"],
               ["Blocked (observed)", "doc-blocked, doc-blocked-emptied", "doc_blocked_title, doc_blocked_body, doc_blocked_web and the five other kinds, doc_image_failed", "Close on the band"],
               ["Blocked where the app could not see", "doc-maybe-blocked", "None", "None"],
@@ -371,7 +375,7 @@ export function RemoteDocsSection() {
               ["External link", "doc-link-confirm, doc-link-confirm-long", "doc_link_title, doc_link_body, doc_link_ok", "Cancel and Open"],
               ["A link that is not a web address (proposal, question 1)", "doc-link-refused", "doc_link_refused", "Close on the band"],
               ["Opening, another connection in front", "doc-conn-opening, doc-conn-queued", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
-              ["Cancelled", "doc-conn-cancelled: as explorer-cancelled, still asked (L3a question 4)", "conn_cancelled", "Try again, as drawn until it is answered"],
+              ["Cancelled", "doc-conn-cancelled: Cancel while reopening closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it. No band (decided 2026-12-04, C11)", "None", "None: the viewer is closed"],
               ["Closed in the background", "doc-conn-background", "conn_reopenable_title, conn_background_body", "None: reopens once on return"],
               ["No network, waiting", "doc-receiving-no-network: a band over the receiving block", "conn_no_network_title, conn_no_network_wait", "None on the band; the block keeps Cancel"],
               ["May be lost (hint)", "doc-receiving-maybe-lost: the hint band over the receiving block", "conn_maybe_lost_band", "None on the band; the block keeps Cancel"],
