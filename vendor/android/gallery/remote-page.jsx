@@ -3,7 +3,7 @@
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { ListPopupHeading, ListPopupRow } from "../parts/list-popup.jsx";
-import { FrameButton, Replace } from "../parts/feedback.jsx";
+import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { GroupHeading, ListRow } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
@@ -104,7 +104,13 @@ export function TastyMenuWithRemote({ pressed, t = s, ts = st }) {
   );
 }
 
-const BAD_FILE = ["profiles.toml: expected `=` after key at line 4, column 9"];
+// The Remote page's content when it has no hosts: the two ways to add hosts.
+function HostsEmpty() {
+  return (
+    <Replace tone="empty" glyph="remote" title={s("remote_hosts_empty_title")} body={s("remote_hosts_empty_body")}
+      actions={<><FrameButton block primary label={s("remote_add_host")} /><FrameButton block label={s("remote_edit_config")} /></>} />
+  );
+}
 
 export function RemotePageSection() {
   return (
@@ -132,14 +138,11 @@ export function RemotePageSection() {
           <Views>
             <View name="remote-hosts-loading" label="Loading"><Phone><RemotePage><ProgressBlock title={s("remote_loading")} /></RemotePage></Phone></View>
             <View name="remote-hosts-empty" label="No hosts">
-              <Phone><RemotePage sessions={{ open: 0, closed: [] }}>
-                <Replace tone="empty" glyph="remote" title={s("remote_hosts_empty_title")} body={s("remote_hosts_empty_body")}
-                  actions={<><FrameButton block primary label={s("remote_add_host")} /><FrameButton block label={s("remote_edit_config")} /></>} />
-              </RemotePage></Phone>
+              <Phone><RemotePage sessions={{ open: 0, closed: [] }}><HostsEmpty /></RemotePage></Phone>
             </View>
-            <View name="remote-hosts-bad-file" label="Hosts file not in Tasty's format">
-              <Phone><RemotePage>
-                <Replace tone="error" title={s("remote_profiles_bad_title")} body={s("remote_profiles_bad_body")} detail={<RemoteText label={s("text_details")} lines={BAD_FILE} />} />
+            <View name="remote-hosts-bad-file" label="The first open after the app set an unreadable hosts file aside: the empty list, with one band to close">
+              <Phone><RemotePage sessions={{ open: 0, closed: [] }} bands={<Band tone="warning" title={s("remote_profiles_reset_title")} text={s("remote_profiles_reset_body")} closable />}>
+                <HostsEmpty />
               </RemotePage></Phone>
             </View>
             <View name="remote-hosts-load-failed" label="Other load failure: the kind's words, with Details">
@@ -168,7 +171,8 @@ export function RemotePageSection() {
               ["Sessions group", `A summary row of the sessions this app opened, then one row per recent closing kept: alias, why it closed, and ${s("remote_session_retryable")} when the record says it can be retried. Closings past the kept number drop off without a row. The row's name: a session record gives the host, port and user, not the alias. When one host alone answers to them, its alias. When two or more do, or none, user@host in mono, with :port when the port is not 22; no alias is guessed`],
               ["Why a session closed", `The session record's cause, one of three kinds. Released: ${s("remote_session_released")}, not a failure, no mark. Lost: ${s("remote_session_lost")} with ${s("remote_session_retryable")}; the record's detail, the server's disconnect message or the connection's error as it came, shows under the row in a box labeled ${s("text_from_remote")}, display only and gone with the page. A kind this version does not know: the record's own text on the detail line, and the mark as the record says. Why the app closed a connection (in the background, the network changed) is not kept with the session; the host page says it while that screen is open`],
               ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],
-              ["Hosts file not readable", "Replace for the whole page, with its reason under Details. The file is a whole, so no row can be fixed alone"],
+              ["Hosts file set aside", `When the hosts file is read to the end but cannot be used (not UTF-8, not TOML, a version this app does not read, or a rule broken), or the read stops at the size limit (over the limit), the app renames it aside in the same folder. Only when the rename succeeds does it write an empty one and show the page empty; when the rename fails, it writes nothing and the page stays an error: the same Replace as remote-hosts-load-failed, with the kind's words (${s("fail_profile_bad_file")} or ${s("fail_profile_too_large")}) and Details. After a rename that succeeded, the next open of the page shows one warning band over the No hosts content: ${s("remote_profiles_reset_title")}, then what happened. It shows once: closing it or leaving the page ends it, and it does not come back. Its one button is Close. The band does not name the kept file: it sits in the app's own storage, where the user cannot open it, and a timestamped name gives nothing to act on. Keys and SSH config are not part of the hosts file, so the band says they are unchanged`],
+              ["Hosts file not opened", "A failure to open or read the file (Io) leaves it as it is and stays a Replace with the kind's words and its reason under Details. A file that could not be set aside shows the same Replace, with its kind's words"],
               ["Loading", "In place of the content"],
             ]} />
           <Prose k="remoteHostsNote" />

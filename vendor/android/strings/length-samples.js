@@ -25,8 +25,6 @@ export const SAMPLES = {
   remote_sessions_none: { ja: "Tasty が開いたセッションはありません", ko: "Tasty가 연 세션 없음", "zh-Hans": "没有由 Tasty 打开的会话" },
   remote_sessions_note: { ja: "最近閉じたセッションだけを履歴に残します。古いものは順次、履歴から消えます。", ko: "최근에 닫힌 세션만 기록에 남습니다. 오래된 세션은 기록에서 사라집니다.", "zh-Hans": "只保留最近关闭的会话记录。较早关闭的会话会从记录中移除。" },
   remote_session_retryable: { ja: "再試行可能", ko: "다시 시도 가능", "zh-Hans": "可重试" },
-  remote_profiles_bad_title: { ja: "ホストファイルを読み込めません", ko: "호스트 파일을 읽을 수 없음", "zh-Hans": "无法读取主机文件" },
-  remote_profiles_bad_body: { ja: "ファイルの形式が Tasty に対応していません。Tasty はファイルを変更しませんでした。", ko: "파일이 Tasty 형식이 아닙니다. Tasty는 파일을 그대로 두었습니다.", "zh-Hans": "文件格式与 Tasty 要求的格式不符。Tasty 未修改该文件。" },
   remote_profiles_failed_title: { ja: "ホストを読み込めません", ko: "호스트를 불러올 수 없음", "zh-Hans": "无法加载主机" },
   problem_alias_short: { ja: "接続先に指定不可", ko: "연결 대상 아님", "zh-Hans": "不可作连接目标" },
   problem_alias_long: { ja: "SSH はこの別名を接続先として使用できません。SSH 設定で該当する Host ブロックを変更してください。", ko: "SSH에서 이 별칭을 연결 대상으로 사용할 수 없습니다. SSH 설정에서 해당 Host 블록을 수정하세요.", "zh-Hans": "SSH 无法将此别名用作连接目标。请修改 SSH 配置中对应的 Host 块。" },
@@ -435,6 +433,8 @@ export const SAMPLES = {
   doc_link_ok: { ja: "開く", ko: "열기", "zh-Hans": "打开" },
   doc_link_refused: { ja: "Tasty でドキュメントから開けるのはウェブリンクのみです。%1$s はウェブリンクではありません。", ko: "Tasty에서는 문서에 있는 웹 링크만 열 수 있습니다. %1$s 링크는 웹 링크가 아닙니다.", "zh-Hans": "Tasty 只能打开文档中的网页链接。%1$s 不是网页链接。" },
   doc_image_failed: { ja: "画像を読み込めませんでした", ko: "이미지를 불러오지 못했습니다", "zh-Hans": "图像加载失败" },
+  remote_profiles_reset_title: { ja: "ホストファイルを読み込めませんでした", ko: "호스트 파일을 읽을 수 없음", "zh-Hans": "无法读取主机文件" },
+  remote_profiles_reset_body: { ja: "Tasty は元のホストファイルを別名で残し、空のホスト一覧に切り替えました。鍵と SSH 設定に変更はありません。", ko: "Tasty가 기존 호스트 파일의 이름을 바꿔 보관하고 빈 호스트 목록으로 전환했습니다. 키와 SSH 설정은 그대로입니다.", "zh-Hans": "Tasty 将原主机文件改名保留，并改用空的主机列表。密钥和 SSH 配置均未更改。" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
