@@ -50,6 +50,9 @@ function Pages({ lang }) {
           <ListRow icon="settings" name={t("host_check_settings")} detail={t("host_check_settings_sub")} chevron />
           <ListRow icon="terminal" name={t("host_shell")} detail={t("host_shell_auto_sub")} end={<RowValue mono>auto</RowValue>} />
           <ListRow icon="plus" name={t("host_add_key")} disabled reason={t("host_add_key_limit")} />
+          <ListRow icon="plus" name={t("host_add_key")} detail={t("host_add_key_no_stored")} chevron />
+          <ListRow icon="plus" name={t("host_add_key")} disabled reason={t("host_add_key_unreadable")} />
+          <ListRow icon="plus" name={t("host_add_key")} disabled reason={t("host_add_key_none_left")} />
           <ProgressRow label={t("conn_queued_title")} cancel={<FrameButton label={t("btn_cancel")} />} />
           <Band tone="info" text={t("conn_queued_body", t("conn_owner_explorer"), "nas")} actions={<FrameButton label={t("btn_cancel_other")} />} />
           <Band tone="error" title={t("conn_local_denied")} text={t("conn_local_denied_body")} actions={<FrameButton label={t("btn_ask_permission")} />} />

@@ -447,6 +447,8 @@ export const SAMPLES = {
   conn_host_key_reason_revoked_list: { ja: "失効した鍵の一覧を読み込めない", ko: "폐기된 키 목록을 읽을 수 없음", "zh-Hans": "无法读取已撤销的密钥列表" },
   conn_host_key_reason_rsa_short: { ja: "サーバーの RSA 鍵が短すぎる", ko: "서버 RSA 키 길이 부족", "zh-Hans": "服务器的 RSA 密钥过短" },
   conn_host_key_reason_other: { ja: "その他", ko: "기타", "zh-Hans": "其他" },
+  host_add_key_no_stored: { ja: "保存済みの鍵なし。「鍵」で作成", ko: "저장된 키가 없습니다. ‘키’에서 만드세요", "zh-Hans": "没有已存储的密钥，请在“密钥”中创建" },
+  host_add_key_unreadable: { ja: "保存済みの鍵を読み込めません", ko: "저장된 키를 읽을 수 없습니다", "zh-Hans": "无法读取已存储的密钥" },
   // settings.js
   menu_settings: { ja: "設定", ko: "설정", "zh-Hans": "设置" },
   settings_title: { ja: "設定", ko: "설정", "zh-Hans": "设置" },

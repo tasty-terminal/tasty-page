@@ -13,6 +13,7 @@ import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmActions, ConfirmBody, HOSTS, LONG_STDERR, OverPage, PHONE, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { KeysPage } from "./remote-keys.jsx";
 import { RemotePage } from "./remote-page.jsx";
 
 const PROBLEM = { alias: ["problem_alias_long", "btn_edit_config"], keys: ["problem_keys_long", null], missing_key: ["problem_missing_key_long", null] };
@@ -27,7 +28,9 @@ function CheckRow({ check = { state: "never" }, busy }) {
 }
 
 // The host page. bands: what sits on top of the content. keys: the host's keys; missing: a key that no longer exists.
-export function HostPage({ h = HOSTS[0], bands = null, check, busy, pressed, keys = h.keys, missing = [], limit = false, noneLeft = false, children }) {
+// Add key: limit, 100 keys; unreadable, the saved keys could not be read; noStored, no key is saved at all (the row
+// opens the Keys page); noneLeft, keys are saved and this host uses each of them.
+export function HostPage({ h = HOSTS[0], bands = null, check, busy, pressed, keys = h.keys, missing = [], limit = false, unreadable = false, noStored = false, noneLeft = false, children }) {
   return (
     <PageFrame title={h.alias} more pressed={pressed}>
       {bands}
@@ -46,7 +49,8 @@ export function HostPage({ h = HOSTS[0], bands = null, check, busy, pressed, key
           {keys.map((k) => (
             <ListRow key={k} icon="lock" name={k} nameMono end={<>{missing.includes(k) && <Mark tone="warning">{s("problem_missing_key_short")}</Mark>}<RowButton icon="close" label={s("host_remove_key", k)} /></>} />
           ))}
-          <ListRow icon="plus" name={s("host_add_key")} disabled={limit || noneLeft} reason={limit ? s("host_add_key_limit") : noneLeft && s("host_add_key_none_left")} pressed={pressed === "add-key"} />
+          <ListRow icon="plus" name={s("host_add_key")} detail={noStored ? s("host_add_key_no_stored") : undefined} chevron={noStored && !limit && !unreadable}
+            disabled={limit || unreadable || noneLeft} reason={limit ? s("host_add_key_limit") : unreadable ? s("host_add_key_unreadable") : noneLeft && s("host_add_key_none_left")} pressed={pressed === "add-key"} />
           <GroupHeading label={s("remote_sessions_heading")} rule />
           {h.open + h.closed === 0
             ? <ListRow name={s("remote_host_no_sessions")} />
@@ -164,7 +168,13 @@ export function RemoteHostSection() {
             <View name="host-checked-failed" label="Connection check failed"><Phone><HostPage check={{ state: "failed" }} bands={<Band tone="error" title={s("conn_failed", "build-box")} detail={remote()} actions={retry} />} /></Phone></View>
             <View name="host-busy" label="Saving the host: no new connection"><Phone><HostPage busy /></Phone></View>
             <View name="host-key-limit" label="100 keys: Add key not available"><Phone><HostPage h={HOSTS[1]} limit /></Phone></View>
-            <View name="host-no-keys-left" label="Every key already on the host"><Phone><HostPage h={HOSTS[1]} keys={["id_ed25519", "work", "yubi-backup"]} noneLeft /></Phone></View>
+            <View name="host-no-keys-left" label="Every saved key already on the host"><Phone><HostPage h={HOSTS[1]} keys={["id_ed25519", "work", "yubi-backup"]} noneLeft /></Phone></View>
+            <View name="host-no-stored-keys" label="No key saved at all: Add key opens the Keys page"><Phone><HostPage keys={[]} noStored /></Phone></View>
+            <View name="host-no-stored-keys-open" label="Add key with no key saved: the Keys page over the host page. Back returns to the host page; a key made here is not added to the host">
+              <Phone><KeysPage><Replace tone="empty" glyph="lock" title={s("keys_empty_title")} body={s("keys_empty_body")}
+                actions={<><FrameButton block primary label={s("keys_create")} /><FrameButton block label={s("keys_import")} /></>} /></KeysPage></Phone>
+            </View>
+            <View name="host-keys-unreadable" label="Saved keys can't be read: Add key not available"><Phone><HostPage unreadable /></Phone></View>
             <View name="host-saved" label="Saved"><Phone><HostPage bands={<Band tone="success" text={s("save_done")} closable />} /></Phone></View>
             <View name="host-save-failed" label="Not saved"><Phone><HostPage bands={<Band tone="error" title={s("save_failed")} text={s("fail_profile_invalid")} detail={details("alias \"nas\" is already used by another host")} closable />} /></Phone></View>
             <View name="host-save-unchanged" label="Saved, nothing changed: stays here, no band"><Phone><HostPage /></Phone></View>
@@ -228,7 +238,7 @@ export function RemoteHostSection() {
               ["Connection", "Check connection, with the last result on its detail line: not checked, connected (success ink), failed (danger ink, the band says why), cancelled. While it runs the row turns into a progress row with Cancel"],
               ["Open", "Explorer, Git (asks for a remote path first), Settings check"],
               ["Host", "Shell, with its value at the end: auto says it is detected on connect, any other value says you set it. Tapping opens the shell list popup"],
-              ["Keys", "One row per key the host uses, each with a remove button. A key that no longer exists keeps its row with a Missing key mark. Add key opens the keys not on this host; one being deleted stays in place, not available. With 100 keys Add key is not available and says why"],
+              ["Keys", "One row per key the host uses, each with a remove button. A key that no longer exists keeps its row with a Missing key mark. Add key opens the keys not on this host; one being deleted stays in place, not available. Add key has four other states, in this order. With 100 keys: not available, and says why. The saved keys can't be read: not available, and says so; the page reads them again when it opens again. No key is saved at all: available, its second line says so, and it opens the Keys page over this page, where the key is made or imported; Back returns here, and a key made there is not added to this host until Add key picks it. Keys are saved and this host uses each of them: not available, and says so"],
               ["Sessions", "This host's open and recently closed sessions. A closed session counts here by the Remote page's rule: only when this host alone answers to the session's host, port and user. The hint that this connection may be lost follows the same rule"],
               ["Save results", "Renaming the host, setting its shell or its keys. Saved: a success band; a rename gives its info band about SSH config instead. Not saved: an error band saying nothing changed, with the cause. Nothing changed (the profile already had these values): stays here with no band, the row shows the value. Saved, sync failed: a warning band"],
               ["Delete host results", "Deleted: back on Remote with a success band. Not deleted (failed before writing): back on Remote with the host still listed and an error band saying nothing changed. Nothing changed (already gone): back on Remote, no band. Deleted, sync failed: back on Remote with a warning band. When the host left the file but the app could not let go of what it had registered for it, the result is still one of these four and the page says nothing more: nothing is left for the user to do"],

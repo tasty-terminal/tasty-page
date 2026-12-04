@@ -176,7 +176,7 @@ export function RemoteKeysSection() {
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Place", "A page of its own, from the Remote page's More. Keys are shared by every host, so they sit under Remote, not under one host"],
+              ["Place", "A page of its own, from the Remote page's More. Keys are shared by every host, so they sit under Remote, not under one host. A host page's Add key opens it too when no key is saved; Back then returns to that host page"],
               ["Title row", `Back, ${s("keys_title")}, + (${s("keys_add")}), which opens ${s("keys_create")} and ${s("keys_import")}`],
               ["Key row", `Lock glyph, the name in mono, then the hosts that use it by alias (one host: its alias; more: the count, then the aliases), or ${s("key_unused")}, and ${s("key_locked")} for a key locked with a passphrase. The line is cut at its end; the Delete confirmation lists the hosts, five at most, then how many more. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
               ["Key actions", `${s("key_copy_public")}, not available for a key with no public key. ${s("key_delete")}; for a key being deleted, ${s("key_finish_delete")} in its place`],
