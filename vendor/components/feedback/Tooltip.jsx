@@ -18,7 +18,9 @@ import { placeTooltip, tooltipMaxWidth } from "./tooltip-place.js";
  *   a top anchor; any other side kept; clamped to the window edges. It shows only while the anchor is on screen
  *   (not clipped away, not covered), and comes back when the anchor does. Before hydration, and where popover is
  *   missing, it falls back to the in-place bubble below.
- * - Forced (`open`, specimens and kits that place it themselves): drawn in place, next to the anchor.
+ * - Forced (`open`, specimens and kits that place it themselves): drawn in place, next to the anchor. Inside a Stage
+ *   ([data-tooltip-bounds]) a bubble that would start left of the stage's scroll start, where no scroll reaches,
+ *   is moved right to that start plus the offset. A frozen state-grid cell is left as it is.
  *
  * `align="end"` puts the bubble's end edge on the anchor's end edge (the Linux settings close button).
  * Tooltips anchored in a pane tab strip or pane head over native content follow Layouts › Pane tab strip.
@@ -45,6 +47,7 @@ const CSS = `
   display: none;
   opacity: 0;
   pointer-events: none;
+  translate: var(--tasty-tooltip-shift, 0px) 0;
   transition: opacity var(--tasty-motion-ui-fast) var(--tasty-ease-ui);
 }
 @supports (transition-behavior: allow-discrete) {
@@ -199,6 +202,61 @@ function liveTooltip(anchor, bubble, settings) {
   };
 }
 
+// Forced bubbles inside a Stage: one watcher per stage moves each bubble that would start left of the stage's scroll
+// start. It reruns when a bubble, an anchor or the stage changes size, when anything in the stage changes its style,
+// class or children (a kit moving its anchor), and when fonts load.
+const stages = new Map();
+function measureForced(stage, set) {
+  const s = stage.getBoundingClientRect();
+  const origin = s.left + stage.clientLeft - stage.scrollLeft;
+  for (const bubble of set) {
+    const r = bubble.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    const prev = parseFloat(bubble.style.getPropertyValue("--tasty-tooltip-shift")) || 0;
+    const natural = r.left - prev;
+    const offset = natural < origin ? px(bubble, "--tasty-tooltip-offset") : 0;
+    if (offset === null) continue; // the token cannot be read: this bubble is left where it is
+    const shift = natural < origin ? origin + offset - natural : 0;
+    if (Math.abs(shift - prev) < 0.5) continue;
+    if (shift === 0) bubble.style.removeProperty("--tasty-tooltip-shift");
+    else bubble.style.setProperty("--tasty-tooltip-shift", shift + "px");
+  }
+}
+let fontsHooked = false;
+function forcedTooltip(stage, bubble, anchor) {
+  let entry = stages.get(stage);
+  if (!entry) {
+    const set = new Set();
+    entry = { set, anchors: new Set(), raf: 0 };
+    entry.run = () => { if (!entry.raf) entry.raf = requestAnimationFrame(() => { entry.raf = 0; measureForced(stage, set); }); };
+    entry.ro = new ResizeObserver(entry.run);
+    entry.ro.observe(stage);
+    entry.mo = new MutationObserver((records) => { if (records.some((r) => !set.has(r.target))) entry.run(); });
+    entry.mo.observe(stage, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+    stages.set(stage, entry);
+  }
+  if (!fontsHooked && document.fonts) {
+    fontsHooked = true;
+    document.fonts.addEventListener("loadingdone", () => stages.forEach((e) => e.run()));
+  }
+  entry.set.add(bubble);
+  entry.ro.observe(bubble);
+  entry.ro.observe(anchor);
+  measureForced(stage, entry.set);
+  return () => {
+    entry.set.delete(bubble);
+    entry.ro.unobserve(bubble);
+    entry.ro.unobserve(anchor);
+    bubble.style.removeProperty("--tasty-tooltip-shift");
+    if (entry.set.size === 0) {
+      entry.ro.disconnect();
+      entry.mo.disconnect();
+      if (entry.raf) cancelAnimationFrame(entry.raf);
+      stages.delete(stage);
+    }
+  };
+}
+
 export function Tooltip({ content, placement = "top", align = "center", open = false, className = "", children, ...rest }) {
   ensureCss();
   const anchorRef = useRef(null);
@@ -213,6 +271,10 @@ export function Tooltip({ content, placement = "top", align = "center", open = f
     const anchor = anchorRef.current, bubble = bubbleRef.current;
     if (!anchor || !bubble) return undefined;
     if (layer && !open) return liveTooltip(anchor, bubble, () => settings.current);
+    if (open && typeof ResizeObserver !== "undefined") {
+      const stage = anchor.closest("[data-tooltip-bounds]");
+      if (stage && !anchor.closest(".sg-frozen")) return forcedTooltip(stage, bubble, anchor);
+    }
     return undefined;
   }, [layer, open]);
 
