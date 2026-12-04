@@ -194,6 +194,7 @@
   키 포커스를 가진 팝업 아래 랜딩 창의 그림은 [`popupKeyFocus`](../../scripts/landing-drawer.test.mjs#L1269)와 [`searchUnderWindow`](../../scripts/landing-drawer.test.mjs#L1303)에서, 검색 바와 그 터미널의 키 포커스 그림은 [`searchKeyFocus`](../../scripts/landing-drawer.test.mjs#L1340)에서 확인한다.
 - 세 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
 - 대비 검사와 브라우저 시험, 공유 이미지 렌더러는 Chromium을 [`scripts/lib/browser-launch.mjs`](../../scripts/lib/browser-launch.mjs)의 `launchBrowser`로 띄운다. 이 도우미가 실행마다 임시 폴더를 만들고 프로세스가 끝날 때 지운다. 지원 범위와 동작은 파일 머리 주석에 있다.
+  실행이 끝나는 경우마다 임시 폴더에 남는 것이 없는지는 [`scripts/browser-temp.test.mjs`](../../scripts/browser-temp.test.mjs)가 확인한다.
 
 ## 빌드
 
