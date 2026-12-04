@@ -43,7 +43,8 @@ function BannerShell({ recessed, zIndex, children }) {
 }
 
 // top-right affordance — TTL countdown number ↔ X. The X reveals on banner
-// hover for BOTH kinds; a TTL banner shows the seconds when not hovered.
+// hover for BOTH kinds; a TTL banner shows the seconds when not hovered. An open ⋯ menu is not hover: the X
+// shows only while the pointer is on the card, as in the app (banner.rs draws the close button on banner_hovered alone).
 function BannerDismiss({ ttl, bannerHover, backgrounded, onClose }) {
   const [n, setN] = React.useState(ttl || 0);
   React.useEffect(() => { setN(ttl || 0); }, [ttl]);
@@ -68,8 +69,8 @@ function BannerDismiss({ ttl, bannerHover, backgrounded, onClose }) {
 }
 
 // ── the "more" (⋯) overflow menu — per-app opt-outs behind one trigger ──
-// Lives in the affordance column, LEFT of the ×, same hover reveal rule; stays
-// lit while open. Rows are permanent Settings writes, so the copy says off /
+// Lives in the affordance column, LEFT of the ×, same hover reveal rule; while its
+// menu is open it stays drawn and lit with the pointer off the card, where the × hides. Rows are permanent Settings writes, so the copy says off /
 // disable (never "pause"). The label's fixed text never truncates; the
 // interpolated program name (mono) shrinks and ellipsises, so the menu stays
 // between --tasty-banner-more-menu-min-width and -max-width in every locale.
@@ -97,7 +98,7 @@ function MoreLabel({ text, app, after }) {
 // ── keys and focus for the open ⋯ menu, matched to the app (RULES.md "Popup focus") ──
 // The menu opens holding the popup key focus and takes DOM focus, with no row active. Popup key ownership and widget
 // focus are separate, as in the app: Tab and Shift+Tab move widget focus as usual, through the enabled rows and to
-// the trigger or Dismiss, and the menu stays open and keeps the key focus (focused border, terminal unfocused).
+// the trigger or Dismiss (Dismiss only while the pointer is on the card), and the menu stays open and keeps the key focus (focused border, terminal unfocused).
 // The keyboard-active row is the row with widget focus, whether ↑↓ or Tab moved it there; focus on the trigger,
 // Dismiss or the menu box leaves no row active. ↑↓ move focus over the enabled rows and ↵ runs the focused row.
 // Disabled rows take no focus. The trigger and Dismiss draw their own rings. Esc closes the menu wherever widget
@@ -225,28 +226,47 @@ function BannerMore({ app, open, setOpen, onAction, hidden = false }) {
   );
 }
 
-function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
-  const { glyph, glyphColor, title, body, actions, ttl, app } = data;
-  const more = !!data.more; // 2026-11-03 — drawn whether or not the program name is known (unknown → disabled menu form)
+// ── the affordance column's reveal rule, matched to the app (banner.rs) ──
+// The × shows only while the pointer is on the card, whether or not the ⋯ menu is open. "On the card" is the card's own
+// box: the app tests the pointer against the card rect alone, so the part of an open menu that hangs below the card
+// does not count, and the part that lies over the card does. The ⋯ shows while the card is hovered or its menu is open
+// (show_more), lit while open; the × slot keeps its width when the × hides, so the ⋯ never moves. A TTL countdown
+// pauses on the same hover, not on an open menu. The app draws ⋯ only then, so a hidden ⋯ is not there to hold focus:
+// while the column is hidden the trigger leaves the Tab order, and a focus inside the column (a press released off the
+// card, a script's focus()) is let go, so no control holds focus unseen. Hosts spread cardProps on the
+// [data-banner-card] element and columnProps on the affordance column, and pass dismissProps to BannerDismiss, so the
+// × reads this rule in every host.
+function useBannerAffordance({ more, menuOpen }) {
   const [hover, setHover] = React.useState(false);
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  // The app draws ⋯ only while the card is hovered or the menu is open (banner.rs show_more), so a hidden ⋯ is not
-  // there to hold focus. While the column is hidden the trigger leaves the Tab order, and a focus inside the column
-  // (a press released off the card, a script's focus()) is let go, so no control holds focus unseen.
   const column = React.useRef(null);
   const hidden = more && !(hover || menuOpen);
   React.useEffect(() => {
     const c = column.current;
     if (hidden && c && c.contains(document.activeElement)) document.activeElement.blur();
   }, [hidden]);
-  const columnFocus = (e) => { if (hidden) e.target.blur(); };
+  // over and move also fire on the menu, a child of the card in the DOM, so the pointer is tested against the card box
+  const track = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setHover(e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom);
+  };
+  const cardProps = { onMouseOver: track, onMouseMove: track, onMouseLeave: () => setHover(false) };
+  const columnProps = { ref: column, onFocus: more ? (e) => { if (hidden) e.target.blur(); } : undefined };
+  const dismissProps = { bannerHover: hover };
+  return { hover, hidden, cardProps, columnProps, dismissProps };
+}
+
+function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
+  const { glyph, glyphColor, title, body, actions, ttl, app } = data;
+  const more = !!data.more; // 2026-11-03 — drawn whether or not the program name is known (unknown → disabled menu form)
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const { hidden, cardProps, columnProps, dismissProps } = useBannerAffordance({ more, menuOpen });
   // the host paints the surface under the open menu unfocused, as key focus is in the menu
   React.useEffect(() => { onMenuOpen && onMenuOpen(menuOpen); }, [menuOpen]);
   React.useEffect(() => () => { onMenuOpen && onMenuOpen(false); }, []);
   const onAction = (which) => { if (which === "notice") onClose && onClose(); };
   return (
     <BannerShell recessed={recessed} zIndex={zIndex}>
-      <div data-banner-card="" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      <div data-banner-card="" {...cardProps}
         style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
           padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
         <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-size-1)",
@@ -260,13 +280,13 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
           {actions && <div style={{ display: "flex", gap: "var(--tasty-space-sm)", marginTop: "var(--tasty-space-xs)" }}>{actions}</div>}
         </div>
         {/* affordance column — the ⋯ trigger (when the banner has one) then the dismiss slot */}
-        <span ref={column} onFocus={more ? columnFocus : undefined}
+        <span {...columnProps}
           style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
           display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
           opacity: hidden ? 0 : 1,
           transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
           {more && <BannerMore app={app} open={menuOpen} setOpen={setMenuOpen} onAction={onAction} hidden={hidden} />}
-          <BannerDismiss ttl={ttl} bannerHover={hover || menuOpen} backgrounded={backgrounded} onClose={onClose} />
+          <BannerDismiss ttl={ttl} {...dismissProps} backgrounded={backgrounded} onClose={onClose} />
         </span>
       </div>
     </BannerShell>
@@ -385,4 +405,4 @@ function BannerHost() {
   );
 }
 
-export { Banner, BannerShell, BannerHost, useBannerMoreMenu };
+export { Banner, BannerShell, BannerDismiss, BannerHost, useBannerMoreMenu, useBannerAffordance };

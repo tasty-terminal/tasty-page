@@ -5,7 +5,7 @@ import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { AttachConnectionsSection } from "./settings-attach-section.jsx";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
 import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
-import { useBannerMoreMenu, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
+import { useBannerMoreMenu, useBannerAffordance, BannerDismiss, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
 import { PopupTitleBar } from "../../ui_kits/terminal/overlays/info_modal.jsx";
 import { WarnBadge, LocalSshSection as KitLocalSshSection } from "../../ui_kits/terminal/overlays/remote_tool.jsx";
 
@@ -1931,20 +1931,23 @@ function BannerMoreMenuG({ app = "vim", hovered = -1, danger = false, lang = "en
 }
 
 // the canonical mouse-capture banner — persistent (no TTL); ⋯ and × on hover.
+// With the menu open (open) the ⋯ stays drawn and lit, and the × shows only with the card hovered (forceHover, or the
+// pointer on the card box as the kit's useBannerAffordance tests it); the kit's BannerDismiss keeps its slot's width,
+// so the ⋯ does not move.
 // Fires once per tracking session, on a real user click while an app holds the
 // mouse. Content = title + shift-bypass hint; the two per-app opt-outs live
 // behind the ⋯ trigger, so the card body is never crowded by action buttons.
 // 2026-11-03 — ⋯ is ALWAYS drawn (also when app is null = name unknown → disabled menu form).
 function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "en", open = false, menuFocused = true, hovered = -1, danger = false, forceHover = false }) {
   const more = true;
-  const [hover, setHover] = React.useState(false);
+  const { hover, cardProps, dismissProps } = useBannerAffordance({ more, menuOpen: open });
   const shown = hover || forceHover || open;
   const defBody = (
     <>This app is capturing the mouse. Hold <Kbd keys="Shift" />+drag to select text, <Kbd keys="Shift" />+Right-click for the tasty menu.</>
   );
   return (
     <BannerShellG>
-      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      <div {...cardProps}
         style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
           padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
         {glyph && <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-banner-glyph-offset)", color: "var(--tasty-banner-icon-fg)" }}>{ic.mouse}</span>}
@@ -1967,7 +1970,7 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
               )}
             </span>
           )}
-          <IconButton size="sm" aria-label="Dismiss">{ic.x}</IconButton>
+          <BannerDismiss bannerHover={dismissProps.bannerHover || forceHover} />
         </span>
       </div>
     </BannerShellG>
@@ -1976,11 +1979,15 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
 
 // interactive: click ⋯ to open, a press outside the menu box (the terminal included) or Esc closes, row click acts.
 // Pressing ⋯ on the open menu closes it and releasing on ⋯ opens it again with focus, as in the app. Keys and focus follow the kit's useBannerMoreMenu, matched to the app (RULES.md "Popup focus"):
-// the open menu keeps the popup key focus while Tab moves widget focus to the trigger or Dismiss, and the terminal
+// the open menu keeps the popup key focus while Tab moves widget focus to the trigger or Dismiss (Dismiss only while the
+// pointer is on the card), and the terminal
 // under it paints unfocused. This demo has one surface; the menu left open while another surface takes key focus is a View.
+// The affordance column follows the kit's useBannerAffordance: ⋯ and × appear on card hover, the open menu keeps ⋯
+// drawn and lit, and the × shows only while the pointer is on the card.
 function BannerMoreDemoG() {
   const [open, setOpen] = React.useState(false);
   const [log, setLog] = React.useState(null);
+  const { hidden, cardProps, columnProps, dismissProps } = useBannerAffordance({ more: true, menuOpen: open });
   const { anchor, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount: 2,
     onRun: (i) => { const which = i === 0 ? "notice" : "capture"; setLog(which); return which !== "notice"; } });
   const act = (which) => run(which === "notice" ? 0 : 1);
@@ -1988,9 +1995,9 @@ function BannerMoreDemoG() {
     <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", maxWidth: 600 }}>
       <div>
         <BannerScope height={230} bed={open ? "unfocused" : "focused"}>
-          {log !== "notice" ? (
+          {log !== "notice" && log !== "dismissed" ? (
             <BannerShellG>
-              <div data-banner-card="" style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
+              <div data-banner-card="" {...cardProps} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
                 padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
                 <span style={{ display: "inline-flex", flex: "none", marginTop: 1, color: "var(--tasty-banner-icon-fg)" }}>{ic.mouse}</span>
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, paddingRight: "var(--tasty-banner-more-reserve)" }}>
@@ -1999,10 +2006,11 @@ function BannerMoreDemoG() {
                     This app is capturing the mouse. Hold <Kbd keys="Shift" />+drag to select text, <Kbd keys="Shift" />+Right-click for the tasty menu.
                   </div>
                 </div>
-                <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
-                  display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)" }}>
+                <span {...columnProps} style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
+                  display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
+                  opacity: hidden ? 0 : 1, transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
                   <span ref={anchor} style={{ position: "relative", display: "inline-flex" }}>
-                    <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps}><Icon name="more" /></IconButton>
+                    <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps} {...(hidden ? { tabIndex: -1 } : null)}><Icon name="more" /></IconButton>
                     {open && (
                       <div style={{ position: "absolute", top: "100%", marginTop: "var(--tasty-banner-more-menu-offset)", right: 0, zIndex: 2 }}>
                         <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(true)} style={{ outline: "none",
@@ -2018,7 +2026,7 @@ function BannerMoreDemoG() {
                       </div>
                     )}
                   </span>
-                  <IconButton size="sm" aria-label="Dismiss" onClick={() => { setOpen(false); setLog("dismissed"); }}>{ic.x}</IconButton>
+                  <BannerDismiss {...dismissProps} onClose={() => { setOpen(false); setLog("dismissed"); }} />
                 </span>
               </div>
             </BannerShellG>
@@ -2029,7 +2037,7 @@ function BannerMoreDemoG() {
         {log === "notice" && <>Added <code>vim</code> to <code>mouse_capture_banner_blacklist</code> — banner closed with the action.</>}
         {log === "capture" && <>Added <code>vim</code> to <code>mouse_capture_blacklist</code> — capture released; the banner stays until dismissed.</>}
         {log === "dismissed" && <>Dismissed for this tracking session — nothing written to Settings.</>}
-        {!log && <>Click <b>⋯</b> to open · outside click or <span className="ic">Esc</span> closes.</>}
+        {!log && <>Hover the banner and click <b>⋯</b> to open · outside click or <span className="ic">Esc</span> closes.</>}
       </div>
     </div>
   );

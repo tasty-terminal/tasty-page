@@ -4,6 +4,8 @@
 // makes while a Space that began on another control is released on the trigger. That release itself still runs nothing.
 // A pointer press on the trigger of the open menu closes it, and its release on the trigger opens it again with the
 // focus in the menu, as the app does; released off the trigger, the menu stays closed.
+// The affordance column follows the kit's useBannerAffordance: the × shows only while the pointer is on the card,
+// also with the menu open, while the open menu keeps the ⋯ drawn and lit.
 // The tests drive the gallery's live specimen on Overlays > Banners, which calls the same hook. They need the build
 // (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
@@ -51,6 +53,50 @@ const settle = (page) => page.waitForFunction(() => new Promise((resolve) => {
 const waitExpanded = (page, value) =>
   page.waitForFunction(([sel, v]) => document.querySelector(sel)?.getAttribute("aria-expanded") === v, [TRIGGER, value]);
 
+// A point to move the pointer to, checked as the real hit target. "card": on the card, off its affordance column (which
+// holds the trigger, the menu and the ×). "terminal": the specimen's terminal body, off the card and the menu.
+// "menu-below": on the open menu where it hangs below the card. The menu's focus() can scroll the page, so a point is
+// measured again right before each move.
+const pointAt = (trigger, where) => trigger.evaluate((t, where) => {
+  const card = t.closest("[data-banner-card]");
+  let column = t;
+  while (column.parentElement && column.parentElement !== card) column = column.parentElement;
+  const find = (r, xs, accept) => {
+    for (let y = r.bottom - 4; y > r.top; y -= 4) {
+      for (const x of xs) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && accept(hit)) return { x, y };
+      }
+    }
+    return null;
+  };
+  if (where === "card") {
+    const r = card.getBoundingClientRect();
+    return find(r, [r.left + 8, r.left + r.width / 4], (hit) => card.contains(hit) && !column.contains(hit));
+  }
+  if (where === "terminal") {
+    // The nearest ancestor of the trigger that also holds a terminal body is the specimen's scope.
+    let scope = t.parentElement;
+    while (scope && !scope.querySelector("[data-terminal-content]")) scope = scope.parentElement;
+    const term = scope && scope.querySelector("[data-terminal-content]");
+    if (!term) return null;
+    const r = term.getBoundingClientRect();
+    return find(r, [r.left + 8, r.left + r.width / 2, r.right - 8], (hit) => term.contains(hit) && !hit.closest("[data-banner-card]"));
+  }
+  const menu = card.querySelector('[role="menu"]');
+  if (!menu) return null;
+  const m = menu.getBoundingClientRect();
+  const below = card.getBoundingClientRect().bottom + 1;
+  if (m.bottom - 4 <= below) return null;
+  return find({ top: Math.max(m.top, below), bottom: m.bottom }, [m.left + m.width / 2, m.left + 8], (hit) => menu.contains(hit));
+}, where);
+const moveTo = async (page, trigger, where) => {
+  const p = await pointAt(trigger, where);
+  assert.ok(p, `no ${where} point in the live specimen`);
+  await page.mouse.move(p.x, p.y);
+  await settle(page);
+};
+
 test("two independent activations of the banner more trigger in one task toggle the menu twice", { timeout: PAGE_MS }, async (t) => {
   await withTrigger(t, async (page, trigger) => {
     // Control: one independent activation opens the menu, so the test is not passing on a trigger that does nothing.
@@ -76,6 +122,9 @@ test("click() calls made while a Space from another control is released on the t
       b.textContent = "probe";
       t.closest("[data-banner-card]").after(b);
     });
+
+    // The column, and so the trigger, is there to take focus only with the card hovered or the menu open.
+    await moveTo(page, trigger, "card");
 
     // Control: a Space pressed and released on the trigger opens the menu, so the release cases below are not passing
     // on a trigger that ignores Space.
@@ -145,33 +194,65 @@ test("a pointer press on the open menu's trigger closes it and its release there
     await settle(page);
     assert.deepEqual(await state(), { expanded: "true", focus: "menu" }, "release on the trigger after closing the menu");
 
-    // Press on the open trigger again and release off it, on the specimen's terminal body: the menu stays closed.
+    // Press on the open trigger again and release off it, on the card's body: the menu stays closed. The release stays
+    // on the card, where the column is still shown, so the trigger keeps the focus the press gave it.
     c = await centre();
     await page.mouse.move(c.x, c.y);
     await page.mouse.down();
     await settle(page);
     assert.deepEqual(await state(), { expanded: "false", focus: "trigger" }, "second press on the open trigger");
-    // A point in the terminal body that the press has left uncovered, checked as the real hit target, so the release
-    // is known to land on the terminal and not on the card or the trigger.
-    const off = await trigger.evaluate((t) => {
-      // The nearest ancestor of the trigger that also holds a terminal body is the specimen's scope.
-      let scope = t.parentElement;
-      while (scope && !scope.querySelector("[data-terminal-content]")) scope = scope.parentElement;
-      const term = scope && scope.querySelector("[data-terminal-content]");
-      if (!term) return null;
-      const r = term.getBoundingClientRect();
-      for (let y = r.bottom - 4; y > r.top; y -= 8) {
-        for (const x of [r.left + 8, r.left + r.width / 2, r.right - 8]) {
-          const hit = document.elementFromPoint(x, y);
-          if (hit && term.contains(hit) && !hit.closest("[data-banner-card]")) return { x, y };
-        }
-      }
-      return null;
-    });
-    assert.ok(off, "no uncovered point in the specimen's terminal body");
-    await page.mouse.move(off.x, off.y);
+    await moveTo(page, trigger, "card");
     await page.mouse.up();
     await settle(page);
     assert.deepEqual(await state(), { expanded: "false", focus: "trigger" }, "release off the trigger");
+  });
+});
+
+test("the × shows only while the pointer is on the card, also with the menu open, and the open menu keeps ⋯ lit", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    const dismiss = page.locator(`#${SPEC} [data-banner-card] [aria-label="Dismiss"]:not([inert] *)`);
+    // ⋯ drawn: its column's opacity is set to 1 (the set value, as the 120ms fade can still be running); lit: the
+    // trigger reports the open menu and draws IconButton's active state (tasty-iconbtn--active).
+    const more = () => trigger.evaluate((t) => {
+      const card = t.closest("[data-banner-card]");
+      let column = t;
+      while (column.parentElement && column.parentElement !== card) column = column.parentElement;
+      return { drawn: column.style.opacity === "1", expanded: t.getAttribute("aria-expanded"), active: t.classList.contains("tasty-iconbtn--active") };
+    });
+
+    // Control: on the card with the menu closed the × shows, and off the card it does not.
+    await moveTo(page, trigger, "card");
+    assert.equal(await dismiss.count(), 1, "× with the pointer on the card, menu closed");
+    await moveTo(page, trigger, "terminal");
+    assert.equal(await dismiss.count(), 0, "× with the pointer off the card, menu closed");
+
+    // Open the menu with a pointer click on ⋯.
+    await moveTo(page, trigger, "card");
+    const b = await trigger.boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await waitExpanded(page, "true");
+    assert.equal(await dismiss.count(), 1, "× with the pointer on ⋯, menu open");
+
+    // Off the card, the menu open: no ×, while ⋯ stays drawn and lit.
+    await moveTo(page, trigger, "terminal");
+    assert.equal(await dismiss.count(), 0, "× with the pointer off the card, menu open");
+    assert.deepEqual(await more(), { drawn: true, expanded: "true", active: true }, "⋯ with the pointer off the card, menu open");
+
+    // On the part of the menu that hangs below the card: not the card, so no ×.
+    await moveTo(page, trigger, "menu-below");
+    assert.equal(await dismiss.count(), 0, "× with the pointer on the menu below the card");
+    assert.deepEqual(await more(), { drawn: true, expanded: "true", active: true }, "⋯ with the pointer on the menu below the card");
+
+    // Back on the card: the × shows again, the menu still open.
+    await moveTo(page, trigger, "card");
+    assert.equal(await dismiss.count(), 1, "× with the pointer back on the card, menu open");
+    assert.deepEqual(await more(), { drawn: true, expanded: "true", active: true }, "⋯ with the pointer back on the card");
+
+    // A click on the × takes the card away, the open menu with it.
+    const cards = page.locator(`#${SPEC} [data-banner-card]:not([inert] *)`);
+    assert.equal(await cards.count(), 1, "the live card before the × is clicked");
+    await dismiss.click();
+    await settle(page);
+    assert.equal(await cards.count(), 0, "the live card after a click on the ×");
   });
 });
