@@ -35,6 +35,8 @@ const SUB_BYTES = "16.0 MiB";
 const WEB_LINK = "https://example.com/tasty/docs/build";
 const LONG_LINK = "https://example.com/tasty/docs/remote-hosts/ssh-config?section=proxy-jump&platform=android&ref=readme-2026-11-30#through-two-hosts-with-different-users";
 const FILE_LINK = "docs/remote-setup.md";
+// A link the viewer does not open, for the refused band.
+const OTHER_LINK = "ssh://dev@build.example.com";
 // The images the README sample asks for, each with the kind it is blocked as. A blocked or emptied image is drawn as the
 // desktop's failed image box with its address. The band lists the kinds of exactly these.
 const BLOCKED = [
@@ -165,7 +167,7 @@ function BlockedBand({ kinds, t = s }) {
   );
 }
 const emptiedBand = (t = s) => <Band tone="warning" title={t("doc_emptied_title")} text={t("doc_emptied_body", SUB_FILES, SUB_BYTES)} closable />;
-const refusedBand = (t = s) => <Band tone="info" text={t("doc_link_refused", FILE_LINK)} closable />;
+const refusedBand = (t = s) => <Band tone="info" text={t("doc_link_refused", OTHER_LINK)} closable />;
 const blockedKinds = BLOCKED.map(([, k]) => k);
 
 // The external link confirmation, over the document. The whole address, in mono, breaks anywhere.
@@ -286,7 +288,10 @@ export function RemoteDocsSection() {
             </View>
             <View name="doc-link-confirm" label="A web link was tapped: the whole address, then the browser"><LinkConfirm /></View>
             <View name="doc-link-confirm-long" label="A long address: shown whole, broken anywhere"><LinkConfirm address={LONG_LINK} /></View>
-            <View name="doc-link-refused" label="A link that is not a web address: not opened, an info band (proposal, question 1)">
+            <View name="doc-link-file" label="A link to a Markdown file of the same remote: it opens in the viewer (decided 2026-12-04, C20). Back to the document is recommended before the C20 answer">
+              <Phone><DocPage name="remote-setup.md" path={`${FOLDER}/${FILE_LINK}`}><Stand label={`${FILE_LINK}, drawn as any Markdown document`} style={{ flex: 1 }} /></DocPage></Phone>
+            </View>
+            <View name="doc-link-refused" label="A link of a kind the viewer does not open, such as ssh: not opened, an info band (recommended before the C20 answer)">
               <Phone><DocPage bands={refusedBand()} /></Phone>
             </View>
           </Views>
@@ -294,14 +299,32 @@ export function RemoteDocsSection() {
             rows={[
               ["Title row", "Back, the file's name cut at its end, and under it the file's whole path in mono cut at its start, as on the image viewer. No action: the request gives the viewer none, so there is no reload, find or share"],
               ["Document", "Everything under the title row and the bands, in a WebView that scrolls up and down. A Markdown document is drawn with Tasty's document style below; an HTML or SVG document with its own"],
-              ["Bands", "Under the title row, over the document, in this order: what was blocked, what was left empty, a refused link (proposal, question 1). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. When a closed band shows again is a proposal, still asked (question 8): only when a new kind is added to it"],
+              ["Bands", "Under the title row, over the document, in this order: what was blocked, what was left empty, a refused link (recommended before the C20 answer). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. When a closed band shows again is a proposal, still asked (question 8): only when a new kind is added to it"],
               ["Blocked", `${s("doc_blocked_title")}. The kinds the app observed, one line each, in a fixed order: ${ALL_KINDS.map((k) => s(k)).join("; ")}. No count, even of what was observed: a request the WebView refused on its own never reaches the app, so a count would read as all of them. A request the app did not observe adds nothing: with none observed, there is no band (doc-maybe-blocked)`],
               ["Left empty", `${s("doc_emptied_title")}, with both limits, ${SUB_FILES} files and ${SUB_BYTES}, whichever was passed. The document stays; every file it asks for after that gets an empty answer`],
               ["An image that did not load", `Inside a Markdown document, the desktop's failed image box in the image's place: ${s("doc_image_failed")}, the image glyph and the address as the document gives it. A blocked image and an emptied one look the same; the bands say why. An HTML or SVG document shows what the WebView shows for a missing image`],
               ["Web link", `A tap on an http or https link opens a confirmation over the document: ${s("doc_link_title")}, ${s("doc_link_body")}, the whole address in mono, breaking anywhere, so a long one is read to its end. ${s("btn_cancel")} closes it; ${s("doc_link_ok")} hands the address to the device's browser and the viewer stays. The WebView itself never leaves the document`],
-              ["Other links", `A proposal, still asked (question 1): a link to a heading of the same document scrolls to it; any other link, such as ${FILE_LINK}, is not opened and an info band says so: ${s("doc_link_refused", FILE_LINK)}`],
+              ["Other links", "Each kind of link has its own rule, in the link table below. Its rows are read from the top, and the first that matches a link applies. Links in an HTML or SVG document follow the same rows as in Markdown. That a file of the same remote with a viewer opens in that viewer is decided (2026-12-04, C20); the rest of the table is recommended before the C20 answer"],
               ["Scripts", "HTML and SVG run none, and the page says nothing about it: there is no button to allow them. A Markdown document runs only Tasty's bundled scripts, for code, math and diagrams"],
               ["Zoom", "A proposal, still asked (question 2): no pinch zoom on a Markdown document, whose text follows the font size setting; an HTML or SVG document wider than the screen opens fitted to the width, and two fingers zoom it, as a phone browser does"],
+            ]} />
+          <SpecTable head={["Link", "A tap", "Status"]}
+            rows={[
+              ["http, https", "The existing rule: the whole address in a confirmation, then the device's browser; the viewer stays (doc-link-confirm)", "Drawn"],
+              ["A heading of this document: #name, or the document's own path with #name", `Scrolls to the heading. A name with no heading: nothing moves, and an info band says ${s("file_not_found")} with the link`, "Recommended before the C20 answer"],
+              ["This document with no #name: its own path, or a lone #", "Scrolls to the top", "Recommended before the C20 answer"],
+              ["A file of the same remote with a viewer (Markdown, HTML, SVG, an image)", "Opens in its viewer (doc-link-file)", "Decided 2026-12-04 (C20)"],
+              ["The same link, how it opens", "Paths are read from the document's folder, or from / when they start with it. The size confirmation and the over the limit band show over the document, then the viewer receives it. A #name after the path scrolls there once it is shown. Back returns to the document where it was", "Recommended before the C20 answer"],
+              ["A special file of the same remote, such as a socket or a device, as Explorer marks it", `Not opened: the band for a file with no viewer, ${s("explorer_unsupported_band", "the file")}`, "Recommended before the C20 answer"],
+              ["A file of the same remote with no viewer", `Not opened. The band Explorer shows for it: ${s("explorer_unsupported_band", "the file")}`, "Recommended before the C20 answer"],
+              ["A folder of the same remote", "Opens Explorer at that folder; Back returns to the document", "Recommended before the C20 answer"],
+              ["A path that is not there or cannot be read", "Not opened. An error band with the SFTP failure's words, as Explorer gives them, and the link as the document gives it", "Recommended before the C20 answer"],
+              ["While Tasty finds out what a path is", "Nothing on the screen changes", "Recommended before the C20 answer"],
+              ["When finding that out ends in a connection failure", "Not opened. An error band with the connection failure's words and the link as the document gives it", "Recommended before the C20 answer"],
+              ["//host/path, a web address with no scheme", "As https: the confirmation with the whole address", "Recommended before the C20 answer"],
+              ["mailto:, tel:, sms:", "A confirmation like the web link's, then the device's app for it; the viewer stays. Its words are set with the answer", "Recommended before the C20 answer"],
+              ["javascript:, data:", `Nothing runs and nothing opens: ${s("doc_link_refused", "the link")}`, "Recommended before the C20 answer"],
+              ["ssh:, sftp:, file:, content:, intent: and any other scheme", `Not opened: ${s("doc_link_refused", OTHER_LINK)} (doc-link-refused)`, "Recommended before the C20 answer"],
             ]} />
           <Prose k="remoteDocNote" />
         </Spec>
@@ -373,7 +396,8 @@ export function RemoteDocsSection() {
               ["Blocked where the app could not see", "doc-maybe-blocked", "None", "None"],
               ["Subresources past the limit", "doc-emptied, doc-blocked-emptied", "doc_emptied_title, doc_emptied_body, doc_image_failed", "Close on the band"],
               ["External link", "doc-link-confirm, doc-link-confirm-long", "doc_link_title, doc_link_body, doc_link_ok", "Cancel and Open"],
-              ["A link that is not a web address (proposal, question 1)", "doc-link-refused", "doc_link_refused", "Close on the band"],
+              ["A link to a file of the same remote with a viewer", "doc-link-file: it opens in its viewer (decided 2026-12-04, C20). The confirmation and limits over the document, and Back to the document, are recommended before the C20 answer", "As opening from Explorer", "As opening from Explorer"],
+              ["A link of a kind the viewer does not open (recommended before the C20 answer)", "doc-link-refused", "doc_link_refused", "Close on the band"],
               ["Opening, another connection in front", "doc-conn-opening, doc-conn-queued", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
               ["Cancelled", "doc-conn-cancelled: Cancel while reopening closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it. No band (decided 2026-12-04, C11)", "None", "None: the viewer is closed"],
               ["Closed in the background", "doc-conn-background", "conn_reopenable_title, conn_background_body", "None: reopens once on return"],

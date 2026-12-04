@@ -406,7 +406,7 @@ export const STRINGS = {
   doc_link_title: { en: "Open in browser" },
   doc_link_body: { en: "Your browser will open this address:", note: "The whole address follows under it, in mono" },
   doc_link_ok: { en: "Open" },
-  doc_link_refused: { en: "Tasty opens only web links from a document. %1$s is not one.", args: ["the link as the document gives it"] },
+  doc_link_refused: { en: "Tasty doesn't open this kind of link: %1$s", args: ["the link as the document gives it"] },
   doc_image_failed: { en: "Failed to load image", note: "Drawn inside the document, in place of an image that did not load. The desktop Markdown viewer's words" },
 
   // Git (S10)

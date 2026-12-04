@@ -431,7 +431,7 @@ export const SAMPLES = {
   doc_link_title: { ja: "ブラウザで開く", ko: "브라우저에서 열기", "zh-Hans": "在浏览器中打开" },
   doc_link_body: { ja: "ブラウザで次のアドレスを開きます：", ko: "브라우저에서 다음 주소를 엽니다:", "zh-Hans": "将在浏览器中打开以下地址：" },
   doc_link_ok: { ja: "開く", ko: "열기", "zh-Hans": "打开" },
-  doc_link_refused: { ja: "Tasty でドキュメントから開けるのはウェブリンクのみです。%1$s はウェブリンクではありません。", ko: "Tasty에서는 문서에 있는 웹 링크만 열 수 있습니다. %1$s 링크는 웹 링크가 아닙니다.", "zh-Hans": "Tasty 只能打开文档中的网页链接。%1$s 不是网页链接。" },
+  doc_link_refused: { ja: "Tasty ではこの種類のリンクを開けません：%1$s", ko: "Tasty에서는 이 유형의 링크를 열 수 없습니다: %1$s", "zh-Hans": "Tasty 无法打开这类链接：%1$s" },
   doc_image_failed: { ja: "画像を読み込めませんでした", ko: "이미지를 불러오지 못했습니다", "zh-Hans": "图像加载失败" },
   remote_profiles_reset_title: { ja: "ホストファイルを読み込めませんでした", ko: "호스트 파일을 읽을 수 없음", "zh-Hans": "无法读取主机文件" },
   remote_profiles_reset_body: { ja: "Tasty は元のホストファイルを別名で残し、空のホスト一覧に切り替えました。鍵と SSH 設定に変更はありません。", ko: "Tasty가 기존 호스트 파일의 이름을 바꿔 보관하고 빈 호스트 목록으로 전환했습니다. 키와 SSH 설정은 그대로입니다.", "zh-Hans": "Tasty 将原主机文件改名保留，并改用空的主机列表。密钥和 SSH 配置均未更改。" },
