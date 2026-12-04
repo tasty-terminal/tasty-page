@@ -7666,6 +7666,10 @@
     "android-popup-thumb-width": {
       "$type": "dimension",
       "$value": "{semantic.space-xs}"
+    },
+    "android-doc-placeholder-cell": {
+      "$type": "dimension",
+      "$value": "{primitive.size-48}"
     }
   }
 }

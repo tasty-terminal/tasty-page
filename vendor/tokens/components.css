@@ -1906,6 +1906,7 @@
   --tasty-android-popup-lane-width:   var(--tasty-size-24); /* Scroll lane at the right of a list that scrolls. The rows give up this width */
   --tasty-android-popup-lane-glyph:   var(--tasty-icon-size-md); /* Chevron at each end of the lane */
   --tasty-android-popup-thumb-width:  var(--tasty-space-xs); /* Thumb in the lane */
+  --tasty-android-doc-placeholder-cell: var(--tasty-size-48); /* Repeat cell of the glyph in the document viewer's placeholder image for an image lost with the connection (C22) */
 }
 
 

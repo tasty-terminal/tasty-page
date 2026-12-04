@@ -122,6 +122,28 @@ function ImageFailed({ src, t = s }) {
     </div>
   );
 }
+// Tasty's placeholder image for an HTML or SVG document: the image a visual request lost with the connection gets in
+// answer. It has no size and no ratio of its own, so it takes the size the document gives the place: an img box, an SVG
+// image, or a background area whatever its size, cover, contain or repeat. It is the code ground with a dashed danger
+// edge, and the image glyph in an android-doc-placeholder-cell cell repeated from its top left, so any part of it at least one cell wide and
+// high shows a whole glyph, even when the document crops, repeats or moves it. It has no words, as the document sets the
+// box and words may not fit it. It fills the place the document drew; it sets no size of its own.
+const PLACEHOLDER_CELLS = 24;
+function ImagePlaceholder() {
+  return (
+    <div style={{ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", display: "grid", gridTemplateColumns: `repeat(auto-fill, ${v("android-doc-placeholder-cell")})`,
+      gridAutoRows: v("android-doc-placeholder-cell"), background: v("md-code-bg"), border: `${v("border-width")} dashed ${v("accent-danger")}`, borderRadius: v("radius"), color: v("accent-danger-raised") }}>
+      {Array.from({ length: PLACEHOLDER_CELLS }, (_, i) => (
+        <span key={i} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="image" size={v("icon-size-lg")} /></span>
+      ))}
+    </div>
+  );
+}
+// A place in the sample HTML document, sized by the document's own style: the placeholder fills it. children: what the
+// document draws over the place, such as a card's title over its lost background.
+function DocPlace({ style, children }) {
+  return <div style={{ position: "relative", flex: "none", ...style }}><ImagePlaceholder />{children}</div>;
+}
 // Math and diagrams are drawn by the bundled KaTeX and mermaid, which the gallery does not run: a stand-in marks their box.
 function Stand({ label, style }) {
   return (
@@ -356,7 +378,7 @@ export function RemoteDocsSection() {
               ["Bands", "Under the title row, over the document, in this order: what was blocked, what was left empty, the result of a link (copied, or a path that could not be followed, which shows under that link's list and stays when the list closes). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23). A link's result is one band: the next result takes its place"],
               ["Blocked", `${s("doc_blocked_title")}. The kinds the app observed, one line each, in a fixed order: ${ALL_KINDS.map((k) => s(k)).join("; ")}. No count, even of what was observed: a request the WebView refused on its own never reaches the app, so a count would read as all of them. A request the app did not observe adds nothing: with none observed, there is no band (doc-maybe-blocked)`],
               ["Left empty", `${s("doc_emptied_title")}, with both limits, ${SUB_FILES} files and ${SUB_BYTES}, whichever was passed. The document stays; every file it asks for after that gets an empty answer`],
-              ["An image that did not load", `Inside a Markdown document, the desktop's failed image box in the image's place: ${s("doc_image_failed")}, the image glyph and the address as the document gives it. A blocked image and an emptied one look the same; the bands say why. An HTML or SVG document shows what the WebView shows for a missing image`],
+              ["An image that did not load", `Inside a Markdown document, the desktop's failed image box in the image's place: ${s("doc_image_failed")}, the image glyph and the address as the document gives it. A blocked image, an emptied one and one lost with the connection look the same; the bands say why, and a lost one has none. In an HTML or SVG document, an image lost with the connection (an img, an SVG image, a CSS background image) gets Tasty's placeholder image in the place the document gives it: the code ground, a dashed danger edge and the image glyph every android-doc-placeholder-cell cell, no words (doc-shown-lost-html). Any other missing image there shows what the WebView shows`],
               ["Links", "Decided 2026-12-04 (C20): a tap on any link finds out its kind, then opens a list popup over the document with every action for that kind, as the link table below gives them. The popup is the menu list popup (P2) unchanged: its title is the link as the document gives it, one line cut at its end, so an address shows its scheme and host; a tap on a row runs it; the scrim or Back closes it and the document stays. A row that cannot run for this link stays in place, disabled. Links in an HTML or SVG document follow the same table. The WebView itself never leaves the document"],
               ["Scripts", "HTML and SVG run none, and the page says nothing about it: there is no button to allow them. A Markdown document runs only Tasty's bundled scripts, for code, math and diagrams"],
               ["Zoom", "Decided 2026-12-04 (C21): no pinch zoom on a Markdown document, whose text follows the font size setting; an HTML or SVG document wider than the screen opens fitted to the width, and two fingers zoom it, as a phone browser does"],
@@ -435,8 +457,22 @@ export function RemoteDocsSection() {
             <View name="doc-blocked-emptied" label="Both bands: blocked first, then left empty">
               <Phone><DocPage bands={<><BlockedBand kinds={blockedKinds} />{emptiedBand()}</>}><Readme images={failedImages([...BLOCKED.map(([src]) => src), ...EMPTIED])} /></DocPage></Phone>
             </View>
-            <View name="doc-shown-lost" label="The connection is lost after the document is shown: it stays; images still to load count as could not be read (a proposal until question 3 is answered)">
-              <Phone><DocPage bands={<BlockedBand kinds={["doc_blocked_read"]} />}><Readme images={failedImages(["shots/split-view.png"])} /></DocPage></Phone>
+            <View name="doc-shown-lost" label="The connection is lost after the document is shown: it stays, with no band; each image it had still to load shows the failed image box in its place (decided 2026-12-04, C22)">
+              <Phone><DocPage><Readme images={failedImages(["shots/split-view.png", "shots/tab-menu.png"])} /></DocPage></Phone>
+            </View>
+            <View name="doc-shown-lost-html" label="The same in an HTML document: each image lost, a banner img and a card's CSS background with cover, shows Tasty's placeholder image in the place the document gives it, the card's title still over it; no band (decided 2026-12-04, C22)">
+              <Phone>
+                <DocPage name={SITE.name}>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: v("space-sm"), padding: v("space-sm") }}>
+                    <Stand label="The page as its own styles draw it, on the WebView's white ground. Its banner image and a card's CSS background did not arrive before the connection was lost" />
+                    <DocPlace style={{ height: v("size-96") }} />
+                    <DocPlace style={{ height: v("size-96"), width: "50%" }}>
+                      <span style={{ position: "absolute", left: v("space-sm"), bottom: v("space-sm"), padding: `0 ${v("space-xs")}`, background: v("md-code-bg"),
+                        fontFamily: v("font-prose"), fontSize: v("font-size-max"), fontWeight: v("font-weight-semibold"), color: v("text-primary") }}>Release notes</span>
+                    </DocPlace>
+                  </div>
+                </DocPage>
+              </Phone>
             </View>
           </Views>
           <Views>
@@ -472,12 +508,12 @@ export function RemoteDocsSection() {
               ["SFTP: no answer in time", "doc-sftp-timeout", "file_timeout", "Try again"],
               ["SFTP: other, no code", "doc-sftp-other-no-code", "file_other_no_code", "Reconnect"],
               ["SFTP: refused, ended before SFTP, host not registered, SSH not set up", "As explorer-file-subsystem, -ended, -unknown-target, -no-setup, in the document's place", "file_subsystem, file_ended, file_unknown_target, file_no_setup", "None"],
-              ["After the document is shown", "doc-shown-lost: the document stays; a connection state does not replace it (a proposal until question 3 is answered)", "doc_blocked_read for what could not be read", "Close on the band"],
+              ["After the document is shown", "doc-shown-lost, doc-shown-lost-html: the document stays and no connection state replaces it or adds a band; each image it had still to load shows a loading error in its place: the failed image box in Markdown, Tasty's placeholder image in HTML and SVG (decided 2026-12-04, C22)", "doc_image_failed in Markdown; none in the placeholder image", "None"],
             ]} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Form", "As the image viewer: a state that stops the transfer takes the receiving block's place, as a progress block or a Replace; waiting for a network and the hint that the connection may be lost are bands over the receiving block, which stays. Reconnect and Try again receive the document again"],
-              ["Once shown", "A proposal until question 3 is answered: the document stays whatever happens to the connection. What it still loads, such as an image further down, goes through the same connection; a read that fails is a blocked kind, Files that could not be read"],
+              ["Once shown", "Decided 2026-12-04 (C22): the document stays whatever happens to the connection. What it still loads, such as an image further down, goes through the same connection. When that connection is lost, each of them that has a place on the page shows a loading error there: in a Markdown document the failed image box; in an HTML or SVG document, an img, an SVG image or a CSS background image gets Tasty's placeholder image in answer, so the WebView draws it in the place the document gives it and never leaves the place empty. The placeholder has no size or ratio of its own, so an img or SVG image, and a background with any size, cover or contain, stretch it to the place; its glyph repeats every android-doc-placeholder-cell cell from its top left, so a background that the document repeats, crops or moves still shows a whole glyph in any part at least one cell wide and high, and a smaller part shows the code ground and the dashed edge. A style sheet or a font has no place of its own: its loss shows nothing, and the document stays as the WebView draws it without it. The blocked band does not grow for any of them, as it names what Tasty refused; a read that fails while the connection holds is still a blocked kind, Files that could not be read, for an image, a style sheet or a font alike"],
             ]} />
           <Prose k="remoteDocStatesNote" />
         </Spec>
