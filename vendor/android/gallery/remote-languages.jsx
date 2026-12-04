@@ -61,6 +61,7 @@ function Pages({ lang }) {
       </Phone>
       <Phone lang={lang}>
         <PageFrame title={t("remote_title")} actions={<TitleButton icon="plus" label={t("remote_add_host")} />} more>
+          <Band tone="warning" title={t("remote_profiles_reset_title")} text={t("remote_profiles_reset_body")} closable />
           <Replace tone="empty" glyph="remote" title={t("remote_hosts_empty_title")} body={t("remote_hosts_empty_body")}
             actions={<><FrameButton block primary label={t("remote_add_host")} /><FrameButton block label={t("remote_edit_config")} /></>} />
         </PageFrame>
