@@ -1,5 +1,4 @@
 import React from "react";
-import { PopupFocusEdge } from "../../ui_kits/terminal/overlays/shared.jsx";
 import * as YDS from "../../components/index.js";
 import { FollowupsB11Section as ExplorerOpsB11_FollowupsB11Section } from "./results-and-refusals.jsx";
 import { RemainingSection as ExplorerOpsB11_RemainingSection } from "./remaining-states.jsx";
@@ -84,7 +83,6 @@ function YConflict({ many, folder }) {
   );
   return (
     <div style={{ position: "relative", width: "var(--tasty-explorer-conflict-width)", maxWidth: "100%", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <PopupFocusEdge />
       <div style={{ padding: "var(--tasty-space-md) var(--tasty-size-14) var(--tasty-space-sm)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
         <div style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{folder ? "A folder named “assets” already exists" : "“report.pdf” already exists"}</div>
         <div style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>in ~/Documents</div>
@@ -217,7 +215,6 @@ function YField({ k, v, mono, copy, spin }) {
 function YProps({ glyph = YK.ic.file, glyphColor, name, children, note }) {
   return (
     <div style={{ position: "relative", width: "var(--tasty-explorer-props-width)", maxWidth: "100%", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <PopupFocusEdge />
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-explorer-props-padding-x) var(--tasty-space-sm)" }}>
         <span style={{ display: "inline-flex", flex: "none", color: glyphColor || "var(--tasty-text-muted)" }}>{glyph}</span>
         <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
@@ -388,7 +385,7 @@ function FollowupsSection() {
         <YStage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
           <XCol label="List — filter “po” · .. kept" w={xWideToolbarMin}>
             <XCell w={xWideToolbarMin} h={190} toolbar={<XToolbar search view="list" />} bar={<XFindBar value="po" right="2 of 6" />} status="2 of 6 items">
-              <div style={{ flex: 1, padding: 4, display: "flex", flexDirection: "column" }}>
+              <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
                 <XListRow glyph={YK.ic.folder} name=".." />
                 <XListRow glyph={YK.ic.file} name={<XHi text="report.pdf" q="po" selected />} state="selected" />
                 <XListRow glyph={YK.ic.folder} name={<XHi text="mockup-exports" q="po" />} />

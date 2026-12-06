@@ -7,12 +7,12 @@ import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner } from "./shared.jsx";
+import { Scrim, Spinner, endChildEscape } from "./shared.jsx";
 
 // 2026-10-06 — table metrics: header AND body rows = --tasty-table-cell-height (28, on-scale); header pad-x =
 // --tasty-table-cell-padding-x (12); body scroll min height = one row (table-cell-height). No port-scanner-only sizes.
 // Tasty UI kit — Listening ports popup (Tools › Listening ports...).
-// Mirrors zilhak/tasty → src/adapters/ui/popup/port_scanner.rs
+// Mirrors tasty-terminal/tasty → src/adapters/ui/popup/port_scanner.rs
 //   Popup: id "port_scanner", headless, close_on_outside_click.
 //   Size = 660×520 (DESIGN CANONICAL — spec §1 marks this "preserve"; the 7-col
 //   table needs the width). Source now matches: defs.rs:124 = 660×520.
@@ -153,21 +153,131 @@ function FavoritesSection({ favs, onToggle }) {
   );
 }
 
-function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT }) {
+// ── Columns chooser — the app's draw_column_chooser (port_scanner.rs) ──
+// The Columns IconButton opens a popover under it, at the button's bottom-left with no gap (egui popup_below_widget),
+// so it may run past the window's right edge onto the scrim, as the app's popup area does. The kit draws it in the
+// scrim, outside the window's clip, at the button's place. The title, then one checkbox per column in table order.
+// Like every egui area, the popover is then kept on the screen at its drawn size (egui constrain_window_rect_to_area):
+// it moves left until its right edge meets the screen's, then right until its left edge does, and the same down the
+// y axis. The kit's screen is the scrim, cut at the sides to the page's viewport; the page scrolls down, so its height
+// does not cut it (a gallery frame far down the page keeps the chooser under its button). It places again while open whenever the scrim,
+// the window or the popover changes size, the page scrolls, or the viewport resizes, so it stays with its button.
+// Port is the identity and default sort column, so it stays shown and its checkbox is disabled.
+// The 180 floor is the content's, as the app sets it inside the popup frame: the box adds its margin and edge.
+const PORT_COLUMNS = [["port", "Port"], ["proto", "Proto"], ["addr", "Address"], ["proc", "Process"], ["ws", "Workspace"], ["tab", "Tab"], ["state", "State"]];
+function ColumnsMenu({ anchor, hidden, onToggle, onClose }) {
+  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current, btn = anchor.current;
+    if (!el || !btn || !el.offsetParent) return undefined;
+    const host = el.offsetParent;
+    // One axis of egui's constrain: a box larger than the screen covers it, a smaller one is moved inside it.
+    const fit = (at, size, lo, hi) => {
+      const spare = Math.max(0, size - (hi - lo));
+      return Math.max(Math.min(at, hi + spare - size), lo - spare);
+    };
+    const place = () => {
+      const a = btn.getBoundingClientRect(), o = host.getBoundingClientRect();
+      const root = document.documentElement;
+      const left = Math.max(o.left, 0), right = Math.min(o.right, root.clientWidth);
+      const x = fit(a.left, el.offsetWidth, left, right), y = fit(a.bottom, el.offsetHeight, o.top, o.bottom);
+      const next = { left: x - o.left, top: y - o.top };
+      setPos((p) => (p && p.left === next.left && p.top === next.top ? p : next));
+    };
+    place();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    if (ro) [host, el, btn.closest("[data-ports-window]") || btn].forEach((n) => ro.observe(n));
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => { if (ro) ro.disconnect(); window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
+  }, [anchor]);
+  React.useEffect(() => {
+    // Closes on a press outside the menu and its button, as the app's CloseOnClickOutside.
+    const down = (e) => { if (!ref.current?.contains(e.target) && !anchor.current?.contains(e.target)) onClose(); };
+    document.addEventListener("mousedown", down);
+    return () => document.removeEventListener("mousedown", down);
+  }, [anchor, onClose]);
+  React.useEffect(() => {
+    // Keys, as the app's popup over the scanner: the chooser's checkboxes come right after its button in the Tab order
+    // (the app builds them after the button), Port's disabled one is skipped, and the last one hands on to the button's
+    // next neighbour. The chooser sits after the window in the page, so its checkboxes leave the page's own Tab order
+    // (tabIndex -1) and this handler alone steps through them: they come once, between Columns and Refresh, and the
+    // window's last control (the footer's Close) leads on out of the window, never back into the chooser. The first Esc closes only the chooser and gives the focus back to the button; no Esc, a modified one
+    // included, reaches the window's own Esc while it is open (endChildEscape), so the next Esc closes the window (app port_scanner.rs escape_closes_only_the_open_column_chooser).
+    const button = () => anchor.current?.querySelector("button");
+    const boxes = () => Array.from(ref.current?.querySelectorAll("input:not(:disabled)") || []);
+    const key = (e) => {
+      // A gallery frame draws the chooser open inside an inert box: it takes no keys there.
+      if (ref.current?.closest("[inert]")) return;
+      if (endChildEscape(e, () => { onClose(); button()?.focus(); })) return;
+      if (e.key !== "Tab") return;
+      const list = boxes(), at = document.activeElement, btn = button();
+      if (!list.length || !btn) return;
+      const order = Array.from(btn.closest("[data-ports-window]")?.querySelectorAll("button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex='-1'])") || []);
+      const after = order[order.indexOf(btn) + 1] || null;
+      const i = list.indexOf(at);
+      let to = null;
+      if (at === btn && !e.shiftKey) to = list[0];
+      else if (at === after && e.shiftKey) to = list[list.length - 1];
+      else if (i >= 0) to = e.shiftKey ? (list[i - 1] || btn) : (list[i + 1] || after);
+      if (to) { e.preventDefault(); to.focus(); }
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [anchor, onClose]);
+  // The chooser is hidden until it is placed, and Tab hands the focus to its first checkbox right after it opens; a
+  // hidden element takes no focus. Showing it is functional, so it is instant (vendor/README.md, State vs transition):
+  // the box and every element in it that declares no transition of its own transition no property. visibility is
+  // inherited, so without this a host rule that sets transition-duration without changing transition-property (a
+  // reduced-motion rule over every element) turns each one's inherited hidden to visible into a transition, and the
+  // checkbox the first Tab focuses still reads hidden and refuses it. The rule weighs nothing (:where), so a part
+  // that fades its own properties (the checkbox's box) keeps its fade, which never lists visibility.
+  return (
+    <div ref={ref} role="dialog" aria-label="Show columns" className="tasty-portcols" onClick={(e) => e.stopPropagation()}
+      style={{ position: "absolute", left: pos ? pos.left : 0, top: pos ? pos.top : 0, visibility: pos ? "visible" : "hidden", zIndex: 1,
+        minWidth: "calc(1 * var(--tasty-port-columns-menu-min-width) + 2 * var(--tasty-popup-content-margin) + 2 * var(--tasty-border-width))", display: "flex", flexDirection: "column", padding: "var(--tasty-popup-content-margin)",
+        background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)",
+        boxShadow: "var(--tasty-shadow-popover)" }}>
+      <style>{`:where(.tasty-portcols, .tasty-portcols *){transition-property:none}`}</style>
+      {/* the menu is raised, so the title reads text-muted-raised (the app draws text_muted: app handoff) */}
+      <span style={{ fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted-raised)" }}>Show columns</span>
+      {/* the title's item spacing (space-xs) plus the app's add_space(space-xs), then item spacing between rows */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", marginTop: "var(--tasty-space-sm)" }}>
+        {PORT_COLUMNS.map(([key, label]) => (
+          <Checkbox key={key} ground="raised" label={label} checked={!hidden.includes(key)} disabled={key === "port"}
+            tabIndex={-1} onChange={() => onToggle(key)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// scanMs: how long the mock scan shows "scanning…". 0 opens on the scanned table, for a gallery frame that must not change.
+// columnsOpen: open with the Columns chooser shown, for a gallery frame.
+function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750, columnsOpen = false }) {
+  const [colsOpen, setColsOpen] = React.useState(columnsOpen);
+  const [hidden, setHidden] = React.useState([]);
+  const colsBtn = React.useRef(null);
+  const closeCols = React.useCallback(() => setColsOpen(false), []);
+  const toggleCol = React.useCallback((key) => {
+    setHidden((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
+  }, []);
   const [q, setQ] = React.useState("");
   const [sort, setSort] = React.useState({ key: "port", dir: "asc" });
   const [sel, setSel] = React.useState(null);
   const [showAll, setShowAll] = React.useState(false);
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(scanMs > 0);
   const [favs, setFavs] = React.useState(favorites);
   const timer = React.useRef(null);
 
   // Kick off a (mock) scan on open and whenever the scope changes / refresh.
   const scan = React.useCallback(() => {
-    setLoading(true);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setLoading(false), 750);
-  }, []);
+    if (scanMs <= 0) { setLoading(false); return; }
+    setLoading(true);
+    timer.current = setTimeout(() => setLoading(false), scanMs);
+  }, [scanMs]);
   React.useEffect(() => { scan(); return () => clearTimeout(timer.current); }, [scan, showAll]);
 
   const toggleFav = React.useCallback((key) => {
@@ -197,7 +307,7 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT }) {
     });
   }, [q, sort, scoped]);
 
-  const columns = [
+  const allColumns = [
     { key: "fav", header: "", tight: true, width: "var(--tasty-port-star-col-width)",
       render: (_v, row) => {
         const k = favKey(row);
@@ -223,6 +333,7 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT }) {
     { key: "state", header: "State", width: "var(--tasty-port-state-col-width)",
       render: (v) => <StatusDot status={v === "LISTEN" ? "running" : "waiting"} pulse={v === "LISTEN"} label={v} /> },
   ];
+  const columns = allColumns.filter((c) => !hidden.includes(c.key));
 
   const listening = scoped.filter((p) => p.state === "LISTEN").length;
   const emptyMsg = q ? `No ports match “${q}”`
@@ -231,25 +342,38 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT }) {
 
   return (
     <Scrim onClose={onClose}>
-      <div style={{ width: "var(--tasty-ports-window-width)", maxHeight: "var(--tasty-ports-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div data-ports-window="" style={{ width: "var(--tasty-ports-window-width)", maxHeight: "var(--tasty-ports-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
-        {/* header */}
+        {/* header — the right cluster (filter, columns, refresh, close) sits at the right edge and keeps its size, as in the app's
+            draw_header_row (port_scanner.rs), which lays it out right to left after the heading: close, refresh, the
+            Columns chooser, then the 200 wide filter. When the window is
+            narrower than both, the left group (icon, heading, count) takes what is left and is cut at its end. That cut
+            is the canon: the app has no clip on the left group yet, so there the filter is drawn over the heading and
+            the count (app handoff). */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-ports-pad-x)", flex: "none",
           borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-          <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>
-            <Icon name="port" />
-          </span>
-          <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Listening ports</span>
-          <Tag variant="accent">{loading ? "scanning…" : `${listening} listening`}</Tag>
-          <div style={{ flex: 1 }} />
-          <Input icon={ic.search} placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)" }} />
-          <IconButton aria-label="Refresh" onClick={() => { scan(); onFlash && onFlash("Ports refreshed"); }}>
-            <Icon name="refresh" />
-          </IconButton>
-          <IconButton aria-label="Close" onClick={onClose}>
-            <Icon name="close" />
-          </IconButton>
+          <div style={{ flex: "1 1 0", minWidth: 0, overflow: "hidden", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-text-muted)" }}>
+              <Icon name="port" />
+            </span>
+            <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Listening ports</span>
+            <span style={{ display: "inline-flex", flex: "none" }}><Tag variant="accent">{loading ? "scanning…" : `${listening} listening`}</Tag></span>
+          </div>
+          <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            <Input icon={ic.search} placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)" }} />
+            <span ref={colsBtn} style={{ display: "inline-flex", flex: "none" }}>
+              <IconButton aria-label="Columns" aria-expanded={colsOpen} onClick={() => setColsOpen((v) => !v)}>
+                <Icon name="columns" />
+              </IconButton>
+            </span>
+            <IconButton aria-label="Refresh" onClick={() => { scan(); onFlash && onFlash("Ports refreshed"); }}>
+              <Icon name="refresh" />
+            </IconButton>
+            <IconButton aria-label="Close" onClick={onClose}>
+              <Icon name="close" />
+            </IconButton>
+          </div>
         </div>
         {/* filters */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none",
@@ -287,6 +411,7 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT }) {
           <Button variant="secondary" onClick={onClose}>Close</Button>
         </div>
       </div>
+      {colsOpen && <ColumnsMenu anchor={colsBtn} hidden={hidden} onToggle={toggleCol} onClose={closeCols} />}
     </Scrim>
   );
 }

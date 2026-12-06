@@ -62,6 +62,8 @@ export interface Copy {
   /** Strings rendered inside the app mockup itself. */
   shellHeading: string;
   shellTask: string;
+  /** The name of the sidebar drawer and its toggle at 700px and below. */
+  shellSidebar: string;
   /** The document beside the terminal in the app mockup's split tab. */
   shellDoc: { splitTitle: string; splitBody: string; togetherTitle: string; togetherBody: string };
 }

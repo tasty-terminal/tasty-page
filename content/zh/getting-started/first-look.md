@@ -67,7 +67,7 @@ Tasty 的特点是 **拆分分为两级**。
 - 程序正在输出时，会显示 **绿点**；等待输入或任务完成时，名称颜色会改变（[名称和标记](../using/panes-tabs-splits.md#名称和标记)）。
 - `+` 用于新建标签页。右键点击可从预设创建。即使焦点在其他窗格，旁边的拆分图标也会拆分图标所在的窗格。搜索图标用于在当前 Surface 内搜索。
 - 标签页超出可用宽度时，会出现左右箭头。拖动可调整顺序。
-- 右键点击空白处，可通过 **新建终端** <!-- en: New Terminal -->、**新建 Markdown…** <!-- en: New Markdown... -->、**新建 HTML…** <!-- en: New HTML... -->、**新建图像** <!-- en: New Image --> 创建标签页。使用 **新建 HTML…**，在文件选择窗口中选择 HTML 或 SVG 文件后，会在该窗格中打开标签页。同一菜单中还可选择 **保存为窗格预设** <!-- en: Save as pane preset -->、**从预设创建标签页...** <!-- en: Create tab from preset... --> 和 **从预设创建窗格...** <!-- en: Create pane from preset... -->。各类型的说明见 [文件管理与查看](../using/files.md)。
+- 右键点击空白处，可通过 **新建终端** <!-- en: New Terminal -->、**新建 Markdown…** <!-- en: New Markdown... -->、**新建 HTML…** <!-- en: New HTML... -->、**新建图像** <!-- en: New Image --> 创建标签页。使用 **新建 HTML…**，在文件选择器中选择 HTML 或 SVG 文件后，会在该窗格中打开标签页。同一菜单中还可选择 **保存为窗格预设** <!-- en: Save as pane preset -->、**从预设创建标签页...** <!-- en: Create tab from preset... --> 和 **从预设创建窗格...** <!-- en: Create pane from preset... -->。各类型的说明见 [文件管理与查看](../using/files.md)。
 
 窗格中最后一个标签页无法通过关闭标签页操作关闭。关闭 Surface 则不同。关闭标签页中最后一个 Surface 时，该标签页会关闭；若该标签页是窗格中的最后一个标签页，窗格也会关闭；若该窗格是工作区中的最后一个窗格，工作区也会一并关闭。
 

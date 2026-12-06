@@ -129,6 +129,8 @@ function HtmlRemoteMarker({ kind = "blocked", hover = false, web = false, open =
 }
 
 // stand-in for a page whose remote stylesheet/images did not load (not tasty chrome)
+// The dashed boxes are the page's own broken-image placeholders: page content the specimen depicts, not an
+// annotation mark (RULES.md section 14), so they keep a page edge (border-default) and not specimen-annotation-border.
 function RcUnstyledPage({ label = "report.html" }) {
   const line = (w) => <span style={{ height: "var(--tasty-space-sm)", width: w, background: "var(--tasty-surface-raised)", borderRadius: "var(--tasty-radius-sm)" }} />;
   const broken = (w) => (
@@ -164,7 +166,7 @@ function HtmlRemoteSurfaceG({ width, height = 300, narrow = false, remote = null
   const address = web ? RC_WEB.address : mirror ? "/home/me/reports/q3/report.html" : "~/reports/q3/report.html";
   return (
     <div style={{ width, height, flex: width ? "none" : 1, minWidth: 0, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", overflow: "hidden" }}>
-      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)" }}>
         <HsTab label={web ? RC_WEB.label : "report.html"} icon="html" active marker={scriptMarker} markerWeb={web} />
       </div>
       <HtmlAddressBar kind={kind} address={address} narrow={narrow} state={loading ? "loading" : "idle"}

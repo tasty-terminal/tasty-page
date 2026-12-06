@@ -1,4 +1,4 @@
-<!-- source-hash: 8af66f66ce12 -->
+<!-- source-hash: c533c43a7840 -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -66,7 +66,11 @@ For `tasty <command> …`, add `--permission ipc.invoke:<command>` — `tasty ma
 `ipc.invoke:markdown`, and a `-` in the command name becomes `_`. Without it the call is refused and a permission approval request goes to a person.
 A Claude started with `tasty claude spawn` already holds the permissions for `tasty claude …` and `tasty codex …`.
 
-<a id="idle-checks-for-claude-children"></a>
+## Idle checks for Claude children
+
+Use `tasty claude idle-check --surface 57` from a parent Claude or a shell to set an idle check without sending a message to the child. The required `--surface` option selects the child to watch. The optional `--caller-surface` option selects where the warning line goes. By default, it goes to the Surface running the command (`TASTY_SURFACE_ID`).
+
+See [Working with Claude and Codex](claude-codex.md#idle-checks-for-claude-children) for timing, automatic registration, and when a check ends.
 
 ## Sending notifications
 
@@ -121,12 +125,15 @@ tasty terminal spawn --workspace build --command "cargo watch -x test" --cwd ~/p
 tasty terminal children                        # children under me
 tasty terminal tell "y" --surface 57           # send input to a child (line breaks kept, submitted automatically)
 tasty terminal broadcast $'git pull\r' --role worker # to every child with the same role (submits only with a real trailing CR)
+tasty terminal set-nickname --child 1 --nickname "test runner"
 tasty terminal kill --child 1                   # kill a child by index
 ```
 
 `tasty terminal children` prints a parent ID table by default. It accepts `--format table|json`, with `table` as the default. Other values cause an error. To read JSON in scripts, add `--format json`. Scripts that parsed the default output as JSON in earlier versions also need this option.
 
 The table uses Markdown-style pipe (`|`) rows. Its columns, in order, are `id`, `parents`, `nickname`, `state`, `cwd`, `last_report_at`, `index`, `confidence`, `evidence`. `id` is the child surface ID; `index` is the number passed to `kill --child` and `respawn --child`. Multiple parents are joined with commas in `parents`. An external parent set with `--parent-external`, as in the example below, appears in `parents` as its key. `last_report_at` uses a format such as `2026-11-09T12:19:12Z`. With no children, only the two header lines are printed and the exit code is 0. `tasty claude children` and `tasty codex children` print the same columns.
+
+To rename a running child terminal, pass a 1–256 byte string with no control characters to `--nickname`. To remove the nickname, use `--clear` on its own. Give `--child` the `index` from the `children` table. Use `--surface` to specify a parent Surface ID or `--parent-external` for an external parent. If you omit the parent, the command uses the calling Surface. Without a caller Surface ID, it uses the sole live Surface parent and refuses the request if there are none or more than one. The new nickname appears in the `nickname` column of `tasty terminal children`, `tasty claude children`, and `tasty codex children`. For a child in a remote mirror, the change applies to the Tasty instance where you run the command.
 
 `spawn` replies when terminal preparation completes; it does not wait for the agent to finish its work. Agent state delivery and parent setup follow [Claude & Codex integration](claude-codex.md). Starting an ordinary program does not guarantee delivery of agent results.
 There is no separate command to wait on. Tag children with `--role` to address them together with `broadcast`.
@@ -139,11 +146,12 @@ If `terminal spawn` fails during setup, it sends no command and removes the term
 
 With `--command`, `spawn` types the command after the new terminal appears, sends Enter, and then replies. If the terminal is replaced by another shell or held by a remote attach in between, Enter is not sent and the reply is a recovery-required error (`-32068`); the created terminal stays. Keys typed into that terminal between the command and Enter can join the end of the command and run with it, as with `terminal tell`.
 
-A child's parent is usually the terminal that ran the command. The dedicated Claude and Codex commands choose the parent for you, so you do not need to set it. If your script uses something outside Tasty as the parent (for example, an agent conversation running in another process), pass `--parent-external <key>` instead of `--surface`. The key is a string you choose (no whitespace, at most 256 bytes), and the same key groups children under the same parent. `spawn`, `children`, `kill`, `respawn`, `broadcast` and `release` accept this option. When several windows are open, also pass `--workspace`.
+A child's parent is usually the terminal that ran the command. The dedicated Claude and Codex commands choose the parent for you, so you do not need to set it. If your script uses something outside Tasty as the parent (for example, an agent conversation running in another process), pass `--parent-external <key>` instead of `--surface`. The key is a string you choose (no whitespace, at most 256 bytes), and the same key groups children under the same parent. `spawn`, `children`, `kill`, `respawn`, `broadcast`, `release`, and `set-nickname` accept this option. When several windows are open, also pass `--workspace`.
 
 ```sh
 tasty terminal spawn --workspace build --parent-external review-bot --command "make lint"
 tasty terminal children --parent-external review-bot --workspace build
+tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
 
@@ -240,7 +248,15 @@ If the run record is evicted, the lookup fails even if the command is still queu
 
 While waiting for the result the command sends several requests, so it does not take the root option `--response-timeout-ms`. With that option it sends nothing and exits with a usage error (status 2). With `--no-wait` there is only one request, and the option applies to it. The session token (`TASTY_SESSION_TOKEN`) and agent ID (`TASTY_AGENT_ID`) set in the shell are also carried by the requests that ask for the result.
 
-`file-handler dispatch` accepts file paths only. Passing a web address such as `https://…` returns an error. A file opened with this command is added as a new tab in the background; the tab the user was looking at stays selected. If no handler can open the file's format, the **Open file with…** chooser does not appear on the user's screen and the file is not opened. If the command receives a result, it prints two lines. The first is the reply accepting the request (with a `run` number), and the second is the final result. If the file was opened, `state` is `succeeded`, the new tab is given in `surface_id`, and the command exits with status 0. If no handler can open it or the handler fails, `state` is `failed`, `result` says why, and the command exits with status 1. When the file is opened next to a tab of a remote workspace, the command waits until the remote Tasty has actually opened it. If the remote cannot open it, `state` is `failed` with the reason the remote gave. If the connection drops before the remote answers, whether the file was opened is not known, so `state` is `unknown` and the command exits with status 1. It also exits with status 1 when no result arrives within 30 seconds. With `--no-wait` it prints only the first line; look the result up later with `file-handler result --run <number>`. While waiting for the result it does not take the root option `--response-timeout-ms` (status 2). A headless build, which runs Tasty on a server without a GUI, cannot open files, so instead of reporting the request as accepted it returns an error saying this build does not support it.
+`file-handler dispatch` accepts file paths only. Passing a web address such as `https://…` returns an error. A handler that opens a Tasty tab normally appends it to the pane selected when the request is processed. With `--origin-surface <ID>`, it opens in that Surface’s pane. Tasty keeps the user’s workspace and tab selected when it creates a tab or workspace.
+
+Without `--origin-surface`, the command opens a local file. Once file format detection finishes, Tasty uses the window it remembers as the target. This is usually the last Tasty window you used, and switching to another app leaves the target unchanged. If you close the target window, the file can open in one of the remaining Tasty windows. If there’s no target window, such as after closing the last window or using **Minimize to background** on macOS, the result is `failed`. With `--no-wait`, you can see this failure with `file-handler result`. If that window has no workspace or its active workspace is a mirror, a handler that opens a Tasty tab opens the file as the first surface of a new local workspace. The same applies if you’ve selected a pane or surface split that’s waiting for creation to finish on the remote computer. The workspace gets an automatic name and uses the folder containing the file as its working directory. Handlers that pass the file to an external app or plugin let that app or plugin handle it.
+
+If no handler can open the file's format, the **Open file with…** chooser does not appear on the user's screen and the file is not opened. If the command receives a result, it prints two lines. The first is the reply accepting the request (with a `run` number), and the second is the final result. On success, `state` is `succeeded` and the command exits with status 0. For a new local tab or workspace, `surface_id` gives the ID of the newly created Surface. If no handler can open it or the handler fails, `state` is `failed`, `result` says why, and the command exits with status 1.
+
+If `--origin-surface` specifies a Surface in a mirror, the path refers to a file on the remote computer. If Tasty on this computer finds no handler that matches the file name and can open a tab in that mirror, the result is `failed` before Tasty sends a tab request. When Tasty asks the remote to open a new tab, the command waits for the remote result by default. If the mirror has a corresponding Surface, `surface_id` gives its local ID. If the remote computer rejects the tab creation request, the result is `failed`. If it supplies a reason, the original text appears in `remote_reason` in the final result. If the connection drops after Tasty sends the request and before the remote returns a result, `state` is `unknown` and the command exits with status 1.
+
+It also exits with status 1 when no result arrives within 30 seconds. With `--no-wait`, the command prints only the acceptance reply. You can look up the result later with `file-handler result --run <number>`. While waiting for the result it does not take the root option `--response-timeout-ms` (status 2). A headless build, which runs Tasty on a server without a GUI, cannot open files, so instead of reporting the request as accepted it returns an error saying this build does not support it.
 
 The `file-handler reload` response has a `rejected` list. It holds the `id` and the reason (`reason`) of each entry from the settings file that is not applied right now, and it is empty when everything applied. There are three reasons.
 

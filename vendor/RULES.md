@@ -35,9 +35,9 @@ Exceptions exist only in the `exceptions` list of the file and in [section 12](#
 | ID | Token | Mocha | Latte | Used for |
 |---|---|---|---|---|
 | `crust` | `bg-app` | #11111b | #dce0e8 | Window chrome, title bar, sidebar category band, recessed progress track, DAG log. |
-| `mantle` | `bg-sidebar` | #181825 | #e6e9ef | Sidebar, tab strip, address bars, table header, DAG chrome and detail, code gutter, notice path box. |
-| `base` | `bg-panel` | #1e1e2e | #eff1f5 | Panels, active tab, dialogs, popups, windows, modifier hint. |
-| `raised` | `surface-raised` | #313244 | #ccd0da | Menus, tooltips, toasts, banners, cards, keycaps, Tags, DAG nodes, code blocks. |
+| `mantle` | `bg-sidebar` | #181825 | #e6e9ef | Sidebar, unfocused pane’s tab strip, address bars, table header, DAG chrome and detail, code gutter, notice path box. |
+| `base` | `bg-panel` | #1e1e2e | #eff1f5 | Panels, active tab with the Fill indicator, dialogs, popups, windows, modifier hint. |
+| `raised` | `surface-raised` | #313244 | #ccd0da | Menus, tooltips, toasts, banners, cards, keycaps, Tags, DAG nodes, code blocks, focused pane’s tab strip. |
 | `on-raised` | `surface-on-raised` | #45475a | #eff1f5 | A control fill on a raised shell (banner Secondary). |
 | `field` | `surface-field` | #313244 | #eff1f5 | Fill of an enterable control: Input, Select, Checkbox box. |
 | `solid-hover` | `surface-hover` | #45475a | #bcc0cc | Opaque step above raised. Read only by on-raised in Mocha. |
@@ -195,7 +195,8 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Collapsed rail | `mantle` | 2 | `mantle+hover`, `mantle+press`, `active`, `raised`, filled controls | Avatar fill, count Badge, mirror chip. |
 | Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. |
 | Workspace status bar | `crust` | 1 | `crust+hover`, `crust+press` | Glyphs and text only. |
-| Tab bar | `mantle` | 1 | `tab-hover`, `base`, `mantle+hover`, `mantle+press`, `raised` | Active tab is base. Scroll arrow cell is raised. |
+| Tab bar | `mantle` | 1 | `tab-hover`, `base`, `mantle+hover`, `mantle+press`, `raised` | Unfocused pane’s strip. See Focused tab bar for the focused pane. Active tab with Fill is base. Scroll arrow cell is raised. |
+| Focused tab bar | `raised` | 1 | `tab-hover`, `base`, `raised+hover`, `raised+press`, `base+press` | The focused pane’s strip is raised. Tabs are raised by default. The active tab with Fill is base. On hover, the close button draws the active overlay over the tab’s own fill. Close hover is raised+press on inactive tabs and on tabs with Underline or Dot. It is base+press on the active tab with Fill. |
 | Pane body | `base` | 1 | `term`, `term-unfocused`, `crust`, `mantle`, `raised` | Holds one surface. See Surface focus for what shows focus on each kind. |
 | Surface head and split line | `mantle` | 2 | `field`, `mantle+hover`, `mantle+press`, `raised`, filled controls, tint boxes over `mantle` | Address bar band: mantle. Split lines take border-frame. |
 | Terminal surface, focused | `term` | 2 | `term-selection`, `term-cursor`, `match@term-selection`, `match-active@term-selection`, `match@term`, `match-active@term`, `file-drop@term`, `raised` | Banner, toast and search bar float on raised. A default cell, bold or dim, takes text-primary in an ordinary search match. It takes text-on-active in a selection. A selected match cell takes search-match-selected-fg. |
@@ -313,8 +314,8 @@ The bed shows focus, as the terminal's always has: **`term` focused, `term-unfoc
 
 Each of these reads key focus in the same frame. Paint and the cursor also read hard occupancy, and clearing reads the OS window and hard occupancy, as their items say. An inactive OS window changes nothing else: the focused paint, cursor and focused value stay, as the start of this section says.
 
-- **Under a popup that holds key focus.** Whatever the popup's scope, with or without a scrim, the surface under it and every other surface are unfocused. A bed kind takes `term-unfocused` and an edge kind its unfocused edge. No highlight clears, a terminal draws no cursor, and its mesh, webview or plugin is told it has lost focus. A popup scoped narrower than the window lights its own bar, so keys show going to one place. A window-scope popup, a popup shown over the window and a child it opens there draw no bar, as Popup focus says, so while one of them holds key focus nothing in the window is lit: the scrim over the whole window and the popup above it are what show where keys go.
-- **When the popup lets go.** The surface key focus lands in is focused in the same frame. It is told it has focus and paints focused, except that a hard-occupied bed kind keeps its unfocused values and a hard-occupied terminal draws no cursor. An edge kind lights its edge either way. Its highlights clear in that frame if the clearing condition in Attention holds. A popup that closes and gives key focus back to the selected surface does this for that surface. A click into another surface does it for that one, and the popup stays open and unlit.
+- **Under a popup that holds key focus.** Whatever the popup's scope, with or without a scrim, the surface under it and every other surface are unfocused. A bed kind takes `term-unfocused` and an edge kind its unfocused edge. No highlight clears, a terminal draws no cursor, and its mesh, webview or plugin is told it has lost focus. When the popup's shell border shows focus, it draws `popup-border-focused`, so keys show going to one place. A window-scope popup, a popup shown over the window and a child it opens there keep their own borders in every state, as Popup focus says. While one of them holds key focus, every shell whose border shows focus draws `popup-border-unfocused`. The scrim over the whole window and the popup above it show where keys go.
+- **When the popup lets go.** The surface key focus lands in is focused in the same frame. It is told it has focus and paints focused, except that a hard-occupied bed kind keeps its unfocused values and a hard-occupied terminal draws no cursor. An edge kind lights its edge either way. Its highlights clear in that frame if the clearing condition in Attention holds. A popup that closes and gives key focus back to the selected surface does this for that surface. A click into another surface does it for that one, and the popup stays open and draws `popup-border-unfocused` if its border shows focus. For a hard-occupied bed kind, if the popup's border shows focus, its change to `popup-border-unfocused` is the only cue and marks only that the popup let go of key focus.
 - **A popup without focus.** A popup that does not take key focus leaves the focused surface focused in every way above. Nothing under it clears early or is told it lost focus. This covers a popup an agent opens, a context menu, a Select or autocomplete list, and a tooltip.
 - **The same rules.** The bed and edge rules below hold as they are: one frame, no motion, nothing moves, hard occupied and mirror unchanged.
 
@@ -329,7 +330,7 @@ Each of these reads key focus in the same frame. Paint and the cursor also read 
 
 **Rules for the edge.** `surface-focus-edge-focused` and `surface-focus-edge-unfocused`, `surface-focus-edge-width` 2px, zoom-exempt, across the top of the leaf above any address band. The row stays reserved in both states, and a webview starts below it.
 
-- **Unfocused reads as no mark.** `surface-focus-edge-unfocused` is the chrome tone, `mantle`. On `html` the address band below is `mantle` too, so the unfocused edge runs into it and the band looks 2px taller. That is meant: only the lit edge is a signal, as only the lit bar is on a popup. The unfocused value has no grade of its own. It is held only to the pair's ΔE and 3:1 in [section 7](#7-meaning).
+- **Unfocused reads as no mark.** `surface-focus-edge-unfocused` is the chrome tone, `mantle`. On `html` the address band below is `mantle` too, so the unfocused edge runs into it and the band looks 2px taller. That is meant: only the lit edge is a signal. The unfocused value has no grade of its own. It is held only to the pair's ΔE and 3:1 in [section 7](#7-meaning).
 
 - **Paint order.** Unfocused edge, then ring (needs input, occupancy, completion), then lit edge. With a ring on the leaf, the lit edge takes only the lower row, `border-width` tall, and the ring keeps the upper row. Both stay visible, and the content does not move.
 - **Ring against edge.** Where the host surface shows on all four sides, a ring has four sides and the edge one, so position tells them apart as well as color. A native webview sits above the host surface and covers the ring, so an `html` or plugin webview leaf shows only the ring's top side, in the edge's own row. An inset on a pane's outer side can show a little more on macOS and Windows. On such a leaf:
@@ -341,14 +342,18 @@ Each of these reads key focus in the same frame. Paint and the cursor also read 
 
 ### Popup focus
 
-A press outside a popup's scope never closes it, whatever the popup declares: the popup stays open and unlit, and key focus goes to the surface the press lands in. Closing on an outside click, which a popup such as convert surface declares, applies only to a press inside its scope and outside its frame. A popup that covers its scope and does not close keeps or takes back key focus on such a press. So a popup scoped narrower than the window (surface, tab, pane, workspace) stays open while the user types in another surface. Its frame tells whether keys go to it with the same neutral bar as the surface focus edge.
+A press outside a popup's scope never closes it, whatever the popup declares. The popup stays open and key focus goes to the surface the press lands in. Closing on an outside click, which a popup such as convert surface declares, applies only to a press inside its scope and outside its frame. A popup that covers its scope and does not close keeps or takes back key focus on such a press. So a popup scoped narrower than the window (surface, tab, pane, workspace) stays open while the user types in another surface. Its shell shows focus on its 1px border if the popup can take key focus, appears in its own scope and its border is not its own mark. This includes dialog shells, the plugin popup shell, the search bar, the banner more menu and the collapsed show-button frame. The tokens `popup-focus-edge-focused` and `popup-focus-edge-width` stay defined, but nothing reads them.
 
-- **Lit edge.** While the popup holds key focus, its shell paints `popup-focus-edge-focused` across the top of the frame, `popup-focus-edge-width` 2px, zoom-exempt, inside the 1px border and clipped by the radius. It sits over the content margin, so no content moves. Role `glyph`, grade 3: on `base` (dialog shells) 9.26 · 5.53, on `mantle` (a popup title strip at the top) 9.91 · 5.14, on `raised` (search bar) 7.10 · 4.05, Mocha · Latte. Where a frame's top row is already taken by its own mark (the file picker's remote border mode), the bar sits directly under it.
-- **Unfocused.** No bar. The frame keeps its border, shadow and fill, and the scrim keeps its value: the scrim marks the scope the popup covers, where a click still goes to the popup, not where keys go. Nothing dims, because a user still reads an unfocused popup ([section 12](#12-exceptions), `dimmed`).
-- **Host and plugin alike.** The host draws the shell around a plugin's content, so a plugin cannot drop or recolor the bar. The plugin's own focus cues, such as a caret, come on top.
-- **One focus.** Key focus is in one place, so at most one thing in the window is lit: one popup's bar, or one surface's focused bed or edge. None is lit while a popup that draws no bar holds key focus: a window-scope popup, or one shown over the window and its child. A child popup takes the bar from its parent. A surface that holds focus keeps its own focused bed or edge, and the popup beside it is unlit. A popup that holds focus leaves every surface unfocused, the one under it included, as Surface focus says.
-- **Window scope draws none.** Every click in the window is in its scope, so while open it holds focus or is passive, which has its own rule (no ring). While it holds key focus every surface paints unfocused, so nothing in the window is lit.
-- **Shown over the window.** A host or plugin popup scoped narrower than the window (surface, tab or pane, whatever the kind) that does not fit its scope first collapses to its show button, and the rest of the window stays usable while it is collapsed. A popup made to shrink to its scope, today only the search bar, is not under this rule: it never collapses and fits itself to its scope's width. Pressed, it expands over the window. Its logical scope, what it acts on, stays its own, but it is shown in window scope: the whole window takes `scrim-bg`, the same value as every scrim, with `shadow-modal`, and nothing else in the window takes a press, the sidebar's workspace rows included. It draws no focus edge, as window scope does, and while it holds key focus every surface paints unfocused, so nothing in the window is lit. The `shrink` button first in its title bar, or Esc, collapses it back to the show button, and Esc never closes it there; a headless popup gets the host title bar with no title for it. Collapsing keeps the popup and its state: only its own controls close it. A child popup it opens, such as a picker, takes its scope and its form: over the window while the parent is, never starting as a show button of its own. No shortcut collapses it: over the window the way back is the shrink button or Esc. Collapsed and over the window are ways of showing one popup and change none of its rules: collapsed, it keeps its scope, its scrim if it covers the scope, its outside-click and Esc rules and its key focus. In a window smaller than the expanded popup, its left and top sit on the window's inner edge and its frame is fitted to the window: the title bar, or the host bar, keeps its buttons whole at its right end, and the content below is cut at the bottom.
+- **Focused.** A shell whose border shows focus draws `popup-border-focused` while it holds key focus. The token resolves to `border-frame` (`surface2`). The focus pair replaces the shell's own border token. That token is `border-frame` for a dialog, `border-default` for the plugin popup shell, `search-bar-border` for the search bar and `banner-more-menu-border` for the banner more menu. A focused dialog keeps its look. The focused plugin shell, search bar and banner more menu draw a stronger edge than their own border tokens give them.
+- **Unfocused.** A shell whose border shows focus draws `popup-border-unfocused` while it has no key focus. The token resolves to `border-default` (`surface0`). This puts the border two ramp steps closer to the shell's fill, darker in Mocha and lighter in Latte. On the search bar and banner more menu, the unfocused border equals the `raised` fill. The fill against the surface under the shell gives it its outline. Only the border color changes, in the frame focus changes. The border stays 1px, and the fill, shadow, scrim and content stay the same. Nothing moves or dims. A user still reads an unfocused popup ([section 12](#12-exceptions), `dimmed`). The scrim marks the scope the popup covers. A click there still goes to the popup.
+- **Shells that keep their own borders.** Window-scope popups, popups shown over the window and children they open there keep their own border tokens in every state. Passive menus and lists that never take key focus do the same. These include the context menu, Select list, autocomplete list and tooltip. In the file picker's remote border mode, the `accent-info` border and 2px info strip mark the remote state in every focus state. These shells draw no unfocused border value and do not take part in the One focus count of borders.
+- **Host and plugin alike.** The host draws the shell and its border around a plugin's content, so a plugin cannot drop or recolor the border. The plugin's own focus cues, such as a caret, come on top.
+- **One focus.** Key focus is in one place. At most one shell draws `popup-border-focused` or one surface draws its focused bed or edge. Every other shell whose border shows focus draws `popup-border-unfocused`. When a child takes key focus, its parent draws `popup-border-unfocused` if the parent's border shows focus. A parent shown over the window keeps its own border. While a popup holds key focus, every surface paints unfocused, including the one under it. A focused surface bed or edge means no popup holds key focus.
+- **Keyboard focus inside the popup.** The control with widget focus draws its keyboard mark on top of the border. A field draws its focus edge. A button draws its keyboard focus ring. The mark appears in the frame the popup takes key focus and updates in the frame widget focus moves inside it, as when Tab moves focus to a button and back or a button press moves focus. The mark is part of the widget's contract and follows the rules above. Because some shells have no control with widget focus, the popup focus pass mark in [section 7](#7-meaning) judges the border pair on its own.
+- **Passive.** A popup that an agent opens holds no key focus and draws no ring until the user gives it focus. While it is passive, it draws `popup-border-unfocused` if its border shows focus.
+- **Collapsed show button.** The frame uses the popup focus border pair. The button draws its own keyboard focus ring while it holds key focus. The ring uses the `border-focus` and `focus-ring-width` pair for `:focus-visible`, with a width of 2px and an offset of 1px. When the user opens the popup, the ring appears in the first frame. A passive button draws no ring. While the user types in another surface, the frame draws `popup-border-unfocused` and the button draws no ring.
+- **Window scope keeps its border.** Every click in the window is in its scope, so while open it holds focus or is passive. A passive popup draws no ring. A window-scope popup keeps its own border in every state and never draws `popup-border-unfocused`. While it holds key focus, every surface paints unfocused and every shell whose border shows focus draws `popup-border-unfocused`. The scrim over the whole window and the popup above it show where keys go.
+- **Shown over the window.** A host or plugin popup scoped narrower than the window (surface, tab or pane, whatever the kind) that does not fit its scope first collapses to its show button, and the rest of the window stays usable while it is collapsed. A popup made to shrink to its scope, today only the search bar, is not under this rule: it never collapses and fits itself to its scope's width. Pressed, it expands over the window. Its logical scope, what it acts on, stays its own, but it is shown in window scope: the whole window takes `scrim-bg`, the same value as every scrim, with `shadow-modal`, and nothing else in the window takes a press, the sidebar's workspace rows included. The popup shown over the window and any child it opens there each keep their own border token in every state. Their borders show no focus and draw no unfocused border value. While either holds key focus, every surface paints unfocused and no scoped popup shows focus. The scrim over the whole window and the popup above it show where keys go. The `shrink` button first in its title bar, or Esc, collapses it back to the show button, and Esc never closes it there; a headless popup gets the host title bar with no title for it. Collapsing keeps the popup and its state: only its own controls close it. A child popup it opens, such as a picker, takes its scope and its form: over the window while the parent is, never starting as a show button of its own. No shortcut collapses it: over the window the way back is the shrink button or Esc. Collapsed and over the window are ways of showing one popup and change none of its rules: collapsed, it keeps its scope, its scrim if it covers the scope, its outside-click and Esc rules and its key focus. In a window smaller than the expanded popup, its left and top sit on the window's inner edge and its frame is fitted to the window: the title bar, or the host bar, keeps its buttons whole at its right end, and the content below is cut at the bottom.
 
 ### Terminal content
 
@@ -508,12 +513,13 @@ Grades:
 
 - **4.5** for all text that stays on screen, placeholder included. A placeholder is the only hint of what goes in a field.
 - **3** for anything non-text that carries meaning or state.
+- **State grounds** are grounds for grading their inks. Grade 3 applies to marks drawn on a ground. Against its parent, a state ground is held to the state ground pass mark in [section 7](#7-meaning), with no required contrast ratio.
 - **None** for disabled ink, ornaments and partitions. A partition is not the only thing that identifies its region: the fill and the content do that too.
 - A control is identified by its edge only when nothing else does. A field, Select, Checkbox and Switch track can be empty, so they take `border-control`. A Button has a label, a Tag has a word, a Kbd has a key. They take `border-partition`.
 
 ## 6. Ground by role
 
-Read as: this role, on these grounds, is this token. The lowest ratio is across those grounds, Mocha · Latte. Every ground × role cell is in the file, 102 × 39 = 3978. Forbidden cells list their reason here.
+Read as: this role, on these grounds, is this token. The lowest ratio is across those grounds, Mocha · Latte. Every pair of a `grounds` entry and a `roles` entry has one `matrix` cell in the file. Forbidden cells list their reason here.
 
 ### `text-body`
 
@@ -1094,6 +1100,8 @@ Forbidden:
 |---|---|---|
 | `border-frame` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `solid-hover`, `active`, `term`, `tab-hover` | no target |
 
+Component tokens that read this role: `popup-border-focused` and `popup-border-unfocused`, the popup focus pair, on `base` (dialog fill) and `raised` (search bar and banner more menu fill). See [Popup focus](#popup-focus).
+
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
@@ -1200,7 +1208,7 @@ Forbidden:
 - **Text hue on a selected row:** forbidden. No hue reaches 4.5:1 there and still differs from the row ink. Use the row ink, with a hue glyph or a Tag beside it.
 - **Match run on a selected row:** row ink with an underline, `autocomplete-match-underline-*`.
 
-**Never color alone.** Each state also has a word, a glyph, a dash pattern, a position or a fill. A dot alone must also have a tooltip or a label.
+**Never color alone.** Each state also has a word, a glyph, a dash pattern, a position or a fill. A dot alone must also have a tooltip or a label. The popup focus border is the only exception, as set out in the popup focus pass mark below.
 
 **Colors told apart.** In a group that must be told apart, every pair holds OKLab ΔE 0.08 or more. A pair under that must have a second channel, which is part of the contract.
 
@@ -1222,6 +1230,14 @@ Forbidden:
 | surface focus edge | latte | `surface-focus-edge-focused`, `surface-focus-edge-unfocused` | 0.442 | not needed |
 | surface focus edge and rings | mocha | `surface-focus-edge-focused`, `surface-highlight-done-border` | 0.088 | not needed |
 | surface focus edge and rings | latte | `surface-focus-edge-focused`, `surface-highlight-input-border` | 0.135 | not needed |
+| state ground on its parent | mocha | `surface-active`, `surface-raised` | 0.153 | not needed |
+| state ground on its parent | latte | `surface-active`, `surface-raised` | 0.099 | not needed |
+| keyboard-active and hover rows | mocha | `surface-active`, `raised+hover` | 0.092 | not needed |
+| keyboard-active and hover rows | latte | `surface-active`, `raised+hover` | 0.047 | The hover row is the row under the pointer. |
+| popup focus border | mocha | `popup-border-focused`, `popup-border-unfocused` | 0.153 | not needed |
+| popup focus border | latte | `popup-border-focused`, `popup-border-unfocused` | 0.099 | not needed |
+
+**`not needed`.** In the Second channel column, this means the pair reaches OKLab ΔE 0.08 or more, so color tells the pair apart. Never color alone still applies to each state on its own, with the popup focus border as the only exception.
 
 **Surface focus pass mark.** Binds the built-in themes only, Mocha and Latte.
 
@@ -1232,6 +1248,20 @@ Forbidden:
 - The two default inks are not a pair that must be told apart. The beds carry focus. The inks only keep to the same direction: Latte 7.99 focused against 4.73 unfocused, ΔE 0.057 between the inks. Mocha 14.52 against 7.37, ΔE 0.128.
 
 **Rings among themselves.** The group `surface focus edge and rings` compares the lit edge with each ring and holds no ring pair. The closest ring pair is `surface-occupied-hard-border`, `surface-highlight-input-border` in Latte at ΔE 0.062. Width separates them, 1px against 2px, except on a focused `html` or plugin webview leaf, where the top side of either one is a single 1px row. Only hue is left there. That case is unmeasured, and it goes back to design if it does not read in the app.
+
+**Popup focus pass mark.** Binds the built-in themes only, Mocha and Latte.
+
+- **Identification grade.** Both border values use the `border-frame` role for the popup frame outline, grade none, on `base` and `raised` ([section 5](#5-roles-and-grades)). The fill, shadow and content identify the popup. Neither border value has a contrast target against the fill.
+- **State condition.** The two border values must differ by at least OKLab ΔE 0.08, as the surface bed pair does. Contrast ratio does not set this threshold. Both values are steps on the surface ramp from `crust` to `surface2`. No step on that ramp reaches 3:1 against `border-frame`. On `crust`, contrast is 2.81 · 1.63. Grounds outside the ramp can reach 3:1. `term` gives 3.15 in Mocha and the `text` step gives 3.69 in Latte. These grounds are outside the set of border values.
+- **Measurements.** `popup-border-focused` and `popup-border-unfocused` differ by OKLab ΔE 0.153 · 0.099. Contrast between them is 1.88 · 1.40. Against the dialog fill `base`, contrast is 2.46 · 1.91 when focused and 1.30 · 1.37 when unfocused. Against the `raised` fill of the search bar and banner more menu, contrast is 1.88 · 1.40 when focused and 1.00 · 1.00 when unfocused. The unfocused border equals `raised`, so the fill against what is under the shell gives it its outline. Measurements use 8-bit values and WCAG 2 contrast. Values are in Mocha · Latte order.
+- **Exception to Never color alone.** The popup focus border is the one exception. The user chose the shell border in place of the top bar, with the border color closer to the fill while the popup has no key focus. As with the surface bed, the pair is judged by OKLab ΔE alone, at 0.08 or more. This pass mark judges the border pair on its own and does not count on marks inside the popup. That limit is for this judgment only: a control with widget focus still draws its focus edge or keyboard focus ring in the frames set in Popup focus. Border color alone shows where key focus is, including which of two scoped popups in one window holds it, when no control in the focused popup has widget focus and no row is keyboard-active. The parent and child picker frame on the Dialogs page shows this state with key focus on the child picker. The banner more menu for an unknown program also shows this state, with both rows disabled and widget focus on the menu. When key focus returns to a hard-occupied bed kind, the bed stays unfocused, any terminal cursor stays hidden, and every eligible popup border draws `popup-border-unfocused`, showing only that the scoped popup let go of key focus. The app's key handling stays the same.
+
+**State ground pass mark.** Binds the built-in themes only, Mocha and Latte.
+
+- As for the surface bed, the pass mark is OKLab ΔE alone, at 0.08 or more between `surface-active` and each parent it sits on in the location map. The lowest values are on `raised`, 0.153 in Mocha and 0.099 in Latte.
+- The lowest OKLab ΔE values between `active` and `<parent>+hover` on the same parent are on `raised`, 0.092 in Mocha and 0.047 in Latte. Latte falls below 0.08.
+- Position under the pointer is the second channel that identifies the hover row in this pair. Keyboard-active outranks hover on the same row.
+- A translucent state ground composites over its parent first, in 8 bits.
 
 **Tint rule.** A tint holds its own hue and neutrals. A second hue on it reads as a conflict, so it is forbidden.
 
@@ -1548,10 +1578,19 @@ Sits on: `raised`
 | shortcut | `text-on-active` | hover, press, keyboard-active | `raised+hover`, `raised+press`, `active` | 4.62 · 5.40 |
 | check | `accent-primary-raised` | hover, press | `raised+hover`, `raised+press` | 4.08 · 4.14 |
 | icon | `menu-item-part-fg-active` | keyboard-active | `active` | 4.62 · 5.40 |
+| label.danger | `menu-item-part-fg-active` | keyboard-active | `active` | 4.62 · 5.40 |
+| icon.danger | `menu-item-part-fg-active` | keyboard-active | `active` | 4.62 · 5.40 |
+| label.chosen | `menu-item-selected-fg` | rest | `raised` | 8.69 · 7.57 |
+| label.chosen | `menu-item-fg-hover` | hover, press | `raised+hover` | 6.82 · 6.36 |
+| label.chosen | `menu-item-fg-hover` | keyboard-active | `active` | 4.62 · 5.40 |
+| fill, fill.danger, fill.chosen | `surface-active` (state ground `active`, no role) | keyboard-active | `raised` | ΔE 0.153 · 0.099 ([section 7](#7-meaning)) |
 | label | `text-disabled` | disabled | `raised` | no target |
 | icon | `text-disabled` | disabled | `raised` | no target |
 | shortcut | `text-disabled` | disabled | `raised` | no target |
 | check | `text-disabled` | disabled | `raised` | no target |
+| label.chosen | `text-disabled` | disabled | `raised` | no target |
+
+The roleless state-ground checks `fill`, `fill.danger` and `fill.chosen` match only the `surface-active` token for the `active` state ground (section 3, State grounds) on the keyboard-active plain row, danger row and selected option, respectively, so substituting the hover tint fails as a wrong fill. These fills are state grounds held to the state ground pass mark in [section 7](#7-meaning), and the contrast grades in [section 5](#5-roles-and-grades) apply only to the inks drawn on them. Against `raised`, the fills measure 1.88 / 1.40 in contrast and 0.153 / 0.099 in OKLab ΔE, Mocha then Latte. A keyboard-active danger row uses the row ink `menu-item-part-fg-active` for its label and icon because no danger hue reaches 4.5:1 on `surface-active`.
 
 ### AutoComplete row
 
@@ -1639,17 +1678,20 @@ Sits on: `crust`, `mantle`, `base`, `raised`
 
 ### Tab.inactive
 
-Sits on: `mantle`
+Sits on: `mantle`, `raised`
+
+An inactive tab keeps its strip’s fill, mantle on an unfocused pane and raised on the focused pane. On raised, its label uses `tab-fg-raised` because `tab-fg` provides 4.05:1 contrast in Latte, below the 4.5:1 text target.
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
 | label | `tab-fg` | rest | `mantle` | 7.89 · 5.14 |
-| label.needs-input | `tab-fg-needs-input` | rest | `mantle` | 13.81 · 6.65 |
-| label.completion | `tab-fg-completion` | rest | `mantle` | 8.34 · 6.83 |
-| icon | `text-secondary` | rest | `mantle` | 9.91 · 5.14 |
-| close | `text-secondary` | rest | `mantle` | 9.91 · 5.14 |
-| dot | `accent-success-raised` | rest | `mantle` | 11.81 · 6.23 |
-| separator | `tab-separator` | rest | `mantle` | no target |
+| label | `tab-fg-raised` | rest | `raised` | 5.65 · 5.17 |
+| label.needs-input | `tab-fg-needs-input` | rest | `mantle`, `raised` | 9.89 · 5.24 |
+| label.completion | `tab-fg-completion` | rest | `mantle`, `raised` | 5.97 · 5.38 |
+| icon | `text-secondary` | rest | `mantle`, `raised` | 7.10 · 4.05 |
+| close | `text-secondary` | rest | `mantle`, `raised` | 7.10 · 4.05 |
+| dot | `accent-success-raised` | rest | `mantle`, `raised` | 8.46 · 4.91 |
+| separator | `tab-separator` | rest | `mantle`, `raised` | no target |
 
 ### Tab.hover
 
@@ -1666,15 +1708,34 @@ Sits on: `tab-hover`
 
 ### Tab.active
 
+Sits on: `mantle`, `raised`
+
+With Underline (the default) or Dot, the active tab keeps the strip’s fill (mantle on an unfocused pane, raised on the focused pane). The `indicator` is the top bar or the dot.
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| label | `tab-fg-active` | rest | `mantle`, `raised` | 8.69 · 5.17 |
+| label.needs-input | `tab-fg-needs-input` | rest | `mantle`, `raised` | 9.89 · 5.24 |
+| label.completion | `tab-fg-completion` | rest | `mantle`, `raised` | 5.97 · 5.38 |
+| icon | `text-secondary` | rest | `mantle`, `raised` | 7.10 · 4.05 |
+| close | `text-secondary` | rest | `mantle`, `raised` | 7.10 · 4.05 |
+| dot | `accent-success-raised` | rest | `mantle`, `raised` | 8.46 · 4.91 |
+| indicator | `tab-indicator` | rest | `mantle`, `raised` | 5.97 · 3.18 |
+
+### Tab.active (fill)
+
 Sits on: `base`
+
+The active tab with the Fill indicator. It takes `tab-bg-active` and draws no mark.
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
 | label | `tab-fg-active` | rest | `base` | 11.34 · 7.06 |
+| label.needs-input | `tab-fg-needs-input` | rest | `base` | 12.91 · 7.15 |
+| label.completion | `tab-fg-completion` | rest | `base` | 7.79 · 7.34 |
 | icon | `text-secondary` | rest | `base` | 9.26 · 5.53 |
 | close | `text-secondary` | rest | `base` | 9.26 · 5.53 |
 | dot | `accent-success-raised` | rest | `base` | 11.03 · 6.70 |
-| indicator | `tab-indicator` | rest | `base` | 7.79 · 4.34 |
 
 ### TreeRow
 
@@ -2338,7 +2399,7 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | Banner | - | `banner-padding-x` 12px | `icon-size-md` 16px | Body title, caption body | Left, actions right, wraps under when narrow | Wraps |
 | Modifier hint row | `modhint-row-min-height` 24px | `space-sm` 8px | `icon-size-sm` 14px | Caption | Left | Ellipsis |
 | Notification item | - | `notification-item-pad-x` 12px | `notification-item-glyph-size` 14px | Body title, caption body, micro meta | Top left | Clamps to notification-item-body-lines |
-| File picker row | `tree-row-height` 22px | `fp-inset-start` 12px | `icon-size-sm` 14px | Body, mono micro meta | Left, size and date right | Ellipsis |
+| File picker row | `tree-row-height` 22px | `fp-inset-start` 12px | `icon-size-md` 16px | Body, mono micro meta | Left, size and date right | Ellipsis |
 | DAG row | `dag-row-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, caption | Left | Ellipsis |
 | Keycap, Tag, Badge | `kbd-size` 16px | `tag-padding-x` 8px | - | Micro | Center | No wrap, no ellipsis in keycaps |
 
@@ -2366,13 +2427,52 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | `accent` | `blue`, `green`, `red`, `yellow`, `peach`, `mauve`, `teal`, `sky`, `lavender`, `flamingo`, `pink`, `maroon`, `rosewater` |
 | `terminal` | `selection_bg`, `vi_cursor_bg`, `search_match_bg`, `search_match_active_bg`, `search_match_active_fg` |
 | `ansi` | The terminal colors. |
-| `surfaces` | A color per surface kind. The surface focus edge has no key here: it follows `subtext1` and `mantle`, and no manifest color reaches it. |
+| `surfaces` | Each surface kind has four keys. `focused_bg` and `unfocused_bg` set the background color with and without focus, respectively. `focused_fg` and `unfocused_fg` set the text color with and without focus, respectively. The surface focus edge has no key here: it follows `subtext1` and `mantle`, and no manifest color reaches it. The two `markdown` bed fields also supply the beds of the `Markdown document` rows under **Terminal layers**. |
 
-No section sets a semantic or component token directly.
+The keys in the table are the color fields a theme file can set. `label` and `is_light` are theme file keys outside the table. A field supplies its corresponding token if it has one. The names can differ. `search_match_active_fg` supplies `search-match-active-fg`. `text` supplies `text-primary`. `crust` supplies `bg-app`. Each cell names the same token in every theme. Tasty applies a user theme without a limit, warning, block or separate contrast check. A theme with every color set to white applies like any other.
 
-**The rules and the contrast grades apply to the built-in themes, Mocha and Latte, and to nothing else.** A user theme gets no contrast guarantee, no check and no warning. The app does not block it, warn about it or correct its colors. A theme with every color set to white applies like any other.
+**Resolution order.** Tasty resolves a user theme in five steps.
 
-What carries over to a user theme is only the structure of token choice: each cell of the table still names the same token, and the theme changes what that token resolves to. That says nothing about whether the result is readable. The bands (`-raised`, `-strong`, `-on-active`) mix from the palette and accents, so they move with the override and are not re-fitted.
+1. Tasty merges the theme file and the override.
+2. The source of each field determines whether it is set or unset. A field is set if the theme file or override sets it. It is also set if its value carries over from a theme that set it explicitly. Otherwise it is unset.
+3. Set fields keep their step 2 values. Tasty fills each unset field. For an unset `surfaces` field of a kind that has a manifest source under **Manifest source**, Tasty first uses the default color for that field from that source. This also applies to kinds with corresponding tokens, such as `markdown`. A manifest can omit the whole default color table or any field in it. An unset field with no manifest value uses its own derivation if it has one. An unset `search_match_active_fg` uses the derivation under **Unset active match ink**. An unset field with neither a manifest value nor its own derivation uses its corresponding token's formula if it has one. An unset `surfaces.terminal.unfocused_fg` takes `text-muted`. An unset surface field with none of these takes Tasty's general default color for that surface field. A manifest value or a general default is the field's canonical value before fitting. The filled field stays unset. Tokens with no field evaluate their formulas using these values. The results are the user theme's canonical values before fitting.
+4. Tasty classifies each ink token under **Fitted by R1**. Only a set field from step 2 can be the endpoint for keeping an ink as given. A token with a set field keeps that value independently of its formula. When `surfaces.terminal.unfocused_fg` is set, `surface-terminal-unfocused-fg` keeps that value independently of `text-muted`. An ink filled by its own unset derivation is a derived ink. An ink token whose step 3 value comes from a plugin manifest is a derived ink. R1 starts from that step 3 value. For example, an unset `surfaces.markdown.focused_fg` that takes a manifest value such as `#cdd6f4` makes `surface-markdown-focused-fg` a derived ink. Its formula reads `text-primary`. Its value is independent of the theme's `text`, and it stays outside the `text-primary` pool. No row in the current file measures `surface-markdown-focused-fg` or `surface-markdown-unfocused-fg` as ink. R1 has no constraint for either ink and keeps its step 3 value. If an ink token is a pure alias of another ink as defined under **Fitted by R1**, the alias is kept as given when its source is kept as given. If the source is a derived ink, the alias shares that ink's fitted value and pools its allowed cells with it. `switch-thumb-raised-bg` does this with `control-thumb-raised`. When `surfaces.terminal.unfocused_fg` is unset, `surface-terminal-unfocused-fg` shares the result of `text-muted` as a pure alias.
+5. R1 fits each derived ink starting from its step 3 value. A pure alias used as ink reads its source's fitted value. Grounds read step 3 values. A pure alias that paints a ground also reads step 3 values. Every other formula reads step 3 values, including band roles. In a dark band with `search_match_active_fg` unset, `search-match-active-unfocused-fg` reads the derived step 3 value of `search-match-active-fg`. The built-in dark formula for `search-match-active-fg` reads `base`. R1 fits `search-match-active-unfocused-fg` on its own constraints.
+
+- **Kept as given.** Tasty keeps the value of every field under `palette`, `accent`, `terminal`, `ansi` and `surfaces` that counts as set in step 2 of **Resolution order**. Tasty also keeps that value for every pure alias of such a field, using the definition under **Fitted by R1**. These values supply fills, borders and body text. A field keeps its given value when used as ink too, as with `search-match-active-fg`.
+- **Fitted by R1.** Step 4 of **Resolution order** uses the classes below. An ink is kept as given only if it resolves to a set field in every band, directly or through pure aliases. Every other ink token is a derived ink. R1 fits derived inks. A `color-mix` is a derived ink. A band role that picks a field, a token or a fixed color by band is a derived ink. A token that reads the same fixed color in every band is a derived ink. `control-thumb-raised` reads white in both bands. An ink the app computes from `base` and `text` because its field is unset is a derived ink, as with unset `search-match-active-fg`. Tokens with the same suffix can fall in different classes. This applies to suffixes such as `-raised`, `-strong`, `-on-active`, `-ink`, `-fill` and `-glyph`. A band role is its own derived ink even in a band where it returns a field or another token. `search-match-active-unfocused-fg` reads `search-match-active-fg` in a dark band. It reads a fixed color in a light band. For these classes, only a token that takes its step 3 value from its token formula can be a pure alias. A pure alias points to the same source in every band without making a band choice. A pure alias of a set field is kept as given. Equal RGB alone joins neither a set field nor another band role.
+
+**Constraints.** In `tokens/ground-ink-rules.json`, take `matrix` cells whose `result` names the ink or a joined alias, skipping `forbidden`. Take `components` contract rows whose `token` names that ink or alias. Each row supplies its `ground` and its own grade from `roles[].grade`, looked up by `role`. A token can have both 4.5 and 3 rows. A null grade or null `role` adds no constraint. The `site` table and the use exceptions in [section 12](#12-exceptions) add none.
+
+**Resolve the ground.** Build the stack from the ground and its `parents` chain. Resolve each bed layer's color under **Terminal layers**. Every other layer reads its own `token` in the current theme. For the `Markdown document` body and quote rows, the `host` equals the `ground`, so the ground itself reads the bed color. Composite from the bottom up in paint order. `grounds[].values` records the built-in colors. Use only the rules below to find the backing.
+
+- **Component backing.** For a `components` row, put the row's `host` under the ground's stack unless the stack already holds that `host`. This includes a `host` equal to the row's `ground`. It also includes a `host` at the root of the chain, such as `base` under `base+hover`. A `host` has no `parents`. For `Button.primary`, `fill-primary` has no `parents`. Its `#00000080` fill gives `#000000` on a black host and `#7f7f7f` on a white host.
+- **Matrix backing.** A `matrix` cell has no `host`. Measure the ground on its own stack. This also applies to a ground that sits elsewhere, such as `base` as a modal frame over a scrim. Each ground ID enters a stack once.
+- **Terminal layers.** `term-selection` and `term-cursor` have no `parents`. They always sit on a terminal bed. A `components` row with `term` or `term-unfocused` as its `host` uses that `host` as its only bed ID. Place the `host` by **Component backing**. Each ground ID enters the stack once. This includes a `host` equal to the `ground`. Measure the row once on that bed. Measure a stack rooted at `term-selection` or `term-cursor` twice only for a `matrix` cell with no `host`. Measure it once over each terminal bed. Each measurement adds a constraint row at the cell's grade. The stack's use determines which color the bed reads. Tasty uses only the row's stack and the ink name written in that row to decide whether it measures terminal cells. The ink name comes from `components[].token` or `matrix[].result`. A row measures terminal cells when its stack holds a terminal bed under `term-selection`, `term-cursor` or a match ground. A row also measures terminal cells when its own ink name is a `surfaces.terminal` ink token, as in a default cell ink row. A joined alias pool receives each row's constraint as resolved by this rule. In the current file, these are exactly the `Terminal` and `Terminal (unfocused)` contract rows and the `matrix` cells over a terminal layer. A stack that measures terminal cells reads the step 3 bed value from `surfaces.terminal`. Otherwise, a `Markdown document` contract row reads the step 3 bed value from `surfaces.markdown`. Use the original `components` row before alias pooling. Its `component` is `Markdown document` and its `host` is `term` or `term-unfocused`. In the current file, body, quote, find hit and find current each have a row on both beds. In either lookup, `term` reads `focused_bg` and `term-unfocused` reads `unfocused_bg`. Every other stack reads the ground's own `token` for `term` or `term-unfocused`, whether the ID appears as the `host` or as the ground. The `token` for `term` is `surface-terminal-focused-bg`. The `token` for `term-unfocused` is `surface-bed-unfocused`. Markdown, explorer and the DAG canvas share the `term` and `term-unfocused` ground IDs. The `Markdown table` and `Markdown table header` rows carry `md-` inks and use those same IDs, reading the ground's own `token` for the bed color just as explorer and the DAG empty state glyph do. Only `Markdown document` rows read `surfaces.markdown` for the bed color, regardless of the `md-` prefix. A `Markdown document` find row composites its own ground over its bed. `match@base` and `match-active@base` sit on `base` without a terminal bed. Composite grounds in the paint order of [section 4](#4-location-map). A cursor fill replaces the selection on the same cell. `term-cursor` composites over the bed. A match fill composites over the selection or the cursor. The bed under `term-selection` or `term-cursor` stays out of the ink measurement only while that fill is opaque, as it is in Mocha and Latte. An overlap with no row of its own in `matrix` or `components` adds no constraint. The vi cursor under the active match is one such overlap. Its contrast in a user theme is outside the guarantee. Cell grounds the running program picks are also outside the guarantee.
+- **Bottom layer.** After building the stack, treat a translucent bottom layer as opaque for the reference color. Use its RGB at full alpha. This covers a translucent `host` and a translucent `matrix` root that sits on more than one surface. This covers a `#RRGGBBAA` root in a user's TOML and window background opacity. The contrast on screen in those cases is outside the guarantee. No other rule adds a backing.
+
+**Unset active match ink.** Step 3 of **Resolution order** uses this derivation for an unset `search_match_active_fg`. Use the 8-bit rule at the top of this page. Settle the step 3 values of `search-match-active-bg`, `base` and `text` before the first composite. Use those values for the reference color and both candidates. Composite the current `search-match-active-bg` over `base`. If `base` is translucent, apply the bottom layer rule under **Resolve the ground.** The composite is the reference color. Composite each candidate, `base` and `text`, over the reference color. Use each candidate's alpha as its token gives it. Measure each composite against the reference color. Choose the candidate with the larger contrast. On a tie, choose `base`. Keep the chosen candidate with its alpha. The chosen candidate is the canonical value before fitting for `search-match-active-fg`.
+
+**R1.** Start with `v`, the ink's canonical value before fitting. In a user theme, this is the step 3 value under **Resolution order**. R1 uses the already resolved `v` unchanged as its starting value. R1 measures contrast with the 8-bit rule at the top of this page.
+
+Keep `v` if all its constraints pass or it has none. Otherwise move its lightness toward the band's first pole. The resolved theme's `is_light` sets the first pole after the theme file and override are merged. The pole is `primitive.color-white` (`#ffffff`) when `is_light` is false. It is `primitive.color-black` (`#000000`) when `is_light` is true.
+
+1. Try each integer `t` from 1 to 100. Mix each sRGB channel of `v` with the pole channel at `t` percent and keep `v`'s alpha. For opaque ink this is the existing `color-mix`. Composite translucent ink over the resolved ground before measuring. Use the 8-bit rule at the top of this page and take the smallest `t` that passes every row at its own grade.
+2. If no candidate passes, repeat from `v` toward the opposite pole. If that search also fails, keep `v`.
+
+**Order.** Grounds and other token formulas read canonical values. In a user theme, these are the step 3 values under **Resolution order**. The DAG success block fill mixes the canonical `accent-success-raised`. An off switch paints `switch-track-bg` from canonical `border-control`. It judges `control-thumb` on that track. `switch-track-raised-bg` and `border-control-raised` work the same way. Once step 3 values are settled, grounds stay fixed and the order of R1 fitting makes no difference. R1 adds no constant or token.
+
+**Limits.** One fitted ink value serves all its allowed grounds. The hardest ground can move the ink further than the others need. This is over-fitting. If `text-on-accent` has no value that passes on all its user fills, R1 keeps its canonical value. Tints made with opacity at the place of use and outside composite surfaces are outside R1.
+
+**Manifest source.** When a kind has no definition owner, an accepted registration makes the registering plugin its owner. A withdrawn definition keeps its owner. An accepted registration from another plugin makes that plugin the definition owner. Every accepted registration makes the manifest in that declaration the kind's whole source. This includes an accepted registration by the definition owner after withdrawal. It also includes an accepted resubmission of a live registration by the definition owner, even when the definition stays in place. A field the source manifest omits has no manifest value. This applies to every field when the manifest omits the whole default color table. An unset surface field with no manifest value moves to the next source in step 3 of **Resolution order**. Turning off or removing the definition owner withdraws the kind's registration. Turning off or removing any other plugin leaves the kind's definition and source in place. While the registration is withdrawn, the manifest of the kind's last accepted registration remains its source. This is the source in use immediately before withdrawal. Step 3 uses that source for remaining surfaces of the kind each time Tasty applies a theme. Tasty cannot create a new surface of that kind until the kind is registered again. A refused declaration never supplies a source. The kind keeps its existing source on refusal.
+
+**Open boundaries.** This page lists no open user theme cases. Implementers ask for a ruling here before implementing any user theme case this page leaves open.
+
+**Built-in record and checks.** R1 uses the existing numeric grades. R1 must preserve every value in Mocha and Latte. An app test must prove this. The recorded tables and the gallery and site checks stay on Mocha and Latte. In section 4, the selection, vi cursor and link rows hold on both beds for Mocha and Latte. The selected ordinary match and selected active match cells also hold on both beds in those themes. Section 4 describes `term-selection` and `term-cursor` as opaque in those themes. A user theme follows **Terminal layers**. In Mocha and Latte the `surfaces.markdown` beds equal the ground token values, so the recorded `Markdown document` values stay the same. The section 4 webview chrome tile on `markdown` reads the common bed. The document reads `surfaces.markdown`. Both follow focus. They match in Mocha and Latte. In a user theme they match only when the two lookups give the same color. The `surfaces.markdown` bed rule covers only the `Markdown document` contract rows. The table row and zebra, the host tile and the focus display follow section 4. The no-exception failure for below-grade ink in [section 2](#2-how-strong-the-rules-are), the grades in [section 5](#5-roles-and-grades) and the below-grade failure in [section 8](#8-hierarchy) apply to Mocha and Latte. They give no guarantee for every color in a user theme. Given fields and their pure aliases are outside the guarantee. Derived inks follow R1, including its fallback to `v`.
+
+In [section 7](#7-meaning), the surface focus, popup focus and state ground pass marks and **Colors told apart** (OKLab ΔE 0.08 or a second channel) belong to the built-in record and checks. R1 covers only contrast between a graded derived ink, such as text or a glyph, and its ground. Telling colors apart is outside R1.
+
+The measurement rule for text a user reads to act belongs to the built-in checks. The use exceptions in [section 12](#12-exceptions) apply to the same uses in a user theme.
 
 **Plugins.** Nothing in the SDK enforces token use. An `egui-mesh` plugin drives egui in its own process and sends the tessellated result to the host, so it can technically paint raw colors. Taking colors and spacing from the Theme tokens the host passes is a documented promise. So the rules split by who can keep the promise:
 
@@ -2380,10 +2480,10 @@ What carries over to a user theme is only the structure of token choice: each ce
 |---|---|---|
 | Host chrome around a plugin: tab, address bar, frame, banner, menu, surface focus edge | In the rules | The host draws it. |
 | Bundled `egui-mesh` plugin UI | In the rules, by promise | Not enforced at run time. Bundled sources have no raw color call today (`Color32::from_*`, `from_rgb`, tests excluded). A source check can hold that. |
-| Bed on a plugin surface | Offered, not promised | The host offers the two bed values to any plugin. A plugin that follows them matches the terminal. The host edge shows either way. |
+| Bed on a plugin surface | Offered, not promised | The host offers the two bed values to any plugin. A plugin that follows the two bed values matches the host's common bed. In Mocha and Latte the common bed also equals the terminal's. In a user theme the terminal's unfocused bed can differ. The bed values for a kind's own `surfaces` entry come from step 3 of **Resolution order**. The host edge shows either way. |
 | Third-party `egui-mesh` plugin pixels | Exception | The host cannot check them. A plugin that takes its colors from the host's Theme tokens follows the table, and one that does not is content. |
 | `html` page | Exception | Webview content, like a web page. |
-| `markdown` document | In the rules, except code highlight | Rendered in a webview. The table covers its `md-*` tokens. The frame around it is host chrome. |
+| `markdown` document | In the rules, except code highlight | Rendered in a webview. The table covers its `md-*` tokens. The `Markdown document` rows take their bed from **Terminal layers**. The frame around it is host chrome. |
 | `tag-*` source chip, plugin avatar, plugin dots | In the rules | They read their normal contracts. |
 
 ## 12. Exceptions
@@ -2452,13 +2552,13 @@ The site's landing, guide and design pages use the same grounds, roles and table
 - The mark keeps its colors, through `brand-melon-*`. Exception id `brand`. The wordmark dot is the mark, not text: the word reads without it.
 - `brand-ink` is the brand hue as text or a glyph. It is the flesh in Mocha and `color-melon-flesh-deep` in Latte: the same hue, deepened without going through black, so it reads as melon and not brick. It holds 4.5 on `crust`, `mantle` and `base`. On `raised` it holds 3, for a glyph only.
 - The call to action keeps the flesh as its ground in both themes, and its label is the seed: `brand-on-fill`, as in the mark. Hover and press are tints of the same flesh. Rind is not a hover ground, the label reads 3.66 on it.
-- A gradient has two ends. Measure the ink at both, take the lower. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
+- A gradient paints its stops and every color between them. Measure the ink on each of those colors and take the lowest: a color between two stops can read lower than either stop. Without an interpolation method the browser mixes the stops in srgb when every stop is a legacy color and in oklab otherwise, and the check reads the colors between in the same space. The closing band's first stop computes as a `color(srgb …)` value, so the band mixes in oklab. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
 
 **Code blocks.** One dark palette in both themes, from `code-fixed-*`. A comment is read to act, so it takes `site-code-comment` and a grade. The other highlighter inks stay under the `code-highlight` exception.
 
 **Inline code.** A chip reads `site-inline-code`, with a 1px `border-default` edge. Mocha keeps `raised`. In Latte `raised` is darker than a page of running text wants, so the chip steps back to `mantle`.
 
-**Figures of the app.** The site draws the app window and CLI terminal on the landing page, the window diagrams in the guide, and the terminal panes in workflow diagrams. The `ansi-content` exception does not cover figures drawn by the site. Their lines read the text cells for `term` and `base`. See [section 14](#14-gallery-check) for gallery specimens.
+**Figures of the app.** The site draws the app window and CLI terminal on the landing page, the window diagrams in the guide, and the terminal panes in workflow diagrams. The `ansi-content` exception does not cover figures drawn by the site. The workflow terminal panes and the unfocused pane of the landing page's app window sit on `term-unfocused`. Their lines read the text cells for `term-unfocused`. The CLI terminal on the landing page and every focused pane in the app window and the guide's window diagrams sit on `term`. Their lines read the text cells for `term`. The remaining lines read the text cells for `base`. See [section 14](#14-gallery-check) for gallery specimens.
 
 **Links.** A link reads `accent-primary-raised`. In running text it also takes an underline at rest, because in Latte that ink is too close to body text to tell apart by lightness. In a note it takes body ink and the underline, because a second hue on a tint is forbidden.
 
@@ -2484,7 +2584,7 @@ The site's landing, guide and design pages use the same grounds, roles and table
 | `site-quote` | `site-quote-bg` | #2b2232 | #efe8ed | Block quote. |
 | `site-tile-hover` | `site-tile-hover-bg` | #2b2232 | #efe8ed | Former design home tile hover ground. No page uses it. |
 | `site-card-icon` | `site-card-icon-bg` | #3c2737 | #efdce2 | Icon box on a landing card. |
-| `site-band` | `site-band-glow` | #372635 | #efdfe4 | Closing band. A radial glow over base, so it has two ends. values is the strong end. |
+| `site-band` | `site-band-glow` | #372635 | #efdfe4 | Closing band. A radial glow over base, so it paints the strong stop, base and every color between. values is the strong stop. |
 
 ### Places
 

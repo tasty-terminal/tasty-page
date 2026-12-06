@@ -17,13 +17,13 @@ import { KbImportExportSubtab } from "./kb_import_export.jsx";
 import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
-import { Scrim } from "./shared.jsx";
+import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
-// Mirrors zilhak/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
+// Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
 
 
 
@@ -42,9 +42,11 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
 
 // keys is the binding as the kit seeds it. Inside a SettingsWindow a combo applied from Import / Export is in the
 // window's draft under keybindings.bindings and shows instead, until Save or Cancel.
-function KeyRow({ action, keys }) {
+// os: the platform the window draws keycaps for (its keyOs), so the keycap is drawn as that platform shows a binding (bindingKeycap). The draft keeps
+// the combo as written; only the drawing changes.
+function KeyRow({ action, keys, os }) {
   const [bindings] = useDraft("keybindings.bindings", {});
-  keys = bindings[action] ?? keys;
+  keys = bindingKeycap(bindings[action] ?? keys, os);
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, minHeight: "var(--tasty-settings-row-min-height)",
       /* b10: no divider — rows sit kb-row-gap (8) apart in the parent */ }}>
@@ -229,14 +231,30 @@ function TriggerChip({ event, onRemove }) {
 // events. Empty `triggers` still shows the caption + add control so the affordance
 // is discoverable. 2026-10-07: dashed edge = border-dash / border-dash-gap (4 / 4,
 // corners solid); when every event is bound the control stays, DISABLED (not hidden).
-function TriggerRow({ triggers, onAdd, onRemove }) {
-  const [open, setOpen] = React.useState(false);
+// open, onOpen: the script manager owns which row's menu is open, so one is open at a time: opening another row's menu
+// closes this one, and the one Esc that ends a menu ends the only open one. Without them the row keeps its own state.
+function TriggerRow({ triggers, onAdd, onRemove, open: openIn, onOpen }) {
+  const [ownOpen, setOwnOpen] = React.useState(false);
+  const open = onOpen ? !!openIn : ownOpen;
+  const setOpen = (v) => {
+    const next = typeof v === "function" ? v(open) : v;
+    if (onOpen) onOpen(next);
+    else setOwnOpen(next);
+  };
   const ref = React.useRef(null);
   React.useEffect(() => {
     if (!open) return;
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    // Esc closes this menu alone: the window it sits in keeps the keys and stays open, as a child popup takes Esc in
+    // its own step. The capture listener ends every Esc here while the menu is open, a modified one included, before the
+    // host's Esc reaches the window; only an Esc with no modifier closes the menu (endChildEscape).
+    const onKey = (e) => { endChildEscape(e, () => setOpen(false)); };
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, [open]);
   const available = LIFECYCLE_EVENTS.filter((e) => !triggers.includes(e));
   const none = available.length === 0;
@@ -288,21 +306,40 @@ function ScriptPath({ path }) {
   );
 }
 
-function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onCancelRename, onDelete, onConfirmDelete, onCancelDelete, onAddTrigger, onRemoveTrigger }) {
+function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onCancelRename, onDelete, onConfirmDelete, onCancelDelete, onAddTrigger, onRemoveTrigger, triggerOpen, onTriggerOpen }) {
   const [name, setName] = React.useState(s.name);
   React.useEffect(() => { if (renaming) setName(s.name); }, [renaming, s.name]);
+  // A rename that ends in its own row (Esc, Enter in the field, Save, Cancel) takes its field and buttons off the page,
+  // so the focus goes to this row's Rename button, the control that opened it, and stays in the Settings window instead
+  // of falling to the page body (vendor/RULES.md section 4, Keyboard focus inside the popup: a press that moves focus).
+  // A rename ended from elsewhere (another row's Rename, Add script) leaves the focus where that press put it. Enter in
+  // the field ends there: its default is taken, so the same press does not go on to Rename and open the row again.
+  const rowRef = React.useRef(null);
+  const backToRename = React.useRef(false);
+  const endRename = (end) => (...args) => { backToRename.current = true; end(...args); };
+  const commitRename = endRename(onCommitRename);
+  const cancelRename = endRename(onCancelRename);
+  React.useEffect(() => {
+    if (renaming || !backToRename.current) return;
+    backToRename.current = false;
+    rowRef.current?.querySelector('button[aria-label="Rename"]')?.focus({ preventScroll: true });
+  }, [renaming]);
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-space-xs)",
+    <div ref={rowRef} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-space-xs)",
       borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <span style={{ display: "inline-flex", flex: "none", marginTop: 2, color: "var(--tasty-text-muted)" }}><Icon name={SD.script} size={16} /></span>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
         {/* row 1 — name (or inline rename) + changed badge */}
         {renaming ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          // The rename row is one child control: its field, Save and Cancel all end every Esc in the row, so a modified
+          // Esc on Save or Cancel closes neither the row nor the window and the draft stays (endChildEscape). Enter
+          // commits from the field only; on a button it is that button's own press.
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}
+            onKeyDown={(e) => { endChildEscape(e, cancelRename); }}>
             <Input block autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") onCommitRename(name); if (e.key === "Escape") onCancelRename(); }} />
-            <Button variant="primary" size="sm" onClick={() => onCommitRename(name)}>Save</Button>
-            <Button variant="ghost" size="sm" onClick={onCancelRename}>Cancel</Button>
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitRename(name); } }} />
+            <Button variant="primary" size="sm" onClick={() => commitRename(name)}>Save</Button>
+            <Button variant="ghost" size="sm" onClick={cancelRename}>Cancel</Button>
           </div>
         ) : (
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
@@ -319,7 +356,7 @@ function ScriptRow({ s, renaming, confirming, onStartRename, onCommitRename, onC
           </span>
         )}
         {/* row 4 — auto-run triggers (host-lifecycle event bindings) */}
-        {!renaming && <TriggerRow triggers={s.triggers || []} onAdd={onAddTrigger} onRemove={onRemoveTrigger} />}
+        {!renaming && <TriggerRow triggers={s.triggers || []} onAdd={onAddTrigger} onRemove={onRemoveTrigger} open={triggerOpen} onOpen={onTriggerOpen} />}
       </div>
       {/* right — shortcut + actions (or delete confirm) */}
       {!renaming && (confirming ? (
@@ -347,6 +384,8 @@ function ScriptManager() {
   const [adding, setAdding] = React.useState(false);
   const [renameId, setRenameId] = React.useState(null);
   const [confirmId, setConfirmId] = React.useState(null);
+  // The row whose Add trigger menu is open, or null: one menu at a time (TriggerRow open).
+  const [triggerId, setTriggerId] = React.useState(null);
   const [draftPath, setDraftPath] = React.useState("");
   const [draftName, setDraftName] = React.useState("");
 
@@ -414,14 +453,15 @@ function ScriptManager() {
           {scripts.map((s) => (
             <ScriptRow key={s.id} s={s}
               renaming={renameId === s.id} confirming={confirmId === s.id}
-              onStartRename={() => { setRenameId(s.id); setConfirmId(null); }}
+              onStartRename={() => { setRenameId(s.id); setConfirmId(null); setTriggerId(null); }}
               onCommitRename={(name) => commitRename(s.id, name)}
               onCancelRename={() => setRenameId(null)}
               onDelete={() => { setConfirmId(s.id); setRenameId(null); }}
               onConfirmDelete={() => remove(s.id)}
               onCancelDelete={() => setConfirmId(null)}
               onAddTrigger={(ev) => addTrigger(s.id, ev)}
-              onRemoveTrigger={(ev) => removeTrigger(s.id, ev)} />
+              onRemoveTrigger={(ev) => removeTrigger(s.id, ev)}
+              triggerOpen={triggerId === s.id} onTriggerOpen={(v) => setTriggerId((cur) => (v ? s.id : cur === s.id ? null : cur))} />
           ))}
         </div>
       )}
@@ -589,40 +629,43 @@ function HookHandlers() {
 // settings draft — a different scope, so the two never sit on the same row.
 const KB_PRESETS = [
   { id: "default", name: "Default", desc: "Tasty stock bindings", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
-    { action: "New tab", cur: "Ctrl+T", next: "Ctrl+T" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Ctrl+K" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+D" },
+    { action: "Copy", cur: "Ctrl+C", next: "Ctrl+C" },
+    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+V" },
+    { action: "New tab", cur: "Alt+T", next: "Alt+T" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+Shift+P" },
+    { action: "Split vertical", cur: "Alt+E", next: "Alt+E" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
   { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "⌘C" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "⌘V" },
-    { action: "New tab", cur: "Ctrl+T", next: "⌘T" },
-    { action: "Command palette", cur: "Ctrl+K", next: "⌘K" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "⌘D" },
+    { action: "Copy", cur: "Ctrl+C", next: "⌘C" },
+    { action: "Paste", cur: "Ctrl+V", next: "⌘V" },
+    { action: "New tab", cur: "Alt+T", next: "⌘T" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "⌘⇧P" },
+    { action: "Split vertical", cur: "Alt+E", next: "⌘E" },
     { action: "Find", cur: "Ctrl+F", next: "⌘F" },
   ] },
   { id: "emacs", name: "Emacs", desc: "C-x / C-c prefix chords", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "Alt+W" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Y" },
-    { action: "New tab", cur: "Ctrl+T", next: "Ctrl+X 2" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Alt+X" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+X 3" },
+    { action: "Copy", cur: "Ctrl+C", next: "Alt+W" },
+    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+Y" },
+    { action: "New tab", cur: "Alt+T", next: "Ctrl+X 2" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Alt+X" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+X 3" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+S" },
   ] },
   { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "y" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "p" },
-    { action: "New tab", cur: "Ctrl+T", next: ":tabnew" },
-    { action: "Command palette", cur: "Ctrl+K", next: ":" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+W v" },
+    { action: "Copy", cur: "Ctrl+C", next: "y" },
+    { action: "Paste", cur: "Ctrl+V", next: "p" },
+    { action: "New tab", cur: "Alt+T", next: ":tabnew" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: ":" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+W v" },
     { action: "Find", cur: "Ctrl+F", next: "/" },
   ] },
 ];
 
-function PresetDiffTable({ preset, presetName }) {
+// os: the platform the window draws keycaps for (its keyOs). Both binding columns are drawn by the one keycap rule
+// (bindingKeycap), as the app draws its preset table's two columns with one display function, so a row reads the
+// keys the Keybindings rows show for the same binding.
+function PresetDiffTable({ preset, presetName, os }) {
   const head = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
     letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
@@ -638,9 +681,9 @@ function PresetDiffTable({ preset, presetName }) {
         return (
           <React.Fragment key={r.action}>
             <div style={{ ...cell, color: "var(--tasty-text-secondary)" }}>{r.action}</div>
-            <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{r.cur}</div>
+            <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{bindingKeycap(r.cur, os)}</div>
             <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: 12,
-              color: changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.next}</div>
+              color: changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{bindingKeycap(r.next, os)}</div>
           </React.Fragment>
         );
       })}
@@ -648,7 +691,7 @@ function PresetDiffTable({ preset, presetName }) {
   );
 }
 
-function PresetSubtab() {
+function PresetSubtab({ os }) {
   const [activeId, setActiveId] = useDraft("keybindings.preset", "default");
   const [view, setView] = React.useState("list");
   const [selId, setSelId] = React.useState(null);
@@ -683,7 +726,7 @@ function PresetSubtab() {
               ? <>This preset is <b style={{ color: "var(--tasty-text-secondary)" }}>currently active</b> — every binding already matches, so there is nothing to apply.</>
               : <><b style={{ color: "var(--tasty-text-secondary)" }}>{changed}</b> of {sel.rows.length} bindings change. <b>Apply</b> writes them into the draft; nothing is saved until you press <b style={{ color: "var(--tasty-text-secondary)" }}>Save</b>.</>}
           </p>
-          <PresetDiffTable preset={sel} presetName={sel.name} />
+          <PresetDiffTable preset={sel} presetName={sel.name} os={os} />
         </div>
       )}
     >
@@ -704,6 +747,9 @@ function PresetSubtab() {
 // growable second level (incl. plugin-contributed sections) lives in the left
 // sidebar with a filter. Plugins remain their OWN top-level tab.
 // The preview OS is the `os` prop of SettingsWindow: "windows" (default) · "macos" · "linux".
+// keyOs: the platform the window's keycaps are drawn for (bindingKeycap), the os by default. A host that draws the
+// window in one form but runs on another platform passes its own, as the kit shell does, so the window's keycaps and
+// the palette's read the same keys.
 // macOS adds Keybindings › Alt key and its link click choices (R-56).
 // The gallery card "Alt key (macOS)" in overlays-windows renders the kit with os="macos".
 // 2026-11-24: on Linux the window draws its own title bar (settings_titlebar_linux.jsx) above the
@@ -891,7 +937,7 @@ const Note = ({ children }) => (
   <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
 );
 
-function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false }) {
+function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os }) {
   const IS_LINUX = os === "linux";
   const IS_WINDOWS = os === "windows";
   const IS_MAC = os === "macos";
@@ -1100,16 +1146,20 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     if (l1 === "Keybindings")
       return (
         <>
-          {l2 === "General" && <><KeyRow action="New workspace" keys="Ctrl+Shift+N" /><KeyRow action="Toggle settings" keys="Ctrl+," /><KeyRow action="Command palette" keys="Ctrl+K" /></>}
-          {l2 === "Workspace" && <><KeyRow action="Close workspace" keys="Ctrl+Shift+W" /><KeyRow action="Rename workspace" keys="F2" /><KeyRow action="Switch workspace" keys="Ctrl+1" /></>}
-          {l2 === "Pane" && <><KeyRow action="Split vertical" keys="Ctrl+D" /><KeyRow action="Split horizontal" keys="Ctrl+Shift+D" /><KeyRow action="Focus next pane" keys="Ctrl+]" /></>}
-          {l2 === "Tab" && <><KeyRow action="New tab" keys="Ctrl+T" /><KeyRow action="Next tab" keys="Ctrl+Tab" /><KeyRow action="Close tab" keys="Ctrl+W" /></>}
-          {l2 === "Surface" && <><KeyRow action="Convert surface" keys="Ctrl+Shift+C" /><KeyRow action="Focus next surface" keys="Alt+]" /></>}
-          {l2 === "Clipboard" && <><KeyRow action="Copy" keys="Ctrl+Shift+C" /><KeyRow action="Paste" keys="Ctrl+Shift+V" /><KeyRow action="Clipboard history" keys="Ctrl+Alt+V" /></>}
-          {l2 === "Zoom" && <><KeyRow action="Terminal font: zoom in" keys="Ctrl++" /><KeyRow action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow action="Terminal font: reset" keys="Ctrl+0" /></>}
-          {l2 === "Explorer" && <><KeyRow action="Explorer: open surface" keys="Ctrl+Shift+E" /><KeyRow action="Explorer: reveal current path" keys="Ctrl+Alt+E" /><KeyRow action="Explorer: toggle favorites" keys="None" /></>}
-          {l2 === "Scripts" && <><KeyRow action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
-          {l2 === "Preset" && <PresetSubtab />}
+          {l2 === "General" && <><KeyRow os={keyOs} action="New workspace" keys="Alt+N" /><KeyRow os={keyOs} action="Toggle settings" keys="Ctrl+," /><KeyRow os={keyOs} action="Command palette" keys="Ctrl+Shift+P" /></>}
+          {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" /></>}
+          {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
+          {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" keys="Ctrl+W" /></>}
+          {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
+          {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
+              command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
+          {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" /></>}
+          {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" keys="Ctrl+0" /></>}
+          {/* Checked against the app for reveal and open surface only: it has no reveal action to bind, so there is no
+              reveal row, and Explorer: open surface is its action, unbound in its tasty preset. */}
+          {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
+          {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
+          {l2 === "Preset" && <PresetSubtab os={keyOs} />}
           {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
               settings.keybindings.alt_key_label / alt_key_cmd / alt_key_option / alt_key_desc. */}
           {l2 === "Alt key" &&
@@ -1117,9 +1167,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               <SSelect options={["Cmd", "Option"]} defaultValue="Cmd" style={{ width: "var(--tasty-field-width-md)" }} />
             </Row>}
           {l2 === "Import / Export" && KbImportExportSubtab &&
-            <KbImportExportSubtab onFlash={setToast} />}
+            <KbImportExportSubtab os={keyOs} onFlash={setToast} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
-          {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab />}
+          {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={keyOs} />}
         </>
       );
 
@@ -1180,7 +1230,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Tag mono>clipboard</Tag><Tag mono>fs:read</Tag><Tag mono>{"ipc:" + l2 + ".*"}</Tag>
           </div>
           <Mono>Keybindings</Mono>
-          <KeyRow action={l2 + ": run"} keys="Ctrl+Alt+G" />
+          <KeyRow os={keyOs} action={l2 + ": run"} keys="Ctrl+Alt+G" />
           <Row label="Binding mode:"><SSelect options={["Inherit (manifest)", "Custom", "Disabled"]} style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
         </>
       );
@@ -1230,7 +1280,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   }
 
   const windowBox = (
-      <div style={{ width: "var(--tasty-settings-window-width)", height: IS_LINUX ? "var(--tasty-settings-window-csd-height)" : "var(--tasty-settings-window-height)", flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div data-settings-window="" style={{ width: "var(--tasty-settings-window-width)", height: IS_LINUX ? "var(--tasty-settings-window-csd-height)" : "var(--tasty-settings-window-height)", flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: frame === "bare" ? "none" : "var(--tasty-shadow-modal)" }}>
         {/* Linux only — the client-drawn title bar: drag area + close, no title (the L1 label names the window) */}

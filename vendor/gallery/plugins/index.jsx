@@ -1,5 +1,4 @@
 import React from "react";
-import { PopupFocusEdge } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
 import { Icon as PIcon, IconButton, Button, Input, AutoComplete, MenuItem, Switch, Kbd, Spinner, Checkbox, Select, Tag } from "../../components/index.js";
@@ -362,7 +361,6 @@ function MdLargeFilePopup() {
   return (
     <div style={{ position: "relative", width: 360, maxWidth: "100%", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
-      <PopupFocusEdge />
       <div style={{ padding: "14px 14px 0" }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 3 }}>Open large file?</div>
         <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>~/work/tasty/docs/CHANGELOG-full.md</div>
@@ -595,10 +593,11 @@ function HtmlSettings() {
   );
 }
 
-function ImgBtn({ glyph, label, disabled }) {
+// keyRepeat: a stepper (Previous, Next, Zoom in) keeps stepping while Enter is held on it (fresh-press.js).
+function ImgBtn({ glyph, label, disabled, keyRepeat = false }) {
   return (
     <span style={{ display: "inline-flex" }}>
-      <IconButton size="sm" aria-label={label} disabled={disabled}>{glyph}</IconButton>
+      <IconButton size="sm" aria-label={label} disabled={disabled} keyRepeat={keyRepeat}>{glyph}</IconButton>
     </span>
   );
 }
@@ -606,9 +605,9 @@ function ZoomGroup({ pct = "100%" }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 2, flex: "none" }}>
       <Button variant="secondary" size="sm">Fit</Button>
-      <ImgBtn glyph={ic.plus} label="Zoom in" />
+      <ImgBtn glyph={ic.plus} label="Zoom in" keyRepeat />
       <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-image-zoom-font-size)", color: "var(--tasty-text-muted)", minWidth: "var(--tasty-image-zoom-min-width)", textAlign: "center" }}>{pct}</span>
-      <IconButton size="sm" aria-label="Zoom out"><GIcon d={<path d="M5 12h14" />} /></IconButton>
+      <IconButton size="sm" aria-label="Zoom out" keyRepeat><GIcon d={<path d="M5 12h14" />} /></IconButton>
     </div>
   );
 }
@@ -661,7 +660,7 @@ function ImgSurface({ mode, panned, floating, focused = true }) {
       background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
       {mode === "viewer" ? (
         <ImgBar>
-          <div style={{ display: "flex", gap: 1 }}><ImgBtn glyph={ic.back} label="Previous" /><ImgBtn glyph={ic.fwd} label="Next" /><ImgBtn glyph={ic.refresh} label="Refresh" /><ImgBtn glyph={ic.rename} label="Edit" /><ImgBtn glyph={ic.plus} label="New image" /></div>
+          <div style={{ display: "flex", gap: 1 }}><ImgBtn glyph={ic.back} label="Previous" keyRepeat /><ImgBtn glyph={ic.fwd} label="Next" keyRepeat /><ImgBtn glyph={ic.refresh} label="Refresh" /><ImgBtn glyph={ic.rename} label="Edit" /><ImgBtn glyph={ic.plus} label="New image" /></div>
           <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>diagram.png (2/5)</span>
           <span style={{ flex: 1 }} />
           <ZoomGroup pct={panned ? "250%" : "100%"} />
@@ -784,11 +783,11 @@ function Page() {
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 18, flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>with favorites</div>
-              <div style={{ height: 300, display: "flex", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><ExpSidebar height={300} /></div>
+              <div style={{ height: 300, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><ExpSidebar height={300} /></div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>empty — caption persists</div>
-              <div style={{ height: 300, display: "flex", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><ExpSidebar height={300} favorites={[]} /></div>
+              <div style={{ height: 300, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><ExpSidebar height={300} favorites={[]} /></div>
             </div>
           </Stage>
           <Meta

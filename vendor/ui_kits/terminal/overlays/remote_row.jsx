@@ -5,6 +5,7 @@ import { Button } from "../../../components/core/Button.jsx";
 import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
+import { Tab } from "../../../components/navigation/Tab.jsx";
 import { rt } from "./remote_row_copy.js";
 
 // Tasty UI kit — a saved remote workspace (a mirror added from the GUI, kept across restarts).
@@ -19,9 +20,9 @@ import { rt } from "./remote_row_copy.js";
 // and a status word says why. The action (Connect / Reconnect) lives only in the connection popup and the menu.
 
 export const REMOTE_ROW_STATES = ["connected", "connecting", "reconnecting", "disconnected", "not_connected"];
-export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self"];
+export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self", "incompatible", "target_changed"];
 // the reason's argument: profile name or remote workspace name
-export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile" };
+export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile", incompatible: "profile", target_changed: "profile" };
 
 const TRYING = { connecting: true, reconnecting: true };
 // a row that had a screen in this run says Reconnect; one that never connected says Connect
@@ -199,25 +200,27 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
 // shape = true: the last tab bar and panes as they were under the workspace-clipped scrim, the popup on it.
 // The scrim takes the pointer (user decision, R-58 Q1), so they are inert like anything under a scrim:
 // no selection, copy or scroll, no link is caught and no picker opens there.
+// The strip under the scrim is the Tab component's, on the raised ground of the focused pane: the remote row popup opens
+// without taking focus (remote_row.rs focus_on_open false), so the pane that held it keeps its raised strip
+// (tab_bar/view.rs is_focused), as its terminal keeps the focused bed. The scrim only takes the pointer. The strip takes
+// no line under it, as the app's.
 export function RemoteWorkspaceContent({ shape = false, width = "var(--tasty-remote-row-specimen-width)", height = "var(--tasty-remote-row-specimen-height)", children }) {
-  const line = (t, c) => <div style={{ whiteSpace: "pre", color: c || "var(--tasty-surface-terminal-focused-fg)" }}>{t}</div>;
+  // Default cell ink follows each pane's key focus (RULES.md section 4): the left pane holds it, the right one does not.
+  const line = (t, focused = true) => <div style={{ whiteSpace: "pre", color: focused ? "var(--tasty-surface-terminal-focused-fg)" : "var(--tasty-surface-terminal-unfocused-fg)" }}>{t}</div>;
   return (
     <div style={{ position: "relative", width, maxWidth: "100%", height, overflow: "hidden", boxSizing: "border-box",
       border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-app)" }}>
       {shape && (
         <div data-audit-exempt="under-scrim" aria-hidden style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-            {["build", "logs"].map((t, i) => (
-              <span key={t} style={{ display: "inline-flex", alignItems: "center", padding: "0 var(--tasty-space-md)", fontSize: "var(--tasty-font-size-caption)",
-                background: i === 0 ? "var(--tasty-tab-bg-active)" : "transparent", color: i === 0 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)" }}>{t}</span>
-            ))}
+          <div style={{ height: "var(--tasty-tab-height)", flex: "none", display: "flex", alignItems: "stretch", background: "var(--tasty-tab-bg-raised)" }}>
+            {["build", "logs"].map((t, i) => <Tab key={t} label={t} icon={<Icon name="terminal" />} active={i === 0} ground="raised" />)}
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>
             <div data-terminal-content="" style={{ flex: 1, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-terminal-focused-bg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" }}>
               {line("$ cargo build --release")}{line("   Compiling tasty-core v0.9.0")}{line("   Compiling tasty-remote v0.9.0")}{line("error: mismatched types at src/main.rs:42")}
             </div>
             <div data-terminal-content="" style={{ flex: 1, padding: "var(--tasty-space-sm)", background: "var(--tasty-surface-bed-unfocused)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" }}>
-              {line("$ tail -f deploy.log")}{line("12:04:31 rollout 3/5")}{line("12:04:40 rollout 4/5")}
+              {line("$ tail -f deploy.log", false)}{line("12:04:31 rollout 3/5", false)}{line("12:04:40 rollout 4/5", false)}
             </div>
           </div>
         </div>

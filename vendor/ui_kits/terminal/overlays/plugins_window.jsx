@@ -9,11 +9,11 @@ import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner as TastyKit_Spinner } from "./shared.jsx";
+import { Scrim, Spinner as TastyKit_Spinner, endChildEscape } from "./shared.jsx";
 import { attnEmpty, installedEmpty } from "./plugins_attention_copy.js";
 
 // Tasty UI kit — Plugins window (lifecycle: install / enable / uninstall).
-// Mirrors zilhak/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
+// Mirrors tasty-terminal/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
 
 const PwSpinner = Spinner || TastyKit_Spinner;
 
@@ -27,7 +27,7 @@ const PwSpinner = Spinner || TastyKit_Spinner;
 const PLUGIN_LIST = [
   { id: "git-helper", name: "git-helper", author: "tasty-labs", version: "1.4.2", cat: "Source control",
     installed: true, status: "running", agent: false, installs: "126k", rating: "4.9", builtin: true,
-    homepage: "https://github.com/zilhak/tasty-git-helper", kinds: ["git-blame", "git-branches"],
+    homepage: "https://github.com/example/tasty-git-helper", kinds: ["git-blame", "git-branches"],
     desc: "Inline git status, blame, and one-key staging inside any terminal surface. Adds a gutter ribbon and a compact branch switcher to the tab strip.",
     cmd: "git-helper: open panel", key: "Ctrl+Alt+G" },
   { id: "ai-review", name: "ai-review", author: "tasty-labs", version: "0.9.0", cat: "AI",
@@ -89,7 +89,7 @@ const SEV_INK = { danger: "var(--tasty-accent-danger-raised)", warning: "var(--t
 // Rejected / unregistered plugins — these never made it into the installed list.
 const ATTENTION_LIST = [
   { id: "fleet-sync", name: "fleet-sync", author: "tasty-labs", version: "1.2.0", cat: "DevOps",
-    reason: "unknown-key", builtin: true, homepage: "https://github.com/zilhak/tasty-fleet-sync",
+    reason: "unknown-key", builtin: true, homepage: "https://github.com/example/tasty-fleet-sync",
     desc: "Bundled cluster fleet sync. Its publisher key was rotated and the signature no longer matches a trusted key.",
     detail: { fingerprint: "a13c 4e7f 2b08 9d51  ·  ed25519",
       note: "The built-in publisher key rotated this release; the bundled signature was made with a key not yet in your trust store. Update Tasty or import the new key to restore it." } },
@@ -256,7 +256,18 @@ function AddPluginForm({ onAdded, onCancel }) {
   };
   // explicit choice → busy (no double add) → the existing result path (onAdded / toast)
   const add = () => { if (busy) return; setBusy(true); setTimeout(() => { setBusy(false); onAdded(manifest); }, 900); };
-  const onBarKey = (e) => { if (e.key === "Escape" && !busy) { e.stopPropagation(); onCancel && onCancel(); } };
+  // The bar ends every Esc that reaches it and an unmodified one cancels (endChildEscape). While the add runs it has
+  // no cancel path, and its Cancel and Add are disabled, so the focus leaves the bar for the page body and no key
+  // reaches the bar. For that time a window capture listener takes every Esc, as the Attention panel's Remove confirm
+  // does, ends it and closes nothing, so no Esc, modified or not, reaches the window's Esc behind it and closes Plugins
+  // mid-add. It goes when the add ends or the form goes.
+  const onBarKey = (e) => { endChildEscape(e, () => { if (!busy && onCancel) onCancel(); }); };
+  React.useEffect(() => {
+    if (!busy) return undefined;
+    const onKey = (e) => { endChildEscape(e, () => {}); };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [busy]);
   const pick = () => setPathReset("~/dev/tasty-logwatch"); // stands in for the native rfd folder picker
 
   const Mono = ({ children }) => (
@@ -366,6 +377,21 @@ function RegisterAnyway({ name, onFlash }) {
 // Remove (reserved id only) — secondary with danger ink at rest; the confirm replaces the bar in place
 // (Installed Uninstall recipe), Cancel holds focus, Esc / a new selection cancels. Busy → both disabled, and
 // Esc / a new selection are ignored (no cancel path once removing has started). busy lives in AttentionPanel.
+// A confirm canceled before it is confirmed (its Cancel, or Esc) leaves the action bar as it was before it opened, so
+// the focus goes back to the button that opened it (data-confirm-opener), where it falls to the page body otherwise
+// with the confirm's Cancel gone (vendor/RULES.md section 4, Keyboard focus inside the popup). Only a cancel does this,
+// and only while the focus is lost: a new selection or a confirmed action leaves the focus where it went.
+function useConfirmReturn(barRef, open) {
+  const back = React.useRef(false);
+  React.useEffect(() => {
+    if (open || !back.current) return;
+    back.current = false;
+    const at = document.activeElement;
+    if (at && at !== document.body && at.isConnected) return;
+    barRef.current?.querySelector("[data-confirm-opener]")?.focus({ preventScroll: true });
+  }, [open]);
+  return () => { back.current = true; };
+}
 function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, onRemove, onFlash }) {
   if (!confirming)
     return (
@@ -375,13 +401,13 @@ function RemoveReserved({ item, confirming, busy, onBusy, onConfirm, onCancel, o
           Not registered
         </span>
         <div style={{ flex: 1 }} />
-        <Button variant="secondary" onClick={onConfirm} style={{ color: "var(--tasty-accent-danger-raised)" }}>Remove</Button>
+        <Button variant="secondary" data-confirm-opener="" onClick={onConfirm} style={{ color: "var(--tasty-accent-danger-raised)" }}>Remove</Button>
       </>
     );
   return (
     <>
       <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
-      <div style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
+      <div data-remove-confirm="" tabIndex={busy ? -1 : undefined} style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
         <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>Remove {item.name}?</span>
         <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Its folder is deleted from your plugins folder.</span>
       </div>
@@ -402,10 +428,64 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   const sel = items.find((p) => p.id === selId) || items[0] || null;
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (e.key === "Escape" && !removing) { e.stopPropagation(); setConfirmId(null); } };
+    // While the removal runs the confirm has no cancel path, but it still ends every Esc, so a modified Esc cannot
+    // reach the window's Esc and close Plugins mid-removal; only the close is locked (endChildEscape).
+    const onKey = (e) => { endChildEscape(e, () => { if (!removing) { cancelBack(); setConfirmId(null); } }); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId, removing]);
+  // Where the focus goes while a removal runs and after it (vendor/RULES.md section 4, Keyboard focus inside the popup:
+  // a press that moves focus). The confirmed Remove and Cancel turn disabled and would drop the focus to the page body,
+  // so the confirm's question, in the action bar, takes it (a focus target only, never a Tab stop, its ring inside the
+  // bar's padding) and keeps it in the window until the removal ends. Then the removed row is gone with its confirm:
+  // the focus and the selection go to the next row in the list, else the row before it, else, with the list empty, to
+  // the window's first control. A row is a focus target the same way (tabIndex -1), so it is no new Tab stop; the
+  // focus moves into view with it. This happens only when, as the removal ends, the focus is still in the window or
+  // fell to the page body with the confirm: on the body it comes back only while the last pointer press or focus was
+  // in the window (as the Import / Export picker reads a body Tab), so a control or a press outside the window that
+  // took it meanwhile keeps it.
+  // While the removal runs a press on the list takes no focus either (its mousedown default is held back), as the
+  // selection does not move then, so the focus stays on the confirm's question.
+  const listRef = React.useRef(null);
+  const barRef = React.useRef(null);
+  const cancelBack = useConfirmReturn(barRef, !!confirmId);
+  const focusAfter = React.useRef(null);
+  React.useEffect(() => { if (removing) barRef.current?.querySelector("[data-remove-confirm]")?.focus({ preventScroll: true }); }, [removing]);
+  const lastIn = React.useRef(true);
+  React.useEffect(() => {
+    if (!removing) return undefined;
+    lastIn.current = true; // the confirm in the window holds the focus as the removal starts
+    const list = listRef.current;
+    const host = list?.closest("[data-plugins-window]") || list?.parentElement;
+    const mark = (e) => { lastIn.current = e.target instanceof Node && !!host?.contains(e.target); };
+    window.addEventListener("pointerdown", mark, true);
+    window.addEventListener("focusin", mark, true);
+    return () => { window.removeEventListener("pointerdown", mark, true); window.removeEventListener("focusin", mark, true); };
+  }, [removing]);
+  React.useEffect(() => {
+    const to = focusAfter.current;
+    if (!to || removing) return;
+    focusAfter.current = null;
+    const list = listRef.current;
+    const row = to.id && list?.querySelector(`[data-attn-row="${CSS.escape(to.id)}"]`);
+    if (row) { row.focus(); return; }
+    const win = list?.closest("[data-plugins-window]");
+    const first = win && Array.from(win.querySelectorAll("a[href], button, input, select, textarea, [tabindex]"))
+      .find((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
+    first?.focus({ preventScroll: true });
+  });
+  const removed = (it) => {
+    const at = items.findIndex((p) => p.id === it.id);
+    const next = items[at + 1] || items[at - 1] || null;
+    const list = listRef.current;
+    const host = list?.closest("[data-plugins-window]") || list?.parentElement;
+    const now = document.activeElement;
+    const lost = !now || now === document.body;
+    focusAfter.current = (lost ? lastIn.current : host?.contains(now)) ? { id: next ? next.id : null } : null;
+    setSelIdRaw(next ? next.id : null);
+    setConfirmId(null);
+    onRemove && onRemove(it);
+  };
 
   const Mono = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -419,7 +499,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
         {/* The app keeps the (empty) list panel and draws two lines of text, no glyph, on the default
             panel (mantle): the title 8 + 2 × space-xl (56) below the detail panel edge, the lines
             8 apart (item spacing 4 + space-xs 4), no width cap: [plugins] attn_empty_title, attn_empty_body. */}
-        <div style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
+        <div ref={listRef} style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
           borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }} />
         <div lang={emptyLang} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--tasty-bg-sidebar)",
           gap: "var(--tasty-space-sm)", color: "var(--tasty-text-muted)", padding: "calc(var(--tasty-space-sm) + 2 * var(--tasty-space-xl)) var(--tasty-space-sm) 0" }}>
@@ -436,14 +516,15 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   return (
     <React.Fragment>
       {/* list */}
-      <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
+      <div ref={listRef} className="tasty-scroll" onMouseDown={(e) => { if (removing) e.preventDefault(); }}
+        style={{ width: "var(--tasty-plugins-attention-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
         background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
         {items.map((p) => {
           const on = p.id === sel.id;
           const pc = SEV_COLOR[ATTN[p.reason].sev];
           return (
-            <div key={p.id} onClick={() => setSelId(p.id)} style={{ display: "flex", alignItems: "center",
+            <div key={p.id} data-attn-row={p.id} tabIndex={-1} onClick={() => setSelId(p.id)} style={{ display: "flex", alignItems: "center",
               gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius)", cursor: "pointer",
               background: on ? "var(--tasty-surface-active)" : "transparent",
               boxShadow: on ? `inset var(--tasty-selection-edge-width) 0 0 ${pc}` : "none" }}>
@@ -549,11 +630,11 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
         </div>
 
         {/* action bar */}
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
+        <div ref={barRef} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {meta.removeOnly ? (
             <RemoveReserved item={sel} confirming={confirmId === sel.id} busy={removing} onBusy={setRemoving} onConfirm={() => setConfirmId(sel.id)}
-              onCancel={() => setConfirmId(null)} onRemove={(it) => { setConfirmId(null); onRemove && onRemove(it); }} onFlash={onFlash} />
+              onCancel={() => { cancelBack(); setConfirmId(null); }} onRemove={removed} onFlash={onFlash} />
           ) : (<>
           <span style={{ fontSize: "var(--tasty-font-size-term-sm)", color: ink, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%", background: c }} />
@@ -616,9 +697,11 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const [confirmId, setConfirmId] = React.useState(null); // uninstall confirm is bound to one plugin id
   // 2026-10-09 b10 — changing the selection cancels the confirm; Esc cancels it; focus lands on Cancel when it opens.
   const pick = (id) => { setSelId(id); setConfirmId(null); };
+  const barRef = React.useRef(null);
+  const cancelBack = useConfirmReturn(barRef, !!confirmId);
   React.useEffect(() => {
     if (!confirmId) return;
-    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); setConfirmId(null); } };
+    const onKey = (e) => { endChildEscape(e, () => { cancelBack(); setConfirmId(null); }); };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [confirmId]);
@@ -638,6 +721,32 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const sel = PLUGIN_LIST.find((p) => p.id === selId);
   const selVisible = sel && installed[sel.id] && matches(sel);
 
+  // A confirmed Uninstall takes the plugin out of the list with the confirm and its buttons, so, as on the Attention
+  // tab, the selection and the focus go to the next row in the list, else the row before it, else, with the list
+  // empty, to the window's first control (vendor/RULES.md section 4, Keyboard focus inside the popup). A row is a
+  // focus target only (tabIndex -1), no new Tab stop.
+  const listRef = React.useRef(null);
+  const focusAfter = React.useRef(null);
+  React.useEffect(() => {
+    const to = focusAfter.current;
+    if (!to) return;
+    focusAfter.current = null;
+    const list = listRef.current;
+    const row = to.id && list?.querySelector(`[data-installed-row="${CSS.escape(to.id)}"]`);
+    if (row) { row.focus(); return; }
+    const win = list?.closest("[data-plugins-window]");
+    const first = win && Array.from(win.querySelectorAll("a[href], button, input, select, textarea, [tabindex]"))
+      .find((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
+    first?.focus({ preventScroll: true });
+  });
+  const uninstallConfirmed = (p) => {
+    const at = list.findIndex((r) => r.id === p.id);
+    const next = list[at + 1] || list[at - 1] || null;
+    focusAfter.current = { id: next ? next.id : null };
+    if (next) setSelId(next.id);
+    setConfirmId(null);
+    uninstall(p);
+  };
   const uninstall = (p) => {
     setInstalled((m) => ({ ...m, [p.id]: false }));
     setEnabled((m) => ({ ...m, [p.id]: false }));
@@ -657,8 +766,12 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   const attention = [...ATTENTION_LIST.filter((p) => !removed.includes(p.id)), ...healthErrors];
   const attentionCount = attention.length;
 
+  // A tab change drops the Installed tab's uninstall confirm: the confirm goes with the tab it is drawn in, so a
+  // confirm left on a hidden tab never takes the Esc meant for the one on screen (the Attention tab's Remove confirm).
+  // Picking the tab already shown changes no tab, so its confirm stays.
+  const pickTab = (value) => { if (value !== tab) setConfirmId(null); setTab(value); };
   const segProps = (value) => ({ value, on: tab === value, hover: tab !== value && (hoverTab || pointerTab) === value,
-    onPick: setTab, onPointer: setPointerTab });
+    onPick: pickTab, onPointer: setPointerTab });
 
   const Mono = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -755,7 +868,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
         </div>
 
         {/* action bar */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
+        <div ref={barRef} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {isInstalled && confirmId === sel.id && (
             <>
@@ -767,8 +880,8 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                   {sel.builtin ? "Built-in — it won't be installed again on the next launch." : "Its files are removed. Settings stay until you delete them."}
                 </span>
               </div>
-              <Button variant="ghost" autoFocus onClick={() => setConfirmId(null)}>Cancel</Button>
-              <Button variant="danger" onClick={() => { setConfirmId(null); uninstall(sel); }}>Uninstall</Button>
+              <Button variant="ghost" autoFocus onClick={() => { cancelBack(); setConfirmId(null); }}>Cancel</Button>
+              <Button variant="danger" onClick={() => uninstallConfirmed(sel)}>Uninstall</Button>
             </>
           )}
           {isInstalled && confirmId !== sel.id && (
@@ -780,7 +893,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
               <div style={{ flex: 1 }} />
               <Button variant="ghost" leadingIcon={ic.settings}
                 onClick={() => onConfigure && onConfigure()}>Configure</Button>
-              <Button variant="secondary" onClick={() => setConfirmId(sel.id)}
+              <Button variant="secondary" data-confirm-opener="" onClick={() => setConfirmId(sel.id)}
                 style={{ color: "var(--tasty-accent-danger-raised)" }}>Uninstall</Button>
             </>
           )}
@@ -791,7 +904,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
   return (
     <Scrim onClose={onClose}>
-      <div style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div data-plugins-window="" style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
         {/* header */}
@@ -800,24 +913,41 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           {/* the header ornament reads plugins-header-glyph (accent-decorative, no contrast target), as the app does */}
           {/* plug to title 12 and search to close 16: the header gap is the app's item spacing 8, and the app adds
               hspace(spacing_xs) after the plug and hspace(spacing_sm) before the close button */}
-          <span data-ink-grade="none" data-ink-why="ornament" style={{ display: "inline-flex", color: "var(--tasty-plugins-header-glyph)", marginRight: "var(--tasty-space-xs)" }}>
-            <Icon name="plug" size="var(--tasty-icon-size-md)" />
-          </span>
-          <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-bold)", color: "var(--tasty-text-primary)", letterSpacing: "var(--tasty-letter-spacing-ui)" }}>Plugins</span>
-          <span style={{ width: "var(--tasty-border-width)", height: "var(--tasty-plugins-header-divider-height)", background: "var(--tasty-separator)", margin: "0 var(--tasty-space-sm)" }} />
-          <div style={{ display: "flex", gap: "var(--tasty-plugins-tab-gap)" }}>
-            <PluginsSeg {...segProps("installed")} label="Installed" count={installedCount} />
-            <PluginsSeg {...segProps("attention")} label="Attention" count={attentionCount} danger />
-            <PluginsSeg {...segProps("add")} label="Add plugin" />
+          {/* as the app's header (plugins ui.rs): the left group (plug, title, tabs) comes first and the right cluster
+              (close, then the filter on Installed) sits at the right edge and keeps its size. The app's window is never
+              narrower than 720, so the two always fit there. A web window can be narrower: the left group then takes
+              what is left and scrolls sideways (its scrollbar under the tabs, a wheel, or Tab moving focus), so every
+              tab stays reachable. The group's box reaches past its place by the ring's reach on all four sides (padding
+              taken back by the margin), and focus scrolling keeps that reach clear (scroll padding), so a tab's keyboard
+              ring, focus-ring-offset off its box, is not cut at either end. Sideways the reach has 1px more, as the
+              scroll offset snaps to whole pixels and can stop up to 1px short. Chrome does not scroll a tab that is
+              partly in view when focus reaches it, so the group brings the focused tab fully into view itself. */}
+          <div className="tasty-scroll" data-plugins-header-start="" style={{ flex: "1 1 0", minWidth: 0, overflowX: "auto", overflowY: "hidden", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
+            paddingBlock: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset))", marginBlock: "calc(-1 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset))",
+            paddingInline: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset) + 1 * var(--tasty-border-width))",
+            marginInline: "calc(-1 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset) + -1 * var(--tasty-border-width))",
+            scrollPaddingInline: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset) + 1 * var(--tasty-border-width))" }}
+            onFocus={(e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
+            <span data-ink-grade="none" data-ink-why="ornament" style={{ display: "inline-flex", flex: "none", color: "var(--tasty-plugins-header-glyph)", marginRight: "var(--tasty-space-xs)" }}>
+              <Icon name="plug" size="var(--tasty-icon-size-md)" />
+            </span>
+            <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-bold)", color: "var(--tasty-text-primary)", letterSpacing: "var(--tasty-letter-spacing-ui)" }}>Plugins</span>
+            <span style={{ flex: "none", width: "var(--tasty-border-width)", height: "var(--tasty-plugins-header-divider-height)", background: "var(--tasty-separator)", margin: "0 var(--tasty-space-sm)" }} />
+            <div style={{ flex: "none", display: "flex", gap: "var(--tasty-plugins-tab-gap)" }}>
+              <PluginsSeg {...segProps("installed")} label="Installed" count={installedCount} />
+              <PluginsSeg {...segProps("attention")} label="Attention" count={attentionCount} danger />
+              <PluginsSeg {...segProps("add")} label="Add plugin" />
+            </div>
           </div>
-          <div style={{ flex: 1 }} />
-          {tab === "installed" && (
-            <Input icon={ic.search} placeholder="Filter installed…"
-              value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", marginRight: "var(--tasty-space-sm)" }} />
-          )}
-          <IconButton aria-label="Close" onClick={onClose}>
-            <Icon name="close" />
-          </IconButton>
+          <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            {tab === "installed" && (
+              <Input icon={ic.search} placeholder="Filter installed…"
+                value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", marginRight: "var(--tasty-space-sm)" }} />
+            )}
+            <IconButton aria-label="Close" onClick={onClose}>
+              <Icon name="close" />
+            </IconButton>
+          </div>
         </div>
 
         <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
@@ -830,14 +960,14 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           ) : (
           <React.Fragment>
           {/* list */}
-          <div className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
+          <div ref={listRef} className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
             background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
             display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
             {list.map((p) => {
               const on = p.id === selId;
               const isOn = installed[p.id] && enabled[p.id];
               return (
-                <div key={p.id} onClick={() => pick(p.id)} style={{ display: "flex", alignItems: "center",
+                <div key={p.id} data-installed-row={p.id} tabIndex={-1} onClick={() => pick(p.id)} style={{ display: "flex", alignItems: "center",
                   gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius)", cursor: "pointer",
                   background: on ? "var(--tasty-surface-active)" : "transparent",
                   boxShadow: on ? "inset var(--tasty-listctrl-selected-bar-width) 0 0 var(--tasty-listctrl-selected-bar)" : "none" }}>

@@ -1,4 +1,4 @@
-<!-- source-hash: 21fd371b7d22 -->
+<!-- source-hash: 8230541b402f -->
 # 钩子、通知和 Webhook
 
 钩子按 Tasty 事件执行操作，通知在应用内显示待查看事项。Webhook 接收外部服务的 HTTP 请求。按需选择并配置。
@@ -32,15 +32,16 @@ tasty unset hook --hook <HOOK_ID>
 | `command-completed` | Shell 内一条命令结束时（需要 bash/zsh Shell 集成） |
 | `command-completed:<退出码>` | 仅匹配以该退出码结束的命令（例如：`command-completed:1` = 失败的命令） |
 | `claude-idle` / `needs-input` / `codex-idle` | Claude Code / Codex 插件发送的事件（[Claude · Codex](claude-codex.md)） |
-| `claude-stop-failure` | Claude Code 的轮次因 API 错误（服务器过载、请求限制、认证失败等）结束时。通常与 `claude-idle` 一同到达；若仍有后台任务，则只发送此事件 |
+| `claude-stop-failure` | Claude Code 的轮次因 API 错误（如服务器过载、请求限制或认证失败）结束时触发。通常也会触发 `claude-idle`，仅剩钩子识别为 Monitor 的任务时也会触发这两个事件。如果仍有后台 Shell 或下级智能体在运行，子智能体会继续等待，只触发 `claude-stop-failure`。 |
 | `claude-error` | Claude Code 屏幕输出出现已知错误文本时 |
 | `claude-error-stalled` | Claude Code 输出默认 10 分钟（可配置）未变化时。未等待后台任务且近期输出包含错误时，阈值固定为 30 秒。Tasty 仅从无输出判定中排除识别为 Monitor 的任务。如果旧版钩子将 Monitor 报告为 Shell 任务，该任务仍在通知判定范围内（[各类等待的阈值和接收条件](claude-codex.md#4-接收完成通知)） |
+| `claude-quiet-released` | `tasty claude quiet` 暂存了无输出警告，且声明到期、指定任务结束、声明解除或将同一范围改为 `-1` 时 |
 
 - 加上 `--once` 后，首次匹配事件时会删除钩子，即使命令未能执行。默认保留注册。
 - 钩子命令在后台执行，不阻塞终端输入。标准输入、标准输出和标准错误均连接到空设备。要保留输出，可将输出重定向到文件，或用 `tasty notify` 发送消息。Shell 退出后，钩子执行结束。Shell 启动的后台任务仍可继续运行。
 - 没有 Shell 集成时，`command-completed` 绝不会触发。缺少 Shell 集成的本地 Surface 会显示一次提示横幅，10 秒后自动关闭。
 
-Surface 钩子的 Shell 命令（`tasty set hook --command` 或 Shell 命令处理器）、通过 `tasty hook-handler dispatch` 直接运行的 Shell 命令和全局钩子（`tasty set global-hook`）共用同一个执行器。并发执行和排队等待的命令数各有上限。执行名额和等待队列都满时，该命令不会执行，也不会自动重试。Tasty 退出时仍在排队的命令会被丢弃，不会执行或发送通知。
+Surface 钩子的 Shell 命令（`tasty set hook --command` 或 Shell 命令处理器）、通过 `tasty hook-handler dispatch` 直接运行的 Shell 命令和全局钩子（`tasty set global-hook`）共用同一个执行器。这三类 Shell 命令合计最多可同时运行 32 条，另有最多 256 条可排队等待。执行名额和等待队列都满时，该命令不会执行，也不会自动重试。Tasty 退出时仍在排队的命令会被丢弃，不会执行或发送通知。
 
 事件信息通过环境变量传入命令。
 

@@ -1,4 +1,4 @@
-<!-- source-hash: 21fd371b7d22 -->
+<!-- source-hash: 8230541b402f -->
 # Hooks, notifications, and webhooks
 
 Hooks run actions in response to Tasty events, notifications show items to check in the app, and webhooks receive HTTP requests from external services. Choose the path that fits your task.
@@ -32,15 +32,16 @@ tasty unset hook --hook <HOOK_ID>
 | `command-completed` | When one command finishes inside the shell (requires bash/zsh shell integration) |
 | `command-completed:<code>` | Only commands that finished with that exit code (e.g. `command-completed:1` = failed commands) |
 | `claude-idle` / `needs-input` / `codex-idle` | Events emitted by the Claude Code / Codex plugins ([Claude and Codex](claude-codex.md)) |
-| `claude-stop-failure` | When a Claude Code turn ends on an API error (server overload, rate limit, authentication failure, and so on). It usually comes with `claude-idle`; when background work is still running, only this one comes |
+| `claude-stop-failure` | Fires when a Claude Code turn ends on an API error (such as server overload, a rate limit, or authentication failure). It usually comes with `claude-idle`, including when the only work left is work the hooks recognize as Monitor. If a background shell or subagent is still running, the child keeps waiting and only `claude-stop-failure` fires. |
 | `claude-error` | When a known error message appears in Claude Code's screen output |
 | `claude-error-stalled` | When Claude Code output remains unchanged for 10 minutes by default (configurable). Outside a background wait, an error in recent output sets a fixed 30-second threshold. Tasty excludes only tasks it recognizes as Monitor from no-output checks. If an older hook reports Monitor as a shell task, that task still counts ([wait-specific thresholds and receiving requirements](claude-codex.md#4-receiving-completion-notifications)) |
+| `claude-quiet-released` | When a `tasty claude quiet` declaration holds no-output warnings and expires, its specified task ends, it is cleared, or the same scope is switched to `-1` |
 
 - With `--once`, the hook is removed when the first matching event occurs, even if the command cannot run. By default the hook stays registered.
 - Hook commands run in the background without blocking terminal input. Standard input, standard output, and standard error all go to the null device. To keep the output, redirect it to a file or send a message with `tasty notify`. The hook run ends when the shell exits. Background jobs started by the shell can keep running.
 - `command-completed` never fires without shell integration. A guidance banner appears once on local Surfaces that lack shell integration and closes on its own after 10 seconds.
 
-Surface hook shell commands (`tasty set hook --command` or a shell command handler), shell commands run directly with `tasty hook-handler dispatch`, and global hooks (`tasty set global-hook`) share one executor. There are separate limits on how many commands can run at once and how many can wait. If all execution slots are in use and the queue is full, the command does not run or retry automatically. Commands that are still queued when Tasty exits are discarded without running or sending a notification.
+Surface hook shell commands (`tasty set hook --command` or a shell command handler), shell commands run directly with `tasty hook-handler dispatch`, and global hooks (`tasty set global-hook`) share one executor. Across all three sources, up to 32 shell commands can run at once and up to 256 can wait in the queue. If all execution slots are in use and the queue is full, the command does not run or retry automatically. Commands that are still queued when Tasty exits are discarded without running or sending a notification.
 
 Event information reaches the command through environment variables.
 

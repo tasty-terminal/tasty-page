@@ -68,9 +68,15 @@ jobs:
 
       # Install the Chromium build that matches playwright-core, so the contrast
       # check renders with the same browser version everywhere it runs.
-      - run: npx playwright-core install --with-deps chromium
+      - id: chromium
+        run: npx playwright-core install --with-deps chromium
 
       - run: npm run check-contrast
+
+      - name: Test contrast measurements in Chromium
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/contrast-browser.test.mjs
 
       - name: Check that the ground-ink token list matches the token CSS
         run: python3 scripts/design-tokens/verify_ground_ink_tokens.py vendor vendor/tokens/ground-ink-rules.json
@@ -79,3 +85,25 @@ jobs:
       - run: npm run check-tokens-copy
 
       - run: npm run check-icons
+
+      # Drives the gallery's live banner more menu in Chromium (scripts/banner-more.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the banner more menu trigger
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/banner-more.test.mjs
+
+      # Drives kit popups that take the keys once placed under reduced motion, and the Tools menu refit, in Chromium
+      # (scripts/reduce-keys.test.mjs). It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test kit popup keys under reduced motion
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/reduce-keys.test.mjs
+
+      # Drives the landing window's sidebar drawer at 700px and below, and how the window draws key focus under its
+      # popups, in Chromium (scripts/landing-drawer.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the landing sidebar drawer
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node --test scripts/landing-drawer.test.mjs

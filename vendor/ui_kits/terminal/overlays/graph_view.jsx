@@ -377,8 +377,15 @@ const childColor = (n) => (n.kind && n.kind !== "surface" ? "var(--tasty-dag-min
 
 // Tidy left → right tree: depth = column, leaves take rows in order, a parent centres on its
 // children. Shape only (ids + parent), never state, so a poll repaints without moving a card.
-// CHIP_ROOM above row 0 keeps the base chip inside the fitted frame.
-const LAYER_GAP = 32, SIB_GAP = 24, CHIP_ROOM = 20;
+// The poll is the Task DAG's 0.5s (dag_view.jsx): one graph component, one cadence.
+// The layout runs before any element exists, so it holds the token values as numbers; each one
+// repeats its token (no token of its own):
+//   LAYER_GAP  --tasty-dag-layer-gap 32, between columns (the DAG's gap along the flow)
+//   SIB_GAP    --tasty-dag-sibling-gap 24, between rows (the DAG's gap across the flow)
+//   CHIP_ROOM  --tasty-graph-base-chip-height 16 + --tasty-graph-base-chip-gap 4 = 20 above row 0:
+//              the chip sits that far above its card (ChildNode), so a base on row 0 keeps its chip
+//              inside the fitted frame. Rows below take the chip inside the 24 sibling gap.
+const LAYER_GAP = 32, SIB_GAP = 24, CHIP_ROOM = 16 + 4;
 function childLayout(nodes) {
   const ids = new Set(nodes.map((n) => n.id));
   const kids = {};

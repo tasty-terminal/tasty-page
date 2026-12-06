@@ -43,6 +43,10 @@ export const GRAPH_COPY = {
   "child_graph.drawer.external_key": {"en": "External key", "ko": "외부 키", "ja": "外部キー", "zh-Hans": "外部键"},
   "child_graph.drawer.external_note": {"en": "This key does not identify a surface you can open.", "ko": "이 키는 열 수 있는 서피스를 가리키지 않습니다.", "ja": "このキーは開けるサーフェスを指していません。", "zh-Hans": "此键不对应可打开的 Surface。"},
   "child_graph.drawer.read_only_note": {"en": "This remote workspace is not mirrored here; you can view details but cannot open the surface from this computer.", "ko": "이 원격 워크스페이스는 여기에 미러되지 않아 상세 정보만 볼 수 있으며, 이 컴퓨터에서 서피스를 열 수 없습니다.", "ja": "このリモートワークスペースはここにミラーされていないため、詳細のみ表示でき、このコンピューターからサーフェスは開けません。", "zh-Hans": "此远程工作区未在此处镜像，只能查看详情，无法从本机打开 Surface。"},
+  "child_graph.drawer.summary_note": {"en": "Details received from {} may be out of date. The graph omits surfaces above this parent.", "ko": "Attach 프로필({})에 해당하는 원격 호스트에서 받은 상세 정보는 오래되었을 수 있습니다. 이 부모 서피스보다 위에 있는 서피스는 그래프에 표시되지 않습니다.", "ja": "{} から受信した詳細は、最新ではない可能性があります。この親サーフェスより上のサーフェスはグラフに表示されません。", "zh-Hans": "从 {} 收到的详情可能已过时。图中不显示此父 Surface 上方的 Surface。"},
+  "child_graph.drawer.summary_note_no_host": {"en": "Details received from the remote host may be out of date. The graph omits surfaces above this parent.", "ko": "원격 호스트에서 받은 상세 정보는 오래되었을 수 있습니다. 이 부모 서피스보다 위에 있는 서피스는 그래프에 표시되지 않습니다.", "ja": "リモートホストから受信した詳細は、最新ではない可能性があります。この親サーフェスより上のサーフェスはグラフに表示されません。", "zh-Hans": "从远程主机收到的详情可能已过时。图中不显示此父 Surface 上方的 Surface。"},
+  "child_graph.drawer.last_known_state": {"en": "Last known state", "ko": "마지막으로 알려진 상태", "ja": "最後に把握した状態", "zh-Hans": "最后已知状态"},
+  "child_graph.drawer.summary_received": {"en": "Last received", "ko": "마지막 수신 시각", "ja": "最終受信時刻", "zh-Hans": "上次接收时间"},
   "child_graph.drawer.view_dag": {"en": "View DAG", "ko": "DAG 보기", "ja": "DAG を表示", "zh-Hans": "查看 DAG"},
   "child_graph.drawer.view_dags": {"en": "View DAGs ({})", "ko": "DAG {}개 보기", "ja": "DAG を表示（{} 件）", "zh-Hans": "查看 DAG（{} 个）"},
   "child_graph.drawer.set_base": {"en": "Set as base", "ko": "기준으로 설정", "ja": "基準に設定", "zh-Hans": "设为基准"},
@@ -76,8 +80,11 @@ export const GRAPH_COPY = {
   "child_graph.gap.disconnected_note": {"en": "This link lost its connection, so the rest of the chain stays hidden until the connection is restored.", "ko": "이 링크의 연결이 끊겨 연결이 복구될 때까지 이후 구간을 표시하지 않습니다.", "ja": "このリンクの接続が切れたため、接続が復旧するまで先の部分は表示されません。", "zh-Hans": "此处连接已断开，恢复连接后才会显示后续部分。"},
   "child_graph.gap.timeout": {"en": "No response", "ko": "응답 없음", "ja": "応答なし", "zh-Hans": "无响应"},
   "child_graph.gap.timeout_note": {"en": "The remote host did not respond, so Tasty will retry on the next refresh.", "ko": "원격 호스트가 응답하지 않아 다음 새로고침 때 Tasty가 다시 시도합니다.", "ja": "リモートホストから応答がなかったため、Tasty は次回の更新時に再試行します。", "zh-Hans": "远程主机未响应，Tasty 会在下次刷新时重试。"},
+  "child_graph.gap.timeout_note_hop": {"en": "The remote host did not respond about this parent. Press Refresh to check again.", "ko": "원격 호스트가 이 부모 서피스에 대한 질의에 응답하지 않았습니다. 새로고침을 누르면 다시 확인할 수 있습니다.", "ja": "この親サーフェスについて、リモートホストから応答がありませんでした。更新を押すと再確認できます。", "zh-Hans": "远程主机未响应对此父 Surface 的查询。点击刷新可再次查询。"},
+  "child_graph.gap.timeout_note_hop_window": {"en": "The remote host did not respond about this parent. Open the child graph again to check again.", "ko": "원격 호스트가 이 부모 서피스에 대한 질의에 응답하지 않았습니다. 자식 그래프를 다시 열면 재확인할 수 있습니다.", "ja": "この親サーフェスについて、リモートホストから応答がありませんでした。子グラフを開き直すと再確認できます。", "zh-Hans": "远程主机未响应对此父 Surface 的查询。重新打开父子关系图可再次查询。"},
   "child_graph.gap.unsupported": {"en": "No graph support", "ko": "그래프 미지원", "ja": "グラフ未対応", "zh-Hans": "不支持图"},
   "child_graph.gap.unsupported_note": {"en": "Tasty on that host is too old to answer graph queries, so update it there to see the rest of the chain.", "ko": "해당 호스트의 Tasty 버전이 오래되어 그래프 조회에 응답할 수 없으며, 업데이트하면 이후 구간이 표시됩니다.", "ja": "そのホストの Tasty はバージョンが古くグラフの問い合わせに応答できないため、更新すると先の部分が表示されます。", "zh-Hans": "该主机上的 Tasty 版本过旧，无法响应图查询，更新后即可查看后续部分。"},
+  "child_graph.gap.unsupported_note_hop": {"en": "Tasty on that host is too old to send details of this parent. Update it there to show this parent here.", "ko": "해당 호스트의 Tasty 버전이 오래되어 이 부모 서피스의 상세 정보를 보낼 수 없습니다. 해당 호스트에서 Tasty를 업데이트하면 여기에 이 부모 서피스가 표시됩니다.", "ja": "そのホストの Tasty はバージョンが古く、この親サーフェスの詳細を送信できません。そのホストの Tasty を更新すると、ここにこの親サーフェスが表示されます。", "zh-Hans": "该主机上的 Tasty 版本过旧，无法发送此父 Surface 的详情。更新该主机上的 Tasty 后，即可在此处查看此父 Surface。"},
   "child_graph.gap.refused": {"en": "Access denied", "ko": "보기 권한 없음", "ja": "表示権限なし", "zh-Hans": "无查看权限"},
   "child_graph.gap.refused_note": {"en": "That host refused to show this part of the graph to this client.", "ko": "해당 호스트가 이 클라이언트에서 보낸 그래프 구간 조회 요청을 거부했습니다.", "ja": "そのホストは、グラフのこの部分を表示するよう求めたクライアントの要求を拒否しました。", "zh-Hans": "该主机拒绝向此客户端显示图的这一部分。"},
   "child_graph.gap.limit": {"en": "More beyond limit", "ko": "이후 구간 생략", "ja": "続きの表示省略", "zh-Hans": "后续部分省略"},
@@ -113,6 +120,7 @@ export const APP_COPY = {
   "attach.toast.mirror_disconnected": {"en": "The remote connection was lost. The mirror workspace has been closed.", "ko": "원격 연결이 끊어졌습니다. 미러 워크스페이스를 닫았습니다.", "ja": "リモート接続が切断されました。ミラーワークスペースを閉じました。", "zh-Hans": "远程连接已断开。镜像工作区已关闭。"},
   "attach.toast.workspace_closed_on_server": {"en": "Closed the workspace on the remote Tasty.", "ko": "원격 Tasty에서 워크스페이스를 닫았습니다.", "ja": "リモートの Tasty でワークスペースを閉じました。", "zh-Hans": "已关闭远程 Tasty 上的工作区。"},
   "attach.mirror_pill_label": {"en": "Remote", "ko": "원격", "ja": "リモート", "zh-Hans": "远程"},
+  "explorer.nav.refresh": {"en": "Refresh", "ko": "새로고침", "ja": "更新", "zh-Hans": "刷新"},
   "settings.keybindings.toggle_dag_list_label": {"en": "Toggle DAG list:", "ko": "DAG 목록 열기/닫기:", "ja": "DAG 一覧の切替:", "zh-Hans": "打开/关闭 DAG 列表："},
 };
 
@@ -125,3 +133,27 @@ export function gt(key, lang = "en", ...args) {
   let i = 0;
   return (row[lang] || row.en).replace(/\{\}/g, () => String(args[i++] ?? ""));
 }
+
+// CLI help for `tasty terminal tree` (2026-11-30, review fixes the same day). Values for tasty lang/*.toml, tables
+// [cli.help._root.terminal.tree] (about, long) and [cli.help._root.terminal.tree.arg.<name>] (help); each key here is
+// that table path plus the field. ko, ja and zh-Hans written by Codex (zh-Hans follows i18n/zh-Hans/glossary.json) and
+// checked by script (backtick spans, line breaks, final periods, script mixing, glossary avoid terms). Terms follow
+// GRAPH_COPY: base surface, full tree, child graph.
+// The en of long and arg.parent_external.help is the app's en from now on, as the implementing side confirmed: long says
+// "a parent on another machine" (the machine that attached to this Tasty) and "JSON output"; arg.parent_external.help
+// carries the "(see `spawn --parent-external`)" pointer its neighbors carry. The other five keys keep the app's en; of
+// them arg.workspace.help and arg.format.help come from terminal.children (see the note above them).
+// long keeps its "\n\n" paragraph break in every language. CLI help is not drawn in the gallery.
+export const CLI_HELP_COPY = {
+  "cli.help._root.terminal.tree.about": {"en": "Show the child tree around a surface: its ancestors and every descendant", "ko": "기준 서피스의 조상과 모든 자손을 포함한 자식 트리 표시", "ja": "基準サーフェスの祖先とすべての子孫を含む子ツリーを表示", "zh-Hans": "显示包含基准 Surface 的祖先和所有后代的父子关系树"},
+  "cli.help._root.terminal.tree.long": {"en": "Show the child tree around a surface: its ancestors and every descendant.\n\nWith `--full-tree`, show everything under the root, including siblings. A parent that is not a surface, such as a Codex thread, is one row and is not followed further. The tree stops at a parent on another machine (`attach:o<n>`), omitting everything beyond that parent on that machine. A child whose parent surface is closed is shown as a root. The JSON output also lists the parent links that were not drawn and why (`diagnostics`).", "ko": "기준 서피스의 조상과 모든 자손을 포함한 자식 트리를 표시합니다.\n\n`--full-tree`를 지정하면 형제를 포함해 루트 아래의 전체 트리를 표시합니다. Codex 스레드처럼 서피스가 아닌 부모는 한 행으로 표시하고, 그 부모 너머는 탐색하지 않습니다. 다른 머신의 부모(`attach:o<n>`)에서 트리가 끝나며, 해당 머신에서 그 부모 너머에 있는 항목은 표시하지 않습니다. 부모 서피스가 닫힌 자식은 루트로 표시합니다. JSON 출력에는 표시하지 않은 부모 링크와 그 이유도 나열합니다(`diagnostics`).", "ja": "基準サーフェスの祖先とすべての子孫を含む子ツリーを表示します。\n\n`--full-tree` を指定すると、兄弟を含むルート配下のツリー全体を表示します。Codex スレッドのようにサーフェスではない親は 1 行で表示し、その先はたどりません。ツリーは別のマシン上の親（`attach:o<n>`）で終わり、そのマシン上で親より先にある項目は表示しません。親サーフェスが閉じられた子はルートとして表示します。JSON 出力には、表示しなかった親リンクとその理由も一覧で示します（`diagnostics`）。", "zh-Hans": "显示包含基准 Surface 的祖先和所有后代的父子关系树。\n\n指定 `--full-tree` 时，显示根下的完整树，包括同一父节点下的其他子节点。Codex 线程等非 Surface 的父对象只占一行，不再沿该父对象继续追溯。树在另一台机器上的父对象（`attach:o<n>`）处截断，不显示该机器上此边界之外的节点。父 Surface 已关闭的子节点显示为根。JSON 输出还列出未显示的父链接及其原因（`diagnostics`）。"},
+  "cli.help._root.terminal.tree.arg.surface.help": {"en": "Base surface ID (defaults to caller's TASTY_SURFACE_ID)", "ko": "기준 서피스 ID(기본값: 호출자의 TASTY_SURFACE_ID)", "ja": "基準サーフェスID（既定値：呼び出し元のTASTY_SURFACE_ID）", "zh-Hans": "基准 Surface ID（默认为调用方的 TASTY_SURFACE_ID）"},
+  "cli.help._root.terminal.tree.arg.parent_external.help": {"en": "External parent key to use as the base instead of a surface (see `spawn --parent-external`)", "ko": "서피스 대신 기준으로 사용할 외부 부모 키(`spawn --parent-external` 참고)", "ja": "サーフェスの代わりに基準として使う外部親キー（`spawn --parent-external` を参照）", "zh-Hans": "代替 Surface 用作基准的外部父对象键（参见 `spawn --parent-external`）"},
+  "cli.help._root.terminal.tree.arg.full_tree.help": {"en": "Show the whole tree under the root, including siblings", "ko": "형제를 포함해 루트 아래의 전체 트리 표시", "ja": "兄弟を含むルート配下のツリー全体を表示", "zh-Hans": "显示根下的完整树，包括同一父节点下的其他子节点"},
+  // From terminal.children: the en is the same in both commands. arg.format.help stays as it is, since the implementing
+  // side confirmed tree's default table is the children parent ID table (a parents column, "-" on a root). The ko, ja and
+  // zh-Hans of arg.workspace.help say the condition in full: needed only when several windows are open and
+  // --parent-external is used (the app's children values read as if both were always needed with several windows).
+  "cli.help._root.terminal.tree.arg.workspace.help": {"en": "Workspace (ID or name) holding the children; needed with --parent-external when several windows are open", "ko": "자식이 있는 워크스페이스(ID 또는 이름). 윈도우가 여러 개 열려 있고 --parent-external을 사용할 때 필요합니다", "ja": "子があるワークスペース（IDまたは名前）。複数のウィンドウが開いていて --parent-external を使う場合に必要です", "zh-Hans": "子终端所在的工作区（ID 或名称）；打开多个窗口且使用 --parent-external 时必填"},
+  "cli.help._root.terminal.tree.arg.format.help": {"en": "Format: table | json. Default: table (parent ID table)", "ko": "형식: table | json. 기본값: table (부모 ID 표)", "ja": "形式: table | json。デフォルト: table（親 ID 表）", "zh-Hans": "格式：table | json。默认值：table（父 ID 表）"},
+};

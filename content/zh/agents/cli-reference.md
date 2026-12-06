@@ -1,4 +1,4 @@
-<!-- source-hash: 8af66f66ce12 -->
+<!-- source-hash: c533c43a7840 -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -68,7 +68,11 @@ tasty session revoke --token <令牌>
 `ipc.invoke:markdown`，命令名称中的 `-` 要替换为 `_`。未添加权限就调用时，请求会被拒绝，并向用户发送权限批准请求。
 通过 `tasty claude spawn` 启动的 Claude 已获得 `tasty claude …` · `tasty codex …` 权限。
 
-<a id="claude-子智能体的-idle-检查"></a>
+## Claude 子智能体的 idle 检查
+
+可在父 Claude 或 Shell 中运行 `tasty claude idle-check --surface 57`，在不向子智能体发送消息的情况下设置 idle 检查。`--surface` 为必填项，指定要监视的子智能体。可选项 `--caller-surface` 指定接收警告行的 Surface。省略该选项时，警告行会发送到运行命令的 Surface（`TASTY_SURFACE_ID`）。
+
+检查时间、自动登记和检查结束条件，见[配合 Claude 和 Codex 使用](claude-codex.md#claude-子智能体的-idle-检查)。
 
 ## 发送通知
 
@@ -123,12 +127,15 @@ tasty terminal spawn --workspace build --command "cargo watch -x test" --cwd ~/p
 tasty terminal children                        # 当前终端下的子终端列表
 tasty terminal tell "y" --surface 57           # 向子终端发送输入 (保留换行，自动提交)
 tasty terminal broadcast $'git pull\r' --role worker # 发给所有相同角色的子终端 (末尾必须有实际 CR 才会提交)
+tasty terminal set-nickname --child 1 --nickname "test runner"
 tasty terminal kill --child 1                   # 按索引终止子终端
 ```
 
 `tasty terminal children` 默认输出父 ID 表。接受 `--format table|json`，默认值为 `table`。其他值会报错。要在脚本中按 JSON 读取输出，添加 `--format json`。在旧版本中将默认输出解析为 JSON 的脚本也必须添加此选项。
 
 表格使用 Markdown 风格的管道符（`|`）分隔列，列顺序为 `id`、`parents`、`nickname`、`state`、`cwd`、`last_report_at`、`index`、`confidence`、`evidence`。`id` 是子 Surface ID，`index` 是传给 `kill --child` 和 `respawn --child` 的编号。存在多个父方时，`parents` 用逗号连接。如下方示例所示，通过 `--parent-external` 指定的外部父方会在 `parents` 中显示其键。`last_report_at` 的显示格式如 `2026-11-09T12:19:12Z`。没有子项时，仅输出两行表头，退出码为 0。`tasty claude children` 和 `tasty codex children` 输出相同的列。
+
+要修改正在运行的子终端的昵称，用 `--nickname` 传入 1 至 256 字节且不含控制字符的字符串。清除昵称时只用 `--clear`。给 `--child` 传入 `children` 表中的 `index`。可用 `--surface` 指定父 Surface ID，或用 `--parent-external` 指定外部父方。省略父方时，命令以调用方 Surface 为父方。如果没有调用方 Surface ID，只有在恰好存在一个仍打开的父 Surface 时才会选用它。没有候选项或有多个候选项时，命令会拒绝请求。新昵称显示在 `tasty terminal children`、`tasty claude children` 和 `tasty codex children` 的 `nickname` 列。对于远程镜像中的子终端，只有运行命令的 Tasty 实例中的记录会更新。
 
 `spawn` 在终端准备完成后响应，不等待智能体任务结束。智能体状态传递和父方接收准备遵循 [Claude·Codex 集成](claude-codex.md)中的说明。仅创建普通程序不保证智能体结果传递。
 无需单独运行等待命令。使用 `--role` 指定角色后，可通过 `broadcast` 批量发送。
@@ -141,11 +148,12 @@ tasty terminal kill --child 1                   # 按索引终止子终端
 
 带 `--command` 的 `spawn` 在新终端显示后输入 command，发送 Enter，然后响应。如果期间目标终端换成其他 Shell，或被远程附加占用，则不发送 Enter，返回需要恢复的错误（`-32068`），已创建的终端会保留。在 command 输入与 Enter 之间直接向该终端键入的按键，可能附加在 command 后一起执行（与 `terminal tell` 相同）。
 
-子终端的父方通常是执行命令的终端。Claude·Codex 专用命令会自动确定父方，无需另行指定。如果脚本将 Tasty 外部的目标（例如其他进程中正在进行的智能体对话）作为父方，请使用 `--parent-external <键>` 代替 `--surface`。键为自行指定的字符串（不含空白，最多 256 字节），相同键会将子终端归到同一父方。`spawn` · `children` · `kill` · `respawn` · `broadcast` · `release` 接受此选项。打开多个窗口时，还需提供 `--workspace`。
+子终端的父方通常是执行命令的终端。Claude·Codex 专用命令会自动确定父方，无需另行指定。如果脚本将 Tasty 外部的目标（例如其他进程中正在进行的智能体对话）作为父方，请使用 `--parent-external <键>` 代替 `--surface`。键为自行指定的字符串（不含空白，最多 256 字节），相同键会将子终端归到同一父方。`spawn` · `children` · `kill` · `respawn` · `broadcast` · `release` · `set-nickname` 接受此选项。打开多个窗口时，还需提供 `--workspace`。
 
 ```sh
 tasty terminal spawn --workspace build --parent-external review-bot --command "make lint"
 tasty terminal children --parent-external review-bot --workspace build
+tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
 
@@ -262,7 +270,15 @@ tasty file-handler detectors            # 查看当前文件格式检测规则�
 
 等待结果时会发送多个请求，因此不接受根选项 `--response-timeout-ms`。添加此选项时，不发送任何内容，并以使用错误结束（退出码 2）。加上 `--no-wait` 时只发送一次请求，此选项会应用于该请求。Shell 中设置的会话令牌（`TASTY_SESSION_TOKEN`）和智能体 ID（`TASTY_AGENT_ID`）也会原样附带在结果查询请求中。
 
-`file-handler dispatch` 只接受文件路径。传入 `https://…` 等网址会返回错误。此命令打开的文件只会作为新标签页追加到后面，不会切换用户正在查看的标签页。若没有能打开此格式的处理器，不会在用户屏幕上显示**打开文件的方式…** <!-- en: Open file with… -->，也不会打开文件。收到结果后，命令会输出两行。第一行是接受请求的响应（包含 `run` 编号），第二行是最终结果。打开成功时，`state` 为 `succeeded`，通过 `surface_id` 返回新标签页，并以退出码 0 结束。若没有可用的打开处理器或处理器失败，`state` 为 `failed`，`result` 中显示原因，并以退出码 1 结束。基于远程工作区的标签页打开时，会等待远程 Tasty 实际打开。远程无法打开时，会返回 `failed` 和远程报告的原因。若收到远程响应前连接断开，则无法确定是否已打开，因此 `state` 为 `unknown`，退出码为 1。30 秒内未收到结果时，退出码也为 1。添加 `--no-wait` 时，仅输出第一行，之后可通过 `file-handler result --run <编号>` 查看结果。等待结果时不接受根选项 `--response-timeout-ms`（退出码 2）。在服务器上以无 GUI 方式运行的无界面构建无法打开文件，因此不会对该命令响应已接受请求，而是返回此构建不支持该操作的错误。
+`file-handler dispatch` 只接受文件路径。传入 `https://…` 等网址会返回错误。用 Tasty 标签页打开文件的处理器通常会在处理请求时所选窗格的标签栏末尾添加新标签页。指定 `--origin-surface <ID>` 时，会在该 Surface 所在的窗格中打开。创建标签页或工作区时，会保留用户当前的工作区和标签页选择。
+
+省略 `--origin-surface` 时，打开本地文件。识别完文件格式后，Tasty 会使用它记住的目标窗口，通常是上次使用的 Tasty 窗口。切换到其他应用后，仍会使用该窗口。关闭目标窗口后，文件可能会在其余某个 Tasty 窗口中打开。如果没有目标窗口，例如关闭了最后一个窗口，或在 macOS 上使用了 Tasty 的**最小化到后台** <!-- en: Minimize to background -->，结果为 `failed`。使用 `--no-wait` 时，可通过 `file-handler result` 查看这次失败。如果该窗口没有工作区，或当前工作区是镜像，用 Tasty 标签页打开的文件会出现在新建本地工作区的第一个 Surface 中。选中等待远程端完成创建的窗格或 Surface 拆分项时，文件也会这样打开。工作区自动命名，工作目录是文件所在的文件夹。将文件交给外部应用或插件的处理器，由对应的应用或插件处理文件。
+
+若没有能打开此格式的处理器，不会在用户屏幕上显示**打开文件的方式…** <!-- en: Open file with… -->，也不会打开文件。收到结果后，命令会输出两行。第一行是接受请求的响应（包含 `run` 编号），第二行是最终结果。成功时，`state` 为 `succeeded`，退出码为 0。新建本地标签页或工作区时，`surface_id` 返回新建的 Surface ID。若没有可用的打开处理器或处理器失败，`state` 为 `failed`，`result` 中显示原因，并以退出码 1 结束。
+
+用 `--origin-surface` 指定镜像中的 Surface 时，路径指向远程计算机上的文件。如果本机的 Tasty 找不到匹配文件名且能在该镜像中打开标签页的处理器，会在向远程请求创建标签页前以 `failed` 结束。向远程请求打开新标签页时，命令默认等待远程结果。如果远程标签页在镜像中有对应的 Surface，`surface_id` 返回该 Surface 的本地 ID。如果远程计算机拒绝创建标签页的请求，结果为 `failed`。如果远程返回原因，可在最终结果的 `remote_reason` 中查看原文。向远程发送请求后，如果连接在结果返回前断开，`state` 为 `unknown`，退出码为 1。
+
+30 秒内未收到结果时，退出码也为 1。添加 `--no-wait` 时，命令只输出接受请求的响应。之后可通过 `file-handler result --run <编号>` 查看结果。等待结果时不接受根选项 `--response-timeout-ms`（退出码 2）。在服务器上以无 GUI 方式运行的无界面构建无法打开文件，因此不会对该命令响应已接受请求，而是返回此构建不支持该操作的错误。
 
 `file-handler reload` 的响应包含 `rejected` 列表。列表包含配置文件中当前未应用条目的 `id` 和原因（`reason`）；全部应用时为空列表。原因有三种。
 

@@ -21,6 +21,7 @@ TOOL = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOL)
 import catalog as cat
 import rules
+from app_translation import public_scan
 
 FILLER = "\u4e00"
 
@@ -167,30 +168,34 @@ def commit_catalogs(repo, en, plugin_en, message="c"):
 
 
 class Base(unittest.TestCase):
+    baseline_en = EN
+    baseline_account_examples = 0
+
     @classmethod
     def setUpClass(cls):
         cls.root = tempfile.mkdtemp(prefix="app-translation-test-")
         cls.repo = os.path.join(cls.root, "tasty")
         os.makedirs(cls.repo)
         git(cls.repo, "init", "-q")
-        cls.sha = commit_catalogs(cls.repo, EN, PLUGIN_EN)
+        cls.sha = commit_catalogs(cls.repo, cls.baseline_en, PLUGIN_EN)
         cls.tool = os.path.join(cls.root, "tool")
         os.makedirs(cls.tool)
         for name in os.listdir(TOOL):
             if not name.startswith(("test_", "__")):
                 shutil.copy(os.path.join(TOOL, name), cls.tool)
-        en_entries = len(cat.scan(EN))
+        en = cat.scan(cls.baseline_en)
+        en_entries = len(en)
         baseline = {
             "catalogs": {
-                "lang": {"ko": en_entries - 1, "en": en_entries, "en_chars": sum(len(e.value) for e in cat.scan(EN))},
+                "lang": {"ko": en_entries - 1, "en": en_entries, "en_chars": sum(len(e.value) for e in en)},
                 "html": {"ko": 4, "en": 4, "en_chars": sum(len(e.value) for e in cat.scan(PLUGIN_EN))},
             },
             "items": en_entries + 3,
             "dotted": en_entries + 2,
-            "public": {"local_guide_dir": 0, "account_example": 0},
+            "public": {"local_guide_dir": 0, "account_example": cls.baseline_account_examples},
         }
         with open(os.path.join(cls.tool, "catalog.py"), "a", encoding="utf-8") as f:
-            f.write(f"\nBASELINES[{cls.sha!r}] = {baseline!r}\n")
+            f.write(f"\nBASELINE_COMMIT = {cls.sha!r}\nBASELINES[BASELINE_COMMIT] = {baseline!r}\n")
         cls.expected_items = baseline["items"]
         cls.fake = os.path.join(cls.root, "fake-codex")
         write(cls.fake, FAKE)
@@ -316,6 +321,17 @@ class Prepare(Base):
         r = self.run_tool("prepare", "--tasty", self.repo, "--commit", self.sha, "--state", self.state)
         self.assertEqual(r.returncode, 2)
         self.assertIn("already holds", r.stderr)
+
+    def test_reusing_a_state_refreshes_public_check(self):
+        self.prepare()
+        path = os.path.join(self.state, "public-check.json")
+        expected = load(path)
+        write(path, json.dumps({**expected, "account_example": 99}))
+
+        r = self.prepare()
+
+        self.assertIn("already prepared:", r.stdout)
+        self.assertEqual(load(path), expected)
 
 
 HEADER_ID = "lang:cli.passkey.list_header"
@@ -795,6 +811,56 @@ class Delta(Base):
         return self.with_state("assemble", "--out", os.path.join(self.dir, "out"), state=state)
 
 
+class DeltaBaseline(Base):
+    baseline_en = EN + 'account_help = "`--account former-user`"\n'
+    baseline_account_examples = 3
+
+    def test_delta_uses_baseline_names_from_the_state_chain(self):
+        self.prepare()
+        repo = os.path.join(self.dir, "target-repo")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        en = self.baseline_en.replace("former-user", "alice")
+        new_sha = commit_catalogs(repo, en, PLUGIN_EN, "new account example")
+        with self.assertRaises(subprocess.CalledProcessError):
+            git(repo, "show", f"{self.sha}:lang/en.toml")
+
+        delta = os.path.join(self.dir, "delta")
+        r = self.run_tool("prepare", "--tasty", repo, "--commit", new_sha, "--state", delta,
+                          "--delta-from", self.state)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(load(os.path.join(delta, "public-check.json"))["account_example"], 3)
+
+        en += 'label = "former-user"\n'
+        next_sha = commit_catalogs(repo, en, PLUGIN_EN, "account name in a label")
+        next_state = os.path.join(self.dir, "next")
+        r = self.run_tool("prepare", "--tasty", repo, "--commit", next_sha, "--state", next_state,
+                          "--delta-from", delta)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("account name outside the known example: ['lang/en.toml:", r.stderr)
+        self.assertFalse(os.path.exists(next_state))
+
+    def test_delta_keeps_names_that_first_appeared_after_the_baseline(self):
+        self.prepare()
+        repo = os.path.join(self.dir, "target-repo")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        states, en = [self.state], self.baseline_en
+        for old, new in (("former-user", "alice"), ("alice", "bob")):
+            en = en.replace(old, new)
+            sha = commit_catalogs(repo, en, PLUGIN_EN, f"account example {new}")
+            states.append(os.path.join(self.dir, f"delta-{new}"))
+            r = self.run_tool("prepare", "--tasty", repo, "--commit", sha, "--state", states[-1],
+                              "--delta-from", states[-2])
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+        sha = commit_catalogs(repo, en + 'label = "alice"\n', PLUGIN_EN, "middle name in a label")
+        r = self.run_tool("prepare", "--tasty", repo, "--commit", sha, "--state", os.path.join(self.dir, "last"),
+                          "--delta-from", states[-1])
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("account name outside the known example: ['lang/en.toml:", r.stderr)
+
+
 class Unit(unittest.TestCase):
     def test_toml_strings_read_back(self):
         for value in ["", "plain", 'q"q', '"', '""', '"""', 'a""""b', "tab\there", "\\", "end\\", " lead", "trail ",
@@ -825,6 +891,81 @@ class Unit(unittest.TestCase):
         self.assertEqual(rules.local_path_violations("/ho" + "me/me/x"), [])
         self.assertEqual(rules.local_path_violations("~/" + rules.LOCAL_GUIDE_DIR + "settings.json"), [])
         self.assertTrue(rules.local_path_violations("see " + rules.LOCAL_GUIDE_DIR + "x"))
+
+
+class PublicScan(unittest.TestCase):
+    def scan(self, en, ko="", ja="", earlier_en=()):
+        return public_scan({"lang": {"en": en, "ko": ko, "ja": ja}}, commit_is_baseline=False,
+                           expected={}, earlier_en=earlier_en)
+
+    def test_account_name_is_allowed_only_in_examples(self):
+        result, problems = self.scan('help = "Alias: `--account alice` → `account:alice`"\nlabel = "alice"')
+
+        self.assertEqual(result["account_example"], 2)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/en.toml:2']"])
+
+    def test_account_name_is_matched_as_a_substring(self):
+        # Like the plain substring check before the example name was read from en:
+        # anything that contains the name is a use, so a joined particle or suffix cannot hide it.
+        result, problems = self.scan(
+            'help = "`--account alice`"',
+            ko='a = "alice님"\nb = "alice-님"\nc = "chalice"',
+            ja='a = "aliceの設定"\nb = "alice3"\nc = "`--account alice`"',
+        )
+
+        self.assertEqual(result["account_example"], 7)
+        self.assertEqual(problems, [
+            "account name outside the known example: "
+            "['lang/ko.toml:1', 'lang/ko.toml:2', 'lang/ko.toml:3', 'lang/ja.toml:1', 'lang/ja.toml:2']",
+        ])
+
+    def test_earlier_names_are_checked_after_the_example_changes(self):
+        result, problems = self.scan(
+            'help = "`--account alice`"',
+            ko='help = "`account:alice`"',
+            ja='label = "former-user"\nold = "`--account former-user`"',
+            earlier_en=['help = "`account:former-user`"', 'help = "`--account bob`"\nx = "bob"'],
+        )
+
+        self.assertEqual(result["account_example"], 4)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ja.toml:1']"])
+
+    def test_names_come_only_from_english_code_spans(self):
+        result, problems = self.scan(
+            'help = "Use --account with a scope."\nurl = "`https://example.invalid/account:carol`"\n'
+            'q = "`https://example.invalid/?scope=account:erin`"\nf = "`https://example.invalid/#account:frank`"',
+            ko='label = "with"\nname = "carol erin frank"\nx = "`--account dave`"\ny = "dave"',
+        )
+
+        self.assertEqual(result["account_example"], 0)
+        self.assertEqual(problems, [])
+
+    def test_scope_arguments_count_and_double_spaces_do_not_name(self):
+        result, problems = self.scan(
+            'a = "`tasty memory list --scope=account:grace`"\nb = "`--account  henry`"\nc = "henry"',
+            ko='x = "`--scope=account:grace`"\ny = "grace"',
+        )
+
+        self.assertEqual(result["account_example"], 3)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:2']"])
+
+    def test_quoted_and_equals_forms_name_and_shell_variables_do_not(self):
+        result, problems = self.scan(
+            'a = "`--scope=account:\'grace\'`"\nb = "`--account=henry`"\nc = "`--scope=account:${USER}`"',
+            ko='x = "grace"\ny = "henry"\nz = "Uses ${USER} and $USER by default"',
+        )
+
+        self.assertEqual(result["account_example"], 4)
+        self.assertEqual(problems, ["account name outside the known example: ['lang/ko.toml:1', 'lang/ko.toml:2']"])
+
+    def test_placeholders_are_not_names(self):
+        result, problems = self.scan(
+            'a = "`--account <userid>`"\nb = "`account:{0}`"\nc = "`--account {}`"\nd = "`account:{userid}`"',
+            ko='a = "<userid>"\nb = "{0}"\nc = "{}"\nd = "{userid}"',
+        )
+
+        self.assertEqual(result["account_example"], 0)
+        self.assertEqual(problems, [])
 
 
 @unittest.skipUnless(os.environ.get("TASTY_REPO"), "TASTY_REPO is not set")
