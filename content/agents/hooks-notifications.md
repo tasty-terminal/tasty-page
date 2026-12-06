@@ -31,15 +31,16 @@ tasty unset hook --hook <HOOK_ID>
 | `command-completed` | 셸 안에서 명령 하나가 끝났을 때 (bash/zsh 셸 통합 필요) |
 | `command-completed:<코드>` | 그 종료 코드로 끝난 명령만 (예: `command-completed:1` = 실패한 명령) |
 | `claude-idle` / `needs-input` / `codex-idle` | Claude Code / Codex 플러그인이 보내는 이벤트 ([Claude · Codex](claude-codex.md)) |
-| `claude-stop-failure` | Claude Code 의 턴이 API 에러(서버 과부하·요청 한도·인증 실패 등)로 끝났을 때. 보통 `claude-idle` 과 함께 오고, 백그라운드 작업이 남아 있으면 이것만 옵니다 |
+| `claude-stop-failure` | Claude Code 턴이 API 오류(서버 과부하·요청 한도·인증 실패 등)로 끝날 때 발생합니다. 보통 `claude-idle`도 발생하며, 훅이 Monitor로 인식한 작업만 남았을 때도 두 이벤트가 발생합니다. 백그라운드 셸이나 서브에이전트가 남아 있으면 자식은 계속 기다리며 `claude-stop-failure`만 발생합니다. |
 | `claude-error` | Claude Code 화면 출력에 알려진 에러 문구가 나타났을 때 |
 | `claude-error-stalled` | Claude Code 출력이 기본 10분(설정 가능) 동안 바뀌지 않을 때. 백그라운드 작업 대기가 아닌 턴에서 최근 출력에 오류가 있으면 30초로 고정됩니다. Tasty가 Monitor로 인식한 작업만 무출력 판정에서 제외합니다. 이전 버전의 훅이 Monitor를 셸 작업으로 보고하면 알림 대상에 남습니다([대기별 기준과 수신 조건](claude-codex.md#4-완료-알림-받기)) |
+| `claude-quiet-released` | `tasty claude quiet`로 보류한 출력 없음 경고가 있고 선언 시간이 다 됐거나, 지정한 작업이 끝났거나, 선언을 해제했거나 같은 범위를 `-1`로 바꿨을 때 |
 
 - `--once` 를 붙이면 처음으로 조건에 맞는 이벤트가 발생할 때 등록을 지웁니다. 명령이 실행되지 못해도 등록은 지워집니다. 기본으로는 등록을 유지합니다.
 - 훅 명령은 백그라운드에서 실행되며 터미널 입력을 막지 않습니다. 표준 입력·표준 출력·표준 오류는 모두 널 장치에 연결됩니다. 출력을 남기려면 파일로 돌리거나 `tasty notify` 로 메시지를 보내세요. 셸이 종료되면 훅 실행이 끝납니다. 셸이 띄운 백그라운드 작업은 계속 실행될 수 있습니다.
 - `command-completed` 는 셸 통합 없이는 절대 발생하지 않습니다. 셸 통합이 없는 로컬 서피스에는 안내 배너가 한 번 뜨고 10초 뒤 저절로 닫힙니다.
 
-서피스 훅의 셸 명령(`tasty set hook --command` 또는 셸 명령 핸들러), `tasty hook-handler dispatch` 로 직접 실행한 셸 명령, 전역 훅(`tasty set global-hook`)은 하나의 실행기를 공유합니다. 동시에 실행할 수 있는 수와 대기할 수 있는 수에 각각 상한이 있습니다. 동시 실행이 상한에 닿고 대기열도 차면 해당 명령은 실행되지 않으며 자동으로 재시도하지 않습니다. Tasty가 종료될 때까지 대기열에 남은 명령은 실행되지 않고 알림 없이 사라집니다.
+서피스 훅의 셸 명령(`tasty set hook --command` 또는 셸 명령 핸들러), `tasty hook-handler dispatch` 로 직접 실행한 셸 명령, 전역 훅(`tasty set global-hook`)은 하나의 실행기를 공유합니다. 셸 명령은 합쳐서 최대 32개까지 동시에 실행하며, 256개까지 대기할 수 있습니다. 동시 실행이 상한에 닿고 대기열도 차면 해당 명령은 실행되지 않으며 자동으로 재시도하지 않습니다. Tasty가 종료될 때까지 대기열에 남은 명령은 실행되지 않고 알림 없이 사라집니다.
 
 명령에는 이벤트 정보가 환경변수로 들어옵니다.
 

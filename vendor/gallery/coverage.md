@@ -8,13 +8,15 @@ Foundations and the token page own no contract beyond the tint box rows below. T
 
 ## Summary
 
-| Measure | Count | Missing before this change | Missing now |
-|---|---|---|---|
-| Contracts | 85 | 4 | 0 |
-| Locations | 41 | 5 | 0 |
-| Frozen cells (component, state, host) with `data-contract` | 428 | 414 | 0 |
+The 2026-11-27 column shows current counts from the rules file, and the three 2026-11-05 columns show the survey counts and how many were missing before and after the change.
 
-The 4 contracts and 5 locations had no gallery specimen and now have one. Each page's `states.jsx` names the contracts it owns, and `parts/contract-cells.jsx` draws their cells.
+| Measure | Current count (2026-11-27) | Survey count (2026-11-05) | Missing before (2026-11-05) | Missing after (2026-11-05) |
+|---|---|---|---|---|
+| Contracts | 86 | 85 | 4 | 0 |
+| Locations | 44 | 41 | 5 | 0 |
+| Frozen cells (component, state, host) with `data-contract` | 433 | 428 | 414 | 0 |
+
+On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each gained one in that change. Each page's `states.jsx` names the contracts it owns, and `parts/contract-cells.jsx` draws their cells.
 
 ## Contracts
 
@@ -49,9 +51,10 @@ The 4 contracts and 5 locations had no gallery specimen and now have one. Each p
 | Switch.off | `components#forms` | Switch | 6 | rest, focus | `crust`, `mantle`, `base` | demo and states |
 | Switch.off (on raised) | `components#forms` | Switch | 2 | rest, focus | `raised` | demo and states |
 | Switch.on | `components#forms` | Switch | 8 | rest, focus | `crust`, `mantle`, `base`, `raised` | demo and states |
-| Tab.inactive | `components#nav` | Tab | 1 | rest | `mantle` | demo and states |
+| Tab.inactive | `components#nav` | Tab | 2 | rest | `mantle`, `raised` | demo and states |
 | Tab.hover | `components#nav` | Tab | 1 | rest | `tab-hover` | demo and states |
-| Tab.active | `components#nav` | Tab | 1 | rest | `base` | demo and states |
+| Tab.active | `components#nav` | Tab | 2 | rest | `mantle`, `raised` | demo and states |
+| Tab.active (fill) | `components#nav` | Tab | 1 | rest | `base` | demo and states |
 | TreeRow | `components#nav` | TreeRow | 12 | rest, hover, press, selected, selected+hover, selected+press | `mantle`, `base` | demo and states |
 | ListCtrl row | `components#listctrl` | ListCtrl | 16 | rest, hover, press, selected, selected+hover, selected+press, keyboard-active, disabled | `base`, `mantle` | demo and states |
 | Table row | `components#data` | Table | 12 | rest, hover, press, selected, selected+hover, selected+press | `base`, `mantle` | demo and states |
@@ -115,6 +118,7 @@ The 4 contracts and 5 locations had no gallery specimen and now have one. Each p
 | Sidebar | `mantle` | `layouts#sidebar` | exists |
 | Workspace status bar | `crust` | `layouts#statusbar` | exists |
 | Tab bar | `mantle` | `layouts#tabbar` | exists |
+| Focused tab bar | `raised` | `components#tab` | demo and states |
 | Pane body | `base` | `layouts#multitab` | exists |
 | Surface head and split line | `mantle` | `layouts#surfaces` | exists |
 | Terminal surface, focused | `term` | `layouts#surfaces` | exists; overlay layers only in foundations#terminal |
@@ -152,3 +156,4 @@ The 4 contracts and 5 locations had no gallery specimen and now have one. Each p
 | Scrim over raised | `scrim@raised` | `overlays-dialogs#scrimgrounds` | demo and states |
 | Scrim over active | `scrim@active` | `overlays-dialogs#scrimgrounds` | demo and states |
 | Scrim over term | `scrim@term` | `overlays-dialogs#scrimgrounds` | exists in #scrim; also added here |
+| Git diff | `crust` | `overlays-windows#gitviewer` | exists |

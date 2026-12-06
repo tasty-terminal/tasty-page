@@ -155,29 +155,52 @@ function XDetailEdit({ glyph = XK.ic.folder, value = "New folder", error }) {
     </div>
   );
 }
+// The List view's name editor, as the app draws it (explorer_name_row_in, List layout): a table-cell-height row on
+// surface-active with radius-sm. The glyph is icon-size-md, centred on the TreeRow icon column the List rows use
+// (inline start + chevron slot + tree-row-gap + half the icon slot), in text-on-active like every ink on the row.
+// The field starts space-sm after the glyph and ends space-sm before the row's end. The error box starts under the field.
+const X_LIST_EDIT_GLYPH_LEFT = "calc(1 * var(--tasty-space-xs) + 1.5 * var(--tasty-icon-size-sm) + 1 * var(--tasty-tree-row-gap) + -0.5 * var(--tasty-icon-size-md))";
+const X_LIST_EDIT_FIELD_LEFT = "calc(1 * var(--tasty-space-xs) + 1.5 * var(--tasty-icon-size-sm) + 1 * var(--tasty-tree-row-gap) + 0.5 * var(--tasty-icon-size-md) + 1 * var(--tasty-space-sm))";
 function XListEdit({ glyph = XK.ic.folder, value = "New folder", error }) {
   return (
-    <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, height: "var(--tasty-table-cell-height)", padding: "0 8px", borderRadius: "var(--tasty-radius-sm)", background: "var(--tasty-surface-active)" }}>
-      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-text-secondary)" }}>{glyph}</span>
+    <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", height: "var(--tasty-table-cell-height)", padding: `0 var(--tasty-space-sm) 0 ${X_LIST_EDIT_GLYPH_LEFT}`, borderRadius: "var(--tasty-radius-sm)", background: "var(--tasty-surface-active)" }}>
+      {/* The glyph reads the same icon-size-md the two offsets above use, so its centre and the field start move together. */}
+      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-text-on-active)" }}>{React.isValidElement(glyph) ? React.cloneElement(glyph, { size: "var(--tasty-icon-size-md)" }) : glyph}</span>
       <span style={{ flex: 1, minWidth: 0 }}><XInput block defaultValue={value} invalid={!!error} /></span>
-      {error && <XNameError text={error} left={32} />}
+      {error && <XNameError text={error} left={X_LIST_EDIT_FIELD_LEFT} />}
     </div>
   );
 }
-function XListRow({ glyph, name, state }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, height: "var(--tasty-tree-row-height)", padding: "0 8px", borderRadius: "var(--tasty-radius-sm)", fontSize: 13, color: state === "selected" ? "var(--tasty-text-primary)" : "var(--tasty-text-secondary)", background: state === "selected" ? "var(--tasty-surface-active)" : "transparent" }}>
-      <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-text-secondary)" }}>{glyph}</span>{name}
-    </div>
-  );
+// A List view row is the app's tree_row at depth 0 (explorer list_view), so it is the shared TreeRow: its height,
+// empty chevron slot, icon slot, inks, selected fill and label ellipsis. The glyph ink follows the app's entry_icon:
+// a folder or file glyph is text-secondary at rest (TreeRow's icon ink) and text-on-active on the selected row; an
+// image glyph is accent-info-raised at rest and accent-info-on-active selected. Under a drop tint the caller passes
+// no glyphColor (xUnderTint), so the image glyph is neutral there.
+const X_LIST_GLYPH_ON_ACTIVE = { "var(--tasty-accent-info-raised)": "var(--tasty-accent-info-on-active)" };
+function XListRow({ glyph, name, state, glyphColor }) {
+  const selected = state === "selected";
+  const ink = selected ? X_LIST_GLYPH_ON_ACTIVE[glyphColor] || "var(--tasty-text-on-active)" : glyphColor;
+  const icon = ink ? <span style={{ display: "inline-flex", color: ink }}>{glyph}</span> : glyph;
+  return <XDS.TreeRow label={name} icon={icon} selected={selected} />;
 }
+// The Grid view's name editor, as the app draws it (explorer_name_row_in, Grid layout): the cell itself, at the Grid
+// cell's width and height (three name lines reserved), on surface-active with the radius. The glyph is icon-size-md in
+// text-on-active, centred in the thumb slot space-sm from the top. The field is field-width-md wide, centred on the
+// cell and space-xs under the slot, so it hangs over the cells beside it and over the name lines. The error box starts
+// under the field, at its left edge.
+const X_GRID_EDIT_H = "calc(2 * var(--tasty-space-sm) + 1 * var(--tasty-explorer-grid-thumb-size) + 1 * var(--tasty-space-xs) + 3 * var(--tasty-explorer-grid-label-line-height))";
+const X_GRID_EDIT_FIELD_TOP = "calc(1 * var(--tasty-space-sm) + 1 * var(--tasty-explorer-grid-thumb-size) + 1 * var(--tasty-space-xs))";
+const X_GRID_EDIT_FIELD_LEFT = "calc(0.5 * var(--tasty-explorer-grid-cell-width) + -0.5 * var(--tasty-field-width-md))";
 function XGridEdit({ glyph = XK.ic.file, value = "untitled.txt", error }) {
   return (
-    <div style={{ position: "relative", width: 80, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 4px", borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-active)" }}>
-      <span style={{ display: "inline-flex", height: "var(--tasty-explorer-grid-thumb-size)", alignItems: "center", color: "var(--tasty-text-secondary)" }}>{glyph}</span>
-      <span style={{ width: "var(--tasty-size-160)", alignSelf: "center", zIndex: 1 }}><XInput block defaultValue={value} invalid={!!error} /></span>
-      <span style={{ height: 14 }} />
-      {error && <XNameError text={error} left={-36} />}
+    <div style={{ position: "relative", flex: "none", width: "var(--tasty-explorer-grid-cell-width)", height: X_GRID_EDIT_H, borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-active)" }}>
+      <span style={{ position: "absolute", top: "var(--tasty-space-sm)", left: 0, right: 0, height: "var(--tasty-explorer-grid-thumb-size)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--tasty-text-on-active)" }}>
+        {React.isValidElement(glyph) ? React.cloneElement(glyph, { size: "var(--tasty-icon-size-md)" }) : glyph}
+      </span>
+      <span style={{ position: "absolute", top: X_GRID_EDIT_FIELD_TOP, left: X_GRID_EDIT_FIELD_LEFT, width: "var(--tasty-field-width-md)", zIndex: 1 }}>
+        <XInput block defaultValue={value} invalid={!!error} />
+        {error && <XNameError text={error} left={0} />}
+      </span>
     </div>
   );
 }
@@ -252,9 +275,9 @@ function CreateSection() {
             <div style={{ height: 172, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}><XDetail rows={XROWS.slice(1)} before={<XDetailEdit />} /></div>
           </XCol>
           <XCol label="List — new file" w={220}>
-            <div style={{ height: 172, padding: "6px 4px", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+            <div style={{ height: 172, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
               <XListEdit glyph={XK.ic.file} value="untitled.txt" />
-              {XROWS.slice(0, 4).map((r) => <XListRow key={r.name} glyph={r.glyph} name={r.name} />)}
+              {XROWS.slice(0, 4).map((r) => <XListRow key={r.name} glyph={r.glyph} name={r.name} glyphColor={r.glyphColor} />)}
             </div>
           </XCol>
           <XCol label="Grid — new file (editor spans 160, centred)" w={300}>
@@ -355,8 +378,8 @@ function DragSection() {
           </XCol>
           <XCol label="List body — onto the current folder (over a file / empty space)" w={300}>
             <div style={{ ...box, height: 172 }}>
-              <XRing radius="var(--tasty-radius)" style={{ height: "100%", padding: "6px 4px", boxSizing: "border-box" }}>
-                {XROWS.map((r) => <XListRow key={r.name} glyph={r.glyph} name={r.name} />)}
+              <XRing radius="var(--tasty-radius)" style={{ height: "100%", boxSizing: "border-box" }}>
+                {xUnderTint(XROWS).map((r) => <XListRow key={r.name} glyph={r.glyph} name={r.name} glyphColor={r.glyphColor} />)}
               </XRing>
               <XDragChip glyph={<XIcon name="layers" />} label="2 items" op="copy" target="Downloads" style={{ position: "absolute", left: 110, top: 96 }} />
             </div>

@@ -46,7 +46,8 @@ export function pageLib() {
   const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   const near = (a, b) => [0, 1, 2].every((i) => Math.abs(a[i] - b[i]) <= 1);
 
-  const overlays = (e) => ["::before", "::after"].map((pseudo) => {
+  // Covering pseudo-elements, top first: ::after paints over ::before.
+  const overlays = (e) => ["::after", "::before"].map((pseudo) => {
     const p = getComputedStyle(e, pseudo);
     if (p.content === "none" || p.position !== "absolute") return null;
     // A bar or a ring is not the ground. Only a pseudo-element that covers its box is.
@@ -137,31 +138,6 @@ export function pageLib() {
   const rowShown = (el) => (isShape(el) ? shapeShown(el) : visible(el));
   const inkOn = (ink, el, ground) => over([ink[0], ink[1], ink[2], ink[3] * opacityOf(el)], ground);
 
-  // The ground under an element as every value it can read: a gradient contributes each of its stops, so the lowest
-  // ratio across the result is the lower end. A picture has no value, so it is reported.
-  const STOP = /rgba?\([^)]+\)|color\(srgb [^)]+\)/g;
-  const groundsOf = (el, includeSelf = true) => {
-    const layers = [];
-    let picture = false;
-    for (let e = includeSelf ? el : el.parentElement; e; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      overlays(e).forEach((c) => layers.push([c]));
-      if (s.backgroundImage !== "none") {
-        if (s.backgroundImage.includes("url(")) picture = true;
-        const stops = (s.backgroundImage.match(STOP) || []).map(parse).filter(Boolean);
-        if (stops.length) layers.push(stops);
-      }
-      const c = parse(s.backgroundColor);
-      if (c && c[3] > 0) { layers.push([c]); if (c[3] >= 1) break; }
-    }
-    let grounds = [[255, 255, 255, 1]];
-    for (let i = layers.length - 1; i >= 0; i -= 1) {
-      const next = new Map();
-      for (const g of grounds) for (const layer of layers[i]) { const v = over(layer, g); next.set(hex(v), v); }
-      grounds = [...next.values()];
-    }
-    return { grounds, picture };
-  };
   const lowest = (ink, el, grounds) => grounds.reduce((best, ground) => {
     const got = inkOn(ink, el, ground);
     const rt = ratio(got, ground);
@@ -175,7 +151,8 @@ export function pageLib() {
   // the element's own fill, an outline outside on the ground under the element. A border stands on the element's own
   // fill when the background reaches under it (background-clip border-box), else on the ground under the element.
   // Each paint is judged at 3:1 on its ground, a border on the side with the lowest ratio. A ground that is a picture, or
-  // a gradient of more than one color, is counted, not judged: a line across it meets colors no stop holds.
+  // of more than one color, is counted, not judged: a line across a gradient meets colors no stop holds, and a line
+  // across a layer that leaves part of the line bare (layersOf()) meets it and the ground beside it (compose()).
   // The ground is read layer by layer (markGrounds): under a border only the background layers whose own clip is
   // border-box count, and a layer that surely covers the line in opaque color hides every layer and ancestor below it.
   const MARK_TOKEN = "var(--tasty-specimen-annotation-border)";
@@ -209,54 +186,466 @@ export function pageLib() {
   };
   const listAt = (v, i, fallback) => { const l = v ? splitLayers(v) : [fallback]; return l[i % l.length]; };
   const GRADIENT = /^(repeating-)?(linear|radial|conic)-gradient$/;
+  const STOP = /^(?:rgba?|color|oklch|oklab|lab|lch|hsla?|hwb)\([^()]*\)(?=\s|$)/;
+  let colorContext;
+  // A color the canvas can resolve, as rgba in sRGB with each channel clipped to the gamut, or null. A rejected
+  // fillStyle keeps its old value; a successful conversion serializes as color(srgb ...).
+  const viaCanvas = (value) => {
+    if (typeof OffscreenCanvas === "undefined") return null;
+    colorContext ??= new OffscreenCanvas(1, 1).getContext("2d");
+    if (!colorContext) return null;
+    colorContext.fillStyle = "#000";
+    colorContext.fillStyle = `color(from ${value} srgb r g b / alpha)`;
+    if (!colorContext.fillStyle.startsWith("color(srgb ")) return null;
+    const rgba = parse(colorContext.fillStyle);
+    if (!rgba?.every(Number.isFinite)) return null;
+    return rgba.map((v, i) => i === 3 ? v : Math.min(255, Math.max(0, v)));
+  };
+  // A hue is powerless when a polar color has no chroma, and Chromium then writes it as none: color-mix(in oklch, white,
+  // black) computes to oklch(0.499997 0.0000248993 none). Below these limits (oklch chroma 0.0002, lch chroma 0.05) any
+  // hue moves an 8-bit sRGB channel by under 0.3, inside near()'s 1, so the hue is read as 0. A percentage takes the
+  // reference range of its component (oklch 0.4, lch 150). Chromium computes hsl() and hwb(), and a color-mix() in either
+  // space, to an sRGB form (rgb() or color(srgb ...)), so a computed stop holds no hsl or hwb hue to read.
+  const POLAR = /^(oklch|lch)\(([^()/]*)(\/[^()]*)?\)$/;
+  const powerlessHue = (value) => {
+    const m = POLAR.exec(value);
+    if (!m) return value;
+    const parts = m[2].trim().split(/\s+/);
+    if (parts.length !== 3 || parts[2] !== "none") return value;
+    const num = (part, range) => (part.endsWith("%") ? (parseFloat(part) / 100) * range : Number(part));
+    const flat = m[1] === "oklch" ? num(parts[1], 0.4) < 0.0002 : num(parts[1], 150) < 0.05;
+    if (!flat) return value;
+    parts[2] = "0";
+    return `${m[1]}(${parts.join(" ")}${m[3] ? ` ${m[3].trim()}` : ""})`;
+  };
+  const stopColor = (stop) => {
+    const value = powerlessHue(stop);
+    // Any other missing component can take its value from the adjacent stop.
+    if (/\bnone\b/.test(value)) return null;
+    const rgba = parse(value);
+    if (!rgba) return viaCanvas(value);
+    if (!rgba.every(Number.isFinite)) return null;
+    return rgba.map((v, i) => i === 3 ? v : Math.min(255, Math.max(0, v)));
+  };
+  // Between two neighbouring stops a gradient paints every color on the way from one to the other in its color
+  // interpolation method. Stops alone do not bound that way: in srgb and the other gamma-encoded rgb spaces each
+  // channel moves straight in encoded values, so luminance can fall far below both stops (rgb(249 1 48) to
+  // rgb(7 172 22) paints rgb(149 71 37), 3.21 against black, where both stops are above 5), and a polar space turns the
+  // hue through colors neither stop holds. So the way is read as color-mix() in the same method at MID_STEPS points
+  // per pair. color-mix() interpolates as a gradient does: premultiplied alpha, the hue method, and a missing or
+  // powerless component taken from the other color.
+  // Without a method, a gradient whose stops are all legacy colors (rgb() once computed) interpolates in srgb and any
+  // other in oklab (CSS Color 4, "Color Space for Interpolation"), and Chromium paints them so.
+  // Positions and hints only move where on the box each color of the way falls, not which colors it holds, so the
+  // whole way is read even where a position puts part of it outside the box, as its stops are. Only where nothing of
+  // it is painted is it left out: the second stop at or before the first (a hard edge), or a hint on either stop.
+  // Steps: against 3000 random pairs of sRGB colors per space, the lowest ratio read at 16 points per pair was at most
+  // 1.7% above the lowest along the way (srgb, srgb-linear, display-p3, oklab, oklch shorter and longer hue), and at
+  // 128 points at most 1.8% for hsl and hwb, whose hue walks the edges of the RGB cube. 8-bit rounding alone makes
+  // about 1.2%. A pair that is one color takes no points, except along the longer hue, which turns a full circle.
+  const MID_STEPS = 16;
+  const MID_STEPS_RGB_HUE = 128;
+  // In oklch and lch Chromium 149 does not paint next to a stop of little chroma what color-mix() mixes: from white,
+  // rgb(150 150 150) or oklch(0.7 0 30) to blue, from rgb(138 138 150) (oklch chroma 0.018) along an increasing hue,
+  // channels differ by up to 230 of 255. From these chromas up (oklch 0.022, lch 4.4) every pair measured stayed within
+  // 1.5, so below them a pair is a picture. hsl and hwb matched color-mix() for grays and white too.
+  const HUE_CHROMA = { oklch: 0.03, lch: 8 };
+  const chromaIn = (space, text) => {
+    if (!viaCanvas(text)) return NaN;
+    colorContext.fillStyle = `${space}(from ${text} l c h)`;
+    const m = /^[a-z]+\((\S+) (\S+) /.exec(colorContext.fillStyle);
+    return m && colorContext.fillStyle.startsWith(`${space}(`) ? Number(m[2]) : NaN;
+  };
+  const METHOD = /(?:^|\s)in\s+([a-z0-9-]+)(?:\s+(shorter|longer|increasing|decreasing)\s+hue)?(?=\s|$)/;
+  const LEGACY = /^(?:rgba?|hsla?|hwb)\(/;
+  // A computed position, or null where it is not one number and unit (a calc(), for one).
+  const position = (token) => {
+    const m = token === undefined ? null : /^(-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(token);
+    return m ? { v: Number(m[1]), unit: m[2].toLowerCase() } : null;
+  };
+  // b surely at or before a: the same unit, or b at zero after a position that is not negative.
+  const notAfter = (b, a) => !!a && !!b && ((a.unit === b.unit && b.v <= a.v) || (b.v === 0 && a.v >= 0));
+  const samePlace = (a, b) => notAfter(a, b) && notAfter(b, a);
+  const sameColor4 = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+  const readGradient = (image) => {
+    const open = image.indexOf("(");
+    const kind = image.slice(0, open);
+    if (!GRADIENT.test(kind)) return null;
+    const stops = [];
+    let method = null, hint = null;
+    const accepts = (args) => globalThis.CSS?.supports("background-image", `${kind}(${args})`);
+    for (const [i, part] of splitLayers(image.slice(open + 1, -1)).entries()) {
+      const stop = STOP.exec(part);
+      if (stop) {
+        const color = stopColor(stop[0]);
+        if (!color) return null;
+        const rest = part.slice(stop[0].length).trim();
+        const places = rest && !/[()]/.test(rest) ? rest.split(/\s+/) : [];
+        stops.push({ text: stop[0], color, hint, first: places.length ? position(places[0]) : null, last: places.length ? position(places.at(-1)) : null, placed: rest !== "" });
+        hint = null;
+      } else {
+        // A hint fits after a color. A gradient's direction, shape or interpolation method fits only at the start.
+        if (accepts(`red ${part}, blue`)) { hint = position(part); continue; }
+        if (i === 0 && accepts(`${part}, red, blue`) && !accepts(`red, ${part}, blue`)) { method = METHOD.exec(part); continue; }
+        return null;
+      }
+    }
+    // A gradient of one stop, such as linear-gradient(red), paints that one color.
+    if (stops.length === 0) return null;
+    // The first stop without a position is at 0%, the last at 100%.
+    const ends = [stops[0], stops.at(-1)];
+    if (!ends[0].placed) ends[0].first = ends[0].last = { v: 0, unit: "%" };
+    if (!ends[1].placed) ends[1].first = ends[1].last = { v: 100, unit: "%" };
+    const space = method ? method[1] : stops.every((s) => LEGACY.test(s.text)) ? "srgb" : "oklab";
+    const how = method?.[2] ? `${space} ${method[2]} hue` : space;
+    const steps = /^(hsl|hwb)$/.test(space) ? MID_STEPS_RGB_HUE : MID_STEPS;
+    const colors = [stops[0].color];
+    for (let k = 1; k < stops.length; k += 1) {
+      const a = stops[k - 1], b = stops[k];
+      const edge = notAfter(b.first, a.last) || (b.hint && (samePlace(b.hint, a.last) || samePlace(b.hint, b.first)));
+      if (!edge && (method?.[2] === "longer" || !sameColor4(a.color, b.color))) {
+        const least = HUE_CHROMA[space];
+        if (least !== undefined && !(chromaIn(space, a.text) >= least && chromaIn(space, b.text) >= least)) return null;
+        for (let j = 1; j < steps; j += 1) {
+          const p = (j / steps) * 100;
+          const mid = viaCanvas(`color-mix(in ${how}, ${a.text} ${100 - p}%, ${b.text})`);
+          if (!mid) return null;
+          colors.push(mid);
+        }
+      }
+      colors.push(b.color);
+    }
+    return colors;
+  };
+  // Many elements read the same computed gradient, through their ancestors. The result is not changed by its readers.
+  const gradientCache = new Map();
+  const gradientStops = (image) => {
+    if (!gradientCache.has(image)) gradientCache.set(image, readGradient(image));
+    return gradientCache.get(image);
+  };
   // What one element paints, top layer first: a covering pseudo-element, each background image, then the background
-  // color. A picture is null; any other layer is its colors and whether it hides what lies below it. underBorder keeps
-  // only the layers clipped to the border box (the color takes the clip of the last layer, as CSS does) and leaves out
-  // the element's own pseudo-elements, which a box inset from the border does not put under it. An image layer hides
-  // only when it surely covers the line in opaque color: clipped to the border box, auto-sized and repeated, and with
-  // every color in it read and opaque. A color this reads no stop from (oklch(), say) leaves the layer not hiding.
-  const markLayers = (e, underBorder) => {
+  // color. A picture is null; any other layer is its colors, whether it leaves bare part of the place it is read for
+  // and whether it hides what lies below it. underBorder keeps only the layers clipped to the border box (the color
+  // takes the clip of the last layer, as CSS does) and leaves out the element's own pseudo-elements, which a box inset
+  // from the border does not put under it.
+  // An image layer hides only when it surely covers the box in opaque color: clipped to the border box, auto-sized and
+  // repeated, and with every stop read and opaque. Whether it leaves a place bare is told apart from that, since a
+  // layer that leaves nothing bare but does not hide is read over the grounds below and not beside them. Along each
+  // axis a gradient paints its whole clip area when it repeats (repeat or round), and its whole positioning area
+  // (background-origin) when it is as large as that area (auto, 100%, cover or contain, a gradient having no size of
+  // its own) and placed at a percentage or 0.
+  // For text the place is where the text stands (textPlace()), measured against the element's boxes: a layer leaves
+  // it bare when any of it lies outside the layer's clip box, or, along an axis the layer does not repeat, outside its
+  // positioning area. A position or a negative margin can put text on an ancestor's padding, or outside its box, and
+  // the color and a covering pseudo-element (taken as the border box) leave such text bare too. A layer that leaves the
+  // text bare does not hide what lies below it. A layer clipped to the text is left as it was read before: bare when
+  // an image, painting when the color. Where the place or a box is not known (generated text, which has no node to
+  // measure, and the cases shown() and boxesOf() name) the text is taken to stand in the content box of each element,
+  // which every clip and origin box holds.
+  // A mark (line) may lie on the border or the padding, so for a mark the layer must also be clipped to the border box
+  // and, unless it repeats, placed from it; the color and a covering pseudo-element leave nothing bare. Both the ground
+  // under text (groundsOf) and the ground under a mark (markGrounds) read it.
+  const axes = (v) => {
+    const t = v.split(/\s+/);
+    if (t.length === 2) return t;
+    return t[0] === "repeat-x" ? ["repeat", "no-repeat"] : t[0] === "repeat-y" ? ["no-repeat", "repeat"] : [t[0], t[0]];
+  };
+  // The screen scale of e along x and y: the product of the scales its own transform and its ancestors' put on it.
+  // null when one of them also turns, skews, mirrors or zooms it, or moves it in depth (a z translation, by transform or
+  // by the translate property, which a perspective above draws larger or smaller), which a scale per axis does not
+  // describe. A translation in the plane only moves it. A scale along z, and a transform about an origin off the plane
+  // (transform-origin with a z), move it in depth too, so they are not known either.
+  const scaleOf = (e) => {
+    let sx = 1, sy = 1;
+    for (let a = e; a; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if ((s.zoom && s.zoom !== "1" && s.zoom !== "normal") || (s.rotate && s.rotate !== "none")) return null;
+      if (s.translate && s.translate !== "none" && parseFloat(s.translate.split(/\s+/)[2] ?? "0") !== 0) return null;
+      const moved = (s.transform && s.transform !== "none") || (s.scale && s.scale !== "none");
+      if (moved && parseFloat(s.transformOrigin?.split(/\s+/)[2] ?? "0") !== 0) return null;
+      if (s.scale && s.scale !== "none") {
+        const [x, y = x, z = 1] = s.scale.split(/\s+/).map(Number);
+        if (!(x > 0 && y > 0) || z !== 1) return null;
+        sx *= x; sy *= y;
+      }
+      if (s.transform && s.transform !== "none") {
+        let m;
+        try { m = new DOMMatrixReadOnly(s.transform); } catch { return null; }
+        if (m.b || m.c || m.m13 || m.m23 || m.m31 || m.m32 || m.m14 || m.m24 || m.m34 || m.m43 || m.m33 !== 1 || m.m44 !== 1 || !(m.a > 0 && m.d > 0)) return null;
+        sx *= m.a; sy *= m.d;
+      }
+    }
+    return [sx, sy];
+  };
+  // Which side of a box broken into several fragments starts it and which ends it: an inline box broken across lines
+  // along its inline axis (left to right, or top to bottom in vertical writing, the other way in rtl), a block box
+  // broken across columns or pages along its block axis (top to bottom, or right to left in vertical-rl). The other two
+  // sides belong to every fragment, and with box-decoration-break: clone all four do. null where that is not known.
+  const breakSides = (s) => {
+    const vertical = s.writingMode === "vertical-rl" || s.writingMode === "vertical-lr";
+    if (!vertical && s.writingMode !== "horizontal-tb") return null;
+    if (s.display === "inline") {
+      const sides = vertical ? ["Top", "Bottom"] : ["Left", "Right"];
+      return s.direction === "rtl" ? sides.reverse() : sides;
+    }
+    if (!/^(block|list-item|flow-root)$/.test(s.display)) return null;
+    return !vertical ? ["Top", "Bottom"] : s.writingMode === "vertical-rl" ? ["Right", "Left"] : ["Left", "Right"];
+  };
+  // The boxes of e in viewport pixels, one per fragment (a box broken across lines or columns has several): its border
+  // box, or that box less its border (padding-box) or less its border and padding (content-box), at the scale e is
+  // drawn at (scaleOf()). A fragment carries a start or end side only as breakSides() says. null where the scale or the
+  // sides are not known.
+  const boxesOf = (e, which) => {
+    const frags = [...e.getClientRects()];
+    if (which === "border-box" || frags.length === 0) return frags;
+    const scale = scaleOf(e);
+    if (!scale) return null;
+    const s = getComputedStyle(e);
+    const inset = Object.fromEntries(SIDES.map((d, k) => [d, (parseFloat(s[`border${d}Width`]) + (which === "content-box" ? parseFloat(s[`padding${d}`]) : 0)) * scale[k % 2 === 0 ? 1 : 0]]));
+    let ends = [null, null];
+    if (frags.length > 1 && (s.boxDecorationBreak || s.webkitBoxDecorationBreak) !== "clone") {
+      ends = breakSides(s);
+      if (!ends) return null;
+    }
+    return frags.map((f, i) => {
+      const on = (d) => (d === ends[0] ? i === 0 : d === ends[1] ? i === frags.length - 1 : true) ? inset[d] : 0;
+      return { left: f.left + on("Left"), right: f.right - on("Right"), top: f.top + on("Top"), bottom: f.bottom - on("Bottom") };
+    });
+  };
+  // Half a pixel either way, so a glyph box on the edge of a box it sits in, rounded apart, still lies in it. A text
+  // rectangle may also reach past a box by its slack along an axis (nodeRects()).
+  const EDGE = 0.5;
+  const along = (p, b, k) => {
+    const d = EDGE + (p.slack?.[k] ?? 0);
+    return k === 0 ? p.left >= b.left - d && p.right <= b.right + d : p.top >= b.top - d && p.bottom <= b.bottom + d;
+  };
+  // Whether every rectangle of the place lies in one of the boxes, along the given axes. An element with no box (display
+  // contents) is read as before, as if it held the place.
+  const holds = (boxes, place, ks = [0, 1]) => boxes.length === 0 || place.every((p) => boxes.some((b) => ks.every((k) => along(p, b, k))));
+  // The rectangles of a place that stay on screen, or null when that is not known. el is the element whose text or box
+  // the rectangles are, and from the first element whose overflow can clip them. Along an axis whose overflow is not
+  // visible an element that is not inline shows its content only inside its padding box; with text-overflow other than
+  // clip it also cuts the text on its own lines (not inside a block or an out-of-flow box below it) to its content box
+  // along the inline axis, where it draws the ellipsis. The rectangles are measured on screen, so where el or an
+  // ancestor is drawn turned or skewed (scaleOf()), or clipped by clip or clip-path (visually hidden text among it),
+  // the place is not known. Nor is it when every rectangle is clipped away: such text is not on screen where it is laid
+  // out (text scrolled out of view, or positioned out of an ancestor that is not its containing block, which this does
+  // not tell apart), so the layers are read as before.
+  const inFlow = (s) => !/^(absolute|fixed)$/.test(s.position) && (!s.cssFloat || s.cssFloat === "none");
+  const inFlowInline = (s) => /^(inline|contents)$/.test(s.display) && inFlow(s);
+  // An inline element whose overflow does clip: an svg viewport or a replaced element. A non-replaced HTML inline's
+  // overflow has no effect.
+  const REPLACED = /^(img|video|canvas|iframe|embed|object|audio|input|textarea|select)$/i;
+  const shown = (rects, el, from) => {
+    if (!scaleOf(el)) return null;
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if ((s.clip && s.clip !== "auto") || (s.clipPath && s.clipPath !== "none")) return null;
+    }
+    // Whether the rectangles are still on the lines of the element reached: text is, until a block or an out-of-flow box.
+    let onLines = el === from || inFlowInline(getComputedStyle(el)) || /^inline/.test(getComputedStyle(el).display);
+    let out = rects.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, slack: r.slack })).filter((r) => r.right > r.left && r.bottom > r.top);
+    const cut = (b, x, y) => {
+      out = out.map((r) => ({
+        left: x ? Math.max(r.left, b.left) : r.left, right: x ? Math.min(r.right, b.right) : r.right,
+        top: y ? Math.max(r.top, b.top) : r.top, bottom: y ? Math.min(r.bottom, b.bottom) : r.bottom, slack: r.slack,
+      })).filter((r) => r.right > r.left && r.bottom > r.top);
+    };
+    // An atomic inline (inline-block and the like) on those lines: the ellipsis does not cut its own text, but hides the
+    // whole box when the box reaches past the end of the line.
+    let atom = null;
+    for (let e = from; e && out.length; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      const lines = onLines;
+      onLines = lines && inFlowInline(s);
+      if (lines && !onLines && !atom && /^inline-/.test(s.display) && inFlow(s)) atom = e;
+      const x = s.overflowX !== "visible", y = s.overflowY !== "visible";
+      if ((!x && !y) || (s.display === "inline" && e.namespaceURI !== "http://www.w3.org/2000/svg" && !REPLACED.test(e.tagName))) continue;
+      const [b] = boxesOf(e, "padding-box") ?? [];
+      if (!b) return null;
+      cut(b, x, y);
+      const vertical = /^(vertical|sideways)/.test(s.writingMode || "");
+      if ((lines || atom) && s.textOverflow && s.textOverflow !== "clip" && (vertical ? y : x)) {
+        const [c] = boxesOf(e, "content-box") ?? [];
+        if (!c) return null;
+        if (!lines) {
+          const a = atom.getBoundingClientRect();
+          const past = vertical ? a.bottom > c.bottom + EDGE : s.direction === "rtl" ? a.left < c.left - EDGE : a.right > c.right + EDGE;
+          if (past) return null;
+        } else cut(c, !vertical, vertical);
+      }
+      if (!lines && !inFlowInline(s)) atom = null;
+    }
+    return out.length ? out : null;
+  };
+  // Where the text of a node stands: one rectangle per line, from its first to its last character that is not white
+  // space. A text rectangle is the font's content area, which can be taller than the line: CSS centres the line-height
+  // on it, so the rectangle is cut to the line-height when that is a length and smaller. What the rectangle still holds
+  // beyond the font size is the font's own space above and below the glyphs, which a box cut short (a fixed height
+  // under line-height normal) can leave outside it with no ink there; past a box by no more than that, top or bottom,
+  // horizontal text is read as in it (its slack).
+  const nodeRects = (node) => {
+    const text = node.textContent;
+    const start = text.search(/\S/);
+    if (start < 0) return [];
+    const range = node.ownerDocument.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, text.replace(/\s+$/, "").length);
+    const ps = getComputedStyle(node.parentElement);
+    const lh = parseFloat(ps.lineHeight), size = parseFloat(ps.fontSize);
+    const vertical = /^(vertical|sideways)/.test(ps.writingMode || "");
+    return [...range.getClientRects()].map((r) => {
+      const cut = lh < r.height ? (r.height - lh) / 2 : 0;
+      const spare = vertical ? 0 : Math.max(0, r.height - 2 * cut - size) || 0;
+      return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut, slack: [0, spare] };
+    });
+  };
+  // The place a reading stands on, as on-screen rectangles (shown()), or null where it is not known: a text node's
+  // lines; the text under an element, or the element's border box when it holds none, or an svg or a shape; the content
+  // box of an input, where its value or placeholder is drawn. Generated text has no node to measure, so its place is
+  // null. Under an element, text with no box is left out, and any text whose place is not known leaves the element's
+  // place not known.
+  const textPlace = (node) => shown(nodeRects(node), node.parentElement, node.parentElement);
+  const boxPlace = (el) => shown([el.getBoundingClientRect()], el, el.parentElement);
+  const elementPlace = (el, pseudo) => {
+    if (pseudo) return null;
+    const tag = el.tagName.toLowerCase();
+    if (tag === "input" || tag === "textarea") {
+      const boxes = boxesOf(el, "content-box");
+      return boxes && shown(boxes, el, el.parentElement);
+    }
+    if (el.namespaceURI !== "http://www.w3.org/2000/svg") {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const rects = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest("svg")) continue;
+        const lines = nodeRects(n);
+        if (lines.length === 0) continue;
+        const place = shown(lines, n.parentElement, n.parentElement);
+        if (!place) return null;
+        rects.push(...place);
+      }
+      if (rects.length) return rects;
+    }
+    return boxPlace(el);
+  };
+  const layersOf = (e, underBorder, line, place) => {
     const s = getComputedStyle(e);
     const images = s.backgroundImage && s.backgroundImage !== "none" ? splitLayers(s.backgroundImage) : [];
     const clipAt = (i) => listAt(s.backgroundClip, i, "border-box");
     const reaches = (i) => !underBorder || clipAt(i) === "border-box";
-    const out = underBorder ? [] : overlays(e).map((c) => ({ colors: [c], hides: c[3] >= 1 }));
+    // The root's background, or the body's when the root has none, paints the whole canvas.
+    const onCanvas = () => {
+      const { documentElement: root, body } = e.ownerDocument;
+      if (e === root) return true;
+      if (e !== body) return false;
+      const r = getComputedStyle(root);
+      return r.backgroundImage === "none" && !(parse(r.backgroundColor)?.[3] > 0);
+    };
+    const boxes = new Map();
+    // Whether the text lies in the given box along the given axes. Without a place, for the canvas, and where the box is
+    // not known (boxesOf()), it does. An inline box is as tall as its own font's content area, and a child in a larger
+    // font (a sup, a bigger word) reaches past it with glyph space, not ink, so across its lines it is not measured.
+    const across = s.display === "inline" ? (/^(vertical|sideways)/.test(s.writingMode || "") ? 0 : 1) : -1;
+    const inBox = (which, ks = [0, 1]) => {
+      ks = ks.filter((k) => k !== across);
+      if (ks.length === 0) return true;
+      if (!place || which === "text") return true;
+      if (!boxes.has("canvas")) boxes.set("canvas", onCanvas());
+      if (boxes.get("canvas")) return true;
+      if (!boxes.has(which)) boxes.set(which, boxesOf(e, which));
+      const b = boxes.get(which);
+      return !b || holds(b, place, ks);
+    };
+    const paintsAll = (i) => {
+      const size = listAt(s.backgroundSize, i, "auto");
+      const full = /^(cover|contain)$/.test(size) ? [true, true] : [...size.split(/\s+/), "auto"].slice(0, 2).map((t) => t === "auto" || t === "100%");
+      const repeat = axes(listAt(s.backgroundRepeat, i, "repeat")).map((t) => /^(repeat|round)$/.test(t));
+      const flush = [listAt(s.backgroundPositionX, i, "0%"), listAt(s.backgroundPositionY, i, "0%")].map((t) => /^-?(\d+\.?\d*|\.\d+)%$/.test(t) || t === "0px");
+      const origin = listAt(s.backgroundOrigin, i, "padding-box");
+      const fromBorder = !line || origin === "border-box";
+      const clip = line ? clipAt(i) === "border-box" : clipAt(i) !== "text" && inBox(clipAt(i));
+      return clip && [0, 1].every((k) => repeat[k] || (full[k] && flush[k] && fromBorder && (line || inBox(origin, [k]))));
+    };
+    const whole = inBox("border-box");
+    const out = underBorder ? [] : overlays(e).map((c) => ({ colors: [c], bare: !whole, hides: whole && c[3] >= 1 }));
     images.forEach((img, i) => {
       if (img === "none" || !reaches(i)) return;
-      if (img.includes("url(")) { out.push(null); return; }
-      const colors = (img.match(STOP) || []).map(parse).filter(Boolean);
-      if (!colors.length) return;
-      const read = [...img.replace(STOP, "").matchAll(/([a-z-]+)\(/g)].every((m) => GRADIENT.test(m[1]));
-      const covers = clipAt(i) === "border-box" && /^auto( auto)?$/.test(listAt(s.backgroundSize, i, "auto")) && /^repeat( repeat)?$/.test(listAt(s.backgroundRepeat, i, "repeat"));
-      out.push({ colors, hides: read && covers && colors.every((c) => c[3] >= 1) });
+      const colors = gradientStops(img);
+      if (!colors) { out.push(null); return; }
+      const covers = whole && clipAt(i) === "border-box" && /^auto( auto)?$/.test(listAt(s.backgroundSize, i, "auto")) && /^repeat( repeat)?$/.test(listAt(s.backgroundRepeat, i, "repeat"));
+      out.push({ colors, bare: !covers && !paintsAll(i), hides: covers && colors.every((c) => c[3] >= 1) });
     });
+    const last = Math.max(images.length - 1, 0);
     const c = parse(s.backgroundColor);
-    if (c && c[3] > 0 && reaches(Math.max(images.length - 1, 0))) out.push({ colors: [c], hides: c[3] >= 1 });
+    if (c && c[3] > 0 && reaches(last)) {
+      const painted = inBox(clipAt(last));
+      out.push({ colors: [c], bare: !painted, hides: painted && c[3] >= 1 });
+    }
     return out;
   };
-  // The ground under a mark: the element's own layers when own (only those reaching under a border for a border), then
-  // its ancestors', down to the first layer that hides the rest. Under an element that is not fully opaque, or one
-  // inside such an element, what lies below shows through, so no layer there hides it. A picture above that layer
-  // makes the ground a picture.
-  const markGrounds = (el, own, border) => {
+  // Every ground the layers make (top first), each composited source-over from white up: a layer of several colors
+  // puts each of them on each ground below, so layers of several translucent colors multiply the grounds. A layer that
+  // leaves part of the place bare (layersOf()) also keeps each ground below as it is. Equal 8-bit grounds
+  // count once, and an opaque layer paints the same colors on any ground, but across translucent layers the count
+  // still multiplies: a two-stop gradient reads 17 colors (129 in hsl or hwb), so two translucent ones over a third
+  // gradient pair up to 4913 colors and three up to 83521. A layer makes at most MAX_PAIRS grounds, those it paints
+  // and those it leaves bare: past that it is put on as many of the grounds below as fit, the first of them, and the
+  // ground is reported as a picture, unless an opaque layer that leaves nothing bare paints over them all again. Scan time
+  // per text on such grounds, Chromium 149 on the build machine, without the limit: two translucent gradients over a
+  // third 9.5 ms, three 87 ms, a translucent hsl gradient over another 360 ms. A page has hundreds of texts and is
+  // scanned in two themes and two widths, so the limit keeps the first case and reports the other two, which then
+  // take 19 ms and 18 ms.
+  const MAX_PAIRS = 8192;
+  const compose = (layers) => {
+    let grounds = [[255, 255, 255, 1]], capped = false;
+    for (let i = layers.length - 1; i >= 0; i -= 1) {
+      const { colors, bare } = layers[i];
+      const opaque = colors.every((c) => c[3] >= 1);
+      // Grounds each kept ground adds, and those the layer adds once whatever lies below.
+      const each = (opaque ? 0 : colors.length) + (bare ? 1 : 0);
+      const once = opaque ? colors.length : 0;
+      let under = grounds;
+      if (once + grounds.length * each > MAX_PAIRS) {
+        under = grounds.slice(0, Math.max(1, Math.floor((MAX_PAIRS - once) / Math.max(each, 1))));
+        if (under.length < grounds.length) capped = true;
+      }
+      if (opaque && !bare) capped = false;
+      const next = new Map();
+      const add = (v) => next.set(hex(v), v);
+      for (const c of opaque ? colors : []) add(over(c, under[0]));
+      for (const g of bare ? under : []) add(g);
+      for (const g of opaque ? [] : under) for (const c of colors) add(over(c, g));
+      grounds = [...next.values()];
+    }
+    return { grounds, capped };
+  };
+  // The ground under el in CSS paint order: its own layers when own (only those reaching under a border for a border),
+  // then its ancestors', down to the first layer that hides the rest. faded: under an element that is not fully opaque,
+  // or one inside such an element, what lies below shows through, so no layer there hides it. A picture above that
+  // layer, or more pairs than MAX_PAIRS (compose()), makes the ground a picture. place: where the text stands, or null
+  // (layersOf()).
+  const groundUnder = (el, own, border, faded, place = null) => {
     const layers = [];
     let picture = false;
     walk: for (let e = own ? el : el.parentElement; e; e = e.parentElement) {
-      const opaque = opacityOf(e) === 1;
-      for (const layer of markLayers(e, border && e === el)) {
+      const opaque = !faded || opacityOf(e) === 1;
+      for (const layer of layersOf(e, border && e === el, faded, place)) {
         if (layer === null) { picture = true; continue; }
-        layers.push(layer.colors);
+        layers.push(layer);
         if (layer.hides && opaque) break walk;
       }
     }
-    let grounds = [[255, 255, 255, 1]];
-    for (let i = layers.length - 1; i >= 0; i -= 1) {
-      const next = new Map();
-      for (const g of grounds) for (const layer of layers[i]) { const v = over(layer, g); next.set(hex(v), v); }
-      grounds = [...next.values()];
-    }
-    return { grounds, picture };
+    const { grounds, capped } = compose(layers);
+    return { grounds, picture: picture || capped };
   };
+  // The ground under an element as every value it can read: a gradient contributes each color it paints, its stops
+  // and the way between them as readGradient() reads it, so the lowest ratio across the result is the lowest it
+  // paints. A picture has no value, so it is reported. A layer hides what lies below it whatever the opacity above it,
+  // since inkOn() composites the ink, not the ground, through that opacity. place: where the text or the shape stands
+  // (textPlace(), elementPlace()), or null where that is not known.
+  const groundsOf = (el, includeSelf = true, place = null) => groundUnder(el, includeSelf, false, false, place);
+  const markGrounds = (el, own, border) => groundUnder(el, own, border, true);
   const measureMarks = (scope, left, label) => {
     const res = { marks: 0, judged: 0, picture: 0, below: [] };
     for (const el of scope.querySelectorAll("*")) {
@@ -346,18 +735,18 @@ export function pageLib() {
       for (const side of ["Top", "Bottom", "Left", "Right"]) if (parseFloat(cs[`border${side}Width`]) > 0) return parse(cs[`border${side}Color`]);
       return null;
     };
-    if (row.kind === "edge") return { ink: edgeInk(), ground: groundsOf(el, false) };
+    if (row.kind === "edge") return { ink: edgeInk(), ground: groundsOf(el, false, boxPlace(el)) };
     let ink;
     if (row.kind === "glyph") {
       if (pseudo) ink = parse(cs.borderLeftColor);
       else {
         const inks = rowInks(el, () => {});
-        if (inks.length) return { inks, ground: groundsOf(el) };
+        if (inks.length) return { inks, ground: groundsOf(el, true, boxPlace(el)) };
         ink = parse(cs.color);
       }
     } else if (row.kind === "mark" && !el.textContent.trim()) ink = parse(cs.backgroundColor);
     else ink = parse(cs.color);
-    const ground = groundsOf(el);
+    const ground = groundsOf(el, true, elementPlace(el, pseudo));
     const own = pseudo ? parse(cs.backgroundColor) : null;
     if (own && own[3] > 0) ground.grounds = ground.grounds.map((g) => over(own, g));
     return { ink, ground };
@@ -407,7 +796,7 @@ export function pageLib() {
         if (!r) continue;
         res.measured += 1;
         if (r.inkOk) res.inkHits += 1;
-        if (r.below || !r.inkOk) {
+        if (r.below || !r.inkOk || r.picture) {
           // Another row may name this element: .site-nav a also matches the current link. Only a row that reads the same paint
           // in the same state counts: the same kind and pseudo element, and the same state, or a selected row for an element a
           // rest row reads. A selected item's own ink is not excused by the rest ink. The focus row does not count: its ring is
@@ -437,10 +826,10 @@ export function pageLib() {
       const bold = Number(s.fontWeight) >= 700;
       return px >= grades.displayMinPx || (bold && px >= grades.displayBoldMinPx) ? grades.display : grades.text;
     };
-    const judge = (kind, el, ink, grade, text, pseudo, layer) => {
+    const judge = (kind, el, ink, grade, text, pseudo, layer, place = null) => {
       if (kind === "text") out.text += 1; else if (kind === "glyph") out.glyph += 1; else out.inputs += 1;
       if (pseudo) out.pseudo += 1;
-      const { grounds, picture } = groundsOf(el);
+      const { grounds, picture } = groundsOf(el, true, place);
       const own = pseudo ? parse(getComputedStyle(el, pseudo).backgroundColor) : null;
       const mine = own && own[3] > 0 ? grounds.map((g) => over(own, g)) : grounds;
       const used = layer ? mine.map((g) => over(layer, g)) : mine;
@@ -467,7 +856,7 @@ export function pageLib() {
       if (el.closest("svg") || skip(el) || exemptOf(el) || !visible(el)) continue;
       const ink = parse(textColorOf(el));
       if (!ink || ink[3] === 0) continue;
-      judge("text", el, ink, textGrade(el), t.slice(0, 40), undefined, slotFill(el));
+      judge("text", el, ink, textGrade(el), t.slice(0, 40), undefined, slotFill(el), textPlace(n));
     }
     // Generated text such as a figure label has no text node.
     scope.querySelectorAll("*").forEach((el) => {
@@ -484,14 +873,14 @@ export function pageLib() {
       const empty = !el.value;
       if (empty && !el.placeholder) return;
       const ink = parse(getComputedStyle(el, empty ? "::placeholder" : undefined).color);
-      if (ink && ink[3] > 0) judge("input", el, ink, grades.text, (el.value || el.placeholder).slice(0, 40));
+      if (ink && ink[3] > 0) judge("input", el, ink, grades.text, (el.value || el.placeholder).slice(0, 40), undefined, undefined, elementPlace(el));
     });
     scope.querySelectorAll("svg").forEach((el) => {
       if (skip(el) || exemptOf(el) || !visible(el)) return;
       out.svgs += 1;
       svgInks(el, () => { out.paintServer += 1; }).forEach(({ shape, ink }) => {
         const isText = shape.tagName.toLowerCase() === "text";
-        judge(isText ? "text" : "glyph", shape, ink, isText ? grades.text : grades.nonText, isText ? shape.textContent.trim().slice(0, 40) : where(el));
+        judge(isText ? "text" : "glyph", shape, ink, isText ? grades.text : grades.nonText, isText ? shape.textContent.trim().slice(0, 40) : where(el), undefined, undefined, elementPlace(shape));
       });
     });
     return out;

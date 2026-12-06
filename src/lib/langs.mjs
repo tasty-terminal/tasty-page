@@ -46,7 +46,7 @@ export const LANGS = [
     browserMatch: "^ja(-|$)",
     privacy: "ja/privacy/",
     searchIndex: "search-index.ja.json",
-    shareImage: "tasty-share-en.png",
+    shareImage: "tasty-share-ja.png",
   },
   {
     code: "zh-Hans",
@@ -60,7 +60,7 @@ export const LANGS = [
     browserMatch: "^zh(-(cn|sg|hans)(-|$)|$)",
     privacy: "zh/privacy/",
     searchIndex: "search-index.zh.json",
-    shareImage: "tasty-share-en.png",
+    shareImage: "tasty-share-zh-Hans.png",
   },
 ];
 

@@ -120,14 +120,15 @@ test("a scoped theme value other than latte maps to Mocha", () => {
 // [attributes]; a node's computed style is its style object over the defaults below. As in a browser a shape fills
 // black unless its style says otherwise, and a shape under a display: none svg has no box. A node given rendered has
 // checkVisibility() returning it, and one given text holds that text node before its children; a node given neither
-// has no checkVisibility and no text, as before.
+// has no checkVisibility and no text, as before. A node's one box and its text's lines all lie at its box, at 0 0.
 const SVG_NS = "http://www.w3.org/2000/svg";
-const DEFAULT_STYLE = { display: "inline", visibility: "visible", opacity: "1", stroke: "none", strokeWidth: "1px", strokeOpacity: "1", fill: "rgb(0, 0, 0)", fillOpacity: "1", color: "rgb(0, 0, 0)", backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", content: "none", position: "static" };
+const DEFAULT_STYLE = { display: "inline", visibility: "visible", opacity: "1", stroke: "none", strokeWidth: "1px", strokeOpacity: "1", fill: "rgb(0, 0, 0)", fillOpacity: "1", color: "rgb(0, 0, 0)", backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", content: "none", position: "static", overflowX: "visible", overflowY: "visible", lineHeight: "normal", direction: "ltr", ...Object.fromEntries(["Top", "Right", "Bottom", "Left"].flatMap((d) => [[`border${d}Width`, "0px"], [`padding${d}`, "0px"]])) };
 class Node_ {
   constructor(tag, { style = {}, cls = [], attrs = {}, box = [10, 10], ns, pseudo = {}, rendered, text } = {}, children = []) {
     this.tagName = tag.toUpperCase();
     if (rendered !== undefined) this.checkVisibility = () => rendered;
-    this.text = text === undefined ? null : { textContent: text, parentElement: this };
+    const range = { setStart() {}, setEnd() {}, getClientRects: () => this.getClientRects() };
+    this.text = text === undefined ? null : { textContent: text, parentElement: this, ownerDocument: { createRange: () => range } };
     // A pseudo element's computed style, by name. One not given reads the node's own style.
     this.pseudoStyle = Object.fromEntries(Object.entries(pseudo).map(([name, st]) => [name, { ...DEFAULT_STYLE, ...st }]));
     this.namespaceURI = ns ?? (["svg", "path", "rect", "line", "circle", "g", "defs", "text", "use", "polyline", "polygon", "ellipse"].includes(tag) ? SVG_NS : "html");
@@ -154,7 +155,8 @@ class Node_ {
   descendants() { return this.children.flatMap((c) => [c, ...c.descendants()]); }
   querySelectorAll(sel) { return this.descendants().filter((e) => e.matches(sel)); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
-  getBoundingClientRect() { return { width: this.box[0], height: this.box[1], left: 0, top: 0 }; }
+  getBoundingClientRect() { return { width: this.box[0], height: this.box[1], left: 0, top: 0, right: this.box[0], bottom: this.box[1] }; }
+  getClientRects() { return this.box[0] || this.box[1] ? [this.getBoundingClientRect()] : []; }
   getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; }
   get dataset() { return Object.fromEntries(Object.entries(this.attrs).filter(([k]) => k.startsWith("data-")).map(([k, v]) => [k.slice(5), v])); }
   get ownerDocument() { return globalThis.document; }
@@ -948,6 +950,18 @@ test("measureMarks: a gradient of one color is a ground, a gradient of two color
   assert.deepEqual([p.marks, p.judged, p.picture], [1, 0, 1]);
 });
 
+test("scan and measureMarks report an unreadable gradient stop as a picture", () => {
+  const white = "rgb(255, 255, 255)";
+  const unknown = "future-color(rgb(0, 0, 0))";
+  for (const stops of [[unknown, white, white], [white, unknown], [unknown, unknown]]) {
+    const style = { backgroundImage: `linear-gradient(${stops.join(", ")})` };
+    const scan = scanPage([el("p", { style, text: "sample" })]);
+    assert.deepEqual([scan.picture.map((r) => r.text), scan.below], [["sample"], []]);
+    const mark = runMarks(markTree([el("div", { style }, [el("div", dashedOutline())])]));
+    assert.deepEqual([mark.judged, mark.picture, mark.below], [0, 1, []]);
+  }
+});
+
 test("measureMarks: under a border only the layers clipped to the border box count, each by its own clip", () => {
   // On white the mark #949494 is 3.03; the fill #9399b2 under it would be 1.07.
   const W = { bg: "rgb(255, 255, 255)", vars: { [TOKEN_VAR]: "rgb(148, 148, 148)" } };
@@ -996,9 +1010,10 @@ test("measureMarks: a layer hides what is below only when it surely covers the l
     const r = inside(extra);
     assert.deepEqual([r.judged, r.picture], [0, 1], name);
   }
-  // A stop this does not read may be transparent.
-  const unread = runMarks(markTree([el("div", dashedOutline("-1px", "rgb(148, 148, 148)", { backgroundImage: "linear-gradient(oklch(0 0 0 / 0), rgb(255, 255, 255)), url(x.png)" }))], W));
-  assert.deepEqual([unread.judged, unread.picture], [0, 1]);
+  // Node has no OffscreenCanvas, so the oklch stop cannot be read and its layer is a picture itself. Chromium reads it
+  // and checks that a transparent stop lets the image through (contrast-browser.test.mjs).
+  const clear = runMarks(markTree([el("div", dashedOutline("-1px", "rgb(148, 148, 148)", { backgroundImage: "linear-gradient(oklch(0 0 0 / 0), rgb(255, 255, 255)), url(x.png)" }))], W));
+  assert.deepEqual([clear.judged, clear.picture], [0, 1]);
   // Under an element at half opacity what lies below shows through.
   const faded = runMarks(markTree([el("div", { style: { backgroundImage: "url(x.png)" } }, [el("div", { style: { opacity: "0.5", backgroundImage: white } }, [el("div", dashedOutline("0px", "rgb(148, 148, 148)"))])])], W));
   assert.deepEqual([faded.judged, faded.picture], [0, 1]);

@@ -8,6 +8,7 @@ import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { Icon } from "../chrome.jsx";
 import { useDraft } from "./settings_draft.jsx";
+import { bindingKeycap, endChildEscape } from "./shared.jsx";
 import { useKbpDrafts, kbpLabel, KBP_PLUGINS } from "./kb_plugins_subtab.jsx";
 
 // Tasty UI kit — Settings › Keybindings › Import / Export.
@@ -35,19 +36,21 @@ const IE_FILE = "tasty-keybindings-2026-09-09.toml";
 
 const IE_GROUPS = [
   { id: "general", label: "General bindings", rows: [
-    { action: "Copy", cur: "Ctrl+Shift+C", next: "Ctrl+Shift+C" },
-    { action: "Paste", cur: "Ctrl+Shift+V", next: "Ctrl+Shift+V" },
-    { action: "Command palette", cur: "Ctrl+K", next: "Ctrl+Shift+P" },
-    { action: "Split vertical", cur: "Ctrl+D", next: "Ctrl+Alt+D" },
+    { action: "Copy", cur: "Ctrl+C", next: "Ctrl+C" },
+    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+V" },
+    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+K" },
+    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+Alt+D" },
     { action: "Screenshot to clipboard", cur: "None", next: "Ctrl+Shift+4" },
     { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
   ] },
   // §6-5: ONE ROW PER AXIS, not per slot. Slots store raw keys; the combo is
-  // composed at display time, so an axis row's value is the composed range.
+  // composed at display time, so an axis row's value is the composed range. Current is the app's tasty preset:
+  // tab_switch_modifier ctrl, workspace_switch_modifier alt, category_switch_modifier ctrl+shift (presets.rs), so the
+  // Workspace axis reads as Settings' Switch workspace (Alt+1).
   { id: "quickswitch", label: "Quick switch (axis summary)", rows: [
-    { action: "Tab axis", cur: "Alt+1…0", next: "Ctrl+1…0", note: "10 slots follow this axis" },
-    { action: "Workspace axis", cur: "Alt+Shift+1…9", next: "Alt+Shift+1…9", note: "9 slots" },
-    { action: "Category axis", cur: "Option+1…0", next: "Ctrl+Option+1…0", note: "10 slots" },
+    { action: "Tab axis", cur: "Ctrl+1…0", next: "Alt+1…0", note: "10 slots follow this axis" },
+    { action: "Workspace axis", cur: "Alt+1…9", next: "Alt+1…9", note: "9 slots" },
+    { action: "Category axis", cur: "Ctrl+Shift+1…0", next: "Ctrl+Option+1…0", note: "10 slots" },
   ] },
   { id: "scripts", label: "Script bindings", rows: [
     { action: "deploy-staging.lua", cur: "Ctrl+Alt+1", next: "Ctrl+Alt+1" },
@@ -85,7 +88,11 @@ const microCaps = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTra
   letterSpacing: "var(--tasty-letter-spacing-caps)" };
 
 // ── Diff grid — 4 columns (select · action · current · imported) ─────────
-function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next }) {
+// keycap: how a combo is drawn, the window's platform rule (bindingKeycap), so Current and Imported read the same as
+// the Keybindings rows. A plugin row's line (kbpLabel) is drawn combo by combo the same way; its @source and None stay
+// as they are. It changes only the drawing: the rows compare and apply their values as written.
+function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next, keycap = (v) => v }) {
+  const lineKeycap = (line) => (line === "None" || line.startsWith("@") ? line : line.split(", ").map(keycap).join(", "));
   const head = { ...microCaps, color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
   const cell = { padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
@@ -139,9 +146,9 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                     )}
                     {r.note && <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>{r.note}</span>}
                   </div>
-                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{cur(g, r)}</div>
+                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(cur(g, r)) : keycap(cur(g, r))}</div>
                   <div style={{ ...cell, ...mono,
-                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.next}</div>
+                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(r.next) : keycap(r.next)}</div>
                 </React.Fragment>
               );
             })}
@@ -178,9 +185,70 @@ function IeActionRow({ glyph, title, desc, action, notice }) {
 // (it already runs one for the shortcut-conflict confirm) — not a DrillDown
 // step, because the drill-down is already spoken for by the preview, and the
 // same picker serves both Export (save target) and Import (open).
+// Esc (with no modifier, isCloseEscape) closes the picker alone and ends there: the Settings window under it stays open
+// with its draft, as a child popup takes Esc in its own step, the same way as the window's trigger menu and rename field.
+// The capture listener ends every Esc while the picker is open, a modified one included, before a host's Esc reaches the
+// window (endChildEscape). A gallery frame that draws the picker inside an inert box takes no keys there.
+// While it is open the picker holds the keys: it takes the focus on its first control when it opens, and Tab and
+// Shift+Tab go round its own controls, so no key reaches Import…, Export… or another control behind its scrim
+// (vendor/RULES.md section 4, Under a popup that holds key focus), as a window does in the kit shell (app.jsx).
+// The picker holds the keys of the Settings window that opened it, not of the page around it: it takes a Tab whose
+// source is inside that window (its data-settings-window box, or the subtab's own box where no window is drawn), and
+// leaves a Tab from a page control outside the window (a gallery header, say) to the page. A Tab from the page body is
+// the window's only while the last pointer press or focus was inside the window; after a press on the page outside it
+// (a gallery heading, say) the body's Tab is the page's. While it is open the window's content behind it is inert, as
+// the kit shell's background is behind a window, so a Tab the page moves on never lands on a control behind the picker.
+// A picker that closes, by Esc, Cancel, close or a pick, gives the focus back to the control that had it when the picker
+// opened (Import…, Export…, Choose another file, Choose another location…) while that control is still on the page and
+// the focus has not moved elsewhere, so it does not fall to the page body under the Settings window.
+const IE_FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+const ieStops = (root) => Array.from(root.querySelectorAll(IE_FOCUSABLE))
+  .filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
 function IePickerPopup({ mode, onClose, onPick }) {
+  const ref = React.useRef(null);
+  const close = React.useRef(onClose);
+  close.current = onClose;
+  React.useEffect(() => {
+    const opener = document.activeElement;
+    const host = ref.current?.closest("[data-settings-window]") ?? ref.current?.parentElement;
+    let lastIn = true; // the picker opens from inside the window
+    const mark = (e) => { lastIn = e.target instanceof Node && !!host?.contains(e.target); };
+    const inHost = (t) => (t instanceof Node && t !== document.body && t !== document.documentElement ? !!host?.contains(t) : lastIn);
+    const behind = [];
+    for (let el = ref.current; el && el !== host && el.parentElement; el = el.parentElement) {
+      for (const sib of el.parentElement.children) if (sib !== el && !sib.inert) { sib.inert = true; behind.push(sib); }
+    }
+    if (!ref.current?.closest("[inert]")) ieStops(ref.current)[0]?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (ref.current?.closest("[inert]")) return;
+      if (e.key === "Tab" && inHost(e.target)) {
+        const stops = ieStops(ref.current);
+        e.preventDefault();
+        if (stops.length === 0) return;
+        const at = stops.indexOf(document.activeElement);
+        const to = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
+        stops[to].focus({ preventScroll: true });
+        return;
+      }
+      endChildEscape(e, () => close.current());
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", mark, true);
+    window.addEventListener("focusin", mark, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", mark, true);
+      window.removeEventListener("focusin", mark, true);
+      for (const el of behind) el.inert = false;
+      const at = document.activeElement;
+      const lost = !at || at === document.body || !at.isConnected;
+      if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected && !opener.closest("[inert]")) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, []);
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
+    <div ref={ref} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
       background: "var(--tasty-scrim-bg)", zIndex: 3 }}>
       <div style={{ width: 420, background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
@@ -206,11 +274,32 @@ function IePickerPopup({ mode, onClose, onPick }) {
 
 // `variant` drives the specimen states: "ready" (entry), "detail", "failed", "exportfailed". Gallery frames outside a
 // SettingsWindow seed the rest: seedBindings (keybindings.bindings already applied), seedSel (row selection by
-// group id + action, false = unselected) and changedOnly (the filter's first value).
+// group id + action, false = unselected) and changedOnly (the filter's first value). os: the platform the Settings window draws
+// keycaps for (its keyOs), so the preview draws combos as the window's Keybindings rows do (bindingKeycap); without it they are drawn by the
+// rule for platforms other than macOS, as bindingKeycap draws a combo given no os.
 function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCause = "readonly", osError = "os error 28: No space left on device",
-                                seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true }) {
+                                seedBindings = null, seedSel = null, changedOnly: changedOnly0 = true, os }) {
   const [view, setView] = React.useState(variant === "ready" || variant === "exportfailed" ? "list" : "detail");
   const [picker, setPicker] = React.useState(null);
+  // An import pick swaps the screen: the control that opened the picker (Import…, Choose another file) leaves the page
+  // with the old screen, so the picker has nothing to give the focus back to. The focus goes to the new screen's Back
+  // instead, its first control, so it stays in the Settings window and does not fall to the page body.
+  // Back swaps the screen the other way and takes itself off the page, so the focus goes to the list's Import…, the
+  // control that leads back to the screen just left. A picker opened from a failure card leaves the card in place
+  // until a pick, so Esc, Cancel or close gives the focus back to the card's button. An export picked from the export
+  // failure card, or its Try again, clears the card, and the focus goes to the row's Export….
+  const rootRef = React.useRef(null);
+  const focusBack = React.useRef(false);
+  const focusTo = React.useRef(null);
+  React.useEffect(() => {
+    if (focusTo.current && !picker) {
+      const el = rootRef.current?.querySelector(`[data-ie-action="${focusTo.current}"]`);
+      if (el && !el.disabled) { focusTo.current = null; el.focus({ preventScroll: true }); }
+    }
+    if (!focusBack.current || picker || view !== "detail") return;
+    focusBack.current = false;
+    rootRef.current?.querySelector(".tasty-drilldown__backbar button")?.focus({ preventScroll: true });
+  });
   const [changedOnly, setChangedOnly] = React.useState(changedOnly0);
   const [collapsed, setCollapsed] = React.useState({});
   const [sel, setSel] = React.useState(seedSel || {});
@@ -265,7 +354,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           {failLine ? <> parsing stopped at line {failLine}.</> : <> the file isn't TOML.</>} Nothing was changed.
         </p>
         <div style={{ marginTop: "var(--tasty-space-sm)" }}>
-          <Button variant="secondary" size="sm" onClick={() => { setFailed(false); setPicker("import"); }}>Choose another file</Button>
+          <Button variant="secondary" size="sm" onClick={() => setPicker("import")}>Choose another file</Button>
         </div>
       </div>
     </div>
@@ -285,17 +374,17 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
         <span>{IE_DISCARDED.length} plugin overrides were dropped — those plugins aren't installed here
           (<span style={mono}>{IE_DISCARDED.join(", ")}</span>).</span>
       </div>
-      <IeDiffTable groups={IE_GROUPS} changedOnly={changedOnly} collapsed={collapsed}
+      <IeDiffTable groups={IE_GROUPS} changedOnly={changedOnly} collapsed={collapsed} keycap={(v) => bindingKeycap(v, os)}
         onToggleGroup={(id) => setCollapsed((c) => ({ ...c, [id]: !c[id] }))} sel={sel} onSel={onSel} cur={cur} isChanged={isChanged} />
     </div>
   );
 
   return (
-    <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <div ref={rootRef} style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <DrillDown
         view={view}
         title="Import keybindings"
-        onBack={() => setView("list")}
+        onBack={() => { focusTo.current = "import"; setView("list"); }}
         actions={!failed && (
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <Button variant="ghost" size="sm" onClick={() => setChangedOnly((v) => !v)}>
@@ -314,7 +403,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           </p>
           <IeActionRow glyph="download" title="Export"
             desc="Writes every binding — general, quick switch, script bindings and plugin overrides — to one file."
-            action={<Button variant="secondary" size="sm" disabled={!!exportError} onClick={() => setPicker("export")}>Export…</Button>}
+            action={<Button variant="secondary" size="sm" data-ie-action="export" disabled={!!exportError} onClick={() => setPicker("export")}>Export…</Button>}
             notice={exportError && (<>
               <div style={{ borderRadius: "var(--tasty-radius)", padding: "var(--tasty-kb-ie-notice-inset)",
                 background: "var(--tasty-tint-danger-bg)",
@@ -339,13 +428,13 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
               {/* The actions sit under the tint, on the card's own raised ground: Button has
                   contracts for raised (ground="raised"), none for a tint host. */}
               <div style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
-                <Button variant="secondary" ground="raised" size="sm" onClick={() => setExportError(null)}>Try again</Button>
-                <Button variant="ghost" ground="raised" size="sm" onClick={() => { setExportError(null); setPicker("export"); }}>Choose another location…</Button>
+                <Button variant="secondary" ground="raised" size="sm" onClick={() => { focusTo.current = "export"; setExportError(null); }}>Try again</Button>
+                <Button variant="ghost" ground="raised" size="sm" onClick={() => setPicker("export")}>Choose another location…</Button>
               </div>
             </>)} />
           <IeActionRow glyph="file" title="Import"
             desc="Reads a keybinding file and shows the changes against your current bindings before anything is written."
-            action={<Button variant="primary" size="sm" onClick={() => setPicker("import")}>Import…</Button>} />
+            action={<Button variant="primary" size="sm" data-ie-action="import" onClick={() => setPicker("import")}>Import…</Button>} />
         </div>
       </DrillDown>
       {picker && (
@@ -353,8 +442,10 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
           const m = picker; setPicker(null);
           // §6-7 — export feedback is the window's own TOAST carrying the
           // resolved path; there is no result screen to return to.
-          if (m === "export") onFlash && onFlash("Exported to ~/tasty/" + IE_FILE);
-          else { setFailed(false); setView("detail"); }
+          if (m === "export") {
+            if (exportError) { focusTo.current = "export"; setExportError(null); }
+            onFlash && onFlash("Exported to ~/tasty/" + IE_FILE);
+          } else { focusBack.current = true; setFailed(false); setView("detail"); }
         }} />
       )}
     </div>

@@ -155,6 +155,7 @@ export default {
     ctaInstall: "安装指南",
     shellHeading: "工作区",
     shellTask: "准备下一个版本",
+    shellSidebar: "侧边栏",
     shellDoc: {
       splitTitle: "左侧运行，右侧查看文档",
       splitBody: "在同一标签页中并排放置终端和文档。执行命令时可直接查看所需说明。",

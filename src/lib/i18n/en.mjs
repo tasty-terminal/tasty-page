@@ -155,6 +155,7 @@ export default {
     ctaInstall: "Installation guide",
     shellHeading: "Workspaces",
     shellTask: "prepare the next release",
+    shellSidebar: "Sidebar",
     shellDoc: {
       splitTitle: "Run it left, read it right",
       splitBody: "Keep a terminal and a document side by side in one tab. Run a command while keeping its instructions in view.",

@@ -325,6 +325,10 @@
       "$type": "dimension",
       "$value": "12px"
     },
+    "size-13": {
+      "$type": "dimension",
+      "$value": "13px"
+    },
     "size-14": {
       "$type": "dimension",
       "$value": "14px"
@@ -701,6 +705,10 @@
       "$type": "dimension",
       "$value": "64px"
     },
+    "size-68": {
+      "$type": "dimension",
+      "$value": "68px"
+    },
     "size-76": {
       "$type": "dimension",
       "$value": "76px"
@@ -716,6 +724,10 @@
     "size-96": {
       "$type": "dimension",
       "$value": "96px"
+    },
+    "size-108": {
+      "$type": "dimension",
+      "$value": "108px"
     },
     "font-size-30": {
       "$type": "dimension",
@@ -1520,6 +1532,10 @@
     "font-size-micro": {
       "$type": "dimension",
       "$value": "{primitive.font-size-10}"
+    },
+    "font-size-counter": {
+      "$type": "dimension",
+      "$value": "{primitive.font-size-12}"
     },
     "font-size-body": {
       "$type": "dimension",
@@ -2978,6 +2994,10 @@
       "$type": "dimension",
       "$value": "{semantic.space-sm}"
     },
+    "tab-icon-gap": {
+      "$type": "dimension",
+      "$value": "{primitive.size-6}"
+    },
     "tab-bg": {
       "$type": "color",
       "$value": "{semantic.bg-sidebar}"
@@ -2997,6 +3017,14 @@
     "tab-fg-active": {
       "$type": "color",
       "$value": "{semantic.text-primary}"
+    },
+    "tab-bg-raised": {
+      "$type": "color",
+      "$value": "{semantic.surface-raised}"
+    },
+    "tab-fg-raised": {
+      "$type": "color",
+      "$value": "{semantic.text-muted-raised}"
     },
     "tab-fg-needs-input": {
       "$type": "color",
@@ -3025,6 +3053,18 @@
     "tab-indicator-width": {
       "$type": "dimension",
       "$value": "{semantic.selection-edge-width}"
+    },
+    "tab-indicator-dot-size": {
+      "$type": "dimension",
+      "$value": "{primitive.size-4}"
+    },
+    "tab-strip-action-gap": {
+      "$type": "dimension",
+      "$value": "{primitive.size-2}"
+    },
+    "tab-strip-action-slot": {
+      "$type": "dimension",
+      "$value": "calc(2 * var(--tasty-space-sm) + 2 * var(--tasty-icon-button-size-sm) + 1 * var(--tasty-tab-strip-action-gap))"
     },
     "tab-dot-size": {
       "$type": "dimension",
@@ -3778,6 +3818,18 @@
       "$type": "dimension",
       "$value": "{semantic.icon-size-xs}"
     },
+    "statusbar-gap": {
+      "$type": "dimension",
+      "$value": "{primitive.size-10}"
+    },
+    "statusbar-pad-x": {
+      "$type": "dimension",
+      "$value": "{primitive.size-10}"
+    },
+    "statusbar-branch-max-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-160}"
+    },
     "statusbar-remote-fg": {
       "$type": "color",
       "$value": "{semantic.accent-remote-raised}"
@@ -4236,6 +4288,14 @@
       "$type": "dimension",
       "$value": "{semantic.selection-edge-width}"
     },
+    "popup-border-unfocused": {
+      "$type": "color",
+      "$value": "{semantic.border-default}"
+    },
+    "popup-border-focused": {
+      "$type": "color",
+      "$value": "{semantic.border-frame}"
+    },
     "table-cell-height": {
       "$type": "dimension",
       "$value": "{semantic.control-height}"
@@ -4528,6 +4588,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-80}"
     },
+    "port-columns-menu-min-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-180}"
+    },
     "port-state-col-width": {
       "$type": "dimension",
       "$value": "{primitive.size-140}"
@@ -4712,6 +4776,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-560}"
     },
+    "link-remote-specimen-tooltip-room": {
+      "$type": "dimension",
+      "$value": "{primitive.size-56}"
+    },
     "remote-row-specimen-width": {
       "$type": "dimension",
       "$value": "{primitive.size-480}"
@@ -4776,9 +4844,37 @@
       "$type": "dimension",
       "$value": "{primitive.size-560}"
     },
+    "notice-split-specimen-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-760}"
+    },
     "explorer-full-specimen-width": {
       "$type": "dimension",
       "$value": "{primitive.size-760}"
+    },
+    "short-screen-specimen-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-240}"
+    },
+    "narrow-window-specimen-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-400}"
+    },
+    "ports-narrow-window-specimen-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-120}"
+    },
+    "ports-columns-menu-specimen-side": {
+      "$type": "dimension",
+      "$value": "{primitive.size-80}"
+    },
+    "ports-columns-menu-specimen-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-300}"
+    },
+    "palette-unavailable-specimen-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-300}"
     },
     "specimen-annotation-border": {
       "$type": "color",
@@ -4916,9 +5012,29 @@
       "$type": "dimension",
       "$value": "{primitive.size-8}"
     },
+    "fp-crumb-glyph-size": {
+      "$type": "dimension",
+      "$value": "{primitive.size-13}"
+    },
+    "fp-footer-line-glyph-size": {
+      "$type": "dimension",
+      "$value": "{component.fp-crumb-glyph-size}"
+    },
     "fp-popup-min-width": {
       "$type": "dimension",
       "$value": "{primitive.size-320}"
+    },
+    "fp-size-col-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-68}"
+    },
+    "fp-modified-col-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-108}"
+    },
+    "fp-remote-strip-height": {
+      "$type": "dimension",
+      "$value": "{semantic.selection-edge-width}"
     },
     "fp-inset-start": {
       "$type": "dimension",
@@ -5003,6 +5119,10 @@
     "fp-specimen-view-height": {
       "$type": "dimension",
       "$value": "{primitive.size-300}"
+    },
+    "fp-specimen-row-tooltip-left": {
+      "$type": "dimension",
+      "$value": "{primitive.size-96}"
     },
     "popup-title-btn-size": {
       "$type": "dimension",
@@ -6047,6 +6167,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-540}"
     },
+    "palette-hint-gap": {
+      "$type": "dimension",
+      "$value": "{primitive.size-14}"
+    },
     "settings-window-width": {
       "$type": "dimension",
       "$value": "{primitive.size-1100}"
@@ -6147,6 +6271,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-640}"
     },
+    "preset-rename-text-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-150}"
+    },
     "toast-stack-offset-bottom": {
       "$type": "dimension",
       "$value": "{primitive.size-36}"
@@ -6218,6 +6346,22 @@
     "search-bar-border": {
       "$type": "color",
       "$value": "{semantic.border-strong}"
+    },
+    "search-bar-counter-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-40}"
+    },
+    "search-bar-counter-font-size": {
+      "$type": "dimension",
+      "$value": "{semantic.font-size-counter}"
+    },
+    "search-bar-toggle-font-size": {
+      "$type": "dimension",
+      "$value": "{semantic.font-size-caption}"
+    },
+    "search-bar-divider-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-16}"
     },
     "popup-content-margin": {
       "$type": "dimension",
@@ -6543,6 +6687,14 @@
       "$type": "dimension",
       "$value": "{primitive.size-40}",
       "$description": "Grid cell icon slot (all cells) — image thumbnails fit here"
+    },
+    "explorer-grid-cell-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-80}"
+    },
+    "explorer-grid-label-line-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-14}"
     },
     "explorer-delete-list-max-height": {
       "$type": "dimension",
@@ -6971,6 +7123,14 @@
       "$value": "{semantic.border-default}",
       "$description": "path box 1px edge"
     },
+    "notice-search-specimen-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-240}"
+    },
+    "notice-search-specimen-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-32}"
+    },
     "restore-notice-path-fg": {
       "$type": "color",
       "$value": "{semantic.text-primary}",
@@ -7195,6 +7355,30 @@
       "$type": "color",
       "$value": "{semantic.text-muted}",
       "$description": "folder mode — footer hint line"
+    },
+    "fp-row-focus-ring": {
+      "$type": "color",
+      "$value": "{semantic.border-focus}"
+    },
+    "fp-row-focus-ring-selected": {
+      "$type": "color",
+      "$value": "{semantic.accent-primary-raised}"
+    },
+    "fp-row-focus-ring-selected-hover": {
+      "$type": "color",
+      "$value": "{semantic.accent-primary-on-active}"
+    },
+    "fp-row-focus-ring-width": {
+      "$type": "dimension",
+      "$value": "{semantic.border-width}"
+    },
+    "fp-row-glyph-fg-hover": {
+      "$type": "color",
+      "$value": "{semantic.text-secondary}"
+    },
+    "fp-row-meta-fg-hover": {
+      "$type": "color",
+      "$value": "{semantic.text-muted}"
     },
     "file-handler-form-info-fg": {
       "$type": "color",

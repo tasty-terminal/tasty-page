@@ -384,4 +384,4 @@ function FontFileRejectedSpec() {
   );
 }
 
-export { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec };
+export { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec, MainCorner };

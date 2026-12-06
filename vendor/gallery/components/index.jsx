@@ -8,6 +8,7 @@ import { CLIPBOARD_TOAST_LANGS, ctt } from "../../ui_kits/terminal/overlays/clip
 import { GalleryScrollbar } from "./scrollbar.jsx";
 import { GallerySearchableSelect } from "./searchable-select.jsx";
 import { Section, Spec, Stage, Cluster, Meta, Note, Do, Dont, GIcon, Views, View } from "../parts/specimen.jsx";
+import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 
 // Text caret specimen: the shared Input, focused, with the steady caret drawn over it. A native <input> draws its own
 // caret only under real focus, blinking, at the font's height, so the field hides it and the specimen paints a
@@ -240,6 +241,56 @@ const MS_MANY = Array.from({ length: 20 }, (_, i) => ({
 // The injected i18n hook: 0 → null (falls back to placeholder) · N · all.
 const msSummary = (n, total) => (n === 0 ? null : n === total ? "All" : n + " selected");
 
+// Keyboard-active rows with the pointer over them. The check does not move the pointer, so each row takes
+// data-force="hover", which mirrorPseudoStates maps to MenuItem's own :hover rules. The frame is a MenuItem cell in the
+// keyboard-active state on the raised ground: the check holds every part to the keyboard-active inks, so a hover rule
+// that outranked the active state would show here as a mismatch.
+// The MenuItem demo takes the keys: with the menu focused, Up and Down move the keyboard-active row and stop at the
+// ends, so a row the keyboard leaves under a still pointer can be watched drawing the hover tint in the same frame.
+function MenuItemKeyDemo() {
+  const rows = [
+    { label: "New tab", icon: ic.term, shortcut: <Kbd keys="Ctrl+T" /> },
+    { label: "Split pane", icon: ic.split, shortcut: <Kbd keys="Ctrl+D" /> },
+    { label: "Copy path", icon: ic.copy },
+    { label: "Move to Trash", icon: ic.trash, danger: true },
+  ];
+  const [at, setAt] = React.useState(0);
+  const uid = React.useId();
+  const rowId = (i) => `${uid}-row-${i}`;
+  const onKeyDown = (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    setAt((v) => Math.max(0, Math.min(rows.length - 1, v + (e.key === "ArrowDown" ? 1 : -1))));
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+      <div role="menu" aria-label="MenuItem demo" tabIndex={0} onKeyDown={onKeyDown}
+        aria-activedescendant={rowId(at)} aria-describedby={`${uid}-keys`}
+        style={{ background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-radius)", padding: 6, width: 280 }}>
+        {rows.map((r, i) => (
+          <React.Fragment key={r.label}>
+            {r.danger && <MenuItem separator />}
+            <MenuItem id={rowId(i)} label={r.label} icon={r.icon} shortcut={r.shortcut || null} danger={!!r.danger} active={i === at} />
+          </React.Fragment>
+        ))}
+      </div>
+      <span id={`${uid}-keys`} className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Focus menu · hover active row · ↑ ↓ step, stop at ends · tint returns at once</span>
+    </div>
+  );
+}
+
+function MenuItemActiveUnderPointer() {
+  React.useEffect(() => { mirrorPseudoStates(); }, []);
+  return (
+    <div data-contract="MenuItem" data-state="keyboard-active" data-host="raised" inert=""
+      style={{ width: "max-content", background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-radius)", padding: "var(--tasty-popup-content-margin)" }}>
+      <MenuItem data-part="item" data-force="hover" label="New tab" icon={ic.term} shortcut="Ctrl+T" active />
+      <MenuItem data-part="danger" data-force="hover" label="Move to Trash" icon={ic.trash} danger active />
+      <MenuItem data-part="chosen" data-force="hover" label="JetBrains Mono" selected active />
+    </div>
+  );
+}
+
 function Components() {
   return (
     <>
@@ -276,7 +327,7 @@ function Components() {
             </Cluster>
           </Stage>
           <Meta
-            specs={[["height", "28 / 24 / 32px"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["radius", <>4px <span className="tok">--tasty-radius</span></>], ["hover / active", "8% / 12% overlay"], ["focus", "2px accent ring"]]}
+            specs={[["height", "28 / 24 / 32px"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["radius", <>4px <span className="tok">--tasty-radius</span></>], ["hover / active", "8% / 12% overlay"], ["focus", "2px accent ring"], ["keys", "Enter clicks on press, Space on release, only for a new press that began on the button · repeats of a held key do nothing · a Space released here after a press that began elsewhere does nothing · so a held key never reopens a menu or window from the button the focus returns to · pointer unchanged"], ["keyRepeat", "steppers only (search Previous and Next, image Previous and Next, Zoom in and out) · repeats of an Enter press that began on the button click again, one per repeat · Space still once on release · an Enter from elsewhere still does nothing"]]}
             tokens={[
               { tok: "--tasty-accent-primary", use: "primary fill", color: "var(--tasty-accent-primary-raised)" },
               { tok: "--tasty-accent-danger", use: "danger fill", color: "var(--tasty-accent-danger-raised)" },
@@ -324,7 +375,7 @@ function Components() {
             </Cluster>
           </Stage>
           <Meta
-            specs={[["size", "28px (sm 24)"], ["shape", "square, 4px radius"], ["active", <span className="tok">--tasty-accent-primary</span>]]}
+            specs={[["size", "28px (sm 24)"], ["shape", "square, 4px radius"], ["active", <span className="tok">--tasty-accent-primary</span>], ["keys", "as Button · only a new press that began on the button clicks · keyRepeat as Button"]]}
             tokens={[{ tok: "--tasty-overlay-hover", use: "hover tint" }, { tok: "--tasty-accent-primary", use: "active", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-text-muted", use: "rest icon", color: "var(--tasty-text-muted)" }]} />
         </Spec>
       </Section>
@@ -360,9 +411,9 @@ function Components() {
         </Spec>
 
         <Spec id="kbd" title="Kbd"
-          when={<>Keyboard shortcuts as keycaps, in settings, menus, and the command palette. Pass an array or a <code>"+"</code>-joined string; it splits and caps each key.</>}>
+          when={<>Keyboard shortcuts as keycaps, in settings, menus, and the command palette. Pass an array or a <code>"+"</code>-joined string; it splits and caps each key. A <code>+</code> that is the key itself stays one cap: <code>"Ctrl++"</code> draws Ctrl and +.</>}>
           <Stage>
-            <Cluster label="shortcuts"><Kbd keys="Ctrl+K" /><Kbd keys="Ctrl+Shift+N" /><Kbd keys={["⌘", ","]} /><Kbd keys="Esc" /></Cluster>
+            <Cluster label="shortcuts"><Kbd keys="Ctrl+K" /><Kbd keys="Ctrl+Shift+N" /><Kbd keys={["⌘", ","]} /><Kbd keys="Esc" /><Kbd keys="Ctrl++" /></Cluster>
           </Stage>
           <Meta tokens={[{ tok: "--tasty-font-mono", use: "keycap" }, { tok: "--tasty-surface-raised", use: "cap fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-strong", use: "cap border" }]} />
         <Spec id="one-keycap-no-palette-variant" title="One keycap, no palette variant"
@@ -408,7 +459,7 @@ function Components() {
       <Section id="forms" title="Form controls">
         <Spec id="input" title="Input" badges={<HoverBadge label="focus me" />}
           when={<>Single-line field. Use <code>mono</code> for paths, IDs, regex, hex. <code>icon</code> for a leading affordance (search), <code>addon</code> for a trailing unit. <code>invalid</code> turns the border + ring red. <code>readOnly</code> (2026-09-29) is for a value that can't be edited <b>now</b> but is still read: the disabled neutral box, the value in <span className="tok">--tasty-input-readonly-fg</span> (text-secondary-raised), focusable, selectable and copyable. <code>disabled</code> means the control itself is unavailable.</>}>
-          <Stage variant="column" style={{ gap: 12 }}>
+          <Stage variant="column" style={{ gap: "var(--tasty-space-md)" }}>
             <Cluster label="default · icon · addon — click to focus">
               <Input placeholder="Workspace name" style={{ width: "var(--tasty-field-width-lg)" }} />
               <Input icon={ic.search} placeholder="Filter…" style={{ width: "var(--tasty-field-width-lg)" }} />
@@ -589,18 +640,53 @@ function Components() {
       {/* NAV */}
       <Section id="nav" title="Tab · TreeRow · MenuItem">
         <Spec id="tab" title="Tab"
-          when={<>One tab in the pane tab strip. <b>24px tall × 150px wide</b>, accent bar on the active tab, hover-revealed close, and a <b>busy dot</b> mirroring the product surface model (busy=green, idle=no dot). The title carries <b>attention</b>: <code>needs-input</code> (yellow) outranks <code>completion</code> (blue). Both outrank the active color, which outranks the rest color. An active tab keeps its attention color until attention clears, which can happen on redraw if the tab is selected in the current workspace's focused pane, the OS window is focused, no fullscreen stage is showing, and the surface is free of hard occupancy. States are exactly the product's (2026-10-07): busy · needs-input · completion — no attached ring and no separate notif tint on a tab. The 5-color owner×activity vocabulary lives on the workspace StatusDot, not on tabs — Tasty has no "unsaved" state.</>}>
+          when={<>One tab in the pane tab strip. <b>24px tall × 150px wide</b>, exactly one of three indicators on the active tab (Underline is the default and draws a top bar), hover-revealed close, and a <b>busy dot</b> mirroring the product surface model (busy=green, idle=no dot). The title carries <b>attention</b>: <code>needs-input</code> (yellow) outranks <code>completion</code> (blue). Both outrank the active color, which outranks the rest color. An active tab keeps its attention color until attention clears, which can happen on redraw if the tab is selected in the current workspace's focused pane, the OS window is focused, no fullscreen stage is showing, and the surface is free of hard occupancy. States are exactly the product's (2026-10-07): busy · needs-input · completion — no attached ring and no separate notif tint on a tab. The 5-color owner×activity vocabulary lives on the workspace StatusDot, not on tabs — Tasty has no "unsaved" state.</>}>
           <Stage variant="tight">
-            <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+            <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}>
               <Tab label="build.sh" icon={ic.term} active status="busy" />
               <Tab label="deploy.sh" icon={ic.term} attention="needs-input" />
               <Tab label="README.md" icon={ic.md} attention="completion" />
               <Tab label="server.log" icon={ic.term} />
             </div>
           </Stage>
+          {/* The app's three active tab indicators (Appearance › Active tab indicator) draw apart: Underline and Dot keep the
+              strip's fill and add a tab-indicator mark, Fill takes tab-bg-active and draws no mark. Captions quote lang/en.toml.
+              Each one is drawn on both strips the app paints (tab_bar/view.rs): an unfocused pane's (tab-bg) and the focused
+              pane's (tab-bg-raised), and every tab of a strip takes that strip's ground. */}
+          <Stage variant="column" style={{ alignItems: "flex-start", gap: "var(--tasty-space-md)" }}>
+            <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Active tab indicator</div>
+            {[["underline", "Underline"], ["fill", "Fill"], ["dot", "Dot"]].map(([ind, cap]) => (
+              <div key={ind} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>
+                  {[["mantle", "var(--tasty-tab-bg)", "unfocused pane · mantle"], ["raised", "var(--tasty-tab-bg-raised)", "focused pane · raised"]].map(([ground, fill, where]) => (
+                    <div key={ground} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                      <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{where}</div>
+                      <div style={{ display: "flex", background: fill }}>
+                        <Tab label="build.sh" icon={ic.term} active indicator={ind} ground={ground} status="busy" />
+                        <Tab label="server.log" icon={ic.term} ground={ground} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Stage>
+          {/* As the app's tab_title_color, attention outranks active: an active tab whose attention could not clear keeps the tint. */}
+          <Stage variant="column" style={{ alignItems: "flex-start", gap: "var(--tasty-space-md)" }}>
+            {[["needs-input", "deploy.sh", "active · needs-input · OS window inactive"], ["completion", "README.md", "active · completion · surface hard occupied"]].map(([att, label, cap]) => (
+              <div key={att} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</div>
+                <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}>
+                  <Tab label={label} icon={att === "completion" ? ic.md : ic.term} active attention={att} />
+                  <Tab label="server.log" icon={ic.term} />
+                </div>
+              </div>
+            ))}
+          </Stage>
           <Meta
-            specs={[["height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["width", <>150px <span className="tok">--tasty-tab-width</span></>], ["active", "accent top bar + panel fill"], ["close", "hover-revealed"], ["title", "needs-input › completion › active › rest"], ["cluster", <>busy dot · close, 4 apart · <span className="tok">--tasty-tab-status-gap</span></>], ["keyboard focus", "none: the strip is no Tab stop and draws no ring, tabs move by shortcut (the app still lets egui focus reach a pane tab; taking it out is pending app work)"], ["web host Tab stop", <>ring <span className="tok">--tasty-focus-ring-width</span> 2px inside the tab · close keeps <span className="tok">--tasty-focus-ring-offset</span> 1px off</>]]}
-            tokens={[{ tok: "--tasty-bg-panel", use: "active fill", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-accent-primary", use: "active bar", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-tab-fg-needs-input", use: "needs-input title", color: "var(--tasty-tab-fg-needs-input)" }, { tok: "--tasty-tab-fg-completion", use: "completion title", color: "var(--tasty-tab-fg-completion)" }, { tok: "--tasty-tab-status-gap", use: "→ space-xs 4" }, { tok: "--tasty-separator", use: "dividers" }]} />
+            specs={[["height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["width", <>150px <span className="tok">--tasty-tab-width</span></>], ["active indicator", "one of Underline (default, 2px top bar), Fill (fill only), Dot (4px near top centre) · bar/dot keep strip fill · active tab ignores hover"], ["strip fill", "unfocused strip and tabs use mantle · focused strip and tabs use raised · Fill makes the active tab base · inactive labels on raised use tab-fg-raised for contrast · hover uses tab-bg-hover on either strip"], ["close", "hover-revealed"], ["title", "needs-input › completion › active › rest"], ["cluster", <>busy dot · close, 4 apart · <span className="tok">--tasty-tab-status-gap</span></>], ["keyboard focus", "none: the strip is no Tab stop and draws no ring, tabs move by shortcut (the app still lets egui focus reach a pane tab; taking it out is pending app work)"], ["web host Tab stop", <>ring <span className="tok">--tasty-focus-ring-width</span> 2px inside the tab · close keeps <span className="tok">--tasty-focus-ring-offset</span> 1px off</>]]}
+            tokens={[{ tok: "--tasty-tab-bg-active", use: "active tab fill in Fill mode only", color: "var(--tasty-tab-bg-active)" }, { tok: "--tasty-tab-bg-raised", use: "focused pane’s tab strip fill", color: "var(--tasty-tab-bg-raised)" }, { tok: "--tasty-tab-fg-raised", use: "inactive tab label on the raised strip", color: "var(--tasty-tab-fg-raised)" }, { tok: "--tasty-tab-indicator", use: "Underline bar and Dot colour", color: "var(--tasty-tab-indicator)" }, { tok: "--tasty-tab-indicator-dot-size", use: "Dot diameter \u00b7 4px" }, { tok: "--tasty-tab-fg-needs-input", use: "needs-input title", color: "var(--tasty-tab-fg-needs-input)" }, { tok: "--tasty-tab-fg-completion", use: "completion title", color: "var(--tasty-tab-fg-completion)" }, { tok: "--tasty-tab-status-gap", use: "→ space-xs 4" }, { tok: "--tasty-separator", use: "dividers" }]} />
         </Spec>
 
         <Spec id="treerow" title="TreeRow"
@@ -621,18 +707,15 @@ function Components() {
 
         <Spec id="menuitem" title="MenuItem"
           when={<>A <b>28px</b> row for context menus, the command palette, and tools menus — icon + label + trailing shortcut. <b>active</b> = keyboard-highlighted; <b>danger</b> for destructive; <code>separator</code> draws a thin rule.</>}>
-          <Stage variant="tight">
-            <div style={{ background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-radius)", padding: 6, width: 280 }}>
-              <MenuItem label="New tab" icon={ic.term} shortcut={<Kbd keys="Ctrl+T" />} active />
-              <MenuItem label="Split pane" icon={ic.split} shortcut={<Kbd keys="Ctrl+D" />} />
-              <MenuItem label="Copy path" icon={ic.copy} />
-              <MenuItem separator />
-              <MenuItem label="Move to Trash" icon={ic.trash} danger />
-            </div>
-          </Stage>
+          <Stage variant="tight"><MenuItemKeyDemo /></Stage>
           <Meta
-            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["label · rest", <span className="tok">--tasty-menu-item-fg</span>], ["label · hover/active", <span className="tok">--tasty-menu-item-fg-hover</span>], ["row pitch", "28 — rows flush, no gap (every menu incl. the … menu)"], ["active", <span className="tok">--tasty-surface-active</span>], ["danger", <span className="tok">--tasty-accent-danger</span>]]}
+            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["label · rest", <span className="tok">--tasty-menu-item-fg</span>], ["label · hover/active", <span className="tok">--tasty-menu-item-fg-hover</span>], ["row pitch", "28 — rows flush, no gap (every menu incl. the … menu)"], ["active", <span className="tok">--tasty-surface-active</span>], ["held", "a menu's keys hold the highlight: hover draws as rest (no tint, rest inks); active rows unchanged · drawn in the fallback menu's pointer-held view"], ["danger", <span className="tok">--tasty-accent-danger</span>]]}
             tokens={[{ tok: "--tasty-menu-item-fg", use: "resting label → text-secondary-raised", color: "var(--tasty-menu-item-fg)" }, { tok: "--tasty-menu-item-fg-hover", use: "hover / active label → text-on-active", color: "var(--tasty-menu-item-fg-hover)" }, { tok: "--tasty-surface-active", use: "highlighted", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-danger", use: "destructive", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-muted", use: "shortcut", color: "var(--tasty-text-muted)" }]} />
+          <Views>
+            <View name="menuitem-keyboard-active-under-pointer" label="Pointer over plain, danger and selected rows · keyboard-active fill and inks stay">
+              <MenuItemActiveUnderPointer />
+            </View>
+          </Views>
           <Note><b>Label colour (2026-10-07).</b> The token is canonical: a resting row reads <code>--tasty-menu-item-fg</code> (text-secondary), hover and keyboard-active lift to <code>--tasty-menu-item-fg-hover</code> (text-primary) on top of the background change. The command palette is a list, not a menu, and keeps its own row colours.</Note>
           <Note><b>Latte contrast (2026-10-08).</b> <code>--tasty-menu-item-fg</code> now reads the semantic role <code>--tasty-text-secondary-raised</code>: Mocha = neutral-1000 (7.1:1 on surface-raised), Latte = neutral-1100 (5.17:1; neutral-1000 was 4.05:1). Hover and keyboard-active read <code>--tasty-menu-item-fg-hover</code> → <code>--tasty-text-on-active</code> since 2026-11-05 (Latte 6.36 on the hover fill, 5.39 on surface-active), because a menu row is read while it is hovered.</Note>
         </Spec>
@@ -814,11 +897,12 @@ function Components() {
           when={<>Dots come in <b>one role</b> and <b>two footprints</b>. The generic status dot is <b>8</b> (badges, tags, list rows). Inside <b>24px-tall chrome</b> — the pane tab strip, the workspace status bar, the collapsed sidebar rail — it is <b>6</b> (<span className="tok">--tasty-status-dot-size-compact</span>): 8 crowds a 24px row the moment a ring or a label sits beside it. That settles three drifting numbers at once — the tab busy dot keeps its 6 (it is <b>not</b> an alias of the generic 8 any more), the status bar's <b>7 becomes 6</b>, and the rail's 6 is now named rather than hard-coded. The <b>active tab marker</b> stays <b>4</b>: a different role (position, not state) and untouched. The <b>attached ring</b> adopts the token pair <b>2 / 2</b> — offset measured from the <b>dot's outer edge to the ring's inner edge</b> — replacing the 1.5 / 1.5 the product drew; in 24px chrome the whole mark is 6 + 2×(2+2) = <b>14</b> (11.9 / 14 / 16.8). <b>Corrected 2026-09-28:</b> the one place a ring actually ships is the expanded-sidebar <b>workspace row</b>, a list row on the generic 8 — its mark is 8 + 2×(2+2) = <b>16</b> (13.6 / 16 / 19.2) and it sits in a reserved 16px slot (next spec). The 14 figure applies to no shipping surface today.</>}>
           <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 18, alignItems: "flex-start" }}>
             <div style={{ display: "flex", gap: 28, alignItems: "flex-end", flexWrap: "wrap" }}>
-              {[["generic · 8", "var(--tasty-status-dot-size)", null], ["dense chrome · 6", "var(--tasty-status-dot-size-compact)", null], ["attached · 6 + ring 2/2", "var(--tasty-status-dot-size-compact)", true], ["tab marker · 4 (other role)", "4px", null]].map(([label, size, ring]) => (
+              {/* the tab marker is the Dot active tab indicator, so it reads tab-indicator, not a status colour */}
+              {[["generic · 8", "var(--tasty-status-dot-size)", null, "var(--tasty-status-dot-success)"], ["dense chrome · 6", "var(--tasty-status-dot-size-compact)", null, "var(--tasty-status-dot-success)"], ["attached · 6 + ring 2/2", "var(--tasty-status-dot-size-compact)", true, "var(--tasty-status-dot-success)"], ["tab marker · 4 (other role)", "var(--tasty-tab-indicator-dot-size)", null, "var(--tasty-tab-indicator)"]].map(([label, size, ring, color]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                   <div style={{ height: 24, display: "flex", alignItems: "center", justifyContent: "center", width: 40, background: "var(--tasty-bg-sidebar)", borderRadius: "var(--tasty-radius-sm)" }}>
                     <span style={{ width: size, height: size, borderRadius: "var(--tasty-radius-pill)",
-                      background: ring ? "var(--tasty-status-dot-success)" : "var(--tasty-status-dot-success)",
+                      background: color,
                       boxShadow: ring ? "0 0 0 var(--tasty-status-dot-attached-ring-offset) var(--tasty-bg-sidebar), 0 0 0 calc(var(--tasty-status-dot-attached-ring-offset) + var(--tasty-status-dot-attached-ring-width)) var(--tasty-status-dot-attached-ring)" : "none" }} />
                   </div>
                   <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)" }}>{label}</span>

@@ -106,7 +106,7 @@ const CHILD_GAP_SIDES = [
   GAP("g_up", "unverified", { host: "lab-build", lastReached: "linux-build · s_B1" }),
   R("s_B1", { parent: "g_up", nickname: "linux-build", role: "worker", profile: "lab-build", workspace: "ci" }),
   R("s_B2", { parent: "s_B1", nickname: "linux-test", role: "tester", state: "idle", profile: "lab-build", workspace: "ci", evidence: "hook_idle" }),
-  GAP("g_dn", "timeout", { parent: "s_B1", host: "gpu-box", via: ["lab-build"], lastReached: "linux-build · s_B1", nextTry: "in 8s" }),
+  GAP("g_dn", "timeout", { parent: "s_B1", host: "gpu-box", via: ["lab-build"], lastReached: "linux-build · s_B1" }),
 ];
 // a loop in the parents (diagnostic only): following worker-a's parents comes back to worker-a, so the
 // chain is cut with a cycle gap at the top instead of a line back
@@ -116,6 +116,37 @@ const CHILD_GAP_CYCLE = [
   R("s_m1", { parent: "s_m0", nickname: "conductor", role: "conductor" }),
   R("s_m2", { parent: "s_m1", nickname: "worker-a", role: "worker" }),
 ];
+// graph hop, step 1 (2026-11-30): this computer runs linux-build, a child that a surface on another machine
+// started there through its attach to here. The parent is drawn from what that machine sent: a summary with each
+// attach of the child (re-attach included) and the answer to one Control request the graph sends on open, on
+// Refresh and when a re-attach brings a new summary. The 0.5s poll reads this computer only and never asks that
+// machine. Both carry the surface id and, each optional, nickname, role, state and workspace, merged field by
+// field: a field received overwrites, a field not received keeps its earlier value; a row is absent only for a
+// field never received. received is when this computer last got a summary or an answer (stamped here). Once
+// anything was received, a failed or timed-out ask keeps it all; with no summary ever, the pending gap below ends
+// as unsupported, disconnected or timeout. A read-only ancestor (the 4-9 card) with source "summary". Step 1 pairs
+// no profile with that machine, so its host text is the Remote word. Nothing above it is drawn.
+const SUMMARY = (id, over) => ({ id, kind: "remote-ancestor", source: "summary", profile: "", received: "10:41:52 · 2m ago", ...over });
+const CHILD_HOP = [
+  SUMMARY("s_a7", { nickname: "conductor", role: "director", state: "active", workspace: "tasty" }),
+  S("s_b1", { parent: "s_a7", nickname: "linux-build", role: "worker", workspace: "ci" }),
+  S("s_b2", { parent: "s_b1", nickname: "linux-test", role: "tester", state: "idle", evidence: "hook_idle", workspace: "ci" }),
+  // a second child the same parent started here: both gather under one summary card (full tree)
+  S("s_b3", { parent: "s_a7", nickname: "linux-lint", role: "checker", state: "needs_input", evidence: "hook_needs_input", workspace: "ci" }),
+];
+const CHILD_HOP_BASE = "s_b1";
+// before the summary arrives: the parent's place holds the pending gap (Checking…), machine unnamed. hop marks a
+// gap in a summary parent's place: there timeout and unsupported take their _hop captions (no automatic re-ask,
+// asked again on open, Refresh and re-attach; an update shows this parent only); the other reasons keep theirs.
+// timeout in the popup form takes timeout_note_hop_window: the popup has no Refresh, so it says open again
+const hopGap = (reason) => [
+  GAP("g_hop", reason, { host: "", hop: true, lastReached: "linux-build · s_b1" }),
+  ...CHILD_HOP.filter((n) => n.kind === "surface").map((n) => (n.parent === "s_a7" ? { ...n, parent: "g_hop" } : n)),
+];
+const CHILD_HOP_PENDING = hopGap("pending");
+// no summary ever came: the pending gap ended as an existing reason
+const CHILD_HOP_TIMEOUT = hopGap("timeout");
+const CHILD_HOP_UNSUPPORTED = hopGap("unsupported");
 // reasons, in the order the specs list them; stale and malformed share one label
 const GAP_REASONS = ["disconnected", "timeout", "unsupported", "refused", "limit", "stale", "malformed", "gone", "pending", "cycle"];
 const GAP_LOOK = {
@@ -149,7 +180,7 @@ const nameOf = (n) => (n.kind === "external" ? n.id : n.kind === "gap" ? gt(`chi
 //   meta row  the machine the broken link leads to (host text), muted
 //   compact: name row only · block: the dashed box with the glyph centred. Selectable: its drawer
 //   says why and what is around it, and has no actions (user decision 11-24: no Retry).
-function GapNode({ node, lod, selected, lang, onSelect }) {
+function GapNode({ node, lod, selected, lang, onSelect, focusable = true }) {
   const look = gapLook(node.reason);
   const label = gt(`child_graph.gap.${look.key}`, lang);
   const host = node.host || gt("attach.mirror_pill_label", lang);
@@ -166,7 +197,7 @@ function GapNode({ node, lod, selected, lang, onSelect }) {
   };
   return (
     <span style={{ position: "relative", display: "block" }}>
-      <button type="button" aria-label={tip} title={tip} onClick={() => onSelect && onSelect(node.id)} style={box}>
+      <button type="button" aria-label={tip} title={tip} tabIndex={focusable ? undefined : -1} onClick={() => onSelect && onSelect(node.id)} style={box}>
         {lod === "block" ? (
           <span style={{ display: "inline-flex", alignItems: "center", color: ink }}>{glyph}</span>
         ) : (
@@ -191,17 +222,22 @@ function GapNode({ node, lod, selected, lang, onSelect }) {
   );
 }
 
-function ChildNode({ node, lod = "full", selected = false, base = false, hover, lang = "en", onSelect }) {
+// focusable = false: a frozen gallery card (a held state, no onSelect) stays out of Tab order
+function ChildNode({ node, lod = "full", selected = false, base = false, hover, lang = "en", onSelect, focusable = true }) {
   const [hotState, setHot] = React.useState(false);
   const hot = hover != null ? hover : hotState;
-  if (node.kind === "gap") return <GapNode node={node} lod={lod} selected={selected} lang={lang} onSelect={onSelect} />;
+  if (node.kind === "gap") return <GapNode node={node} lod={lod} selected={selected} lang={lang} onSelect={onSelect} focusable={focusable} />;
   const special = node.kind && node.kind !== "surface";
   const st = special ? null : childTone(node.state);
   const accent = special ? "var(--tasty-dag-node-border)" : st.tok;
   const name = nameOf(node);
-  const monoName = node.kind === "external" || (!special && !node.nickname && !node.role);
+  // the surface id stands in for the name in mono, on a surface here and on a read-only ancestor alike
+  const monoName = node.kind === "external" || ((!special || node.kind === "remote-ancestor") && !node.nickname && !node.role);
   const icon = node.kind === "external" ? "link" : node.remote || node.kind === "remote-ancestor" ? "remote" : "terminal";
   const iconInk = node.remote || node.kind === "remote-ancestor" ? "var(--tasty-accent-remote-raised)" : special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)";
+  // a card that is not a surface (external, read-only ancestor) keeps the DAG card's plain inks; on its hover wash
+  // the name and meta take text-on-active, as the DAG node's hover row in RULES.md does
+  const plainInk = hot ? "var(--tasty-text-on-active)" : null;
   const label = special ? (node.kind === "external" ? gt("child_graph.card.external", lang) : node.kind === "remote-ancestor" ? gt("child_graph.card.not_attached", lang) : null) : gt(st.key, lang);
   const other = node.remote || node.kind === "remote-ancestor";
   const host = other ? (node.profile || null) : null;
@@ -229,7 +265,8 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
       {gt("child_graph.base_badge", lang)}
     </span>
   );
-  const handlers = { onClick: () => onSelect && onSelect(node.id), onMouseEnter: () => setHot(true), onMouseLeave: () => setHot(false) };
+  const handlers = { onClick: () => onSelect && onSelect(node.id), onMouseEnter: () => setHot(true), onMouseLeave: () => setHot(false),
+    tabIndex: focusable ? undefined : -1 };
   if (lod === "block") {
     return (
       <span style={{ position: "relative", display: "block" }}>
@@ -254,14 +291,14 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
               fontFamily: monoName ? "var(--tasty-font-mono)" : "var(--tasty-font-ui)",
               fontSize: monoName ? "var(--tasty-font-size-caption)" : "var(--tasty-dag-node-name-font-size)",
               fontWeight: monoName ? "var(--tasty-font-weight-regular)" : "var(--tasty-font-weight-medium)",
-              color: special ? "var(--tasty-dag-node-fg)" : "inherit" }}>{name}</span>
+              color: special ? plainInk || "var(--tasty-dag-node-fg)" : "inherit" }}>{name}</span>
           </span>
           {lod === "full" && label && (
             <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0,
               fontSize: "var(--tasty-dag-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
               {!special && <span aria-hidden="true" style={{ flex: "none", color: st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>}
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? "var(--tasty-dag-node-meta-fg)" : st.lbl }}>{label}</span>
+                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? plainInk || "var(--tasty-dag-node-meta-fg)" : st.lbl }}>{label}</span>
               {node.kind !== "external" && !other && (
                 <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", letterSpacing: "var(--tasty-letter-spacing-ui)",
                   color: special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{node.id.replace(/^s_/, "s_").slice(0, 8)}</span>
@@ -270,7 +307,7 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
                 <span style={{ flex: "0 0 auto", maxWidth: "50%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   textTransform: "none", letterSpacing: host ? "var(--tasty-letter-spacing-ui)" : "normal",
                   fontFamily: host ? "var(--tasty-font-mono)" : "var(--tasty-font-label)",
-                  color: special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{host || gt("attach.mirror_pill_label", lang)}</span>
+                  color: special ? plainInk || "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{host || gt("attach.mirror_pill_label", lang)}</span>
               )}
             </span>
           )}
@@ -285,7 +322,9 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
 // (evidence, last report) → where (working directory, wraps). The nickname is the drawer title;
 // with no nickname the title is the surface id in mono and the rows start at role.
 // DAGs (user decisions 4-5, 10-2 a): one button, and it opens the list of them first, one DAG or several.
-function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose, cover }) {
+// form: "surface" (the tab surface, with its Refresh button) or "window" (the popup, no Refresh: checking again
+// means opening the graph again); it picks the caption of a summary parent's timed-out gap
+function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose, cover, form = "surface" }) {
   const title = node.kind === "external" ? node.id : node.nickname || node.id;
   const mono = node.kind === "external" || !node.nickname;
   const closeLabel = gt("dag.detail.close", lang);
@@ -293,13 +332,12 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
     const key = gapLook(node.reason).key;
     return (
       <GraphDrawer title={gt(`child_graph.gap.${key}`, lang)} onClose={onClose} closeLabel={closeLabel} cover={cover}>
-        <DrawerCaption>{gt(`child_graph.gap.${key}_note`, lang)}</DrawerCaption>
+        <DrawerCaption>{gt(`child_graph.gap.${key}_note${node.hop && (key === "timeout" || key === "unsupported") ? "_hop" : ""}${node.hop && key === "timeout" && form === "window" ? "_window" : ""}`, lang)}</DrawerCaption>
         <DrawerRows>
           {node.lastReached && <DrawerRow k={gt("child_graph.drawer.last_reached", lang)} v={node.lastReached} mono />}
           {node.pointsBack && <DrawerRow k={gt("child_graph.drawer.points_back_to", lang)} v={node.pointsBack} mono />}
           {node.host && <DrawerRow k={gt("child_graph.drawer.attach_profile", lang)} v={node.host} mono />}
           {node.via && node.via.length > 0 && <DrawerRow k={gt("child_graph.drawer.via", lang)} v={node.via.join(" › ")} mono />}
-          {node.nextTry && <DrawerRow k={gt("child_graph.drawer.next_try", lang)} v={node.nextTry} mono />}
         </DrawerRows>
       </GraphDrawer>
     );
@@ -318,6 +356,13 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
   // the attach profile name (R-57); with no profile name the row is absent (the card's
   // remote glyph says remote); never 127.0.0.1:<port>
   const attach = node.remote || ancestor ? node.profile : null;
+  // a read-only ancestor drawn from the details another machine sent (graph hop: its attach summaries and the
+  // answers to the graph's asks, merged field by field): the caption says where they came from and that they may
+  // be out of date; their state is a row, in the row ink, never the live state line in state ink; a row is absent
+  // only for a field never received
+  const summary = ancestor && node.source === "summary";
+  const note = summary ? (attach ? gt("child_graph.drawer.summary_note", lang, attach) : gt("child_graph.drawer.summary_note_no_host", lang))
+    : gt("child_graph.drawer.read_only_note", lang);
   return (
     <GraphDrawer title={title} mono={mono} onClose={onClose} closeLabel={closeLabel} cover={cover}>
       {st && (
@@ -327,7 +372,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
           <span style={{ color: "var(--tasty-text-muted)" }}>{"·"} {gt(`child_graph.confidence.${node.confidence || "unobserved"}`, lang)}</span>
         </span>
       )}
-      {ancestor && <DrawerCaption>{gt("child_graph.drawer.read_only_note", lang)}</DrawerCaption>}
+      {ancestor && <DrawerCaption>{note}</DrawerCaption>}
       {!ancestor && (dags.length > 0 || !isBase) && (
         <span style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>
           {dags.length > 0 && (
@@ -343,9 +388,11 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
         {mono && node.role && <DrawerRow k={gt("child_graph.drawer.role", lang)} v={node.role} />}
         <DrawerRow k={gt("child_graph.drawer.surface_id", lang)} v={node.id} mono />
         {node.parentExternal && <DrawerRow k={gt("child_graph.drawer.external_key", lang)} v={node.parentExternal} mono />}
-        <DrawerRow k={gt("child_graph.drawer.workspace", lang)} v={node.workspace} />
+        {(!summary || node.workspace) && <DrawerRow k={gt("child_graph.drawer.workspace", lang)} v={node.workspace} />}
         {attach && <DrawerRow k={gt("child_graph.drawer.attach_profile", lang)} v={attach} mono />}
         {node.via && node.via.length > 0 && <DrawerRow k={gt("child_graph.drawer.via", lang)} v={node.via.join(" › ")} mono />}
+        {summary && node.state && <DrawerRow k={gt("child_graph.drawer.last_known_state", lang)} v={gt(childTone(node.state).key, lang)} />}
+        {summary && node.received && <DrawerRow k={gt("child_graph.drawer.summary_received", lang)} v={node.received} mono />}
         {!ancestor && <DrawerRow k={gt("child_graph.drawer.evidence", lang)} v={node.evidence} mono />}
         {!ancestor && <DrawerRow k={gt("child_graph.drawer.last_report", lang)} v={node.lastReport} mono />}
         {!ancestor && <DrawerRow k={gt("child_graph.drawer.cwd", lang)} v={node.cwd} mono wrap />}
@@ -362,7 +409,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
 // takes the _no_host hint (the word Remote is not put in the sentence; never 127.0.0.1:<port>).
 // Proposal: the app has no remote strip or hint yet; the _no_host keys go in with them.
 function ChildGraphView({ nodes, baseId, full = false, selected, onSelect, lang = "en", bed, banner, status = "ready",
-  onViewDags, onSetBase, onPickBase, host = "lab-linux", still, initialZoom }) {
+  onViewDags, onSetBase, onPickBase, host = "lab-linux", still, initialZoom, form = "surface" }) {
   const shown = React.useMemo(() => childVisible(nodes, baseId, full), [nodes, baseId, full]);
   const g = React.useMemo(() => childLayout(shown), [shown]);
   const edges = React.useMemo(() => childEdges(shown, g), [shown, g]);
@@ -380,7 +427,7 @@ function ChildGraphView({ nodes, baseId, full = false, selected, onSelect, lang 
         style={bed ? { backgroundColor: bed } : undefined}
         renderNode={(n, lod, isSel) => <ChildNode node={n} lod={lod} selected={isSel} base={n.id === baseId} lang={lang} onSelect={onSelect} />}
         drawer={sel ? (cover) => (
-          <ChildDetail node={sel} isBase={sel.id === baseId} lang={lang} cover={cover}
+          <ChildDetail node={sel} isBase={sel.id === baseId} lang={lang} cover={cover} form={form}
             onViewDags={onViewDags} onSetBase={onSetBase} onClose={() => onSelect(null)} />
         ) : null} />
     </div>
@@ -583,7 +630,7 @@ function ChildGraphWindow({ nodes = CHILD_SMALL, baseId = CHILD_SMALL_BASE, lang
             <Checkbox checked={full} onChange={(e) => setFull(e.target.checked)} label={gt("child_graph.show_full_tree", lang)} />
           </div>
           <ChildGraphView nodes={nodes} baseId={base} full={full} selected={sel} onSelect={setSel} lang={lang} status={status} banner={banner}
-            onViewDags={flow.viewDags} onSetBase={(id) => { setBase(id); setSel(null); }} still={still} />
+            onViewDags={flow.viewDags} onSetBase={(id) => { setBase(id); setSel(null); }} still={still} form="window" />
         </div>
         {screens}
       </GraphPush>
@@ -639,7 +686,12 @@ function ChildGraphSurface({ nodes = CHILD_LARGE, baseId = CHILD_LARGE_BASE, lan
       {narrow && <span style={{ flexBasis: "100%", height: 0 }} />}
       <Checkbox checked={full} onChange={(e) => setFull(e.target.checked)} label={gt("child_graph.show_full_tree", lang)} />
       <div style={{ flex: 1 }} />
-      <IconButton aria-label="Refresh" title="Refresh"><Icon name="refresh" /></IconButton>
+      {/* the button carries the very name the summary parent's timeout caption tells the user to press
+          (child_graph.gap.timeout_note_hop). The four values here (from the app's explorer.nav.refresh) are the
+          built-in initial values; after language packs and user overrides apply, the app still makes the tooltip,
+          the accessible name and the caption use one button name (how, e.g. passing the header's translated name
+          into the caption, is the implementation's call) */}
+      <IconButton aria-label={gt("explorer.nav.refresh", lang)} title={gt("explorer.nav.refresh", lang)}><Icon name="refresh" /></IconButton>
     </div>
   );
   return (
@@ -678,4 +730,4 @@ function ChildGraphSettings({ lang = "en", checked = false }) {
 
 export { ChildNode, ChildDetail, ChildGraphView, MirrorBanner, RestartNotice, ChildGraphWindow, ChildGraphSurface, ChildGraphSettings, nameOf,
   CHILD_SMALL, CHILD_SMALL_BASE, CHILD_LARGE, CHILD_LARGE_BASE, CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST,
-  CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL };
+  CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL, CHILD_HOP, CHILD_HOP_BASE, CHILD_HOP_PENDING, CHILD_HOP_TIMEOUT, CHILD_HOP_UNSUPPORTED };

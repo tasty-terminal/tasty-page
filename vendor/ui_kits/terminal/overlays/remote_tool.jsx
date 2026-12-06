@@ -6,13 +6,14 @@ import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { ic, Icon } from "../chrome.jsx";
-import { Scrim, Spinner } from "./shared.jsx";
+import { Scrim, Spinner, endChildEscape, isCloseEscape } from "./shared.jsx";
+import { tt } from "./remote_tool_copy.js";
 
 // Tasty UI kit — Remote connections popup (Tools › Remote connections…).
 // Redesign of the former single-SSH ssh_tool into a TYPE-AGNOSTIC remote-profile
 // store + an Attach (tasty-attach) store + a separate credential (Passkey) store,
 // behind three top tabs (Remote profiles · Attach · Passkeys).
-// Mirrors (planned) zilhak/tasty → src/adapters/ui/popup/remote_tool.rs
+// Mirrors (planned) tasty-terminal/tasty → src/adapters/ui/popup/remote_tool.rs
 //   Popup: id "remote_tool", headless (content-drawn header),
 //   close_on_outside_click: false (×/Close/Esc only), sticky_focus: false.
 //   Size = 520×460. Shown over the modal Scrim.
@@ -574,7 +575,7 @@ function ConfirmDelete({ noun, name, hint, onConfirm, onCancel }) {
 // passes the runtime "displayable protocol set"). State is an EXCLUDED set —
 // empty = no filter (default). Apply-on-confirm: edits stay in a draft until
 // Apply. Never written to disk; tasty restarts with the full set selected.
-function ProtocolFilter({ protocols, hidden, onApply }) {
+function ProtocolFilter({ protocols, hidden, onApply, lang = "en" }) {
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState(() => new Set(hidden));
   const activeHidden = protocols.filter((p) => hidden.has(p));
@@ -587,7 +588,7 @@ function ProtocolFilter({ protocols, hidden, onApply }) {
 
   React.useEffect(() => {
     if (!open) return;
-    const h = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setOpen(false); } };
+    const h = (e) => { endChildEscape(e, () => setOpen(false)); };
     window.addEventListener("keydown", h, true);
     return () => window.removeEventListener("keydown", h, true);
   }, [open]);
@@ -610,7 +611,7 @@ function ProtocolFilter({ protocols, hidden, onApply }) {
             <div className="tasty-scroll" style={{ maxHeight: "var(--tasty-remote-filter-list-max-height)", overflow: "auto", padding: "var(--tasty-space-sm) var(--tasty-space-md)",
               display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
               {protocols.length === 0 ? (
-                <span style={{ ...rtCaption, fontStyle: "var(--tasty-font-style-absent)" }}>No protocols.</span>
+                <span style={{ ...rtCaption, fontStyle: "var(--tasty-font-style-absent)" }}>{tt("remote_tool.filter_empty", lang)}</span>
               ) : protocols.map((proto) => (
                 <div key={proto} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
                   <Checkbox checked={!draft.has(proto)} onChange={() => toggle(proto)}
@@ -638,23 +639,36 @@ function ProtocolFilter({ protocols, hidden, onApply }) {
 }
 
 // ── "From ssh config" — hosts read from ~/.ssh/config under the profile list ──
-// Kit definition (2026-09-29). gallery/overlays-shared.jsx LocalSshSection is the
-// static specimen of THIS component (state only) and must match it.
+// Kit definition (2026-09-29). The gallery's LocalSshSection (gallery/parts/overlay-frames.jsx)
+// draws THIS component, so the two cannot drift.
 //   state          "hosts" | "empty" | "missing" | "unreadable"
 //                  empty      = read OK, 0 hosts
 //                  missing    = no file at ~/.ssh/config
 //                  unreadable = exists but can't be read: any open error (permission
 //                               denied included), not a regular file (a directory),
 //                               or not valid UTF-8. One cause-neutral line (2026-09-29).
-//   profileTargets user@host:port of existing ssh profiles → that host shows
-//                  a muted "in profiles" Tag instead of the action
+//   profileHosts   the host field of each stored ssh profile. A config host whose
+//                  alias equals one of them, letter for letter, shows a muted
+//                  "in profiles" Tag instead of the action. As the app's imported_as
+//                  (tasty-remote-profiles ssh_config.rs): the import writes the alias
+//                  into the profile's host and leaves user and port empty, so the
+//                  alias is what a stored profile can match; the target line is a
+//                  hint only and never decides it.
 //   onImport(host) the existing import action (one ghost button per row)
+// The sample sets the two ways of matching apart, against the stored profiles (SEED_PROFILES here, the same four ssh
+// profiles in the gallery's RemoteFrame):
+//   db.internal  alias only. A config Host with no HostName, so its target line names the alias (as local_target_hint),
+//                with the config's own user and port. db-primary's host field holds the alias, so the row is in profiles,
+//                although the target line differs from db-primary's postgres@db.internal:2222.
+//   edge         target only. Its target line is edge-cache's user@host:port letter for letter, but the alias is not a
+//                stored host field, so the row offers Add profile.
 const SSH_CONFIG_HOSTS = [
   { alias: "host", target: "maya@host.local:22" },
-  { alias: "prod-web", target: "deploy@10.0.4.12:22" },
+  { alias: "db.internal", target: "maya@db.internal:22" },
+  { alias: "edge", target: "root@edge.example.com:22" },
   { alias: "eu-west-build-farm-bastion-01", target: "ci-runner@bastion-01.eu-west.build.example.com:2222" },
 ];
-function LocalSshSection({ state = "hosts", hosts = SSH_CONFIG_HOSTS, profileTargets = [], onImport }) {
+function LocalSshSection({ state = "hosts", hosts = SSH_CONFIG_HOSTS, profileHosts = [], onImport }) {
   const caption = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
   const line = { padding: "var(--tasty-remote-ssh-line-pad-top) var(--tasty-space-xs) var(--tasty-space-xs)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
   return (
@@ -669,7 +683,7 @@ function LocalSshSection({ state = "hosts", hosts = SSH_CONFIG_HOSTS, profileTar
       {state === "missing" && <div style={line}>No ~/.ssh/config found.</div>}
       {state === "unreadable" && <div style={line}>Can't read ~/.ssh/config. Check the file and its permissions.</div>}
       {state === "hosts" && hosts.map((h) => {
-        const have = profileTargets.includes(h.target);
+        const have = profileHosts.includes(h.alias);
         return (
           <div key={h.alias} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-xs)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-label-detail-gap)" }}>
@@ -678,7 +692,7 @@ function LocalSshSection({ state = "hosts", hosts = SSH_CONFIG_HOSTS, profileTar
             </div>
             {have
               ? <Tag>in profiles</Tag>
-              : <Button variant="ghost" size="sm" leadingIcon={<Icon name="plus" size="var(--tasty-icon-size-sm)" />} onClick={() => onImport && onImport(h)}>Add profile</Button>}
+              : <Button variant="ghost" size="sm" leadingIcon={<Icon name="plus" size="var(--tasty-icon-size-md)" />} onClick={() => onImport && onImport(h)}>Add profile</Button>}
           </div>
         );
       })}
@@ -725,7 +739,9 @@ function RemoteTool({ onClose, onFlash }) {
   const [aErr, setAErr] = React.useState("");
   const [revealed, setRevealed] = React.useState(() => new Set());
   const [sshCfg] = React.useState("hosts"); // ~/.ssh/config read result: "hosts" | "empty" | "unreadable"
-  const timers = React.useRef({});
+  // One detection at a time, as in the app: the popup holds a single detection job, and Re-detect on another row does
+  // nothing until it ends. The ref holds that job's timer.
+  const detection = React.useRef(null);
   const passkeyNames = passkeys.map((k) => k.name);
   const sshProfiles = profiles.filter((p) => isSshType(p.type));
   // dynamic protocol set (known types first, then unknowns alpha) + filtered view
@@ -739,12 +755,12 @@ function RemoteTool({ onClose, onFlash }) {
   const shownProfiles = profiles.filter((p) => !hidden.has((p.type || "").trim()));
 
   React.useEffect(() => {
-    const h = (e) => { if (e.key === "Escape") onClose && onClose(); };
+    const h = (e) => { if (isCloseEscape(e)) onClose && onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
-  // detection timers end only when the window unmounts; a host that passes a new onClose each render must not cancel them
-  React.useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
+  // the detection timer ends only when the window unmounts; a host that passes a new onClose each render must not cancel it
+  React.useEffect(() => () => { clearTimeout(detection.current); detection.current = null; }, []);
 
   const switchTab = (t) => { setTab(t); setPView({ type: "list" }); setKView({ type: "list" }); setAView({ type: "list" }); setPErr(""); setKErr(""); setAErr(""); };
 
@@ -757,11 +773,9 @@ function RemoteTool({ onClose, onFlash }) {
   // host in 203.0.113.0/24 (TEST-NET-3, a documentation range nothing answers on) fails, any other host succeeds.
   // legacy-box sits there, so Re-detect on it shows the failed result again; editing its host to another address
   // lets the next probe succeed.
-  // Only an IPv4 literal in that range fails: a name such as 203.0.113.example.com is another host.
-  const probeReaches = (p) => {
-    const m = /^203\.0\.113\.(\d{1,3})$/.exec((p.host || "").trim());
-    return !(m && Number(m[1]) <= 255);
-  };
+  // Only an IPv4 literal in that range fails: a name such as 203.0.113.example.com is another host, and so is a last
+  // octet with a leading zero (203.0.113.025) or past 255, which strict dotted-decimal IPv4 does not accept.
+  const probeReaches = (p) => !/^203\.0\.113\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test((p.host || "").trim());
   // The probe runs on the profile as it was when Re-detect was pressed. Like the app, which rejects the result when
   // the stored profile changed in the meantime, a row saved during the probe keeps its own status.
   // Saving copies the row through blankProfile(), so the comparison fills the same defaults and ignores key order.
@@ -769,16 +783,29 @@ function RemoteTool({ onClose, onFlash }) {
     const { state, failed, ...rest } = { ...blankProfile(), ...p };
     return JSON.stringify(Object.keys(rest).sort().map((k) => [k, rest[k]]));
   };
-  const pRedetect = (p) => {
+  // The job: after the probe time, store the result on the row, unless the row was saved meanwhile.
+  const runDetection = (p) => {
     const started = recordOf(p);
+    detection.current = setTimeout(() => {
+      detection.current = null;
+      setProfiles((ps) => ps.map((x) => {
+        if (x.id !== p.id) return x;
+        return recordOf(x) === started ? { ...x, state: "ok", failed: !probeReaches(p) } : { ...x, state: "ok" };
+      }));
+    }, 1400);
+  };
+  const pRedetect = (p) => {
+    if (detection.current !== null) return;
     setProfiles((ps) => ps.map((x) => (x.id === p.id ? { ...x, state: "detecting" } : x)));
     onFlash && onFlash(`Re-detecting ${p.name}…`);
-    clearTimeout(timers.current[p.id]);
-    timers.current[p.id] = setTimeout(() => setProfiles((ps) => ps.map((x) => {
-      if (x.id !== p.id) return x;
-      return recordOf(x) === started ? { ...x, state: "ok", failed: !probeReaches(p) } : { ...x, state: "ok" };
-    })), 1400);
+    runDetection(p);
   };
+  // A row seeded as detecting is the job already running when the window opens, so it holds the one slot and ends
+  // like any other detection.
+  React.useEffect(() => {
+    const seeded = profiles.find((x) => x.state === "detecting");
+    if (seeded && detection.current === null) runDetection(seeded);
+  }, []);
   const pSave = () => {
     const ssh = isSshType(pDraft.type);
     if (!pDraft.type.trim()) return setPErr("Type is required.");
@@ -892,7 +919,7 @@ function RemoteTool({ onClose, onFlash }) {
                 <ProfileRow key={p.id} p={p} passkeyNames={passkeyNames} onRedetect={pRedetect}
                   onEdit={pEdit} onDelete={(x) => setPView({ type: "confirm", profile: x })} />
               ))}
-              <LocalSshSection state={sshCfg} profileTargets={profiles.filter((p) => isSshType(p.type)).map((p) => `${p.user}@${p.host}:${p.port}`)}
+              <LocalSshSection state={sshCfg} profileHosts={profiles.filter((p) => isSshType(p.type)).map((p) => p.host)}
                 onImport={(h) => onFlash && onFlash(`Added profile from ssh config: ${h.alias}`)} />
             </ListShell>
           )

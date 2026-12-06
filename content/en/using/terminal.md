@@ -1,4 +1,4 @@
-<!-- source-hash: 7883fbda3203 -->
+<!-- source-hash: c68839a0ec76 -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
@@ -11,8 +11,14 @@ Set under **Settings** > **Terminal**.
 
 - **Shell** — the shell to run. On Windows, Tasty runs only Git Bash (`bash.exe` from Git for Windows). An empty value uses Git Bash found in the default install locations. If it is installed elsewhere, enter its `bash.exe` path.
 - **Startup command** — one line entered at the start of every new terminal.
-- **Inherit working directory** — new tabs, splits, and workspaces inherit the working directory from the Surface selected when you enter the command (on by default). Tasty reads the directory when it creates the item. If the source is a terminal and you run `cd` there in the meantime, Tasty uses the updated directory. For local commands, if the source Surface closes before Tasty reads its directory, there is no directory to inherit. See [Working remotely](../remote/attach.md) for remote tabs and splits. Markdown, image, and HTML files use their containing folder, and Explorer uses its root folder.
+- **Inherit working directory** — With this setting on (the default), a new terminal can inherit its working directory. This applies when you create a standard terminal tab or split, or a standard local workspace that starts with a terminal, and leave the directory unspecified. If Tasty can read the local working directory of the Surface selected when you entered the command, the new terminal uses that directory. Tasty reads the directory when it creates the item. If the source is a terminal and you run `cd` there in the meantime, Tasty uses the updated directory. For local commands, if the source Surface closes before Tasty reads its directory, there is no directory to inherit. See [Working remotely](../remote/attach.md) for remote tabs and splits. Markdown, image, and HTML files use their containing folder, and Explorer uses its root folder.
 - **Confirm close running process** — asks for confirmation when closing a terminal in which a program is running.
+
+For a name such as `zsh` in `general.shell`, Tasty searches the `PATH` passed to the terminal shell. It looks in the folder containing the Tasty executable first, then searches the `PATH` from Tasty’s startup environment. Relative paths such as `./bin/zsh` and relative entries in `PATH` are resolved from the folder where Tasty started. An empty `PATH` entry refers to that folder. A path starting with `~/`, such as `~/bin/zsh`, is resolved from your home folder.
+
+On Windows, Tasty checks each `PATH` folder for the name as typed, then tries extensions in `PATHEXT` order. If the name already has an extension, each candidate replaces it. If `PATHEXT` is absent, it uses `.EXE`. A shell path in MSYS drive format, such as `/c/…`, resolves to `C:\…`. Absolute UNC paths such as `\\server\share\…` are also accepted. Tasty rejects shell paths rooted on the current drive, such as `\tools` or `/usr/bin/bash`, and drive-relative paths such as `C:tools`. It skips such entries in `PATH`.
+
+On macOS and Linux, the terminal shell receives `SHELL` from Tasty’s startup environment when set. Otherwise it receives the account’s login shell. If the account cannot be found or the login shell path cannot be read as UTF-8 or executed, the value of `SHELL` is `/bin/sh`. On Windows, Git Bash starts with `bashrc.default` from the Tasty data folder. That file sets up shell integration and reads your `~/.bashrc` when present.
 
 bash (4.4 or later) and zsh get shell integration with no extra setup. The Tab name follows the current directory, the git branch appears in the status bar, and you can attach hooks to command completion ([Hooks · notifications](../agents/hooks-notifications.md)). Other shells such as fish need to be set up by hand, and until then the **Shell integration not detected** banner may appear. It does not appear on terminals you view by attaching to a remote Tasty. It closes on its own after 10 seconds, and waits while the pointer is over it.
 
@@ -47,6 +53,8 @@ With the default key encoding, Codex CLI for Windows uses `Shift+Enter` or `Ctrl
 - If the clipboard has no text but has an image, it is saved as a PNG file and the path is pasted. Use this to hand a screenshot to an agent. Saving happens in the background without freezing the window, and the path goes into the terminal you pasted into once the file is saved. Anything you type in the meantime may arrive before the path. If you close that terminal before then, the path is not pasted and the file is deleted.
 - Lines wrapped because of the window width are joined into one line when copied.
 - When you copy from a right-click menu, the "Copied" notice also shows the copy shortcut on its right. Copying a path from the Explorer right-click menu shows the copy-path shortcut. It does not appear when you copied with the shortcut or left the shortcut empty.
+
+When you copy or cut from a text field, copy text selected in a label, or use a copy button in the main window, **Settings**, **Layout Presets**, or **Plugins**, the result appears in that window. A successful clipboard write shows a **Copied** toast. A failed write shows a failure toast.
 
 ### Screenshot to clipboard
 
@@ -137,7 +145,7 @@ Hold `Ctrl` and hover a URL or path and a blue underline appears; click to open 
 Right-click an underlined link to open a link menu.
 
 - **Select** — selects the whole link text.
-- **Copy** — copies the link text as shown on screen. If you assign a key to **Copy link** in the keybinding settings, the "Copied" notice shows that key on its right, and pressing it over a link copies without the menu. It has no default key.
+- **Copy** — copies the link text as shown on screen. If you assign a key to **Copy link:** in the keybinding settings, the "Copied" notice shows that key on its right, and pressing it over a link copies without the menu. It has no default key.
 - **Open With…** — instead of opening right away, shows a list to choose which program opens it. `http(s)://` addresses can be chosen too; picking the HTML viewer, for example, opens the page in a Tasty tab instead of the browser. This list appears within the terminal surface where you opened the link. It opens separately on other surfaces. For a path in a remotely attached terminal, it lists only handlers that can open the file remotely. If none are available, a **Download and run** dialog opens.
 
 Even while a program that uses the mouse (vim · tmux and so on) is running, right-clicking a link shows this menu instead of going to that program. Right-clicking anywhere else works as before.
@@ -146,7 +154,7 @@ Under **Settings** > **Terminal** > **Link click modifier**, choose `Ctrl`, `Alt
 
 When you open a local file link in a Tasty tab by clicking it or choosing a handler from **Open With…**, the tab opens in the pane containing the terminal where you used the link. Moving focus while it opens does not change the destination. If that pane closes first, the file does not open.
 
-How files are opened (Markdown · image · Explorer) is in [Managing and viewing files](files.md). Dropping a file onto the terminal (**Drop to open**) opens it by the same rules.
+How files are opened (Markdown · image · Explorer) is in [Managing and viewing files](files.md). Dropping a local file onto the terminal (**Drop to open**) targets that terminal’s pane. If the pane belongs to a mirror workspace and a handler opens the file in a Tasty tab, the file opens in a new local workspace.
 
 ## Scrolling
 

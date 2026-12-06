@@ -2,6 +2,7 @@ import React from "react";
 import { Icon as TastyDesignSystem_41fd3f_Icon } from "../../../components/core/Icon.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { RemoteRowMenuItems, isSavedRemoteRow } from "./remote_row.jsx";
+import { isCloseEscape } from "./shared.jsx";
 
 // Tasty UI kit — sidebar workspace-category context menu + collapsed-rail popup.
 // Used by chrome.jsx Sidebar (right-click → SidebarContextMenu) and CollapsedSidebar
@@ -51,7 +52,7 @@ function PopupHeader({ children, meta }) {
 
 function useDismiss(onClose) {
   React.useEffect(() => {
-    const h = (e) => { if (e.key === "Escape") onClose(); };
+    const h = (e) => { if (isCloseEscape(e)) onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
@@ -132,6 +133,8 @@ function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
 // ── Collapsed-rail category popup — anchored to the RIGHT of the `---` button ──
 // (same anchored pattern as the rail Tools button). Top line = the category name,
 // a NON-clickable header; below it the action items for that category.
+// The palette's shortcut from the open menu closes it and opens the palette (the kit app), so it always holds the keys
+// while open.
 function RailCategoryPopup({ anchor, label, reserved, collapsed, count = 0, onToggleCollapse, onClose }) {
   useDismiss(onClose);
   const left = anchor.right + 6;

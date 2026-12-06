@@ -19,13 +19,17 @@ body {
 }
 h1 {
   margin: 0;
-  font-family: "Noto Sans CJK KR"; /* Named alone: render.mjs refuses a fallback. Holds Hangul and Latin, so both images share one face. */
+  font-family: "Noto Sans CJK KR"; /* Named alone: render.mjs refuses a fallback. Holds Hangul and Latin, so en and ko share one face. */
   font-weight: var(--tasty-font-weight-bold);
   font-size: 96px;
   line-height: 112px;
   letter-spacing: -0.022em;
   color: var(--tasty-text-primary);
 }
+/* Han and kana take their regional forms: ja and zh-Hans name their own region of the same family, with the same Latin. */
+h1:lang(ja) { font-family: "Noto Sans CJK JP"; }
+h1:lang(zh-Hans) { font-family: "Noto Sans CJK SC"; }
+/* One span per line. A line that would not fit gets its own break in the page, never a wrap: render.mjs refuses a line that wraps or runs past the title pane. */
 h1 span { display: block; }
 h1 .accent { display: inline; color: var(--tasty-brand-ink); }
 .mark-pane {

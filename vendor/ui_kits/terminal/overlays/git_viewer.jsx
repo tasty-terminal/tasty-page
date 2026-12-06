@@ -8,8 +8,7 @@ import { Scrim, Spinner } from "./shared.jsx";
 // NEW visual design (no prior design existed — replaces the raw splitter+label mock
 // reverse-transcribed from plugin structure). Brought up to the same visual language
 // as remote_tool / port_scanner. Mirrors (planned)
-//   zilhak/tasty → crates/tasty-plugin-git-viewer/src/view.rs
-//   host paint  → src/plugin_bridge/ui_tree_render.rs
+//   tasty-terminal/tasty-official-plugins → crates/tasty-plugin-git-viewer/src/render.rs
 //   Popup: id "com.tasty.git-viewer/viewer", read-only, single-instance, 960×640.
 //
 // Layout: header + context strip; body = worktree rail (232px) | right column.

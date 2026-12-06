@@ -107,7 +107,7 @@ function WorkspaceRow({ ws, active, onClick, onContextMenu, lang = "en" }) {
   const remoteTip = ws.mirror ? (isSavedRemoteRow(ws) ? remoteRowTip(ws, lang) : (ws.mirrorTarget ? `Mirror of remote → ${ws.mirrorTarget}` : "Mirror of a remote workspace")) : undefined;
   const running = remoteLive ? (ws.running ?? (ws.status === "idle" ? 0 : 1)) : 0;
   return (
-    <div onClick={onClick} onContextMenu={onContextMenu} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+    <div data-ws-active={active ? "" : undefined} onClick={onClick} onContextMenu={onContextMenu} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-workspace-dot-gap)",
         padding: "var(--tasty-space-sm) var(--tasty-space-sm) var(--tasty-space-sm) var(--tasty-workspace-row-padding-x)",
         cursor: "pointer", position: "relative",
@@ -259,10 +259,14 @@ function useCategoryCollapse(categories) {
 // notifications = { counts: {error, warning, info}, latest, open } — LNB summary block above Tools
 // (notification_summary.jsx, 2026-10-17). Always drawn; all-zero = muted label / bell only.
 const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null, open: false };
-function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications }) {
+// railMenu, onRailMenu: a host that tracks which popup holds the keys (the kit app) keeps the category menu's state
+// ({ anchor, cat } or null) and passes both; without them the rail keeps it itself.
+function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, railMenu, onRailMenu }) {
   const RailNotif = RailNotificationSummary;
   const { isCollapsed, toggle } = useCategoryCollapse(categories);
-  const [popup, setPopup] = React.useState(null); // { anchor, cat }
+  const [ownPopup, setOwnPopup] = React.useState(null); // { anchor, cat }
+  const popup = onRailMenu ? railMenu : ownPopup;
+  const setPopup = onRailMenu || setOwnPopup;
   const Popup = RailCategoryPopup;
   const Avatar = (w) => (
     <div key={w.id} style={{ position: "relative", display: "flex", justifyContent: "center" }}>
@@ -315,7 +319,7 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
       {!categories && <RailBtn title="New Workspace" onClick={() => {}}>{ic.plus}</RailBtn>}
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
         {RailNotif && <RailNotif counts={notifications.counts} open={notifications.open} onOpen={onNotifications} />}
-        <RailBtn title="Tools" onClick={(e) => onTools(e.currentTarget.getBoundingClientRect())}>{ic.tools}</RailBtn>
+        <RailBtn title="Tools" onClick={(e) => onTools(e.currentTarget.getBoundingClientRect(), e.currentTarget)}>{ic.tools}</RailBtn>
         <div style={{ position: "relative", display: "flex", justifyContent: "center" }}>
           <RailBtn title={pluginAlert > 0 ? `Plugins — ${pluginAlert} need attention` : "Plugins"} onClick={onPlugins}>{ic.plug}</RailBtn>
           {pluginAlert > 0 && (
@@ -337,7 +341,96 @@ function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, o
   );
 }
 
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications }) {
+// The workspace part of the full sidebar, as the app draws it: the head above and the notification summary and the
+// Tools, Plugins and Settings footer below are pinned, and the part between them (the heading or the categories, the
+// rows and New Workspace) scrolls when the column is shorter than the sidebar. When the active workspace changes, the
+// part scrolls just enough to show its row, as the app does (sidebar view.rs should_scroll_to_active_workspace): not on
+// the first render, only on a change. The last active workspace is kept by the Sidebar (prevActive), which stays
+// mounted while it draws the rail, so a workspace picked on the rail is a change when the full sidebar comes back,
+// as the app keeps its value under a fixed id through the rail. A host that shows the sidebar again after hiding it
+// (the landing's drawer) shows the active row itself on each show (showInScroll). The part's scroll position is kept
+// by the Sidebar too (scrollPos) and put back before anything else when the full sidebar returns from the rail, so
+// the rows stand where they stood, as the app's scroll area keeps its offset under its id through the rail. Only
+// while the part overflows is it a scroll box, and only then does it end in space-sm below New Workspace, so a focus
+// ring on it (the kit's 3px, the site's 4px) is never cut at the end of the scroll, a browser's own focus scroll
+// included, which shows the control and not its ring. A part that fits neither scrolls nor clips: no space, no
+// scrollbar, and a ring on its last control draws whole over what is below it. Until the first measure (the server
+// markup) the part is a scroll box, so a short column never spills over the footer. Without scroll it adds no element
+// and a short column clips the footer.
+const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+function WorkspacePart({ scroll, activeWs, prevActive, scrollPos, children }) {
+  const ref = React.useRef(null);
+  const own = React.useRef(activeWs);
+  const prev = prevActive || own;
+  const ownPos = React.useRef(0);
+  const pos = scrollPos || ownPos;
+  // Back from the rail: the old offset first, so the active-row check below starts from where the rows stood.
+  useBeforePaint(() => { if (ref.current && pos.current) ref.current.scrollTop = pos.current; }, []);
+  React.useEffect(() => {
+    if (prev.current === activeWs) return;
+    prev.current = activeWs;
+    const box = ref.current;
+    const row = box && box.querySelector("[data-ws-active]");
+    if (row) showInScroll(box, row);
+  }, [activeWs]);
+  // null until measured. Overflow is read without the end space itself, so adding it never decides whether it is
+  // needed; scrollHeight gives the content height whether the box scrolls or not, so the box kind never decides it
+  // either.
+  const [over, setOver] = React.useState(null);
+  useBeforePaint(() => {
+    const box = ref.current;
+    if (!box || typeof ResizeObserver === "undefined") return undefined;
+    const check = () => {
+      const end = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+      setOver(box.scrollHeight - end > box.clientHeight + 0.5);
+    };
+    // Set up once per box: the box and its children are watched for size, and a child added or removed (a workspace
+    // row in the flat list, or the categories and the flat list swapped) is picked up by the mutation watch, so no
+    // render has to set the watch up again. A category folded or added inside the categories' wrapper changes the
+    // wrapper's size, which the size watch sees.
+    const ro = new ResizeObserver(check);
+    const watch = () => {
+      ro.disconnect();
+      ro.observe(box);
+      Array.from(box.children).forEach((c) => ro.observe(c));
+      check();
+    };
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(watch);
+    if (mo) mo.observe(box, { childList: true });
+    watch();
+    return () => { ro.disconnect(); if (mo) mo.disconnect(); };
+  }, [scroll]);
+  if (!scroll) return <>{children}</>;
+  return <div ref={ref} className="tasty-scroll" onScroll={(e) => { pos.current = e.currentTarget.scrollTop; }}
+    style={{ flex: "0 1 auto", minHeight: 0, overflowY: over === false ? "visible" : "auto",
+      paddingBottom: over ? "var(--tasty-space-sm)" : 0 }}>{children}</div>;
+}
+
+// Scrolls box the least that shows el whole, with pad around it (a focus ring's width and offset), and moves nothing
+// else. It works in the box's own CSS px: the sidebar is drawn under the UI scale (zoom), so a distance read from
+// getBoundingClientRect is in screen px and is divided by the box's scale before it meets scrollTop.
+function showInScroll(box, el, pad = 0) {
+  const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const k = box.offsetHeight > 0 ? b.height / box.offsetHeight : 1;
+  const top = (r.top - b.top) / k + box.scrollTop - pad;
+  const bottom = (r.bottom - b.top) / k + box.scrollTop + pad;
+  // scrollTop lands on whole px, so the target rounds outward: a fraction left over would cut the ring's last row.
+  if (top < box.scrollTop) box.scrollTop = Math.floor(top);
+  else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = Math.ceil(bottom - box.clientHeight);
+}
+// The pad a focus ring needs around el: its outline width and offset, in el's own CSS px.
+function focusRingPad(el) {
+  const cs = getComputedStyle(el);
+  return (parseFloat(cs.outlineWidth) || 0) + Math.max(0, parseFloat(cs.outlineOffset) || 0);
+}
+
+// onTools(rect, button): the Tools button's client rect, where the menu anchors, and the button element that was
+// clicked, so a host can return focus to that button when the menu closes. Both sidebar forms pass both.
+// collapsible: false leaves the Collapse button out and keeps its 24px slot, so the head row keeps its height. A host
+// whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
+// scrollList (default on, the app's form): the workspace part scrolls between the pinned head and the pinned summary and
+// footer (WorkspacePart). false keeps the old unscrolled DOM.
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, railMenu, onRailMenu }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -345,6 +438,10 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
   const { isCollapsed, toggle } = useCategoryCollapse(categories);
   const [menu, setMenu] = React.useState(null); // { x, y, target }
+  // The last active workspace the workspace part has seen, kept here so it lives through the rail (WorkspacePart).
+  const prevActive = React.useRef(activeWs);
+  // The workspace part's scroll offset, kept here so it lives through the rail too (WorkspacePart).
+  const scrollPos = React.useRef(0);
   const Menu = SidebarContextMenu;
   const openMenu = (e, target) => { e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, target }); };
   const rowList = (items, cat, bottomBorder = true, topBorder = true) => (
@@ -362,7 +459,8 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
   if (collapsed) return <CollapsedSidebar workspaces={workspaces} activeWs={activeWs} onWs={onWs}
     onSettings={onSettings} onPlugins={onPlugins} onTools={onTools} onToggle={onToggle} pluginAlert={pluginAlert}
-    categories={categories} workspacesHeading={workspacesHeading} notifications={notifications} onNotifications={onNotifications} />;
+    categories={categories} workspacesHeading={workspacesHeading} notifications={notifications} onNotifications={onNotifications}
+    railMenu={railMenu} onRailMenu={onRailMenu} />;
   return (
     <div style={{ width: 212, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
       display: "flex", flexDirection: "column",
@@ -372,10 +470,13 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-sidebar-wordmark-font-size)", color: "var(--tasty-text-primary)",
           letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
         <span style={{ marginLeft: "auto" }}>
-          <IconButton size="sm" aria-label="Collapse" onClick={onToggle}>{ic.chevrons}</IconButton>
+          {collapsible
+            ? <IconButton size="sm" aria-label="Collapse" onClick={onToggle}>{ic.chevrons}</IconButton>
+            : <span aria-hidden style={{ display: "block", width: "var(--tasty-icon-button-size-sm)", height: "var(--tasty-icon-button-size-sm)" }} />}
         </span>
       </div>
 
+      <WorkspacePart scroll={scrollList} activeWs={activeWs} prevActive={prevActive} scrollPos={scrollPos}>
       {categories ? (
         <div onContextMenu={(e) => { if (e.target === e.currentTarget) openMenu(e, { kind: "background" }); }}
           style={{ display: "flex", flexDirection: "column", paddingTop: "var(--tasty-space-sm)", paddingBottom: "var(--tasty-space-xs)" }}>
@@ -400,6 +501,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
             style={{ justifyContent: "flex-start" }}>New Workspace</Button>
         </div>
       )}
+      </WorkspacePart>
 
       <div style={{ marginTop: "auto" }}>
         {NotifSummary && <NotifSummary counts={notifications.counts} latest={notifications.latest} open={notifications.open} onOpen={onNotifications} />}
@@ -407,7 +509,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
       <div style={{ padding: "var(--tasty-space-sm)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-size-2)" }}>
         <Button variant="ghost" size="sm" block leadingIcon={ic.tools}
-          onClick={(e) => onTools(e.currentTarget.getBoundingClientRect())}
+          onClick={(e) => onTools(e.currentTarget.getBoundingClientRect(), e.currentTarget)}
           style={{ justifyContent: "flex-start" }}>Tools</Button>
         <Button variant="ghost" size="sm" block leadingIcon={ic.plug} onClick={onPlugins}
           trailingIcon={pluginAlert > 0 ? <Badge variant="danger"
@@ -421,4 +523,4 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
 }
 
-export { Icon, ic, TitleBar, Sidebar, WorkspaceRunningCount, WorkspaceRow };
+export { Icon, ic, TitleBar, Sidebar, WorkspaceRunningCount, WorkspaceRow, showInScroll, focusRingPad };

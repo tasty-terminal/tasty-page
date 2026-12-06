@@ -100,7 +100,7 @@
 | 페이지 토큰 | `src/styles/tokens.css`. tier 순서로 `vendor/` 토큰을 `@import`한다. D2Coding의 `@font-face`는 `src/styles/d2coding.css`에 따로 있다 |
 | `/design/kit.css` | `src/lib/vendor-assets.ts`와 이를 읽는 엔드포인트 |
 | `/tasty-melon.svg` · `/tasty-icon.png` | `assets/icons/`의 `tasty-melon.svg` · `icon_256.png`(Tasty 레포의 로고·앱 아이콘과 같은 파일)를 읽는 엔드포인트 `src/pages/tasty-melon.svg.ts` · `tasty-icon.png.ts` |
-| `/tasty-share-en.png` · `/tasty-share-ko.png` | `vendor/share/`의 `tasty-share-en.png` · `tasty-share-ko.png`를 읽는 엔드포인트 `src/pages/tasty-share-en.png.ts` · `tasty-share-ko.png.ts` |
+| `/tasty-share-en.png` · `/tasty-share-ko.png` · `/tasty-share-ja.png` · `/tasty-share-zh-Hans.png` | `vendor/share/`의 `tasty-share-en.png` · `tasty-share-ko.png` · `tasty-share-ja.png` · `tasty-share-zh-Hans.png`를 읽는 엔드포인트 `src/pages/tasty-share-en.png.ts` · `tasty-share-ko.png.ts` · `tasty-share-ja.png.ts` · `tasty-share-zh-Hans.png.ts` |
 | `/robots.txt` · `/sitemap.xml` | 엔드포인트 `src/pages/robots.txt.ts` · `sitemap.xml.ts`. 주소는 `src/lib/site.ts`의 `absolute()`로 만든다 |
 
 ### 갤러리 페이지
@@ -145,19 +145,19 @@
 - 고정 셀은 `vendor/tokens/ground-ink-rules.json`의 계약에서 선택한 부품을 재고, 행별 측정 여부와 셀의 테마에서 기대하는 잉크 및 대비 등급을 확인한다. 부품 선택과 `data-parts` 검증, 기대 테마 판정은 [`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `pageLib()`에 있는 `selectParts()`, `validateParts()`, `expectedTheme()`가 맡는다. 부품 위치는 `vendor/gallery/parts/part-map.js`에 있다. 행이 읽는 SVG 칠마다 그 행에 적용되는 기준(토큰·대비 등급)으로 판정하고, 실패 상세에 읽은 칠 수와 토큰과 다른 칠 수를 붙인다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `judgeSvgPart()`와 `scripts/contrast-page.test.mjs` 참조).
 - 나머지 글자·글리프·입력: 글자는 4.5, 글리프는 3을 기준으로 잰다. `data-audit-exempt`와 `data-ink-grade`의 규칙은 `vendor/RULES.md` 14절을 따르고, 쓰인 예외 id와 횟수를 출력한다. 완전히 투명한 요소와 브라우저가 그리지 않는 내용은 화면에 없는 것으로 보며, `details`의 첫 `summary`는 재고 본문(`details` 바로 아래의 텍스트 포함)은 본문 슬롯(`::details-content`)의 `visibility` 계산값이 `hidden`이나 `collapse`이면 `display` 값과 상관없이 건너뛰며, 그 외에는 `display` 계산값이 `none`이면 건너뛰고 `contents`이면 잰다. 그 밖의 `display` 값에서는 `content-visibility` 계산값이 `hidden`일 때 건너뛴다. 닫힌 `details`의 본문은 기본적으로 숨겨지며, 작성자 CSS에 따라 표시 여부가 달라질 수 있다. 브라우저가 슬롯의 계산 스타일을 빈 값으로 돌려주면 `open` 속성이 없는 `details`를 닫힌 것으로 본다. `details` 바로 아래의 텍스트는 슬롯 자체의 배경색을 바탕 위에 합성한 뒤 슬롯의 글자색으로 잰다. 슬롯은 `details`의 글자색을 상속하며 작성자 CSS로 글자색을 따로 지정할 수 있다. 슬롯의 글자색을 읽을 수 없으면 `details`의 글자색으로 잰다. 그 밖의 `opacity`는 합성해 잰다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `rendered()`·`visible()`·`shapeShown()`·`inClosedSlot()`·`textColorOf()`·`slotFill()`과 `scripts/contrast-page.test.mjs` 참조).
 - SVG: 보이는 도형의 stroke와 fill을 각각 재고 도형 수를 출력한다. 도형 자신의 `stroke-opacity`·`fill-opacity`와 SVG 안 `<g>`를 포함한 모든 조상의 opacity를 곱한다. SVG 안 `<text>`는 fill을 글자 기준으로 잰다. 아무것도 칠하지 않는 SVG의 수도 출력한다. 바탕은 DOM 조상에서 읽으므로 같은 SVG 안에서 도형 아래 깔린 다른 도형은 바탕으로 보지 않는다. `<use>`의 대상 내부와 그라데이션·패턴 칠은 재지 않으며 그라데이션·패턴 칠의 수를 출력한다.
-- 표본이 설명용으로만 그리는 점선 표시(`vendor/RULES.md`의 “Annotation marks”)는 3:1을 기준으로 잰다. 고정 셀과 면제 영역 밖에서 보이는 요소의 `outline`이나 `border`의 한 변이 점선이고, 폭이 0보다 크며, 계산된 색이 해당 요소에서 구한 `--tasty-specimen-annotation-border`의 색과 허용 오차 안에서 일치하면 표시로 본다. 다른 토큰을 쓰거나 색을 직접 지정해도 같은 기준을 적용한다. 요소 하나를 표시 하나로 센다. 바깥쪽 `outline`은 요소 아래 바탕에서 재고, `outline-offset`이 음수인 `outline`은 요소 자체의 채움 위에서 잰다. 배경 레이어가 여러 개면 레이어마다 자기 `background-clip`을 따른다. `border` 아래에는 그 값이 `border-box`인 배경 레이어만 깔린 것으로 보며, 배경색은 마지막 레이어의 `background-clip`을 따른다. 테두리 아래에 깔린 배경 레이어가 없으면 요소 아래 바탕에서 잰다. 색이 일치하는 변이 여러 개면 대비가 가장 낮은 변으로 판정한다. 3:1에 못 미치면 페이지의 다른 대비 미달과 같이 실패로 센다. 바탕은 위 레이어부터 읽고, 선을 확실히 덮는 레이어가 나올 때까지 아래 레이어와 조상 배경을 계속 읽는다. 배경 이미지 레이어가 아래를 가리려면 `background-clip`이 `border-box`이고, 크기가 `auto`이며 양방향으로 반복되고, 레이어 안의 색을 모두 읽었고 그 색이 모두 불투명해야 한다. 배경색은 불투명하면 아래를 가린다. 두 경우 모두 배경을 칠한 요소와 모든 조상의 `opacity`가 1이어야 한다. 선 아래 드러나는 바탕에 이미지나 색이 둘 이상인 그라데이션이 있을 때만 그림 바탕으로 세며, 대비는 판정하지 않는다. 요약 줄에 찾은 표시 수, 판정한 칠 수, 그림 바탕 위에 놓인 칠 수를 출력한다. 조상 배경으로 칠한 scrim은 바탕 계산에 넣는다. `border` 아래에서는 요소 자신의 의사 요소를 읽지 않는다. 상자 안쪽에서 시작하면 테두리 아래에 닿지 않을 수 있다. 조상의 의사 요소와 `outline` 바탕의 의사 요소는 `position: absolute`로 배치되고 요소 상자를 덮을 만큼 큰 `::before`·`::after`의 배경색만 바탕 계산에 넣는다. 표시를 scrim 위에 두지 않는다는 배치 규칙은 이 검사에서 판정하지 않는다([`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `pageLib()`에 있는 `measureMarks()`와 [`scripts/contrast-page.test.mjs`](../../scripts/contrast-page.test.mjs) 참조).
+- 표본이 설명용으로만 그리는 점선 표시(`vendor/RULES.md`의 “Annotation marks”)는 3:1을 기준으로 잰다. 고정 셀과 면제 영역 밖에서 보이는 요소의 `outline`이나 `border`의 한 변이 점선이고, 폭이 0보다 크며, 계산된 색이 해당 요소에서 구한 `--tasty-specimen-annotation-border`의 색과 허용 오차 안에서 일치하면 표시로 본다. 다른 토큰을 쓰거나 색을 직접 지정해도 같은 기준을 적용한다. 요소 하나를 표시 하나로 센다. 바깥쪽 `outline`은 요소 아래 바탕에서 재고, `outline-offset`이 음수인 `outline`은 요소 자체의 채움 위에서 잰다. 배경 레이어가 여러 개면 레이어마다 자기 `background-clip`을 따른다. `border` 아래에는 그 값이 `border-box`인 배경 레이어만 깔린 것으로 보며, 배경색은 마지막 레이어의 `background-clip`을 따른다. 테두리 아래에 깔린 배경 레이어가 없으면 요소 아래 바탕에서 잰다. 색이 일치하는 변이 여러 개면 대비가 가장 낮은 변으로 판정한다. 3:1에 못 미치면 페이지의 다른 대비 미달과 같이 실패로 센다. 바탕은 위 레이어부터 읽고, 선을 확실히 덮는 레이어가 나올 때까지 아래 레이어와 조상 배경을 계속 읽는다. 배경 이미지 레이어가 아래를 가리려면 `background-clip`이 `border-box`이고, 크기가 `auto`이며 양방향으로 반복되고, 레이어 안의 색을 모두 읽었고 그 색이 모두 불투명해야 한다. 배경색은 불투명하면 아래를 가린다. 두 경우 모두 배경을 칠한 요소와 모든 조상의 `opacity`가 1이어야 한다. 선 아래 드러나는 바탕에 이미지가 있거나 바탕의 색이 하나로 정해지지 않을 때(색이 둘 이상인 그라데이션, 선 자리를 다 칠하지 않는 레이어. `layersOf()`·`compose()` 참조)만 그림 바탕으로 세며, 대비는 판정하지 않는다. 요약 줄에 찾은 표시 수, 판정한 칠 수, 그림 바탕 위에 놓인 칠 수를 출력한다. 조상 배경으로 칠한 scrim은 바탕 계산에 넣는다. `border` 아래에서는 요소 자신의 의사 요소를 읽지 않는다. 상자 안쪽에서 시작하면 테두리 아래에 닿지 않을 수 있다. 조상의 의사 요소와 `outline` 바탕의 의사 요소는 `position: absolute`로 배치되고 요소 상자를 덮을 만큼 큰 `::before`·`::after`의 배경색만 바탕 계산에 넣는다. 표시를 scrim 위에 두지 않는다는 배치 규칙은 이 검사에서 판정하지 않는다([`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `pageLib()`에 있는 `measureMarks()`와 [`scripts/contrast-page.test.mjs`](../../scripts/contrast-page.test.mjs) 참조).
 - 비활성 조상(`:disabled`, `aria-disabled="true"`, `data-ink-why="disabled"`) 안: 등급 없는 비활성 토큰만 등급을 면제한다. 그 밖의 잉크는 일반 기준으로 잰다.
 - 측정 0건, 알 수 없는 예외 id, 페이지 오류도 실패다.
 - 표본 밖의 머리글·사이드바·푸터도 같은 기준으로 잰다. 사이트 패스와 같은 잉크 불일치 면제 판정을 적용하며, 사이트 행의 대비 미달(`below`)과 잉크 불일치(`wrong ink`) 기록은 건마다 갤러리 검사 실패로 센다. 행별 요소 발견 수, 측정 수, 지정 잉크 출현 수에 따른 판정은 사이트 패스가 맡는다([`scripts/contrast-site.mjs`](../../scripts/contrast-site.mjs)의 `chromeFailures()`와 [`scripts/contrast-page.test.mjs`](../../scripts/contrast-page.test.mjs) 참조).
 
 사이트 페이지는 기본 언어의 갤러리 밖에 있는 빌드된 페이지 전부(랜딩, 가이드, 디자인, privacy, 모든 언어)다. 다른 언어의 `design/gallery/*`도 여기에 들어가며, 사이트 패스는 `[data-gallery-page]` 안을 재지 않으므로 그 페이지에서는 표본을 뺀 공통 부분만 잰다. 기본 언어가 아닌 언어마다 갤러리 페이지 수가 맞지 않거나, 표본 페이지에 `[data-gallery-page]`가 정확히 1개가 아니면 실패한다. 언어 하나당 15페이지 × 2폭 × 2테마가 는다. 기준은 `vendor/tokens/ground-ink-rules.json`의 `site.places`이고 `vendor/RULES.md` 15절이 같은 내용을 설명한다. 검사 브라우저 컨텍스트의 언어는 기본 언어(`CHECK_LOCALE`, `en-US`)로 고정한다. 루트 랜딩은 저장된 언어 선택이 없으면 브라우저 언어에 맞는 다른 언어의 랜딩으로 보낼 수 있기 때문이다. 사이트 패스는 요청한 경로와 열린 문서의 경로가 다르면 실패한다(`scripts/contrast-site.mjs`의 `openPage()`).
 
-- 패스: 각 페이지를 넓은 화면(1440px)과 좁은 화면(390px)에서 잰다. 넓은 화면에서는 랜딩 창의 나머지 탭, 포인터 올림과 누름, 키보드 포커스, 검색 결과도 잰다. 포인터 패스는 행의 선택자 대안마다 그 대안이 나타나는 페이지 중 사이트 페이지 목록에서 가장 앞선 페이지를 고른다. 사이트 페이지 목록과 해당 대안이 나타나는 페이지 집합이 실행 간에 각각 같으면 같은 페이지를 기록한다(`scripts/contrast-site.mjs`의 `recordFound()`·`orderFound()`).
+- 패스: 각 페이지를 넓은 화면(1440px)과 좁은 화면(390px)에서 잰다. 좁은 화면에서는 사이트 머리글의 메뉴 서랍(`drawerPass()`)과 모든 언어 랜딩 창의 사이드바 서랍(`landingDrawerPass()`)을 열어서도 잰다. 랜딩 서랍이 열린 동안 scrim 아래는 페이지가 `under-scrim`으로 표시한다. 넓은 화면에서는 랜딩 창의 나머지 탭, 포인터 올림과 누름, 키보드 포커스, 검색 결과도 잰다. 포인터 패스는 행의 선택자 대안마다 그 대안이 나타나는 페이지 중 사이트 페이지 목록에서 가장 앞선 페이지를 고른다. 사이트 페이지 목록과 해당 대안이 나타나는 페이지 집합이 실행 간에 각각 같으면 같은 페이지를 기록한다(`scripts/contrast-site.mjs`의 `recordFound()`·`orderFound()`).
 - 키보드 포커스 패스는 랜딩, first-look 가이드, 설정 가이드를 연다. 처음 14번의 Tab에서는 `focus` 행에 해당하는 정지점을 모두 잰다. 그 뒤에는 `FOCUS_FRAMES`가 페이지마다 정한 스크롤 틀만 재고, 모든 종류를 한 번 이상 재거나 Tab을 총 120번 누르면 멈춘다. 틀은 `:focus-visible`에 맞고 윤곽선(`outline`)이 보여야 한다. `:focus-visible`에 맞지 않거나 윤곽선 스타일이 `none`이거나 폭이 0이거나 칠이 없으면 잉크 불일치(`wrong ink`)로 실패한다. 그 밖의 정지점은 행이 정한 속성을 읽는다(입력은 테두리). 정한 틀 종류를 한 번도 재지 못하면 사이트 검사가 실패하고, 페이지와 선택자를 실패 상세 줄과 `--json` 사이트 결과의 `focusMissing`에 남긴다([`scripts/contrast-site.mjs`](../../scripts/contrast-site.mjs)의 `walkFocus()`, [`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `measureFocus()`, [`scripts/contrast-page.test.mjs`](../../scripts/contrast-page.test.mjs) 참조).
 - 행: 선택자가 어느 페이지에서도 요소를 찾지 못하면 실패한다. 요소를 하나도 재지 못해도, 등급에 못 미쳐도, 어떤 행도 지정하지 않은 잉크를 보여도 실패한다. 행이 읽는 SVG 칠마다 그 행에 적용되는 기준(토큰·대비 등급)으로 판정하고, 실패 상세에 읽은 칠 수와 토큰과 다른 칠 수를 붙인다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `rowInks()`·`judgeInks()`와 `scripts/contrast-page.test.mjs` 참조). 행이 토큰과 다른 잉크를 읽었을 때, 같은 요소를 가리키는 다른 행이 자기 토큰에 맞는 잉크를 읽으면 그 건의 잉크 불일치(`wrong ink`)를 면제한다. 이 면제는 사이트 패스의 일반 측정·랜딩 탭·메뉴·검색·언어 단계와 갤러리 페이지 공통 부분에서 `measureRows()`로 머문 상태를 재는 행에만 적용한다. 포인터 올림·누름은 `measureAimed()`로, 포커스는 `measureFocus()`로 잰다. 두 행은 같은 종류여야 하고 의사 요소(`::before`·`::after`·`::placeholder` 또는 없음)도 같아야 한다. 다른 행의 상태는 `focus`를 제외한 같은 상태이거나, 측정한 행이 일반(`rest`)일 때 선택(`selected`)이어야 한다. 대비 미달(`below`)과 지정 잉크 출현 수는 면제와 관계없이 센다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `measureRows()`와 `scripts/contrast-page.test.mjs` 참조).
 - 여러 잉크를 묶는 행: 한 선택자를 여러 행이 나눠 쓰거나 `a`처럼 범위가 넓거나 `.shell`처럼 창 그림 전체를 가리키는 행이다. 해당 잉크가 한 번 이상 나타나면 되고, 요소마다 등급은 그대로 잰다.
 - 행이 없는 것: 보이는 글자, 생성 내용(`::before`, `::after`), 입력값, placeholder는 4.5로 잰다. 24px 이상 또는 18.66px 이상 굵은 글자는 3이다. SVG 도형은 3이다. 브라우저가 그리지 않는 내용은 재지 않으며, `details`의 첫 `summary`는 재고 본문(`details` 바로 아래의 텍스트 포함)은 본문 슬롯(`::details-content`)의 `visibility` 계산값이 `hidden`이나 `collapse`이면 `display` 값과 상관없이 건너뛰며, 그 외에는 `display` 계산값이 `none`이면 건너뛰고 `contents`이면 잰다. 그 밖의 `display` 값에서는 `content-visibility` 계산값이 `hidden`일 때 건너뛴다. 닫힌 `details`의 본문은 기본적으로 숨겨지며, 작성자 CSS에 따라 표시 여부가 달라질 수 있다. 브라우저가 슬롯의 계산 스타일을 빈 값으로 돌려주면 `open` 속성이 없는 `details`를 닫힌 것으로 본다. `details` 바로 아래의 텍스트는 슬롯 자체의 배경색을 바탕 위에 합성한 뒤 슬롯의 글자색으로 잰다. 슬롯은 `details`의 글자색을 상속하며 작성자 CSS로 글자색을 따로 지정할 수 있다. 슬롯의 글자색을 읽을 수 없으면 `details`의 글자색으로 잰다(`scripts/contrast-page.mjs`의 `pageLib()`에 있는 `scan()`·`inClosedSlot()`·`textColorOf()`·`slotFill()`과 `scripts/contrast-page.test.mjs` 참조).
-- 바탕: 불투명한 칠까지 조상을 합성한다. 그라데이션은 색 지점마다 재서 가장 낮은 값을 쓰고, 그림 바탕 위 글자는 값을 잴 수 없어 실패한다. 재는 값은 바탕의 실제 값이며 행의 `grounds`와 대조하지는 않는다.
+- 바탕: 요소와 조상의 배경을 칠하는 순서대로 레이어마다(배경 이미지 하나가 한 레이어) 합성하고, 아래를 확실히 가리는 레이어에서 멈춘다. 글자 자리를 다 칠하지 않는 레이어는 칠하지 않은 자리의 바탕도 함께 잰다. 글자 자리는 화면에 놓인 글자의 위치로 정한다([`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `pageLib()`에 있는 `groundsOf()`·`textPlace()`·`elementPlace()`·`layersOf()`·`compose()` 참조). 그라데이션은 색 지점과 그 사이에 칠하는 색을 재서 가장 낮은 값을 쓴다([`scripts/contrast-page.mjs`](../../scripts/contrast-page.mjs)의 `pageLib()`에 있는 `readGradient()`와 [`scripts/contrast-browser.test.mjs`](../../scripts/contrast-browser.test.mjs) 참조). 그림 바탕 위 글자는 값을 잴 수 없어 실패하고, 합성할 바탕 조합이 상한(`MAX_PAIRS`)을 넘는 글자도 그림 바탕으로 보아 실패한다. 재는 값은 바탕의 실제 값이며 행의 `grounds`와 대조하지는 않는다.
 - 예외: 규칙 파일의 `exceptions` id를 쓴 `data-audit-exempt`와 `data-ink-grade="none"`만 인정한다. 쓰인 횟수를 출력한다.
 - 고정 마크업: 릴리스 버전, 번역 상태, 가이드 본문에 따라 달라 빌드 결과에 없는 행(메모, 작은 제목, 링크 속 코드, 인용 속 링크, 버전 칩)은 `contrast-site.mjs`의 `FIXTURES`로 넣어 재고, 출력에 행 이름을 적는다. 규칙이 깨지면 다른 잉크가 나와 실패한다. 실제 페이지에 그 요소가 있다는 뜻은 아니다.
 - 재지 않는 것: 데모의 오버레이(설정 창, 명령 팔레트 등)는 갤러리에서 잰다. 일반 포인터 패스(`pointerPass()`)는 검색 결과와 언어 메뉴 선택자를 건너뛴다. 둘은 각각 검색 패스(`searchPass()`)와 언어 목록 패스(`langPass()`)에서 잰다. 일반 포인터 패스는 그 밖에 넓은 화면의 기본 측정에서 발견한 선택자 대안마다 앞서 정한 페이지에서 대상 하나의 측정을 시도한다. 대상은 `scripts/contrast-page.mjs`의 `aim()`이 고르며, `aria-current`가 없는 후보를 우선한다.
@@ -181,11 +181,18 @@
   합성 값의 재료와 토큰의 의미는 리뷰에서 판단한다.
   변수 함수 표기와 토큰 이름 문법은 별개의 규칙이며, 세부 기준은 [`vendor/TOKENS.md`의 Adding a token](../../vendor/TOKENS.md#adding-a-token)과 검사기 docstring에 있다.
 - `scripts/design-tokens/gen_tokens_json.py`로 `vendor/tokens/tasty.tokens.json`을 다시 만들고 `git diff --exit-code`로 커밋된 파일과 차이가 없는지 확인한다. 이어 `scripts/design-tokens/verify_tokens_json.py`로 이름, 값, 별칭, Latte 값과 CSS에서 추론한 `$type`을 대조한다. 최상위 `$description` 한 필드를 제외하면 JSON은 손으로 고치지 않는다.
-- `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L56-L57)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험 파일도 자동으로 찾아 실행하므로, 빌드 결과(`dist`)가 없으면 실패한다.
+- `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L56-L57)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험(Linux 전용), 배너 더보기 메뉴 시험, 모션 감소 설정의 팝업 키 입력 시험, 랜딩 사이드바 서랍 시험, 대비 측정 브라우저 시험도 자동으로 찾아 실행하므로 빌드 결과(`dist`)와 Chromium이 필요하다.
 - `npm ci`와 `npm run build`를 실행한다. 빌드 직후 `node --test scripts/contrast-cli.test.mjs`를 별도 단계로 실행한다. 이 시험은 Linux 전용이며 `/proc`를 읽고 `mkfifo`로 FIFO를 만든다. 이어 Chromium을 설치하고 `npm run check-contrast`를 실행한다(위 "렌더링 대비 검사").
+- Chromium에서 작은 HTML을 측정하는 시험은 `scan()`·`measureMarks()`·`measureRows()`·`measureGallery()`·`recordAlts()`·`measurePointer()`·`recordReading()`·`walkFocus()`를 검증한다. [contrast-browser.test.mjs](../../scripts/contrast-browser.test.mjs)
 - `scripts/design-tokens/verify_ground_ink_tokens.py`로 `vendor/tokens/ground-ink-rules.json`의 토큰 목록을 토큰 CSS와 대조한다.
 - `npm run check-tokens-copy`로 `vendor/tokens.css`가 되풀이하는 1단계 값이 `vendor/tokens/primitives.css`와 같은지 확인한다.
 - `npm run check-icons`로 `vendor/icons/*.svg`와 `vendor/components/core/Icon.jsx`가 같은 글리프를 그리는지 원문을 비교한다.
+- 배너 더보기 메뉴 단계는 워크플로가 취소되지 않았고 Chromium 설치에 성공했으면 앞 검사가 실패해도 [`scripts/banner-more.test.mjs`](../../scripts/banner-more.test.mjs)를 3분 제한으로 실행한다. 빌드된 갤러리에서 한 JS 작업 안에 트리거의 `click()`을 두 번 호출하거나, 다른 컨트롤에서 누른 Space를 트리거에서 뗄 때 문서의 `keyup` 핸들러에서 트리거의 `click()`을 0·1·2회 호출해 메뉴 토글을 확인한다. 포인터 시험은 열린 메뉴의 트리거를 눌러 닫는 동작, 트리거와 터미널 본문에서 각각 뗄 때의 메뉴 상태, 다시 열릴 때의 포커스를 확인한다.
+- 다음 단계는 같은 조건과 3분 제한으로 [`scripts/reduce-keys.test.mjs`](../../scripts/reduce-keys.test.mjs)를 실행한다. 모션 감소 설정을 켠 상태와 기본 상태에서 Tools 메뉴를 열었을 때의 포커스와 첫 ↓ 입력, 갤러리 방 크기가 바뀔 때의 메뉴 크기 조정을 확인한다. 모션 감소 설정에서는 메뉴가 포커스를 받는 순간의 ↓ 입력과 Columns 선택기의 첫 Tab·Esc 동작도 확인한다. 세부 판정은 시험 파일에 있다.
+  랜딩 검색의 포커스는 [`searchCloseFocus`](../../scripts/reduce-keys.test.mjs#L203)와 [`searchTabFocus`](../../scripts/reduce-keys.test.mjs#L263)에서 확인한다.
+- 마지막 단계는 같은 조건과 5분 제한으로 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)를 실행한다. 700px 이하 랜딩 창의 사이드바 서랍을 확인한다. 세부 판정은 시험 파일에 있다.
+  키 포커스를 가진 팝업 아래 랜딩 창의 그림은 [`popupKeyFocus`](../../scripts/landing-drawer.test.mjs#L1269)와 [`searchUnderWindow`](../../scripts/landing-drawer.test.mjs#L1303)에서, 검색 바와 그 터미널의 키 포커스 그림은 [`searchKeyFocus`](../../scripts/landing-drawer.test.mjs#L1340)에서 확인한다.
+- 세 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
 
 ## 빌드
 
@@ -264,13 +271,12 @@ npm run stamp content/en/index.md
 - 언어 행이 아직 없는 사전도 등록하면 대조한다. 번역을 끝낸 뒤 행을 더할 수 있다.
 - 없는 언어를 다른 언어로 대체하지 않는다. `langRow`, `dictionaryFor`는 예외를 던진다.
 - 사전에 넣지 않는 곳: 영어로 고정한 `src/lib/design.ts`의 `GALLERY_INTROS`, `DESIGN_GROUPS`, `TokenSystem.astro`, `vendor/gallery/`.
-- `AppShell`은 `client:visible` 섬이다. 섬에서 사전을 import하면 모든 언어 문구가 브라우저로 가므로 현재 언어의 값(`landing.shellDoc`)만 props로 넘긴다.
+- `AppShell`은 `client:load` 섬이다. 섬에서 사전을 import하면 모든 언어 문구가 브라우저로 가므로 현재 언어의 값(`landing.shellDoc`, `landing.shellSidebar` 등)만 props로 넘긴다.
 - `privacy`의 본문 값은 HTML로 출력한다.
 
 Astro 내장 i18n은 쓰지 않는다. 7.3.1에서 확인한 결과 `i18n` 설정은 페이지를 만들어 주지 않고(경로는 어차피 `getStaticPaths`가 만든다), `Astro.preferredLocale`은 정적 빌드에서 `undefined`이며, `astro:i18n`은 `scripts/`와 Markdown 처리기에서 읽지 못해 언어 목록이 둘이 된다. `fallback`은 번역이 빠져도 빌드를 통과시켜 위 규칙과 반대다.
-`Base.astro`는 언어 행의 `shareImage`로 1200×630 공유 이미지의 절대 주소를 `og:image`로 내고 크기를 `og:image:width`와 `og:image:height`로 함께 알린다. `twitter:card`는 `summary_large_image`다. 새 언어의 이미지가 생기기 전에는 행에 있는 이미지를 가리키게 한다.
+`Base.astro`는 언어 행의 `shareImage`로 1200×630 공유 이미지의 절대 주소를 `og:image`로 내고 크기를 `og:image:width`와 `og:image:height`로 함께 알린다. `twitter:card`는 `summary_large_image`다. 새 언어는 자기 이미지가 생기기 전까지 이미 있는 다른 언어의 이미지를 가리키게 한다(`shareImage`는 있는 파일이어야 한다).
 네이버 Search Advisor의 사이트 소유 확인 태그(`naver-site-verification`)는 `src/pages/[...locale]/index.astro`의 `head` 슬롯에서 기본 언어일 때만 나가므로 `/`에만 있다.
-일본어와 중국어 행의 `shareImage`는 자기 이미지가 생기기 전까지 영어 이미지를 가리킨다.
 
 ## 방문자 분석
 
@@ -641,7 +647,7 @@ mocha 로 시작한다. 첫 페인트 전에 인라인 스크립트가 적용해
 
 **동작한다.** 탭을 고르고 닫고 열 수 있고(마크다운 탭은 패인을 마크다운 서피스로 바꾼다. 키보드는 활성 탭에 Tab 정지점 하나를 두고 좌우 방향키, Home, End로 탭을 고른다. 활성 탭의 닫기 단추가 다음 정지점이고, 닫으면 포커스는 활성 탭으로, 탭이 없으면 새 탭 단추로 간다. 키트의 `Tab`을 바꾸지 않고 `AppShell.jsx`가 밖에서 속성을 붙인다),
 워크스페이스를 옮기고, 사이드바를 접고, 터미널 검색을 열고, 사이드바 버튼으로 Settings ·
-Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때문에 킷 프리뷰와 다른 점이 둘 있다.
+Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때문에 킷 프리뷰와 다른 점이 셋 있다.
 
 - **테마는 페이지의 것이다.** `site.js` 가 `window.tastyTheme` 로 getter/setter 를 내주고
   셸의 상태바와 Settings 창이 그것을 통해서만 테마를 읽고 쓴다 — 헤더 토글과 어긋날 수 없고
@@ -649,6 +655,10 @@ Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때
 - **오버레이는 `<body>` 끝의 고정 레이어로 나간다.** Settings 는 1100×700 이라 hero 가 셸에
   주는 프레임보다 크고, 도구 메뉴는 뷰포트 좌표에 앵커한다. 그림 안에 욱여넣어 줄이는 대신
   제 크기로 페이지 위에 띄운다.
+- **700px 이하에서는 사이드바가 서랍이다.** 인라인 사이드바를 그리지 않고, 탭 줄 첫 칸의 토글이 사이드바
+  전체를 그림 위에 서랍으로 연다. 상태바는 모든 폭에서 보인다. 앱에는 없는 사이트 전용 형태이며 모양과 동작의
+  정본은 갤러리 Layouts › Sidebar & rail의 서랍 표본(`vendor/gallery/layouts/sidebar-drawer.jsx`의 `LiveDrawer`)이다.
+  부품은 킷 `sidebar_drawer.jsx`, 동작 확인은 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)다.
 
 랜딩의 AppShell과 갤러리처럼 상호작용이 필요한 곳은 React를 실행한다.
 일반 가이드는 React 앱을 띄우지 않지만 테마·내비게이션을 위한 공용 사이트 스크립트는 사용한다.

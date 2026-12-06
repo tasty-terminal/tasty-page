@@ -42,7 +42,7 @@ function NotificationSummary({ counts = {}, latest = null, open = false, hover: 
   return (
     <div style={{ padding: "var(--tasty-notification-summary-pad)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <button type="button" {...hov} onClick={(e) => onOpen && onOpen(e.currentTarget.getBoundingClientRect())}
-        title={summaryLabel(counts)} aria-label={summaryLabel(counts)} aria-haspopup="dialog" aria-expanded={open}
+        title={summaryLabel(counts)} aria-label={summaryLabel(counts)} aria-haspopup="dialog" aria-expanded={open} data-notification-summary=""
         style={{ appearance: "none", border: 0, font: "inherit", textAlign: "left", cursor: "pointer", width: "100%", display: "flex", flexDirection: "column",
           padding: any && latest ? "0 var(--tasty-notification-summary-pad-x) var(--tasty-space-xs)" : "0 var(--tasty-notification-summary-pad-x)",
           borderRadius: "var(--tasty-radius)", background: bg, minWidth: 0 }}>
@@ -73,7 +73,7 @@ function RailNotificationSummary({ counts = {}, open = false, hover: forceHover,
   const bg = open ? "var(--tasty-notification-summary-bg-open)" : hover ? "var(--tasty-notification-summary-bg-hover)" : "transparent";
   return (
     <button type="button" {...hov} onClick={(e) => onOpen && onOpen(e.currentTarget.getBoundingClientRect())}
-      title={summaryLabel(counts)} aria-label={summaryLabel(counts)} aria-haspopup="dialog" aria-expanded={open}
+      title={summaryLabel(counts)} aria-label={summaryLabel(counts)} aria-haspopup="dialog" aria-expanded={open} data-notification-summary=""
       style={{ appearance: "none", border: 0, font: "inherit", cursor: "pointer", width: "var(--tasty-notification-rail-width)", minHeight: "var(--tasty-control-height)",
         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--tasty-space-xs)",
         padding: any ? "var(--tasty-space-xs) 0" : 0, borderRadius: "var(--tasty-radius)", background: bg, marginBottom: "var(--tasty-space-xs)" }}>

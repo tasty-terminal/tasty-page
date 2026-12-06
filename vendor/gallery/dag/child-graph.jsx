@@ -7,7 +7,8 @@ import { Kbd, MenuItem, Table, Tab, Button, Toast } from "../../components/index
 import { DagNode, elbow } from "../../ui_kits/terminal/dag.js";
 import { GraphStrip, CHILD_STATE, CHILD_STATE_ORDER } from "../../ui_kits/terminal/overlays/graph_view.jsx";
 import { ChildNode, ChildGraphWindow, ChildGraphSurface, ChildGraphSettings, MirrorBanner, RestartNotice, CHILD_SMALL, CHILD_SMALL_BASE, CHILD_LARGE, CHILD_LARGE_BASE,
-  CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST, CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL } from "../../ui_kits/terminal/overlays/child_graph.jsx";
+  CHILD_MIRROR, CHILD_MIRROR_BASE, CHILD_MIRROR_LOST, CHILD_CROSS, CHILD_CHAIN, CHILD_CHAIN_CUT, CHILD_GAP_SIDES, CHILD_GAP_CYCLE, GAP_REASONS, CHILD_EXTERNAL,
+  CHILD_HOP, CHILD_HOP_BASE, CHILD_HOP_PENDING, CHILD_HOP_TIMEOUT, CHILD_HOP_UNSUPPORTED } from "../../ui_kits/terminal/overlays/child_graph.jsx";
 import { GRAPH_COPY, GRAPH_LANGS, gt } from "../../ui_kits/terminal/overlays/graph_copy.js";
 import { Frame, ChildView } from "./graph-shared.jsx";
 import { BasePicker, PICKER_ONE_WINDOW } from "../../ui_kits/terminal/overlays/child_base_picker.jsx";
@@ -23,9 +24,12 @@ const Badge = ({ tag }) => (
   <span style={{ ...cap, padding: "0 var(--tasty-space-xs)", borderRadius: "var(--tasty-radius-sm)", border: "var(--tasty-border-width) solid var(--tasty-border-default)",
     color: "var(--tasty-text-secondary)" }}>{tag}</span>
 );
-const Labelled = ({ label, tag, children }) => (
+// gcap: the label is the writing about the specimen (g-cap, font-prose) rather than the mono cap
+const Labelled = ({ label, tag, gcap = false, children }) => (
   <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
-    <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>{[].concat(tag || []).map((t) => <Badge key={t} tag={t} />)}<span style={cap}>{label}</span></span>
+    <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>{[].concat(tag || []).map((t) => <Badge key={t} tag={t} />)}{gcap
+      ? <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>{label}</span>
+      : <span style={cap}>{label}</span>}</span>
     {children}
   </div>
 );
@@ -68,7 +72,9 @@ function CopyTable() {
 // the scrim, the popup centred, or fitted to the window's top left when the window is smaller than the popup.
 // Over the window the whole window is the popup's scope, so a press on the scrim outside the frame belongs to the
 // popup: it keeps key focus there (blurring and refocusing the frame so its key routing hears it), and Esc still reaches it.
-function OverWindow({ w = 760, h = 560, fitted = false, lang, children }) {
+// held: a fixed View frame is a picture, inert with no pointer, so its shrink, close and canvas controls take neither
+// focus nor keys (the held frames' convention below).
+function OverWindow({ w = 760, h = 560, fitted = false, held = false, lang, children }) {
   const layer = React.useRef(null);
   const scrimPress = (e) => {
     const frame = layer.current && layer.current.firstElementChild;
@@ -78,7 +84,7 @@ function OverWindow({ w = 760, h = 560, fitted = false, lang, children }) {
     frame.focus();
   };
   return (
-    <div lang={lang} onMouseDown={scrimPress} style={{ position: "relative", width: w, height: h, flex: "none" }}>
+    <div lang={lang} {...(held ? { inert: "" } : { onMouseDown: scrimPress })} style={{ position: "relative", width: w, height: h, flex: "none", ...(held ? { pointerEvents: "none" } : null) }}>
       <div data-audit-exempt="under-scrim"><ShellMock size={[w, h]} under /></div>
       <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", borderRadius: "var(--tasty-radius)" }} />
       <div ref={layer} style={{ position: "absolute", inset: 0, display: "flex", alignItems: fitted ? "flex-start" : "center", justifyContent: fitted ? "flex-start" : "center" }}>{children}</div>
@@ -86,15 +92,30 @@ function OverWindow({ w = 760, h = 560, fitted = false, lang, children }) {
   );
 }
 
-// A → B and a gap under B for one reason, so each reason's drawer can be drawn (timeout adds the next try).
+// A → B and a gap under B for one reason, so each reason's drawer can be drawn.
 const gapChain = (reason) => [CHILD_CHAIN[0], CHILD_CHAIN[1], { id: "g_x", kind: "gap", reason, parent: "s_B1", host: "gpu-box", via: ["lab-build"],
-  lastReached: "linux-build · s_B1", ...(reason === "timeout" ? { nextTry: "in 8s" } : {}) }];
+  lastReached: "linux-build · s_B1" }];
+
+// The base picker's tree for the graph hop frames: one window, this computer's ci workspace with its three local
+// terminals (s_b1 and s_b3 under the summary parent, s_b2 under s_b1), so the header shows the base the canvas
+// draws (s_b1).
+const HOP_WINDOWS = [{ id: "w1", n: 1, current: true, categories: [{ id: 0, reserved: true, workspaces: [
+  { id: "ws-ci", name: "ci", status: "agent", panes: [{ tabs: [
+    { title: "linux-build", surfaces: [{ id: "s_b1", name: "linux-build" }] },
+    { title: "linux-test", surfaces: [{ id: "s_b2", name: "linux-test" }] },
+    { title: "linux-lint", surfaces: [{ id: "s_b3", name: "linux-lint" }] },
+  ] }] },
+] }] }];
+// The graph hop parent (a read-only ancestor drawn from a summary), changed for a partial summary or a machine name.
+const hopCard = (over) => ({ ...CHILD_HOP[0], ...over });
+const hopNodes = (over) => CHILD_HOP.map((n) => (n.id === "s_a7" ? { ...n, ...over } : n));
 
 // The collapse round trip, live: the surface is too small, so the popup stands as the show button; pressing it
 // shows the popup over the window, and the shrink button or an Esc the body does not use folds it back. The
 // popup stays mounted while folded, so whatever was selected, opened or pushed is there when it is shown again.
 // Key focus follows the app: folding hands it to the show button, so Enter shows the popup again, and showing
-// hands it to the popup, so Esc reaches it; Esc after a click outside the popup does nothing to it.
+// hands it to the popup, so Esc reaches it; Esc after a click outside the popup does nothing to it. Holding the Enter
+// that folded it does not show it again: the show button acts on a new press only.
 function CollapseRoundTrip() {
   const [open, setOpen] = React.useState(false);
   const [closed, setClosed] = React.useState(false);
@@ -168,14 +189,14 @@ export function ChildGraphSection() {
           </View>
         </Views>
         <Meta
-          specs={[["box", "168 × 48 · the DAG card (dag-node-*)"], ["name", "nickname → role → id (mono 11)"], ["meta", "glyph mono · STATE caps 10 in the label font · id mono right · another machine: its host text in the id's slot (profile name mono, else attach.mirror_pill_label in the label font), max 50% of the row, ellipsis"], ["dimmed", "exited only, dag-node-dim-opacity (the rest column shows it)"], ["base chip", "16 tall · 4 above the card · label micro · text-secondary on bg-sidebar · border-default, the partition edge on the base canvas"], ["selection", "the DAG ring, 2px accent, 1px offset"], ["hover", "the DAG hover wash — not shown, see the note"], ["external", "dashed border · link glyph · key in mono · no state"], ["read-only ancestor", "dashed border · remote glyph · “Not mirrored” · its machine's host text"], ["this computer", "no machine name — the terminal glyph and the id"]]}
+          specs={[["box", "168 × 48 · the DAG card (dag-node-*)"], ["name", "nickname → role → id (mono 11)"], ["meta", "glyph mono · STATE caps 10 in the label font · id mono right · another machine: its host text in the id's slot (profile name mono, else attach.mirror_pill_label in the label font), max 50% of the row, ellipsis"], ["dimmed", "exited only, dag-node-dim-opacity (the rest column shows it)"], ["base chip", "16 tall · 4 above the card · label micro · text-secondary on bg-sidebar · border-default, the partition edge on the base canvas"], ["selection", "the DAG ring, 2px accent, 1px offset"], ["hover", "the DAG hover wash · a card that is not a surface (external, read-only ancestor): name and meta in text-on-active, held in the graph hop specimen's hover view · surface cards: not shown, see the note"], ["external", "dashed border · link glyph · key in mono · no state"], ["read-only ancestor", "dashed border · remote glyph · “Not mirrored” · its machine's host text"], ["this computer", "no machine name — the terminal glyph and the id"]]}
           tokens={[{ tok: "--tasty-graph-base-chip-height", use: "16" }, { tok: "--tasty-dag-node-selected-ring-offset", use: "1 between the card and the ring" }, { tok: "--tasty-graph-base-chip-gap", use: "4" }, { tok: "--tasty-dag-status-running", use: "active", color: "var(--tasty-dag-status-running)" }, { tok: "--tasty-dag-status-ready", use: "idle", color: "var(--tasty-dag-status-ready)" }, { tok: "--tasty-dag-phase-awaiting", use: "needs_input", color: "var(--tasty-dag-phase-awaiting)" }, { tok: "--tasty-dag-status-waiting", use: "stale", color: "var(--tasty-dag-status-waiting)" }, { tok: "--tasty-dag-status-cancelled", use: "exited", color: "var(--tasty-dag-status-cancelled)" }, { tok: "--tasty-dag-status-unknown", use: "unknown", color: "var(--tasty-dag-status-unknown)" }, { tok: "--tasty-accent-remote-raised", use: "remote glyph", color: "var(--tasty-accent-remote-raised)" }]} />
         <Note>Hover is the DAG card's <code>dag-node-hover-bg</code> wash, unchanged. Measured over every state it drops the state label below 4.5:1 on active, idle, stale and exited in Mocha and Latte, and the DAG card has the same gap. The grid leaves hover out until that token is settled for both graphs; see the question list.</Note>
         <Dont>Do not mark the base with the accent border or a second ring: the accent border already means <i>active</i> and the ring means <i>selected</i>, and the base can be both.</Dont>
       </Spec>
 
       <Spec id="child-card-and-dag-card-lod" title="Level of detail — child card and DAG card"
-        when={<>Both cards change content, never size, at the same zoom tiers: <b>full</b> (≥ 70%) both rows · <b>compact</b> (≥ 40%) glyph + name · <b>block</b> (&lt; 40%) state fill only. The base chip stays at every tier. A card from another machine shows the machine's name at <b>full</b> only; at <b>compact</b> the remote glyph says <i>another machine</i>, at <b>block</b> nothing does, and at every tier the tooltip ends with the machine's name and the drawer names it.</>}>
+        when={<>Both cards change content, never size, at the same zoom tiers: <b>full</b> (≥ 70%) both rows · <b>compact</b> (≥ 40%) glyph + name · <b>block</b> (&lt; 40%) state fill only. The base chip stays at every tier. A card from another machine shows the machine's name at <b>full</b> only; at <b>compact</b> the remote glyph says <i>another machine</i>, at <b>block</b> nothing does, and at every tier the tooltip carries the machine's name, in the order of the remote card's tooltip rule (Across machines: “name — STATE — machine — id”, the id left off when the name is the id), and the drawer names it.</>}>
         <Stage variant="grid" style={{ display: "flex", flexDirection: "column", gap: 16, padding: 20 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
             {["full", "compact", "block"].map((l) => <Labelled key={l} label={`child · ${l}`}><Card node={S("needs_input", { nickname: "reviewer" })} lod={l} base={l !== "full"} /></Labelled>)}
@@ -206,8 +227,8 @@ export function ChildGraphSection() {
             <Frame label="large — full tree on: depth 5, six siblings, a mirrored remote branch" w={760} h={460}><ChildView nodes={CHILD_LARGE} baseId={CHILD_LARGE_BASE} full /></Frame>
           </>)}
         </Stage>
-        <Meta specs={[["off", "base + ancestors to the root + all descendants"], ["on", "every node under that root"], ["layout", "column = depth (168 + 32) · row = leaf (48 + 24) · parent centred on its children · 20 top room for the base chip"], ["fit on open", "≤ 100%; a large tree lands in compact or block"]]}
-          tokens={[{ tok: "--tasty-dag-layer-gap", use: "32" }, { tok: "--tasty-dag-sibling-gap", use: "24" }]} />
+        <Meta specs={[["off", "base + ancestors to the root + all descendants"], ["on", "every node under that root"], ["layout", "column = depth (168 + 32) · row = leaf (48 + 24) · parent centred on its children · top room for the base chip"], ["poll", "the Task DAG's 0.5s (Graph view › shared) · a state change repaints the card, never moves it"], ["chip room", "above row 0: graph-base-chip-height 16 + graph-base-chip-gap 4 = 20 · no token of its own · rows below take the chip inside the 24 sibling gap"], ["fit on open", "≤ 100%; a large tree lands in compact or block"]]}
+          tokens={[{ tok: "--tasty-dag-layer-gap", use: "32 between columns" }, { tok: "--tasty-dag-sibling-gap", use: "24 between rows" }, { tok: "--tasty-graph-base-chip-height", use: "16 + gap = top room" }, { tok: "--tasty-graph-base-chip-gap", use: "4 + chip = top room" }]} />
       </Spec>
 
       <Spec id="child-edges-one-relation" title="Edges — one relation"
@@ -232,11 +253,13 @@ export function ChildGraphSection() {
           <ChildGraphWindow />
         </Stage>
         <Views>
+          {/* Views are pictures: inert with no pointer, so their close buttons, field and node buttons take no Tab stop,
+              focus or keys. The live popup is the demo above. */}
           <View name="child-popup-full-tree" label="Full tree on, the parent selected">
-            <ChildGraphWindow nodes={CHILD_LARGE} baseId={CHILD_LARGE_BASE} initial={{ full: true, selected: "s_c2" }} />
+            <div inert="" style={{ pointerEvents: "none" }}><ChildGraphWindow nodes={CHILD_LARGE} baseId={CHILD_LARGE_BASE} initial={{ full: true, selected: "s_c2" }} /></div>
           </View>
           <View name="child-popup-locales" label="ko, ja, zh-Hans">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+            <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: 16 }}>
               {["ko", "ja", "zh-Hans"].map((l) => <ChildGraphWindow key={l} lang={l} width={480} height={360} initial={{ selected: "s_01HX7Q" }} />)}
             </div>
           </View>
@@ -259,23 +282,23 @@ export function ChildGraphSection() {
           </View>
           <View name="child-popup-over-window" label="Shown over the window — plain, a card selected, the DAG list step, the DAG graph step" wide>
             {row(<>
-              <Labelled label="shown over the window — shrink button before close" tag="decided"><OverWindow><ChildGraphWindow collapse /></OverWindow></Labelled>
-              <Labelled label="over the window — a card selected, the drawer over the canvas" tag="decided"><OverWindow><ChildGraphWindow collapse initial={{ selected: "s_01HX7Q" }} /></OverWindow></Labelled>
-              <Labelled label="over the window — the DAG list step" tag="decided"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
-              <Labelled label="over the window — the DAG graph step" tag="decided"><OverWindow><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
+              <Labelled label="shown over the window — shrink button before close" tag="decided"><OverWindow held><ChildGraphWindow collapse /></OverWindow></Labelled>
+              <Labelled label="over the window — a card selected, the drawer over the canvas" tag="decided"><OverWindow held><ChildGraphWindow collapse initial={{ selected: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="over the window — the DAG list step" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="over the window — the DAG graph step" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-fitted" label="Window smaller than the popup — fitted, content cut; with the drawer open" wide>
             {row(<>
-              <Labelled label="window smaller than the popup — fitted from the top left, title bar whole, the content cut at the right and bottom (zoom cluster cut)" tag="decided"><OverWindow w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} /></OverWindow></Labelled>
-              <Labelled label="window smaller, drawer open — the drawer sits at the popup's right edge, so its right part is cut too" tag="decided"><OverWindow w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} initial={{ selected: "s_01HX9A" }} /></OverWindow></Labelled>
+              <Labelled label="window smaller than the popup — fitted from the top left, title bar whole, the content cut at the right and bottom (zoom cluster cut)" tag="decided"><OverWindow held w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} /></OverWindow></Labelled>
+              <Labelled label="window smaller, drawer open — the drawer sits at the popup's right edge, so its right part is cut too" tag="decided"><OverWindow held w={520} h={380} fitted><ChildGraphWindow collapse cut={{ w: 520, h: 380 }} initial={{ selected: "s_01HX9A" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-round-trip-graph" label="Round trip on the DAG graph step — shrink pressed, collapsed, shown again on the same step" wide>
             {row(<>
-              <Labelled label="round trip · 1 · on the DAG graph step, shrink pressed" tag="decided"><OverWindow><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
+              <Labelled label="round trip · 1 · on the DAG graph step, shrink pressed" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
               <Labelled label="round trip · 2 · collapsed — the same button; the step is kept, not drawn" tag="decided"><ShellMock scope="surface" narrow collapsed="label" ring label={gt("popup.collapsed_button.label", "en")} /></Labelled>
-              <Labelled label="round trip · 3 · show pressed — the same DAG graph step, no motion" tag="decided"><OverWindow><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
+              <Labelled label="round trip · 3 · show pressed — the same DAG graph step, no motion" tag="decided"><OverWindow held><ChildGraphWindow collapse still push={2} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q", dagId: "build-and-deploy" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-closed" label="After × — the popup is closed, nothing of it stays (the live demo adds a button to start again)" wide>
@@ -283,20 +306,20 @@ export function ChildGraphSection() {
           </View>
           <View name="child-popup-round-trip-list" label="Round trip on the DAG list step — shrink pressed, collapsed, shown again on the same list" wide>
             {row(<>
-              <Labelled label="1 · on the DAG list step, shrink pressed"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="1 · on the DAG list step, shrink pressed"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
               <Labelled label="2 · collapsed — the same button; the step is kept, not drawn"><ShellMock scope="surface" narrow collapsed="label" ring label={gt("popup.collapsed_button.label", "en")} /></Labelled>
-              <Labelled label="3 · show pressed — the same list step, no motion"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="3 · show pressed — the same list step, no motion"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-round-trip-mid-push" label="Collapsed during a push — the push ends at once, shown again on the step it was going to" wide>
             {row(<>
-              <Labelled label="1 · View DAG pressed, the push half way, shrink pressed"><OverWindow><ChildGraphWindow collapse still push={0.5} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="1 · View DAG pressed, the push half way, shrink pressed"><OverWindow held><ChildGraphWindow collapse still push={0.5} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
               <Labelled label="2 · collapsed — the push has ended where it was going"><ShellMock scope="surface" narrow collapsed="label" ring label={gt("popup.collapsed_button.label", "en")} /></Labelled>
-              <Labelled label="3 · show pressed — the list step, complete, no motion replayed"><OverWindow><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
+              <Labelled label="3 · show pressed — the list step, complete, no motion replayed"><OverWindow held><ChildGraphWindow collapse still push={1} initial={{ selected: "s_01HX7Q", owner: "s_01HX7Q" }} /></OverWindow></Labelled>
             </>)}
           </View>
           <View name="child-popup-fitted-resized" label="Resized to 640 × 480, window smaller — the content keeps the resized body (638 × 450) and is cut at the right and bottom" wide>
-            <OverWindow w={520} h={380} fitted><ChildGraphWindow collapse width={640} height={480} cut={{ w: 520, h: 380 }} /></OverWindow>
+            <OverWindow held w={520} h={380} fitted><ChildGraphWindow collapse width={640} height={480} cut={{ w: 520, h: 380 }} /></OverWindow>
           </View>
           <View name="child-popup-collapsed-locales" label="ko, ja, zh-Hans — collapsed, the common show button with its label, and icon only" wide>
             {row(["ko", "ja", "zh-Hans"].map((l) => (
@@ -308,11 +331,11 @@ export function ChildGraphSection() {
           </View>
           <View name="child-popup-over-window-locales" label="ko, ja, zh-Hans — over the window">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-              {["ko", "ja", "zh-Hans"].map((l) => <OverWindow key={l} lang={l}><ChildGraphWindow collapse lang={l} initial={{ selected: "s_01HX7Q" }} /></OverWindow>)}
+              {["ko", "ja", "zh-Hans"].map((l) => <OverWindow held key={l} lang={l}><ChildGraphWindow collapse lang={l} initial={{ selected: "s_01HX7Q" }} /></OverWindow>)}
             </div>
           </View>
         </Views>
-        <Meta specs={[["collapses when", "the popup's needed size (600 × 460, or the user's size) is larger than the base surface's bounds on either axis · bounds = the surface rect less max(0, min(space-sm 8, width / 2, height / 2)) on every side: a 600 × 460 surface gives 584 × 444, so it collapses · the common rule, nothing child-graph specific"], ["collapsed", "the common frame and show button (popup.collapsed_button.label, glyph fit) · label or icon by the common rule · no title, no base mark"], ["over the window", "the common window-scope form: scrim, shadow-modal, centred · the popup's own title bar with the shrink button first (popup.collapse_button.label, glyph shrink, tooltip popup.collapse_button.tooltip), gap popup-title-btn-gap 4, then close, popup-title-edge-inset 4 from the right edge"], ["window smaller", "the common rule (11-19), nothing graph-specific · frame fitted to the window from its top left · title bar with shrink and close whole · content laid out at the popup's size, cut at the right and bottom · the zoom cluster, minimap and a drawer's right part are cut with it · drag, wheel pan, Ctrl+wheel zoom and Esc still work on what shows"], ["kept", "selection · zoom · pan · drawer · push step · full tree checkbox"], ["motion", "collapse and expand are instant · a push in progress finishes at once · no replay on expand"], ["Esc", "1 clear the selection (drawer closes) · 2 step back (DAG graph → list → child graph) · 3 over the window: collapse · fitted in its surface: close (nothing selected, child graph step) · collapsed: drops the popup's focus, as its outside click does (the common collapsed rule)"], ["focus", "the common rule: Esc goes only to the popup that holds key focus (a press or focus outside it takes it away) · collapsing hands key focus to the show button, so Enter or Space shows it again · showing hands key focus back to the popup · the show button is in Tab order"], ["closes", "the base surface closes, in either form (10-3 b) · the × in the title bar"]]}
+        <Meta specs={[["collapses when", "the popup's needed size (600 × 460, or the user's size) is larger than the base surface's bounds on either axis · bounds = the surface rect less max(0, min(space-sm 8, width / 2, height / 2)) on every side: a 600 × 460 surface gives 584 × 444, so it collapses · the common rule, nothing child-graph specific"], ["collapsed", "the common frame and show button (popup.collapsed_button.label, glyph fit) · label or icon by the common rule · no title, no base mark"], ["over the window", "the common window-scope form: scrim, shadow-modal, centred · the popup's own title bar with the shrink button first (popup.collapse_button.label, glyph shrink, tooltip popup.collapse_button.tooltip), gap popup-title-btn-gap 4, then close, popup-title-edge-inset 4 from the right edge"], ["window smaller", "the common rule (11-19), nothing graph-specific · frame fitted to the window from its top left · title bar with shrink and close whole · content laid out at the popup's size, cut at the right and bottom · the zoom cluster, minimap and a drawer's right part are cut with it · drag, wheel pan, Ctrl+wheel zoom and Esc still work on what shows"], ["kept", "selection · zoom · pan · drawer · push step · full tree checkbox"], ["motion", "collapse and expand are instant · a push in progress finishes at once · no replay on expand"], ["Esc", "1 clear the selection (drawer closes) · 2 step back (DAG graph → list → child graph) · 3 over the window: collapse · fitted in its surface: close (nothing selected, child graph step) · collapsed: drops the popup's focus, as its outside click does (the common collapsed rule)"], ["focus", "the common rule: Esc goes only to the popup that holds key focus (a press or focus outside it takes it away) · collapsing hands key focus to the show button, so a new press of Enter or Space shows it again · repeats of the key that collapsed it do nothing · showing hands key focus back to the popup · the show button is in Tab order"], ["closes", "the base surface closes, in either form (10-3 b) · the × in the title bar"]]}
           tokens={[{ tok: "--tasty-graph-child-popup-width", use: "600 — the needed width" }, { tok: "--tasty-graph-child-popup-height", use: "460 — the needed height" }, { tok: "--tasty-space-sm", use: "8 — the surface bounds inset (at most)" }, { tok: "--tasty-popup-title-btn-gap", use: "4 between shrink and close" }, { tok: "--tasty-popup-title-edge-inset", use: "4, close ↔ right edge" }, { tok: "--tasty-scrim-bg", use: "over the window", color: "var(--tasty-scrim-bg)" }, { tok: "--tasty-shadow-modal", use: "the expanded frame" }]} />
         <Note>The collapsed frames are the common <code>ShellMock</code> of Dialogs › Collapse, because the collapsed child graph popup draws nothing of its own. The DAG list popup is Workspace-scoped (the tab bar and panes), so it collapses only when the window itself is small, by the same rule; it needs no specimen of its own.</Note>
       </Spec>
@@ -348,7 +371,7 @@ export function ChildGraphSection() {
             </div>
           </View>
         </Views>
-        <Meta specs={[["header", "bg-sidebar · 8 / 12 · wraps < 640"], ["label", "Base surface · caption muted"], ["trigger", "the Select trigger · field-width-lg · “workspace / name · id” · placeholder child_graph.empty.pick_base"], ["popover", "menu shell · graph-base-picker-width 360 · max graph-base-picker-height 400 · filter field + separator + tree (only the tree scrolls)"], ["levels", "window (TreeRow, child_graph.picker.window) › category (sidebar category band, count) › workspace (status dot + name, remote glyph + host) › pane (child_graph.picker.pane) › tab (title) › surface (terminal or remote glyph · name · id mono)"], ["window row", "child_graph.picker.window({n}) · the graph's window adds “ · ” + child_graph.picker.this_window in text-muted, in the label, same line, ellipsis with the label · no meta"], ["numbers", "open order, one sequence · a parked window keeps its number and its place · no closed mark (14-6)"], ["kinds", "terminal surfaces only (decided, Q14) · markdown, explorer, html and graph surfaces are not listed"], ["scope", "every window, parked ones included · mirrors included · no relation filter"], ["levels kept", "every level, even with one item: pane row with one pane, tab row + surface row with one surface (14-4)"], ["levels left out", "category level when categories are off (14-1) · window level with one window (14-2) · split groups never (14-3)"], ["open state", "windows and categories open · the path to the base open, base selected · the rest closed"], ["height", "max graph-base-picker-height 400, the tree scrolls · the deeper tree adds pane and tab rows only on the open path"], ["filter", "surface name, id or workspace · child_graph.picker.search · none: picker.no_match"], ["disabled", "no terminal surface in any window · child_graph.base_empty"], ["checkbox", "child_graph.show_full_tree"], ["canvas", "surface bed, focused or unfocused"]]}
+        <Meta specs={[["header", "bg-sidebar · 8 / 12 · wraps < 640"], ["refresh", "IconButton, refresh glyph · tooltip and accessible name: the same word, in each language, as the button the graph hop timeout caption names (timeout_note_hop) · the four values here (Refresh, 새로고침, 更新, 刷新, from the app's explorer.nav.refresh) are the built-in initial values · after language packs and user overrides apply, the app still makes the header tooltip, the accessible name and the drawer caption use one button name (how — e.g. passing the header's translated name into the caption — is the implementation's call)"], ["label", "Base surface · caption muted"], ["trigger", "the Select trigger · field-width-lg · “workspace / name · id” · placeholder child_graph.empty.pick_base"], ["popover", "menu shell · graph-base-picker-width 360 · max graph-base-picker-height 400 · filter field + separator + tree (only the tree scrolls)"], ["levels", "window (TreeRow, child_graph.picker.window) › category (sidebar category band, count) › workspace (status dot + name, remote glyph + host) › pane (child_graph.picker.pane) › tab (title) › surface (terminal or remote glyph · name · id mono)"], ["window row", "child_graph.picker.window({n}) · the graph's window adds “ · ” + child_graph.picker.this_window in text-muted, in the label, same line, ellipsis with the label · no meta"], ["numbers", "open order, one sequence · a parked window keeps its number and its place · no closed mark (14-6)"], ["kinds", "terminal surfaces only (decided, Q14) · markdown, explorer, html and graph surfaces are not listed"], ["scope", "every window, parked ones included · mirrors included · no relation filter"], ["levels kept", "every level, even with one item: pane row with one pane, tab row + surface row with one surface (14-4)"], ["levels left out", "category level when categories are off (14-1) · window level with one window (14-2) · split groups never (14-3)"], ["open state", "windows and categories open · the path to the base open, base selected · the rest closed"], ["height", "max graph-base-picker-height 400, the tree scrolls · the deeper tree adds pane and tab rows only on the open path"], ["filter", "surface name, id or workspace · child_graph.picker.search · none: picker.no_match"], ["disabled", "no terminal surface in any window · child_graph.base_empty"], ["checkbox", "child_graph.show_full_tree"], ["canvas", "surface bed, focused or unfocused"]]}
           tokens={[{ tok: "--tasty-graph-base-picker-width", use: "360" }, { tok: "--tasty-graph-base-picker-height", use: "400" }, { tok: "--tasty-sidebar-category-header-bg", use: "category band", color: "var(--tasty-sidebar-category-header-bg)" }, { tok: "--tasty-tree-row-indent", use: "12 per level" }, { tok: "--tasty-field-width-lg", use: "trigger" }]} />
         <Note>In the app the picker opens as a floating layer over the surface. Here the open picker is drawn on its own in the views below, because the gallery frame would clip it.</Note>
       </Spec>
@@ -504,12 +527,91 @@ export function ChildGraphSection() {
             </div>
           </View>
         </Views>
-        <Meta specs={[["remote card", "remote glyph in accent-remote-raised · full LOD: the machine's host text in the id's slot · state as usual · tooltip and accessible name “name — STATE — machine — id”"], ["machine ink", "a mirrored surface: dag-node-meta-status-fg, as the id it replaces · a read-only ancestor: dag-node-meta-fg, as the rest of its dashed card"], ["this computer", "no machine name on the card or in the drawer"], ["machine name", "attach profile name (9-2) · two or more hops: the profile name the previous machine gave it · no profile name → attach.mirror_pill_label on the card (label font), no Attach profile row · never 127.0.0.1:<port>"], ["drawer", "Attach profile (the machine's name) · Reached through (child_graph.drawer.via): the machines in between, “ › ” between them, mono · only when there is one"], ["read-only ancestor", "dashed · Not mirrored · its machine's host text · drawer: role, id, workspace, attach profile, read-only note"], ["disconnected", "see graph-states: warning strip, mirrored cards kept with states unknown, beyond the mirror one disconnected gap node"], ["across machines", "same parent → child line"], ["attach", "occupancy not drawn"]]}
+        <Meta specs={[["remote card", "remote glyph in accent-remote-raised · full LOD: the machine's host text in the id's slot · state as usual · tooltip and accessible name “name — STATE — machine — id”, the id left off when the name is the id"], ["machine ink", "a mirrored surface: dag-node-meta-status-fg, as the id it replaces · a read-only ancestor: dag-node-meta-fg at rest, as the rest of its dashed card · on hover text-on-active, the hover rule for cards that are not a surface (Child card, hover row)"], ["this computer", "no machine name on the card or in the drawer"], ["machine name", "attach profile name (9-2) · two or more hops: the profile name the previous machine gave it · no profile name → attach.mirror_pill_label on the card (label font), no Attach profile row · never 127.0.0.1:<port>"], ["drawer", "Attach profile (the machine's name) · Reached through (child_graph.drawer.via): the machines in between, “ › ” between them, mono · only when there is one"], ["read-only ancestor", "dashed · Not mirrored · its machine's host text · drawer: role, id, workspace, attach profile, read-only note"], ["from a summary", "the same card; only the drawer differs — see the next specimen (graph hop)"], ["disconnected", "see graph-states: warning strip, mirrored cards kept with states unknown, beyond the mirror one disconnected gap node"], ["across machines", "same parent → child line"], ["attach", "occupancy not drawn"]]}
           tokens={[{ tok: "--tasty-accent-remote-raised", use: "remote glyph", color: "var(--tasty-accent-remote-raised)" }, { tok: "--tasty-dag-node-meta-status-fg", use: "machine name on a mirrored card", color: "var(--tasty-dag-node-meta-status-fg)" }, { tok: "--tasty-dag-node-meta-fg", use: "machine name on a read-only ancestor", color: "var(--tasty-dag-node-meta-fg)" }]} />
       </Spec>
 
+      <Spec id="child-graph-summary-ancestor" title="Across machines — a parent drawn from another machine's summary (graph hop, step 1)"
+        when={<>A surface on this computer can be the child of a surface on a machine that is not mirrored here: that machine attached here and started the child through the attach. That machine sends a <b>summary</b> of the parent with <b>each attach</b> of the child, re-attach included, and the graph asks it for the parent's details with one Control request at three moments only: when the graph <b>opens</b>, when <b>Refresh</b> is pressed, and when a <b>re-attach</b> brings a new summary. The graph's 0.5s poll reads only this computer again and never asks that machine; the 0.5s re-ask of the gap node specimen below does not apply to this parent. A summary and an answer carry the same fields: the surface id, always, and nickname, role, state and workspace, each optional. They are <b>merged field by field</b>: a field that arrives overwrites the one held, and a field that does not arrive keeps the value received before. So an answer with only a nickname changes the title and <b>Last received</b>, and the state and workspace rows stay. A row is left out, and the name falls back, only for an optional field this computer has <b>never received</b> for that parent. Last received is the time this computer last received a summary or an answer for it, stamped here. It is the <b>read-only ancestor</b> of 4-9, the same card and not a new kind: dashed, no bar and no state colour, the remote glyph, <i>Not mirrored</i>, and the machine's host text in the id's slot. The card reads apart from a surface here (solid, the terminal glyph, the id) and from a mirrored surface (solid, the state colour and bar). The <b>name row</b> follows the card rule: nickname, else role, else the surface id in mono. The received <b>state is not on the card</b>: a card's state colour and label are a state the poll keeps current in both graphs, and the poll does not ask for this one (no state is pushed in step 1). It is in the drawer as <b>Last known state</b>, in the row ink, beside Last received. <b>Step 1 names no machine</b>: this computer does not pair that machine with a saved profile and shows no name the machine reports for itself, so the card shows <i>Remote</i> in the label font, the caption is the no-host sentence, and the drawer has no Attach profile row. The frames with a profile name show how the same card takes one by the host text rule once a later step pairs the machine with a profile; step 1 never draws them. The card is <b>selectable</b>, with the card's hover wash and ring; on hover its name and meta take the hover ink (text-on-active), as the DAG card's do. Its tooltip and accessible name read “name — Not mirrored — machine — id”, the id left off when the name already is the id. Its drawer has <b>no actions</b>, as any read-only ancestor: anything it could do would act on the other machine, which is not mirrored here. In their place the caption says where the details came from, that they may be out of date, and that nothing above that parent is shown; the graph draws <b>nothing above it</b>. <b>Before the first summary</b> the parent's place holds the <i>Checking…</i> gap node with its caption as it is. If no summary ever comes, that gap ends as the existing reason that fits: <i>No graph support</i> (unsupported), <i>Disconnected</i> or <i>No response</i> (timeout). In this place <i>No response</i> and <i>No graph support</i> take captions of their own: no response says the host did not answer about this parent and how to check again, since nothing re-asks by itself here — Refresh in the surface form, opening the graph again in the popup, which has no Refresh. The surface header's Refresh button carries, as its tooltip and accessible name, the same word the caption tells the user to press, in each language; the four values here (Refresh, 새로고침, 更新, 刷新, from the app's explorer.nav.refresh) are the built-in initial values, and after language packs and user overrides apply the app still makes the header tooltip, the accessible name and the drawer caption use one button name — how, for example passing the header's translated name into the caption, is the implementation's call; no graph support says an update there shows this parent, since nothing above it is drawn either way. <i>Disconnected</i> keeps its caption. Once anything has been received, a failed or timed-out ask changes nothing: the card, its values and Last received stay, and no gap node takes its place. Two children the same parent started here gather under one card, as any siblings.</>}>
+        <Stage style={{ padding: 16, display: "block" }}>
+          <Labelled label="this computer runs linux-build, the child of conductor on another machine — the parent's drawer open"><Frame w={760} h={320}><ChildView nodes={CHILD_HOP} baseId={CHILD_HOP_BASE} selected="s_a7" /></Frame></Labelled>
+        </Stage>
+        <Views>
+          <View name="child-hop-pending" wide label="Before the summary arrives — the Checking… gap node in the parent's place, no machine name (drawer open)">
+            <Frame w={760} h={320}><ChildView nodes={CHILD_HOP_PENDING} baseId={CHILD_HOP_BASE} selected="g_hop" /></Frame>
+          </View>
+          <View name="child-hop-ended" wide label="No summary ever came — the pending gap ended as No response or No graph support, with the step 1 captions (drawer open): No response by form, Refresh on the surface, open again in the popup">
+            {/* held frames: inert, so a click or Tab cannot change the selection, close the drawer or flip the full tree */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)" }}>
+              {["en", "ko", "ja", "zh-Hans"].map((l) => (
+                <div key={l} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+                  <Labelled gcap label={<>{l} · surface form · timeout — the header's Refresh button, named <span lang={l}>“{gt("explorer.nav.refresh", l)}”</span> (its tooltip and accessible name, held out of reach here), checks again; the caption names it with the same word</>}>
+                    <div inert="" style={{ pointerEvents: "none" }}><Frame lang={l} w={760} h={360}><ChildGraphSurface nodes={CHILD_HOP_TIMEOUT} baseId={CHILD_HOP_BASE} windows={HOP_WINDOWS} initial={{ selected: "g_hop" }} lang={l} still /></Frame></div>
+                  </Labelled>
+                  <Labelled gcap label={`${l} · popup form · timeout — no Refresh; opening the graph again checks again`}>
+                    <div inert="" style={{ pointerEvents: "none" }}><ChildGraphWindow nodes={CHILD_HOP_TIMEOUT} baseId={CHILD_HOP_BASE} initial={{ selected: "g_hop" }} lang={l} still /></div>
+                  </Labelled>
+                  <Labelled gcap label={`${l} · either form · unsupported — an update shows this parent only`}>
+                    <div inert="" style={{ pointerEvents: "none" }}><Frame lang={l} w={640} h={300}><ChildView nodes={CHILD_HOP_UNSUPPORTED} baseId={CHILD_HOP_BASE} selected="g_hop" lang={l} /></Frame></div>
+                  </Labelled>
+                </div>
+              ))}
+            </div>
+          </View>
+          <View name="child-hop-cards" wide label="Cards — next to a surface here and a mirrored surface; partial details; long names; the profile name of a later step">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end" }}>
+              <Labelled label="a surface here"><Card node={S("active", { nickname: "linux-build" })} /></Labelled>
+              <Labelled label="a mirrored surface"><Card node={S("active", { nickname: "gradle", remote: true, profile: "lab-mac" })} /></Labelled>
+              <Labelled label="from a summary — Remote"><Card node={hopCard()} /></Labelled>
+              <Labelled label="from a summary, selected"><Card node={hopCard()} selected /></Labelled>
+              <Labelled label="no nickname → role"><Card node={hopCard({ nickname: null })} /></Labelled>
+              <Labelled label="no nickname, no role → id in mono"><Card node={hopCard({ nickname: null, role: null })} /></Labelled>
+              <Labelled label="later step — a profile name once the machine is paired (not drawn in step 1)"><Card node={hopCard({ profile: "lab-a" })} /></Labelled>
+              <Labelled label="long nickname — ellipsis"><Card node={hopCard({ nickname: "conductor-for-the-android-release-train" })} /></Labelled>
+              <Labelled label="later step — long profile name, capped at half the row (not drawn in step 1)"><Card node={hopCard({ profile: "build-farm-eu-west-2" })} /></Labelled>
+            </div>
+          </View>
+          <View name="child-hop-drawers" label="Drawers — role only received, a long nickname (and the profile name of a later step), two children under one parent" wide>
+            {row(<>
+              <Labelled label="only a role ever received — title is the id in mono, no Last known state row, no Workspace row"><Frame w={640} h={320}><ChildView nodes={hopNodes({ nickname: null, state: undefined, workspace: undefined })} baseId={CHILD_HOP_BASE} selected="s_a7" /></Frame></Labelled>
+              <Labelled label="later step, not drawn in step 1 — a paired profile name: the host sentence and the Attach profile row; long nickname"><Frame w={640} h={320}><ChildView nodes={hopNodes({ profile: "lab-a", nickname: "conductor-for-the-android-release-train" })} baseId={CHILD_HOP_BASE} selected="s_a7" /></Frame></Labelled>
+              <Labelled label="show full tree — two children the same parent started here, one summary card"><Frame w={640} h={320}><ChildView nodes={CHILD_HOP} baseId={CHILD_HOP_BASE} full /></Frame></Labelled>
+            </>)}
+          </View>
+          <View name="child-hop-hover" wide label="Hover, held — the cards that are not a surface: name and meta in text-on-active on the hover wash, Mocha and Latte">
+            <ThemePair render={() => (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-end", background: "var(--tasty-dag-canvas-bg)", padding: "var(--tasty-space-md)" }}>
+                <Labelled gcap label="from a summary · hover"><Card node={hopCard()} hover focusable={false} /></Labelled>
+                <Labelled gcap label="from a summary · id name · hover"><Card node={hopCard({ nickname: null, role: null })} hover focusable={false} /></Labelled>
+                <Labelled gcap label="read-only ancestor (4-9) · hover"><Card node={{ id: "s_m0", kind: "remote-ancestor", nickname: "orchestrator", profile: "lab-linux" }} hover focusable={false} /></Labelled>
+                <Labelled gcap label="external parent (4-6) · hover"><Card node={{ id: "codex:019a5c2e-7f3b", kind: "external" }} hover focusable={false} /></Labelled>
+              </div>
+            )} />
+          </View>
+          <View name="child-hop-lod" label="Compact and block — the remote glyph, then the dashed box">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+              {["full", "compact", "block"].map((l) => <Labelled key={l} label={`from a summary · ${l}`}><Card node={hopCard()} lod={l} /></Labelled>)}
+            </div>
+          </View>
+          <View name="child-hop-themes" label="Mocha and Latte">
+            <ThemePair render={() => <Frame w={640} h={320}><ChildView nodes={CHILD_HOP} baseId={CHILD_HOP_BASE} selected="s_a7" still /></Frame>} />
+          </View>
+          <View name="child-hop-locales" label="ko, ja, zh-Hans — the parent's drawer: step 1 (Remote) and a later step's profile name" wide>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+              {["ko", "ja", "zh-Hans"].map((l) => [["", "step 1 · Remote"], ["lab-a", "later step · lab-a"]].map(([p, t]) => (
+                <Frame key={l + p} lang={l} label={`${l} · ${t}`} w={640} h={320}><ChildView nodes={hopNodes({ profile: p })} baseId={CHILD_HOP_BASE} selected="s_a7" lang={l} /></Frame>
+              )))}
+            </div>
+          </View>
+        </Views>
+        <Meta specs={[["card", "the read-only ancestor (4-9) as it is: dashed dag-node-border · no bar, no state colour · remote glyph in accent-remote-raised · name row nickname → role → id (mono) · child_graph.card.not_attached · host text in the id's slot, dag-node-meta-fg, max 50%"], ["kind", "remote-ancestor, source summary · not a new kind and not a new card"], ["asks", "one Control request to that machine on open, on Refresh, and when a re-attach brings a new summary · the 0.5s poll reads this computer only · the gap node's 0.5s re-ask does not apply"], ["fields", "summary and answer alike: surface id (required) · nickname, role, state, workspace (optional)"], ["merge", "field by field: a field received overwrites, a field not received keeps its value · a row left out, or the name falling back, only for an optional field never received"], ["state", "never on the card (the card's state colour is live in both graphs) · drawer row child_graph.drawer.last_known_state, the state word (child_graph.state.*) in the row ink, no glyph, no state ink"], ["received", "drawer row child_graph.drawer.summary_received (Last received) · the time this computer last received a summary or an answer, stamped here, mono, as Last state report"], ["drawer", "title nickname, else id mono · caption child_graph.drawer.summary_note(host), else summary_note_no_host · rows: Role · Surface ID · Workspace · Attach profile · Last known state · Last received · a row only for a field received at least once · no actions"], ["machine name", "step 1: none — attach.mirror_pill_label (Remote) in the label font · summary_note_no_host · no Attach profile row · no pairing, no self-reported name · a later step that pairs a profile: the host text rule (profile name mono, summary_note(host), Attach profile row) · never 127.0.0.1:<port>"], ["interaction", "selectable · the card's hover wash and selection ring · hover: name and meta in text-on-active · tooltip and accessible name “name — Not mirrored — machine — id”, the id left off when the name is the id"], ["above it", "nothing drawn; the caption says so"], ["before the first summary", "child_graph.gap.pending gap node in the parent's place, its pending_note as it is, dashed edge, host text Remote · no summary ever: it ends as unsupported, disconnected or timeout · in this place timeout takes child_graph.gap.timeout_note_hop in the surface form (Refresh checks again) and timeout_note_hop_window in the popup form (no Refresh there; opening the graph again checks again), unsupported takes unsupported_note_hop in both (an update shows this parent only); disconnected keeps its note"], ["after anything received", "a failed or timed-out ask keeps the card, its values and Last received · no gap node"], ["siblings", "children of the same parent gather under one summary card"]]}
+          tokens={[{ tok: "--tasty-dag-node-border", use: "dashed edge", color: "var(--tasty-dag-node-border)" }, { tok: "--tasty-dag-node-meta-fg", use: "label, machine name — at rest", color: "var(--tasty-dag-node-meta-fg)" }, { tok: "--tasty-text-on-active", use: "name, label, machine name — on hover", color: "var(--tasty-text-on-active)" }, { tok: "--tasty-accent-remote-raised", use: "remote glyph", color: "var(--tasty-accent-remote-raised)" }, { tok: "--tasty-text-secondary", use: "drawer row values, the last known state among them", color: "var(--tasty-text-secondary)" }]} />
+        <Note>Why the summary's state is not on the card: every card's state colour, bar and label say what the surface is doing now, and the poll keeps them so. This one changes only when a summary or an answer arrives (open, Refresh, re-attach), while reading the same, so it would read as live. A dimmed state would still read as a state, the reason the gap rule drops cards seen beyond a break. In the drawer it is a labelled row with its receive time, so it reads as a report. Why not a new card: the user does with it what they do with any read-only ancestor (read it, nothing to open), so one shape keeps the graph's legend as it is.</Note>
+        <Dont>Do not paint the summary's state on the card or in the drawer's state line. Do not name the machine with anything but the host text rule (no address, no name the other machine reports for itself).</Dont>
+      </Spec>
+
       <Spec id="child-graph-gap-nodes" title="Across machines — a gap node where the chain cannot be followed"
-        when={<>The graph follows only the attach connections already open, relaying the query machine to machine. Where a link cannot be followed, nothing beyond it is guessed: <b>one gap node</b> stands where the chain breaks, on either side — a child that cannot be reached, or a parent that cannot be. It is the card's box (168 × 48, so layout and LOD stay the card's), <b>dashed</b> like the other cards that are not a surface here, with <b>no bar and no state colour</b> — it is not a surface state, and the strip, not the card, carries a warning. Its name row is a <b>reason glyph</b> and the <b>reason</b>; its meta row is the machine the broken link leads to, by the host text rule. One shape for all reasons, each with its own label and a glyph from a small set, so the graph does not grow a second legend: <i>Disconnected</i> and <i>No response</i> share the unreachable glyph; <i>stale</i> and <i>malformed</i> share one label, <i>Parent unverified</i> — the user acts on them the same way. <i>Checking…</i> spins while Tasty asks. Its line is the one <b>dashed</b> edge. It is <b>selectable</b>: its drawer says why in a sentence and names what is around it — the last surface reached, the machine, the machines in between, and for <i>No response</i> the next try — with no actions. <b>What was seen beyond the break is dropped</b> and folded into the gap node, not kept dimmed: a dimmed card would still read as a surface that exists, and the chain past the break may have changed. A surface mirrored here stays, with its state unknown, since it is still here (Graph view › Status). A <b>loop in the parents</b> (a diagnostic state, not a normal one) is cut the same way: a <i>Parent loop</i> gap node at the top, whose drawer names the surface the loop returns to, instead of a line back that the left-to-right tree cannot draw.</>}>
+        when={<>The graph follows only the attach connections already open, relaying the query machine to machine. Where a link cannot be followed, nothing beyond it is guessed: <b>one gap node</b> stands where the chain breaks, on either side — a child that cannot be reached, or a parent that cannot be. It is the card's box (168 × 48, so layout and LOD stay the card's), <b>dashed</b> like the other cards that are not a surface here, with <b>no bar and no state colour</b> — it is not a surface state, and the strip, not the card, carries a warning. Its name row is a <b>reason glyph</b> and the <b>reason</b>; its meta row is the machine the broken link leads to, by the host text rule. One shape for all reasons, each with its own label and a glyph from a small set, so the graph does not grow a second legend: <i>Disconnected</i> and <i>No response</i> share the unreachable glyph; <i>stale</i> and <i>malformed</i> share one label, <i>Parent unverified</i> — the user acts on them the same way. <i>Checking…</i> spins while Tasty asks. Its line is the one <b>dashed</b> edge. It is <b>selectable</b>: its drawer says why in a sentence and names what is around it — the last surface reached, the machine, the machines in between, and for <i>No response</i> that it asks again on the next refresh (the graph's 0.5s poll), with no countdown — with no actions. The 0.5s re-ask covers links the graph follows through attach connections; a parent known only from another machine's summary (graph hop, step 1) is asked only on open, Refresh and re-attach (see that specimen above). <b>What was seen beyond the break is dropped</b> and folded into the gap node, not kept dimmed: a dimmed card would still read as a surface that exists, and the chain past the break may have changed. A surface mirrored here stays, with its state unknown, since it is still here (Graph view › Status). A <b>loop in the parents</b> (a diagnostic state, not a normal one) is cut the same way: a <i>Parent loop</i> gap node at the top, whose drawer names the surface the loop returns to, instead of a line back that the left-to-right tree cannot draw.</>}>
         <Stage variant="grid" style={{ display: "block", padding: 20 }}>
           <div style={{ display: "grid", gridTemplateColumns: "max-content var(--tasty-dag-node-width)", columnGap: "var(--tasty-space-lg)", rowGap: "var(--tasty-space-sm)", alignItems: "center" }}>
             <span /><span style={cap}>rest</span>
@@ -544,7 +646,7 @@ export function ChildGraphSection() {
           <View name="child-gap-drawers" label="Gap nodes selected — the drawer of a cut chain, of a gap on each side, of a parent loop" wide>
             {row(<>
               <Frame label="after lab-build loses gpu-box — C and D dropped, one gap node under B (drawer open)" w={760} h={300}><ChildView nodes={CHILD_CHAIN_CUT} baseId="s_A1" selected="g_C" /></Frame>
-              <Frame label="a gap on each side — the base's parent unverified, a child with no response (drawer: next try)" w={760} h={320}><ChildView nodes={CHILD_GAP_SIDES} baseId="s_B1" selected="g_dn" /></Frame>
+              <Frame label="a gap on each side — the base's parent unverified, a child with no response (drawer: asks again on the next refresh)" w={760} h={320}><ChildView nodes={CHILD_GAP_SIDES} baseId="s_B1" selected="g_dn" /></Frame>
               <Frame label="a loop in the parents — cut with a Parent loop gap at the top (drawer: the surface it returns to)" w={760} h={300}><ChildView nodes={CHILD_GAP_CYCLE} baseId="s_m2" selected="g_loop" /></Frame>
             </>)}
           </View>
@@ -568,9 +670,9 @@ export function ChildGraphSection() {
             </div>
           </View>
         </Views>
-        <Meta specs={[["box", "168 × 48 · dashed 1px dag-node-border · dag-node-bg · no bar, no state colour · selection ring as a card"], ["name row", "reason glyph sm in dag-node-meta-fg · reason label 13 medium dag-node-fg"], ["meta row", "the machine the link leads to: host text (profile name mono, else attach.mirror_pill_label in the label font) · dag-node-meta-fg"], ["LOD", "full: both rows · compact: glyph + reason · block: the dashed box, glyph centred · tooltip “reason — machine” at every tier"], ["reasons", "disconnected (globeOff) · timeout (globeOff) · unsupported (alertCircle) · refused (lock) · limit (more) · stale, malformed → unverified (helpCircle) · gone (paneEmpty) · pending (Spinner 12) · cycle (alertTriangle)"], ["labels", "child_graph.gap.<reason> · ≤ 18 en characters"], ["edge", "dashed 4 / 4, see Edges"], ["drawer", "title = the label · caption child_graph.gap.<reason>_note · rows: last_reached, points_back_to (cycle), attach_profile (the machine; none with no profile name), via, next_try (timeout) · no actions (user decision 11-24)"], ["beyond the break", "dropped and folded into the one gap node · mirrored surfaces stay (state unknown, Graph view › Status)"], ["cycle", "diagnostic only · cut with a cycle gap at the top, never a line back"], ["minimap", "dag-minimap-node-dim, as the other cards that are not a surface"]]}
+        <Meta specs={[["box", "168 × 48 · dashed 1px dag-node-border · dag-node-bg · no bar, no state colour · selection ring as a card"], ["name row", "reason glyph sm in dag-node-meta-fg · reason label 13 medium dag-node-fg"], ["meta row", "the machine the link leads to: host text (profile name mono, else attach.mirror_pill_label in the label font) · dag-node-meta-fg"], ["LOD", "full: both rows · compact: glyph + reason · block: the dashed box, glyph centred · tooltip “reason — machine” at every tier"], ["reasons", "disconnected (globeOff) · timeout (globeOff) · unsupported (alertCircle) · refused (lock) · limit (more) · stale, malformed → unverified (helpCircle) · gone (paneEmpty) · pending (Spinner 12) · cycle (alertTriangle)"], ["labels", "child_graph.gap.<reason> · ≤ 18 en characters"], ["edge", "dashed 4 / 4, see Edges"], ["drawer", "title = the label · caption child_graph.gap.<reason>_note · rows: last_reached, points_back_to (cycle), attach_profile (the machine; none with no profile name), via · timeout: no next-try row and no countdown; its note says it asks again on the next refresh · no actions (user decision 11-24) · caption scope: the _note keys cover links followed through attach connections; a gap in the place of a parent known only from a summary (graph hop, step 1) takes timeout_note_hop (surface form, Refresh — the caption's button word and the header button's name must read the same; the four values here are built-in initial values, and after language packs and user overrides the app keeps tooltip, accessible name and caption on one button name, by a means the implementation picks) or timeout_note_hop_window (popup form, open again) and unsupported_note_hop (both forms) instead, the other reasons keep their notes"], ["beyond the break", "dropped and folded into the one gap node · mirrored surfaces stay (state unknown, Graph view › Status)"], ["cycle", "diagnostic only · cut with a cycle gap at the top, never a line back"], ["minimap", "dag-minimap-node-dim, as the other cards that are not a surface"]]}
           tokens={[{ tok: "--tasty-dag-node-border", use: "dashed edge", color: "var(--tasty-dag-node-border)" }, { tok: "--tasty-dag-node-bg", use: "fill", color: "var(--tasty-dag-node-bg)" }, { tok: "--tasty-dag-node-fg", use: "reason", color: "var(--tasty-dag-node-fg)" }, { tok: "--tasty-dag-node-meta-fg", use: "glyph, machine", color: "var(--tasty-dag-node-meta-fg)" }]} />
-        <Note>A gap node has no Retry and no other action: <b>user decision 11-24</b> (no action). <i>No response</i> retries by itself on the next refresh, and the other reasons are settled elsewhere (the connection, the remote's version, its permissions), so the drawer only says why, which machine and, for <i>No response</i>, when the next try is.</Note>
+        <Note>A gap node has no Retry and no other action: <b>user decision 11-24</b> (no action). <i>No response</i> retries by itself on the next refresh, and the other reasons are settled elsewhere (the connection, the remote's version, its permissions), so the drawer only says why and which machine. <i>No response</i> has no retry interval of its own: when the timed-out query ends, the next 0.5s poll asks again (a link still being asked is not asked twice), so there is no remaining time to show and its note says only that it tries again on the next refresh. This holds for the links the graph follows through attach connections; for a parent known only from a summary (graph hop, step 1) the next ask is the next open, Refresh or re-attach.</Note>
         <Dont>Do not keep the cards seen before the break, dimmed or not: they would read as surfaces that are still there. Do not draw a line back for a loop.</Dont>
       </Spec>
 
@@ -582,7 +684,7 @@ export function ChildGraphSection() {
             <Labelled label="the child's drawer — the key as a row" tag="decided"><Frame w={640} h={260}><ChildView nodes={CHILD_EXTERNAL} baseId="s_e1" selected="s_e1" /></Frame></Labelled>
           </>)}
         </Stage>
-        <Meta specs={[["card", "dashed border-strong · link glyph · key mono 11 · child_graph.card.external"], ["drawer", "title = key (mono) · External key row · external_note"], ["child drawer", "row child_graph.drawer.external_key"], ["beyond the key", "not traced"]]} tokens={[]} />
+        <Meta specs={[["card", "dashed border-strong · link glyph · key mono 11 · child_graph.card.external · hover: key and label in text-on-active, the hover rule for cards that are not a surface (Child card, hover row)"], ["drawer", "title = key (mono) · External key row · external_note"], ["child drawer", "row child_graph.drawer.external_key"], ["beyond the key", "not traced"]]} tokens={[]} />
       </Spec>
 
       <Spec id="child-graph-drawer-content" title="Child drawer — order and actions"
@@ -643,7 +745,7 @@ export function ChildGraphSection() {
       </Spec>
 
       <Spec id="child-graph-copy-keys" title="Copy — every key in four languages"
-        when={<>The proposed keys and their values. Codex wrote every value; a script checked placeholders, backtick spans, sentence case, the card meta length, zh-Hans spacing, punctuation and glossary terms, and polite Korean UI endings. Existing keys reused as they are (not listed; the kit copies their four values from Tasty): <code>dag.detail.close</code>, <code>dag_list.back</code>, <code>settings.keybindings.toggle_dag_list_label</code>, <code>dag.zoom.*</code>, <code>dag.lod.*</code>, <code>dag.empty.*</code>.</>}>
+        when={<>The proposed keys and their values. Codex wrote every value; a script checked placeholders, backtick spans, sentence case, the card meta length, zh-Hans spacing, punctuation and glossary terms, and polite Korean UI endings. Existing keys reused as they are (not listed; the kit copies their four values from Tasty): <code>dag.detail.close</code>, <code>dag_list.back</code>, <code>settings.keybindings.toggle_dag_list_label</code>, <code>dag.zoom.*</code>, <code>dag.lod.*</code>, <code>dag.empty.*</code>, <code>explorer.nav.refresh</code> (the built-in initial values of the surface header Refresh button's name; after language packs and user overrides apply, the app keeps the header tooltip, the accessible name and the button word in <code>child_graph.gap.timeout_note_hop</code> on one button name, by a means the implementation picks, e.g. passing the header's translated name into the caption).</>}>
         <Stage style={{ padding: 0, display: "block" }}><CopyTable /></Stage>
       </Spec>
     </Section>

@@ -1,4 +1,4 @@
-<!-- source-hash: 7ea402fe31b6 -->
+<!-- source-hash: 9711f41c7278 -->
 # Settings
 
 Tasty’s shell, fonts, language, and other preferences can be configured in the settings window or by editing `~/.tasty/config.toml` directly. Keybindings and themes have their own guides.
@@ -60,6 +60,8 @@ Press the same shortcut again to close the settings window.
 
 Turn off **Restore surface content on restart** and earlier terminal content no longer comes back from the next start. Content that was already saved is not restored either, while the tab layout and working directories still are. Reopening a closed tab (`Ctrl+Shift+T`) also leaves out terminal content while the setting is off.
 
+A toast stays visible while the pointer is over it, and a fading toast becomes fully visible again. When the pointer leaves, the full **Toast duration** starts again. Clicks and drags over a toast go to whatever is underneath it.
+
 **Browse…** beside the **Remote transfer** save folder opens the Tasty folder picker inside Settings. **Select folder** fills the field with the selected subfolder, or the current folder when nothing is selected. Press **Save** in Settings to apply it. Cancel or Esc leaves the folder value unchanged.
 
 Change **Disconnect after** under **Settings** › **General** › **Remote attach**. When you commit an entry by pressing Enter or leaving the field, values below 10 seconds become 10 and values above 600 become 600. Saved values apply to new connections without restarting; open connections keep their existing value. Each Tasty uses its own value, so the other side may disconnect first. CLI attach that does not read the settings file uses 30 seconds.
@@ -99,6 +101,8 @@ Set **Link click modifier** to **Disable left-click opening** to prevent left-cl
 | **Terminal** | The terminal Surface's **Focused background** · **Unfocused background** and font override |
 | **Explorer** | Explorer-only font override |
 | **Markdown** · **HTML** | Pages added by plugins — the Markdown font override and **Allow remote content**, and the HTML viewer's **Default zoom** · **Color scheme** · **Allow remote content** · **Sandbox scripts** |
+
+A readable, usable font file specified in `custom_font_path` takes priority in the terminal, even when `font_family` is blank or names a different font. For glyphs missing from the file, the terminal tries the configured font, the bundled D2Coding, then the platform fallback fonts. If the file cannot be read or used, the terminal skips it and uses the configured or default font. The saved font file and line height apply in new windows and after restarting Tasty.
 
 For fonts, the defaults under **General** apply to terminal · Markdown · explorer all at once, and turning off **Use default** in a section lets only that type use different values. With **Font DPI scaling** set to **Auto**, the physical size of the text stays the same across monitors; with **Fixed**, the pixel size stays the same, so text gets smaller on high-resolution monitors.
 

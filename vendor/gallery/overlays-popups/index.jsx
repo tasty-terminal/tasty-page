@@ -1,7 +1,9 @@
 import React from "react";
+import { SearchBar } from "../../ui_kits/terminal/overlays/search_bar.jsx";
 import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
-import { Kbd, MenuItem } from "../../components/index.js";
+import { Button, Kbd, MenuItem } from "../../components/index.js";
+import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { GalleryNoticeColumn } from "./notice-column.jsx";
 import { GalleryWebviewOpaque } from "./opaque-over-page.jsx";
 import { GalleryToastOverPage } from "./toast-over-page.jsx";
@@ -87,6 +89,118 @@ function ModHintHoldDemo() {
   );
 }
 
+// The kit's own Tools menu in a room with fixed host chrome across its top, as the landing's site header: the button
+// sits just under the band, so the menu, opened above it at its own height, would start above the room. It is moved
+// down to the room's top edge (and over the button), as the app's clamp_to_screen moves it inside the window. The
+// band and the room are in this box's coordinates, which the menu takes as its anchor and bounds. A frame is a
+// picture, so it is inert: the menu takes no focus and no keys, and it mounts with takeFocus off so it calls no focus().
+// With hostRuns, the same room with no band and the button low in it: the menu opens above the button, and the rows
+// the host cannot run draw disabled (here the landing's list, which has no Tutorial, Task DAGs, child graph or file
+// picker window).
+const TM_ROOM = { w: 360, h: 420, band: 56, btnTop: 60, btnH: 24 };
+// With roomRight, the room the host passes ends left of the box's right edge, narrower than the menu: the menu is
+// drawn at the room's width, as the app draws a popup at the size clamp_to_screen leaves it.
+function ToolsMenuInRoomFrame({ band = TM_ROOM.band, btnTop = TM_ROOM.btnTop, hostRuns = null, roomRight = TM_ROOM.w }) {
+  const anchor = { top: btnTop, bottom: btnTop + TM_ROOM.btnH, left: 8, right: 168, width: 160, height: TM_ROOM.btnH };
+  const bounds = { top: band, left: 0, right: roomRight, bottom: TM_ROOM.h };
+  return (
+    <div inert="" style={{ position: "relative", width: TM_ROOM.w, maxWidth: "100%", height: TM_ROOM.h, overflow: "hidden", pointerEvents: "none",
+      background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
+      {band > 0 && <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: band, display: "flex", alignItems: "center", padding: "0 var(--tasty-space-md)",
+        background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>
+        <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>host chrome · fixed · outside bounds</span>
+      </div>}
+      {/* the part of the box past the room's right edge, drawn as the band above is, so the room's width shows */}
+      {roomRight < TM_ROOM.w && <div style={{ position: "absolute", left: roomRight, right: 0, top: band, bottom: 0,
+        background: "var(--tasty-bg-sidebar)", borderLeft: "var(--tasty-border-width) solid var(--tasty-border-default)" }} />}
+      <div style={{ position: "absolute", left: 8, top: btnTop, width: 160 }}>
+        <Button variant="ghost" size="sm" block leadingIcon={ic.tools} style={{ justifyContent: "flex-start" }}>Tools</Button>
+      </div>
+      <ToolsMenu anchor={anchor} bounds={bounds} hostRuns={hostRuns} takeFocus={false} onClose={() => {}} onAction={() => {}} />
+    </div>
+  );
+}
+
+// The kit's Tools menu, live, in a room shorter than the menu: the Tools button opens it as a host does, with the
+// button's rect as the anchor and the box as the room (both in the box's coordinates, as the menu is placed inside
+// the box), so the menu is cut to the box and scrolls. It takes the keys once it is placed; a key that marks a row out
+// of view scrolls the menu to it, and the page stays where it is. The wheel scrolls the rows and leaves the mark, and
+// Enter or Space on a marked row scrolled wholly out of view scrolls the menu to show it and runs nothing, and holding
+// the key does not run it; Space never scrolls the list the browser's way. Running a row or Esc closes it and hands
+// the focus back to the button, and the key that ran the row, still held, does not reopen it: the button clicks only
+// on a new press that began on it (Button, fresh-press.js). The box is 240 high, and less in a window shorter than 420 (never less than 120): shortening the
+// window with a row marked shortens the room, and the menu, refitted, still shows the marked row. The frozen views
+// below are for the contrast check; this one is for the pointer and the keys.
+function ToolsMenuLiveDemo() {
+  const boxRef = React.useRef(null);
+  const btnRef = React.useRef(null);
+  const [anchor, setAnchor] = React.useState(null);
+  const room = React.useCallback(() => {
+    const box = boxRef.current;
+    return { top: 0, left: 0, right: box ? box.clientWidth : 0, bottom: box ? box.clientHeight : 0 };
+  }, []);
+  const close = React.useCallback(() => {
+    setAnchor(null);
+    const b = btnRef.current && btnRef.current.querySelector("button");
+    if (b) b.focus({ preventScroll: true });
+  }, []);
+  // The anchor is in the box's inner coordinates, where the menu is placed and the room is measured (clientWidth and
+  // clientHeight): the box's own border is not inside them, so it comes off with the box's outer edge.
+  const open = (e) => {
+    const el = boxRef.current;
+    const box = el.getBoundingClientRect();
+    const x0 = box.left + el.clientLeft, y0 = box.top + el.clientTop;
+    const r = e.currentTarget.getBoundingClientRect();
+    setAnchor((a) => (a ? null : { top: r.top - y0, bottom: r.bottom - y0, left: r.left - x0, right: r.right - x0, width: r.width, height: r.height }));
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: TM_ROOM.w, maxWidth: "100%" }}>
+      <div ref={boxRef} data-tools-live="" style={{ position: "relative", height: "clamp(120px, calc(100vh - 180px), 240px)", overflow: "hidden",
+        background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
+        <div ref={btnRef} style={{ position: "absolute", left: 8, bottom: 8, width: 160 }}>
+          <Button variant="ghost" size="sm" block leadingIcon={ic.tools} style={{ justifyContent: "flex-start" }} onClick={open}>Tools</Button>
+        </div>
+        {anchor && <ToolsMenu anchor={anchor} bounds={room} onClose={close} onAction={close} />}
+      </div>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>case 1 · scroll the page until the demo is near the top of the screen · click Tools · ↓ ↑ Tab Shift+Tab mark rows · press Shift+Tab to mark the last row · make the browser window about 300px tall → menu scrolls as needed to keep the marked row in view · Enter or Space runs the marked row · case 2 · click Tools · press Shift+Tab to mark Git · wheel-scroll the menu until Git is fully out of view · press and hold Enter or Space → menu scrolls to show Git and nothing runs · keep holding the key → menu stays open and nothing runs · release the key and press Enter or Space again → menu closes and focus returns to the Tools button · keep holding the key, then release it → menu stays closed · case 3 · click Tools · press Space before marking a row → list stays put · Esc closes</span>
+    </div>
+  );
+}
+
+// The kit search bar, live, over a terminal with five matches of "tasty". It mounts on Open search, so its field's
+// autofocus does not take the page's focus while the reader scrolls past. Previous and Next keep the focus and step
+// once per click, and they take keyRepeat (fresh-press.js): holding Enter on one keeps stepping, one match per
+// repeat, as holding Enter in the field does; Space steps once on release. Esc anywhere in the bar (the field, an arrow,
+// an option), or close, puts the button back; Esc while the terminal holds the focus does not reach the bar.
+const SEARCH_LIVE_LINES = ["~/work/tasty", "$ tasty list surfaces", "tasty: 3 surfaces", "$ tasty read since-mark", "tasty-agent ok"];
+// The bar belongs to the terminal box it searches, so closing it (Esc in the bar, or ×) gives key focus back to that
+// box, as the app gives it back to the surface (RULES.md section 4, When the popup lets go). The box takes focus but
+// is no Tab stop, and draws no ring: in the app the surface's bed shows its focus. Open search stands in for the find
+// shortcut and the tab strip button.
+function SearchBarLiveDemo() {
+  const [open, setOpen] = React.useState(false);
+  const termRef = React.useRef(null);
+  const close = () => {
+    setOpen(false);
+    if (termRef.current) termRef.current.focus({ preventScroll: true });
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: 420, maxWidth: "100%" }}>
+      <div ref={termRef} tabIndex={-1} data-search-live="" style={{ outline: "none", position: "relative", height: 120, boxSizing: "border-box", padding: "var(--tasty-space-sm)",
+        background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)",
+        fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
+        {/* the terminal's lines are terminal content; the kit bar drawn over them is UI, so it is the wrapper's sibling */}
+        <div data-terminal-content="">{SEARCH_LIVE_LINES.map((l) => <div key={l}>{l}</div>)}</div>
+        {open && <SearchBar lines={SEARCH_LIVE_LINES} onClose={close} />}
+      </div>
+      <div style={{ display: "flex" }}>
+        {!open && <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>Open search</Button>}
+      </div>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>click Open search · type tasty → 1/5 · Tab to ▲ or ▼ · press Enter → one step · hold Enter → one more step per repeat, wrapping 5/5 → 1/5 · release and press Space → one step on release · press Esc on ▲ or ▼ → closes, and key focus returns to the terminal box the bar searched · Tab → Open search · click it again · click the terminal lines → bar stays open, border turns unfocused · press Esc → bar stays open · click bar padding → the field takes key focus, border turns focused again</span>
+    </div>
+  );
+}
+
 function Page() {
   return (
     <>
@@ -94,9 +208,24 @@ function Page() {
         <Spec id="tools-menu-anchored-no-scrim" title="Tools menu — anchored, no scrim"
           when={<>A popup anchored <b>above</b> the sidebar Tools button (left-aligned to it). Unlike the modal layer this is a lightweight menu — <b>no scrim</b>, dismisses on outside click or <Kbd keys="Esc" />. Built-in entries first, in this fixed order — <b>Command palette… · Listening ports… · Remote connections… · Presets · Tutorial… · Task DAGs · Open child graph · Open File…</b> — then a separator, then <b>plugin-contributed</b> tools in manifest <code>order</code> (Clipboard Viewer 100 · Git 130). Every label that opens a further window ends in the single ellipsis character <code>…</code>, never three periods. <b>Width (2026-10-07)</b>: the menu is as wide as its longest row (label + <span className="tok">--tasty-menu-item-padding-x</span> both sides + the 4 ring + border), never narrower than <b>160</b> and never wider than <b>240</b>; a label past 240 ellipsizes at its <b>end</b>. This covers translated labels without a per-locale width.</>}>
           <Stage variant="solo center"><ToolsMenuFrame /></Stage>
+          <Stage variant="solo center"><ToolsMenuLiveDemo /></Stage>
           <Meta
-            specs={[["width", <>fit content · min 160 <span className="tok">--tasty-tools-menu-min-width</span> · max 240 <span className="tok">--tasty-tools-menu-max-width</span></>], ["overflow", "end ellipsis past max"], ["anchor", "above button, left-aligned"], ["rows", "28px MenuItem, no icons"], ["built-in", "8 — fixed order"], ["inner ring", <>4 · <span className="tok">--tasty-popup-content-margin</span></>], ["scrim", "none"], ["dismiss", <>outside click · <span className="ic">Esc</span></>]]}
+            specs={[["width", <>fit content · height capped → rows scroll, add occupied scrollbar width to fit before clamp · min 160 <span className="tok">--tasty-tools-menu-min-width</span> · max 240 <span className="tok">--tasty-tools-menu-max-width</span></>], ["overflow", "end ellipsis past max"], ["anchor", "above Tools button · left edges aligned · 0px gap"], ["kept in room", "as the app's clamp_to_screen · top in [room top, room bottom − height] · left in [room left, room right − width] · room narrower than the menu → room width, labels end in … · menu taller than the room → room height, rows scroll · room = window, or what host passes as bounds (the part its fixed chrome leaves)"], ["anchor and size", "anchor stays where the button was when the menu opened · window resize or host bounds change → refit the menu from its full size to the current room · menu grows back as the room grows · refit to a shorter room → menu scrolls just enough to show the row marked by a key, keeping its mark and focus and the page in place · no marked row → menu keeps its scroll position on refit"], ["key scrolling", "key marks a row → menu scrolls just enough to show the whole row · page stays put"], ["wheel scrolling", "wheel scrolls rows and leaves the mark in place · marked row fully out of view → first Enter or Space shows the whole row and runs nothing"], ["rows", "28px MenuItem, no icons"], ["built-in", "8 — fixed order"], ["inner ring", <>4 · <span className="tok">--tasty-popup-content-margin</span></>], ["scrim", "none"], ["dismiss", <>outside click · <span className="ic">Esc</span></>], ["palette opened", <>the user opens the palette with the menu open (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) → the menu closes first, then the palette opens · a palette an agent or the system opens leaves the menu open</>], ["open", "Menu takes keyboard input · no row marked"], ["Down · Tab", "Unmarked → first runnable row · then next runnable row · stop at last"], ["Up · Shift+Tab", "Unmarked → last runnable row · then previous runnable row · stop at first"], ["runnable rows", "Disabled plugin tools are never marked · a host (kit demo, landing) passes the rows it can run; the others draw disabled, as in the host-rows view"], ["keys", "Enter or Space → do nothing if no row is marked, show the whole row if fully out of view, or run it if any part is in view · only a new press acts, repeats while holding Enter or Space do nothing · Esc → close menu"], ["marked row", "MenuItem keyboard-active fill and inks · no focus ring · pointer tints others"]]}
             tokens={[{ tok: "--tasty-menu-bg", use: "menu fill", color: "var(--tasty-menu-bg)" }, { tok: "--tasty-menu-border", use: "edge → border-strong", color: "var(--tasty-menu-border)" }, { tok: "--tasty-popup-content-margin", use: "→ space-xs 4" }, { tok: "--tasty-tools-menu-min-width", use: "→ size-160" }, { tok: "--tasty-tools-menu-max-width", use: "→ size-240" }, { tok: "--tasty-shadow-popover", use: "lift" }]} />
+          <Views>
+            <View name="tools-menu-keyboard-row" label="Down twice from open → Listening ports… · keyboard-active">
+              <ToolsMenuFrame active="Listening ports…" />
+            </View>
+            <View name="tools-menu-kept-in-room" label="Button just under fixed host chrome → menu moved down to the room's top edge">
+              <ToolsMenuInRoomFrame />
+            </View>
+            <View name="tools-menu-host-rows" label="A host without some tools' windows → those rows disabled, skipped by keys">
+              <ToolsMenuInRoomFrame band={0} btnTop={380} hostRuns={["palette", "ports", "remote", "presets", "clipboard", "git"]} />
+            </View>
+            <View name="tools-menu-narrow-room" label="Room 120 wide → menu fills the width, labels end in …">
+              <ToolsMenuInRoomFrame band={0} btnTop={380} roomRight={120} />
+            </View>
+          </Views>
           <Note>Plugins extend the list <b>below</b> the separator only — built-in order is fixed. This is a popover, not a dialog: it never dims the app.</Note>
         </Spec>
       </Section>
@@ -107,10 +236,11 @@ function Page() {
         <Spec id="search-bar-ctrl-f-headless" title="Search bar — Ctrl/⌘F, headless"
           when={<>A <b>360px</b> headless popup floating at the <b>top-right of the focused surface</b> — not on a scrim, and it <b>stays open</b> on outside click. One row: a flex Input, a <code>cur/total</code> counter (red on zero matches), ▲▼ steppers, <code>Aa</code> / <code>.*</code> / <code>ab</code> option toggles, a divider, and close. <Kbd keys="↵" /> next, <Kbd keys="Esc" /> closes.</>}>
           <Stage variant="solo center"><SearchBarFrame /></Stage>
+          <Stage variant="solo center"><SearchBarLiveDemo /></Stage>
           <Meta
-            specs={[["frame", "360 × 28 row"], ["anchor", "top-right of focused surface"], ["counter", "cur/total · red on 0"], ["toggles", "Aa · .* · ab"], ["dismiss", <span className="ic">Esc</span>]]}
-            tokens={[{ tok: "--tasty-surface-raised", use: "bar fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-search-bar-border", use: "edge → border-strong", color: "var(--tasty-search-bar-border)" }, { tok: "--tasty-border-strong", use: "divider between option toggles and close button", color: "var(--tasty-border-strong)" }, { tok: "--tasty-accent-danger", use: "no-match counter", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-shadow-popover", use: "lift" }]} />
-          <Note>Sticky-focus popover: the input keeps focus and the bar persists through clicks in the terminal — it closes only on <span className="ic">Esc</span> or its × button.</Note>
+            specs={[["frame", "360 × 28 row"], ["anchor", "top-right of focused surface"], ["counter", "cur/total · red on 0"], ["toggles", "Aa · .* · ab"], ["▲ ▼ keys", "keep the focus · one step per click · Enter steps on press and again on each repeat of that press (keyRepeat) · Space one step on release · an Enter that began elsewhere does nothing until a new press"], ["dismiss", "Esc with key focus on the field, ▲ ▼, an option toggle or ×, or a press of × → close the bar · key focus goes to the surface the bar belongs to · Esc with key focus in the terminal → bar stays open"], ["outside press", "Press the terminal outside the bar → bar stays open, query stays, terminal takes key focus, border turns popup-border-unfocused"], ["frame press", "Press bar padding, counter, divider or a disabled arrow · key focus outside the bar → the field takes key focus · key focus in the bar → the focused control keeps it · either way → popup-border-focused"]]}
+            tokens={[{ tok: "--tasty-surface-raised", use: "bar fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-popup-border-focused", use: "bar edge while the bar holds key focus", color: "var(--tasty-popup-border-focused)" }, { tok: "--tasty-popup-border-unfocused", use: "bar edge while key focus is elsewhere", color: "var(--tasty-popup-border-unfocused)" }, { tok: "--tasty-border-strong", use: "divider between option toggles and close button", color: "var(--tasty-border-strong)" }, { tok: "--tasty-accent-danger-raised", use: "no-match counter", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-search-bar-counter-width", use: "40 counter slot · the buttons never move" }, { tok: "--tasty-search-bar-counter-font-size", use: "12 counter → font-size-counter" }, { tok: "--tasty-search-bar-toggle-font-size", use: "11 Aa · .* · ab, mono, regular weight" }, { tok: "--tasty-search-bar-divider-height", use: "16 divider, centered in the row" }, { tok: "--tasty-shadow-popover", use: "lift" }]} />
+          <Note>Pressing the terminal leaves the bar open, keeps the query, and sends typing to the terminal. The border uses popup-border-focused when a control in the bar has key focus and popup-border-unfocused otherwise. Pressing the bar frame gives key focus to the field if focus is outside the bar. If a control in the bar already has key focus, it keeps it. Pressing an enabled arrow or an option toggle gives that button key focus. The bar closes on Esc while it has key focus or on a press of ×.</Note>
         </Spec>
         <Spec id="query-field-ground-normal-focused-invalid" title="Query field ground — normal · focused · invalid"
           when={<>The bar is <span className="tok">--tasty-surface-raised</span>, so the query field is an <b>Input ground="raised"</b> (the 10-14 rule, no exception): <code>bg-panel</code> fill, <code>border-control-raised</code> edge. <b>normal</b> is the box after a shortcut hands focus back to the terminal; the bar stays open. <b>invalid</b> is a regex error with <code>.*</code> on: the edge is <code>accent-danger</code> in both focus states, and focused adds the danger ring. Behaviour (Enter, Shift+Enter, Esc, filtering) and copy are unchanged.</>}>
@@ -300,7 +430,7 @@ function Page() {
             <RailCategoryFrame />
           </Stage>
           <Meta
-            specs={[["boundary", <><code>---</code> full-width button</>], ["anchor", "popup to the right of the button"], ["header", "category name — non-clickable"], ["items", "Add workspace · Collapse · Rename · Delete"], ["collapsed/empty", <><code>---</code> only, no avatars</>], ["reserved", "no Rename/Delete"]]}
+            specs={[["boundary", <><code>---</code> full-width button</>], ["anchor", "popup to the right of the button"], ["header", "category name — non-clickable"], ["items", "Add workspace · Collapse · Rename · Delete"], ["collapsed/empty", <><code>---</code> only, no avatars</>], ["reserved", "no Rename/Delete"], ["palette opened", <>the user opens the palette with the popup open (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) → the popup closes first, then the palette opens · a palette an agent or the system opens leaves it open</>]]}
             tokens={[{ tok: "--tasty-separator", use: <><code>---</code> line (idle)</>, color: "var(--tasty-separator)" }, { tok: "--tasty-text-muted", use: <><code>---</code> line (hover)</>, color: "var(--tasty-text-muted)" }, { tok: "--tasty-surface-raised", use: "popup fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-menu-border", use: "edge", color: "var(--tasty-menu-border)" }, { tok: "--tasty-popup-content-margin", use: "inner ring 4 (all sides)" }, { tok: "--tasty-accent-danger", use: "delete row", color: "var(--tasty-accent-danger-raised)" }]} />
           <Note>Collapse state is per-category and <b>shared</b> with the full sidebar (both seed from the persisted <code>collapsed</code> flag in <code>layout.json</code>). Toggling here or in the full header updates the same state.</Note>
         </Spec>

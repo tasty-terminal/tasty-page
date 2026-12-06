@@ -5,6 +5,7 @@ import { Kbd } from "../../../components/core/Kbd.jsx";
 import { Tag } from "../../../components/core/Tag.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { Icon } from "../chrome.jsx";
+import { popupBorderColor, popupFocusAttr } from "./shared.jsx";
 
 // Tasty UI kit — Banner: the 4th overlay family (Modal / Popup / Toast / Banner).
 // A floating, top-anchored notice pinned to the top of a scope's content area
@@ -14,7 +15,7 @@ import { Icon } from "../chrome.jsx";
 // (button or ⋯ menu row) has no TTL. × is not an action. TTL shows a top-right countdown that flips to an X on hover (and pauses while hovered
 // or backgrounded). Mouse-capture always has its ⋯ (2026-11-03 — also with an unknown program name, where
 // the menu shows its rows disabled), so it has no TTL under the normal rule; no exception. One banner shown per scope; the rest wait in a queue (max 5).
-// Mirrors the proposed zilhak/tasty Banner manager. Standalone preview: banner.html
+// Mirrors the proposed tasty-terminal/tasty Banner manager. Standalone preview: banner.html
 
 
 
@@ -73,28 +74,117 @@ function BannerDismiss({ ttl, bannerHover, backgrounded, onClose }) {
 // interpolated program name (mono) shrinks and ellipsises, so the menu stays
 // between --tasty-banner-more-menu-min-width and -max-width in every locale.
 // 2026-11-02 — prefix / {app} / suffix (en: prefix only; ko/ja: suffix only).
+// The program name reads its own token pair, as the app does: banner-more-app-fg on a resting row, and
+// banner-more-app-fg-hover on a hovered or keyboard-active row, the same ink as the fixed copy beside it (a row whose
+// hover is held back by the menu's keys keeps the resting name too).
+// The gallery's menu specimens use the same class, so the contrast check measures these tokens.
+export const MORE_APP_CLASS = "tasty-banner-more-app";
+const MORE_APP_CSS = `.${MORE_APP_CLASS} { color: var(--tasty-banner-more-app-fg); }
+.tasty-menuitem:not(.tasty-menuitem--held):hover .${MORE_APP_CLASS}, .tasty-menuitem--active .${MORE_APP_CLASS} { color: var(--tasty-banner-more-app-fg-hover); }`;
+export function MoreAppCss() { return <style>{MORE_APP_CSS}</style>; }
 function MoreLabel({ text, app, after }) {
   return (
     <span style={{ display: "flex", minWidth: 0, whiteSpace: "nowrap" }}>
+      <MoreAppCss />
       {text && <span style={{ flex: "none" }}>{text}</span>}
-      <span title={app} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",
-        fontFamily: "var(--tasty-banner-more-app-font)", color: "var(--tasty-banner-more-app-fg)" }}>{app}</span>
+      <span title={app} className={MORE_APP_CLASS} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",
+        fontFamily: "var(--tasty-banner-more-app-font)" }}>{app}</span>
       {after && <span style={{ flex: "none" }}>{after}</span>}
     </span>
   );
 }
 
-function BannerMore({ app, open, setOpen, onAction }) {
-  const wrap = React.useRef(null);
+// ── keys and focus for the open ⋯ menu, matched to the app (RULES.md "Popup focus") ──
+// The menu opens holding the popup key focus and takes DOM focus, with no row active. Popup key ownership and widget
+// focus are separate, as in the app: Tab and Shift+Tab move widget focus as usual, through the enabled rows and to
+// the trigger or Dismiss, and the menu stays open and keeps the key focus (focused border, terminal unfocused).
+// The keyboard-active row is the row with widget focus, whether ↑↓ or Tab moved it there; focus on the trigger,
+// Dismiss or the menu box leaves no row active. ↑↓ move focus over the enabled rows and ↵ runs the focused row.
+// Disabled rows take no focus. The trigger and Dismiss draw their own rings. Esc closes the menu wherever widget
+// focus is in the banner card and lets the focus go, as the app's Esc releases the popup's key focus to the surface
+// (escape_gate.rs); it does not move focus to the trigger. A row run that leaves the banner there gives focus back to
+// the trigger while the column is shown (the card hovered); with the pointer off the card the column hides as the menu
+// closes, and the focus is let go as on Esc.
+// A press outside the menu box closes it, the trigger included. As in the app, where the popup layer closes the menu on
+// the press before the banner sees the click, the pointer click that press ends in on the trigger opens the menu again
+// and gives it focus; a release off the trigger leaves it closed. Any other activation of the trigger (keyboard,
+// click()) toggles at once. The focus a press gives stays. Focus that
+// leaves the banner card closes it too, with or without a target. An inactive OS window changes nothing while it is
+// inactive; when the window comes back without focus in the card, the menu closes.
+// The card is the nearest [data-banner-card] around the trigger. Hosts spread rowProps(i) on each enabled row.
+function useBannerMoreMenu({ open, setOpen, rowCount, onRun }) {
+  const anchor = React.useRef(null);
+  const menu = React.useRef(null);
+  const back = React.useRef(false);
+  const [kb, setKb] = React.useState(-1);
+  const trigger = () => (anchor.current ? anchor.current.querySelector('[aria-label="More options"]') : null);
+  const rows = () => (menu.current ? [...menu.current.querySelectorAll("[data-more-row]")] : []);
+  const close = (toTrigger) => { if (toTrigger) back.current = true; setOpen(false); };
+  React.useEffect(() => {
+    if (open) { if (menu.current) menu.current.focus(); return; }
+    setKb(-1);
+    if (back.current) { back.current = false; const t = trigger(); if (t) t.focus(); }
+  }, [open]);
   React.useEffect(() => {
     if (!open) return undefined;
-    const onDown = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const card = anchor.current ? anchor.current.closest("[data-banner-card]") : null;
+    const inCard = (el) => !!(card && el && card.contains(el));
+    const onDown = (e) => { if (menu.current && !menu.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); e.stopPropagation();
+      if (inCard(document.activeElement)) document.activeElement.blur();
+      close(false);
+    };
+    const onIn = (e) => setKb(rows().indexOf(e.target));
+    let timer = 0;
+    const recheck = () => { clearTimeout(timer); timer = setTimeout(() => { if (document.hasFocus() && !inCard(document.activeElement)) setOpen(false); }, 0); };
+    const onOut = (e) => {
+      if (e.relatedTarget) { if (!inCard(e.relatedTarget)) setOpen(false); return; }
+      recheck();
+    };
     document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+    window.addEventListener("focus", recheck);
+    if (card) { card.addEventListener("keydown", onKey); card.addEventListener("focusin", onIn); card.addEventListener("focusout", onOut); }
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("focus", recheck);
+      if (card) { card.removeEventListener("keydown", onKey); card.removeEventListener("focusin", onIn); card.removeEventListener("focusout", onOut); }
+    };
   }, [open]);
-  const act = (which) => { setOpen(false); onAction && onAction(which); };
+  const run = (i) => { close(onRun(i) !== false); };
+  const triggerProps = {
+    // Every click toggles. A press on the trigger that finds the menu open has already closed it (the document
+    // mousedown above, outside the menu box), so the pointer click that press ends in on the trigger opens it again,
+    // and the open effect gives the menu focus. A release off the trigger makes no click on it, so the menu stays
+    // closed. Keyboard and click() activations (detail 0) toggle the same way; the fresh-press rule in IconButton keeps
+    // held or carried-over Enter and Space from making them. Each toggle reads the pending value (v => !v), so two
+    // independent activations in one JS task toggle twice rather than both reading this render's open.
+    onClick: () => { setOpen((v) => !v); },
+  };
+  const menuProps = {
+    ref: menu, tabIndex: -1,
+    onKeyDown: (e) => {
+      const list = rows();
+      if (!list.length) return;
+      const at = list.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); list[(at + 1) % list.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); list[at <= 0 ? list.length - 1 : at - 1].focus(); }
+      else if (e.key === "Enter" && at >= 0) { e.preventDefault(); run(at); }
+    },
+  };
+  // an enabled row takes widget focus; its keyboard-active fill is the mark, so the row draws no outline of its own
+  const rowProps = (i) => ({ tabIndex: 0, "data-more-row": i, style: { outline: "none" } });
+  return { anchor, kb, run, close, triggerProps, menuProps, rowProps };
+}
+
+function BannerMore({ app, open, setOpen, onAction, hidden = false }) {
+  const rowCount = app ? 2 : 0;
+  // a row run returns focus to the trigger unless it closes the banner ("notice"); a hidden column lets that focus go
+  const { anchor: wrap, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount,
+    onRun: (i) => { const which = i === 0 ? "notice" : "capture"; onAction && onAction(which); return which !== "notice"; } });
+  const act = (which) => run(which === "notice" ? 0 : 1);
   // 2026-11-03 — name unknown (remote mirror, before first poll, lookup failed): the actions exist but can't run.
   // Same two rows, disabled (no hover, no click, menu stays open, nothing saved, keyboard skips them),
   // worded without a name, under a non-interactive reason line. Not updated live if the name arrives while open.
@@ -102,21 +192,21 @@ function BannerMore({ app, open, setOpen, onAction }) {
   return (
     <span ref={wrap} style={{ position: "relative", width: "var(--tasty-size-24)", height: "var(--tasty-size-24)", flex: "none",
       display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-      <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open}
-        onClick={() => setOpen(!open)}>{bic.more}</IconButton>
+      <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps} {...(hidden ? { tabIndex: -1 } : null)}>{bic.more}</IconButton>
       {open && (
-        <div role="menu" aria-label="Banner options" style={{ position: "absolute",
+        // The open menu holds key focus (surface scope), so its border shows focus (RULES.md "Popup focus").
+        <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(true)} style={{ position: "absolute", outline: "none",
           top: "calc(100% + var(--tasty-banner-more-menu-offset))", right: 0, zIndex: 3,
           minWidth: "var(--tasty-banner-more-menu-min-width)", maxWidth: "var(--tasty-banner-more-menu-max-width)",
           width: known ? "max-content" : "var(--tasty-banner-more-menu-max-width)", boxSizing: "border-box",
           background: "var(--tasty-banner-more-menu-bg)",
-          border: "var(--tasty-border-width) solid var(--tasty-banner-more-menu-border)",
+          border: `var(--tasty-border-width) solid ${popupBorderColor(true)}`,
           borderRadius: "var(--tasty-banner-more-menu-radius)", padding: "var(--tasty-banner-more-menu-padding)",
           boxShadow: "var(--tasty-banner-more-menu-shadow)" }}>
           {known ? (<>
-            <MenuItem icon={bic.bell} onClick={() => act("notice")}
+            <MenuItem icon={bic.bell} active={kb === 0} {...rowProps(0)} onClick={() => act("notice")}
               label={<MoreLabel text="Don't show again for " app={app} />} />
-            <MenuItem icon={<Icon name="mouse" />} onClick={() => act("capture")}
+            <MenuItem icon={<Icon name="mouse" />} active={kb === 1} {...rowProps(1)} onClick={() => act("capture")}
               label={<MoreLabel text="Let Tasty handle clicks in " app={app} />} />
           </>) : (<>
             <div role="note" style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)",
@@ -135,15 +225,28 @@ function BannerMore({ app, open, setOpen, onAction }) {
   );
 }
 
-function Banner({ data, recessed, zIndex, backgrounded, onClose }) {
+function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuOpen }) {
   const { glyph, glyphColor, title, body, actions, ttl, app } = data;
   const more = !!data.more; // 2026-11-03 — drawn whether or not the program name is known (unknown → disabled menu form)
   const [hover, setHover] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  // The app draws ⋯ only while the card is hovered or the menu is open (banner.rs show_more), so a hidden ⋯ is not
+  // there to hold focus. While the column is hidden the trigger leaves the Tab order, and a focus inside the column
+  // (a press released off the card, a script's focus()) is let go, so no control holds focus unseen.
+  const column = React.useRef(null);
+  const hidden = more && !(hover || menuOpen);
+  React.useEffect(() => {
+    const c = column.current;
+    if (hidden && c && c.contains(document.activeElement)) document.activeElement.blur();
+  }, [hidden]);
+  const columnFocus = (e) => { if (hidden) e.target.blur(); };
+  // the host paints the surface under the open menu unfocused, as key focus is in the menu
+  React.useEffect(() => { onMenuOpen && onMenuOpen(menuOpen); }, [menuOpen]);
+  React.useEffect(() => () => { onMenuOpen && onMenuOpen(false); }, []);
   const onAction = (which) => { if (which === "notice") onClose && onClose(); };
   return (
     <BannerShell recessed={recessed} zIndex={zIndex}>
-      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      <div data-banner-card="" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
         style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
           padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
         <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-size-1)",
@@ -157,11 +260,12 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose }) {
           {actions && <div style={{ display: "flex", gap: "var(--tasty-space-sm)", marginTop: "var(--tasty-space-xs)" }}>{actions}</div>}
         </div>
         {/* affordance column — the ⋯ trigger (when the banner has one) then the dismiss slot */}
-        <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
+        <span ref={column} onFocus={more ? columnFocus : undefined}
+          style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
           display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
-          opacity: more && !(hover || menuOpen) ? 0 : 1,
+          opacity: hidden ? 0 : 1,
           transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
-          {more && <BannerMore app={app} open={menuOpen} setOpen={setMenuOpen} onAction={onAction} />}
+          {more && <BannerMore app={app} open={menuOpen} setOpen={setMenuOpen} onAction={onAction} hidden={hidden} />}
           <BannerDismiss ttl={ttl} bannerHover={hover || menuOpen} backgrounded={backgrounded} onClose={onClose} />
         </span>
       </div>
@@ -210,6 +314,8 @@ function BannerHost() {
   const SAMPLES = React.useMemo(makeSamples, []);
   const [stack, setStack] = React.useState(() => [SAMPLES.mouse]); // [0] = shown
   const [bg, setBg] = React.useState(false);                 // scope backgrounded → TTL pauses
+  const [menuOpen, setMenuOpen] = React.useState(false);     // an open ⋯ menu holds key focus → the terminal paints unfocused
+  const bed = menuOpen ? "unfocused" : "focused";
 
   const spawn = (key) => setStack((s) => {
     const sample = { ...SAMPLES[key] };
@@ -247,7 +353,7 @@ function BannerHost() {
 
       {/* faux scope: tab bar (must stay clear) + terminal content + the banner zone */}
       <div style={{ position: "relative", width: "100%", height: 320, borderRadius: "var(--tasty-radius)", overflow: "hidden",
-        border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-surface-terminal-focused-bg)",
+        border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${bed}-bg)`,
         opacity: bg ? 0.55 : 1, transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
         <div style={{ display: "flex", alignItems: "stretch", height: 28, flex: "none",
           background: "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
@@ -260,14 +366,14 @@ function BannerHost() {
           ))}
         </div>
         <div data-terminal-content="" style={{ padding: "var(--tasty-space-md) var(--tasty-size-14)", fontFamily: "var(--tasty-font-mono)",
-          fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.6, color: "var(--tasty-surface-terminal-focused-fg)", opacity: 0.4 }}>
+          fontSize: "var(--tasty-font-size-term-sm)", lineHeight: 1.6, color: `var(--tasty-surface-terminal-${bed}-fg)`, opacity: 0.4 }}>
           <div><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> $ vim src/main.rs</div>
           <div>-- VISUAL --   1,1   Top</div>
         </div>
         {/* banner zone — 8px below the tab bar, 8px side margins, no bottom margin */}
         <div style={{ position: "absolute", top: "calc(28px + var(--tasty-banner-margin))",
           left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>
-          {shown && <Banner key={shown.id + (shown._k || "")} data={shown} backgrounded={bg} onClose={close} />}
+          {shown && <Banner key={shown.id + (shown._k || "")} data={shown} backgrounded={bg} onClose={close} onMenuOpen={setMenuOpen} />}
           {!shown && (
             <div style={{ textAlign: "center", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", paddingTop: "var(--tasty-space-md)" }}>
               No banner — spawn one above.
@@ -279,4 +385,4 @@ function BannerHost() {
   );
 }
 
-export { Banner, BannerShell, BannerHost };
+export { Banner, BannerShell, BannerHost, useBannerMoreMenu };

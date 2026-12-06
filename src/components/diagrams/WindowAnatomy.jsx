@@ -50,7 +50,7 @@ export function WindowAnatomy({ labels }) {
           </Part>
           <div className="shell__work">
             <Part label={labels.tabstrip}>
-              <TabStrip tabs={tabs} active="t1" onSelect={noop} onClose={noop} onNew={noop} onSearch={noop} />
+              <TabStrip tabs={tabs} active="t1" onSelect={noop} onClose={noop} onNew={noop} />
             </Part>
             <Part label={labels.work} grow>
               <div className="shell__panes">

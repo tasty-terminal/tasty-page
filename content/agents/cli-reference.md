@@ -67,7 +67,11 @@ tasty session revoke --token <토큰>
 `ipc.invoke:markdown` 이고, 명령 이름에 `-` 가 있으면 `_` 로 바꿉니다. 적지 않은 채 부르면 거부되고 사람에게 권한 승인 요청이 갑니다.
 `tasty claude spawn` 으로 띄운 Claude 는 `tasty claude …` · `tasty codex …` 권한을 이미 받아 둡니다.
 
-<a id="claude-자식의-idle-체크"></a>
+## Claude 자식의 idle 체크
+
+부모 Claude나 셸에서 `tasty claude idle-check --surface 57`을 실행하면 자식에게 메시지를 보내지 않고 idle 체크를 설정할 수 있습니다. 필수 옵션 `--surface`로 지켜볼 자식을 지정합니다. 선택 옵션 `--caller-surface`로 경고 줄을 받을 서피스를 지정할 수 있습니다. 이 옵션을 생략하면 명령을 실행한 서피스(`TASTY_SURFACE_ID`)로 경고 줄이 전송됩니다.
+
+체크 시간, 자동 등록, 체크가 끝나는 조건은 [Claude·Codex와 함께 쓰기](claude-codex.md#claude-자식의-idle-체크)를 참고하세요.
 
 ## 알림 보내기
 
@@ -122,12 +126,15 @@ tasty terminal spawn --workspace build --command "cargo watch -x test" --cwd ~/p
 tasty terminal children                        # 내 밑의 자식 목록
 tasty terminal tell "y" --surface 57           # 자식에게 입력 보내기 (줄바꿈 보존, 자동 제출)
 tasty terminal broadcast $'git pull\r' --role worker # 역할이 같은 자식 전부에게 (끝에 실제 CR 이 있어야 제출)
+tasty terminal set-nickname --child 1 --nickname "test runner"
 tasty terminal kill --child 1                   # 자식을 인덱스로 종료
 ```
 
 `tasty terminal children`의 기본 출력은 부모 ID 표입니다. `--format table|json`을 받으며 기본값은 `table`입니다. 다른 값을 주면 오류로 끝납니다. 스크립트에서 JSON으로 읽으려면 `--format json`을 붙이세요. 이전 버전처럼 기본 출력을 JSON으로 읽던 스크립트도 이 옵션을 붙여야 합니다.
 
 표는 Markdown처럼 파이프(`|`)로 열을 나누며, 열 순서는 `id`, `parents`, `nickname`, `state`, `cwd`, `last_report_at`, `index`, `confidence`, `evidence`입니다. `id`는 자식 서피스 ID이고, `index`는 `kill --child`와 `respawn --child`에 넘기는 번호입니다. 부모가 여럿이면 `parents`에 쉼표로 이어서 표시합니다. 아래 예시처럼 `--parent-external`로 지정한 외부 부모는 그 키가 `parents`에 나옵니다. `last_report_at`은 `2026-11-09T12:19:12Z` 같은 형식으로 표시합니다. 자식이 없으면 머리글 두 줄만 출력하고 종료 코드는 0입니다. `tasty claude children`과 `tasty codex children`도 같은 열을 출력합니다.
+
+실행 중인 자식 터미널의 별명을 바꾸려면 `--nickname`에 제어 문자가 없는 1~256바이트 문자열을 넘기세요. 별명을 지울 때는 `--clear`만 사용하세요. `--child`에는 `children` 표의 `index`를 넣습니다. `--surface`로 부모 서피스 ID를 지정하거나 `--parent-external`로 외부 부모를 골라 쓸 수 있습니다. 부모를 생략하면 명령을 실행한 서피스를 부모로 삼습니다. 호출 서피스 ID가 없으면 현재 살아 있는 서피스 부모가 하나일 때만 그 부모를 사용하고, 후보가 없거나 여럿이면 거절합니다. 새 별명은 `tasty terminal children`, `tasty claude children`, `tasty codex children`의 `nickname` 열에 표시됩니다. 원격 mirror의 자식은 명령을 실행한 Tasty의 기록에서만 별명이 바뀝니다.
 
 `spawn`은 터미널 준비가 끝나면 응답하며 에이전트 작업 종료는 기다리지 않습니다. 에이전트의 상태 전달과 부모의 수신 준비는 [Claude·Codex 연동](claude-codex.md)을 따릅니다. 일반 프로그램의 생성만으로 에이전트 결과 전달을 보장하지 않습니다.
 기다리는 명령을 따로 돌릴 필요가 없습니다. `--role` 로 역할을 지정하면 `broadcast` 로 묶어 보냅니다.
@@ -140,11 +147,12 @@ tasty terminal kill --child 1                   # 자식을 인덱스로 종료
 
 `--command`를 준 `spawn`은 새 터미널이 화면에 나타난 뒤 command를 입력하고 Enter를 보낸 다음 응답합니다. 그 사이 대상 터미널이 다른 셸로 바뀌거나 원격 attach에 점유되면 Enter를 보내지 않고 복구 필요 오류(`-32068`)로 응답하며, 만든 터미널은 그대로 남습니다. command 입력과 Enter 사이에 그 터미널에 직접 친 키는 command 뒤에 붙어 함께 실행될 수 있습니다(`terminal tell`과 같습니다).
 
-자식의 부모는 보통 명령을 실행한 터미널입니다. Claude·Codex 전용 명령은 부모를 알아서 정하므로 따로 지정할 필요가 없습니다. Tasty 밖의 대상(예: 다른 프로세스에서 진행 중인 에이전트 대화)을 부모로 삼는 스크립트라면 `--surface` 대신 `--parent-external <키>`를 주세요. 키는 직접 정하는 문자열(공백 없이 256바이트 이하)이며 같은 키를 주면 같은 부모로 묶입니다. `spawn`·`children`·`kill`·`respawn`·`broadcast`·`release`가 이 옵션을 받습니다. 윈도우가 여러 개 열려 있으면 `--workspace`도 함께 주세요.
+자식의 부모는 보통 명령을 실행한 터미널입니다. Claude·Codex 전용 명령은 부모를 알아서 정하므로 따로 지정할 필요가 없습니다. Tasty 밖의 대상(예: 다른 프로세스에서 진행 중인 에이전트 대화)을 부모로 삼는 스크립트라면 `--surface` 대신 `--parent-external <키>`를 주세요. 키는 직접 정하는 문자열(공백 없이 256바이트 이하)이며 같은 키를 주면 같은 부모로 묶입니다. `spawn`·`children`·`kill`·`respawn`·`broadcast`·`release`·`set-nickname`이 이 옵션을 받습니다. 윈도우가 여러 개 열려 있으면 `--workspace`도 함께 주세요.
 
 ```sh
 tasty terminal spawn --workspace build --parent-external review-bot --command "make lint"
 tasty terminal children --parent-external review-bot --workspace build
+tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
 
@@ -261,7 +269,15 @@ tasty file-handler detectors            # 파일 형식 판별 규칙이 지금 
 
 결과를 기다릴 때는 요청을 여러 번 보내므로 루트 옵션 `--response-timeout-ms` 를 받지 않습니다. 붙이면 아무것도 보내지 않고 사용 오류(종료 코드 2)로 끝납니다. `--no-wait` 를 붙이면 요청이 하나뿐이라 이 옵션이 그 요청에 적용됩니다. 셸에 설정된 세션 토큰(`TASTY_SESSION_TOKEN`)과 에이전트 ID(`TASTY_AGENT_ID`)는 결과를 묻는 요청에도 그대로 실립니다.
 
-`file-handler dispatch` 는 파일 경로만 받습니다. `https://…` 같은 웹 주소를 넘기면 오류를 반환합니다. 이 명령으로 연 파일은 새 탭으로 뒤에 붙기만 하고, 사용자가 보고 있던 탭은 바뀌지 않습니다. 이 형식을 열 핸들러가 없으면 사용자 화면에 **다음으로 열기…** <!-- en: Open file with… --> 를 띄우지 않고 파일을 열지 않습니다. 결과까지 받으면 명령은 두 줄을 출력합니다. 첫 줄은 요청을 받아들였다는 응답(`run` 번호 포함)이고, 둘째 줄은 최종 결과입니다. 열었으면 `state` 가 `succeeded` 이고 새 탭은 `surface_id` 로 알려 주며 종료 코드 0으로 끝납니다. 열 핸들러가 없거나 핸들러가 실패하면 `state` 가 `failed` 이고 `result` 에 이유가 나오며 종료 코드 1로 끝납니다. 원격 워크스페이스의 탭을 기준으로 열면 원격 Tasty가 실제로 열었는지까지 기다립니다. 원격이 열지 못하면 `failed` 와 원격이 알린 이유가 나옵니다. 원격의 답을 받기 전에 연결이 끊기면 열렸는지 알 수 없으므로 `state` 가 `unknown` 이고 종료 코드 1입니다. 결과를 30초 안에 받지 못해도 종료 코드 1입니다. `--no-wait` 를 붙이면 첫 줄만 출력하고, 나중에 `file-handler result --run <번호>` 로 결과를 봅니다. 결과를 기다릴 때는 루트 옵션 `--response-timeout-ms` 를 받지 않습니다(종료 코드 2). GUI 없이 서버에서 실행하는 headless 빌드는 파일을 열 수 없으므로, 이 명령에 요청을 받아들였다고 답하지 않고 이 빌드에서는 지원하지 않는다는 오류를 반환합니다.
+`file-handler dispatch` 는 파일 경로만 받습니다. `https://…` 같은 웹 주소를 넘기면 오류를 반환합니다. Tasty 탭으로 여는 핸들러는 기본적으로 처리할 때 선택된 페인의 탭 목록 끝에 새 탭을 추가합니다. `--origin-surface <ID>`를 지정하면 그 서피스가 있는 페인에 엽니다. 새 탭이나 워크스페이스가 생겨도 사용자가 보고 있던 워크스페이스와 탭 선택을 유지합니다.
+
+`--origin-surface`를 생략하면 로컬 파일을 엽니다. 파일 형식 판별이 끝나면 Tasty가 열 대상으로 기억해 둔 윈도우를 사용합니다. 보통 마지막으로 사용한 Tasty 윈도우입니다. 다른 앱으로 전환해도 같은 윈도우를 사용합니다. 대상 윈도우를 닫으면 남은 Tasty 윈도우 중 하나에서 파일을 열 수 있습니다. 마지막 윈도우를 닫았거나 macOS에서 Tasty의 **백그라운드로 최소화** <!-- en: Minimize to background --> 동작을 사용한 경우처럼, 대상 윈도우가 하나도 없으면 결과는 `failed`입니다. `--no-wait`를 썼다면 `file-handler result`로 이 실패를 확인할 수 있습니다. 그 윈도우에 워크스페이스가 없거나 활성 워크스페이스가 mirror이면, Tasty 탭으로 여는 파일은 새 로컬 워크스페이스의 첫 서피스에 열립니다. 원격에서 생성이 끝나기를 기다리는 페인 또는 서피스 분할 항목을 선택한 경우에도 같은 방식으로 열립니다. 이름은 자동으로 붙고 작업 폴더는 파일이 든 폴더입니다. 외부 앱으로 넘기는 핸들러는 외부 앱에서, 플러그인으로 넘기는 핸들러는 해당 플러그인에서 파일을 처리합니다.
+
+이 형식을 열 핸들러가 없으면 사용자 화면에 **다음으로 열기…** <!-- en: Open file with… --> 를 띄우지 않고 파일을 열지 않습니다. 결과까지 받으면 명령은 두 줄을 출력합니다. 첫 줄은 요청을 받아들였다는 응답(`run` 번호 포함)이고, 둘째 줄은 최종 결과입니다. 성공하면 `state` 가 `succeeded` 이고 종료 코드 0으로 끝납니다. 새 로컬 탭이나 워크스페이스를 만들면 `surface_id`에 생성된 서피스의 ID가 나옵니다. 열 핸들러가 없거나 핸들러가 실패하면 `state` 가 `failed` 이고 `result` 에 이유가 나오며 종료 코드 1로 끝납니다.
+
+`--origin-surface`로 mirror의 서피스를 지정하면 경로는 원격 컴퓨터의 파일을 가리킵니다. 이 컴퓨터의 Tasty가 파일 이름에 맞는 후보 중 그 mirror에서 쓸 수 있는 탭 핸들러를 찾지 못하면, 원격에 탭을 요청하기 전에 `failed`로 끝납니다. 원격에 새 탭을 열어 달라고 요청한 경우에는 기본적으로 원격의 결과를 기다립니다. 원격 탭에 대응하는 mirror 서피스가 있으면 `surface_id`에 그 로컬 ID가 나옵니다. 원격 컴퓨터가 탭 생성 요청을 거절하면 결과는 `failed`입니다. 원격 컴퓨터가 사유를 보내면 최종 결과의 `remote_reason`에서 원문을 볼 수 있습니다. 원격에 요청을 보낸 뒤 결과를 받기 전에 연결이 끊기면 `state`가 `unknown`이고 종료 코드 1입니다.
+
+결과를 30초 안에 받지 못해도 종료 코드 1입니다. `--no-wait`를 붙이면 접수 응답만 출력합니다. 나중에 `file-handler result --run <번호>`로 결과를 볼 수 있습니다. 결과를 기다릴 때는 루트 옵션 `--response-timeout-ms` 를 받지 않습니다(종료 코드 2). GUI 없이 서버에서 실행하는 headless 빌드는 파일을 열 수 없으므로, 이 명령에 요청을 받아들였다고 답하지 않고 이 빌드에서는 지원하지 않는다는 오류를 반환합니다.
 
 `file-handler reload` 의 응답에는 `rejected` 목록이 있습니다. 설정 파일에서 지금 적용되지 않은 항목의 `id` 와 사유(`reason`)가 들어 있고, 모두 적용됐으면 빈 목록입니다. 사유는 셋입니다.
 

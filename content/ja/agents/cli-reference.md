@@ -1,4 +1,4 @@
-<!-- source-hash: 8af66f66ce12 -->
+<!-- source-hash: c533c43a7840 -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -68,7 +68,11 @@ tasty session revoke --token <トークン>
 `ipc.invoke:markdown` で、コマンド名に `-` がある場合は `_` に置き換えます。指定せずに呼び出すと拒否され、人に権限の承認リクエストが届きます。
 `tasty claude spawn` で起動した Claude には、`tasty claude …` · `tasty codex …` の権限がすでに与えられています。
 
-<a id="claude-の子の-idle-チェック"></a>
+## Claude の子の idle チェック
+
+親 Claude またはシェルで `tasty claude idle-check --surface 57` を実行すると、子にメッセージを送らずに idle チェックを設定できます。必須オプションの `--surface` で監視する子を指定します。任意の `--caller-surface` で警告行の送信先サーフェスを指定できます。省略すると、警告行はコマンドを実行したサーフェス（`TASTY_SURFACE_ID`）に送られます。
+
+チェックの時間、自動登録、チェックの終了条件は [Claude・Codex と一緒に使う](claude-codex.md#claude-の子の-idle-チェック) を参照してください。
 
 ## 通知を送る
 
@@ -123,12 +127,15 @@ tasty terminal spawn --workspace build --command "cargo watch -x test" --cwd ~/p
 tasty terminal children                        # 自分の配下の子一覧
 tasty terminal tell "y" --surface 57           # 子に入力を送る (改行を保持、自動送信)
 tasty terminal broadcast $'git pull\r' --role worker # 同じ役割の子すべてに送る (末尾に実際の CR が必要)
+tasty terminal set-nickname --child 1 --nickname "test runner"
 tasty terminal kill --child 1                   # 子をインデックスで終了
 ```
 
 `tasty terminal children` のデフォルト出力は、親 ID の表です。`--format table|json` を受け付け、デフォルトは `table` です。それ以外の値を指定するとエラーになります。スクリプトで JSON として読み取るには、`--format json` を追加してください。以前のバージョンでデフォルト出力を JSON として読み取っていたスクリプトにも、このオプションが必要です。
 
 表は Markdown と同じようにパイプ（`|`）で列を区切り、列の順序は `id`、`parents`、`nickname`、`state`、`cwd`、`last_report_at`、`index`、`confidence`、`evidence` です。`id` は子サーフェスの ID、`index` は `kill --child` と `respawn --child` に渡す番号です。親が複数ある場合は、`parents` にカンマでつないで表示します。下の例のように `--parent-external` で指定した外部の親は、そのキーが `parents` に表示されます。`last_report_at` は `2026-11-09T12:19:12Z` のような形式で表示します。子がいない場合はヘッダーの 2 行だけを出力し、終了コードは 0 です。`tasty claude children` と `tasty codex children` も同じ列を出力します。
+
+実行中の子ターミナルのニックネームを変更するには、`--nickname` に制御文字を含まない 1〜256 バイトの文字列を渡してください。消去するときは `--clear` だけを指定してください。`--child` には `children` の表の `index` を指定します。`--surface` で親のサーフェス ID を、`--parent-external` で外部の親を指定できます。親を省略すると、コマンドを実行したサーフェスが親になります。呼び出し元のサーフェス ID がない場合は、開いている親サーフェスが 1 つの場合に限りそれを使い、候補がなかったり複数あったりすると拒否します。変更した名前は `tasty terminal children`、`tasty claude children`、`tasty codex children` の `nickname` 列に表示されます。リモートミラーの子では、コマンドを実行した Tasty の記録だけが変わります。
 
 `spawn` はターミナルの準備が終わると応答し、エージェントのタスク終了は待ちません。エージェントの状態の伝達と親の受信準備は、[Claude・Codex 連携](claude-codex.md)に従います。通常のプログラムを作成しただけで、エージェントの結果の伝達が保証されるわけではありません。
 待機するコマンドを別に動かす必要はありません。`--role` で役割を指定すると、`broadcast` でまとめて送れます。
@@ -141,11 +148,12 @@ tasty terminal kill --child 1                   # 子をインデックスで終
 
 `--command` を指定した `spawn` は、新しいターミナルが画面に表示された後、command を入力して Enter を送り、それから応答します。その間に対象ターミナルが別のシェルに変わったり、リモートアタッチに占有されたりすると、Enter を送らず、復旧が必要なエラー（`-32068`）で応答し、作成したターミナルはそのまま残ります。command の入力と Enter の間にそのターミナルで直接打ったキーは、command の後ろに付いて一緒に実行される場合があります（`terminal tell` と同じです）。
 
-子の親は通常、コマンドを実行したターミナルです。Claude・Codex 専用コマンドは親を自動で決めるため、別に指定する必要はありません。Tasty 外の対象（例: 別のプロセスで進行中のエージェントの会話）を親にするスクリプトなら、`--surface` の代わりに `--parent-external <キー>` を指定してください。キーは自分で決める文字列（空白なしで 256 バイト以下）で、同じキーを指定すると同じ親の配下にまとめられます。`spawn`・`children`・`kill`・`respawn`・`broadcast`・`release` がこのオプションを受け付けます。ウィンドウが複数開いている場合は、`--workspace` も一緒に指定してください。
+子の親は通常、コマンドを実行したターミナルです。Claude・Codex 専用コマンドは親を自動で決めるため、別に指定する必要はありません。Tasty 外の対象（例: 別のプロセスで進行中のエージェントの会話）を親にするスクリプトなら、`--surface` の代わりに `--parent-external <キー>` を指定してください。キーは自分で決める文字列（空白なしで 256 バイト以下）で、同じキーを指定すると同じ親の配下にまとめられます。`spawn`・`children`・`kill`・`respawn`・`broadcast`・`release`・`set-nickname` がこのオプションを受け付けます。ウィンドウが複数開いている場合は、`--workspace` も一緒に指定してください。
 
 ```sh
 tasty terminal spawn --workspace build --parent-external review-bot --command "make lint"
 tasty terminal children --parent-external review-bot --workspace build
+tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
 
@@ -262,7 +270,15 @@ tasty file-handler detectors            # ファイル形式の判別ルール�
 
 結果を待つときはリクエストを複数回送るため、ルートオプション `--response-timeout-ms` は受け付けません。付けると何も送らず、使用方法のエラー（終了コード 2）で終了します。`--no-wait` を付けるとリクエストは 1 つだけなので、このオプションがそのリクエストに適用されます。シェルに設定されたセッショントークン（`TASTY_SESSION_TOKEN`）とエージェント ID（`TASTY_AGENT_ID`）は、結果を問い合わせるリクエストにもそのまま含まれます。
 
-`file-handler dispatch` はファイルパスのみ受け付けます。`https://…` のような Web アドレスを渡すとエラーを返します。このコマンドで開いたファイルは新しいタブとして後ろに追加されるだけで、ユーザーが見ていたタブは変わりません。この形式を開くハンドラがなければ、ユーザーの画面に**次で開く…** <!-- en: Open file with… --> を表示せず、ファイルを開きません。結果を受け取ると、コマンドは 2 行を出力します。1 行目はリクエストを受け付けたという応答（`run` 番号を含む）で、2 行目は最終結果です。開いた場合は `state` が `succeeded` で、新しいタブは `surface_id` で知らせ、終了コード 0 で終了します。開くハンドラがないか、ハンドラが失敗すると、`state` が `failed` で `result` に理由が表示され、終了コード 1 で終了します。リモートワークスペースのタブを基準に開く場合は、リモートの Tasty が実際に開いたかどうかまで待ちます。リモートが開けなければ、`failed` とリモートが知らせた理由が表示されます。リモートの応答を受け取る前に接続が切れると、開いたかどうかわからないため、`state` が `unknown` になり、終了コードは 1 です。30 秒以内に結果を受け取れない場合も終了コードは 1 です。`--no-wait` を付けると 1 行目だけを出力し、後で `file-handler result --run <番号>` で結果を確認します。結果を待つときはルートオプション `--response-timeout-ms` を受け付けません（終了コード 2）。GUI なしでサーバー上で実行するヘッドレスビルドはファイルを開けないため、このコマンドにリクエストを受け付けたとは応答せず、このビルドではサポートされていないというエラーを返します。
+`file-handler dispatch` はファイルパスのみ受け付けます。`https://…` のような Web アドレスを渡すとエラーを返します。Tasty のタブで開くハンドラは通常、要求の処理時に選択されているペインのタブ一覧の末尾に新しいタブを追加します。`--origin-surface <ID>` を指定すると、そのサーフェスのあるペインに開きます。新しいタブやワークスペースを作成しても、ユーザーが表示していたワークスペースとタブの選択を維持します。
+
+`--origin-surface` を省略すると、ローカルファイルを開きます。ファイル形式の判定が終わると、Tasty が開く先として覚えているウィンドウを使います。通常は最後に使った Tasty のウィンドウです。別のアプリに切り替えても、同じウィンドウを使います。対象のウィンドウを閉じると、残っている Tasty のウィンドウのいずれかでファイルを開くことがあります。最後のウィンドウを閉じた場合や、macOS で Tasty の **バックグラウンドに最小化** <!-- en: Minimize to background --> を使った場合など、対象のウィンドウがなければ結果は `failed` になります。`--no-wait` を指定した場合は、`file-handler result` でこの失敗を確認できます。そのウィンドウにワークスペースがないか、アクティブなワークスペースがミラーの場合、Tasty のタブで開くファイルは新しいローカルワークスペースの最初のサーフェスに開きます。リモートでの作成が完了するのを待っているペインまたはサーフェスの分割項目を選択している場合も同じです。名前は自動で付き、作業ディレクトリはファイルがあるフォルダーです。ファイルを外部アプリやプラグインに渡すハンドラを使う場合は、そのアプリやプラグインがファイルを処理します。
+
+この形式を開くハンドラがなければ、ユーザーの画面に**次で開く…** <!-- en: Open file with… --> を表示せず、ファイルを開きません。結果を受け取ると、コマンドは 2 行を出力します。1 行目はリクエストを受け付けたという応答（`run` 番号を含む）で、2 行目は最終結果です。成功すると `state` が `succeeded` になり、終了コード 0 で終了します。ローカルに新しいタブやワークスペースを作成した場合は、`surface_id` に作成したサーフェスの ID が入ります。開くハンドラがないか、ハンドラが失敗すると、`state` が `failed` で `result` に理由が表示され、終了コード 1 で終了します。
+
+`--origin-surface` でミラーのサーフェスを指定すると、パスはリモートコンピューターのファイルを指します。このコンピューターの Tasty が、ファイル名に一致する候補の中にそのミラーでタブを開けるハンドラを見つけられない場合、リモートにタブを要求する前に結果が `failed` になります。リモートに新しいタブを開くよう要求した場合、既定ではリモートからの結果を待ちます。リモートのタブに対応するミラーのサーフェスがあれば、`surface_id` にそのローカル ID が入ります。リモートコンピューターがタブの作成要求を拒否すると、結果は `failed` になります。理由が返された場合は、最終結果の `remote_reason` で原文を確認できます。リモートに要求を送ったあと、結果が届く前に接続が切れると、`state` は `unknown` になり、終了コードは 1 です。
+
+30 秒以内に結果を受け取れない場合も終了コードは 1 です。`--no-wait` を付けると、受付の応答だけを出力します。結果はあとで `file-handler result --run <番号>` で確認できます。結果を待つときはルートオプション `--response-timeout-ms` を受け付けません（終了コード 2）。GUI なしでサーバー上で実行するヘッドレスビルドはファイルを開けないため、このコマンドにリクエストを受け付けたとは応答せず、このビルドではサポートされていないというエラーを返します。
 
 `file-handler reload` の応答には `rejected` 一覧があります。設定ファイルで現在適用されていない項目の `id` と理由（`reason`）が含まれ、すべて適用されていれば空の一覧です。理由は 3 つあります。
 

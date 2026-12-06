@@ -1,5 +1,4 @@
 import React from "react";
-import { PopupFocusEdge } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { Button, IconButton, Icon, Checkbox, Spinner, Select, MenuItem } from "../../components/index.js";
 import { XCol, XThemes } from "./create-drag-search.jsx";
 import * as K from "../parts/explorer-kit.jsx";
@@ -42,7 +41,6 @@ const pMono = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-fon
 function PProps({ glyph = K.ic.file, glyphColor, name, children, note, footer, w }) {
   return (
     <div style={{ position: "relative", width: w || "var(--tasty-explorer-props-width)", maxWidth: "100%", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <PopupFocusEdge />
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-explorer-props-padding-x) var(--tasty-space-sm)" }}>
         <span style={{ display: "inline-flex", flex: "none", color: glyphColor || "var(--tasty-text-muted)" }}>{glyph}</span>
         <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
@@ -260,7 +258,7 @@ function PropsActionsSection() {
   return (
     <Section id="propsactions" title="Properties — time format · Open · permissions">
       <Spec id="time-format-setting-settings-general-general" title="Time format setting — Settings › General › General"
-        when={<>One Select row under <b>Language</b>, because it is a display preference like the language. Three choices, all in the computer's <b>local time zone</b>: <b>Minutes</b> (default, today's format), <b>Seconds</b>, <b>Seconds and UTC offset</b>. The offset is numeric (<code>+09:00</code>): zone abbreviations differ by OS and are ambiguous (CST), and a UTC choice would contradict “local time”. The caption under the row names the fields it changes and shows the chosen format with a fixed example date; the option labels stay short words. Saving applies to open Properties popups on their next draw. The Detail list date column is not affected.</>}>
+        when={<>One Select row under <b>Language</b>, because it is a display preference like the language. Three choices, all in the computer's <b>local time zone</b>: <b>Minutes</b> (default, today's format), <b>Seconds</b>, <b>Seconds and UTC offset</b>. The offset is numeric (<code>+09:00</code>): zone abbreviations differ by OS and are ambiguous (CST), and a UTC choice would contradict “local time”. The caption under the row names the fields it changes and shows the chosen format with a fixed example date; the option labels stay short words. When the computer's time zone can't be read, Tasty treats it as <code>UTC+0</code> and computes and shows times that way, and says nothing about it: no toast, no callout, no time zone name; with <b>Seconds and UTC offset</b> the offset just reads <code>+00:00</code>. Saving applies to open Properties popups on their next draw. The Detail list date column is not affected.</>}>
         <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
           <XThemes render={() => <SettingsTimeRow pick={0} />} />
           <XCol label="ko · Seconds" w={560}><SettingsTimeRow lang="ko" pick={1} /></XCol>
@@ -269,7 +267,7 @@ function PropsActionsSection() {
         <Meta
           specs={[["place", "Settings › General › General, after Language · SettingsRow + Select field-width-lg 200 · RowCaption under the row"], ["minutes (default)", "%Y-%m-%d %H:%M → 2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S → 2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z → 2026-10-21 12:12:05 +09:00 (local offset, DST-aware per value)"], ["applies to", "Properties Modified · Created · Target modified only"], ["example", "fixed sample instant rendered in the chosen format, mono, text-secondary"]]}
           tokens={[{ tok: "--tasty-settings-label-width", use: "150" }, { tok: "--tasty-field-width-lg", use: "200" }, { tok: "--tasty-settings-row-caption-gap", use: "4" }]} />
-        <Note>i18n (new): <code>settings.general.props_time_format</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” · <code>.props_time_format.caption</code> (above) · <code>.props_time_format.example</code> “Example:” / “예:” / “例:” · options <code>.minutes</code> “Minutes” / “분까지” / “分まで” · <code>.seconds</code> “Seconds” / “초까지” / “秒まで” · <code>.seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
+        <Note>i18n, under <code>[settings.general]</code>: <code>props_time_format_label</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” · <code>props_time_format_caption</code> (above) · <code>props_time_format_example</code> “Example:” / “예:” / “例:” · options <code>props_time_format_minutes</code> “Minutes” / “분까지” / “分まで” · <code>props_time_format_seconds</code> “Seconds” / “초까지” / “秒まで” · <code>props_time_format_seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
       </Spec>
 
       <Spec id="time-fields-in-each-format-wrapping-in-the-value-column" title="Time fields in each format — wrapping in the value column"

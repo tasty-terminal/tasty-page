@@ -21,10 +21,18 @@ const CSS = `
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
-  transition: background var(--tasty-motion-ui-fast) var(--tasty-ease-ui);
 }
-.tasty-menuitem:hover { background: var(--tasty-menu-item-bg-hover); color: var(--tasty-menu-item-fg-hover); }
+/* The fill eases in only on pointer hover. A transition runs by the style a row changes to, so the rest row has
+   none: a row the keyboard leaves drops its active fill at once, with its ink, and a row the pointer leaves drops
+   its tint at once (the app draws no fade either way). A row the keyboard leaves while the pointer is still on it
+   changes to the hover style, which would ease from the active fill; MenuItem settles that one change under
+   data-snap so the row draws the hover tint in the same frame (see the component below). */
+.tasty-menuitem:hover { background: var(--tasty-menu-item-bg-hover); color: var(--tasty-menu-item-fg-hover); transition: background var(--tasty-motion-ui-fast) var(--tasty-ease-ui); }
 .tasty-menuitem--active { background: var(--tasty-surface-active); color: var(--tasty-menu-item-fg-hover); }
+/* keyboard-active outranks hover, as the app's menu_item picks active before hover: the pointer over the active row
+   leaves its fill and inks as they are, and the active fill comes and goes at once, pointer or not */
+.tasty-menuitem--active:hover { background: var(--tasty-surface-active); color: var(--tasty-menu-item-fg-hover); transition: none; }
+.tasty-menuitem[data-snap], .tasty-menuitem[data-snap]:hover { transition: none; }
 .tasty-menuitem--danger:hover { color: var(--tasty-accent-danger-strong); }
 .tasty-menuitem--danger { color: var(--tasty-accent-danger-raised); }
 .tasty-menuitem--active .tasty-kbd__plus { color: var(--tasty-kbd-plus-fg-active); }
@@ -44,10 +52,23 @@ const CSS = `
 .tasty-menuitem:hover .tasty-menuitem__check { color: var(--tasty-accent-primary-raised); }
 /* 2026-11-05 — a keyboard-active row: one ink for every part, danger included (the row's fill is surface-active) */
 .tasty-menuitem--active .tasty-menuitem__icon, .tasty-menuitem--active .tasty-menuitem__shortcut, .tasty-menuitem--danger.tasty-menuitem--active, .tasty-menuitem--danger.tasty-menuitem--active .tasty-menuitem__icon { color: var(--tasty-menu-item-part-fg-active); }
+.tasty-menuitem--active:hover .tasty-menuitem__shortcut, .tasty-menuitem--danger.tasty-menuitem--active:hover { color: var(--tasty-menu-item-part-fg-active); }
+.tasty-menuitem--active:hover .tasty-menuitem__check { color: var(--tasty-menu-item-check-fg); }
+/* held — a menu's keys hold the highlight (a fallback menu after an arrow key, until the pointer moves): the pointer's
+   tint is off, so a row under a still pointer draws as at rest and only the keyboard-active row is lit. The browser keeps
+   :hover on that row until the pointer moves, so the hold is drawn here and not by taking the pointer away. */
+.tasty-menuitem--held:not(.tasty-menuitem--active):hover { background: none; color: var(--tasty-menu-item-fg); transition: none; }
+.tasty-menuitem--held.tasty-menuitem--selected:not(.tasty-menuitem--active):hover { color: var(--tasty-menu-item-selected-fg); }
+.tasty-menuitem--held.tasty-menuitem--danger:not(.tasty-menuitem--active):hover { color: var(--tasty-accent-danger-raised); }
+.tasty-menuitem--held:not(.tasty-menuitem--active):hover .tasty-menuitem__shortcut { color: var(--tasty-text-muted-raised); }
+.tasty-menuitem--held:not(.tasty-menuitem--active):hover .tasty-menuitem__check { color: var(--tasty-menu-item-check-fg); }
 .tasty-menuitem[data-disabled="true"] { pointer-events: none; }
 .tasty-menuitem[data-disabled="true"], .tasty-menuitem[data-disabled="true"] * { color: var(--tasty-state-disabled-fg); }
 .tasty-menu-sep { height: var(--tasty-border-width); margin: var(--tasty-space-xs) 0; background: var(--tasty-menu-separator); }
 `;
+
+// The layout effect runs only in the browser; a server render (the site's static pages) takes the plain effect.
+const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 let injected = false;
 function ensureCss() {
@@ -67,12 +88,29 @@ export function MenuItem({
   active = false,
   selected = false,
   wrap = false,
+  held = false,
   disabled = false,
   separator = false,
   className = "",
   ...rest
 }) {
   ensureCss();
+  // Leaving keyboard-active is drawn at once, pointer or not. In the commit that drops the class, before the browser
+  // paints, the row takes data-snap, its style is resolved once (reading a computed value makes the browser settle
+  // the change now, under transition: none), and the mark goes again. So only that one change runs with no
+  // transition: nothing is scheduled, nothing outlives the commit or the row, and the hover tint's ease stays for
+  // every later pointer entry. Dropping the mark changes no value, so it starts nothing.
+  const rowRef = React.useRef(null);
+  const wasActive = React.useRef(active);
+  useBeforePaint(() => {
+    const el = rowRef.current;
+    if (wasActive.current && !active && el) {
+      el.setAttribute("data-snap", "");
+      void getComputedStyle(el).backgroundColor;
+      el.removeAttribute("data-snap");
+    }
+    wasActive.current = active;
+  }, [active]);
   if (separator) return <div className="tasty-menu-sep" role="separator" />;
   const cls = [
     "tasty-menuitem",
@@ -80,10 +118,11 @@ export function MenuItem({
     active ? "tasty-menuitem--active" : "",
     selected ? "tasty-menuitem--selected" : "",
     wrap ? "tasty-menuitem--wrap" : "",
+    held ? "tasty-menuitem--held" : "",
     className,
   ].filter(Boolean).join(" ");
   return (
-    <div className={cls} data-disabled={disabled} aria-disabled={disabled || undefined} role={selected ? "menuitemradio" : "menuitem"} aria-checked={selected || undefined} {...rest}>
+    <div ref={rowRef} className={cls} data-disabled={disabled} aria-disabled={disabled || undefined} role={selected ? "menuitemradio" : "menuitem"} aria-checked={selected || undefined} {...rest}>
       {icon && <span className="tasty-menuitem__icon">{icon}</span>}
       <span className="tasty-menuitem__label">{label}</span>
       {shortcut != null && <span className="tasty-menuitem__shortcut">{shortcut}</span>}

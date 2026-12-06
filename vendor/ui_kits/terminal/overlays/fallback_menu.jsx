@@ -16,11 +16,17 @@ import { Kbd } from "../../../components/core/Kbd.jsx";
 // popup-content-margin ring, shadow-popover, no scrim, 28px MenuItem rows.
 //
 // items: [{ label, shortcut?, icon?, enabled = true, tooltip? } | { separator: true }]
-// active: index of the keyboard-active row · scrollTo: a row kept in view (the active row in the app)
+// active: index of the keyboard-active row · scrollTo: a row kept in view (the active row in the app), shown each time it
+// changes; between changes the list keeps the scroll the user gave it
 // tip: index of a disabled row whose reason is showing (gallery freezes it; the app shows it on pointer hover)
 // onPointerRow(i): the pointer moved onto enabled row i; the caller makes it the active row.
-// One highlight: the active row. pointerHeld (set by the caller after an arrow key) turns the rows' pointer hover
-// off until the pointer moves again (onPointerMove), so a row left under a still pointer is not lit as well.
+// One highlight: the active row. pointerHeld (set by the caller after an arrow key) holds it until the pointer really
+// moves: every row draws MenuItem held, so a row under a still pointer shows no tint beside the active row, and a row
+// the pointer is over takes no entry (a list scrolling under a still pointer does not move the active row). The first
+// real move (one with a movement, not the browser's own re-check after a scroll or a layout change) gives the active
+// row to the enabled row the move actually hits, if any, and calls onPointerMove so the caller ends the hold. The row
+// is the one the event's own target sits in, so a row the list has scrolled out of view, the panel's padding, a
+// separator, the scrollbar and a disabled row (its MenuItem takes no pointer) hit no row, and the active row stays.
 
 // A menu where any row has an icon gives every row the icon slot, so the labels share one left edge.
 function IconSlot() {
@@ -51,9 +57,20 @@ function FallbackMenu({ items, click, active = -1, tip = -1, scrollTo = -1, onPo
   const panelRef = React.useRef(null);
   const listRef = React.useRef(null);
   const rowRefs = React.useRef([]);
+  const shownRow = React.useRef(-1);
   const [pos, setPos] = React.useState(null);
   const [tipAt, setTipAt] = React.useState(null);
   const hasIcon = items.some((it) => it.icon);
+  const onMove = (e) => {
+    if (!pointerHeld) return;
+    if (!e.movementX && !e.movementY) return;
+    if (onPointerRow) {
+      const row = e.target instanceof Element ? e.target.closest("[data-fallback-row]") : null;
+      const at = row && listRef.current && listRef.current.contains(row) ? Number(row.getAttribute("data-fallback-row")) : -1;
+      if (at >= 0 && items[at] && !items[at].separator && items[at].enabled !== false) onPointerRow(at);
+    }
+    if (onPointerMove) onPointerMove(e);
+  };
   React.useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!panel || !panel.parentElement) return;
@@ -63,8 +80,18 @@ function FallbackMenu({ items, click, active = -1, tip = -1, scrollTo = -1, onPo
     const r = panel.getBoundingClientRect();
     const next = placeFallbackMenu(click, { w: r.width, h: r.height }, { w: win.width, h: win.height }, margin);
     if (!pos || pos.left !== next.left || pos.top !== next.top) setPos(next);
+    // The row kept in view is shown when it changes (and when the menu opens), by scrolling the list the least that
+    // shows it; the page does not move, and a list the user has scrolled stays where it is until that row changes.
     const row = rowRefs.current[scrollTo];
-    if (row) row.scrollIntoView({ block: "nearest" });
+    const list0 = listRef.current;
+    if (row && list0 && shownRow.current !== scrollTo) {
+      shownRow.current = scrollTo;
+      const top = row.offsetTop;
+      const bottom = row.offsetTop + row.offsetHeight;
+      if (top < list0.scrollTop) list0.scrollTop = top;
+      else if (bottom > list0.scrollTop + list0.clientHeight) list0.scrollTop = bottom - list0.clientHeight;
+    }
+    if (!row) shownRow.current = -1;
     const t = rowRefs.current[tip];
     const list = listRef.current;
     if (t && list) {
@@ -79,7 +106,7 @@ function FallbackMenu({ items, click, active = -1, tip = -1, scrollTo = -1, onPo
     }
   });
   return (
-    <div ref={panelRef} role="menu" data-fallback-menu="" onMouseMove={onPointerMove || undefined} style={{
+    <div ref={panelRef} role="menu" data-fallback-menu="" onMouseMove={onMove} style={{
       position: "absolute", left: pos ? pos.left : click.x, top: pos ? pos.top : click.y, visibility: pos ? "visible" : "hidden",
       width: "max-content",
       minWidth: "min(var(--tasty-fallback-menu-min-width), calc(100% - 2 * var(--tasty-fallback-menu-edge-margin)))",
@@ -87,12 +114,12 @@ function FallbackMenu({ items, click, active = -1, tip = -1, scrollTo = -1, onPo
       maxHeight: "calc(100% - 2 * var(--tasty-fallback-menu-edge-margin))", boxSizing: "border-box", display: "flex", flexDirection: "column",
       background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)",
       borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-popup-content-margin)", boxShadow: "var(--tasty-shadow-popover)" }}>
-      <div ref={listRef} className="tasty-scroll" style={{ overflowY: "auto", minHeight: 0, position: "relative", pointerEvents: pointerHeld ? "none" : undefined }}>
+      <div ref={listRef} className="tasty-scroll" style={{ overflowY: "auto", minHeight: 0, position: "relative" }}>
         {items.map((it, i) => it.separator
           ? <MenuItem key={i} separator />
-          : <div key={i} ref={(el) => { rowRefs.current[i] = el; }}
-              onMouseEnter={onPointerRow && it.enabled !== false ? () => onPointerRow(i) : undefined}>
-              <MenuItem wrap label={it.label} disabled={it.enabled === false} active={i === active}
+          : <div key={i} ref={(el) => { rowRefs.current[i] = el; }} data-fallback-row={i}
+              onMouseEnter={onPointerRow && it.enabled !== false ? () => { if (!pointerHeld) onPointerRow(i); } : undefined}>
+              <MenuItem wrap label={it.label} disabled={it.enabled === false} active={i === active} held={pointerHeld}
                 icon={it.icon || (hasIcon ? <IconSlot /> : null)}
                 shortcut={it.shortcut ? <Kbd keys={it.shortcut} /> : null} />
             </div>)}

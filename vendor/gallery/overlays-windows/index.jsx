@@ -6,7 +6,7 @@ import { Icon as WIcon, Checkbox as WCheckbox, Select as WSelect, Tag as WTag, T
 import { KbPluginsSubtab as Kit_KbPluginsSubtab, KbPluginsSubtab } from "../../ui_kits/terminal/overlays/kb_plugins_subtab.jsx";
 import { MacPermissionsPane } from "../../ui_kits/terminal/overlays/macos_permissions.jsx";
 import { Popup as GalleryNotifications_Popup } from "../parts/notifications.jsx";
-import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, ScriptManagerFrame, ic } from "../parts/overlay-frames.jsx";
+import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, PALETTE_APP_COMMANDS, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, FpRow, ScriptManagerFrame, ic } from "../parts/overlay-frames.jsx";
 import { AnomalySection as OverlaysWindowsAnomaly_AnomalySection } from "./settings-anomaly.jsx";
 import { KbPluginsRecordSpec as OverlaysWindowsB12_KbPluginsRecordSpec } from "./kb-plugin-records.jsx";
 import { SettingsNarrowSection as OverlaysWindowsB12_SettingsNarrowSection } from "./settings-narrow.jsx";
@@ -16,12 +16,18 @@ import { FileHandlerSection as OverlaysWindowsFileHandlers_FileHandlerSection } 
 import { PerfSection as OverlaysWindowsPerf_PerfSection } from "./settings-performance.jsx";
 import { FrameRateSection as OverlaysWindowsFrameRate_FrameRateSection } from "./settings-frame-rate.jsx";
 import { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec } from "./settings-font.jsx";
+import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
 import { WindowTabFocusSpec, PluginsTabHoverSpec } from "./window-tab-focus.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
+import { PaletteCard as Kit_PaletteCard } from "../../ui_kits/terminal/overlays/command_palette.jsx";
+import { pt as paletteCopy, PALETTE_COPY } from "../../ui_kits/terminal/overlays/command_palette_copy.js";
+import { ToolsMenu as Kit_ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
+import { PortsWindow as Kit_PortsWindow } from "../../ui_kits/terminal/overlays/port_scanner.jsx";
+import { ScrimRoom as Kit_ScrimRoom } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { KbImportExportSubtab as Kit_KbImportExportSubtab, IE_GROUPS as KIT_IE_GROUPS } from "../../ui_kits/terminal/overlays/kb_import_export.jsx";
 
 // Tasty Gallery — Overlays · Windows (large modal surfaces)
@@ -44,6 +50,34 @@ import { KbImportExportSubtab as Kit_KbImportExportSubtab, IE_GROUPS as KIT_IE_G
 
 // 2026-09-29 disabled sites without a screen — static specimens of the kit
 // (plugins_window.jsx FingerprintLine / Add bar, settings_window.jsx ExtensionMapping).
+// Row focus states, both themes. Each state draws a folder row and a file row in boxes of their own, because a list has
+// one row focus. Rows are FpRow itself on the picker's bg-panel, so the ring and hover inks are the frame's own;
+// captions sit outside the rows on bg-app.
+// The app's first palette rows in the kit card's row shape, an icon element in place of the icon's name.
+const PALETTE_APP_COMMANDS_KIT = PALETTE_APP_COMMANDS.map((c) => ({ ...c, icon: <WIcon name={c.icon} /> }));
+const FP_STATE_ROWS = [["rest", {}], ["hover", { hover: true }], ["focus", { focus: true }], ["hover + focus", { hover: true, focus: true }],
+  ["selected", { selected: true }], ["selected + focus", { selected: true, focus: true }], ["selected + hover", { selected: true, hover: true }], ["selected + hover + focus", { selected: true, hover: true, focus: true }]];
+function FpRowStatesG({ caps }) {
+  return (
+    <WGroundThemes render={() => (
+      <div style={{ display: "grid", gridTemplateColumns: "max-content var(--tasty-fp-specimen-view-width)", alignItems: "center", columnGap: "var(--tasty-space-md)", rowGap: "var(--tasty-space-sm)" }}>
+        {FP_STATE_ROWS.map(([k, st]) => (
+          <React.Fragment key={k}>
+            <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{caps[k]}</span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+              {[["folder", "configs", "—", "Jul 12 09:14"], ["file", "README.md", "4.2 KB", "Jul 15 08:21"]].map(([kind, name, size, mod]) => (
+                <div key={kind} style={{ background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+                  <FpRow kind={kind} name={name} size={size} mod={mod} {...st} />
+                </div>
+              ))}
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+    )} />
+  );
+}
+
 function FpLineG({ value }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
@@ -332,10 +366,10 @@ function IeGrid() {
     <div style={{ width: "100%", maxWidth: IE_W, display: "grid", gridTemplateColumns: "32px minmax(0,1.6fr) 1fr 1fr", alignItems: "stretch" }}>
       <div style={head} /><div style={{ ...head, textAlign: "left" }}>Action</div><div style={head}>Current</div><div style={head}>Imported</div>
       {group("General bindings", "3 changed · 61 total")}
-      {row("Command palette", "Ctrl+K", "Ctrl+Shift+P")}
-      {row("Split vertical", "Ctrl+D", "Ctrl+Alt+D")}
+      {row("Command palette", "Ctrl+Shift+P", "Ctrl+K")}
+      {row("Split vertical", "Alt+E", "Ctrl+Alt+D")}
       {group("Quick switch (axis summary)", "2 changed · 3 axes")}
-      {row("Tab axis", "Alt+1…0", "Ctrl+1…0", <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>10 slots follow this axis</span>)}
+      {row("Tab axis", "Ctrl+1…0", "Alt+1…0", <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>10 slots follow this axis</span>)}
       {group("Plugin overrides", "1 changed · 2 total")}
       {row("review staged", "Ctrl+Alt+R", "Ctrl+Shift+R",
         <span style={{ ...ieMono, fontSize: 10, color: "var(--tasty-text-muted)", display: "flex", alignItems: "center", gap: 5 }}>
@@ -677,24 +711,151 @@ function ZOrderDemo() {
   );
 }
 
+// The selected row of a palette frame as a MenuItem contract cell (gallery/README.md, fixed views): the box the card
+// wraps each row in is the cell and the MenuItem its item part, checked against keyboard-active's fill and inks, so a
+// selected row scrolled into view that lost its fill or inks reads as a mismatch.
+function PaletteSelectedCell({ children }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const row = ref.current && ref.current.querySelector("[data-palette-row] > .tasty-menuitem--active");
+    if (!row) return;
+    row.setAttribute("data-part", "item");
+    const box = row.parentElement;
+    box.setAttribute("data-contract", "MenuItem");
+    box.setAttribute("data-state", "keyboard-active");
+    box.setAttribute("data-host", "raised");
+    // only the parts the marked row draws: a command without a shortcut has no shortcut part to check
+    const parts = ["fill", "label"];
+    if (row.querySelector(".tasty-menuitem__icon")) parts.push("icon");
+    if (row.querySelector(".tasty-menuitem__shortcut")) parts.push("shortcut");
+    box.setAttribute("data-parts", JSON.stringify(parts));
+  }, []);
+  return <div ref={ref} style={{ display: "contents" }}>{children}</div>;
+}
+
+// Tools to the palette, live: the kit Tools menu and the kit palette card in one box, as a host runs them. Running
+// Command palette… with Space opens the card with its field focused while that Space is still down. The field takes
+// the repeats of a key whose press it did not see, so the held Space types nothing; released and pressed again, Space
+// types. Esc closes the card and returns the focus to the Tools button.
+function PaletteFromToolsDemo() {
+  const boxRef = React.useRef(null);
+  const btnRef = React.useRef(null);
+  const [anchor, setAnchor] = React.useState(null);
+  const [palette, setPalette] = React.useState(false);
+  const [query, setQuery] = React.useState("");
+  const room = React.useCallback(() => {
+    const box = boxRef.current;
+    return { top: 0, left: 0, right: box ? box.clientWidth : 0, bottom: box ? box.clientHeight : 0 };
+  }, []);
+  const focusTools = () => { const b = btnRef.current && btnRef.current.querySelector("button"); if (b) b.focus({ preventScroll: true }); };
+  // The anchor is in the box's inner coordinates, where the menu is placed and the room is measured (clientWidth and
+  // clientHeight): the box's own border is not inside them, so it comes off with the box's outer edge.
+  const open = (e) => {
+    const el = boxRef.current;
+    const box = el.getBoundingClientRect();
+    const x0 = box.left + el.clientLeft, y0 = box.top + el.clientTop;
+    const r = e.currentTarget.getBoundingClientRect();
+    setAnchor((a) => (a ? null : { top: r.top - y0, bottom: r.bottom - y0, left: r.left - x0, right: r.right - x0, width: r.width, height: r.height }));
+  };
+  const closeMenu = () => { setAnchor(null); focusTools(); };
+  const run = (id) => { setAnchor(null); if (id === "palette") { setQuery(""); setPalette(true); } else focusTools(); };
+  const closePalette = () => { setPalette(false); requestAnimationFrame(focusTools); };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", width: 560, maxWidth: "100%" }}>
+      <div ref={boxRef} data-palette-from-tools="" onKeyDown={(e) => { if (e.key === "Escape" && palette) { e.stopPropagation(); closePalette(); } }}
+        style={{ position: "relative", height: 360, overflow: "hidden", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
+        <div ref={btnRef} style={{ position: "absolute", left: 8, bottom: 8, width: 160 }}>
+          <Button variant="ghost" size="sm" block leadingIcon={<WIcon name="tools" />} style={{ justifyContent: "flex-start" }} onClick={open}>Tools</Button>
+        </div>
+        {anchor && <Kit_ToolsMenu anchor={anchor} bounds={room} hostRuns={["palette"]} onClose={closeMenu} onAction={run} />}
+        {/* The card sits in a room of the box's height, as the short-screen View does with ScrimRoom: the search and the
+            footer keep their height and the list scrolls in what is left. */}
+        {palette && (
+          <div style={{ position: "absolute", top: 8, left: 0, right: 0, bottom: "var(--tasty-space-sm)", display: "flex" }}>
+            <Kit_ScrimRoom align="top"><Kit_PaletteCard autoFocus commands={PALETTE_APP_COMMANDS_KIT} query={query} onQuery={setQuery} onRun={closePalette} /></Kit_ScrimRoom>
+          </div>
+        )}
+      </div>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>click Tools · ↓ marks Command palette… · press and hold Space → the palette opens with its search focused and the field stays empty while Space is held · release Space and press it again → one space typed · type Shift+A, then hold A after releasing Shift → Aaaa · Esc closes and returns the focus to Tools</span>
+    </div>
+  );
+}
+
+// The palette with a row that cannot run, live: the kit card with the app's first rows and illustrative plugin
+// commands, one of which cannot run. In the app, the Tools menu and the palette disable a plugin action that opens a
+// surface-scoped popup while it has no command target; a selected creation draft that is visible counts as a target.
+// The Git rows sit between host commands to show the arrows skipping one; with an empty query the app lists plugin
+// commands after the host commands. Its key Alt+Shift+H is there only to show the disabled keycap: the app supports
+// user bindings for plugin commands but its palette currently omits keycaps on plugin rows. The card sits at the left
+// of its room so the reason tooltip has the room on its right; in a column narrower than the card it fills the room
+// and the reason opens over it.
+const PALETTE_NO_SURFACE = paletteCopy("command_palette.unavailable_no_surface");
+const PALETTE_PLUGIN_ROWS = [
+  { label: "Git: Open file history", sc: "Alt+Shift+H", icon: "command", unavailable: true, reason: PALETTE_NO_SURFACE },
+  { label: "Git: Copy branch name", sc: "", icon: "command" },
+  { label: "Git: Show viewer", sc: "", icon: "command" },
+];
+const PALETTE_UNAVAILABLE_COMMANDS = [...PALETTE_APP_COMMANDS.slice(0, 2), ...PALETTE_PLUGIN_ROWS, ...PALETTE_APP_COMMANDS.slice(2)];
+const PALETTE_UNAVAILABLE_KIT = PALETTE_UNAVAILABLE_COMMANDS.map((c) => ({ ...c, icon: <WIcon name={c.icon} /> }));
+function PaletteUnavailableDemo() {
+  const [query, setQuery] = React.useState("");
+  const [ran, setRan] = React.useState("");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", maxWidth: "100%",
+      width: "calc(var(--tasty-palette-width) + var(--tasty-tooltip-offset) + var(--tasty-tooltip-max-width) + 2 * var(--tasty-space-sm) + 2 * var(--tasty-border-width))" }}>
+      <div style={{ display: "flex", height: "var(--tasty-palette-unavailable-specimen-height)", padding: "var(--tasty-space-sm)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "auto" }}>
+        <Kit_ScrimRoom align="top" style={{ alignItems: "flex-start" }}>
+          <Kit_PaletteCard commands={PALETTE_UNAVAILABLE_KIT} query={query} onQuery={setQuery} onRun={setRan} />
+        </Kit_ScrimRoom>
+      </div>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Click the search field · type “s” → New workspace is highlighted · ↓ skips Git: Open file history and stops on Git: Show viewer · type “git” → Git: Copy branch name is highlighted · type “file history” → no highlight, Enter does nothing · rest the pointer on the unavailable row → reason opens beside the palette (on the right in the wide demo) or over the palette in a narrow room when neither side can fit the bubble, no hover fill · click it → nothing runs · last run: {ran || "none"}</span>
+    </div>
+  );
+}
+
 function Page() {
   return (
     <>
 <Section id="palette" title="Command palette">
-        <Spec id="command-palette-k" title="Command palette — ⌘K"
-          when={<>Top-anchored launcher. A search Input header, a scrollable MenuItem list with the first row pre-highlighted, and a monospace hint footer. The fastest path to any command — every action should be reachable here.</>}>
+        <Spec id="command-palette-k" title="Command palette — Ctrl+Shift+P"
+          when={<>Top-anchored launcher. A search Input header with <code>space-md</code> padding, a scrollable MenuItem list with <code>space-sm</code> padding on all sides, and a hint footer in the label face. An empty query leaves rows unhighlighted, with hover tint under the pointer. With query text, the selected row is highlighted. Each query edit resets selection to the first match, and ↑ and ↓ move it. The fastest path to any command — every action should be reachable here. Every row in these frames can run. The Unavailable row specimen below shows how a disabled row stays in place and arrow navigation skips it.</>}>
           <Stage variant="solo center"><Backdrop height={400}><PaletteFrame /></Backdrop></Stage>
+          <Stage variant="solo center"><PaletteFromToolsDemo /></Stage>
+          {/* The kit's own card in a room as short as a small screen leaves it: the same column the landing palette lays
+              out, so the list gives up its height first and scrolls, and the search and the footer stay whole. A frame is a
+              picture, so the card is inert, as in the ports and plugins frames: the search takes no focus and the list
+              stays at its top, which is the frame's state. Its rows are the app's first ten with an empty query
+              (PALETTE_APP_COMMANDS), more than the room shows, so the list scrolls. The query and no-results frames are pictures too, inert the
+              same way, and hold the query PaletteFrame filters by. */}
+          <Views>
+            <View name="palette-query" label="Command palette — the query “split” (first match highlighted)">
+              <div inert="" style={{ pointerEvents: "none" }}><PaletteFrame value="split" /></div>
+            </View>
+            <View name="palette-no-results" label="Command palette — a query with no matches">
+              <div inert="" style={{ pointerEvents: "none" }}><PaletteFrame value="zzz" /></div>
+            </View>
+            <View name="palette-short-screen" label="Command palette — a short-screen layout (scrolling list)">
+              <div inert="" style={{ display: "flex", width: "var(--tasty-palette-width)", height: "var(--tasty-short-screen-specimen-height)", pointerEvents: "none" }}>
+                <Kit_ScrimRoom align="top"><Kit_PaletteCard commands={PALETTE_APP_COMMANDS_KIT} /></Kit_ScrimRoom>
+              </div>
+            </View>
+            <View name="palette-short-screen-keyboard" label="Command palette — short screen, query “e”, ↓ to the last match (list scrolled to the selected row)">
+              <div inert="" style={{ display: "flex", width: "var(--tasty-palette-width)", height: "var(--tasty-short-screen-specimen-height)", pointerEvents: "none" }}>
+                <PaletteSelectedCell><Kit_ScrimRoom align="top"><Kit_PaletteCard commands={PALETTE_APP_COMMANDS_KIT} query="e" initialSelected={PALETTE_APP_COMMANDS_KIT.length - 1} /></Kit_ScrimRoom></PaletteSelectedCell>
+              </div>
+            </View>
+          </Views>
           <Meta
-            specs={[["width", "--tasty-palette-width"], ["anchor", "top, ~40–90px"], ["header", <>Input + <span className="tok">--tasty-border-strong</span> line below</>], ["rows", <>28px MenuItem · first active</>], ["footer", <>mono hints ↑↓ ↵ esc · <span className="tok">--tasty-border-strong</span> line above</>], ["frame edge", <>1px <span className="tok">--tasty-border-frame</span> — the popup frame, on the raised shell as on a base one</>]]}
-            tokens={[{ tok: "--tasty-surface-raised", use: "frame", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-frame", use: "frame edge", color: "var(--tasty-border-frame)" }, { tok: "--tasty-border-strong", use: "header and footer lines — a divider on raised", color: "var(--tasty-border-strong)" }, { tok: "--tasty-surface-active", use: "highlight", color: "var(--tasty-surface-active)" }, { tok: "--tasty-font-mono", use: "hints" }]} />
+            specs={[["width", "--tasty-palette-width"], ["anchor", "top, ~40–90px"], ["header", <>Input + <span className="tok">--tasty-border-strong</span> line below</>], ["rows", <>28px MenuItem · empty query leaves rows unhighlighted, with hover tint under the pointer · query text highlights the selected row · each edit resets selection to the first match · ↑ and ↓ move selection</>], ["no results", "“No matching commands” · text-muted-raised · italic · inside the list’s space-sm padding · no padding of its own"], ["footer", <>↑↓ navigate, ↵ run, esc close · font-label (mono in English and Korean, UI face in Japanese and Simplified Chinese), caption (11px), text-muted-raised · palette-hint-gap (14px) · space-sm (8px) vertical and space-md (12px) horizontal padding · <span className="tok">--tasty-border-strong</span> line above</>], ["short screen", "palette clamped to screen \u00b7 search and footer keep height \u00b7 list scrolls in remaining space, min 1 row"], ["selected row in view", "each selection move scrolls the list just enough to show the whole selected row, empty query included · each query edit shows the list from its top"], ["wheel scrolling", "wheel scrolls rows and leaves the selection in place · selected row fully out of view → first Enter scrolls just enough to show the whole row and runs nothing · any part of the selected row in view → a new press of Enter runs it · repeats while holding Enter do nothing"], ["held keys", "the search field types only keys whose press it saw, by physical key, until release or blur · a key held across the opening (the Space that ran Tools › Command palette…) types nothing until it is released · a key pressed in the field repeats as usual, also after a modifier pressed with it is released (Ctrl+A, then A held → aaa)"], ["frame edge", <>1px <span className="tok">--tasty-border-frame</span> — the popup frame, on the raised shell as on a base one</>], ["from a menu", <>opened by the user (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) while the Tools menu or the collapsed rail's category popup is open → that menu closes first · opened by an agent or the system → the menu stays open under it · the notifications popup stays open and gives up the keys</>]]}
+            tokens={[{ tok: "--tasty-surface-raised", use: "frame", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-frame", use: "frame edge", color: "var(--tasty-border-frame)" }, { tok: "--tasty-border-strong", use: "header and footer lines — a divider on raised", color: "var(--tasty-border-strong)" }, { tok: "--tasty-surface-active", use: "highlight", color: "var(--tasty-surface-active)" }, { tok: "--tasty-font-label", use: "hints" }, { tok: "--tasty-palette-hint-gap", use: "spacing between footer hints" }]} />
         </Spec>
         <Spec id="search-field-ground-normal-focused" title="Search field ground — normal · focused"
-          when={<>The palette shell is <span className="tok">--tasty-surface-raised</span>, so its search field is an <b>Input ground="raised"</b> (the 10-14 rule, no exception). The box steps down to <code>bg-panel</code> with a <code>border-control-raised</code> edge, so it reads against the shell before it takes focus. The field opens focused (autoFocus); <b>normal</b> is the box after focus moves away. Width, icon, placeholder, list and footer are unchanged; no copy changes.</>}>
+          when={<>The palette shell is <span className="tok">--tasty-surface-raised</span>, so its search field is an <b>Input ground="raised"</b> (the 10-14 rule, no exception). The box steps down to <code>bg-panel</code> with a <code>border-control-raised</code> edge, so it reads against the shell before it takes focus. The field opens focused (autoFocus); <b>normal</b> is the box after focus moves away. Both frames show the query “split” with Pane split vertical highlighted and Pane split horizontal below it. Only the search field’s focus state differs, and the query hides the placeholder in both frames.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}>
             <WGroundThemes render={() => (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
-                <WGroundCap>normal — focus elsewhere</WGroundCap><PaletteFrame rows={2} />
-                <WGroundCap>focused</WGroundCap><PaletteFrame rows={2} focused value="term" />
+                <WGroundCap>normal — focus elsewhere</WGroundCap><PaletteFrame rows={2} value="split" />
+                <WGroundCap>focused</WGroundCap><PaletteFrame rows={2} focused value="split" />
               </div>
             )} />
           </Stage>
@@ -702,15 +863,65 @@ function Page() {
             specs={[["field ground", <>ground="raised" · no exception</>], ["normal", <>input-raised-bg → bg-panel · input-raised-border → border-control-raised</>], ["focused", <>bg unchanged · border-focus edge + 1px border-focus ring</>], ["Mocha", "bg-panel = base · border-control-raised = overlay1 · shell surface-raised = surface0"], ["Latte", "bg-panel = base · border-control-raised = subtext0 · shell surface-raised = surface0"], ["ink", "text-primary · placeholder text-placeholder · icon text-muted (unchanged)"]]}
             tokens={[{ tok: "--tasty-input-raised-bg", use: "field fill", color: "var(--tasty-input-raised-bg)" }, { tok: "--tasty-input-raised-border", use: "field edge", color: "var(--tasty-input-raised-border)" }, { tok: "--tasty-border-focus", use: "focused edge + ring", color: "var(--tasty-border-focus)" }, { tok: "--tasty-surface-raised", use: "shell", color: "var(--tasty-surface-raised)" }]} />
         </Spec>
+        <Spec id="command-palette-unavailable-row" title="Unavailable row — shown, greyed, skipped"
+          when={<>The Tools menu and the command palette disable a plugin action that opens a surface-scoped popup when the action has no command target (a selected creation draft visible on screen counts as a target). It stays in place as a <b>MenuItem disabled</b>. The icon, label, keycap glyph, and plus use <span className="tok">--tasty-state-disabled-fg</span> with no opacity reduction. The keycap keeps its fill and edge. The row has <b>no hover fill and no keyboard-active fill</b> and is never selected. The arrow keys skip it. Opening the palette or editing the query selects the first runnable match. With no runnable match, nothing is selected or highlighted and Enter does nothing. With an empty query, Enter runs the selected row without a highlight. The shared Tooltip shows the reason after the pointer rests on the row for --tasty-tooltip-delay. Clicking the row runs nothing, keeps focus in the search field, and leaves the palette open. The Git rows sit between host commands in this specimen to demonstrate skipping. With an empty query, the app lists plugin commands after host commands. The Alt+Shift+H keycap serves only to demonstrate the disabled keycap style. The app supports user key bindings for plugin commands and currently omits keycaps on plugin command rows in the palette.</>}>
+          <Stage variant="solo center"><PaletteUnavailableDemo /></Stage>
+          <Views>
+            <View name="palette-unavailable-empty-query" wide label="Command palette — empty query (no highlight, unavailable row stays in place with disabled styling) · scrolls sideways in a narrow column">
+              <div inert="" style={{ pointerEvents: "none" }}><PaletteFrame commands={PALETTE_UNAVAILABLE_COMMANDS} rows={5} /></div>
+            </View>
+            <View name="palette-unavailable-first-match" wide label="Command palette — query “git”, first match unavailable (first runnable match highlighted) · scrolls sideways in a narrow column">
+              <div inert="" style={{ pointerEvents: "none" }}><PaletteFrame value="git" focused commands={PALETTE_UNAVAILABLE_COMMANDS} rows={3} /></div>
+            </View>
+            <View name="palette-unavailable-no-runnable" wide label="Command palette — query “file history”, no runnable match (no highlight, Enter does nothing) · scrolls sideways in a narrow column">
+              <div inert="" style={{ pointerEvents: "none" }}><PaletteFrame value="file history" focused commands={PALETTE_UNAVAILABLE_COMMANDS} rows={1} /></div>
+            </View>
+            <View name="palette-unavailable-reason" wide label="Command palette — pointer on the unavailable row (reason tooltip, no hover fill, existing highlight stays) · in a narrow column, scroll sideways to see the reason">
+              <div inert="" style={{ pointerEvents: "none", paddingRight: "calc(var(--tasty-tooltip-max-width) + var(--tasty-tooltip-offset))" }}><PaletteFrame value="git" focused commands={PALETTE_UNAVAILABLE_COMMANDS} rows={3} tip={0} /></div>
+            </View>
+            <View name="palette-unavailable-reason-no-side-room" wide label="Command palette — pointer on the unavailable row, no room beside the palette (reason centered over the palette, below the row) · palette fits narrower columns">
+              <div inert="" style={{ maxWidth: "var(--tasty-palette-width)", pointerEvents: "none" }}><PaletteFrame value="git" focused commands={PALETTE_UNAVAILABLE_COMMANDS} rows={3} tip={0} tipSide="bottom" fitRoom /></div>
+            </View>
+          </Views>
+          <Meta
+            specs={[["row", "MenuItem disabled · standard height, padding, and icon slot"], ["ink", <>Icon, label, and keycap glyph use <span className="tok">--tasty-state-disabled-fg</span> · no opacity reduction</>], ["keycap", "Kbd keeps its fill and edge · glyph and plus use state-disabled-fg · Alt+Shift+H serves only to demonstrate the disabled keycap style · the app supports user key bindings for plugin commands and currently omits their keycaps in the palette"], ["fill", "No hover or keyboard-active fill"], ["selection", "Runnable rows only · opening or editing the query selects the first runnable match · no runnable match means no selection"], ["↑ ↓", "Skip unavailable rows · stop at the first or last runnable row · no wrap"], ["highlight", "Highlight the selected row only while the query has text"], ["Enter", "Runs the selected row even with an empty query · no selection means no action · if the wheel hid the selected row, the first Enter only scrolls it into view · held repeats do nothing"], ["query edit", "Start at the top of the list, then scroll just enough to show the selected row"], ["pointer", "No hover fill · shared Tooltip after --tasty-tooltip-delay · level with the row, right if the bubble’s max width fits, else left if it fits · if neither fits, center over the palette, below the row in the list’s upper half and above otherwise · shift to fit, narrow if needed · closes on pointer leave, list scroll, query edit, window resize, or when the row is removed from the list, when it becomes runnable, or when its reason changes"], ["click", "Nothing runs · focus stays in the search field · palette stays open"], ["host", <>The kit card follows the Tools menu’s allowlist and takes <code>hostRuns</code> (labels the host can run) · rows with labels outside the list are unavailable · an individual command can set <code>unavailable</code> and supply a <code>reason</code></>], ["copy", <>[command_palette] <code>unavailable_no_surface</code></>]]}
+            tokens={[{ tok: "--tasty-state-disabled-fg", use: "row ink", color: "var(--tasty-state-disabled-fg)" }, { tok: "--tasty-surface-active", use: "highlighted row that can run", color: "var(--tasty-surface-active)" }, { tok: "--tasty-tooltip-bg", use: "reason bubble", color: "var(--tasty-tooltip-bg)" }, { tok: "--tasty-tooltip-delay", use: "reason show delay" }]} />
+          <Note><b>Copy</b> — <code>[command_palette] unavailable_no_surface</code>: {["en", "ko", "ja", "zh-Hans"].map((l, i) => <React.Fragment key={l}>{i ? " · " : ""}{l} “{PALETTE_COPY["command_palette.unavailable_no_surface"][l]}”</React.Fragment>)}. No trailing period, like the other menu reasons.</Note>
+          <Dont><b>Don't</b> hide the row, dim it with opacity, highlight it, or let arrow navigation stop on it.</Dont>
+        </Spec>
       </Section>
 
 <Section id="ports" title="Listening ports">
         <Spec id="listening-ports-the-table-popup" title="Listening ports — the Table popup"
-          when={<>Tools › Listening ports. A <b>660×520</b> modal built directly on the <b>Table</b> component — the canonical example of a data-table surface. Header carries a live filter + refresh; a <b>Show all</b> checkbox toggles between Tasty-owned and system-wide ports; the scan state shows a <b>Spinner</b>. Rows are sortable; the State column renders a StatusDot.</>}>
+          when={<>Tools › Listening ports. A <b>660×520</b> modal built directly on the <b>Table</b> component — the canonical example of a data-table surface. The header carries a live filter, a <b>Columns</b> IconButton that opens the column chooser, refresh and close. A <b>Show all</b> checkbox toggles between Tasty-owned and system-wide ports, and the scan state shows a <b>Spinner</b>. Rows are sortable, and the State column renders a StatusDot.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}><PortsFrame /></Stage>
+          {/* The kit's own window on a narrow screen, cut below its filter row: the right cluster keeps its size at the
+              right edge and the left group is cut at its end. It opens on the scanned table (scanMs 0), so the frame
+              does not change after the scan. In a column narrower than the window, the box keeps the window's right
+              end, where the right cluster is, and cuts its left, as the Columns chooser frame below does. */}
+          <Views>
+            <View name="ports-narrow-window" wide label="Listening ports — the header in a narrow window (icon, title and count clipped at the end, right end kept in a narrow frame)">
+              <div inert="" style={{ overflow: "hidden", display: "flex", justifyContent: "flex-end", width: "100%", maxWidth: "var(--tasty-narrow-window-specimen-width)", height: "var(--tasty-ports-narrow-window-specimen-height)", pointerEvents: "none" }}>
+                <div style={{ position: "relative", flex: "none", width: "var(--tasty-narrow-window-specimen-width)", height: "var(--tasty-ports-window-height)" }}>
+                  <Kit_PortsWindow scanMs={0} onClose={() => {}} />
+                </div>
+              </div>
+            </View>
+            {/* The kit's window with its Columns chooser open, cut below the chooser. The chooser hangs from the button's
+                bottom-left and runs past the window's right edge, so the room leaves space for it on both sides. In a
+                column narrower than the room, the box keeps the room's right end, where the right cluster and the
+                chooser are, and cuts its left. */}
+            <View name="ports-columns-menu" wide label="Listening ports — the Columns chooser open (cropped below the chooser, right end kept in a narrow frame)">
+              <div inert="" style={{ overflow: "hidden", display: "flex", justifyContent: "flex-end", width: "100%", maxWidth: "calc(1 * var(--tasty-ports-window-width) + 2 * var(--tasty-ports-columns-menu-specimen-side))", height: "var(--tasty-ports-columns-menu-specimen-height)", pointerEvents: "none" }}>
+                <div style={{ position: "relative", flex: "none", width: "calc(1 * var(--tasty-ports-window-width) + 2 * var(--tasty-ports-columns-menu-specimen-side))", height: "var(--tasty-ports-window-height)" }}>
+                  <Kit_PortsWindow scanMs={0} columnsOpen onClose={() => {}} />
+                </div>
+              </div>
+            </View>
+          </Views>
           <Meta
-            specs={[["frame width", "--tasty-ports-window-width"], ["frame height", "--tasty-ports-window-height"], ["built on", <span className="ic">Table</span>], ["header", "filter Input + refresh"], ["scan", <>Spinner \u2192 \u201cCollecting\u2026\u201d</>], ["footer", "count · Copy address · Close"]]}
-            tokens={[{ tok: "--tasty-bg-panel", use: "frame", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-surface-active", use: "selected row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-success", use: "LISTEN dot", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-font-mono", use: "port/addr/pid" }]} />
+            specs={[["frame width", "--tasty-ports-window-width"], ["frame height", "--tasty-ports-window-height"], ["built on", <span className="ic">Table</span>], ["header", "filter Input (200px, field-width-lg) + Columns IconButton + refresh + close"], ["columns chooser", "popover opens flush with the Columns button's bottom-left and can extend past the window's right edge · like all popups, it shifts without resizing to align with any screen edge it would cross · repositions while open to follow the button when the window or viewport resizes or the button moves · menu-bg (raised), 1px menu-border, popover shadow, 4px content margin, 180px minimum content width · \u201cShow columns\u201d in caption size and text-muted-raised · checkboxes in table order (Port, Proto, Address, Process, Workspace, Tab, State) · uncheck to hide a column · Port is the identity and default sort column, always shown with its checkbox checked and disabled"], ["columns chooser keys", "tab from Columns skips the disabled Port checkbox, moves through the remaining checkboxes, then goes to Refresh · Shift+Tab follows the same path in reverse · first Esc closes only the chooser and returns focus to Columns · next Esc closes the ports window"], ["narrow window", "filter, Columns, refresh and close keep their size at the right in the kit and app · the design clips the icon, title and listening count at the end of the remaining width · the app still draws the filter over the title and count"], ["scan", <>Spinner \u2192 \u201cCollecting\u2026\u201d</>], ["footer", "count · Copy address · Close"]]}
+            tokens={[{ tok: "--tasty-bg-panel", use: "frame", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-surface-active", use: "selected row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-success", use: "LISTEN dot", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-font-mono", use: "port/addr/pid" }, { tok: "--tasty-port-columns-menu-min-width", use: "column chooser minimum content width" }]} />
           <Note>The 660px width is <b>design-canonical</b> — the 7-column table (Port · Proto · Address · Process · Workspace · Tab · State) needs it, plus a <b>tight 28px leading star column</b>. Don't narrow the frame; let columns truncate instead.</Note>
         </Spec>
         <Spec id="favorites-star-toggle-pinned-section-none-badge" title="Favorites — star toggle, pinned section, NONE badge"
@@ -854,7 +1065,7 @@ function Page() {
           when={<>Hosts parsed out of <code>~/.ssh/config</code> sit <b>below the profiles, in the same scroll</b> — it is the same question (“which machine?”), and a separate tab would hide the answer. Everything about the section says <b>one tier down</b>: a section header instead of a card, the <b>source path in mono</b> so the origin is unambiguous, <b>two lines</b> per row instead of the profile row's three, secondary ink on the alias, and <b>no per-row icon buttons</b> — one ghost <b>Add profile</b>, which is the import action that already exists. An already-imported host shows a muted <b>in profiles</b> Tag and no action, so importing twice is not offered.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 18, flexWrap: "wrap", alignItems: "flex-start" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>3 hosts · one already a profile · long alias</div>
+              <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>4 hosts · alias match · target-only match · ellipsised alias</div>
               <RemoteFrame />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -869,7 +1080,7 @@ function Page() {
             </div>
           </Stage>
           <Meta
-            specs={[["place", "below the profile list, same scroll"], ["header", <>11px uppercase label · <span className="tok">--tasty-font-mono</span> source path · count</>], ["separator", <>1px <span className="tok">--tasty-border-frame</span> above the section</>], ["row", "alias (13, secondary) + user@host:port (mono 11, muted)"], ["action", "ghost Add profile — the existing import, no new behaviour"], ["already imported", <>Tag <b>in profiles</b>, no action</>], ["empty / failure", "one muted line each, no error tone"], ["long alias", "ellipsises; the target line never wraps"]]}
+            specs={[["place", "below the profile list, same scroll"], ["header", <>11px uppercase label · <span className="tok">--tasty-font-mono</span> source path · count</>], ["separator", <>1px <span className="tok">--tasty-border-frame</span> above the section</>], ["row", "alias (13, secondary) + user@host:port (mono 11, muted)"], ["action", "ghost Add profile — the existing import, no new behaviour"], ["already imported", <>Tag <b>in profiles</b>, no action</>], ["in profiles when", "alias exactly matches a stored SSH profile’s host field · target line is a hint only · import stores the alias in the host field"], ["empty / failure", "one muted line each, no error tone"], ["long alias", "ellipsises; the target line never wraps"]]}
             tokens={[{ tok: "--tasty-border-frame", use: "section rule", color: "var(--tasty-border-frame)" }, { tok: "--tasty-text-secondary", use: "alias + section label", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-text-muted", use: "target · source path · states", color: "var(--tasty-text-muted)" }]} />
           <Dont><b>Don't</b> give these rows the profile row's edit / delete / re-detect buttons. The file is the user's own; tasty reads it and never writes it.</Dont>
           <Note>A missing or unreadable <code>~/.ssh/config</code> is <b>not an error</b> — one muted line, no warning tone, section header stays so the origin is still explained. <b>States (2026-09-29)</b>: <b>empty</b> = read, 0 hosts → “No hosts in ~/.ssh/config.” · <b>missing</b> = no file → “No ~/.ssh/config found.” · <b>unreadable</b> = the file exists but can't be read — permission denied, any other open error, a directory at that path, or invalid UTF-8 — one cause-neutral line “Can't read ~/.ssh/config. Check the file and its permissions.” The UI does not split causes; an undecodable file must not fall through to the empty line.</Note>
@@ -899,6 +1110,7 @@ function Page() {
             specs={[["initial", "remote glyph + prompt · Connect disabled"], ["connecting", "Spinner + “Connecting…”"], ["error", "danger glyph + reason + Retry"], ["empty", "caps header + pre-selected “+ New workspace” row + one muted line · Create & connect enabled"]]}
             tokens={[{ tok: "--tasty-text-placeholder", use: "initial glyph", color: "var(--tasty-text-placeholder)" }, { tok: "--tasty-accent-danger", use: "error glyph", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-spinner-track", use: "connecting spinner" }]} />
         </Spec>
+        <RemoteConnectToastSpec />
         <Spec id="new-workspace-row-the-escape-from-a-dead-end-remote" title="“+ New workspace” row — the escape from a dead-end remote"
           when={<>The <b>first row</b> of the loaded list opens the other path: instead of mirroring a workspace the remote already has, <b>create one there</b> and mirror that. It is deliberately a <b>row in the list</b>, not a button or a second tab — so it inherits the list's <b>select-then-confirm</b> contract: clicking selects, the footer confirms (§6-5). No name or cwd is ever asked for; the remote's defaults are used, which the row's tooltip states outright.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}><RemoteAttachFrame state="loaded" newSelected /></Stage>
@@ -1041,7 +1253,6 @@ function Page() {
           <Meta
             specs={[["loading", "Spinner · title filepicker.loading · body loading_body_remote (remote) or loading_body_local (local) · no host in either, so a host and no profile name read the same"], ["first remote read", "remote from the first frame: loading_body_remote and the host badge are drawn before the first answer arrives · never loading_body_local or a missing badge while a remote folder is read"], ["empty", "folderOpen glyph + muted line"], ["error", "danger glyph · title · reason · action"], ["perm vs. conn", "one action, Retry: reads the current folder again (Loading, then the list or the error) · perm: filepicker.error_perm.retry · conn: filepicker.error_conn.reconnect with the value Retry / 재시도 / 再試行 / 重试 (was Reconnect) · no reconnect action"], ["session_lost", "no mirror projection, so no read is ever sent · Retry, path bar Refresh and Up disabled (IconButton disabled) · breadcrumb root, ancestors and … in state-disabled-fg, no pointer, no tooltip, not links · current folder stays text-primary · timeout: all enabled"], ["error copy", "every block quotes the app: error_perm.title + reason_permission · error_conn.title + session_lost or timeout"], ["remote sentences", "every frame draws the app's values: loading filepicker.loading + loading_body_remote · connection lost filepicker.error_conn.title with session_lost or timeout by cause · with or without a host, so no profile name (--ssh, --target-port, a profile saved with an empty name) needs no new key · never 127.0.0.1:<port>"], ["multi", "checkbox col · joined names · N selected"], ["Open", "disabled while loading / error / empty"]]}
             tokens={[{ tok: "--tasty-accent-danger", use: "error glyph", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-placeholder", use: "empty glyph", color: "var(--tasty-text-placeholder)" }, { tok: "--tasty-spinner-track", use: "loading spinner" }]} />
-          <Note>Row focus ring (keyboard nav) is shown on <span className="ic">pipeline.yaml</span> in the loaded frames — 1px <span className="tok">--tasty-accent-primary</span> outline, distinct from the filled selection background so focus and selection never merge visually.</Note>
         </Spec>
 
         <Spec id="save-mode-one-confirm-in-the-footer" title="Save mode — one confirm, in the footer"
@@ -1053,7 +1264,7 @@ function Page() {
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>deep path — fits at 640, nothing folds</div><FilePickerFrame mode="save" deep elideStage={false} /></div>
           </Stage>
           <Meta
-            specs={[["title", "Save file (open mode: Open file)"], ["confirm", "footer primary only — one control"], ["labels", "Save · Overwrite when the name exists"], ["input", "editable · placeholder “Type a file name”"], ["list pick", "writes the name into the input → Overwrite"], ["selection", "clears as soon as the name diverges → Save"], ["overwrite", "11px warning line above the buttons"], ["disabled", "Save disabled while the name is empty"], ["breadcrumb", "folds only when the measured row doesn't fit — see Path bar"], ["footer", "never shrinks — the input absorbs it"]]}
+            specs={[["title", "Save file (open mode: Open file)"], ["confirm", "footer primary only — one control"], ["labels", "Save · Overwrite when the name exists"], ["input", "editable · placeholder “Type a file name”"], ["list pick", "writes the name into the input → Overwrite"], ["selection", "clears as soon as the name diverges → Save"], ["overwrite", "11px warning line above the buttons · single line · ellipsis on overflow"], ["disabled", "Save disabled while the name is empty"], ["breadcrumb", "folds only when the measured row doesn't fit — see Path bar"], ["footer", "never shrinks — the input absorbs it"]]}
             tokens={[{ tok: "--tasty-accent-warning", use: "overwrite line", color: "var(--tasty-accent-warning-raised)" }, { tok: "--tasty-input-bg", use: "name field", color: "var(--tasty-input-bg)" }, { tok: "--tasty-text-placeholder", use: "empty name", color: "var(--tasty-text-placeholder)" }, { tok: "--tasty-separator", use: "footer rule", color: "var(--tasty-separator)" }]} />
           <Note><b>Long-path shrink rule (fixes a defect in open mode too).</b> Overflow is absorbed <b>in the path bar</b>, never by the footer: the breadcrumb is the only flexible child (<code>flex:1; min-width:0</code>) and elides in the <b>middle</b> — root + <span className="ic">…</span> + the last two segments, since the current folder and its parent are what orient you; the <span className="ic">…</span> lists the hidden ancestors on click. Footer label, filter chip and both buttons are <code>flex:none</code>; only the name input shrinks. No horizontal scroll, and Cancel / Open / Save can never be clipped.</Note>
           <Dont><b>Don't</b> append a save row under the list. Two confirm controls in one dialog means two targets — pick <span className="ic">package.json</span>, then type a different name, and the screen holds two answers with no rule for which wins.</Dont>
@@ -1139,10 +1350,57 @@ function Page() {
             specs={[["target", "selected folder row, else current folder — one path returned, picker closes"], ["header", "folder glyph + “Select folder” (14 semibold) — same header box"], ["footer row 1", "label fp-footer-label-width 64 (caption, ellipsis) · gap fp-section-gap 8 · readout flex 1, control-height 28, pad-x space-md, input-readonly-bg / -border, mono caption, fp-folder-path-fg, FRONT ellipsis, tooltip full path, not editable"],
               ["footer row 2", "hint: folder glyph icon-size-sm + micro, fp-folder-hint-fg, wraps; hidden on loading / error"], ["footer row 3", "spacer · Cancel ghost · Select folder primary, gap space-sm; never shrinks — rows 1–2 give way"],
               ["Select folder", "enabled: loaded or empty · disabled: loading, error (path readout in state-disabled-fg)"], ["file rows", "not selectable, read for orientation: glyph + name + size + date in fp-folder-file-fg (text-muted, 4.5), no hover / selection overlay, ↑↓ skip, tooltip"], ["filter chip", "hidden — the caller's filter is ignored in this mode"],
-              ["single click folder", "selects (target = that folder)"], ["click selected row again / empty area", "clears → target = current folder"], ["double click folder · →", "enters it (selection cleared)"], ["Enter", "Select folder — confirms the target"], ["Up · Alt+↑ · breadcrumb", "unchanged"]]}
+              ["single click folder", "selects (target = that folder)"], ["click empty area", "clears → target = current folder"], ["double click folder · →", "enters it (selection cleared)"], ["Enter", "Select folder — confirms the target"], ["Up · Alt+↑ · breadcrumb", "unchanged"]]}
             tokens={[{ tok: "--tasty-fp-folder-file-fg", use: "→ text-muted", color: "var(--tasty-fp-folder-file-fg)" }, { tok: "--tasty-fp-folder-path-fg", use: "new · → input-readonly-fg", color: "var(--tasty-fp-folder-path-fg)" }, { tok: "--tasty-fp-folder-hint-fg", use: "new · → text-muted", color: "var(--tasty-fp-folder-hint-fg)" }, { tok: "--tasty-input-readonly-bg", use: "readout box", color: "var(--tasty-input-readonly-bg)" }, { tok: "--tasty-fp-footer-label-width", use: "64 label column" }]} />
           <Note>Strings (<code>picker.folder.*</code>) — <b>title / confirm</b>: Select folder · 폴더 선택 · フォルダーを選択 — <b>label</b>: Folder · 폴더 · フォルダー — <b>hint.current</b>: Using the current folder. Select a subfolder to use it instead. · 현재 폴더를 사용합니다. 하위 폴더를 고르면 그 폴더를 사용합니다. · 現在のフォルダーを使用します。サブフォルダーを選ぶとそのフォルダーを使用します。 — <b>hint.selected</b>: Double-click {"{name}"} to open it. · {"{name}"} 폴더를 열려면 더블클릭하세요. · {"{name}"} を開くにはダブルクリックします。 — <b>file.tooltip</b>: Only folders can be selected. · 폴더만 선택할 수 있습니다. · 選択できるのはフォルダーだけです。 — <b>empty</b>: No subfolders here · 하위 폴더가 없습니다 · サブフォルダーはありません. Width check: the longest label (フォルダー) fits 64 at caption; the longest button (フォルダーを選択) fits beside Cancel at the 320 floor; hints wrap to two lines at 320, never clip.</Note>
           <Dont><b>Don't</b> make Enter descend in this mode: Enter presses the primary button in every mode (in open mode Open happens to descend into a selected folder); here the primary button is Select folder, so Enter confirms. Descending is double-click or →.</Dont>
+        </Spec>
+        {/* 2026-11-27 row focus and list keys (target spec): the frames freeze each state; the keys are in the Meta table. */}
+        <Spec id="row-focus-and-list-keys" title={"File picker — row focus and list keys"}
+          when={<>Target spec for future implementation. List keys move through rows in open, save and folder mode. Row focus marks the keyboard's place in the list and uses the explorer's current-item ring.</>}>
+          <Stage variant="solo center" style={{ padding: "var(--tasty-space-xl)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"Open · target spec · ↓ focuses and selects package.json · ring on the selected row · File name reads package.json · Open enabled"}</div><FilePickerFrame pick="package.json" focusRow="package.json" /></div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"Save · target spec · ↓ focuses package.json · ring only, no selection · File name keeps keybindings-2026-09-14.toml · Save unchanged"}</div><FilePickerFrame mode="save" focusRow="package.json" /></div>
+          </Stage>
+          <Views>
+            <View name="fp-row-focus-row-states" wide label={"Eight row states · each shown as a folder row and a file row in separate boxes · Mocha and Latte"}>
+              <FpRowStatesG caps={{"rest": "rest", "hover": "hover", "focus": "focus", "hover + focus": "hover + focus", "selected": "selected", "selected + focus": "selected + focus", "selected + hover": "selected + hover", "selected + hover + focus": "selected + hover + focus"}} />
+            </View>
+            <View name="fp-row-focus-entry" wide label={"Open mode · after entering a folder, going up or Refresh · then the first ↓"}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"After navigation · no selection, row focus or ring · File name empty · Open disabled"}</div><FilePickerFrame pick={null} /></div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"First ↓ · configs selected with the ring · folder line shown · Open enabled and enters configs"}</div><FilePickerFrame pick="configs" focusRow="configs" /></div>
+              </div>
+            </View>
+            <View name="fp-row-focus-first-up" wide label={"Open mode · first ↑ with no row focus selects .env, the last row, with the ring · File name reads .env"}>
+              <FilePickerFrame pick=".env" focusRow=".env" />
+            </View>
+            <View name="fp-row-focus-pointer" wide label={"Pointer over row focus · save mode on deploy.sh · open mode on README.md"}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"Save mode · pointer over deploy.sh · hover + focus"}</div><FilePickerFrame mode="save" focusRow="deploy.sh" hoverRow="deploy.sh" /></div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"Open mode · pointer over selected README.md · selected + hover + focus"}</div><FilePickerFrame pick="README.md" focusRow="README.md" hoverRow="README.md" /></div>
+              </div>
+            </View>
+            <View name="fp-row-focus-after-click" wide label={"Open mode · click README.md · then Space"}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"Click README.md · selected, no ring"}</div><FilePickerFrame pick="README.md" /></div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{"Then Space · ring on README.md · nothing else changes"}</div><FilePickerFrame pick="README.md" focusRow="README.md" /></div>
+              </div>
+            </View>
+            <View name="fp-row-focus-save-space-folder" wide label={"Save mode · Space selects configs with the ring · folder line shown · File name keeps keybindings-2026-09-14.toml · Save"}>
+              <FilePickerFrame mode="save" pick="configs" focusRow="configs" />
+            </View>
+            <View name="fp-row-focus-folder-skip" wide label={"Folder mode · End moves row focus and selection to node_modules, the last folder · inert files after it skipped"}>
+              <FilePickerFrame mode="folder" pick="node_modules" focusRow="node_modules" />
+            </View>
+            <View name="fp-row-focus-folder-clear" wide label={"Folder mode · after a click on the empty part of the list · no selection, row focus or ring · Folder readout shows the current folder · hint shows the current-folder line"}>
+              <FilePickerFrame mode="folder" pick={null} />
+            </View>
+          </Views>
+          <Meta
+            specs={[["status", "target spec for future implementation · today only folder mode reads list keys · ↑ ↓ move selection, with ↓ taking the first folder and ↑ the last when nothing is selected · → enters the selected folder · Alt+↑ goes up · Enter = Select folder · no list keys in open or save mode today"], ["where keys go", "list keys belong to the picker in all three modes, as in folder mode today · while the picker holds key focus, list keys reach the list regardless of widget focus, subject to priority"], ["priority", "first, an open picker menu (the path bar … menu) takes all keys · then, if the path bar … menu button has Tab focus and its menu is closed, Enter opens the menu without confirming, as in folder mode today · otherwise, Enter presses the enabled primary button regardless of widget focus, including when another button has Tab focus · if the primary button is disabled, Enter presses the button focused by Tab, if any, and otherwise does nothing · then, a button focused by Tab (Close, crumb links, … menu button, Up, Refresh, Retry, Cancel, primary button) takes Space to press it · then, the save mode File name field with text focus keeps typing, Space, Backspace, Home, End, ← and → and sends ↑ ↓, PageUp, PageDown and Alt+↑ to the list · otherwise, every list key goes to the list"], ["Tab order", "Close → path bar controls (crumb links, … menu button, Up, Refresh) → Retry while an error shows → File name in save mode only → Cancel → primary button · Shift+Tab reverses the order · both wrap · list, read-only File name in open mode (as today), Folder readout in folder mode and filter chip skipped"], ["on open", "no widget focus, as today · picker holds key focus · list keys work at once"], ["row focus", "keyboard's place in the list · row keys are ↑ ↓, Home, End, PageUp, PageDown, Space and → · movement keys move row focus · a click on a row, Space or any key that selects a row moves row focus to that row · Tab, Shift+Tab, name edits and clicks outside the list leave row focus in place · in folder mode, a click on the empty part of the list clears selection and row focus, as it clears selection today · the next → does nothing and the next ↓ takes the first folder (↑ the last), as today · in open and save mode, a click on the empty part of the list keeps selection and row focus, as today, and hides the ring · the scrollbar moves only the view"], ["start", "with no row focus, ↓, PageDown and Home take the first row · ↑, PageUp and End take the last row · inert rows skipped · first ↓ and ↑ match folder mode today"], ["after navigation", "entering a folder, going up, using a crumb, Refresh or a load or reload finishing clears selection and row focus · selection clears as today"], ["selection", "in open and folder mode, every key that moves row focus selects the same row, as in folder mode today · in save mode, movement keys move row focus only · editing File name clears selection only when the edited name differs from the selected row's name, as today · row focus stays on its row either way"], ["↑ ↓ · Home · End", "↑ ↓ move one row · Home takes the first row, End the last · stop at the ends, no wrap · every key skips inert rows"], ["PageUp · PageDown", "PageDown first takes the last fully visible row with the view in place · from that row, it scrolls down one page (the rows that fit the view minus one) and takes the new last fully visible row · PageUp mirrors this with the first fully visible row · stop at the first or last row at the ends of the list"], ["Space", "selects the row with row focus · in save mode, a file writes its name into File name · every listed file exists, so the overwrite line shows and the button reads Overwrite · a folder is selected and shows the folder line (“Folders aren't save targets…”), with the typed name kept and the label set by that name (Save, or Overwrite only if the name exists) · same as a click today"], ["Enter", "with Tab focus on the path bar … menu button and its menu closed, Enter opens the menu without confirming, as in folder mode today · otherwise, Enter presses the primary button in every mode when enabled, regardless of widget focus · in folder mode, Select folder wins over other buttons focused by Tab, as today · if the primary button is disabled, presses the button focused by Tab, if any, and otherwise does nothing · Open requires a loaded list and a selection, as today, and enters the selected folder or opens the selected file · Save or Overwrite reads File name alone, even from the list · Enter itself never moves selection or row focus · when the action it presses navigates (Open on a selected folder enters it), the navigation clears selection and row focus as described in “after navigation” · Select folder is enabled in a loaded or empty folder, as today"], ["→", "enters the folder at row focus in every mode · no action on a file or with no row focus · same as folder mode today"], ["Alt+↑ · Backspace", "go to the parent folder in every mode, even while the list loads or shows an error, as Alt+↑ does in folder mode today · both do nothing while Up is disabled (lost session) · Backspace stays with File name when it holds text focus in save mode"], ["Esc", "closes the picker, as today"], ["new in folder mode", "home, End, PageUp, PageDown, Space and Backspace · ↑ ↓, →, Alt+↑ and Enter keep today's behavior, including Enter over a button focused by Tab (Enter opens the closed path bar … menu without confirming when its button has Tab focus) · a click on the empty part of the list clears selection today and now clears row focus too"], ["scroll", "row focus moves other than PageUp and PageDown scroll the least distance needed to show the whole row inside the list view below the column header · wheel and scrollbar move only the view · if row focus is out of view, the next row key first scrolls it into view by the least distance, then acts from that row · Enter, Alt+↑ and Backspace do not scroll first · PageDown brings row focus to the bottom edge if below the view or the top edge if above, then applies its paging rule"], ["ring", "explorer's current-item shape · 1px inset ring (fp-row-focus-ring-width), radius-sm corners · painted after the row, over the selection fill and bar · no layout shift"], ["ink", "focus-ring cell of each row ground · fp-row-focus-ring (border-focus) at rest and under hover · fp-row-focus-ring-selected (accent-primary-raised) when selected · fp-row-focus-ring-selected-hover (accent-primary-on-active) when selected under the pointer"], ["contrast", "rest 7.79 / 4.34 (Mocha / Latte) · hover 6.16 / 3.64 (Mocha / Latte) · selected 3.17 / 3.84 (Mocha / Latte) · selected under hover 3.44 / 3.57 (Mocha / Latte) · each ground has its own ring token because border-focus would give 2.27 in Latte on a selected row and accent-primary-raised would give 2.61 in Mocha on a selected row under the pointer"], ["shows", "a row key shows the ring if row focus exists afterward, whether the key moves row focus, stops at an end or acts in place (Space, → on a file) · a key that navigates (→ or Enter entering a folder, Alt+↑, Backspace, a crumb) clears row focus and the ring · other input outside the row keys (Enter that does not navigate, Esc, Tab, Shift+Tab, typing in File name, the wheel and the scrollbar) leaves the ring as it was · a click in the list, empty area included, hides the ring and leaves row focus where the click put it (in folder mode the empty-area click clears row focus) · after a click on README.md, Space shows the ring on README.md · no ring when the picker opens · hidden while the picker lacks key focus · after a navigation there is no ring until the next row key"], ["hover", "overlay-hover over the row · name text-secondary-raised · size and date text-muted · file glyph text-secondary · folder glyph accent-primary · selected under hover uses text-on-active-hover for name, size and date, text-on-active for the file glyph and accent-primary-on-active for the folder glyph"], ["selection bar", "accent-primary-on-active on every selected row · painted over the fill and hover wash · selected 4.17 / 4.20 (Mocha / Latte) · selected under hover 3.44 / 3.57 (Mocha / Latte)"], ["inert rows", "folder mode files · no row focus or hover · skipped by every row key · when only inert files are listed, row keys do nothing · Enter still confirms Select folder · Alt+↑ and Backspace still go up · Esc still closes the picker"]]}
+            tokens={[{ tok: "--tasty-fp-row-focus-ring", use: "row focus ring at rest and under hover · border-focus", color: "var(--tasty-fp-row-focus-ring)" }, { tok: "--tasty-fp-row-focus-ring-selected", use: "row focus ring on a selected row · accent-primary-raised", color: "var(--tasty-fp-row-focus-ring-selected)" }, { tok: "--tasty-fp-row-focus-ring-selected-hover", use: "row focus ring on a selected row under the pointer · accent-primary-on-active", color: "var(--tasty-fp-row-focus-ring-selected-hover)" }, { tok: "--tasty-fp-row-focus-ring-width", use: "1px inset ring" }, { tok: "--tasty-fp-row-glyph-fg-hover", use: "hover file glyph · text-secondary", color: "var(--tasty-fp-row-glyph-fg-hover)" }, { tok: "--tasty-fp-row-meta-fg-hover", use: "hover size and date · text-muted", color: "var(--tasty-fp-row-meta-fg-hover)" }, { tok: "--tasty-accent-primary-on-active", use: "selection bar over the fill and hover wash", color: "var(--tasty-accent-primary-on-active)" }, { tok: "--tasty-overlay-hover", use: "hover fill over the row ground" }, { tok: "--tasty-surface-active", use: "selected row fill", color: "var(--tasty-surface-active)" }]} />
+          <Note>In open and folder mode, the selected row sets the target, so selection follows row focus. In save mode, moving row focus alone preserves the typed name and keeps browsing from turning Save into Overwrite. Enter presses the enabled primary button so it confirms the action shown. In save mode that action uses File name alone, with the overwrite line visible when the name exists.</Note>
         </Spec>
       </Section>
       {<PresetEditor_Section />}
@@ -1150,7 +1408,11 @@ function Page() {
 <Section id="settings" title="Settings window">
         <Spec id="settings-two-tier-navigation" title="Settings — two-tier navigation"
           when={<>The largest dialog. <b>L1</b> = a small, fixed set of top tabs (General / Appearance / Keybindings / Plugins). <b>L2</b> = a growable, filterable left sidebar of sections (plugins contribute here). This split keeps top-level navigation stable while the content tree scales. Reuse it for any settings-like surface.</>}>
-          <Stage variant="solo center"><Backdrop height={420}><SettingsFrame /></Backdrop></Stage>
+          <Stage variant="solo center column">
+            {/* The frame is drawn smaller than the window: it shows the two navigation tiers with sample content, and the spec table gives the sizes the app opens at. */}
+            <div className="g-cap" style={{ alignSelf: "flex-start", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>620 × 380 schematic with top L1 tabs, left L2 sidebar, Theme preset pane and Cancel / Save footer. Opens at 1100 × 700 inside or 1100 × 736 on Linux with Tasty’s title bar.</div>
+            <Backdrop height={420}><SettingsFrame /></Backdrop>
+          </Stage>
           <Meta
             specs={[["frame width", "--tasty-settings-window-width"], ["frame height: macOS, Windows, Linux with OS decorations", "--tasty-settings-window-height"], ["frame height: Linux with the title bar Tasty draws (see below)", "--tasty-settings-window-csd-height"], ["L1 tabs", "--tasty-settings-l1-height"], ["L1 active tab", "accent underline"], ["L2 sidebar", "200px, filter + list"], ["footer", "Cancel / Save, right"]]}
             tokens={[{ tok: "--tasty-bg-sidebar", use: "L1 + L2", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-bg-panel", use: "content", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-accent-primary", use: "active tab", color: "var(--tasty-accent-primary)" }, { tok: "--tasty-surface-active", use: "active section", color: "var(--tasty-surface-active)" }]} />
@@ -1239,7 +1501,7 @@ function Page() {
           <Note>The unit is a static mono <b>MiB</b> suffix outside the field — not typed, not a Tag — mirroring how Toast duration carries its “s” unit. Exceeding <b>Maximum size</b> rejects new transfers before they start; the rejection surfaces as the <b>Transfer failed</b> popup (Overlays › Dialogs › Remote transfer).</Note>
         </Spec>
         <Spec id="settings-general-remote-attach-connections" title="Settings · General › Remote attach — 6th L2 subtab"
-          when={<>The <b>General</b> L1 tab gains a sixth L2 section, <b>Remote attach</b> (after Remote transfer, before the macOS-only subtabs), holding two rows under an <b>Attach connections</b> heading. A section filter that matches L2 labels finds it by “remote” or “attach”, and “transfer” still finds Remote transfer. The row sets how long an attach connection can receive nothing before it disconnects: whole seconds, default 30, range 10 to 600. The caption carries when a saved value applies. A second row, <b>Keep reconnecting for</b> (R-58), sits under it: how long a dropped connection keeps retrying, counted from the moment the first row ends it — whole seconds, default 300, range 0 to 3600, and 0 turns automatic reconnecting off, so 0 is a valid value, not an error. It applies to <b>saved remote rows</b> only: an agent mirror made from the CLI or IPC does not reconnect and is closed as soon as it drops (R-58 decision 23-4). The caption does not name the scope. The app has a “Keep reconnecting for” row with the config key <code>reconnect_timeout_secs</code>. The two labels split the timeline: the first is the time to notice the loss, the second the time spent getting back; each caption says so. Typing never corrects the value. While the typed number is out of range the field takes the <b>invalid</b> edge and one line under it names the range and the value to save. <span className="ic">Enter</span> or leaving the field commits and clamps, and a non-number returns to the last committed value. The first two frames are live.</>}>
+          when={<>The <b>General</b> L1 tab gains a sixth L2 section, <b>Remote attach</b> (after Remote transfer, before the macOS-only subtabs), holding two rows under an <b>Attach connections</b> heading. A section filter that matches L2 labels finds it by “remote” or “attach”, and “transfer” still finds Remote transfer. The row sets how long an attach connection can receive nothing before it disconnects: whole seconds, default 30, range 10 to 600. The caption carries when a saved value applies. A second row, <b>Keep reconnecting for</b> (R-58), sits under it and sets how long Tasty keeps trying to reconnect, counted from when it detects the drop (for example, when the first row's timeout expires with nothing received or when the remote side closes the connection at end of stream) — whole seconds, default 300, range 0 to 3600, with 0 as a valid value that turns automatic reconnecting off. Automatic reconnect applies only to <b>saved remote rows</b> and skips connections ended by the user or force-detached by the other Tasty. CLI or IPC agent mirrors close immediately on drop without reconnecting (R-58 decision 23-4). The row caption lists the two exceptions and leaves the saved-row restriction and mirror behavior unstated. The app has a “Keep reconnecting for” row with the config key <code>reconnect_timeout_secs</code>. The first label gives the time Tasty waits without receiving data before disconnecting, and the second gives the time allowed for reconnecting after Tasty detects a drop. Each caption says so. Typing never corrects the value. While the typed number is out of range the field takes the <b>invalid</b> edge and one line under it names the range and the value to save. <span className="ic">Enter</span> or leaving the field commits and clamps, and a non-number returns to the last committed value. The first two frames are live.</>}>
           {attachStage(<>
             {ATTACH_THEMES.map(([l, t]) => <AttachFrame key={"rest" + l} theme={t} label={l + " · rest · 30 · live"}><AttachConnectionsSection /></AttachFrame>)}
             {ATTACH_THEMES.map(([l, t]) => <AttachFrame key={"low" + l} theme={t} label={l + " · 5 typed · saves 10"}><AttachConnectionsSection text="5" focused /></AttachFrame>)}
@@ -1256,7 +1518,7 @@ function Page() {
           <Stage variant="solo center"><Backdrop height={420}><SettingsRemoteAttachFrame /></Backdrop></Stage>
           <Stage variant="solo center"><Backdrop height={420}><SettingsRemoteAttachFrame attachText="5" /></Backdrop></Stage>
           <Meta
-            specs={[["rows", "Disconnect after (10–600, default 30) · Keep reconnecting for (0–3600, default 300, 0 = off) — same row grid, same number field"], ["reconnect scope", "saved remote rows only · an agent mirror is closed when it drops, with no reconnect"], ["L2 position", "6th, after Remote transfer. macOS Display and Permissions follow"], ["content inset", "--tasty-space-lg"], ["heading → row", "--tasty-settings-row-gap"], ["row → caption", "--tasty-settings-row-caption-gap"], ["row height", "--tasty-settings-row-min-height"], ["label column", "--tasty-settings-label-width"], ["label → field", "--tasty-settings-label-gap"], ["field floor", "--tasty-number-field-min-width"], ["field → unit", "--tasty-number-field-unit-gap"], ["caption and range line width", "--tasty-measure-md"], ["stacked gap", "--tasty-settings-row-stack-gap"], ["value", "mono, right aligned, grows with its length"], ["unit", "mono caption, outside the field"], ["bounds", "10 to 600 s, default 30 · 0 to 3600 s, default 300"]]}
+            specs={[["rows", "Disconnect after (10–600, default 30) · Keep reconnecting for (0–3600, default 300, 0 = off) — same row grid, same number field"], ["reconnect scope", "saved remote rows only · CLI or IPC agent mirrors close immediately on drop without reconnecting · no retry after the user ends the connection or the other Tasty force-detaches it"], ["L2 position", "6th, after Remote transfer. macOS Display and Permissions follow"], ["content inset", "--tasty-space-lg"], ["heading → row", "--tasty-settings-row-gap"], ["row → caption", "--tasty-settings-row-caption-gap"], ["row height", "--tasty-settings-row-min-height"], ["label column", "--tasty-settings-label-width"], ["label → field", "--tasty-settings-label-gap"], ["field floor", "--tasty-number-field-min-width"], ["field → unit", "--tasty-number-field-unit-gap"], ["caption and range line width", "--tasty-measure-md"], ["stacked gap", "--tasty-settings-row-stack-gap"], ["value", "mono, right aligned, grows with its length"], ["unit", "mono caption, outside the field"], ["bounds", "10 to 600 s, default 30 · 0 to 3600 s, default 300"]]}
             tokens={[{ tok: "--tasty-text-muted", use: "section heading, unit, caption", color: "var(--tasty-text-muted)" }, { tok: "--tasty-text-secondary", use: "row label", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-accent-danger-raised", use: "range line", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-input-border-invalid", use: "invalid field edge", color: "var(--tasty-input-border-invalid)" }, { tok: "--tasty-font-size-micro", use: "section heading" }, { tok: "--tasty-letter-spacing-caps", use: "section heading" }, { tok: "--tasty-font-size-body", use: "row label" }, { tok: "--tasty-font-size-caption", use: "unit, caption, range line" }, { tok: "--tasty-line-height-ui", use: "label, caption, range line" }]} />
           <Note><b>Copy.</b> The new tab label is <code>Remote attach</code>, ko <code>원격 Attach</code>, ja <code>リモートアタッチ</code>. The <code>Remote transfer</code> label stays as it is. The range line is <code>settings.number.range_between</code>, and the unit is <code>settings.number.unit_s</code> in every language. No token was added. The second row is <code>settings.remote_attach.reconnect_window</code> with <code>reconnect_window_desc</code> (values in <code>ui_kits/terminal/overlays/remote_row_copy.js</code>); its range line reuses <code>settings.number.range_between</code>.</Note>
           <Dont><b>Don't</b> name the 5 second signal or use the word heartbeat on screen, and don't add a stepper or slider. The caption says each Tasty uses its own value; it doesn't promise that the two sides agree.</Dont>
@@ -1787,7 +2049,7 @@ function Page() {
 
       <Section id="clipboard" title="Clipboard viewer">
         <Spec id="clipboard-viewer-read-only-snapshot-popup" title="Clipboard viewer — read-only snapshot popup"
-          when={<>Tools → Clipboard Viewer (or a toggle shortcut). A <b>480×360</b> screen-centered popup that shows what's on the system clipboard <b>right now</b> — a one-time snapshot, <b>not</b> history. <b>Single column</b>: a header (clipboard icon + <span className="ic">snapshot</span> tag), a <b>type bar</b>, then a recessed mono <b>code well</b>. The type bar treats a <b>single type as first-class</b> — just a <span className="ic">Text</span> badge + live metadata (<span className="ic">284 chars · 6 lines · UTF-8</span>); two-plus types expand it into a <b>segmented switch</b> (Text / Image / Files / HTML / Other). <b>No rail.</b> At <b>5 segments</b> the switch compacts to <b>icon-only</b> (the active segment keeps its label; tooltips carry the names) so it survives 20–40% longer translations inside 480px. <b>HTML</b> is shown as <b>source text only — never rendered</b>; a <span className="ic">Pretty print</span> checkbox takes over the type bar's meta slot (metadata moves beside the mime in the footer) and re-indents the same source instantly (0ms). <b>Other</b> buckets every format that isn't text/image/files/html — one row per format: mono name + size, then its textualized content, separated by 1px rules, all of it scrolling in the same well (long content clamps with a muted <span className="ic">+N more lines</span>). <b>Read-only</b> — no copy/paste/edit/delete.</>}>
+          when={<>Tools → Clipboard Viewer and its keyboard shortcut open the same <b>480×360</b> popup in the center of the app window. It takes <b>one snapshot</b> of the system clipboard <b>when it opens</b>. The header pairs a clipboard icon with a <span className="ic">snapshot</span> tag. The empty-state message appears below a clipboard icon, and the read error message appears below a warning triangle. Only snapshots with content show the <b>type bar</b> and recessed monospace <b>code well</b> in a <b>single column</b> without a <b>side rail</b>. When text is the <b>only type</b>, the bar shows just the icon and <span className="ic">Text</span> badge. With two or more types, the bar becomes a <b>segmented switch</b>. At <b>five segments</b>, the selected type keeps its label and the other four are <b>icon-only</b>, leaving room for longer translations. Only <b>Image</b> has type bar metadata. The image dimensions and byte size appear on the right of the bar and again below the image icon in the well. The <b>HTML</b> view shows <b>source text only</b>. The <span className="ic">Pretty print</span> checkbox on the right of the type bar switches between raw and indented source without animation. <b>Other</b> lists each unrecognized format the viewer could read, with its name and size in monospace above a preview. The rows scroll together in the well, with 1px dividers between them. If a preview exceeds its line limit, a muted <span className="ic">+N more lines</span> label shows how many lines were omitted. The footer label shows just the MIME type for Text, Image and Files. For HTML, it adds the original source's character and line counts after <span className="ic">text/html</span>. For Other, it shows only the number of formats listed. In the <b>read-only</b> snapshot, you can copy selected text from the Text view or the HTML source.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>single type (Text)</div><ClipboardFrame /></div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>multi-type · segmented</div><ClipboardFrame state="multi" /></div>
@@ -1799,7 +2061,7 @@ function Page() {
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>read failed</div><ClipboardFrame state="failed" /></div>
           </Stage>
           <Meta
-            specs={[["frame", "480 × 360 · screen-center · dismiss outside"], ["layout", "single column — no rail"], ["type bar", "1 type = badge + meta · 2–4 = segmented · ≥5 = icon-only"], ["segment", "h 26 · pad 0 10 (icon-only 0 8, min-w 30)"], ["metadata", "chars · lines · encoding (mono 11, right) — moves to footer on HTML"], ["HTML body", "source only, never rendered · Pretty print = re-indent, 0ms"], ["Other body", "per format: mono 11 name + size / mono 12 content · 1px rules"], ["body", "recessed code well — bg-app · mono 12 · scroll"], ["empty / fail", "centered glyph + muted / danger one-liner"]]}
+            specs={[["frame", "480 × 360 · screen-center · dismiss outside"], ["layout", "single column — no rail"], ["type bar", "1 type = glyph + badge · 2–4 = segmented · ≥5 = icon-only · right slot: Pretty print on HTML, image size on Image, empty otherwise"], ["segment", "h 26 · pad 0 10 (icon-only 0 8, min-w 30)"], ["metadata", "Image: width × height · bytes in the type bar (mono 11, right) and again under the glyph in the body, which shows no pixels · HTML: chars · lines after the MIME in the footer · Other: format count in place of the MIME · Text and Files: none, the footer names the MIME only"], ["HTML body", "source only, never rendered · Pretty print = re-indent, 0ms"], ["Other body", "per format: mono 11 name + size / mono 12 content · 1px rules"], ["body", "recessed code well — bg-app · mono 12 · scroll"], ["empty / fail", "centered glyph + muted / danger one-liner"]]}
             tokens={[{ tok: "--tasty-bg-panel", use: "frame", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-bg-app", use: "code well", color: "var(--tasty-bg-app)" }, { tok: "--tasty-bg-sidebar", use: "type bar", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-accent-primary-raised", use: "selected type segment", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-accent-danger", use: "read-failed", color: "var(--tasty-accent-danger-raised)" }]} />
           <Dont><b>Don't</b> add any mutate action (copy / re-copy / clear) or a master-detail type rail — this is a one-column snapshot inspector. Snapshot is taken once at open; no live polling, no history. <b>Don't</b> render the HTML payload (no live preview, no styled output) and <b>don't</b> let the type bar scroll horizontally or truncate labels with ellipsis — compact to icon-only instead.</Dont>
         </Spec>
