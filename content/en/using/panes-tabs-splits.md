@@ -1,4 +1,4 @@
-<!-- source-hash: 698abf52f110 -->
+<!-- source-hash: f1b0f3148fc0 -->
 # Panes, tabs, and splits
 
 Tasty’s pane splits create areas with independent tab switching, while surface splits divide views that stay together within one tab. Choose either level to build the layout you need.
@@ -21,7 +21,7 @@ The shortcuts below use the default **Tasty** preset. On macOS, read `Alt` as `C
 
 A shortcut, the command palette, or a modifier double-tap splits the pane or Surface selected when you enter the command. A pane split goes ahead as long as that pane is still open. For a local pane split, if the selected Surface has closed, the new pane does not inherit its working directory. A Surface split is skipped if the selected Surface has closed. Drag the border between cells to resize them.
 
-The split icon on the right of the tab strip splits its own pane side by side, even when another pane has focus. When working directory inheritance is on, the new pane inherits the working directory of the Surface selected in the pane being split. See [Inherit working directory](terminal.md#shell) for when Tasty reads the directory. To split into a different kind of Surface, use the CLI.
+When working directory inheritance is on, the new pane inherits the working directory of the Surface selected in the pane being split. See [Inherit working directory](terminal.md#shell) for when Tasty reads the directory. To split into a different kind of Surface, use the CLI.
 
 ```sh
 tasty split --level pane --pane 1 --direction horizontal

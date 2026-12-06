@@ -1,4 +1,4 @@
-<!-- source-hash: 289ee5970b06 -->
+<!-- source-hash: 487f8dbf593c -->
 # Installation
 
 Tasty installation files for Windows, macOS, and Linux are available on GitHub Releases, organized by architecture. macOS support is for Apple Silicon.
@@ -164,6 +164,12 @@ There is no auto-update and no new-version notification. Download the new versio
 - Windows `.msi`: running the new `.msi` upgrades it. User data (`~/.tasty/`) is left as is.
 
 Settings · sessions · themes all live in `~/.tasty/`, so they survive updates.
+
+### Upgrading to 0.15.0
+
+If you use remote attach, update Tasty on both the local and remote hosts. Version 0.15.0 cannot connect to older versions. If your SSH profile sets `port_file` explicitly, point it to the remote connection record (`tasty.port.record-v2`) instead of the file containing just the port number.
+
+On macOS, the app identifier has changed. You may need to grant Accessibility or Screen Recording permission again.
 
 ## Uninstalling
 

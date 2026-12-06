@@ -1,4 +1,4 @@
-<!-- source-hash: c68839a0ec76 -->
+<!-- source-hash: 4645215a0939 -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
@@ -126,7 +126,7 @@ tasty clipboard set-text "text to copy"
 
 ## Search
 
-`Ctrl+F` or `Alt+F`, or the search icon on the tab strip. A search bar appears at the top center of the Surface.
+Press `Ctrl+F` or `Alt+F` to open the search bar at the top center of the Surface.
 
 In a normal terminal, search covers the scrollback and the screen. Inside a program that uses an alternate screen, such as vim or less, it searches only the current screen. You can search earlier shell output after leaving the program.
 

@@ -1,4 +1,4 @@
-<!-- source-hash: 289ee5970b06 -->
+<!-- source-hash: 487f8dbf593c -->
 # 安装
 
 Tasty 的 Windows、macOS 和 Linux 安装文件可在 GitHub 发布页面按架构下载。macOS 支持 Apple Silicon。
@@ -164,6 +164,12 @@ cargo build --release --no-default-features
 - Windows `.msi`：运行新的 `.msi` 即可升级。用户数据（`~/.tasty/`）会保留。
 
 设置、会话和主题均位于 `~/.tasty/` 中，更新后会保留。
+
+### 升级到 0.15.0
+
+如果使用远程连接，请同时更新本地和远程主机上的 Tasty。0.15.0 无法连接旧版本。如果在 SSH 配置中手动设置了 `port_file`，请将它改为远程主机上的连接记录文件（`tasty.port.record-v2`），原先只保存端口号的文件已不适用。
+
+由于应用标识符已更改，macOS 可能会要求你重新授予辅助功能或屏幕录制等权限。
 
 ## 卸载
 

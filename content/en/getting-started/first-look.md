@@ -1,4 +1,4 @@
-<!-- source-hash: 8ec126eb6145 -->
+<!-- source-hash: ae03d8cbe184 -->
 # A first look
 
 Tasty’s first screen has a sidebar for switching workspaces and a work area for terminals or documents. Each pane has a tab bar, and each tab contains surfaces for terminals or documents.
@@ -65,7 +65,7 @@ At the top of each Pane.
 
 - Each Tab shows a type icon (terminal · Markdown, etc.) and a name. The name is chosen in this order: a name you set → the terminal title set by the program → the name of the shell's current directory → the default name. Once you set a name with right-click > **Rename Tab**, it no longer changes.
 - A **green dot** appears while a program is producing output, and the name changes colour when it waits for input or finishes ([Names and marks](../using/panes-tabs-splits.md#names-and-marks)).
-- `+` opens a new tab. Right-click to create from a preset. The split icon beside it splits the pane it belongs to, even if another pane has focus. The search icon searches inside the current surface.
+- `+` opens a new tab. Right-click to create from a preset. Click empty space on the tab strip to focus that pane, or right-click it to open the pane menu.
 - When Tabs overflow, left/right arrows appear. Drag to reorder.
 - Right-click an empty spot to create a new Tab with **New Terminal** · **New Markdown...** · **New HTML...** · **New Image**. **New HTML...** opens a Tab in that Pane once you pick an HTML or SVG file in the file chooser. The same menu also has **Save as pane preset**, **Create tab from preset...** and **Create pane from preset...**. Each type is described in [Managing and viewing files](../using/files.md).
 
@@ -109,6 +109,8 @@ If you want iTerm2-style `⌘`-centric combinations on macOS, pick the **Mac** p
 When several main windows are open, clicking a close button closes only that main window. When **Close behavior** under **Settings** > **General** is set to **Ask**, clicking the close button on the last main window prompts you to choose **Quit** or **Minimize**. If you select **Minimize to background** or **Quit** in settings, closing the last main window runs that action immediately.
 
 On Windows and Linux with X11 (including XWayland), if Tasty creates the tray, minimizing to the background hides the windows even when the icon is missing from the desktop. If Tasty cannot create the tray, it minimizes to the taskbar on Windows and asks the window manager to minimize on X11. If you can open the tray menu, choose **Show Window** to bring back the hidden windows.
+
+On Windows, right-click the Tasty icon on the taskbar and choose **New Window** to open another window.
 
 On macOS, minimizing to the background closes the windows and keeps their layouts and terminal state. While Tasty is in this state, clicking its Dock icon restores one saved state in a new window. If you can open the tray menu in the menu bar, **Show Window** also brings Tasty back.
 
