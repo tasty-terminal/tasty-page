@@ -1,4 +1,4 @@
-<!-- source-hash: 224c194bc99d -->
+<!-- source-hash: ed7ebdf3e415 -->
 # Keybindings
 
 Tasty’s keybindings can be changed with a preset or by assigning preferred key combinations to frequently used actions. Keybindings are available in **Settings** > **Keybindings**.
@@ -106,7 +106,8 @@ The copy, cut, paste and select-all keys also work in the body of Markdown and H
 | New window | `Alt+Shift+N` | `Cmd+Shift+N` |
 | Open/close Settings | `Ctrl+,` | `Ctrl+,` |
 | Open/close notifications | `Ctrl+Shift+I` | `Ctrl+Shift+I` |
-| Open/close DAG list | `Ctrl+Shift+G` | `Ctrl+Shift+G` |
+| Open DAG list | `Alt+Y` | `Cmd+Y` |
+| Open child graph | `Alt+G` | `Cmd+G` |
 | Hide / collapse sidebar | `Ctrl+Shift+B` / `Ctrl+B` | `Ctrl+Shift+B` / `Ctrl+B` |
 | Command palette | `Ctrl+Shift+P` · `Alt+Shift+P` | `Ctrl+Shift+P` · `Cmd+Shift+P` |
 | Clipboard Viewer (plugin) | `Ctrl+Shift+H` | `Ctrl+Shift+H` |
@@ -140,7 +141,7 @@ The following have no default combination, either to prevent accidents or becaus
 | Preset | Based on | Differences from the Tasty preset |
 |--------|------|------------------------|
 | **Tasty** (default) | Its own | The tables above. Copy · paste · zoom bundle the conventions of all three OSes |
-| **Mac** | iTerm2 · Terminal.app | `Cmd`-centred. Settings `Cmd+,` · notifications `Cmd+Shift+I` · DAG list `Cmd+Shift+G` · sidebar `Cmd+Shift+B` / `Cmd+B` · quit `Cmd+Q` · background `Cmd+M` · close Pane `Cmd+Shift+W`. Actions that bundle several combinations keep only the `Cmd` one — copy `Cmd+C` · paste `Cmd+V` · cut `Cmd+X` · select all `Cmd+A` · search `Cmd+F` · zoom `Cmd+=` · `Cmd+-` · `Cmd+0` · command palette `Cmd+Shift+P` · apply in a code field `Cmd+Enter`, and in the Explorer move to trash `Cmd+Backspace` · undo `Cmd+Z` · redo `Cmd+Shift+Z` · hidden files `Cmd+Shift+.`. **Close active:** and **Close Workspace** are empty |
+| **Mac** | iTerm2 · Terminal.app | `Cmd`-centred. Settings `Cmd+,` · notifications `Cmd+Shift+I` · DAG list `Cmd+Y` · sidebar `Cmd+Shift+B` / `Cmd+B` · quit `Cmd+Q` · background `Cmd+M` · close Pane `Cmd+Shift+W`. Actions that bundle several combinations keep only the `Cmd` one — copy `Cmd+C` · paste `Cmd+V` · cut `Cmd+X` · select all `Cmd+A` · search `Cmd+F` · zoom `Cmd+=` · `Cmd+-` · `Cmd+0` · command palette `Cmd+Shift+P` · apply in a code field `Cmd+Enter`, and in the Explorer move to trash `Cmd+Backspace` · undo `Cmd+Z` · redo `Cmd+Shift+Z` · hidden files `Cmd+Shift+.`. **Close active:** and **Close Workspace** are empty |
 | **Windows** | Windows Terminal | Pane split `Alt+Shift+E` / `Alt+Shift+D`, Surface split `Alt+D` / `Alt+E` · new window `Ctrl+Shift+N`. Actions that bundle several combinations keep only the `Ctrl` side and drop the `Alt` ones — copy `Ctrl+C` · paste `Ctrl+V` · cut `Ctrl+X` · select all `Ctrl+A` · search `Ctrl+F` · zoom `Ctrl+=` · `Ctrl+-` · `Ctrl+0` · command palette `Ctrl+Shift+P` · apply in a code field `Ctrl+Enter`, and in the Explorer move to trash `Delete` · undo `Ctrl+Z` · redo `Ctrl+Shift+Z` · `Ctrl+Y` · hidden files `Ctrl+Shift+.` |
 | **Linux** | GNOME Terminal | Same as the Windows preset, but copy/paste/cut `Ctrl+Shift+C` / `Ctrl+Shift+V` / `Ctrl+Shift+X` · quit `Ctrl+Q` |
 
