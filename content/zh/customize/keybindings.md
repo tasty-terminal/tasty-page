@@ -107,7 +107,7 @@ Windows 保留的组合键，如 `Win+L` · `Win+D`，以及 GNOME · KDE 使用
 | 打开／关闭设置 | `Ctrl+,` | `Ctrl+,` |
 | 打开／关闭通知 | `Ctrl+Shift+I` | `Ctrl+Shift+I` |
 | 打开 DAG 列表 | `Alt+Y` | `Cmd+Y` |
-| 打开子终端图 | `Alt+G` | `Cmd+G` |
+| 打开父子关系图 | `Alt+G` | `Cmd+G` |
 | 隐藏／折叠侧边栏 | `Ctrl+Shift+B` / `Ctrl+B` | `Ctrl+Shift+B` / `Ctrl+B` |
 | 命令面板 | `Ctrl+Shift+P` · `Alt+Shift+P` | `Ctrl+Shift+P` · `Cmd+Shift+P` |
 | 剪贴板查看器（插件） | `Ctrl+Shift+H` | `Ctrl+Shift+H` |
