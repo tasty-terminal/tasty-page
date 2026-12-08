@@ -194,6 +194,7 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Title bar | `crust` | 1 | `crust+hover`, `crust+press`, `fill-close`, `mantle` | Inactive window: mantle. |
 | Collapsed rail | `mantle` | 2 | `mantle+hover`, `mantle+press`, `active`, `raised`, filled controls | Avatar fill, count Badge, mirror chip. |
 | Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. |
+| Bar reopen button | `raised` | 1 | `raised+hover`, `raised+press` | Stands on the work area’s edge where a collapsed bar was. One glyph, and no count, dot or badge. |
 | Workspace status bar | `crust` | 1 | `crust+hover`, `crust+press` | Glyphs and text only. |
 | Tab bar | `mantle` | 1 | `tab-hover`, `base`, `mantle+hover`, `mantle+press`, `raised` | Unfocused pane’s strip. See Focused tab bar for the focused pane. Active tab with Fill is base. Scroll arrow cell is raised. |
 | Focused tab bar | `raised` | 1 | `tab-hover`, `base`, `raised+hover`, `raised+press`, `base+press` | The focused pane’s strip is raised. Tabs are raised by default. The active tab with Fill is base. On hover, the close button draws the active overlay over the tab’s own fill. Close hover is raised+press on inactive tabs and on tabs with Underline or Dot. It is base+press on the active tab with Fill. |
@@ -2078,6 +2079,17 @@ Sits on: `mantle`
 | label | `text-on-active-hover` | selected+hover, selected+press | `active+hover`, `active+press` | 4.97 · 4.74 |
 | mirror | `accent-remote-on-active` | selected+hover, selected+press | `active+hover`, `active+press` | 3.19 · 3.04 |
 
+### Bar reopen button
+
+Sits on: `crust`, `mantle`, `base`, `raised`, `term`, `term-unfocused`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| glyph | `bar-reopen-fg` | rest, hover, press | `raised`, `raised+hover`, `raised+press` | 4.85 · 3.12 |
+| edge | `bar-reopen-border` | rest, hover, press | `raised`, `raised+hover`, `raised+press` | no target |
+
+The tab a collapsed bar leaves on the work area's edge. It has its own fill, `bar-reopen-bg`, so its glyph reads that fill in every state, whatever the work area draws under it: a tab strip, a surface or the status bar. Hover and press wash the fill with `bar-reopen-bg-hover` and `bar-reopen-bg-press`. The edge runs on the three sides off the window edge. It casts no shadow. The app gives it no keyboard stop, so the contract has no focus row.
+
 ### Status bar
 
 Sits on: `crust`, `mantle`
@@ -2382,6 +2394,7 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | Sidebar tree row | `tree-row-height` 22px | `workspace-row-padding-x` 8px | `icon-size-sm` 14px | Body | Left | Ellipsis |
 | Sidebar category band | `tree-row-height` 22px | `sidebar-category-header-pad-x` 8px | `icon-size-xs` 12px | Caption, 600 | Left, count right | Ellipsis |
 | Status bar | `status-bar-height` 24px | `space-sm` 8px | `statusbar-glyph-size` 12px | Caption | Left and right groups | Items drop by the collapse order |
+| Bar reopen button | `bar-reopen-length` 24px along the edge, `bar-reopen-depth` 16px out of it | `bar-reopen-edge-inset` 4px, `bar-reopen-corner-inset` 20px | `bar-reopen-icon-size` 12px | - | Flush to the work area’s edge | - |
 | Surface focus edge | `surface-focus-edge-width` 2px | - | - | - | Full leaf width, top of the leaf | - |
 | Address bar | `html-address-bar-height` 40px | `html-address-bar-padding-x` 8px | `icon-size-sm` 14px | Body in a 28 field | Center | Middle of path, then Forward drops |
 | In-surface toolbar | `toolbar-height` 32px | `space-sm` 8px | `icon-size-md` 16px | Body | Center | Items fold into More |

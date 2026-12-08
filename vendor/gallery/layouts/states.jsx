@@ -18,6 +18,9 @@ export const STATES = {
   "full-sidebar-collapsed-rail": [
     "Workspace row"
   ],
+  "bar-reopen-button-one-tab-on-each-edge": [
+    "Bar reopen button"
+  ],
   "workspace-categories-sidebar-folders": [
     "Sidebar category band"
   ],

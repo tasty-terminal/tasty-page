@@ -5575,6 +5575,50 @@
       "$type": "dimension",
       "$value": "{primitive.size-28}"
     },
+    "bar-reopen-length": {
+      "$type": "dimension",
+      "$value": "{primitive.size-24}"
+    },
+    "bar-reopen-depth": {
+      "$type": "dimension",
+      "$value": "{primitive.size-16}"
+    },
+    "bar-reopen-icon-size": {
+      "$type": "dimension",
+      "$value": "{semantic.icon-size-xs}"
+    },
+    "bar-reopen-radius": {
+      "$type": "dimension",
+      "$value": "{semantic.radius}"
+    },
+    "bar-reopen-edge-inset": {
+      "$type": "dimension",
+      "$value": "{semantic.space-xs}"
+    },
+    "bar-reopen-corner-inset": {
+      "$type": "dimension",
+      "$value": "calc(1 * var(--tasty-bar-reopen-depth) + 1 * var(--tasty-space-xs))"
+    },
+    "bar-reopen-bg": {
+      "$type": "color",
+      "$value": "{semantic.surface-raised}"
+    },
+    "bar-reopen-bg-hover": {
+      "$type": "color",
+      "$value": "{semantic.overlay-hover}"
+    },
+    "bar-reopen-bg-press": {
+      "$type": "color",
+      "$value": "{semantic.overlay-active}"
+    },
+    "bar-reopen-border": {
+      "$type": "color",
+      "$value": "{semantic.border-strong}"
+    },
+    "bar-reopen-fg": {
+      "$type": "color",
+      "$value": "{semantic.text-secondary}"
+    },
     "sidebar-category-header-bg": {
       "$type": "color",
       "$value": "{semantic.bg-app}"

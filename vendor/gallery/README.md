@@ -30,7 +30,7 @@ The 15 URLs do not change, so `/design/gallery/<key>/` keeps its current path. E
 | Overlays | Popups and menus | `overlays-popups` | Tools menu, fallback context menu, search bar, switch overlays, modifier hints, categories, notice column, opaque mode over a page |
 | Overlays | Banners | `overlays-banners` | Banner family and its instances |
 | Overlays | Tutorial | `overlays-tutorial` | Marker, callout, topic list, composite |
-| Shell | Layouts | `layouts` | Sidebar and rail, the landing's sidebar drawer at 700px and below (site only), tab strip, list idioms, tiers, divider, surface focus on every kind, attention, move source, loading, notification summary, status bar, title bar |
+| Shell | Layouts | `layouts` | Sidebar and rail, the bar reopen button, the landing's sidebar drawer at 700px and below (site only), tab strip, list idioms, tiers, divider, surface focus on every kind, attention, move source, loading, notification summary, status bar, title bar |
 | Shell | Startup | `loading` | Boot, phases, Latte, first-run shell, shutdown, boot error |
 | Surfaces | Task DAG | `dag` | Canvas, node, phases, edges, routes, chrome, runner, rows, detail, empty and cycle, hosts |
 | Surfaces | Plugin surfaces | `plugins` | Explorer, Markdown, HTML, Image |

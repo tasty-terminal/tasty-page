@@ -4,6 +4,7 @@
 import React from "react";
 import { Button, IconButton, Icon, Badge, Tag, Kbd, Input, Select, MenuItem, AutoComplete, MultiSelect, SearchableSelect, Checkbox, Switch, Tab, TreeRow, ListCtrl, Table, Toast, Tooltip, HelpHint, StatusDot, Spinner, NotificationBadge, NotificationItem, PendingIndicator, CenterState, CodeArea, DrillDown } from "../../components/index.js";
 import { NotificationSummary } from "../../ui_kits/terminal/notification_summary.jsx";
+import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { SurfaceFocusEdge } from "../../ui_kits/terminal/surface_focus.jsx";
 import { tokenCell } from "./contract-parts.jsx";
 
@@ -153,6 +154,7 @@ const CELLS = {
   "NotificationBadge.info": () => <NotificationBadge level="info" count={3} data-part="count" />,
   NotificationItem: notificationItem,
   NotificationSummary: (state) => <NotificationSummary counts={{ info: 1 }} latest={{ level: "info", title: "Title", time: "1m" }} hover={state !== "rest"} />,
+  "Bar reopen button": (state) => <BarReopenButton side="left" placed={false} state={state} />,
   PendingIndicator: () => <PendingIndicator count={2} time="0:12" reducedMotion />,
   CenterState: () => (
     <>

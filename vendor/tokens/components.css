@@ -1371,6 +1371,24 @@
   --tasty-sidebar-collapsed-icon-height:      var(--tasty-size-22); /* collapsed icon slot height */
   --tasty-sidebar-collapsed-workspace-height: var(--tasty-size-28); /* collapsed workspace-avatar slot height */
 
+  /* ─────────────────  CHROME · BAR REOPEN BUTTON  ───────────────── */
+  /* A collapsed bar (sidebar, top bar, bottom bar) is gone from the window. One tab stays on the
+     work area's edge where the bar was, and a press opens the bar again. It carries one glyph and
+     no count, dot or badge. It is flush to the edge: no border and no radius on the edge side.
+     It casts no shadow: it stays for as long as the bar is collapsed and reads as part of the
+     window edge, not as a popover. Its measures follow the UI scale, as the bar's own controls do. */
+  --tasty-bar-reopen-length:        var(--tasty-size-24);      /* 24 — along the edge. The small icon button's side, the size of the collapse button it answers */
+  --tasty-bar-reopen-depth:         var(--tasty-size-16);      /* 16 — how far it stands out of the edge, over the work area */
+  --tasty-bar-reopen-icon-size:     var(--tasty-icon-size-xs); /* 12 — one chevron that points into the window: chevronRight on the left edge, chevronLeft on the right, chevronDown on the top, chevronUp on the bottom */
+  --tasty-bar-reopen-radius:        var(--tasty-radius);       /* the two corners off the edge */
+  --tasty-bar-reopen-edge-inset:    var(--tasty-space-xs);     /* 4 — a sidebar's button keeps the height of the collapse button it answers, held this far inside both ends of the work area's edge. With no collapse button in the bar it sits this far from the top end */
+  --tasty-bar-reopen-corner-inset:  calc(1 * var(--tasty-bar-reopen-depth) + 1 * var(--tasty-space-xs)); /* 20 — sum of <number> * var(--tasty-…) terms, the form the app reads. The top bar's button sits this far from the work area's right end and the bottom bar's this far from its left end: one depth and one gap, so a sidebar's button on the same corner never meets it */
+  --tasty-bar-reopen-bg:            var(--tasty-surface-raised);
+  --tasty-bar-reopen-bg-hover:      var(--tasty-overlay-hover);  /* over bar-reopen-bg */
+  --tasty-bar-reopen-bg-press:      var(--tasty-overlay-active); /* over bar-reopen-bg */
+  --tasty-bar-reopen-border:        var(--tasty-border-strong);  /* the three sides off the edge */
+  --tasty-bar-reopen-fg:            var(--tasty-text-secondary); /* the glyph, in every state */
+
   /* Workspace-category header (sidebar folders). The header is a BAND, not a
      bare caption: it sits on the app tier (one step DOWN from the sidebar) with
      hairlines top and bottom, so the section boundary reads as elevation — the
