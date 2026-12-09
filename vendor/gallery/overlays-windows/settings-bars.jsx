@@ -42,6 +42,19 @@ const TWO = {
 };
 const TWO_ITEMS = { 1: ["tools", "plugins", "settings"], 2: ["git-helper/git", "clipboard-viewer/open"] };
 const EMPTY_SECOND = { 1: DEFAULT_TOOLBARS[1], 2: [] };
+// No sidebar and no Workspaces widget anywhere: both sidebars off, the left one emptied; the top bar holds the rest.
+const NO_SIDEBAR = {
+  bars: {
+    left: bar(false, [], "medium"),
+    top: bar(true, [{ kind: "logo", length: 100 }, { kind: "notifications", length: 232 }, { kind: "toolbar", n: 1, length: 272 }]),
+    right: bar(false, [], "narrow"),
+    bottom: bar(false, []),
+  },
+  corners: DEFAULT_BARS.corners,
+  next: 2,
+};
+// No bar at all: every bar off and empty.
+const NO_BAR = { ...NO_SIDEBAR, bars: { ...NO_SIDEBAR.bars, top: bar(false, []) } };
 const NO_TOOLBAR = { ...DEFAULT_BARS, bars: { ...DEFAULT_BARS.bars, left: { ...DEFAULT_BARS.bars.left, widgets: DEFAULT_BARS.bars.left.widgets.filter((w) => w.kind !== "toolbar") } } };
 
 // One section as the window's content column draws it: panel ground, space-lg inset, the 620 cap. room: space kept
@@ -102,7 +115,7 @@ const MENU_ROOM = "var(--tasty-size-200)";
 function BarsSpec() {
   return (
     <Spec id="settings-bars-edit-the-layout" title="Appearance › Bars — edit the bars where they are"
-      when={<>Appearance › <b>Bars</b>, after Display, edits the main window's four bars. At the top is a <b>picture of the window</b>: a schematic, not to scale, with each bar drawn where it is and its widgets as chips along it in order. Each <b>edge is one control</b>: a bar where the edge has one, a dashed slot with a plus where it has none. Choosing an edge rings it in the accent and opens <b>its bar below the picture</b>: Use this bar, the <b>width step</b> for a sidebar (Narrow, Medium, Wide), and its <b>widgets</b> as rows with their order and <b>length</b>: a number of px along the bar that the user sets (Fixed), or Fill for Workspaces on a sidebar. A widget never grows or shrinks to its content; a new one starts at its kind's length (table below). Where two bars meet, a <b>corner button</b> gives the corner to the other bar; the picture redraws at once. A widget row moves up and down, goes to another bar with <b>Move to</b>, and is removed with its close button; <b>Add widget</b> puts one at the end of the bar. Nothing is dragged: every change is a button or a menu, and every control takes the keyboard. A place a widget <b>cannot go</b> stays in the menu, <b>disabled, with its reason as its tooltip</b>, as the command palette's unavailable row: Workspaces goes on the sidebars only; Logo, Workspaces and Notifications are placed once; a bar that is off takes nothing. Toolbars are added as many times as the user wants and numbered in the order they were added; removing one removes its items too. A bar turned off <b>keeps its widgets</b>, drawn disabled, and gets them back when it is turned on. The section edits the window's draft like every other section: the picture follows each edit, and the main window takes the layout on <b>Save</b>.</>}>
+      when={<>Appearance › <b>Bars</b>, after Display, edits the main window's four bars. At the top is a <b>picture of the window</b>: a schematic, not to scale, with each bar drawn where it is and its widgets as chips along it in order. Each <b>edge is one control</b>: a bar where the edge has one, a dashed slot with a plus where it has none. Choosing an edge rings it in the accent and opens <b>its bar below the picture</b>: Use this bar, the <b>width step</b> for a sidebar (Narrow, Medium, Wide), and its <b>widgets</b> as rows with their order and <b>length</b>: a number of px along the bar that the user sets (Fixed), or Fill for Workspaces on a sidebar. A widget never grows or shrinks to its content; a new one starts at its kind's length (table below). Where two bars meet, a <b>corner button</b> gives the corner to the other bar; the picture redraws at once. A widget row moves up and down, goes to another bar with <b>Move to</b>, and is removed with its close button; <b>Add widget</b> puts one at the end of the bar. Nothing is dragged: every change is a button or a menu, and every control takes the keyboard. A place a widget <b>cannot go</b> stays in the menu, <b>disabled, with its reason as its tooltip</b>, as the command palette's unavailable row: Workspaces goes on the sidebars only; Logo, Workspaces and Notifications are placed once; a bar that is off takes nothing. Toolbars are added as many times as the user wants and numbered in the order they were added; removing one removes its items too. A bar turned off <b>keeps its widgets</b>, drawn disabled, and gets them back when it is turned on. <b>Every layout is allowed</b>: both sidebars may be off and the Workspaces widget may be removed, down to no bar at all; nothing blocks it and no notice is shown, since a bar only shows buttons for convenience and every key and command works whatever the layout. The section edits the window's draft like every other section: the picture follows each edit, and the main window takes the layout on <b>Save</b>.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
         <LiveSections />
       </Stage>
@@ -120,6 +133,12 @@ function BarsSpec() {
           <div style={row}>
             {both("off", "right sidebar · off · its widget kept, disabled", () => <BarsPane initial={OFF_KEPT} edge="right" />)}
             {both("slot", "default layout · top bar chosen · no bar there", () => <BarsPane edge="top" />)}
+          </div>
+        </View>
+        <View name="settings-bars-no-sidebar" wide label="every layout is allowed, with no notice: both sidebars off and no Workspaces widget anywhere (the top bar chosen) · no bar at all (the left edge chosen)">
+          <div style={row}>
+            {both("nos", "no sidebar · no Workspaces · top bar chosen", () => <BarsPane initial={NO_SIDEBAR} edge="top" />)}
+            {both("nob", "no bar at all · left edge chosen", () => <BarsPane initial={NO_BAR} edge="left" />)}
           </div>
         </View>
         <View name="settings-bars-widths" wide label="the width steps: left Narrow, right Wide · the Width select under the chosen sidebar">
@@ -182,6 +201,7 @@ function BarsSpec() {
           ["moving a widget", "to a bar on the same axis it keeps its length (Fill only on a sidebar) · to the other axis it starts again at its kind's length there"],
           ["removing Toolbar N", "removes its items too (Toolbars) · added again it is a new number with no items"],
           ["bar off", "its widgets stay, drawn disabled (ink none: disabled) · Add widget disabled and adds nothing · the picture shows a slot"],
+          ["any layout", "allowed, no notice: any bar off (both sidebars too, or all four) · any widget removed (Workspaces too) · keys and commands work whatever the layout and never bring out a bar or widget (user decision 2026-12-10)"],
           ["menus", "below the button · surface-raised · border-default · shadow-popover · tools-menu-min / -max-width · opens with the first enabled item active · Up/Down move over enabled items, Enter picks · Escape closes it alone (the window stays) and returns focus · a press outside or focus leaving the menu and its button closes it · a disabled item's reason is also its description (aria-describedby)"],
           ["Tab order", "left, top, right, bottom edges · corner buttons · Use this bar · Width · each row's controls · Add widget"],
           ["save", "draft: the picture and the lists follow each edit; the main window takes the layout on Save"],

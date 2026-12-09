@@ -348,7 +348,7 @@ function WindowDemo() {
 function MainWindowSpec() {
   return (
     <Spec id="main-window-bars-on-four-edges" title="Main window — a bar on each edge, and who takes the corners"
-      when={<>Each edge of the main window can hold a bar: a <b>sidebar</b> on the left or the right, the <b>top bar</b>, the <b>bottom bar</b>. An edge with no bar takes no room. The title bar stays on top of all of them, and the status bar stays at the bottom of the work area, so a bottom bar comes <b>below the status bar</b>. Where two bars meet, <b>one of them takes the corner</b>, chosen per corner in settings, and the other stops at its side; any mix of the four corners is valid. A bar that is collapsed leaves its corner to the bar it meets, which runs on to the window's edge, and gets it back when it opens. The default window is the left sidebar alone, with the logo, the workspaces, the notifications and the toolbar.</>}>
+      when={<>Each edge of the main window can hold a bar: a <b>sidebar</b> on the left or the right, the <b>top bar</b>, the <b>bottom bar</b>. An edge with no bar takes no room. The title bar stays on top of all of them, and the status bar stays at the bottom of the work area, so a bottom bar comes <b>below the status bar</b>. Where two bars meet, <b>one of them takes the corner</b>, chosen per corner in settings, and the other stops at its side; any mix of the four corners is valid. A bar that is collapsed leaves its corner to the bar it meets, which runs on to the window's edge, and gets it back when it opens. The default window is the left sidebar alone, with the logo, the workspaces, the notifications and the toolbar. <b>Every layout is allowed</b>, with no notice: no sidebar, no Workspaces widget, no bar at all. A bar only shows buttons and the like for convenience; placing a widget enables nothing, every key and command works whatever the layout, and none of them brings out a bar that is off or a widget that is not placed.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)" }}>
         <WindowDemo />
       </Stage>
@@ -372,9 +372,15 @@ function MainWindowSpec() {
             <MainWindow width={600} height={320} bars={{ left: true, bottom: true }} titleBar label="left sidebar and bottom bar, with the title bar" />
           </div>
         </View>
+        <View name="no-sidebar" label="every layout is allowed, with no notice: no sidebar and no Workspaces widget (the top bar alone) · no bar at all" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <MainWindow width={520} height={320} bars={{ top: true }} label="the top bar alone: no sidebar, no Workspaces widget" />
+            <MainWindow width={520} height={320} bars={{}} label="no bar at all: the work area fills the window" />
+          </div>
+        </View>
       </Views>
       <Meta
-        specs={[["edges", "left and right: sidebar · top: top bar · bottom: bottom bar; an edge with no bar takes no room"], ["corners", "per corner, one of the two bars that meet there; any mix"], ["collapsed bar", "leaves its corner; the bar it meets runs on to the edge"], ["title bar", "above every bar, unchanged"], ["status bar", "the work area's bottom row, above a bottom bar, unchanged"], ["default", "left sidebar: logo, workspaces, notifications, toolbar"]]} />
+        specs={[["edges", "left and right: sidebar · top: top bar · bottom: bottom bar; an edge with no bar takes no room"], ["corners", "per corner, one of the two bars that meet there; any mix"], ["collapsed bar", "leaves its corner; the bar it meets runs on to the edge"], ["title bar", "above every bar, unchanged"], ["status bar", "the work area's bottom row, above a bottom bar, unchanged"], ["default", "left sidebar: logo, workspaces, notifications, toolbar"], ["any layout", "allowed, no notice: no sidebar · no Workspaces widget · no bar · keys and commands work regardless (user decision 2026-12-10)"]]} />
       <Note>The corner rule needs no drawing of its own: a bar that takes a corner simply runs to the window's edge on that end, and the other bar starts at its side, with the same 1px separator a bar always draws toward the work area. A bar is never drawn over another.</Note>
     </Spec>
   );

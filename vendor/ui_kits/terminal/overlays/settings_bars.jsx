@@ -24,6 +24,10 @@ import { endChildEscape } from "./shared.jsx";
 // bar or widget that is not allowed stays in the menu, disabled, with its reason as its tooltip (the command palette's
 // unavailable row). The Workspaces widget goes on the sidebars only; Logo, Workspaces and Notifications are placed
 // once; toolbars as many times as the user adds them, numbered in the order they were added (Toolbar 1, Toolbar 2).
+// Every layout is allowed: any bar may be off, both sidebars included, and any widget may be removed, Workspaces
+// included, down to no bar and no widget at all. Nothing blocks it and no notice is shown. The bars only show
+// buttons and the like for convenience; placing a widget enables nothing, and every key and command works whatever
+// the layout. A key or command never brings out a bar that is off or a widget that is not placed.
 //
 // Toolbars edits one toolbar's items: a picker that names each toolbar with the bar it is on, a preview of the chosen
 // toolbar drawn as its bar draws it (down a sidebar or across a top or bottom bar), and its items with their order.
