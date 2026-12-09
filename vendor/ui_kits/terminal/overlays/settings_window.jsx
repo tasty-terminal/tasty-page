@@ -1059,7 +1059,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Mono>Sidebar scale</Mono>
             <Note>Scales the <b style={{ color: "var(--tasty-text-secondary)" }}>sidebar</b> only — its wordmark, workspace list, and footer. The title bar, tabs, panes, and dialogs are <b style={{ color: "var(--tasty-text-secondary)" }}>unaffected</b>; terminal glyph size is set separately under <span style={{ fontFamily: "var(--tasty-font-mono)" }}>Appearance › General › Font size</span>. UI scale has <b style={{ color: "var(--tasty-text-secondary)" }}>no keyboard shortcut</b> — change it here.</Note>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--tasty-space-sm)", marginTop: 2 }}>
-              {[["sm", "Small", "0.8×"], ["md", "Medium", "1.0×"], ["lg", "Large", "1.2×"]].map(([key, label, mult]) => {
+              {[["sm", "Small", "0.85×"], ["md", "Medium", "1.0×"], ["lg", "Large", "1.2×"]].map(([key, label, mult]) => {
                 const on = uiScale === key;
                 return (
                   <button key={key} onClick={() => onUiScale(key)} style={{

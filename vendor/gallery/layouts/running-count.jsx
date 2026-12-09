@@ -4,10 +4,10 @@ import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Layouts › Running count on the workspace row (2026-11-09).
-// The app's sidebar has three widths, one per ui_scale, so the row is drawn at all three. Zoom stands in for
-// ui_scale, as it does on the loading overlay page, and the width is the app's width after the zoom.
+// A sidebar takes one of three width steps, set apart from the UI scale (Layouts › Bars and widgets), so the row is
+// drawn at all three, at UI scale 1. The scale only zooms what is inside; the pairs of a scale and a step are drawn there.
 
-const SCALES = [["small", 0.85, 150], ["medium", 1, 180], ["large", 1.2, 220]];
+const STEPS = [["narrow", 176], ["medium", 212], ["wide", 256]];
 const line = "calc(var(--tasty-font-size-body) * var(--tasty-line-height-ui))";
 const cap = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
 
@@ -37,7 +37,7 @@ const Keycap = ({ n, active }) => (
     fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-kbd-font-size)", fontWeight: "var(--tasty-font-weight-medium)", lineHeight: 1 }}>{n}</span>
 );
 
-function CountRow({ name, count = 0, state = "rest", attached, loading, keycap, ni, done, move, mirror, subtitle, description }) {
+export function CountRow({ name, count = 0, state = "rest", attached, loading, keycap, ni, done, move, mirror, subtitle, description }) {
   const selected = state.startsWith("selected");
   const tail = move || ni != null || done != null;
   return (
@@ -74,8 +74,8 @@ function CountRow({ name, count = 0, state = "rest", attached, loading, keycap, 
   );
 }
 
-// The sidebar's column at an app width. The zoom scales what is inside; the outer box stays at the app's pixels.
-function Column({ scale, width, children, caption }) {
+// The sidebar's column at a width step. A zoom would scale what is inside; the outer box stays at the step's pixels.
+function Column({ scale = 1, width, children, caption }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
       <span style={cap}>{caption}</span>
@@ -88,7 +88,7 @@ function Column({ scale, width, children, caption }) {
 function ThreeWidths({ children }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)" }}>
-      {SCALES.map(([label, scale, width]) => <Column key={label} caption={`${label} · ${width}px · ui_scale ${scale}`} scale={scale} width={width}>{children}</Column>)}
+      {STEPS.map(([label, width]) => <Column key={label} caption={`${label} · ${width}px · UI scale 1`} width={width}>{children}</Column>)}
     </div>
   );
 }
@@ -98,7 +98,7 @@ function Rows({ rows }) {
       {rows.map(([label, props]) => (
         <div key={label} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-size-2)" }}>
           <span style={cap}>{label}</span>
-          <div style={{ width: 180, background: "var(--tasty-bg-sidebar)" }}><CountRow {...props} /></div>
+          <div style={{ width: 212, background: "var(--tasty-bg-sidebar)" }}><CountRow {...props} /></div>
         </div>
       ))}
     </div>
@@ -132,7 +132,7 @@ export function RunningCountSpec() {
         <View name="running-count-values" label="Values: the number shows from 1, and 0 to 99 keep the name in place">
           <Rows rows={[["value 0 — no number, empty column, idle dot", { name: "scratch", count: 0 }], ["value 1", { name: "docs-site", count: 1 }], ["value 9", { name: "data-etl", count: 9 }], ["value 12 — two digits fill the column", { name: "monorepo", count: 12 }], ["value 99", { name: "farm", count: 99 }], ["value 128 → 99+, this row's column grows", { name: "farm-large", count: 128 }]]} />
         </View>
-        <View name="running-count-zero-column" label="0 and 1 back to back: the same row keeps its name x and its truncation, and only the number and the dot change">
+        <View name="running-count-zero-column" label="0 and 1 back to back: the same row keeps its name x and its truncation, and only the number and the dot change" wide>
           <ThreeWidths>
             <CountRow name="docs-site" count={0} />
             <CountRow name="docs-site" count={1} />
@@ -150,14 +150,14 @@ export function RunningCountSpec() {
         <View name="running-count-attention" label="Beside attention: the left number is activity, the filled pills at the far end are attention">
           <Rows rows={[["no attention", { name: "docs-site", count: 2 }], ["NeedsInput only", { name: "data-etl", count: 1, ni: 1 }], ["Completion only", { name: "docs-site", count: 0, done: 3 }], ["both", { name: "tasty-core", count: 2, ni: 2, done: 5 }], ["one surface counted twice — permission dialog", { name: "agent", count: 1, ni: 1 }], ["overflow on all three", { name: "monorepo", count: 128, ni: "99+", done: "99+" }]]} />
         </View>
-        <View name="running-count-narrowest" label="Narrowest case: long name, both badges at 99+, and move glyph. The name gives way and the number stays">
+        <View name="running-count-narrowest" label="Narrowest case: long name, both badges at 99+, and move glyph. The name gives way and the number stays" wide>
           <ThreeWidths>
             <CountRow name={LONG} count={3} ni="99+" done="99+" move />
             <CountRow name={LONG} count={12} state="selected" ni="99+" done="99+" />
             <CountRow name={LONG} count={0} />
           </ThreeWidths>
         </View>
-        <View name="running-count-categories" label="Category list: the band's right-hand count is the number of workspaces, the row's left-hand count is running surfaces">
+        <View name="running-count-categories" label="Category list: the band's right-hand count is the number of workspaces, the row's left-hand count is running surfaces" wide>
           <ThreeWidths>
             <CatBand label="Workspaces" count={2} />
             <CountRow name="agents-prod" count={2} state="selected" />
@@ -179,11 +179,11 @@ export function RunningCountSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["position", "between the dot slot and the name, on expanded rows"], ["value 0", "no numeral, no tooltip, the column stays empty"], ["value 1 or more", "numeral and tooltip"], ["slot → numeral", <span className="tok">--tasty-workspace-running-count-gap</span>], ["column", <><span className="tok">--tasty-workspace-running-count-min-width</span>, numeral left-aligned</>], ["numeral → name", <span className="tok">--tasty-workspace-dot-gap</span>], ["body x", "8 + 16 + 2 + 10 + 4 = 40 at medium · small 36 · large 47, the same at 0 to 99"], ["type", <><span className="tok">--tasty-workspace-running-count-font-size</span>, mono, medium</>], ["overflow", <>above <span className="tok">--tasty-workspace-running-count-max</span>: 99+</>], ["motion", "none, the value swaps"], ["width taken from the name", "gap + column: small 2 + 9 = 11 · medium 2 + 10 = 12 · large 2 + 12 = 14"], ["name and trailing group share", "small 107 · medium 132 · large 163"], ["narrowest name room", "small 24 · medium 36 · large 46"]]}
+        specs={[["position", "between the dot slot and the name, on expanded rows"], ["value 0", "no numeral, no tooltip, the column stays empty"], ["value 1 or more", "numeral and tooltip"], ["slot → numeral", <span className="tok">--tasty-workspace-running-count-gap</span>], ["column", <><span className="tok">--tasty-workspace-running-count-min-width</span>, numeral left-aligned</>], ["numeral → name", <span className="tok">--tasty-workspace-dot-gap</span>], ["body x", "8 + 16 + 2 + 10 + 4 = 40 at UI scale 1 at every width step, times the scale, the same at 0 to 99"], ["type", <><span className="tok">--tasty-workspace-running-count-font-size</span>, mono, medium</>], ["overflow", <>above <span className="tok">--tasty-workspace-running-count-max</span>: 99+</>], ["motion", "none, the value swaps"], ["width taken from the name", "gap + column: 2 + 10 = 12 at UI scale 1, times the scale"], ["name and trailing group share", "the step less 48 (measured: 40 before the name, 8 after the trailing group) at UI scale 1: narrow 128 · medium 164 · wide 208"], ["narrowest name room", "the share less the trailing group's 78 (measured: gap 8, move glyph and two 99+ badges 70): narrow 50 · medium 86 · wide 130"]]}
         tokens={[{ tok: "--tasty-text-muted", use: "rest", color: "var(--tasty-text-muted)" }, { tok: "--tasty-text-muted-raised", use: "hover, press", color: "var(--tasty-text-muted-raised)" }, { tok: "--tasty-text-on-active", use: "selected", color: "var(--tasty-text-on-active)" }, { tok: "--tasty-text-on-active-hover", use: "selected+hover, selected+press", color: "var(--tasty-text-on-active-hover)" }]} />
       <Do><b>Do</b> show the numeral from 1 and keep its column empty at 0 so the name stays in place when the value changes between 0 and 1.</Do>
       <Dont><b>Don't</b> use a filled pill, an accent colour or the trailing group for the count; these treatments make it read as attention.</Dont>
-      <Note>Use one muted text tone in both themes because Latte's muted and secondary inks are identical, and the dot already distinguishes idle from running. Swap numerals without motion because updates about every two seconds would keep drawing attention. Reserving the empty column prevents name movement and changes in visible characters for truncated names, at a cost of 11, 12, or 14 px in small, medium, or large rows. The idle dot preserves the meaning at 0. The attention pills' rule concerns a trailing group that collapses inline; the numeral column instead stabilizes the name within the leading indent beside the reserved dot slot.</Note>
+      <Note>Use one muted text tone in both themes because Latte's muted and secondary inks are identical, and the dot already distinguishes idle from running. Swap numerals without motion because updates about every two seconds would keep drawing attention. Reserving the empty column prevents name movement and changes in visible characters for truncated names, at a cost of 12 px at UI scale 1, times the scale. The idle dot preserves the meaning at 0. The attention pills' rule concerns a trailing group that collapses inline; the numeral column instead stabilizes the name within the leading indent beside the reserved dot slot.</Note>
     </Spec>
   );
 }

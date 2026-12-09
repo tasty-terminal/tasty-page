@@ -627,11 +627,11 @@ function Foundations() {
       </Section>
 
       {/* UI SCALE */}
-      <Section id="uiscale" title="UI scale — sidebar zoom">
-        <Spec id="one-multiplier-scales-the-sidebar-everything-else-stays-fixed" title="One multiplier scales the sidebar; everything else stays fixed"
-          when={<>Sidebar scale is a <b>single multiplier</b> exposed in <span className="ic">Settings › Appearance › Display</span>. Three named stops feed one active value — components read <b>only</b> <span className="tok">--tasty-ui-scale</span>, never the stops directly. It zooms the <b>sidebar</b> alone (wordmark, workspace list, footer); the <b>title bar, tabs, panes, and dialogs are untouched</b>, and the terminal keeps its own glyph size (a separate font-size axis). Bigger nav targets without disturbing the work area.</>}>
+      <Section id="uiscale" title="UI scale — zoom inside the bars">
+        <Spec id="one-multiplier-scales-the-sidebar-everything-else-stays-fixed" title="One multiplier scales what is inside the bars; everything else stays fixed"
+          when={<>UI scale is a <b>single multiplier</b> exposed in <span className="ic">Settings › Appearance › Display</span>. Three named stops feed one active value — components read <b>only</b> <span className="tok">--tasty-ui-scale</span>, never the stops directly. It zooms <b>what is inside the bars</b> (the sidebars, the top bar and the bottom bar: wordmark, workspace list, notifications, toolbars); the <b>title bar, tabs, panes, and dialogs are untouched</b>, and the terminal keeps its own glyph size (a separate font-size axis). A sidebar's <b>width is not scaled</b>: it is the sidebar's own width step (narrow, medium, wide; Layouts › Bars and widgets), so the scale changes how much fits, not how much room the sidebar takes. The top and bottom bars' height is inside the zoom, so it grows with the scale (27.2 · 32 · 38.4). Bigger nav targets without changing the sidebar's width.</>}>
           <Stage variant="solo" grid style={{ gap: 22, alignItems: "flex-end" }}>
-            {[["sm", "0.8×", "Small"], ["md", "1.0×", "Medium"], ["lg", "1.2×", "Large"]].map(([key, mult, label]) => (
+            {[["sm", "0.85×", "Small"], ["md", "1.0×", "Medium"], ["lg", "1.2×", "Large"]].map(([key, mult, label]) => (
               <Cluster key={key} label={`${label} · ${mult}`}>
                 <div style={{ zoom: `var(--tasty-ui-scale-${key})`, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)",
                   background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)", padding: "6px 9px" }}>
@@ -643,15 +643,15 @@ function Foundations() {
             ))}
           </Stage>
           <Meta
-            specs={[["stops", <>0.8 / 1.0 / 1.2 (<span className="tok">--tasty-ui-scale-sm/md/lg</span>)</>], ["active value", <span className="tok">--tasty-ui-scale</span>], ["consumed by", "sidebar root zoom"], ["excluded", "title bar, tabs, panes, dialogs"], ["control", "Appearance › Display"]]}
+            specs={[["stops", <>0.85 / 1.0 / 1.2 (<span className="tok">--tasty-ui-scale-sm/md/lg</span>)</>], ["active value", <span className="tok">--tasty-ui-scale</span>], ["consumed by", "each bar's root zoom"], ["not scaled", "a sidebar's width (its width step) · title bar, tabs, panes, dialogs"], ["control", "Appearance › Display"]]}
             tokens={[
-              { tok: "--tasty-ui-scale-sm", use: "0.8 · compact" },
+              { tok: "--tasty-ui-scale-sm", use: "0.85 · compact" },
               { tok: "--tasty-ui-scale-md", use: "1.0 · default" },
               { tok: "--tasty-ui-scale-lg", use: "1.2 · roomy" },
               { tok: "--tasty-ui-scale", use: "active — the only one read" },
             ]} />
-          <Dont><b>Don't</b> read a named stop (<span className="ic">--tasty-ui-scale-lg</span>) in a component, and <b>don't</b> add per-component size tokens (no "sidebar = medium"). One multiplier, read in one place, the 4px grid intact.</Dont>
-          <Note>Implementation: the sidebar root sets <span className="ic">zoom: var(--tasty-ui-scale)</span> with <span className="ic">height: 100%</span> so it fills top-to-bottom at any scale. Nothing else reads <span className="tok">--tasty-ui-scale</span> — the title bar, tab strip, panes, and modals render at fixed size, so terminal columns and tab hit-targets never shift.</Note>
+          <Dont><b>Don't</b> read a named stop (<span className="ic">--tasty-ui-scale-lg</span>) in a component, and <b>don't</b> add per-component scale tokens (no "sidebar = 1.2"). One multiplier, read in one place, the 4px grid intact. The sidebar width steps are not a second scale: they set the bar's room, in pixels, and nothing inside reads them.</Dont>
+          <Note>Implementation: each bar's root sets <span className="ic">zoom: var(--tasty-ui-scale)</span>. A sidebar's root also sets <span className="ic">height: 100%</span>, so it fills top-to-bottom at any scale, and <span className="ic">width: calc(var(--tasty-sidebar-width-medium) / var(--tasty-ui-scale))</span> (its own step), which the zoom brings back to the step's pixels: the width is outside the scale. A top or bottom bar's root takes the band height inside the scale, so it is 27.2, 32 and 38.4 tall at the three scales. Nothing else reads <span className="tok">--tasty-ui-scale</span> — the title bar, tab strip, panes, and modals render at fixed size, so terminal columns and tab hit-targets never shift.</Note>
         </Spec>
       </Section>
 

@@ -14,6 +14,7 @@ import { SidebarShortColumnViews } from "./sidebar-short.jsx";
 import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec } from "./remote-row.jsx";
 import { RunningCountSpec } from "./running-count.jsx";
 import { BarReopenSection } from "./bar-reopen.jsx";
+import { BarsSection } from "./bars.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
@@ -33,6 +34,7 @@ const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 const NAV = [
   { id: "sidebar", label: "Sidebar" },
   { id: "barreopen", label: "Bar reopen button" },
+  { id: "bars", label: "Bars and widgets" },
   { id: "tabbar", label: "Pane tab strip" },
   { id: "onedepth", label: "1-depth (list→detail)" },
   { id: "drilldown", label: "Drill-down (content swap)" },
@@ -563,6 +565,8 @@ function Layouts() {
       </Section>
 
       <BarReopenSection />
+
+      <BarsSection />
 
       {/* TAB BAR */}
       <Section id="tabbar" title="Pane tab strip">

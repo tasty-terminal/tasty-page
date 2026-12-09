@@ -319,7 +319,13 @@ function focusRingPad(el) {
 // whose sidebar never collapses passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
 // scrollList (default on, the app's form): the workspace part scrolls between the pinned head and the pinned summary and
 // footer (WorkspacePart). false keeps the old unscrolled DOM.
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed = false, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true }) {
+// side: the window edge the sidebar stands on, "left" (the default) or "right". The 1px separator goes on the side
+// that meets the work area, and the Collapse glyph points to the edge the bar goes to.
+// width: the width step, "narrow", "medium" (the default) or "wide" (SIDEBAR_WIDTH). The step is outside the UI scale:
+// the root zooms by --tasty-ui-scale and its width is the step divided by the scale, so the sidebar keeps the step's
+// pixels at every scale and only what is inside it grows or shrinks.
+const SIDEBAR_WIDTH = { narrow: "var(--tasty-sidebar-width-narrow)", medium: "var(--tasty-sidebar-width-medium)", wide: "var(--tasty-sidebar-width-wide)" };
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed = false, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, side = "left", width = "medium" }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -348,16 +354,16 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
   if (collapsed) return null;
   return (
-    <div style={{ width: 212, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
-      display: "flex", flexDirection: "column",
-      background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+    <div data-sidebar-side={side} style={{ width: `calc(${SIDEBAR_WIDTH[width] || SIDEBAR_WIDTH.medium} / var(--tasty-ui-scale))`, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
+      display: "flex", flexDirection: "column", background: "var(--tasty-bg-sidebar)",
+      [side === "right" ? "borderLeft" : "borderRight"]: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-md) var(--tasty-space-xs)" }}>
         <img src={`${BASE}tasty-icon.png`} width="22" height="22" alt="Tasty" />
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-sidebar-wordmark-font-size)", color: "var(--tasty-text-primary)",
           letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
         <span style={{ marginLeft: "auto" }}>
           {collapsible
-            ? <IconButton size="sm" aria-label="Collapse" onClick={onToggle}>{ic.chevrons}</IconButton>
+            ? <IconButton size="sm" aria-label="Collapse" onClick={onToggle}>{side === "right" ? <DSIcon name="chevronsRight" /> : ic.chevrons}</IconButton>
             : <span aria-hidden style={{ display: "block", width: "var(--tasty-icon-button-size-sm)", height: "var(--tasty-icon-button-size-sm)" }} />}
         </span>
       </div>
@@ -409,4 +415,4 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
 }
 
-export { Icon, ic, TitleBar, Sidebar, WorkspaceRunningCount, WorkspaceRow, showInScroll, focusRingPad };
+export { Icon, ic, TitleBar, Sidebar, SIDEBAR_WIDTH, WorkspaceRunningCount, WorkspaceRow, showInScroll, focusRingPad };

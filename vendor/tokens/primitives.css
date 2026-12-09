@@ -136,9 +136,12 @@
   --tasty-size-140: 140px; /* keybinding replacement-slot min width */
   --tasty-size-160: 160px;
   --tasty-size-168: 168px; /* DAG node card width */
+  --tasty-size-176: 176px; /* 2026-12-09 sidebar width, narrow step */
   --tasty-size-180: 180px;
   --tasty-size-200: 200px;
   --tasty-size-220: 220px; /* dropdown-max-height (~7 rows) */
+  --tasty-size-212: 212px; /* 2026-12-09 sidebar width, medium step */
+  --tasty-size-256: 256px; /* 2026-12-09 sidebar width, wide step */
   --tasty-size-288: 288px;
   --tasty-size-300: 300px;
   --tasty-size-360: 360px; /* info modal max height (boot notice queue) */
@@ -239,6 +242,7 @@
 
   /* ── Unitless multipliers (UI zoom stops) ─────────────────── */
   --tasty-scale-80:  0.8; /* @kind other */
+  --tasty-scale-85:  0.85; /* @kind other */ /* 2026-12-09 the app's small UI scale */
   --tasty-scale-100: 1; /* @kind other */
   --tasty-scale-120: 1.2; /* @kind other */
 

@@ -377,8 +377,8 @@
   --tasty-motion-busy-delay: var(--tasty-duration-200); /* a busy indicator appears only if the work is still running after this, so a fast answer never flashes it (2026-11-25) */
   --tasty-ease-ui:        var(--tasty-easing-standard);
 
-  /* ── UI scale (sidebar zoom) — one multiplier, read in one place ── */
-  --tasty-ui-scale-sm: var(--tasty-scale-80);  /* Small  — compact */
+  /* ── UI scale (zoom inside the bars: sidebars, top bar, bottom bar; a sidebar's width step stays outside it) — one multiplier, read in one place ── */
+  --tasty-ui-scale-sm: var(--tasty-scale-85);  /* Small  — compact; 0.85, the app's value (2026-12-09) */
   --tasty-ui-scale-md: var(--tasty-scale-100); /* Medium — default */
   --tasty-ui-scale-lg: var(--tasty-scale-120); /* Large  — roomy */
   --tasty-ui-scale:    var(--tasty-ui-scale-md); /* active value — the only one consumed */

@@ -21,7 +21,7 @@ function Bar({ side, button = "head", onCollapse }) {
   const collapse = (
     <IconButton size="sm" aria-label="Collapse" onClick={onCollapse}><Icon name={COLLAPSE_GLYPH[side]} /></IconButton>
   );
-  const end = side === "right" ? "flex-start" : "flex-end";
+  const end = "flex-end";
   return (
     <div style={{ flex: "none", boxSizing: "border-box", display: "flex", flexDirection: vertical ? "column" : "row", alignItems: vertical ? "stretch" : "center",
       width: vertical ? SIDE : undefined, height: vertical ? undefined : BAND, background: "var(--tasty-bg-sidebar)",

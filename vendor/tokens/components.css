@@ -1365,6 +1365,14 @@
   --tasty-sidebar-collapsed-icon-height:      var(--tasty-size-22); /* collapsed icon slot height */
   --tasty-sidebar-collapsed-workspace-height: var(--tasty-size-28); /* collapsed workspace-avatar slot height */
 
+  /* ─────────────────  CHROME · SIDEBAR WIDTH  ───────────────── */
+  /* 2026-12-09. A sidebar (left or right edge) takes one of three width steps, set per sidebar. The width is
+     outside the UI scale: the scale zooms what is inside the sidebar (type, icons, spacing), and the sidebar keeps
+     its step's pixels, so a large scale in a narrow sidebar is a valid pair (its rows ellipsize). */
+  --tasty-sidebar-width-narrow:     var(--tasty-size-176); /* 176 — outside the UI zoom */
+  --tasty-sidebar-width-medium:     var(--tasty-size-212); /* 212 — outside the UI zoom; the default */
+  --tasty-sidebar-width-wide:       var(--tasty-size-256); /* 256 — outside the UI zoom */
+
   /* ─────────────────  CHROME · BAR REOPEN BUTTON  ───────────────── */
   /* A collapsed bar (sidebar, top bar, bottom bar) is gone from the window. One tab stays on the
      work area's edge where the bar was, and a press opens the bar again. It carries one glyph and
