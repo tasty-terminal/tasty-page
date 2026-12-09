@@ -249,6 +249,29 @@ function placeDropdown(side, anchor, size, room) {
   return keepInRoom({ top: below, left: x }, size, room);
 }
 
+// Where the notifications popup opens from the summary a bar holds (2026-12-10). It is a dialog, not a menu, so it keeps
+// the gap the left sidebar's popup has always kept from the summary, space-xs at the UI scale (gap, in screen px), on the
+// side toward the work area:
+//   left sidebar   — on the summary's right, its bottom on the summary's bottom (as today).
+//   right sidebar  — on the summary's left, its bottom on the summary's bottom.
+//   top bar        — below the summary (its top gap below the summary's bottom), left-aligned with the summary.
+//   bottom bar     — above the summary (its bottom gap above the summary's top), left-aligned with the summary. It lies
+//                    over the status bar and the work area, as every popup lies over what is under it.
+// Along the bar it takes the summary's start, as a dropdown takes its item's. Then keepInRoom, so a summary near the
+// window's right end gives a popup moved left until it fits. The keys (toggle_notifications) and the palette open it at
+// the same spot while a bar shows the summary. While none does (the widget not placed, its bar off or collapsed) they
+// still open it, bring out no bar or widget, and place it space-xs inside the work area's left end with its bottom
+// space-xs above the status bar's top, then keepInRoom.
+function placeNotifications(side, anchor, size, room, gap = 4) {
+  const h = Math.min(size.h, room.bottom - room.top);
+  const w = Math.min(size.w, room.right - room.left);
+  const at = side === "left" ? { left: anchor.right + gap, top: anchor.bottom - h }
+    : side === "right" ? { left: anchor.left - gap - w, top: anchor.bottom - h }
+    : side === "top" ? { left: anchor.left, top: anchor.bottom + gap }
+    : { left: anchor.left, top: anchor.top - gap - h };
+  return keepInRoom(at, size, room);
+}
+
 // The second step of every popup a bar opens (a dropdown's menu, the notifications popup): after it is placed toward
 // the work area, it is kept inside the room (the window below the title bar), each axis on its own, at its own size.
 // So a popup wider than the work area (a narrow window, a wide sidebar, a large UI scale) lies over the bar it opened
@@ -262,4 +285,4 @@ function keepInRoom(at, size, room) {
   return { top, left, width: w, maxHeight: h };
 }
 
-export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown, keepInRoom, PluginWidget, pluginStoppedLabel };
+export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown, placeNotifications, keepInRoom, PluginWidget, pluginStoppedLabel };

@@ -9,7 +9,7 @@ import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { Sidebar, WorkspaceRow, WorkspaceRunningCount, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
 import { RemoteWarnMark } from "../../ui_kits/terminal/overlays/remote_row.jsx";
-import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
+import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, placeNotifications, keepInRoom, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
 import { Tab } from "../../components/index.js";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 
@@ -238,7 +238,7 @@ const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null };
 // a bottom bar comes below it). It is the positioned box a collapsed bar's reopen tab stands in.
 function WorkArea({ children }) {
   return (
-    <div style={{ gridRow: 2, gridColumn: 2, position: "relative", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <div data-work-area="" style={{ gridRow: 2, gridColumn: 2, position: "relative", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <div style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)", overflow: "hidden" }}>
         <Tab label="zsh" active ground="raised" />
         <Tab label="build" ground="raised" />
@@ -248,7 +248,7 @@ function WorkArea({ children }) {
         <div>~/tasty main</div>
         <div>$ cargo build</div>
       </div>
-      <div style={{ flex: "none", display: "flex", alignItems: "center", height: "var(--tasty-status-bar-height)", padding: "0 var(--tasty-statusbar-pad-x)", background: "var(--tasty-bg-app)",
+      <div data-status-bar="" style={{ flex: "none", display: "flex", alignItems: "center", height: "var(--tasty-status-bar-height)", padding: "0 var(--tasty-statusbar-pad-x)", background: "var(--tasty-bg-app)",
         borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap", overflow: "hidden" }}>
         <span>main</span><span style={{ marginLeft: "auto" }}>s_01HX</span>
       </div>
@@ -285,7 +285,7 @@ const BAR_WIDGETS = {
 // corners: who takes each corner, { tl: "top" | "left", tr: "top" | "right", bl: "bottom" | "left", br: "bottom" | "right" }.
 // A bar that is not there (off, or collapsed) leaves its corner to the bar it meets, which runs on to the window edge.
 const SIDES_OWN = { tl: "left", tr: "right", bl: "left", br: "right" };
-function MainWindow({ bars = { left: true }, corners = SIDES_OWN, step = "narrow", width = 760, height = 400, titleBar = false, label, tabs = null, children }) {
+function MainWindow({ bars = { left: true }, corners = SIDES_OWN, barWidgets = BAR_WIDGETS, step = "narrow", width = 760, height = 400, titleBar = false, label, tabs = null, children }) {
   const has = (s) => !!bars[s];
   const span = (from, to) => `${from} / ${to}`;
   const place = {
@@ -303,7 +303,7 @@ function MainWindow({ bars = { left: true }, corners = SIDES_OWN, step = "narrow
         <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gridTemplateRows: "auto minmax(0, 1fr) auto" }}>
           {["top", "bottom", "left", "right"].filter(has).map((s) => (
             <div key={s} style={{ ...place[s], display: "flex", minWidth: 0, minHeight: 0, flexDirection: s === "left" || s === "right" ? "row" : "column" }}>
-              {BAR_WIDGETS[s](step)}
+              {barWidgets[s](step)}
             </div>
           ))}
           <WorkArea>{tabs}</WorkArea>
@@ -561,6 +561,135 @@ function WidgetsSpec() {
   );
 }
 
+// ── The notifications popup from a top or bottom bar ──
+// The bars of these frames: the notifications widget moved to the top or the bottom bar (so it left the sidebar), its
+// summary drawn open. The left sidebar left with it is laid from widgets: the workspaces and the toolbar.
+const NOTIF_BARS = {
+  left: (w) => (
+    <Bar side="left" width={w}>
+      <WorkspacesWidget workspaces={WORKSPACES} activeWs="prod" />
+      <Toolbar items={[...DEFAULT_TOOLBAR, collapseItem("left")]} />
+    </Bar>
+  ),
+  top: () => (
+    <Bar side="top">
+      <LogoWidget axis="horizontal" />
+      <NotificationsWidget axis="horizontal" counts={NOTIFS.counts} open />
+      <Toolbar axis="horizontal" items={[...DEFAULT_TOOLBAR, collapseItem("top")]} />
+    </Bar>
+  ),
+  // The summary at the bar's end: the popup taken in from the window's right end (keepInRoom).
+  topEnd: () => (
+    <Bar side="top">
+      <LogoWidget axis="horizontal" />
+      <Toolbar axis="horizontal" items={[...DEFAULT_TOOLBAR, collapseItem("top")]} />
+      <NotificationsWidget axis="horizontal" counts={NOTIFS.counts} open />
+    </Bar>
+  ),
+  bottom: () => (
+    <Bar side="bottom">
+      <LogoWidget axis="horizontal" />
+      <NotificationsWidget axis="horizontal" counts={NOTIFS.counts} open />
+      <Toolbar axis="horizontal" items={[...DEFAULT_TOOLBAR, collapseItem("bottom")]} />
+    </Bar>
+  ),
+};
+const barsWith = (over) => ({ ...BAR_WIDGETS, ...over });
+
+// The notifications popup laid in a MainWindow frame where the kit puts it. It reads the frame it is drawn in: the
+// summary, the work area and the status bar, in the frame's own pixels. The box gives the place only; the popup draws
+// itself at its own size (the notifications popup width and height tokens), capped by keepInRoom's width and maxHeight
+// when the frame is smaller. mode:
+//   top | bottom    from that bar's open summary (kit placeNotifications, then keepInRoom).
+//   key             opened from the keys or the palette while no bar shows a summary: space-xs inside the work area's
+//                   left end, its bottom space-xs above the status bar's top (then keepInRoom).
+function NotifLayer({ mode }) {
+  const ref = React.useRef(null);
+  const pop = React.useRef(null);
+  const [at, setAt] = React.useState(null);
+  React.useEffect(() => {
+    const box = ref.current && ref.current.parentElement;
+    if (!box || !pop.current) return;
+    const b = box.getBoundingClientRect();
+    const ox = b.left + box.clientLeft, oy = b.top + box.clientTop;
+    const rel = (el) => { const r = el.getBoundingClientRect(); return { left: r.left - ox, right: r.right - ox, top: r.top - oy, bottom: r.bottom - oy }; };
+    const room = { top: 0, left: 0, right: box.clientWidth, bottom: box.clientHeight };
+    const p = pop.current.getBoundingClientRect();
+    const size = { w: p.width, h: p.height };
+    const gap = parseFloat(getComputedStyle(box).getPropertyValue("--tasty-space-xs")) || 4;
+    const q = (sel) => box.querySelector(sel);
+    const summary = (side) => q(`[data-bar="${side}"] [data-notification-summary]`);
+    if (mode === "top" || mode === "bottom") { setAt(placeNotifications(mode, rel(summary(mode)), size, room, gap)); return; }
+    const status = rel(q("[data-status-bar]"));
+    const work = rel(q("[data-work-area]"));
+    setAt(keepInRoom({ left: work.left + gap, top: status.top - gap - size.h }, size, room));
+  }, [mode]);
+  return (
+    <div ref={ref} data-notif-layer={mode} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <div ref={pop} style={{ position: "absolute", top: at ? at.top : 0, left: at ? at.left : 0, visibility: at ? "visible" : "hidden" }}>
+        <NotificationsPopup style={at ? { maxWidth: at.width, maxHeight: at.maxHeight } : undefined} />
+      </div>
+    </div>
+  );
+}
+
+function NotificationsFromBarSpec() {
+  const row = { pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" };
+  return (
+    <Spec id="notifications-popup-from-a-top-or-bottom-bar" title="Notifications popup — from a top or bottom bar, and from the keys"
+      when={<>The notifications popup opens from the summary that holds it, <b>toward the work area</b>, with the <b>space-xs</b> gap the left sidebar's popup keeps from its summary. From the <b>top bar</b> it opens <b>below</b> the summary, its top space-xs under the summary's bottom, <b>left-aligned</b> with the summary. From the <b>bottom bar</b> it opens <b>above</b> the summary, its bottom space-xs over the summary's top, left-aligned with the summary, so it lies over the status bar and the work area. This is the top and bottom bars' dropdown direction (kit <code>placeDropdown</code>) with the summary's gap in place of the menu's 0, because the popup is a dialog, not a menu. A sidebar keeps its spot: beside the summary, bottoms aligned. Then the popup is kept inside the window, each axis on its own (kit <code>keepInRoom</code>): a summary near the window's right end gives a popup moved left until it fits. From the keys (<code>toggle_notifications</code>) or the palette, the popup opens where a press on the summary opens it. While no bar shows a summary (the widget not placed, its bar off or collapsed), <code>toggle_notifications</code> still opens the popup, and no bar or widget is brought out for it: the popup stands space-xs inside the work area's left end, its bottom space-xs above the status bar's top, then is kept inside the window (<code>keepInRoom</code>).</>}>
+      <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)" }}>
+        <div inert="" style={row}>
+          <MainWindow width={640} height={480} bars={{ top: true }} barWidgets={barsWith({ top: NOTIF_BARS.top })} label="top bar · below the summary, left-aligned, space-xs under it">
+            <NotifLayer mode="top" />
+          </MainWindow>
+          <MainWindow width={640} height={480} bars={{ bottom: true }} barWidgets={barsWith({ bottom: NOTIF_BARS.bottom })} label="bottom bar · above the summary, left-aligned, space-xs over it, over the status bar">
+            <NotifLayer mode="bottom" />
+          </MainWindow>
+        </div>
+      </Stage>
+      <Views>
+        <View name="notifications-from-bar-keep-in-room" label="a summary near the window's right end: placed below it, then moved left until the popup fits (keepInRoom)" wide>
+          <div inert="" style={row}>
+            <MainWindow width={680} height={480} bars={{ top: true }} barWidgets={barsWith({ top: NOTIF_BARS.topEnd })} label="680 window · the summary after the toolbar · the popup moved left, its right edge on the window's">
+              <NotifLayer mode="top" />
+            </MainWindow>
+          </div>
+        </View>
+        <View name="notifications-from-bar-with-sidebar" label="a top or bottom bar beside a left sidebar: the summary left the sidebar, the popup opens from the bar" wide>
+          <div inert="" style={row}>
+            <MainWindow width={640} height={480} step="narrow" bars={{ left: true, top: true }} barWidgets={barsWith({ left: NOTIF_BARS.left, top: NOTIF_BARS.top })} label="left sidebar and top bar · from the top bar's summary">
+              <NotifLayer mode="top" />
+            </MainWindow>
+            <MainWindow width={640} height={480} step="narrow" bars={{ left: true, bottom: true }} barWidgets={barsWith({ left: NOTIF_BARS.left, bottom: NOTIF_BARS.bottom })} label="left sidebar and bottom bar · from the bottom bar's summary">
+              <NotifLayer mode="bottom" />
+            </MainWindow>
+          </div>
+        </View>
+        <View name="notifications-from-bar-over-status" label="the bottom bar's popup lies over the status bar and the work area" wide>
+          <div inert="" style={row}>
+            <MainWindow width={640} height={480} bars={{ bottom: true }} barWidgets={barsWith({ bottom: NOTIF_BARS.bottom })} label="bottom bar · over the status bar and the work area, space-xs over the summary">
+              <NotifLayer mode="bottom" />
+            </MainWindow>
+          </div>
+        </View>
+        <View name="notifications-from-keys-no-summary" label="opened from the keys or the palette while no bar shows a summary (here the top bar that holds it is collapsed)" wide>
+          <div inert="" style={row}>
+            <MainWindow width={640} height={480} step="narrow" bars={{ left: true }} barWidgets={barsWith({ left: NOTIF_BARS.left })} tabs={<BarReopenButton side="top" />}
+              label="the top bar stays collapsed · space-xs inside the work area's left end, the bottom space-xs over the status bar">
+              <NotifLayer mode="key" />
+            </MainWindow>
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["left sidebar", "on the summary's right · space-xs · bottoms aligned (as today)"], ["right sidebar", "on the summary's left · space-xs · bottoms aligned"], ["top bar", "below the summary · top = summary bottom + space-xs · left = summary left"], ["bottom bar", "above the summary · bottom = summary top − space-xs · left = summary left · over the status bar and the work area"], ["gap", "space-xs at the UI scale, the sidebar popup's gap (a dropdown's menu keeps 0: it is a menu)"], ["then", "keepInRoom: inside the window below the title bar, each axis on its own, at its own size"], ["summary", "draws its open look while the popup is open"], ["from the keys", "a summary in view: the same spot as a press · no bar shows a summary: opens anyway, no bar or widget brought out · work area's left end + space-xs, bottom = status bar top − space-xs"], ["kit", <><code>placeNotifications(side, anchor, size, room, gap)</code> in <code>ui_kits/terminal/bay.jsx</code></>]]}
+        tokens={[{ tok: "--tasty-space-xs", use: "4, summary to popup" }, { tok: "--tasty-notifications-popup-width", use: "352, the popup's own width" }, { tok: "--tasty-shadow-popover", use: "the popup's shadow (anchored, no scrim)" }]} />
+      <Dont><b>Don't</b> open the popup toward the window's edge, center it on the summary, or put it on the summary's right in a top or bottom bar: it opens toward the work area from the summary's start, as a dropdown opens from its item.</Dont>
+    </Spec>
+  );
+}
+
 // ── When the widgets don't fit, or leave room ──
 function FitSpec() {
   const many = [...DEFAULT_TOOLBAR, { id: "git", kind: "dropdown", icon: "gitBranch", label: "Git" }, { id: "palette", kind: "action", icon: "search", label: "Palette" }, collapseItem("top")];
@@ -734,6 +863,7 @@ export function BarsSection() {
       <MainWindowSpec />
       <BandSpec />
       <WidgetsSpec />
+      <NotificationsFromBarSpec />
       <FitSpec />
       <PluginWidgetSpec />
     </Section>
