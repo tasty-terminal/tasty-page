@@ -108,7 +108,8 @@ export function pageLib() {
     const r = shape.getBoundingClientRect();
     return !(r.width === 0 && r.height === 0);
   };
-  const shapeInks = (shape, onPaintServer, paint) => {
+  // onUnread, when given, hears each value parse() cannot read, which is otherwise left out like a paint of nothing.
+  const shapeInks = (shape, onPaintServer, paint, onUnread) => {
     if (!shapeShown(shape)) return [];
     const s = getComputedStyle(shape);
     const inks = [];
@@ -116,6 +117,7 @@ export function pageLib() {
       if (value === "none") return;
       if (value.startsWith("url(")) { onPaintServer(); return; }
       const ink = parse(value);
+      if (!ink && onUnread) onUnread(value);
       if (ink && ink[3] * alpha > 0) inks.push({ shape, ink: [ink[0], ink[1], ink[2], ink[3] * alpha] });
     };
     if (paint !== "fill" && s.strokeWidth !== "0px") add(s.stroke, Number(s.strokeOpacity));
@@ -124,15 +126,15 @@ export function pageLib() {
   };
   // Each stroke and fill the svg itself paints, in document order. A nested svg reports its own. What a defs entry or a
   // use target holds is not walked: a use counts through its own inherited paint.
-  const svgInks = (svg, onPaintServer, paint) => [...svg.querySelectorAll(SHAPES)]
+  const svgInks = (svg, onPaintServer, paint, onUnread) => [...svg.querySelectorAll(SHAPES)]
     .filter((shape) => shape.closest("svg") === svg)
-    .flatMap((shape) => shapeInks(shape, onPaintServer, paint));
+    .flatMap((shape) => shapeInks(shape, onPaintServer, paint, onUnread));
   // The paints a row reads on the element it picked: an svg reads its own shapes, a shape reads itself, and any other
   // element reads every svg inside it, nested ones included, in document order.
-  const rowInks = (el, onPaintServer, paint) => {
-    if (el.tagName.toLowerCase() === "svg") return svgInks(el, onPaintServer, paint);
-    if (isShape(el)) return shapeInks(el, onPaintServer, paint);
-    return [...el.querySelectorAll("svg")].flatMap((svg) => svgInks(svg, onPaintServer, paint));
+  const rowInks = (el, onPaintServer, paint, onUnread) => {
+    if (el.tagName.toLowerCase() === "svg") return svgInks(el, onPaintServer, paint, onUnread);
+    if (isShape(el)) return shapeInks(el, onPaintServer, paint, onUnread);
+    return [...el.querySelectorAll("svg")].flatMap((svg) => svgInks(svg, onPaintServer, paint, onUnread));
   };
   // Whether a row can read the element: a shape is on screen with a box in one direction, like a horizontal line.
   const rowShown = (el) => (isShape(el) ? shapeShown(el) : visible(el));
@@ -705,6 +707,17 @@ export function pageLib() {
     return { ...(j.off ? j.mismatch : j.worst), status, ...(status === "ok" ? {} : { inks: j.inks, off: j.off }) };
   };
 
+  // A gallery contract row with no token on an svg part: the part paints nothing. It passes when every paint the row
+  // reads is none or has no alpha left; a paint server or a value parse() cannot read is not known to paint nothing.
+  const judgeNoSvgPaint = (el, paint, ground, onPaintServer) => {
+    let unread = null;
+    const inks = rowInks(el, () => { onPaintServer(); if (unread === null) unread = "a paint server"; }, paint, (value) => { if (unread === null) unread = value; });
+    const base = { ground: hex(ground), expect: "none" };
+    if (inks.length) return { ...base, status: "mismatch", got: hex(over([inks[0].ink[0], inks[0].ink[1], inks[0].ink[2], inks[0].ink[3] * opacityOf(inks[0].shape)], ground)), inks: inks.length };
+    if (unread !== null) return { ...base, status: "mismatch", got: `unread ${String(unread).slice(0, 40)}` };
+    return { ...base, status: "ok", got: "none" };
+  };
+
   const outsideGallery = (el) => el.closest("[data-gallery-page]") === null;
   const where = (el) => {
     const name = (e) => e.tagName.toLowerCase() + (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/)[0] : "");
@@ -927,7 +940,7 @@ export function pageLib() {
     return r ? { ...r, frame } : { frame, at: where(el), got: "none", ground: "none", ratio: 0, inkOk: false, below: false };
   };
 
-  return { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, opacityOf, visible, svgInks, shapeInks, rowInks, rowShown, judgeInks, judgeSvgPart, inkOn, measureRows, scan, alternatives, pseudoOf, bare, pick, aim, measureAimed, measureFocus, measureMarks, inClosedSlot, textColorOf, slotFill };
+  return { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, opacityOf, visible, svgInks, shapeInks, rowInks, rowShown, judgeInks, judgeSvgPart, judgeNoSvgPaint, inkOn, measureRows, scan, alternatives, pseudoOf, bare, pick, aim, measureAimed, measureFocus, measureMarks, inClosedSlot, textColorOf, slotFill };
 }
 
 export const installPageLib = (tab) => tab.addScriptTag({ content: `window.__contrast = (${pageLib})();` });

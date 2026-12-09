@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { reportExit, timeoutWriteNote, writeReport } from "./contrast-report.mjs";
+import { paintsNote, reportExit, timeoutWriteNote, writeReport } from "./contrast-report.mjs";
 
 const withDir = async (check) => {
   const dir = mkdtempSync(join(tmpdir(), "contrast-report-"));
@@ -132,4 +132,12 @@ test("report lines quote a path that holds a line break, so each stays one line"
   assert.equal(reportExit({ failed: false, json: "a\nb.json", written: late, graceMs: 10000 }).err, 'writing "a\\nb.json" did not finish within 10s');
   assert.equal(timeoutWriteNote({ json: "a\nb.json", written: { error: "ENOENT" }, graceMs: 10000 }), 'writing "a\\nb.json" failed: ENOENT');
   assert.equal(timeoutWriteNote({ json: "a\nb.json", written: late, graceMs: 10000 }), 'writing "a\\nb.json" did not finish within 10s');
+});
+
+test("paintsNote: a row with no token gives the paint count and no off count", () => {
+  // As judgeNoSvgPaint in contrast-page.mjs returns a paint found on a part that should paint nothing.
+  const note = paintsNote({ token: null, status: "mismatch", got: "#ffffff", inks: 2 });
+  assert.equal(note, " (2 paints)");
+  assert.equal(paintsNote({ token: "fill", inks: 3, off: 1 }), " (3 paints, 1 off the token)");
+  assert.equal(paintsNote({ token: "fill" }), "");
 });

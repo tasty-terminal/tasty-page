@@ -442,6 +442,64 @@ test("measureGallery: a contract row on an svg part fails on its second stroke o
   delete globalThis.NodeFilter;
 });
 
+// A gallery page of one contract cell, for measureGallery. part is the part element, inside a cell on #11111b.
+const oneCell = (part, row, partMap = {}) => {
+  const cell = el("div", { attrs: { "data-contract": row.component, "data-state": row.state, "data-host": row.host }, style: { backgroundColor: "rgb(17, 17, 27)" } }, [part]);
+  const scope = el("div", { attrs: { "data-gallery-page": "" } }, [cell]);
+  globalThis.document = {
+    documentElement: el("html", {}, [scope]),
+    querySelectorAll: (sel) => (sel === "[data-gallery-page] [data-contract]" ? [cell] : []),
+    querySelector: (sel) => (sel === "[data-gallery-page]" ? scope : null),
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  globalThis.window = { __contrast: lib };
+  globalThis.NodeFilter = { SHOW_TEXT: 4 };
+  try {
+    return measureGallery({ rows: [row], tokens: { fill: { mocha: "#313244" } }, grades: {}, partMap, exemptIds: [], noGradeTokens: [], theme: "mocha" }).rows[0];
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.NodeFilter;
+  }
+};
+const NONE_ROW = { component: "Menu", state: "rest", host: "raised", role: null, token: null };
+
+test("measureGallery: a contract row without a token passes on no paint and fails on any paint or a value it cannot read", () => {
+  const fillMap = { Menu: { fill: { sel: '[data-part="item"]', prop: "backgroundColor" } } };
+  const fill = (backgroundColor) => oneCell(el("div", { attrs: { "data-part": "item" }, style: { backgroundColor } }), { ...NONE_ROW, part: "fill" }, fillMap);
+  assert.deepEqual([fill("rgba(0, 0, 0, 0)").status, fill("rgba(0, 0, 0, 0)").got, fill("rgba(0, 0, 0, 0)").expect], ["ok", "none", "none"]);
+  // A hover tint at 1% is still a paint.
+  assert.deepEqual([fill("rgba(255, 255, 255, 0.01)").status, fill("rgba(255, 255, 255, 0.01)").got], ["mismatch", "#13131d"]);
+  assert.deepEqual([fill("oklab(0.5 0 0)").status, fill("oklab(0.5 0 0)").got], ["mismatch", "unread oklab(0.5 0 0)"]);
+  const ring = (style) => oneCell(el("button", { attrs: { "data-part": "ring" }, style }), { ...NONE_ROW, part: "ring" });
+  assert.equal(ring({ outlineStyle: "none", outlineWidth: "2px", outlineColor: "rgb(255, 255, 255)" }).status, "ok");
+  assert.equal(ring({ outlineStyle: "solid", outlineWidth: "0px", outlineColor: "rgb(255, 255, 255)" }).status, "ok");
+  assert.equal(ring({ outlineStyle: "solid", outlineWidth: "2px", outlineColor: "rgb(255, 255, 255)" }).status, "mismatch");
+  // A row with a token still fails on no paint.
+  const tokened = oneCell(el("div", { attrs: { "data-part": "item" } }), { ...NONE_ROW, part: "fill", token: "fill" }, fillMap);
+  assert.deepEqual([tokened.status, tokened.got], ["mismatch", "none"]);
+});
+
+test("measureGallery: a contract row without a token on a shadow passes only on a computed none", () => {
+  const shadowMap = { Menu: { shadow: { sel: '[data-part="item"]', prop: "shadow" } } };
+  const shadow = (boxShadow) => oneCell(el("div", { attrs: { "data-part": "item" }, style: { boxShadow } }), { ...NONE_ROW, part: "shadow" }, shadowMap);
+  assert.deepEqual([shadow("none").status, shadow("none").got], ["ok", "none"]);
+  // A transparent first layer does not hide an opaque one after it, and a layer that cannot be read is not nothing.
+  const layered = "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(0, 0, 0) 0px 2px 4px 0px";
+  assert.deepEqual([shadow(layered).status, shadow(layered).got], ["mismatch", layered]);
+  const unread = "oklab(0.5 0 0) 0px 2px 4px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px";
+  assert.deepEqual([shadow(unread).status, shadow(unread).got], ["mismatch", unread]);
+});
+
+test("measureGallery: a contract row without a token on an svg part passes only when every paint it reads is nothing", () => {
+  const glyph = (...shapes) => oneCell(el("span", { attrs: { "data-part": "icon" } }, [el("svg", {}, shapes)]), { ...NONE_ROW, part: "icon" });
+  assert.deepEqual([glyph(el("path", { style: { fill: "none" } })).status, glyph(el("path", { style: { fill: "none" } })).got], ["ok", "none"]);
+  assert.equal(glyph(el("path", stroke("rgb(255, 255, 255)", { strokeOpacity: "0" }))).status, "ok", "no alpha left after its stroke-opacity");
+  assert.deepEqual([glyph(el("path", stroke("rgb(255, 255, 255)"))).status, glyph(el("path", stroke("rgb(255, 255, 255)"))).inks], ["mismatch", 1]);
+  assert.deepEqual([glyph(el("path", stroke("url(#g)"))).status, glyph(el("path", stroke("url(#g)"))).got], ["mismatch", "unread a paint server"]);
+  assert.deepEqual([glyph(el("path", stroke("oklab(0.5 0 0)"))).status, glyph(el("path", stroke("oklab(0.5 0 0)"))).got], ["mismatch", "unread oklab(0.5 0 0)"]);
+});
+
 test("aim: a pointer row takes a line with a box in one direction as its candidate", () => {
   const line = el("line", { ...stroke("rgb(0, 0, 0)"), box: [24, 0] });
   page([el("svg", {}, [line])]);

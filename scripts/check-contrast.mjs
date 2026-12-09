@@ -39,7 +39,7 @@ import { BASE } from "../src/lib/base.mjs";
 import { DEFAULT_LANG, LANGS } from "../src/lib/langs.mjs";
 import { PART_MAP } from "../vendor/gallery/parts/part-map.js";
 import { USAGE, parseArgs } from "./contrast-args.mjs";
-import { reportExit, timeoutWriteNote, writeReport } from "./contrast-report.mjs";
+import { paintsNote, reportExit, timeoutWriteNote, writeReport } from "./contrast-report.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
 import { launchBrowser } from "./lib/browser-launch.mjs";
 import { installPageLib, missingCellRows, stylesSettled } from "./contrast-page.mjs";
@@ -269,7 +269,7 @@ async function run() {
     if (bad > 0) failed = true;
     const at = (b) => `${b.page}${b.spec ? `#${b.spec}` : ""}${b.view ? ` (data-view=${b.view})` : ""}`;
     const pairs = new Map();
-    for (const b of [...t.mismatch, ...t.below]) pairs.set(`${b.contract} ${b.part}: got ${b.got} want ${b.token} (${b.expect}) on ${b.ground}${b.status === "below" ? ` ${b.ratio} < ${b.grade}` : ""}${b.inks === undefined ? "" : ` (${b.inks} paints, ${b.off} off the token)`} at ${at(b)}`, b);
+    for (const b of [...t.mismatch, ...t.below]) pairs.set(`${b.contract} ${b.part}: got ${b.got} want ${b.token === null ? "no paint" : `${b.token} (${b.expect})`} on ${b.ground}${b.status === "below" ? ` ${b.ratio} < ${b.grade}` : ""}${paintsNote(b)} at ${at(b)}`, b);
     for (const b of t.other) pairs.set(`${b.page}#${b.spec}: ${b.kind} ${b.text} ${b.got} on ${b.ground} ${b.ratio} < ${b.grade}`, b);
     [...pairs.keys()].slice(0, 400).forEach((p) => console.log(`  ${p}`));
     t.unlocated.slice(0, 200).forEach((b) => console.log(`  unlocated ${b.contract} ${b.part} at ${at(b)}`));
