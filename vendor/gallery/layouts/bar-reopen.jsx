@@ -46,14 +46,47 @@ function Bar({ side, button = "head", onCollapse }) {
   );
 }
 
+// A scroll arrow cell of an overflowing tab strip, as the pane tab strip draws it.
+function ScrollArrow({ dir, disabled }) {
+  return (
+    <span aria-disabled={disabled || undefined} data-ink-grade={disabled ? "none" : undefined} data-ink-why={disabled ? "disabled" : undefined}
+      style={{ flex: "none", width: "var(--tasty-tab-scroll-arrow-width)", height: "var(--tasty-tab-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
+        color: disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : "var(--tasty-tab-scroll-arrow-fg)" }}>
+      <Icon name={dir === "left" ? "chevronLeft" : "chevronRight"} size="var(--tasty-tab-scroll-arrow-glyph-size)" />
+    </span>
+  );
+}
+
 // The work area: the focused pane's tab strip, the terminal bed and the status bar. Positioned, so the tabs it is
-// given sit on its edges.
-function WorkArea({ children }) {
+// given sit on its edges. The strip is laid out as the pane tab strip spec lays it out: the tab run with the + as its
+// last item, then the empty right slot (tab-strip-action-slot) at the right end. overflow ("start" or "end", the end
+// of the run in view) puts a scroll arrow at each end of the run, the right one just left of the slot.
+function WorkArea({ overflow, children }) {
+  const plus = <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab"><Icon name="plus" /></IconButton></span>;
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <div style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)" }}>
-        <Tab label="zsh" active ground="raised" />
-        <Tab label="build" ground="raised" />
+        {overflow ? (
+          <>
+            <ScrollArrow dir="left" disabled={overflow === "start"} />
+            <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: overflow === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
+              <span style={{ flex: "none", display: "flex" }}>
+                <Tab label="zsh" active={overflow === "start"} ground="raised" />
+                <Tab label="build" ground="raised" />
+                <Tab label="logs" active={overflow === "end"} ground="raised" />
+                {plus}
+              </span>
+            </div>
+            <ScrollArrow dir="right" disabled={overflow === "end"} />
+          </>
+        ) : (
+          <>
+            <span style={{ flex: "none", display: "flex" }}><Tab label="zsh" active ground="raised" /></span>
+            {plus}
+            <span style={{ flex: 1 }} />
+          </>
+        )}
+        <span aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
       </div>
       <div data-terminal-content="" style={{ flex: 1, minHeight: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-surface-terminal-focused-bg)",
         color: "var(--tasty-surface-terminal-focused-fg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", overflow: "hidden" }}>
@@ -71,12 +104,14 @@ function WorkArea({ children }) {
 
 // bars: which bars are open, each `true` or, for a sidebar, where its collapse button stands ("head", "foot", "none").
 // corners: "bars" gives the corners to the top and bottom bars, "sides" to the sidebars. tabs: the reopen tabs.
-function Frame({ label, bars = {}, corners = "sides", tabs = null, onCollapse }) {
+// overflow: as WorkArea; an open sidebar leaves the work area too narrow for a tab, the + and the slot, so its strip
+// overflows unless told otherwise.
+function Frame({ label, bars = {}, corners = "sides", tabs = null, overflow, onCollapse }) {
   const side = (s) => bars[s] && <Bar side={s} button={bars[s] === true ? "head" : bars[s]} onCollapse={onCollapse} />;
   const middle = (
     <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex" }}>
       {corners === "bars" && side("left")}
-      <WorkArea>{tabs}</WorkArea>
+      <WorkArea overflow={overflow ?? (bars.left || bars.right ? "start" : undefined)}>{tabs}</WorkArea>
       {corners === "bars" && side("right")}
     </div>
   );
@@ -243,6 +278,12 @@ function BarReopenSection() {
             tabs={<><BarReopenButton side="left" at={FOOT} /><BarReopenButton side="bottom" /></>} />
           <Frame label="all four collapsed"
             tabs={<><BarReopenButton side="left" at={HEAD} /><BarReopenButton side="right" at={HEAD} /><BarReopenButton side="top" /><BarReopenButton side="bottom" /></>} />
+          <Frame label="the tabs overflow, right sidebar and top bar collapsed — both tabs over the strip's empty right slot, clear of the right arrow"
+            overflow="start" tabs={<><BarReopenButton side="right" at={HEAD} /><BarReopenButton side="top" /></>} />
+          <Frame label="the same, scrolled to the end — the + beside the right arrow, clear of both tabs"
+            overflow="end" tabs={<><BarReopenButton side="right" at={HEAD} /><BarReopenButton side="top" /></>} />
+          <Frame label="the tabs overflow, left sidebar collapsed — the tab over the left arrow cell's lower part"
+            overflow="end" tabs={<BarReopenButton side="left" at={HEAD} />} />
         </Stage>
         <Meta
           specs={[
@@ -250,8 +291,9 @@ function BarReopenSection() {
             ["Top bar tab from the right end, bottom bar tab from the left end", <><code>--tasty-bar-reopen-corner-inset</code></>],
             ["Sidebar tab along the edge", <>the collapse button's top, from the work area's top, held between the two insets; the top inset when the bar has no collapse button</>],
             ["Layer", <>above the tab strips, surfaces and status bar; under menus, toasts, banners, the search bar, windows and scrims</>],
+            ["Over the rightmost tab strip", <>the top bar's tab, and the right sidebar's when it stands at the strip's height, lie in the strip's empty right slot (<code>--tasty-tab-strip-action-slot</code>), whether the tabs overflow or not</>],
           ]} />
-        <Note>The tab covers what the work area draws under it: at the default height the left sidebar's tab lies over the first 16px of the leftmost pane's tab strip and the right sidebar's tab over the last 16px of the rightmost pane's tab strip, the top bar's tab over the right end of the tab strip, and the bottom bar's tab over the status bar's left end. When the tabs overflow the strip, the left sidebar's tab lies over the lower part of the left scroll arrow cell (x 0 to 16) and the right sidebar's tab over the lower part of the right scroll arrow cell (its right 16px), and the top bar's tab over the last tab's close slot and the left 4px of the right arrow cell. Nothing in the work area moves aside for it.</Note>
+        <Note>The tab covers what the work area draws under it. A sidebar's tab meets the tab strip only when it stands at the strip's height, as it does when the collapse button is in the sidebar's head (the default); held lower on the edge, as with the button at the sidebar's foot, it lies over the terminal or the status bar and clear of the strip. At the strip's height the left sidebar's tab lies over the first 16px of the leftmost pane's tab strip, or over the lower part of the left scroll arrow cell (x 0 to 16) when the tabs overflow, and the right sidebar's tab over the last 16px of the rightmost pane's tab strip. The top bar's tab lies 20px to 44px from the right end of the tab strip, and the bottom bar's tab over the status bar's left end. The right sidebar's tab at the strip's height and the top bar's tab both fall inside the strip's empty right slot (66px), and the slot stays at the strip's right end when the tabs overflow, with the right scroll arrow and the <code>+</code> to its left (see the pane tab strip). So, whether the tabs overflow or not, those two tabs cover only that empty slot and never an arrow, the <code>+</code> or a tab. Nothing in the work area moves aside for it.</Note>
       </Spec>
     </Section>
   );
