@@ -76,6 +76,36 @@ function StatusBarThemeGlyph() {
   return <span data-statusbar-theme-glyph={glyph} style={{ display: "inline-flex", flex: "none", color: "var(--tasty-statusbar-theme-glyph)" }}><Icon name={glyph} size="var(--tasty-statusbar-glyph-size)" /></span>;
 }
 
+// A pane strip whose tabs overflow: the scroll arrows bracket the tab run, the + is the run's last item and scrolls with
+// the tabs, and the right slot stays empty at the strip's right end. at: "start" or "end" of the run.
+function OverflowArrow({ dir, disabled }) {
+  return (
+    <span aria-disabled={disabled || undefined} data-ink-grade={disabled ? "none" : undefined} data-ink-why={disabled ? "disabled" : undefined}
+      style={{ flex: "none", width: "var(--tasty-tab-scroll-arrow-width)", height: "var(--tasty-tab-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
+        color: disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : "var(--tasty-tab-scroll-arrow-fg)" }}>
+      <Icon name={dir === "left" ? "chevronLeft" : "chevronRight"} size="var(--tasty-tab-scroll-arrow-glyph-size)" />
+    </span>
+  );
+}
+function OverflowTabStrip({ at }) {
+  return (
+    <div style={{ display: "flex", alignItems: "stretch", width: "var(--tasty-size-560)", maxWidth: "100%", background: "var(--tasty-bg-sidebar)" }}>
+      <OverflowArrow dir="left" disabled={at === "start"} />
+      <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: at === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
+        <span style={{ flex: "none", display: "flex" }}>
+          <Tab label="build.sh" icon={ic.term} active={at === "start"} />
+          <Tab label="README.md" icon={ic.md} />
+          <Tab label="server.log" icon={ic.term} />
+          <Tab label="deploy.log" icon={ic.term} active={at === "end"} />
+          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></span>
+        </span>
+      </div>
+      <OverflowArrow dir="right" disabled={at === "end"} />
+      <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
+    </div>
+  );
+}
+
 // floating dimension badge (only visible in Specs mode via parent .anno)
 function Dim({ children, style }) {
   return <AnnoTag style={style}>{children}</AnnoTag>;
@@ -571,9 +601,9 @@ function Layouts() {
       {/* TAB BAR */}
       <Section id="tabbar" title="Pane tab strip">
         <Spec id="tab-strip-fixed-24px-row" title="Tab strip — fixed 24px row"
-          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs. Split and search have no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their buttons had, <b>66px</b> (<code>tab-strip-action-slot</code>): empty, in the strip fill, with no hover, and it never shrinks, so tabs that overflow clip before they push the <code>+</code> into it. It is part of the strip's empty area: a left click there gives the pane key focus and a right click opens the pane menu, as anywhere else on the strip outside a tab or a button.</>}>
-          <Stage variant="tight" grid>
-            <div className="anno" style={{ display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)" }}>
+          when={<>Sits at the top of a pane group on <b>--tasty-bg-sidebar</b>. A focused pane's strip uses <b>--tasty-surface-raised</b>. Tabs are <b>24px × 150px</b>. With the default Underline, the active tab keeps the strip fill and draws a 2px top bar in <code>tab-indicator</code>. A <code>+</code> IconButton follows the tabs. Split and search have no button on the strip and run from their shortcuts and the palette. The strip's right end keeps the room their buttons had, <b>66px</b> (<code>tab-strip-action-slot</code>): empty, in the strip fill, with no hover, and it never shrinks, so tabs that overflow clip before they push the <code>+</code> into it. It is part of the strip's empty area: a left click there gives the pane key focus and a right click opens the pane menu, as anywhere else on the strip outside a tab or a button. When the tabs <b>overflow</b>, the slot stays where it is and keeps its 66px: a scroll arrow stands at each end of the tab run, the left one at the strip's left end and the right one <b>just left of the slot</b>. The <code>+</code> stays the <b>last item of the run</b> and scrolls with the tabs, so it shows beside the right arrow once the run is scrolled to its end. Nothing moves into the slot, not an arrow and not the <code>+</code>.</>}>
+          <Stage variant="tight" grid style={{ flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-md)" }}>
+            <div className="anno" style={{ alignSelf: "stretch", display: "flex", alignItems: "stretch", background: "var(--tasty-bg-sidebar)" }}>
               <Dim style={{ top: 28, left: 0 }}>24px tall</Dim>
               <div style={{ display: "flex" }}>
                 <Tab label="build.sh" icon={ic.term} active />
@@ -584,9 +614,13 @@ function Layouts() {
               <div style={{ flex: 1 }} />
               <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
             </div>
+            <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>the tabs overflow, scrolled to the start: the + is out of view past the right arrow</div>
+            <OverflowTabStrip at="start" />
+            <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>the tabs overflow, scrolled to the end: the + beside the right arrow, the slot still empty</div>
+            <OverflowTabStrip at="end" />
           </Stage>
           <Meta
-            specs={[["tab height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["tab width", <>150px <span className="tok">--tasty-tab-width</span></>], ["strip fill", <span className="tok">--tasty-bg-sidebar</span>], ["active", "strip fill + 2px tab-indicator top bar + active title colour (default Underline)"], ["right slot", <>66 empty, no hover · strip's empty area: left click → pane key focus, right click → pane menu <span className="tok">--tasty-tab-strip-action-slot</span></>], ["empty area", "anything but a tab or a button (after the tabs, around the +, the right slot) · left click → the pane takes key focus · right click → pane menu"]]}
+            specs={[["tab height", <>24px <span className="tok">--tasty-control-height-tab</span></>], ["tab width", <>150px <span className="tok">--tasty-tab-width</span></>], ["strip fill", <span className="tok">--tasty-bg-sidebar</span>], ["active", "strip fill + 2px tab-indicator top bar + active title colour (default Underline)"], ["right slot", <>66 empty, no hover · strip's empty area: left click → pane key focus, right click → pane menu <span className="tok">--tasty-tab-strip-action-slot</span></>], ["overflow", <>left arrow · tabs and + (scroll together) · right arrow · right slot 66, unchanged <span className="tok">--tasty-tab-scroll-arrow-width</span></>], ["empty area", "anything but a tab or a button (after the tabs, around the +, the right slot) · left click → the pane takes key focus · right click → pane menu"]]}
             tokens={[{ tok: "--tasty-bg-sidebar", use: "strip", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-tab-bg-active", use: "active tab with Fill only", color: "var(--tasty-tab-bg-active)" }, { tok: "--tasty-tab-indicator", use: "active bar", color: "var(--tasty-tab-indicator)" }]} />
         </Spec>
         {GalleryTabStrip ? <GalleryTabStrip /> : null}

@@ -81,6 +81,7 @@ function OverflowStrip({ loadingIdx = [], focused = true }) {
         {tabs.map((t, i) => <LTab key={t} label={t} active={i === 1} loading={loadingIdx.includes(i)} ground={focused ? "raised" : "mantle"} />)}
       </div>
       <Arrow dir="right" />
+      <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
     </div>
   );
 }
