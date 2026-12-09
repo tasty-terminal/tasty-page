@@ -18,6 +18,7 @@ import { RemotePartsSection } from "./remote-parts.jsx";
 import { PartsSection } from "./parts.jsx";
 import { SettingsSection } from "./settings.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
+import { TerminalNoticeSection } from "./terminal-notice.jsx";
 import { TokensSection } from "./tokens.jsx";
 import { TouchSection } from "./touch.jsx";
 import { WidthsSection } from "./widths.jsx";
@@ -30,6 +31,7 @@ const NAV = [
   { id: "tab-bar", label: "Pane tab bar" },
   { id: "popup-menu", label: "Popup menus" },
   { id: "rename-tab", label: "Rename tab" },
+  { id: "terminal-notice", label: "Terminal notice" },
   { id: "parts", label: "Shared parts" },
   { id: "remote-parts", label: "Remote parts" },
   { id: "remote-page", label: "Remote page" },
@@ -54,6 +56,7 @@ function AndroidGallery() {
       <TabBarSection />
       <PopupMenuSection />
       <RenameSection />
+      <TerminalNoticeSection />
       <PartsSection />
       <RemotePartsSection />
       <RemotePageSection />
