@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -74,6 +74,20 @@ test("galleryPages lists foundations first, the built folders by name, then the 
       missing: [],
     });
   });
+});
+
+// This machine's readdirSync already returns names in order, so the listings are given a readdir that does not.
+const reversed = (dir) => readdirSync(dir).sort().reverse();
+
+test("galleryPages and sitePages list folders by name whatever order the folder is read in", () => {
+  const dist = fakeDist([...FULL, "design/gallery/rules/index.html", "design/gallery/icons/index.html", "design/gallery/buttons/index.html",
+    "index.html", "guide/index.html", "guide/b/index.html", "guide/a/index.html", "about/index.html"]);
+  try {
+    assert.deepEqual(galleryPages(dist, { readdir: reversed }).pages.map((p) => p.key), ["foundations", "buttons", "icons", "rules", "tokens"]);
+    assert.deepEqual(sitePages(dist, { readdir: reversed }), ["about/", "design/tokens/", "guide/a/", "guide/b/", "guide/", ""]);
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
 });
 
 test("galleryPages leaves out a folder without an index.html file", () => {

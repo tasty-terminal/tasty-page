@@ -68,14 +68,15 @@ const isFile = (path) => statOrNull(path)?.isFile() === true;
 
 // The built gallery pages: the foundations page first, then each folder under design/gallery with a built index.html in name
 // order, then the specimen routes. The foundations page and the specimen routes must be built, so any of them without an
-// index.html file is listed in missing. pages is null when design/gallery itself is not built.
-export function galleryPages(dist) {
+// index.html file is listed in missing. pages is null when design/gallery itself is not built. readdir lists a folder; the
+// tests give one that returns names out of order (contrast-site.test.mjs).
+export function galleryPages(dist, { readdir = readdirSync } = {}) {
   const dir = join(dist, "design/gallery");
   if (!statOrNull(dir)?.isDirectory()) return { pages: null, missing: [] };
   const required = [{ key: "foundations", path: "design/gallery/" }, ...SPECIMEN_ROUTES];
   const missing = required.filter((p) => !isFile(join(dist, p.path, "index.html"))).map((p) => p.path);
   const sub = [];
-  for (const name of readdirSync(dir).sort()) {
+  for (const name of readdir(dir).sort()) {
     const path = join(dir, name);
     if (statOrNull(path)?.isDirectory() && isFile(join(path, "index.html"))) sub.push({ key: name, path: `design/gallery/${name}/` });
   }
@@ -83,12 +84,13 @@ export function galleryPages(dist) {
 }
 
 // The built site pages, as paths under dist. A link back to a folder the walk is already inside (such as `loop -> .`) is
-// not entered, so the walk ends; a link to any other folder is walked under the link's own path too.
-export function sitePages(dist) {
+// not entered, so the walk ends; a link to any other folder is walked under the link's own path too. readdir as in
+// galleryPages().
+export function sitePages(dist, { readdir = readdirSync } = {}) {
   const pages = [];
   const idOf = (stat) => `${stat.dev}:${stat.ino}`;
   const walk = (dir, rel, above) => {
-    for (const name of readdirSync(dir).sort()) {
+    for (const name of readdir(dir).sort()) {
       const path = join(dir, name);
       const next = rel ? `${rel}/${name}` : name;
       const stat = statOrNull(path);
