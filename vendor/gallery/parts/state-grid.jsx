@@ -121,7 +121,8 @@ function ResolvedColor({ name, theme }) {
   return <>{v}</>;
 }
 
-// Part, token, states and the value in each theme, generated from the contract's rows.
+// Part, token, states and the value in each theme, generated from the contract's rows. A row with no token says the
+// part paints nothing in those states, so it shows "no paint" and no theme value.
 export function ContractTable({ contract }) {
   const groups = new Map();
   ROWS.filter((r) => r.component === contract).forEach((r) => {
@@ -138,10 +139,12 @@ export function ContractTable({ contract }) {
           {Array.from(groups.values()).map((g) => (
             <tr key={g.part + g.token}>
               <td>{g.part}</td>
-              <td className="m">{g.token}</td>
+              {g.token === null ? <td className="d">no paint</td> : <td className="m">{g.token}</td>}
               <td className="d">{g.states.join(", ")}</td>
-              <td className="m"><ResolvedColor name={g.token} theme="mocha" /></td>
-              <td className="m"><ResolvedColor name={g.token} theme="latte" /></td>
+              {g.token === null ? <><td className="m">none</td><td className="m">none</td></> : <>
+                <td className="m"><ResolvedColor name={g.token} theme="mocha" /></td>
+                <td className="m"><ResolvedColor name={g.token} theme="latte" /></td>
+              </>}
             </tr>
           ))}
         </tbody>
