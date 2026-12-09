@@ -25,7 +25,7 @@ export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied
 export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile", incompatible: "profile", target_changed: "profile" };
 
 const TRYING = { connecting: true, reconnecting: true };
-// a row that had a screen in this run says Reconnect; one that never connected says Connect
+// a row that had a screen in this run says Reconnect; one that never connected says Connect · the state word is the fallback when the menu is not given shape
 const HAS_SHAPE = { connected: true, reconnecting: true, disconnected: true };
 
 export function remoteStateWord(state, lang = "en") {
@@ -252,8 +252,10 @@ export function isSavedRemoteRow(ws) {
 // onAct: called by every enabled item (the menu closes). categories: names to move the row to, or null when off.
 // No Force detach: a saved remote row is a mirror, and no other client can hold a mirror, so the item and its
 // separator are left out, not disabled (local workspace menus only, sidebar_context_menu.jsx).
-export function RemoteRowMenuItems({ state = "connected", closed = false, lang = "en", categories = null, onAct }) {
+// shape: the row had a screen in this run (as the popup's shape) · picks Reconnect over Connect; left out, the state word decides
+export function RemoteRowMenuItems({ state = "connected", closed = false, shape, lang = "en", categories = null, onAct }) {
   const on = remoteMenuEnabled(state, closed);
+  const hadScreen = shape === undefined ? !!HAS_SHAPE[state] : !!shape;
   return (
     <>
       <MenuItem label="Rename" onClick={onAct} />
@@ -273,7 +275,7 @@ export function RemoteRowMenuItems({ state = "connected", closed = false, lang =
         </>
       )}
       <MenuItem separator />
-      <MenuItem label={rt(HAS_SHAPE[state] ? "child_graph.reconnect" : "remote.row.popup.connect", lang)} disabled={!on.connect} onClick={on.connect ? onAct : undefined} />
+      <MenuItem label={rt(hadScreen ? "child_graph.reconnect" : "remote.row.popup.connect", lang)} disabled={!on.connect} onClick={on.connect ? onAct : undefined} />
       <MenuItem label={rt("remote.row.menu.disconnect", lang)} disabled={!on.disconnect} onClick={on.disconnect ? onAct : undefined} />
       <MenuItem separator />
       <MenuItem label={rt("remote.row.menu.close_local", lang)} onClick={onAct} />
