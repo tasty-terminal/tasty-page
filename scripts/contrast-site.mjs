@@ -1,6 +1,7 @@
 /**
  * The site's own pages against site.places in tokens/ground-ink-rules.json (RULES.md section 15).
- * Every built page outside the gallery, in the given theme, wide and narrow, then pointer, press, focus and search passes.
+ * Every built page outside the gallery, in the given theme, wide and narrow, then pointer, press, contents, focus and search
+ * passes.
  *
  * A row fails when its selector finds nothing on any page, when it measures no element, when an element is below its
  * grade, or when an element shows an ink no matching row names. Text no row names is still measured at 4.5, or 3 at
@@ -49,6 +50,14 @@ const FRAME_TAB_LIMIT = 120;
 const SEARCH_PAGE = "guide/";
 const DRAWER_PAGES = ["", "guide/", "design/"];
 const TAB_STOPS = 14;
+// The contents list marks its current entry from an IntersectionObserver whose band sits under the header, so whether a
+// page shows one where it opens depends on where its first heading falls, which differs between Chromium builds. The
+// rows of that entry (TOC_CURRENT) are left out of every other pass and measured on TOC_PAGE, with a heading scrolled
+// into the band, as the pass "<page> [toc]" (measureToc()).
+const TOC_CURRENT = ".toc a[data-active]";
+export const TOC_PAGE = "guide/help/troubleshooting/";
+// Where the scrolled heading's top is put: under the 72px header margin of the observer band in site.js.
+const TOC_HEADING_TOP = 100;
 
 // Specimen pages outside design/gallery. They are measured like a gallery page and do not count as one.
 export const SPECIMEN_ROUTES = [{ key: "tokens", path: "design/tokens/" }];
@@ -183,7 +192,10 @@ export function recordReading(t, row, r, page, viewport, raw = false) {
 }
 
 const needsScanArgs = (rules, theme) => ({ exemptIds: rules.exemptIds, noGradeInks: rules.noGrade(theme), grades: rules.grades });
-const restRows = (rules) => rules.rows.filter((r) => r.state === "rest" || r.state === "selected");
+const tocCurrent = (r) => r.selector.includes(TOC_CURRENT);
+// The rest and selected rows a page shows where it opens. The current contents entry is measured by measureToc() only.
+export const restRows = (rules) => rules.rows.filter((r) => (r.state === "rest" || r.state === "selected") && !tocCurrent(r));
+export const tocRows = (rules) => rules.rows.filter(tocCurrent);
 
 // Measures the rest state of what a loaded tab shows. A gallery page comes here too, for the chrome around its specimens.
 export async function measureRest(tab, t, rules, theme, page, viewport) {
@@ -200,6 +212,42 @@ export async function measureRest(tab, t, rules, theme, page, viewport) {
   m.rows.forEach((res) => mergeRow(t, rules, res, page, viewport));
   // Per pass, so two runs of one build can be compared in the --json report.
   t.passes[`${page} [${viewport}]`] = { text: m.scan.text, glyph: m.scan.glyph, inputs: m.scan.inputs, rows: m.rows.reduce((sum, res) => sum + res.measured, 0) };
+}
+
+// Scrolls the first heading the contents list links to into the observer band, waits for the list to mark an entry
+// current, then measures the contents rows of that entry. The other rows are still the rows a reading can belong to
+// (allRows), so the plain contents row keeps its exemption on the current entry's ink.
+export async function measureToc(tab, t, rules, theme, page) {
+  const rows = tocRows(rules);
+  if (rows.length === 0) return;
+  const placed = await tab.evaluate((top) => {
+    const link = [...document.querySelectorAll(".toc a")].find((a) => (a.getAttribute("href") || "").startsWith("#"));
+    const heading = link && document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
+    if (!heading) return false;
+    window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - top, behavior: "instant" });
+    return true;
+  }, TOC_HEADING_TOP);
+  if (!placed) { t.errors.push(`${page}: no heading the contents list links to`); return; }
+  await tab.waitForSelector(TOC_CURRENT, { timeout: 10000 });
+  await stylesSettled(tab);
+  await installPageLib(tab);
+  const m = await tab.evaluate(({ rows: list, allRows, family, tokens, theme: name }) => ({ rows: window.__contrast.measureRows(list, allRows, family, tokens, name) }),
+    { rows, allRows: rules.rows, family: [...rules.family], tokens: rules.tokens, theme });
+  m.rows.forEach((res) => mergeRow(t, rules, res, page, "toc"));
+  t.passes[`${page} [toc]`] = { text: 0, glyph: 0, inputs: 0, rows: m.rows.reduce((sum, res) => sum + res.measured, 0) };
+}
+
+async function tocPass(env, origin, t, rules, theme) {
+  if (tocRows(rules).length === 0) return;
+  await withTab(env, `toc ${placeOf(TOC_PAGE)}`, async (tab) => {
+    try {
+      await openPage(tab, origin, TOC_PAGE);
+      await measureToc(tab, t, rules, theme, TOC_PAGE);
+    } catch (e) {
+      t.errors.push(`${TOC_PAGE}: ${String(e).slice(0, 200)}`);
+    }
+    await tab.close();
+  });
 }
 
 async function settle(tab) {
@@ -531,6 +579,7 @@ export async function runSite({ browser, origin, dist, rules, theme, report, wat
     await restPass(env, origin, pages, t, rules, theme, vp.name);
     if (vp.name === "wide") {
       await pointerPass(env, origin, t, rules, theme);
+      await tocPass(env, origin, t, rules, theme);
       await focusPass(env, origin, t, rules, theme);
       await searchPass(env, origin, t, rules, theme);
       await langPass(env, origin, t, rules, theme);

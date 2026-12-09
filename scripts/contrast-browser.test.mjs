@@ -4,7 +4,7 @@ import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath } from "./lib/browser-test.mjs";
 import { installPageLib } from "./contrast-page.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
-import { emptySiteTally, measurePointer, recordAlts, recordReading, walkFocus } from "./contrast-site.mjs";
+import { emptySiteTally, measurePointer, measureRest, measureToc, recordAlts, recordReading, walkFocus } from "./contrast-site.mjs";
 
 let browser;
 before(async () => { browser = await launchBrowser({ executablePath: browserPath() }); });
@@ -549,4 +549,54 @@ test("recordAlts keeps a hidden first summary that its closed details shows on h
   const tally = { altsFound: {} };
   await recordAlts(tab, tally, rules, "fixture/", () => 0);
   assert.deepEqual(Object.keys(tally.altsFound), ["pointer\n#first:hover"]);
+});
+
+// A contents list as the guide layout draws it, marked by an observer with site.js's band, and a heading at top px.
+const tocPage = (top) => `<style>body { margin: 0; background: #ffffff; color: #000000; font: 16px sans-serif }
+    .toc { position: fixed; top: 0; right: 0; width: 200px }
+    .toc a { display: block; color: #555555; border-left: 2px solid transparent; padding-left: 8px }
+    .toc a[data-active] { color: #0033cc; border-left-color: #0033cc }</style>
+  <nav class="toc"><a href="#a">First</a><a href="#b">Second</a></nav>
+  <main style="width: 600px"><div style="height: ${top}px"></div><h2 id="a" style="margin: 0">First</h2><div style="height: 3000px"></div><h2 id="b">Second</h2><div style="height: 3000px"></div></main>
+  <script>
+    const links = [...document.querySelectorAll(".toc a")];
+    const shown = new Set();
+    new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? shown.add(e.target.id) : shown.delete(e.target.id)));
+      const first = ["a", "b"].find((id) => shown.has(id));
+      links.forEach((l) => l.toggleAttribute("data-active", l.getAttribute("href") === "#" + first));
+    }, { rootMargin: "-72px 0px -70% 0px", threshold: 0 }).observe(document.getElementById("a"));
+  </script>`;
+const tocRules = {
+  rows: [
+    { id: "toc", kind: "text", selector: ".toc a", state: "rest", token: "muted", grade: 4.5 },
+    { id: "toc-active", kind: "text", selector: ".toc a[data-active]", state: "selected", token: "accent", grade: 4.5 },
+    { id: "toc-bar", kind: "edge", selector: ".toc a[data-active]", state: "selected", token: "accent", grade: 3 },
+  ],
+  family: new Set(["toc-active", "toc-bar"]),
+  tokens: { muted: { mocha: "#555555" }, accent: { mocha: "#0033cc" } },
+  noGrade: () => [], exemptIds: [], grades: { text: 4.5, display: 3, displayMinPx: 24, displayBoldMinPx: 18.66, nonText: 3 },
+};
+
+test("the current contents entry is left to measureToc, which scrolls a heading into the band wherever the page opens", async (t) => {
+  const counts = (tally) => ["toc", "toc-active", "toc-bar"].map((id) => tally.rows[id].measured);
+  // The first heading opens inside the band, so the page shows a current entry before anything scrolls.
+  const inBand = await fixture(t, tocPage(150));
+  await inBand.waitForSelector(".toc a[data-active]");
+  const rest = emptySiteTally(tocRules);
+  await measureRest(inBand, rest, tocRules, "mocha", "fixture/", "wide");
+  assert.deepEqual(counts(rest), [2, 0, 0]);
+  assert.equal(rest.passes["fixture/ [wide]"].rows, 2);
+  assert.deepEqual([rest.rows.toc.mismatch, rest.rows.toc.below], [[], []], "the plain row keeps its exemption on the current entry's ink");
+  // It opens past the band: no entry is current until measureToc scrolls the heading in.
+  const past = await fixture(t, tocPage(400));
+  assert.equal(await past.locator(".toc a[data-active]").count(), 0);
+  for (const tab of [inBand, past]) {
+    const tally = emptySiteTally(tocRules);
+    await measureToc(tab, tally, tocRules, "mocha", "fixture/");
+    assert.deepEqual(counts(tally), [0, 1, 1]);
+    assert.deepEqual([tally.rows["toc-active"].inkHits, tally.rows["toc-bar"].inkHits], [1, 1]);
+    assert.deepEqual(tally.passes["fixture/ [toc]"], { text: 0, glyph: 0, inputs: 0, rows: 2 });
+    assert.deepEqual(tally.errors, []);
+  }
 });
