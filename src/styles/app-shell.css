@@ -55,6 +55,12 @@
   outline-offset: var(--tasty-focus-ring-offset);
   border-radius: var(--tasty-radius-sm);
 }
+/* A pane clips its scroll box the same way, and the browser makes the box a Tab stop when its content overflows, so
+   that ring sits inside too, on the pane's bed. */
+.window .tasty-scroll:focus-visible {
+  outline-offset: -2px; /* the ring's own width */
+  border-radius: var(--tasty-radius-none);
+}
 .shell__pane { flex: 1; min-width: 0; display: flex; }
 /* The pane the search bar closes into takes key focus but is not a Tab stop, and draws no ring, as in the kit app. */
 .shell__pane[tabindex="-1"]:focus { outline: none; }
