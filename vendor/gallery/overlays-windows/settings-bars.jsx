@@ -28,6 +28,8 @@ const FOUR = {
   corners: { tl: "top", tr: "right", bl: "left", br: "bottom" },
   next: 3,
 };
+// FOUR with Toolbar 1 (the top bar's first widget) at a given Fixed length.
+const withToolbarLength = (n) => ({ ...FOUR, bars: { ...FOUR.bars, top: { ...FOUR.bars.top, widgets: FOUR.bars.top.widgets.map((w, i) => (i === 0 ? { ...w, length: n } : w)) } } });
 const OFF_KEPT = { ...FOUR, bars: { ...FOUR.bars, right: { ...FOUR.bars.right, on: false } } };
 const WIDTHS = {
   ...DEFAULT_BARS,
@@ -144,6 +146,13 @@ function BarsSpec() {
             {both("nob", "no bar at all · left edge chosen", () => <BarsPane initial={NO_BAR} edge="left" />)}
           </div>
         </View>
+        <View name="settings-bars-length-range" wide label="the Fixed length is 1 to 8192 px and the field puts a number inside it, with no mark · 9000 typed: the draft takes 8192, and the field shows 8192 after Enter or leaving it · 0 typed: 1">
+          <div style={row}>
+            {both("lr", "Toolbar 1 · 9000 typed, still in the field · no edge, no line · the draft holds 8192", () => <BarsPane initial={withToolbarLength(8192)} edge="top" typed={{ row: 0, text: "9000" }} />)}
+            {both("lre", "Toolbar 1 · after Enter or leaving the field · 8192", () => <BarsPane initial={withToolbarLength(8192)} edge="top" />)}
+            {both("lr0", "Toolbar 1 · 0 typed, after Enter · 1", () => <BarsPane initial={withToolbarLength(1)} edge="top" />)}
+          </div>
+        </View>
         <View name="settings-bars-widths" wide label="the width steps: left Narrow, right Wide · the Width select under the chosen sidebar">
           <div style={row}>{both("w", "left Narrow · right Wide · right sidebar chosen", () => <BarsPane initial={WIDTHS} edge="right" />)}</div>
         </View>
@@ -198,7 +207,7 @@ function BarsSpec() {
           ["edge control", "one button per edge · hover overlay-hover · chosen: inset selection-edge-width accent-primary ring · focus: the control ring inside the edge's border and the chosen line, with a gap of at least 1px (outline-offset −(border-width + selection-edge-width + focus-ring-offset + focus-ring-width)), on a bar and on a slot · name: the edge, + Off for a slot"],
           ["corner button", "IconButton sm, swap glyph, at the corner where two bars that are on meet · tooltip: the corner and the bar that has it · name adds Give to the other bar · press gives the corner"],
           ["bar", "edge name (body semibold) · Use this bar (Switch) · Width (Select, sidebars only) · Widgets heading · rows · Add widget"],
-          ["widget row", "index · name (plugin widgets: an accent-agent dot) · Length select (Fixed; Fill too for Workspaces on a sidebar) · px field when Fixed: what is typed stays in the field, the draft takes it only as whole digits of 1 or more, and leaving the field shows the draft's value again (no range yet) · up · down · Move to · remove · row-min-height, separator below"],
+          ["widget row", "index · name (plugin widgets: an accent-agent dot) · Length select (Fixed; Fill too for Workspaces on a sidebar) · px field when Fixed, 1 to 8192: what is typed stays in the field while it has focus; whole digits go to the draft, put inside the range by the field (9000 → 8192, 0 → 1) with no edge, no line and no notice; anything else leaves the draft at its last value; Enter or leaving the field shows the draft's value · up · down · Move to · remove · row-min-height, separator below"],
           ["not allowed", "the menu item stays, disabled, with the reason as its tooltip (to its right): Sidebars only · Already placed · This bar is off"],
           ["start length (px, UI scale 1)", "a new widget starts Fixed at its kind's length, measured and rounded up to 4px: down, what the default layout draws; across, what the gallery's top and bottom bars draw · Logo 40 down, 100 across · Notifications 60 down, 232 across · Toolbar 92 down, 272 across · Workspaces starts at Fill (sidebars only, as in the default layout; Fixed starts it at 240) · a plugin's widget 48 down, 160 across (it has no content length; these hold the stopped form)"],
           ["moving a widget", "to a bar on the same axis it keeps its length (Fill only on a sidebar) · to the other axis it starts again at its kind's length there"],

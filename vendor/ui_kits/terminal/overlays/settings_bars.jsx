@@ -321,23 +321,36 @@ function BarsPicture({ layout, selected, onSelect = () => {}, onCorner = () => {
 // ── Bars ──
 const lengthKind = (w) => (w.length === "fill" ? "fill" : "fixed");
 
-// The Fixed length field. What is typed stays in the field; the draft takes it only when it is whole digits and 1 or
-// more. Otherwise the draft keeps its last value, and the field shows that value again when focus leaves it. No range
-// is set (the least and the most length are still open).
-function LengthInput({ value, disabled, lang, onCommit }) {
-  const [text, setText] = React.useState(String(value));
-  // The draft changed from elsewhere (a move, a reset): show it, unless the field already reads that number.
-  React.useEffect(() => { setText((cur) => (/^\d+$/.test(cur) && Number(cur) === value ? cur : String(value))); }, [value]);
+// The Fixed length field, 1 to 8192 px. What is typed stays in the field while it has focus. Whole digits go to the
+// draft, put inside the range by the field itself (9000 is taken as 8192, 0 as 1); nothing marks it, no edge and no
+// line. Anything else leaves the draft at its last value. Enter and leaving the field show the draft's value, so the
+// field then reads the number it holds.
+const LENGTH_MIN = 1;
+const LENGTH_MAX = 8192;
+const clampLength = (n) => Math.min(LENGTH_MAX, Math.max(LENGTH_MIN, n));
+
+function LengthInput({ value, text, setText, disabled, lang, focused, onCommit }) {
   const onChange = (e) => {
     const s = e.target.value;
     setText(s);
-    if (/^\d+$/.test(s) && Number(s) >= 1) onCommit(Number(s));
+    if (/^\d+$/.test(s)) onCommit(clampLength(Number(s)));
   };
-  return <Input mono aria-label={t("settings.bars.length", lang)} value={text} disabled={disabled} onChange={onChange} onBlur={() => setText(String(value))} style={{ width: "var(--tasty-number-field-min-width)" }} />;
+  return <Input mono aria-label={t("settings.bars.length", lang)} value={text} disabled={disabled} focused={focused}
+    onChange={onChange} onBlur={() => setText(String(value))} onKeyDown={(e) => { if (e.key === "Enter") setText(String(value)); }} style={{ width: "var(--tasty-number-field-min-width)" }} />;
 }
 
-function WidgetRow({ w, i, count, edge, layout, lang, onChange, onMove, onMoveTo, onRemove, disabled, moveOpen, moveTip }) {
+// typed: text fixed in the length field, for a frame (drawn focused).
+function WidgetRow({ w, i, count, edge, layout, lang, onChange, onMove, onMoveTo, onRemove, disabled, moveOpen, moveTip, typed }) {
   const kind = lengthKind(w);
+  const [text, setText] = React.useState(typed != null ? typed : String(w.length));
+  // The draft changed from elsewhere (a move, a reset): show it, unless the field already reads that number. Not on the
+  // first draw, so a frame's typed text stays.
+  const last = React.useRef(w.length);
+  React.useEffect(() => {
+    if (last.current === w.length) return;
+    last.current = w.length;
+    setText((cur) => (/^\d+$/.test(cur) && clampLength(Number(cur)) === w.length ? cur : String(w.length)));
+  }, [w.length]);
   const options = [...(w.kind === "workspaces" && SIDEBAR[edge] ? [{ value: "fill", label: t("settings.bars.length_fill", lang) }] : []), { value: "fixed", label: t("settings.bars.length_fixed", lang) }];
   const targets = EDGES.filter((e) => e !== edge).map((e) => ({ key: e, label: edgeName(e, lang), reason: reasonFor(layout, w, e, lang) }));
   return (
@@ -352,7 +365,7 @@ function WidgetRow({ w, i, count, edge, layout, lang, onChange, onMove, onMoveTo
       </span>
       {kind === "fixed" && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-number-field-unit-gap)", flex: "none" }}>
-          <LengthInput value={w.length} disabled={disabled} lang={lang} onCommit={(n) => onChange({ ...w, length: n })} />
+          <LengthInput value={w.length} text={text} setText={setText} disabled={disabled} lang={lang} focused={typed != null || undefined} onCommit={(n) => onChange({ ...w, length: n })} />
           <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: disabled ? "var(--tasty-state-disabled-fg)" : "var(--tasty-number-field-unit-fg)" }} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : {})}>px</span>
         </span>
       )}
@@ -367,7 +380,8 @@ function WidgetRow({ w, i, count, edge, layout, lang, onChange, onMove, onMoveTo
 // initial: the layout the section opens on (the draft's first value). edge: the edge chosen first. lang: the copy's
 // language. For fixed frames: addOpen draws Add widget open, moveOpen the Move to menu of that row index, tip the key of
 // the disabled menu item whose reason tooltip is open, cornerTip a corner's tooltip.
-function BarsPane({ initial = DEFAULT_BARS, edge: firstEdge = "left", lang = "en", addOpen, moveOpen, tip, cornerTip }) {
+// typed: { row, text } fixes the text in one row's length field (a frame).
+function BarsPane({ initial = DEFAULT_BARS, edge: firstEdge = "left", lang = "en", addOpen, moveOpen, tip, cornerTip, typed }) {
   const [layout, setLayout] = useDraft("appearance.bars", initial);
   const [, setToolbars] = useDraft("appearance.toolbars", DEFAULT_TOOLBARS);
   const [edge, setEdge] = React.useState(firstEdge);
@@ -426,7 +440,7 @@ function BarsPane({ initial = DEFAULT_BARS, edge: firstEdge = "left", lang = "en
       {bar.widgets.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column" }}>
           {bar.widgets.map((w, i) => (
-            <WidgetRow key={i} w={w} i={i} count={bar.widgets.length} edge={edge} layout={layout} lang={lang} disabled={!bar.on}
+            <WidgetRow key={i} w={w} i={i} count={bar.widgets.length} edge={edge} layout={layout} lang={lang} disabled={!bar.on} typed={typed && typed.row === i ? typed.text : undefined}
               moveOpen={moveOpen === i ? true : undefined} moveTip={moveOpen === i ? tip : undefined}
               onChange={(nw) => setWidgets((ws) => ws.map((x, j) => (j === i ? nw : x)))} onMove={move} onMoveTo={moveTo} onRemove={removeAt} />
           ))}
