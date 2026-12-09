@@ -12,6 +12,9 @@ import { RemoteWarnMark } from "../../ui_kits/terminal/overlays/remote_row.jsx";
 import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, placeNotifications, keepInRoom, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
 import { Tab } from "../../components/index.js";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
+import { PaletteFrame, PALETTE_APP_COMMANDS } from "../parts/overlay-frames.jsx";
+import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
+import { bct, barCommandName } from "../../ui_kits/terminal/bar_commands_copy.js";
 
 // Tasty Gallery: Layouts, bars and widgets. A bar stands on one edge of the main window: a sidebar on the left or the
 // right, the top bar, the bottom bar. This page sets the sidebar's width steps against the UI scale, the right edge,
@@ -690,6 +693,59 @@ function NotificationsFromBarSpec() {
   );
 }
 
+// ── The bar toggle commands ──
+// toggle_top_bar and toggle_bottom_bar, one per bar, no default key: a row in Keybindings › General and a command in
+// the palette. The labels are bar_commands_copy.js; the palette reads the en label less its colon.
+const BAR_COMMAND_KEYS = ["settings.keybindings.toggle_top_bar_label", "settings.keybindings.toggle_bottom_bar_label"];
+const BAR_COMMAND_LANGS = ["en", "ko", "ja", "zh-Hans"];
+// The palette frame's rows: the app's first ten, then the two bar commands with no keycap. Where the app lists them is
+// the app's order of commands; the query "bar" shows them whatever that order is, as no other row of these matches it.
+const PALETTE_WITH_BAR_COMMANDS = [...PALETTE_APP_COMMANDS, ...BAR_COMMAND_KEYS.map((k) => ({ label: barCommandName(k), sc: "", icon: "command" }))];
+
+// The settings window's Keybindings › General, cut to its top: the two rows, each with one None slot.
+function KeybindingsCrop() {
+  return (
+    <div style={{ width: "100%", overflow: "hidden", height: "var(--tasty-size-320)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
+      <div inert="" style={{ pointerEvents: "none", position: "relative", width: "max-content" }}>
+        <Kit_SettingsWindow frame="bare" initialL1="Keybindings" initialL2="General" onTheme={noop} uiScale="md" onUiScale={noop} onClose={noop} />
+      </div>
+    </div>
+  );
+}
+
+function BarCommandsSpec() {
+  const row = { pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" };
+  const cell = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", textAlign: "left", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", whiteSpace: "nowrap" };
+  return (
+    <Spec id="bar-toggle-commands" title="Bar toggle commands — Toggle top bar, Toggle bottom bar"
+      when={<>Each bar has its own command: <b>Toggle top bar</b> (<code>toggle_top_bar</code>) and <b>Toggle bottom bar</b> (<code>toggle_bottom_bar</code>). Neither has a default key. Each is a row in Settings › Keybindings › <b>General</b>, with one <b>None</b> slot that records a key, and a command in the palette, with no keycap. The label says show or hide only, in the form of Toggle sidebar. The command <b>collapses</b> an open bar, as its Collapse button does: the bar's reopen tab stays, and the same command or the tab opens it again. It does not change the bar's <code>on</code> setting, and on a bar whose <code>on</code> is false it does nothing.</>}>
+      <Stage variant="solo center"><div inert="" style={{ pointerEvents: "none" }}><PaletteFrame value="bar" rows={2} focused commands={PALETTE_WITH_BAR_COMMANDS} /></div></Stage>
+      <Views>
+        <View name="bar-toggle-keybindings" label="Keybindings › General: the two rows, no default key (one None slot each)" wide>
+          <KeybindingsCrop />
+        </View>
+        <View name="bar-toggle-copy" label="the labels in en, ko, ja and zh-Hans" wide>
+          <table style={{ borderCollapse: "collapse" }}>
+            <thead><tr><th style={cell}>key</th>{BAR_COMMAND_LANGS.map((l) => <th key={l} style={cell}>{l}</th>)}</tr></thead>
+            <tbody>{BAR_COMMAND_KEYS.map((k) => (
+              <tr key={k}><td style={{ ...cell, fontFamily: "var(--tasty-font-mono)" }}>{k}</td>{BAR_COMMAND_LANGS.map((l) => <td key={l} lang={l} style={cell}>{bct(k, l)}</td>)}</tr>
+            ))}</tbody>
+          </table>
+        </View>
+        <View name="bar-toggle-what-it-does" label="what the command does to the top bar" wide>
+          <div inert="" style={row}>
+            <MainWindow width={520} height={320} bars={{ left: true, top: true }} label="the top bar is on and open" />
+            <MainWindow width={520} height={320} bars={{ left: true }} tabs={<BarReopenButton side="top" />} label="the command collapses it, as Collapse does: the reopen tab stays, and the command or the tab opens it again; on is unchanged" />
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["actions", "toggle_top_bar · toggle_bottom_bar, one per bar"], ["default key", "none, in every preset"], ["Keybindings", "General · the label · one None slot each"], ["palette", "the en label less its colon · no keycap · the app's order of commands"], ["copy", <><code>settings.keybindings.toggle_top_bar_label</code> · <code>settings.keybindings.toggle_bottom_bar_label</code> (<code>ui_kits/terminal/bar_commands_copy.js</code>)</>], ["zh-Hans terms", "top-bar 顶部栏 · bottom-bar 底部栏 (glossary)"], ["what it does", "collapses an open bar (as Collapse) · the reopen tab stays · the command or the tab opens it again · on unchanged"], ["on = false", "the command does nothing"]]} />
+      <Note><b>Copy</b> — {BAR_COMMAND_KEYS.map((k, i) => <React.Fragment key={k}>{i ? "; " : ""}<code>{k.replace("settings.keybindings.", "")}</code>: {BAR_COMMAND_LANGS.map((l, j) => <React.Fragment key={l}>{j ? " · " : ""}{l} “{bct(k, l)}”</React.Fragment>)}</React.Fragment>)}. The bar names are the reopen tab's (Show top bar, Show bottom bar).</Note>
+    </Spec>
+  );
+}
+
 // ── When the widgets don't fit, or leave room ──
 function FitSpec() {
   const many = [...DEFAULT_TOOLBAR, { id: "git", kind: "dropdown", icon: "gitBranch", label: "Git" }, { id: "palette", kind: "action", icon: "search", label: "Palette" }, collapseItem("top")];
@@ -864,6 +920,7 @@ export function BarsSection() {
       <BandSpec />
       <WidgetsSpec />
       <NotificationsFromBarSpec />
+      <BarCommandsSpec />
       <FitSpec />
       <PluginWidgetSpec />
     </Section>
