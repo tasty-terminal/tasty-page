@@ -12,8 +12,8 @@ import { ProgressRow } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, ConfirmBody, HOSTS, LONG_STDERR, OverPage, PHONE, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
-import { KeysPage } from "./remote-keys.jsx";
+import { ConfirmActions, ConfirmBody, FontScale, HOSTS, LONG_STDERR, OverPage, PHONE, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { KeysPage, LARGE_TYPE, NARROW } from "./remote-keys.jsx";
 import { RemotePage } from "./remote-page.jsx";
 
 const PROBLEM = { alias: ["problem_alias_long", "btn_edit_config"], keys: ["problem_keys_long", null], missing_key: ["problem_missing_key_long", null] };
@@ -47,7 +47,7 @@ export function HostPage({ h = HOSTS[0], bands = null, check, busy, pressed, key
           <GroupHeading label={s("host_keys_heading")} rule />
           {keys.length === 0 && <ListRow name={s("host_keys_none")} />}
           {keys.map((k) => (
-            <ListRow key={k} icon="lock" name={k} nameMono end={<>{missing.includes(k) && <Mark tone="warning">{s("problem_missing_key_short")}</Mark>}<RowButton icon="close" label={s("host_remove_key", k)} /></>} />
+            <ListRow key={k} icon="lock" name={k} nameMono end={<>{missing.includes(k) && <Mark cut tone="warning">{s("problem_missing_key_short")}</Mark>}<RowButton icon="close" label={s("host_remove_key", k)} /></>} />
           ))}
           <ListRow icon="plus" name={s("host_add_key")} detail={noStored ? s("host_add_key_no_stored") : undefined} chevron={noStored && !limit && !unreadable}
             disabled={limit || unreadable || noneLeft} reason={limit ? s("host_add_key_limit") : unreadable ? s("host_add_key_unreadable") : noneLeft && s("host_add_key_none_left")} pressed={pressed === "add-key"} />
@@ -163,6 +163,9 @@ export function RemoteHostSection() {
             <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><HostPage check={{ state: "ok" }} /></Phone></Cluster>
           </Stage>
           <Views>
+            <View name="host-narrow-large-type" label="320 dp, font scale 1.3: Remove keeps its 48 dp, the end takes at most half the row, the missing key mark is cut at its end only when the half is full (here it fits)">
+              <Phone width={NARROW}><FontScale scale={LARGE_TYPE}><HostPage h={win} missing={["retired"]} /></FontScale></Phone>
+            </View>
             <View name="host-two-problems" label="Two problems"><Phone><HostPage h={lab} bands={problemBands(lab)} keys={[]} /></Phone></View>
             <View name="host-checked-ok" label="Connection check passed"><Phone><HostPage check={{ state: "ok" }} /></Phone></View>
             <View name="host-checked-failed" label="Connection check failed"><Phone><HostPage check={{ state: "failed" }} bands={<Band tone="error" title={s("conn_failed", "build-box")} detail={remote()} actions={retry} />} /></Phone></View>

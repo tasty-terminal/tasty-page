@@ -19,7 +19,8 @@ import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { Screen, TALL } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
-import { AddResultRow, ConfirmActions, ConfirmBody, HOSTS, LONG_STDERR, OverPage, Phone, column } from "./remote-kit.jsx";
+import { AddResultRow, ConfirmActions, ConfirmBody, FontScale, HOSTS, LONG_STDERR, OverPage, Phone, column } from "./remote-kit.jsx";
+import { FULL_END_KEYS, KeysPage, LARGE_TYPE, NARROW } from "./remote-keys.jsx";
 import { HostRow, TastyMenuWithRemote } from "./remote-page.jsx";
 
 export const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
@@ -131,6 +132,8 @@ function Pages({ lang }) {
           <ListRow lead={<RowCheck disabled />} name="lab" disabled reason={t("config_host_same_alias")} />
         </PageFrame>
       </Phone>
+      {/* The Keys page at 320 dp and font scale 1.3: a full row end. */}
+      <Phone width={NARROW} lang={lang}><FontScale scale={LARGE_TYPE}><KeysPage keys={FULL_END_KEYS} t={t} /></FontScale></Phone>
       <OverPage lang={lang} kind="list" title={t("host_shell_popup_title")} page={<PageFrame title="build-box" more />}>
         {["auto", "posix", "powershell", "cmd"].map((v) => <ListPopupRow key={v} label={v} current={v === "posix"} />)}
       </OverPage>
@@ -180,7 +183,8 @@ export function RemoteLanguagesSection() {
           <SpecTable head={["Spot", "Rule"]}
             rows={[
               ["Title", "One line, cut at its end. The title buttons keep their place"],
-              ["Row name and detail", "One line each, cut at the end; a path is cut at its start. Marks and end values keep their whole word"],
+              ["Row name and detail", "One line each, cut at the end; a path is cut at its start. Marks keep their whole word, except beside an end button"],
+              ["Row end", "At most half the row. An end button keeps its 48 dp; marks beside it are cut at their end when the half is full (the Keys page at 320 dp and font scale 1.3). An end value is cut at its end"],
               ["Band words", "Wrap. Buttons keep their whole word, sit right-aligned and wrap to a new line"],
               ["Replace buttons", "Full width, stacked, words wrap inside the button"],
               ["Field reason", "Wraps under the field. The reason an alias was not added wraps under its row the same way"],

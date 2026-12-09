@@ -12,32 +12,34 @@ import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, ConfirmBody, KEYBOARD, KEYS, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { ConfirmActions, ConfirmBody, FontScale, KEYBOARD, KEYS, OverPage, Phone, StepList, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 
 const DELETE_STEPS = ["delete_step_refs", "delete_step_key", "delete_step_public", "delete_step_mark"];
 const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
 
 // The detail line: the hosts that use the key, by alias, then that a passphrase is asked when it is locked. used: the
 // aliases. The line is cut at its end; the count comes first so a cut list still says how many.
-const keyDetail = (k) => [k.used.length ? s("key_used_by_hosts", k.used.length, k.used.join(", ")) : s("key_unused"), k.locked && s("key_locked")].filter(Boolean).join(" · ");
+const keyDetail = (k, t = s) => [k.used.length ? t("key_used_by_hosts", k.used.length, k.used.join(", ")) : t("key_unused"), k.locked && t("key_locked")].filter(Boolean).join(" · ");
 
-// A key row. The marks say what the row cannot do or is doing; the button at the end opens the key's actions.
-export function KeyRow({ k, pressed }) {
+// A key row. The marks say what the row cannot do or is doing; the button at the end opens the key's actions. The
+// button is measured first and keeps its 48 dp; the marks take what is left of the end's half and are cut at their end
+// (list-row.jsx). t: the words, for the length frames.
+export function KeyRow({ k, pressed, t = s }) {
   return (
-    <ListRow icon="lock" name={k.name} nameMono detail={keyDetail(k)} pressed={pressed === k.name}
+    <ListRow icon="lock" name={k.name} nameMono detail={keyDetail(k, t)} pressed={pressed === k.name}
       end={<>
-        {k.noPublic && <Mark pressed={pressed === k.name}>{s("key_no_public")}</Mark>}
-        {k.deleting && <Mark tone="warning" pressed={pressed === k.name}>{s("key_deleting")}</Mark>}
-        <RowButton icon="more" label={s("key_more", k.name)} pressed={pressed === `${k.name}:more`} />
+        {k.noPublic && <Mark cut pressed={pressed === k.name}>{t("key_no_public")}</Mark>}
+        {k.deleting && <Mark cut tone="warning" pressed={pressed === k.name}>{t("key_deleting")}</Mark>}
+        <RowButton icon="more" label={t("key_more", k.name)} pressed={pressed === `${k.name}:more`} />
       </>} />
   );
 }
 
-export function KeysPage({ keys = KEYS, bands = null, pressed, children }) {
+export function KeysPage({ keys = KEYS, bands = null, pressed, children, t = s }) {
   return (
-    <PageFrame title={s("keys_title")} actions={<TitleButton icon="plus" label={s("keys_add")} pressed={pressed === "add"} />} pressed={pressed}>
+    <PageFrame title={t("keys_title")} actions={<TitleButton icon="plus" label={t("keys_add")} pressed={pressed === "add"} />} pressed={pressed}>
       {bands}
-      {children || keys.map((k) => <KeyRow key={k.name} k={k} pressed={pressed} />)}
+      {children || keys.map((k) => <KeyRow key={k.name} k={k} pressed={pressed} t={t} />)}
     </PageFrame>
   );
 }
@@ -56,6 +58,12 @@ function Deleting({ at, failed, bands }) {
   );
 }
 
+// The narrowest phone the app is checked at, with the user's font scale at 1.3: the end of a key row is full. The last
+// key has both marks, as a key with no public key that is being deleted.
+export const NARROW = 320;
+export const LARGE_TYPE = 1.3;
+export const FULL_END_KEYS = [...KEYS, { name: "ci-deploy", used: ["staging"], noPublic: true, deleting: true }];
+
 const USERS = ["build-box", "nas", "win-dev", "lab-gateway.internal.example.com", "staging", "ci-runner-01", "ci-runner-02", "backup"];
 // The keys when id_ed25519 is on all eight hosts above: the many-hosts row and the delete confirmation over it use this.
 const MANY = [{ name: "id_ed25519", used: USERS }, ...KEYS.slice(1)];
@@ -70,6 +78,9 @@ export function RemoteKeysSection() {
             <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><KeysPage /></Phone></Cluster>
           </Stage>
           <Views>
+            <View name="keys-narrow-large-type" label="320 dp, font scale 1.3: the More button keeps its 48 dp, the end takes at most half the row, the marks are cut at their end">
+              <Phone width={NARROW}><FontScale scale={LARGE_TYPE}><KeysPage keys={FULL_END_KEYS} /></FontScale></Phone>
+            </View>
             <View name="keys-loading" label="Loading"><Phone><KeysPage><ProgressBlock title={s("keys_loading")} /></KeysPage></Phone></View>
             <View name="keys-empty" label="No keys">
               <Phone><KeysPage>
@@ -179,6 +190,7 @@ export function RemoteKeysSection() {
               ["Place", "A page of its own, from the Remote page's More. Keys are shared by every host, so they sit under Remote, not under one host. A host page's Add key opens it too when no key is saved; Back then returns to that host page"],
               ["Title row", `Back, ${s("keys_title")}, + (${s("keys_add")}), which opens ${s("keys_create")} and ${s("keys_import")}`],
               ["Key row", `Lock glyph, the name in mono, then the hosts that use it by alias (one host: its alias; more: the count, then the aliases), or ${s("key_unused")}, and ${s("key_locked")} for a key locked with a passphrase. The line is cut at its end; the Delete confirmation lists the hosts, five at most, then how many more. Marks: ${s("key_no_public")}, ${s("key_deleting")}. The More button at the end opens the key's actions`],
+              ["Full end", "Measured in this order: the More button takes its 48 dp first and never shrinks; the marks take the rest of the end, which is at most half the row; the name and detail take the other half. Marks that do not fit are cut at the end of their words, each keeping its box and glyph, two marks sharing the room; they do not move to another line. The name is never cut to nothing. The row menu says the same: Copy not available for no public key, Finish deleting for a key being deleted"],
               ["Key actions", `${s("key_copy_public")}, not available for a key with no public key. ${s("key_delete")}; for a key being deleted, ${s("key_finish_delete")} in its place`],
               ["Create", "An input popup for the name, and nothing else: no comment is asked. The comment of the public key line is the key's name, so the line pasted on a server says which key it is. A name against the rule keeps Create not available and says the rule under the field"],
               ["Import", `The system file picker, then an input popup for the name (${s("import_key_title")}, ${s("import_key_ok")}). The field opens with the picked file's name without its last extension, selected; when that is not a name the rule takes, the field opens empty. The rule and its reason are Create's. Then the same results as Create`],

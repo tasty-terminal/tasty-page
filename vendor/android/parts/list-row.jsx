@@ -8,7 +8,14 @@
 // takes the step the rules give on that ground.
 //
 // Long names: an alias, a key name or a label is cut at its end. A path is cut at its start, so its last part stays.
-// Marks never shrink: the name gives way first.
+// Marks never shrink, except beside an end button (below): the name gives way first. The half limit is on the end slot;
+// a separate chevron sits outside it.
+//
+// The end, measured in this order. A button or chevron at the end takes its fixed width first and never shrinks: a
+// RowButton keeps its whole row unit, the 48 dp target. The end then takes its marks or value, at most half the row
+// inside its insets. The name and detail take the rest, which is never less than the other half less the leading glyph,
+// so the name is not cut to nothing. When the marks do not fit in the half beside a button, they are cut at the end of
+// their words (Mark cut), each keeping its box and glyph; two marks share the room. They are not moved to another line.
 import React from "react";
 import { Icon } from "../../components/index.js";
 

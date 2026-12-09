@@ -19,6 +19,16 @@ export const TABLET = 840;
 export const TABLET_HEIGHT = 600;
 
 export const column = { overflowX: "auto", flexWrap: "nowrap" };
+
+// The user's font scale, as Android applies it: every sp size grows, every dp size stays. A frame setting, not a design
+// value: the outer box reads each canon size and scales it, the inner box hands the scaled sizes back under the same
+// names, so the parts inside draw as the app would at that scale. The page frame and rows draw with these five sizes.
+const SP = ["font-size-caption", "font-size-body", "font-size-heading", "font-size-max", "android-popup-font-size"];
+export function FontScale({ scale, children }) {
+  const outer = Object.fromEntries(SP.map((n) => [`--scaled-${n}`, `calc(var(--tasty-${n}) * ${scale})`]));
+  const inner = Object.fromEntries(SP.map((n) => [`--tasty-${n}`, `var(--scaled-${n})`]));
+  return <div style={{ ...outer, display: "contents" }}><div style={{ ...inner, display: "contents" }}>{children}</div></div>;
+}
 const caption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
 
 // A page at a screen size. The frame shows the whole page: when the page is longer than the screen, the frame grows and
