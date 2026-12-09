@@ -31,8 +31,12 @@ import { endChildEscape } from "./shared.jsx";
 //
 // Toolbars edits one toolbar's items: a picker that names each toolbar with the bar it is on, a preview of the chosen
 // toolbar drawn as its bar draws it (down a sidebar or across a top or bottom bar), and its items with their order.
-// Add item offers the app's items (Tools, Plugins, Settings, Collapse) and, under From plugins, the items plugins
-// provide; one already in this toolbar is disabled with its reason.
+// Toolbars hold the app's items only (Tools, Plugins, Settings, Collapse); items from plugins come later. Add item
+// offers those four; one already in this toolbar is disabled with its reason. An id in the settings that is not an app
+// item (a plugin id written by hand, git-helper/git) is shown, not run: the toolbar in its bar and the preview draw the
+// unknownItem glyph alone as an icon button with the id as its tooltip, and a press does nothing. Its row keeps the
+// same glyph and the id as written in mono (one line, ellipsis, the whole id as the tooltip), so it can be seen, moved
+// and removed. The settings keep the id as written.
 //
 // Both sections edit the settings window's draft (settings_draft.jsx): the picture, the preview and the lists follow
 // each edit at once, and the main window takes the edits on Save, as every other section but Display's UI scale does.
@@ -57,11 +61,6 @@ const appName = (id, lang) => (APP_NAMES[id][lang] || APP_NAMES[id].en);
 
 // Widgets a plugin offers, for the kit (examples, not real plugins).
 const PLUGIN_WIDGETS = [{ kind: "plugin", id: "k8s-lens", name: "k8s-lens" }];
-// Items plugins provide to toolbars (examples). kind: action or dropdown, as the bar kit's ToolbarItem.
-const PLUGIN_ITEMS = [
-  { id: "git-helper/git", plugin: "git-helper", label: "Git", icon: "gitBranch", kind: "dropdown" },
-  { id: "clipboard-viewer/open", plugin: "clipboard-viewer", label: "Clipboard", icon: "clipboard", kind: "action" },
-];
 const APP_ITEMS = [
   { id: "tools", icon: "tools", kind: "dropdown" },
   { id: "plugins", icon: "plug", kind: "action" },
@@ -441,12 +440,12 @@ function BarsPane({ initial = DEFAULT_BARS, edge: firstEdge = "left", lang = "en
 }
 
 // ── Toolbars ──
+// An id that is not an app item is unknown: the unknownItem glyph alone, the id as written as its name and tooltip.
 function itemView(id, side, lang) {
   if (id === "collapse") return collapseItem(side);
   const app = APP_ITEMS.find((x) => x.id === id);
   if (app) return { id, kind: app.kind, icon: app.icon, label: appName(id, lang) };
-  const p = PLUGIN_ITEMS.find((x) => x.id === id);
-  return p ? { id, kind: p.kind, icon: p.icon, label: p.label } : { id, kind: "action", icon: "plug", label: id };
+  return { id, kind: "action", icon: "unknownItem", label: id, iconOnly: true, unknown: true };
 }
 
 // The chosen toolbar as its bar draws it: down a sidebar at that sidebar's width step, or across a top or bottom bar.
@@ -463,8 +462,9 @@ function ToolbarPreview({ side, width = "medium", items }) {
 }
 
 // toolbar: the number of the toolbar chosen first. layout: the bars layout it reads the toolbars' places from (the
-// window's draft when both sections are in one window). addOpen, tip: fixed frames.
-function ToolbarsPane({ layout: layoutSeed = DEFAULT_BARS, initial = DEFAULT_TOOLBARS, toolbar: first, lang = "en", addOpen, tip }) {
+// window's draft when both sections are in one window). addOpen, tip: fixed frames; idTip: an unknown id whose row
+// tooltip (the whole id) is open, for a fixed frame.
+function ToolbarsPane({ layout: layoutSeed = DEFAULT_BARS, initial = DEFAULT_TOOLBARS, toolbar: first, lang = "en", addOpen, tip, idTip }) {
   const [layout] = useDraft("appearance.bars", layoutSeed);
   const [toolbars, setToolbars] = useDraft("appearance.toolbars", initial);
   const places = toolbarPlaces(layout);
@@ -478,9 +478,6 @@ function ToolbarsPane({ layout: layoutSeed = DEFAULT_BARS, initial = DEFAULT_TOO
   const vertical = SIDEBAR[side];
   const addItems = [
     ...APP_ITEMS.map((a) => ({ key: a.id, label: appName(a.id, lang), icon: <Icon name={a.id === "collapse" ? collapseItem(side).icon : a.icon} />, reason: items.includes(a.id) ? t("settings.toolbars.reason_in_toolbar", lang) : null })),
-    { separator: true },
-    { heading: true, label: t("settings.toolbars.from_plugins", lang) },
-    ...PLUGIN_ITEMS.map((p) => ({ key: p.id, label: `${p.label} · ${p.plugin}`, icon: <Icon name={p.icon} />, reason: items.includes(p.id) ? t("settings.toolbars.reason_in_toolbar", lang) : null })),
   ];
   return (
     <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)" }}>
@@ -498,15 +495,14 @@ function ToolbarsPane({ layout: layoutSeed = DEFAULT_BARS, initial = DEFAULT_TOO
         <div style={{ display: "flex", flexDirection: "column" }}>
           {items.map((id, i) => {
             const v = itemView(id, side, lang);
-            const p = PLUGIN_ITEMS.find((x) => x.id === id);
+            const name = <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", fontFamily: v.unknown ? "var(--tasty-font-mono)" : undefined }}>{v.label}</span>;
             return (
               <div key={id} data-toolbar-item-row="" style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minHeight: "var(--tasty-settings-row-min-height)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
                 <span style={{ width: "var(--tasty-space-lg)", flex: "none", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{i + 1}</span>
                 <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-text-secondary)" }}><Icon name={v.icon} size="var(--tasty-icon-size-sm)" /></span>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
-                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{v.label}</span>
+                  {v.unknown ? <Tooltip content={v.label} open={idTip === id} style={{ minWidth: 0 }}>{name}</Tooltip> : name}
                   {v.kind === "dropdown" && <Tag>{t("settings.toolbars.kind_menu", lang)}</Tag>}
-                  {p && <Tag variant="agent">{p.plugin}</Tag>}
                 </span>
                 <IconButton size="sm" aria-label={t("settings.bars.move_up", lang)} title={t("settings.bars.move_up", lang)} disabled={i === 0} onClick={() => setItems((xs) => { const a = xs.slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; return a; })}><Icon name="chevronUp" /></IconButton>
                 <IconButton size="sm" aria-label={t("settings.bars.move_down", lang)} title={t("settings.bars.move_down", lang)} disabled={i >= items.length - 1} onClick={() => setItems((xs) => { const a = xs.slice(); [a[i + 1], a[i]] = [a[i], a[i + 1]]; return a; })}><Icon name="chevronDown" /></IconButton>

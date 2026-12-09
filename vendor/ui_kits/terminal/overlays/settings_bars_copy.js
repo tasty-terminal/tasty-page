@@ -49,7 +49,6 @@ export const SETTINGS_BARS_COPY = {
   "settings.toolbars.items": {"en": "Items", "ko": "항목", "ja": "項目", "zh-Hans": "项目"},
   "settings.toolbars.add_item": {"en": "Add item", "ko": "항목 추가", "ja": "項目を追加", "zh-Hans": "添加项目"},
   "settings.toolbars.kind_menu": {"en": "Menu", "ko": "메뉴", "ja": "メニュー", "zh-Hans": "菜单"},
-  "settings.toolbars.from_plugins": {"en": "From plugins", "ko": "플러그인 제공 항목", "ja": "プラグイン提供の項目", "zh-Hans": "插件提供的项目"},
   "settings.toolbars.reason_in_toolbar": {"en": "Already in this toolbar", "ko": "이 도구 모음에 이미 있음", "ja": "このツールバーに追加済み", "zh-Hans": "已在此工具栏中"},
   "settings.toolbars.no_items": {"en": "No items in this toolbar.", "ko": "이 도구 모음에 항목이 없습니다.", "ja": "このツールバーに項目はありません。", "zh-Hans": "此工具栏没有项目。"},
   "settings.toolbars.no_toolbars": {"en": "No toolbar is placed. Add one to a bar in Bars.", "ko": "배치된 도구 모음이 없습니다. ‘바’에서 원하는 바에 도구 모음을 추가하세요.", "ja": "配置されたツールバーはありません。「バー」で任意のバーにツールバーを追加してください。", "zh-Hans": "尚未放置工具栏。在「栏」中将工具栏添加到所选的栏。"},

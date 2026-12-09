@@ -544,7 +544,7 @@ mocha 로 시작한다. 첫 페인트 전에 인라인 스크립트가 적용해
 
 ### Lucide 아이콘 라이선스 파일
 
-디자인 갤러리의 아이콘 79개 중 35개는 `vendor/icons.json`의 `source` 필드에 Lucide 출처를 표시하고, 나머지 44개에는 출처 표시가 없다. Lucide 아이콘과 도형이 같은 17개는 `Same shape as`로 표시한다. 도형 비교에서 유사성이 확인된 18개는 보수적으로 `Adapted from`으로 표시한다. Lucide는 ISC 라이선스를 적용하며, Feather에서 가져온 부분에는 MIT 라이선스가 적용된다.
+디자인 갤러리의 아이콘 80개 중 35개는 `vendor/icons.json`의 `source` 필드에 Lucide 출처를 표시하고, 나머지 45개에는 출처 표시가 없다. Lucide 아이콘과 도형이 같은 17개는 `Same shape as`로 표시한다. 도형 비교에서 유사성이 확인된 18개는 보수적으로 `Adapted from`으로 표시한다. Lucide는 ISC 라이선스를 적용하며, Feather에서 가져온 부분에는 MIT 라이선스가 적용된다.
 
 `vendor/icons/`의 `LICENSE-lucide.txt`와 `LICENSE-feather.txt`를 `public/icons/`에 바이트 그대로 복사한다. 빌드는 두 파일을 사이트의 `/icons/`에 내보낸다. 라이선스 파일은 sitemap에 넣지 않으며 `check-sitemap`은 빌드된 HTML 페이지만 대조한다.
 

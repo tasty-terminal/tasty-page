@@ -7,7 +7,7 @@ import { NotificationSummary } from "../../ui_kits/terminal/notification_summary
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { SurfaceFocusEdge } from "../../ui_kits/terminal/surface_focus.jsx";
 import { PluginWidget } from "../../ui_kits/terminal/bay.jsx";
-import { PictureEdge, PictureStyle, WidgetRow, MenuPanel, ToolbarPreview, DEFAULT_BARS } from "../../ui_kits/terminal/overlays/settings_bars.jsx";
+import { PictureEdge, PictureStyle, WidgetRow, ToolbarPreview, DEFAULT_BARS } from "../../ui_kits/terminal/overlays/settings_bars.jsx";
 import { tokenCell } from "./contract-parts.jsx";
 
 const groundOf = (host) => (host === "raised" ? "raised" : host === "active" ? "active" : "panel");
@@ -173,7 +173,6 @@ const CELLS = {
       <WidgetRow w={{ kind: "notifications", length: 60 }} i={2} count={4} edge="left" layout={DEFAULT_BARS} lang="en" disabled={state === "disabled"} onChange={noop} onMove={noop} onMoveTo={noop} onRemove={noop} />
     </div>
   ),
-  "Bars menu": () => <MenuPanel floating={false} items={[{ key: "a", label: "Collapse" }, { separator: true }, { heading: true, label: "From plugins" }, { key: "b", label: "Git · git-helper" }]} />,
   "Toolbar preview": () => <ToolbarPreview side="top" items={[{ id: "tools", kind: "dropdown", icon: "tools", label: "Tools" }]} />,
   PendingIndicator: () => <PendingIndicator count={2} time="0:12" reducedMotion />,
   CenterState: () => (

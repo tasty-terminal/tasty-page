@@ -170,7 +170,10 @@ function PluginWidget({ axis = "vertical", length, name, stopped = false, lang =
 // Both draw the ghost button: icon and label, in a sidebar full width with the label at the start, in a top or bottom
 // bar as wide as icon and label. A count (Plugins' need-attention number) is a danger Badge at the item's end, before a
 // dropdown's chevron. An item with icon set and no label shown (iconOnly: Collapse) is the small icon button with its
-// label as the tooltip and the accessible name. force: "hover", "press" or "open" draws that state in a fixed frame.
+// label as the tooltip and the accessible name. An item the app does not know (an id in the settings that is not an
+// app item, written by hand) is shown, not run: the unknownItem glyph as that icon button, the id as its tooltip and
+// name, and a press does nothing; down a sidebar it stands at the start, where the other items do. force: "hover",
+// "press" or "open" draws that state in a fixed frame.
 const FORCE = { hover: "hover", press: "hover press", open: "hover press" };
 // The open look is the press look, drawn by the kit (not by a forced state), so an item whose menu is open in the app
 // draws what a fixed frame's force "open" draws: the press wash and the hover ink.
@@ -181,13 +184,13 @@ const OPEN_CSS = ".tasty-btn.tasty-bay-open::after,.tasty-btn.tasty-bay-open:hov
 // the chevron (marked data-keep) keep their size.
 // No ">" in the rule: a server render escapes it inside <style>, and the page would not match on hydration.
 const ITEM_CSS = ".tasty-bay-item span:not([data-keep]):not([data-keep] *){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
-function ToolbarItem({ axis = "vertical", kind = "action", icon, label, count = 0, iconOnly = false, force, onClick, open = false }) {
+function ToolbarItem({ axis = "vertical", kind = "action", icon, label, count = 0, iconOnly = false, force, onClick, open = false, unknown = false }) {
   const forced = force ? { "data-force": FORCE[force] } : null;
   // The bars take no keyboard focus in the app (pointer only): the item is out of the Tab order.
   if (iconOnly) {
     return (
-      <span style={{ display: "flex", flex: "none", justifyContent: axis === "vertical" ? "flex-end" : "flex-start", padding: axis === "vertical" ? "0 var(--tasty-space-xs)" : 0 }}>
-        <IconButton size="sm" aria-label={label} title={label} tabIndex={-1} onClick={onClick} {...forced}><Icon name={icon} /></IconButton>
+      <span style={{ display: "flex", flex: "none", justifyContent: axis === "vertical" && !unknown ? "flex-end" : "flex-start", padding: axis === "vertical" ? "0 var(--tasty-space-xs)" : 0 }}>
+        <IconButton size="sm" aria-label={label} title={label} tabIndex={-1} onClick={unknown ? undefined : onClick} data-toolbar-unknown={unknown ? "" : undefined} {...forced}><Icon name={icon} /></IconButton>
       </span>
     );
   }

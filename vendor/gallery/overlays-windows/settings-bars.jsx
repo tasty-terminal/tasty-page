@@ -40,7 +40,10 @@ const TWO = {
   corners: { ...DEFAULT_BARS.corners, tl: "top" },
   next: 3,
 };
-const TWO_ITEMS = { 1: ["tools", "plugins", "settings"], 2: ["git-helper/git", "clipboard-viewer/open"] };
+const TWO_ITEMS = { 1: ["tools", "plugins", "settings"], 2: ["settings", "collapse"] };
+// Toolbar 2 with two ids that are not app items, written in the settings by hand: a plugin id and a long one.
+const LONG_ID = "acme-cloud-dashboard-plugin/open-deployments-panel-for-the-current-cluster";
+const UNKNOWN_ITEMS = { 1: DEFAULT_TOOLBARS[1], 2: ["tools", "git-helper/git", LONG_ID, "collapse"] };
 const EMPTY_SECOND = { 1: DEFAULT_TOOLBARS[1], 2: [] };
 // No sidebar and no Workspaces widget anywhere: both sidebars off, the left one emptied; the top bar holds the rest.
 const NO_SIDEBAR = {
@@ -225,13 +228,19 @@ function BarsSpec() {
 function ToolbarsSpec() {
   return (
     <Spec id="settings-toolbars-edit-a-toolbars-items" title="Appearance › Toolbars — a toolbar's items"
-      when={<>Appearance › <b>Toolbars</b>, after Bars, edits the items of one toolbar. The <b>Toolbar</b> select at the top names each toolbar with the <b>bar it is on</b> (Toolbar 1 · Left sidebar), so the one being edited is always named. Under it a <b>preview</b> draws the chosen toolbar as its bar draws it: down a sidebar, or across a top or bottom bar. Then its <b>items</b> in order: icon, name, a <b>Menu</b> tag for an item that opens a menu, the plugin's tag for an item a plugin provides, and up, down and remove. <b>Add item</b> offers the app's items (Tools, Plugins, Settings, Collapse) and, under <b>From plugins</b>, the items plugins provide; one already in this toolbar is disabled with its reason. A toolbar with no items says so; with no toolbar on any bar the section says where to add one. Like Bars, the section edits the draft and the main window takes it on Save.</>}>
+      when={<>Appearance › <b>Toolbars</b>, after Bars, edits the items of one toolbar. The <b>Toolbar</b> select at the top names each toolbar with the <b>bar it is on</b> (Toolbar 1 · Left sidebar), so the one being edited is always named. Under it a <b>preview</b> draws the chosen toolbar as its bar draws it: down a sidebar, or across a top or bottom bar. Then its <b>items</b> in order: icon, name, a <b>Menu</b> tag for an item that opens a menu, and up, down and remove. Toolbars hold the <b>app's items only</b>: <b>Add item</b> offers Tools, Plugins, Settings and Collapse, and one already in this toolbar is disabled with its reason; items from plugins come later. An id in the settings that is <b>not an app item</b> (a plugin id written by hand) is shown, not run: the bar and the preview draw the <b>unknownItem</b> glyph alone as an icon button, with the id as its tooltip, and a press does nothing. Its row has the same glyph and the id as written in mono, so it can be seen, moved and removed; the settings keep the id as written. A toolbar with no items says so; with no toolbar on any bar the section says where to add one. Like Bars, the section edits the draft and the main window takes it on Save.</>}>
       <Views>
         <View name="settings-toolbars-default" wide label="the default: Toolbar 1 on the left sidebar · Tools (Menu), Plugins, Settings · preview down the sidebar">
           <div style={row}>{both("tdef", "Appearance › Toolbars · default", () => <ToolbarsPane />)}</div>
         </View>
-        <View name="settings-toolbars-two" wide label="two toolbars · Toolbar 2 on the top bar chosen · plugin items · preview across the bar">
-          <div style={row}>{both("t2", "Toolbar 2 · Top bar · plugin items", () => <ToolbarsPane layout={TWO} initial={TWO_ITEMS} toolbar={2} />)}</div>
+        <View name="settings-toolbars-two" wide label="two toolbars · Toolbar 2 on the top bar chosen · Settings, Collapse · preview across the bar">
+          <div style={row}>{both("t2", "Toolbar 2 · Top bar · Settings, Collapse", () => <ToolbarsPane layout={TWO} initial={TWO_ITEMS} toolbar={2} />)}</div>
+        </View>
+        <View name="settings-toolbars-unknown-id" wide label="ids that are not app items (git-helper/git and a long one) in Toolbar 2 · the preview draws the unknownItem glyph for each, a press does nothing · the rows: the glyph and the id in mono">
+          <div style={row}>{both("tuk", "Toolbar 2 · Top bar · two unknown ids", () => <ToolbarsPane layout={TWO} initial={UNKNOWN_ITEMS} toolbar={2} />)}</div>
+        </View>
+        <View name="settings-toolbars-unknown-id-tooltip" wide label="the long unknown id's row, cut with an ellipsis, with its tooltip open: the whole id">
+          <div style={row}>{both("tuktip", "Toolbar 2 · the long id's tooltip open", () => <ToolbarsPane layout={TWO} initial={UNKNOWN_ITEMS} toolbar={2} idTip={LONG_ID} />)}</div>
         </View>
         <View name="settings-toolbars-picker" wide label="the Toolbar select names each toolbar with its bar (the options, as text)">
           <div style={row}>
@@ -269,14 +278,15 @@ function ToolbarsSpec() {
           ["place", "Appearance › Toolbars, after Bars"],
           ["which toolbar", "Toolbar select (field-width-lg): Toolbar N · the bar it is on · toolbars numbered in the order they were added"],
           ["preview", "the bar kit's Toolbar inside its Bar, down a sidebar or across a band · border-default (partition) · a picture: no pointer, no keys"],
-          ["item row", "index · icon icon-size-sm · name · Menu tag (dropdown items) · plugin tag (accent-agent, plugin items) · up · down · remove"],
-          ["Add item", "app items · separator · From plugins heading (micro caps text-muted-raised) · plugin items as Name · plugin · one already in this toolbar: disabled, tooltip Already in this toolbar"],
+          ["item row", "index · icon icon-size-sm · name · Menu tag (dropdown items) · up · down · remove"],
+          ["Add item", "the app's items only: Tools, Plugins, Settings, Collapse · one already in this toolbar: disabled, tooltip Already in this toolbar"],
+          ["unknown id", "an id that is not an app item, as written in the settings, shown only · bar and preview: the unknownItem glyph as the icon button (IconButton sm, as Collapse), the id as its tooltip and name, a press does nothing · row: the unknownItem glyph · the id in font-mono, one line, ellipsis, the whole id as its tooltip · up · down · remove · the settings keep it as written"],
           ["empty", "No items in this toolbar. · with no toolbar placed: No toolbar is placed. Add one to a bar in Bars."],
           ["Collapse", "an app item like the others; its glyph follows the side its toolbar is on"],
           ["save", "draft: the preview and the list follow each edit; the main window takes them on Save"],
         ]}
-        tokens={[{ tok: "--tasty-accent-agent", use: "plugin tag", color: "var(--tasty-accent-agent)" }, { tok: "--tasty-text-muted-raised", use: "From plugins heading", color: "var(--tasty-text-muted-raised)" }]} />
-      <Note><b>Copy.</b> <code>settings.toolbars.*</code> and <code>settings.appearance.subtab.toolbars</code> in <code>ui_kits/terminal/overlays/settings_bars_copy.js</code>; the app's item names keep their keys (Tools, Plugins, Settings, Collapse). Plugin items' names are the plugins' and are drawn here as examples.</Note>
+        tokens={[{ tok: "--tasty-font-mono", use: "unknown id" }]} />
+      <Note><b>Copy.</b> <code>settings.toolbars.*</code> and <code>settings.appearance.subtab.toolbars</code> in <code>ui_kits/terminal/overlays/settings_bars_copy.js</code>; the app's item names keep their keys (Tools, Plugins, Settings, Collapse). The unknown item's tooltip is its id alone, with no copy of its own; the ids drawn are examples.</Note>
       <Dont><b>Don't</b> show a toolbar without the bar it is on, or put the same item twice in one toolbar.</Dont>
     </Spec>
   );

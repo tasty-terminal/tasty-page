@@ -2129,16 +2129,6 @@ Sits on: `base`
 
 A widget's row under the chosen bar. The rows of a bar that is off stay and draw disabled. Its Select, length field and buttons keep their own contracts.
 
-### Bars menu
-
-Sits on: `base`
-
-| Part | Token | States | Ground | Lowest, Mocha · Latte |
-|---|---|---|---|---|
-| heading | `text-muted-raised` | rest | `raised` | 5.64 · 5.17 |
-
-The menu under Add widget, Move to and Add item. Its rows are MenuItem; the heading (From plugins) is the part of its own.
-
 ### Toolbar preview
 
 Sits on: `base`
