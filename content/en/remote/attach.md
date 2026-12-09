@@ -1,4 +1,4 @@
-<!-- source-hash: 0e64506e7aae -->
+<!-- source-hash: a86390e15909 -->
 <a id="remote-attach"></a>
 
 # Working remotely (attach)
@@ -193,7 +193,7 @@ A saved row whose connection drops retries for **Keep reconnecting for**, then s
 
 If the connection breaks because Tasty could not send data or the mirror could not apply a remote screen update, Tasty immediately stops sending data and shows **reconnecting**. It starts trying to reconnect once it confirms that the old connection has ended. The delay is usually very short. If the server stops responding, it can be about twice the time Tasty waits before disconnecting an unresponsive connection.
 
-A row you disconnected shows **Disconnected** and “You disconnected this workspace. It stays disconnected until you reconnect.” in its popup. Switching away and back does not connect it. Choose connect or reconnect from its popup or row menu, or select the same row in the **Add remote workspace** dialog. An agent can explicitly connect it with:
+A row you disconnected shows **Disconnected** and “You disconnected this workspace. It stays disconnected until you reconnect.” in its popup. If you disconnected the row before its first connection finished, the popup shows the same title and message with a **Connect** button, and the sidebar status is **disconnected**. Switching away and back does not connect it. Choose connect or reconnect from its popup or row menu, or select the same row in the **Add remote workspace** dialog. An agent can explicitly connect it with:
 
 ```sh
 tasty list workspaces
@@ -202,13 +202,13 @@ tasty remote connect --workspace 7
 
 `--workspace` is required and takes the saved remote row's **local ID**. In this example, `7` is the row's ID from `tasty list workspaces`, not the remote ID. Connecting does not move focus. The command prints an accepted reply as one JSON line, then the final result as a second JSON line. An already connected row succeeds immediately; a connecting row joins that attempt. It exits with code 1 if the result fails or does not arrive within 90 seconds. It fails immediately for a normal local workspace, an unsaved CLI mirror, a nonexistent ID, a remote workspace that is gone, or a row whose window is closed.
 
-If the remote force detach is already confirmed when Tasty checks whether the connection is ready, the connection fails. This applies to `tasty remote connect` and to `tasty remote attach --into-gui` with a profile or SSH target when connecting to an existing remote workspace. The final result has `state` set to `failed` with the message `the remote workspace was force-detached before the connection was installed`. Requests that joined the connection attempt for the same row receive the same result.
+If the remote force detach is already confirmed when Tasty checks whether the connection is ready, the connection fails. This applies to `tasty remote connect` and to `tasty remote attach --into-gui` with a profile or SSH target when connecting to an existing remote workspace. The final result has `state` set to `failed`. For the error message on a saved row, see [Force-detached rows](#force-detached-rows). Requests that joined the connection attempt for the same row receive the same result. If the connection request has no saved row, the message is `the remote workspace was force-detached before the connection was installed`.
 
 If the connection request has no saved row, this failure leaves no force-detach record. If the force detach is confirmed after Tasty checks that the connection is ready, the result can report success and the connection can then drop.
 
 Requests that target an unconnected saved row by workspace, such as `tasty claude spawn --workspace`, start connecting and wait up to 35 seconds. After restart, a row that has not connected yet has no panes, tabs, or surfaces, so only requests that accept a workspace argument can target it. Commands targeting a surface, such as `tasty send` and `tasty read screen`, can only use a row that connected during this run and still has surfaces. Once connected, the request runs; otherwise it ends with an error explaining the failure or refusal.
 
-If a saved row needs a new connection because it has yet to connect or its connection has dropped, these requests return a disconnected error when the row was disconnected manually or a force detach blocks it from connecting automatically. A request can still use a live connection. To connect a blocked row manually, run `tasty remote connect --workspace <id>` or choose connect from the row menu. Running `tasty remote attach --into-gui` for the same remote target does not clear either block.
+If a saved row needs a new connection because it has yet to connect or its connection has dropped, requests that use a row you disconnected manually return a disconnected error. If a force detach blocks automatic connections, see [Force-detached rows](#force-detached-rows). A request can still use a live connection. To connect a blocked row manually, run `tasty remote connect --workspace <id>` or choose connect from the row menu. Running `tasty remote attach --into-gui` for the same remote target does not clear either block.
 
 Listing with `tasty list workspaces`, `tasty remote workspaces`, or `tasty remote refusals` does not connect rows. The regular output of `tasty list workspaces` includes a `[mirror]` marker but does not display connection state; use the GUI popup and card to see a saved row's connection state.
 
@@ -216,9 +216,15 @@ A row whose remote workspace was closed elsewhere stays in the list, but selecti
 
 ### Force-detached rows
 
-A saved remote row stays disconnected after it receives a force-detach notice from the remote. Reopening the row, bringing it into view, or restarting Tasty does not connect it automatically. To connect it yourself, use the Connect button, choose connect from the row menu, run `tasty remote connect`, or select the same row in the **Add remote workspace** dialog. Once a manual connection clears the force-detach record, later interruptions trigger automatic reconnects as usual. If the connection drops before the notice arrives, Tasty may reconnect as it would after any other interruption.
+A saved remote row stays disconnected after it receives a force-detach notice from the remote. If the remote Tasty force-detaches the row during its first connection, its sidebar status also reads **disconnected**. Reopening the row, bringing it into view, or restarting Tasty does not connect it automatically. To connect it yourself, use the Connect button, choose connect from the row menu, run `tasty remote connect`, or select the same row in the **Add remote workspace** dialog. Once a manual connection clears the force-detach record, later interruptions trigger automatic reconnects as usual. If the connection drops before the notice arrives, Tasty may reconnect as it would after any other interruption.
 
 If several saved rows point to the same remote workspace through the same profile, force-detaching one row also stops the others from connecting automatically. Connecting one row yourself clears the record, but the other rows remain blocked during the current run. Connect each of the other rows separately. On restart, the block carries over only for targets that still have a force-detach record. Closing the last saved row for that workspace and profile locally clears both the record and the block for the current run.
+
+When a request needs a new connection to a saved row that the remote Tasty force-detached, it returns a different message than it would for a row you disconnected yourself. The same applies to other saved rows for the same remote workspace that are blocked by that force detach. The same message applies after a Tasty restart if the force detach still blocks the row.
+
+`the remote Tasty force-detached this remote workspace; connect it with remote.connect (tasty remote connect --workspace <id>) or from the remote workspace row`
+
+Requests that were waiting for the same row to connect also end with this message. If you disconnect the row yourself, later requests return the error message for a manually disconnected row.
 
 Older versions of the remote Tasty also report a force detach when the connection ends because the workspace was closed. A row that receives that notice stays disconnected even after a restart. In rare cases, the remote may confirm that it closed the workspace and send a force-detach notice at the same time. The row you asked to close closes, but other saved rows for the same remote workspace and profile can stop connecting automatically and stay force-detached. Connect an affected row yourself to clear the block for that row.
 
