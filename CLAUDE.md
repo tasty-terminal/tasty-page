@@ -44,7 +44,7 @@ Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 
 디자인 정본은 `vendor/`다. 구성과 기본 원칙은 [vendor/README.md](vendor/README.md), 대비와 바탕·잉크 규칙은 [vendor/RULES.md](vendor/RULES.md)에 있다. 디자인 변경 기록은 커밋 이력이 맡으므로 커밋 본문에 바꾼 것, 근거, 구현 쪽이 알아야 할 것을 적는다.
 
-- 토큰은 3계층이다(primitive → semantic → component, 모두 `--tasty-*`). UI에 literal이나 primitive를 직접 쓰지 않는다. 토큰은 추가만 하고 이름을 바꾸거나 지우지 않는다.
+- 토큰은 3계층이다(primitive → semantic → component, 모두 `--tasty-*`). UI에 literal이나 primitive를 직접 쓰지 않는다. 토큰은 추가만 하고 이름을 바꾸거나 지우지 않는다. 예외는 요청이 토큰 리팩토링(이름 체계 정리, 토큰 합치기)으로 정한 작업이다. 이때는 (1) 레포 안의 모든 사용처(토큰 CSS, `tasty.tokens.json`, `ground-ink-rules.json`, 갤러리, ui_kits, 검사 스크립트, 문서)를 같은 커밋에서 옮기고, (2) 옛 이름의 별칭을 남기지 않으며, (3) 커밋 본문에 옛 이름 → 새 이름 대응표를 적고, (4) tasty의 vendor 사본은 구현 쪽이 그 커밋을 받아 갱신한다.
 - 토큰 CSS를 바꾸면 같은 커밋에서 `vendor/tokens/tasty.tokens.json`을 `scripts/design-tokens/gen_tokens_json.py`로 다시 만들고 `scripts/design-tokens/verify_tokens_json.py`로 대조한다. 값을 손으로 옮겨 적지 않는다.
 - Catppuccin Mocha(기본)와 Latte, 4px 그리드, 1px 보더, 4px radius, 14px UI 폰트 상한, 터미널 콘텐츠 0ms를 지킨다. 페이지 안의 표면에는 shadow를 쓰지 않는다. 떠 있는 표면만 `--tasty-shadow-popover`, `--tasty-shadow-modal` 중 하나를 쓴다.
 - 이모지는 쓰지 않는다. 아이콘은 `vendor/icons/<name>.svg`와 `Icon` 컴포넌트로만 쓴다.
