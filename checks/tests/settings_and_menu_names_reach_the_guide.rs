@@ -13,6 +13,11 @@ use tasty_doc_guards::temp_scratch::Scratch;
 /// 가이드에서 빠진 설정 절과 사유. 부채:로 시작하면 정당한 제외가 아니라 아직 쓰지 않은 문서다.
 const SECTION_NOT_IN_THE_GUIDE: &[(&str, &str)] = &[
     (
+        "bars",
+        "부채: 메인 창 바 배치(사이드바가 선 변 `sidebar`, 변마다의 폭 단계 `[bars.left]` · \
+         `[bars.right]`). 바 구현이 단계별로 진행 중이라 설정 창이 들어온 뒤 가이드에 쓴다",
+    ),
+    (
         "memory",
         "부채: plugin 메모리 스토어의 용량 상한 셋(entry 하나 · plugin 별 secret · regular \
          합계). 사용자가 올릴 수 있는 값인데 설정 파일 절 목록에 이 절이 없다",
