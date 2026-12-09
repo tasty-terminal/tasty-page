@@ -19,6 +19,8 @@ const PAGE_MS = 40000;
 const LIMIT_MS = 10000;
 const PANEL = "#shell-sidebar-drawer";
 const TOGGLE = ".window .tasty-sidebar-drawer-toggle button";
+const REOPEN = ".window .shell__work > button[data-bar-reopen=left]";
+const COLLAPSE = ".window .shell__side button[aria-label=Collapse]";
 const UNDER = [".window .shell__tabs", ".window .shell__panes", ".window .shell__status"];
 
 // Opens path at the given size and motion setting, waits for the landing's app shell to hydrate, centres the window
@@ -1479,12 +1481,56 @@ test("the drawer holds the whole sidebar after a collapse while wide", { timeout
   await withLanding(t, { width: 1280 }, async (page) => {
     await page.locator(".window .shell__side button[aria-label=Collapse]").click();
     await frames(page);
+    // A collapsed sidebar is gone and leaves the bar reopen button on the work area's left edge.
+    assert.equal(await page.locator(".window .shell__side button").count(), 0, "sidebar buttons after the collapse");
+    assert.equal(await page.locator(REOPEN).count(), 1, "the reopen button after the collapse");
     await page.setViewportSize({ width: 390, height: 844 });
     await frames(page);
+    assert.equal(await page.locator(REOPEN).count(), 0, "the reopen button at 700px and below");
     await openDrawer(page);
     assert.equal(await panelButton(page, "New Workspace").count(), 1, "New Workspace in the drawer");
     assert.equal(await page.locator(`${PANEL} button[aria-label=Collapse]`).count(), 0, "a Collapse button in the drawer");
     assert.equal(await page.locator(PANEL).evaluate((p) => Math.round(p.getBoundingClientRect().width)), 212, "the panel width");
+  });
+});
+
+test("the reopen button opens a collapsed sidebar again", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    await page.locator(COLLAPSE).click();
+    await frames(page);
+    const button = page.locator(REOPEN);
+    assert.equal(await button.getAttribute("aria-label"), "Show sidebar", "the reopen button's name");
+    // Collapse goes as it is pressed, so the focus moves to the reopen button.
+    assert.equal(await page.evaluate((sel) => document.activeElement.matches(sel), REOPEN), true, "focus on the reopen button after the collapse");
+    // Flush to the work area's left edge, and nothing of the sidebar left beside it.
+    const at = await button.evaluate((b) => {
+      const work = b.closest(".shell__work").getBoundingClientRect();
+      const side = document.querySelector(".window .shell__side").getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      return { left: Math.round(r.left - work.left), inside: r.top >= work.top && r.bottom <= work.bottom, side: Math.round(side.width) };
+    });
+    assert.deepEqual(at, { left: 0, inside: true, side: 0 }, "the reopen button's place");
+    await button.click();
+    await frames(page);
+    assert.equal(await page.locator(REOPEN).count(), 0, "the reopen button after the sidebar opens");
+    assert.equal(await page.evaluate((sel) => document.activeElement.matches(sel), COLLAPSE), true, "focus on Collapse after the reopen");
+    assert.equal(await page.locator(".window .shell__side button[aria-label=Collapse]").count(), 1, "the Collapse button after the sidebar opens");
+    assert.equal(await page.locator(".window .shell__side").evaluate((s) => Math.round(s.getBoundingClientRect().width)), 212, "the sidebar width after it opens");
+  });
+});
+
+test("the focus on the reopen button goes to the toggle at 700px and below", { timeout: PAGE_MS }, async (t) => {
+  await withLanding(t, { width: 1280 }, async (page) => {
+    // From the keys: Enter on Collapse, then the page narrows while the reopen button holds the focus.
+    await page.locator(COLLAPSE).focus();
+    await page.keyboard.press("Enter");
+    await frames(page);
+    assert.equal(await page.evaluate((sel) => document.activeElement.matches(sel), REOPEN), true, "focus on the reopen button after Enter on Collapse");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(TOGGLE).waitFor({ state: "attached" });
+    await frames(page);
+    assert.equal(await page.locator(REOPEN).count(), 0, "the reopen button at 700px and below");
+    assert.equal(await page.evaluate((sel) => document.activeElement.matches(sel), TOGGLE), true, "focus on the toggle after narrowing");
   });
 });
 

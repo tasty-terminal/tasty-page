@@ -258,7 +258,7 @@
       "name": "chevronsRight",
       "source": "Same shape as Lucide \"chevrons-right\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
-      "role": "expand sidebar rail",
+      "role": "open sidebar drawer",
       "paths": [
         "<path d=\"m13 17 5-5-5-5M6 17l5-5-5-5\"/>"
       ],

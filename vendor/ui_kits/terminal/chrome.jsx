@@ -9,9 +9,9 @@ import { Tag } from "../../components/core/Tag.jsx";
 import { StatusDot } from "../../components/feedback/StatusDot.jsx";
 import { Tab } from "../../components/navigation/Tab.jsx";
 import { TreeRow } from "../../components/navigation/TreeRow.jsx";
-import { RailNotificationSummary, NotificationSummary } from "./notification_summary.jsx";
-import { RailCategoryPopup, SidebarContextMenu } from "./overlays/sidebar_context_menu.jsx";
-import { RemoteRowLine, RemoteDotSlot, RemoteWarnMark, RemoteRailMarks, remoteRowTip, isSavedRemoteRow } from "./overlays/remote_row.jsx";
+import { NotificationSummary } from "./notification_summary.jsx";
+import { SidebarContextMenu } from "./overlays/sidebar_context_menu.jsx";
+import { RemoteRowLine, RemoteDotSlot, RemoteWarnMark, remoteRowTip, isSavedRemoteRow } from "./overlays/remote_row.jsx";
 
 // Tasty UI kit — screen chrome (title bar, sidebar, tab strip, terminal, status bar).
 // Composes the DS component library (components/index.js).
@@ -166,20 +166,11 @@ function WorkspaceRow({ ws, active, onClick, onContextMenu, lang = "en" }) {
   );
 }
 
-function RailBtn({ title, active, onClick, children }) {
-  return (
-    <div title={title} style={{ display: "flex", justifyContent: "center" }}>
-      <IconButton active={active} onClick={onClick} aria-label={title}>{children}</IconButton>
-    </div>
-  );
-}
-
 // ── Workspace categories (sidebar folders) — opt-in via the `categories` prop. ──
 // Backend invariants the design honours: the reserved `normal` category is always
 // first (its header shows the existing "Workspaces" label), can't be renamed /
 // deleted / reordered, and holds category-less workspaces. collapse state is
-// per-category and SHARED between the full sidebar and the collapsed rail. Empty
-// categories render the header (or rail `---` button) with no rows.
+// per-category. Empty categories render the header with no rows.
 // The trailing `+` creates a workspace INTO this category (replaces the removed
 // global "New Workspace" button when categories are on). Applies to EVERY header
 // including the reserved `normal` (its `+` = a category-less workspace, same intent
@@ -226,28 +217,6 @@ function CategoryHeader({ label, collapsed, count, onToggle, onAdd, onContextMen
   );
 }
 
-// Rail category boundary — the thin separator becomes a full-width `---` button
-// that opens an anchored popup to its right (same anchored-popup pattern as Tools).
-// 2026-10-12: line = avatar ink (rail-category-line → text-muted), 2px (rail-category-line-width);
-// hover/pressed lift it to text-secondary on the overlay bed. Same colour for every category.
-function RailCategoryBtn({ label, onOpen, forceState }) {
-  const [hover, setHover] = React.useState(false);
-  const [press, setPress] = React.useState(false);
-  const st = forceState || (press ? "pressed" : hover ? "hover" : "idle");
-  return (
-    <button type="button" title={label} aria-label={label}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => { setHover(false); setPress(false); }}
-      onMouseDown={() => setPress(true)} onMouseUp={() => setPress(false)}
-      onClick={(e) => onOpen && onOpen(e.currentTarget.getBoundingClientRect())}
-      style={{ appearance: "none", border: 0, cursor: "pointer", padding: 0,
-        width: "var(--tasty-size-36)", height: "var(--tasty-size-16)", display: "flex", alignItems: "center", justifyContent: "center",
-        borderRadius: "var(--tasty-radius-sm)", background: st === "pressed" ? "var(--tasty-overlay-active)" : st === "hover" ? "var(--tasty-overlay-hover)" : "transparent" }}>
-      <span style={{ width: "var(--tasty-rail-category-line-length)", height: "var(--tasty-rail-category-line-width)", borderRadius: "var(--tasty-radius-pill)",
-        background: st === "idle" ? "var(--tasty-rail-category-line)" : "var(--tasty-rail-category-line-hover)" }} />
-    </button>
-  );
-}
-
 function useCategoryCollapse(categories) {
   const [collapsedIds, setCollapsedIds] = React.useState(() =>
     (categories || []).reduce((m, c) => (c.collapsed ? Object.assign(m, { [c.id]: true }) : m), {}));
@@ -259,98 +228,15 @@ function useCategoryCollapse(categories) {
 // notifications = { counts: {error, warning, info}, latest, open } — LNB summary block above Tools
 // (notification_summary.jsx, 2026-10-17). Always drawn; all-zero = muted label / bell only.
 const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null, open: false };
-// railMenu, onRailMenu: a host that tracks which popup holds the keys (the kit app) keeps the category menu's state
-// ({ anchor, cat } or null) and passes both; without them the rail keeps it itself.
-function CollapsedSidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, railMenu, onRailMenu }) {
-  const RailNotif = RailNotificationSummary;
-  const { isCollapsed, toggle } = useCategoryCollapse(categories);
-  const [ownPopup, setOwnPopup] = React.useState(null); // { anchor, cat }
-  const popup = onRailMenu ? railMenu : ownPopup;
-  const setPopup = onRailMenu || setOwnPopup;
-  const Popup = RailCategoryPopup;
-  const Avatar = (w) => (
-    <div key={w.id} style={{ position: "relative", display: "flex", justifyContent: "center" }}>
-      <RailBtn title={w.name} active={w.id === activeWs} onClick={() => onWs(w.id)}>
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-bold)", lineHeight: "var(--tasty-line-height-tight)" }}>
-          {w.name.charAt(0).toUpperCase()}
-        </span>
-      </RailBtn>
-      {w.notif > 0 && (
-        <span style={{ position: "absolute", top: -1, right: -1, pointerEvents: "none" }}>
-          <Badge dot variant="primary" style={{ boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" }} />
-        </span>
-      )}
-      {/* attached = claimed by another client — lavender ring around the avatar (B7-J2) */}
-      {w.attached && (
-        <span title="Attached on another client" style={{ position: "absolute", inset: 1,
-          borderRadius: "var(--tasty-radius)", outline: "var(--tasty-status-dot-attached-ring-width) solid var(--tasty-accent-attached)",
-          outlineOffset: "var(--tasty-status-dot-attached-ring-offset)", pointerEvents: "none" }} />
-      )}
-      {/* mirror = local mirror of a remote instance — sky corner chip at BOTTOM-right
-          (notif owns top-right, attached owns the ring) so the three never collide */}
-      {w.mirror && <RemoteRailMarks state={w.remoteState || "connected"} warn={!!w.remoteReason}
-        title={isSavedRemoteRow(w) ? remoteRowTip(w) : (w.mirrorTarget ? `Mirror of remote → ${w.mirrorTarget}` : "Mirror of a remote workspace")} />}
-    </div>
-  );
-  return (
-    <div style={{ width: 52, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
-      display: "flex", flexDirection: "column", alignItems: "center",
-      background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)", padding: "var(--tasty-space-sm) 0", gap: "var(--tasty-size-2)" }}>
-      <img src={`${BASE}tasty-icon.png`} width="24" height="24" alt="Tasty" style={{ marginBottom: "var(--tasty-space-xs)" }} />
-      <div title="Expand sidebar" style={{ marginBottom: "var(--tasty-space-sm)" }}>
-        <IconButton size="sm" aria-label="Expand" onClick={onToggle}>
-          <Icon d={<path d="m13 17 5-5-5-5M6 17l5-5-5-5" />} />
-        </IconButton>
-      </div>
-      {categories ? (
-        categories.map((cat) => (
-          <React.Fragment key={cat.id}>
-            <RailCategoryBtn label={cat.reserved ? workspacesHeading : cat.name}
-              onOpen={(anchor) => setPopup({ anchor, cat })} />
-            {!isCollapsed(cat) && cat.workspaces.map((w) => Avatar(w))}
-          </React.Fragment>
-        ))
-      ) : (
-        <>
-          <div style={{ width: "var(--tasty-rail-flat-divider-length)", height: "var(--tasty-rail-category-line-width)", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-rail-category-line)", marginBottom: "var(--tasty-space-xs)" }} />
-          {workspaces.map((w) => Avatar(w))}
-        </>
-      )}
-      {!categories && <RailBtn title="New Workspace" onClick={() => {}}>{ic.plus}</RailBtn>}
-      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
-        {RailNotif && <RailNotif counts={notifications.counts} open={notifications.open} onOpen={onNotifications} />}
-        <RailBtn title="Tools" onClick={(e) => onTools(e.currentTarget.getBoundingClientRect(), e.currentTarget)}>{ic.tools}</RailBtn>
-        <div style={{ position: "relative", display: "flex", justifyContent: "center" }}>
-          <RailBtn title={pluginAlert > 0 ? `Plugins — ${pluginAlert} need attention` : "Plugins"} onClick={onPlugins}>{ic.plug}</RailBtn>
-          {pluginAlert > 0 && (
-            <span style={{ position: "absolute", top: -1, right: 4, pointerEvents: "none" }}>
-              <Badge variant="danger" style={{ boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" }}>{pluginAlert}</Badge>
-            </span>
-          )}
-        </div>
-        <RailBtn title="Settings" onClick={onSettings}>{ic.settings}</RailBtn>
-      </div>
-      {popup && Popup && (
-        <Popup anchor={popup.anchor} reserved={popup.cat.reserved}
-          label={popup.cat.reserved ? workspacesHeading : popup.cat.name}
-          collapsed={isCollapsed(popup.cat)} count={popup.cat.workspaces.length}
-          onToggleCollapse={() => { toggle(popup.cat); setPopup(null); }}
-          onClose={() => setPopup(null)} />
-      )}
-    </div>
-  );
-}
-
-// The workspace part of the full sidebar, as the app draws it: the head above and the notification summary and the
+// The workspace part of the sidebar, as the app draws it: the head above and the notification summary and the
 // Tools, Plugins and Settings footer below are pinned, and the part between them (the heading or the categories, the
 // rows and New Workspace) scrolls when the column is shorter than the sidebar. When the active workspace changes, the
 // part scrolls just enough to show its row, as the app does (sidebar view.rs should_scroll_to_active_workspace): not on
 // the first render, only on a change. The last active workspace is kept by the Sidebar (prevActive), which stays
-// mounted while it draws the rail, so a workspace picked on the rail is a change when the full sidebar comes back,
-// as the app keeps its value under a fixed id through the rail. A host that shows the sidebar again after hiding it
-// (the landing's drawer) shows the active row itself on each show (showInScroll). The part's scroll position is kept
-// by the Sidebar too (scrollPos) and put back before anything else when the full sidebar returns from the rail, so
-// the rows stand where they stood, as the app's scroll area keeps its offset under its id through the rail. Only
+// mounted while it is collapsed and draws nothing, so a workspace picked while the bar is gone is a change when the
+// sidebar comes back. A host that shows the sidebar again after hiding it (the landing's drawer) shows the active row
+// itself on each show (showInScroll). The part's scroll position is kept by the Sidebar too (scrollPos) and put back
+// before anything else when the sidebar opens again, so the rows stand where they stood. Only
 // while the part overflows is it a scroll box, and only then does it end in space-sm below New Workspace, so a focus
 // ring on it (the kit's 3px, the site's 4px) is never cut at the end of the scroll, a browser's own focus scroll
 // included, which shows the control and not its ring. A part that fits neither scrolls nor clips: no space, no
@@ -364,7 +250,7 @@ function WorkspacePart({ scroll, activeWs, prevActive, scrollPos, children }) {
   const prev = prevActive || own;
   const ownPos = React.useRef(0);
   const pos = scrollPos || ownPos;
-  // Back from the rail: the old offset first, so the active-row check below starts from where the rows stood.
+  // Opened again after a collapse: the old offset first, so the active-row check below starts from where the rows stood.
   useBeforePaint(() => { if (ref.current && pos.current) ref.current.scrollTop = pos.current; }, []);
   React.useEffect(() => {
     if (prev.current === activeWs) return;
@@ -425,12 +311,15 @@ function focusRingPad(el) {
 }
 
 // onTools(rect, button): the Tools button's client rect, where the menu anchors, and the button element that was
-// clicked, so a host can return focus to that button when the menu closes. Both sidebar forms pass both.
+// clicked, so a host can return focus to that button when the menu closes.
+// collapsed: the bar is gone. The sidebar draws nothing, and the host draws the bar reopen button on the work area's
+// edge (bar_reopen.jsx). There is no rail between open and gone. The Sidebar stays mounted, so the workspace part
+// finds its place again when the bar opens. onToggle: a press on the Collapse button.
 // collapsible: false leaves the Collapse button out and keeps its 24px slot, so the head row keeps its height. A host
-// whose sidebar has no rail form passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
+// whose sidebar never collapses passes it: the landing's sidebar drawer (sidebar_drawer.jsx) does.
 // scrollList (default on, the app's form): the workspace part scrolls between the pinned head and the pinned summary and
 // footer (WorkspacePart). false keeps the old unscrolled DOM.
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, railMenu, onRailMenu }) {
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed = false, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -438,9 +327,9 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
   );
   const { isCollapsed, toggle } = useCategoryCollapse(categories);
   const [menu, setMenu] = React.useState(null); // { x, y, target }
-  // The last active workspace the workspace part has seen, kept here so it lives through the rail (WorkspacePart).
+  // The last active workspace the workspace part has seen, kept here so it lives through a collapse (WorkspacePart).
   const prevActive = React.useRef(activeWs);
-  // The workspace part's scroll offset, kept here so it lives through the rail too (WorkspacePart).
+  // The workspace part's scroll offset, kept here so it lives through a collapse too (WorkspacePart).
   const scrollPos = React.useRef(0);
   const Menu = SidebarContextMenu;
   const openMenu = (e, target) => { e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, target }); };
@@ -457,10 +346,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
       ))}
     </div>
   );
-  if (collapsed) return <CollapsedSidebar workspaces={workspaces} activeWs={activeWs} onWs={onWs}
-    onSettings={onSettings} onPlugins={onPlugins} onTools={onTools} onToggle={onToggle} pluginAlert={pluginAlert}
-    categories={categories} workspacesHeading={workspacesHeading} notifications={notifications} onNotifications={onNotifications}
-    railMenu={railMenu} onRailMenu={onRailMenu} />;
+  if (collapsed) return null;
   return (
     <div style={{ width: 212, flex: "none", height: "100%", zoom: "var(--tasty-ui-scale)",
       display: "flex", flexDirection: "column",

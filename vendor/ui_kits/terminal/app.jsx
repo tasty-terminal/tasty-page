@@ -1,5 +1,6 @@
 import React from "react";
 import { Toast } from "../../components/feedback/Toast.jsx";
+import { BarReopenButton } from "./bar_reopen.jsx";
 import { TitleBar, Sidebar } from "./chrome.jsx";
 import { CommandPalette } from "./overlays/command_palette.jsx";
 import { useNotifications, NotificationsPopup } from "./overlays/notifications.jsx";
@@ -166,7 +167,6 @@ function App() {
   // One focus). The surface picked last in the tab (picked) stays recorded, and takes the keys back when the focus
   // comes back to the pane (the focus rule below).
   const [shellFocus, setShellFocus] = React.useState(false);
-  const [railMenu, setRailMenu] = React.useState(null); // the collapsed rail's category menu: { anchor, cat }, or null
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [uiScale, setUiScale] = React.useState("md"); // sm | md | lg — chrome zoom
   // The settings the window saved last. Save writes the draft here and closes the window, as the app does; the next
@@ -189,10 +189,10 @@ function App() {
 
   // The popup that holds key focus, if any. One place has the keys (RULES.md section 4, Popup focus, One focus), and
   // the app picks it by the focus node, not by z order. Top down: a window or the palette (they cover the window, under
-  // a scrim, and hold the keys while open), the Tools menu, the collapsed rail's category menu (each closes on a press
-  // outside, so it holds the keys while open), then the notifications popup only while it holds them. The toast and
-  // the passive context menu take no keys and are not here.
-  const keyOwner = overlay !== null ? "window" : toolsAnchor !== null ? "tools" : railMenu !== null && sidebarCollapsed ? "rail"
+  // a scrim, and hold the keys while open), the Tools menu (it closes on a press outside, so it holds the keys while
+  // open), then the notifications popup only while it holds them. The toast and the passive context menu take no keys
+  // and are not here.
+  const keyOwner = overlay !== null ? "window" : toolsAnchor !== null ? "tools"
     : notifAnchor !== null && notifKeys ? "notifications" : null;
   // While a popup holds the keys nothing under it is drawn with key focus (RULES.md section 4, Under a popup that holds
   // key focus): the strip on its unfocused ground, each surface on its unfocused bed, a terminal with no cursor. The
@@ -210,12 +210,12 @@ function App() {
       const owner = keysNow.current.keyOwner;
       // The palette is a Window shortcut (the app's key_level.rs, toggle_command_palette is Window). A window or the
       // palette covers the window, so the Window level is off the key path while it holds the keys and the key does
-      // nothing there (key_path.rs, a covering popup's path starts above its scope). The Tools menu, the rail's
-      // category menu and the notifications popup do not cover it, so the key runs from them and opens the palette,
-      // as from a surface. The Tools menu and the rail's category menu close first and then the palette opens: a
-      // palette the user opens replaces those two menus (the kit is the canon here, and the tasty app does the same for
-      // a palette the user opens, src/intent/popup.rs; one an agent or the system opens leaves them open, and the kit
-      // has no such path). The landing's palette replaces its Tools menu the same way. openPalette is that step, for
+      // nothing there (key_path.rs, a covering popup's path starts above its scope). The Tools menu and the
+      // notifications popup do not cover it, so the key runs from them and opens the palette, as from a surface. The
+      // Tools menu closes first and then the palette opens: a palette the user opens replaces that menu (the kit is
+      // the canon here, and the tasty app does the same for a palette the user opens, src/intent/popup.rs; one an
+      // agent or the system opens leaves it open, and the kit has no such path). The landing's palette replaces its
+      // Tools menu the same way. openPalette is that step, for
       // the key and the status bar chip; the Tools menu's own Command palette row closes the menu as it runs. The notifications popup stays open and gives up the keys. It takes them back only when the focus
       // comes back into it: the palette's close returns the focus to the control that had it at the key (the window
       // focus rule below), so a palette opened from inside the popup hands the keys back to it, and one opened from
@@ -248,15 +248,14 @@ function App() {
       if (isCloseEscape(e) && owner && !e.defaultPrevented) {
         if (owner === "window") setOverlay(null);
         else if (owner === "tools") setToolsAnchor(null);
-        else if (owner === "rail") setRailMenu(null);
         else setNotifAnchor(null);
       }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
-  // The notifications popup takes the keys back from a press inside it or on its summary button (the sidebar's and the
-  // rail's carry data-notification-summary, so another dialog trigger is not taken for it), and gives them up to a
+  // The notifications popup takes the keys back from a press inside it or on its summary button (the sidebar's
+  // carries data-notification-summary, so another dialog trigger is not taken for it), and gives them up to a
   // press anywhere else, which leaves it open (the app's outside click Unfocus). Focus that crosses its edge from the
   // keyboard moves the keys the same way: Tab into the popup gives it the keys, and focus that leaves it for the page
   // (Tab on past its last control, Shift+Tab back out) gives them up. So the beds, the cursor, Find and Esc read the
@@ -337,21 +336,19 @@ function App() {
   ];
 
   // The palette as the user opens it (its key, the status bar chip, the Tools menu's Command palette row): the Tools
-  // menu and the rail's category menu close first, and the notifications popup gives up the keys (the key handler
-  // above).
-  function openPalette() { setToolsAnchor(null); setRailMenu(null); setNotifKeys(false); setOverlay("palette"); }
-  // The Tools menu and the rail's category menu hold the keys while open, so the focus that leaves them for another
-  // control (Tab or Shift+Tab out of the rail's menu onto a sidebar button) closes them: a menu never stays open over
-  // a control that takes the keys behind it, and that control's Enter acts with no menu left on screen. The focus
-  // going into a window (the palette from a Tools row) closes them too.
-  const menuOpen = toolsAnchor !== null || railMenu !== null;
+  // menu closes first, and the notifications popup gives up the keys (the key handler above).
+  function openPalette() { setToolsAnchor(null); setNotifKeys(false); setOverlay("palette"); }
+  // The Tools menu holds the keys while open, so the focus that leaves it for another control (Tab or Shift+Tab out
+  // of the menu onto a sidebar button) closes it: a menu never stays open over a control that takes the keys behind
+  // it, and that control's Enter acts with no menu left on screen. The focus going into a window (the palette from a
+  // Tools row) closes it too.
+  const menuOpen = toolsAnchor !== null;
   React.useEffect(() => {
     if (!menuOpen) return undefined;
     const away = (e) => {
       const t = e.target;
       if (!(t instanceof Element) || t.closest('[role="menu"]')) return;
       setToolsAnchor(null);
-      setRailMenu(null);
     };
     document.addEventListener("focusin", away, true);
     return () => document.removeEventListener("focusin", away, true);
@@ -631,14 +628,16 @@ function App() {
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         <Sidebar workspaces={workspaces} activeWs={activeWs} onWs={setActiveWs}
           categories={categories} workspacesHeading="Workspaces"
-          collapsed={sidebarCollapsed} onToggle={() => { setRailMenu(null); setSidebarCollapsed((v) => !v); }}
+          collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(true)}
           pluginAlert={(pluginAttentionCount - removedAttention.length) || 0}
           onSettings={() => setOverlay("settings")} onPlugins={() => setOverlay("plugins")}
           onTools={(rect) => setToolsAnchor((a) => (a ? null : rect))}
           notifications={{ counts: notifs.counts, latest: notifs.latest, open: !!notifAnchor }}
-          onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }}
-          railMenu={railMenu} onRailMenu={setRailMenu} />
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+          onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }} />
+        {/* The work area. It is positioned so the bar reopen button sits on its edge: while the sidebar is collapsed
+            the bar is gone and only that tab stays, at the height of the Collapse button it answers. */}
+        <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+          {sidebarCollapsed && <BarReopenButton side="left" at="var(--tasty-space-md)" onClick={() => setSidebarCollapsed(false)} />}
           <TabStrip tabs={tabs} active={activeTab} onSelect={setActiveTab} onClose={closeTab} onNew={newTabFromStrip} focused={paneKeys}
             onPane={() => focusIf(surfRefs.current[focusKey])} onPaneMenu={() => flash("Pane menu")} />
           <div style={{ flex: 1, display: "flex", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)", minHeight: 0,

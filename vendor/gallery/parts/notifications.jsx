@@ -1,6 +1,6 @@
 import React from "react";
 import * as DS from "../../components/index.js";
-import { NotificationSummary as Kit_NotificationSummary, RailNotificationSummary as Kit_RailNotificationSummary, notificationSummaryLabel as Kit_notificationSummaryLabel } from "../../ui_kits/terminal/notification_summary.jsx";
+import { NotificationSummary as Kit_NotificationSummary, notificationSummaryLabel as Kit_notificationSummaryLabel } from "../../ui_kits/terminal/notification_summary.jsx";
 import { useNotifications as Kit_useNotifications, NotificationsPopup as Kit_NotificationsPopup, NOTIFICATION_SAMPLES as Kit_NOTIFICATION_SAMPLES } from "../../ui_kits/terminal/overlays/notifications.jsx";
 import { Spec, Stage, Meta, Note, Dont } from "./specimen.jsx";
 
@@ -13,7 +13,7 @@ import { Spec, Stage, Meta, Note, Dont } from "./specimen.jsx";
 
 const NB = DS.NotificationBadge || (() => null);
 const NBG = DS.NotificationBadgeGroup || (() => null);
-const K = () => ({ useNotifications: Kit_useNotifications, NotificationSummary: Kit_NotificationSummary, RailNotificationSummary: Kit_RailNotificationSummary, notificationSummaryLabel: Kit_notificationSummaryLabel, NotificationsPopup: Kit_NotificationsPopup, NOTIFICATION_SAMPLES: Kit_NOTIFICATION_SAMPLES });
+const K = () => ({ useNotifications: Kit_useNotifications, NotificationSummary: Kit_NotificationSummary, notificationSummaryLabel: Kit_notificationSummaryLabel, NotificationsPopup: Kit_NotificationsPopup, NOTIFICATION_SAMPLES: Kit_NOTIFICATION_SAMPLES });
 
 const THEMES = [["Mocha", "mocha"], ["Latte", "latte"]];
 const mono = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
@@ -53,21 +53,9 @@ function LnbBed({ children }) {
     </div>
   );
 }
-function RailBed({ children }) {
-  const { IconButton, Icon } = DS;
-  return (
-    <div style={{ width: 52, display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--tasty-size-2)", padding: "var(--tasty-space-sm) 0",
-      background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)" }}>
-      {children}
-      <IconButton aria-label="Tools"><Icon name="tools" /></IconButton>
-      <IconButton aria-label="Plugins"><Icon name="plug" /></IconButton>
-      <IconButton aria-label="Settings"><Icon name="settings" /></IconButton>
-    </div>
-  );
-}
 
 function Lnb() {
-  const { NotificationSummary, RailNotificationSummary, notificationSummaryLabel } = K();
+  const { NotificationSummary, notificationSummaryLabel } = K();
   if (!NotificationSummary) return <Note>Kit part not loaded (notification_summary.jsx).</Note>;
   return (
     <>
@@ -87,26 +75,7 @@ function Lnb() {
         <Meta
           specs={[["position", "above the Tools block · own 1px top rule · pad 8"], ["line 1", "24 · bell 16 · label 13 · badges right, gap 4"], ["line 2", "unread > 0 only · newest unread title 12 · glyph 12 muted · time mono 10"], ["empty", "one line · label + bell in text-muted · no pills"], ["click", "toggles the popup (= existing shortcut)"], ["hover / open", "overlay-hover / overlay-active bed"], ["arrival", "counts + line 2 update · popup never opens · focus kept"], ["l10n", "label ellipsises first; pills never shrink"]]}
           tokens={[{ tok: "--tasty-notification-summary-pad", use: "→ space-sm 8" }, { tok: "--tasty-notification-summary-row-height", use: "→ size-24" }, { tok: "--tasty-notification-summary-label-fg", use: "→ text-secondary", color: "var(--tasty-notification-summary-label-fg)" }, { tok: "--tasty-notification-summary-label-fg-empty", use: "→ text-muted", color: "var(--tasty-notification-summary-label-fg-empty)" }, { tok: "--tasty-notification-summary-preview-fg", use: "→ text-secondary", color: "var(--tasty-notification-summary-preview-fg)" }, { tok: "--tasty-notification-summary-bg-hover", use: "→ overlay-hover", color: "var(--tasty-notification-summary-bg-hover)" }, { tok: "--tasty-notification-summary-bg-open", use: "→ overlay-active", color: "var(--tasty-notification-summary-bg-open)" }]} />
-        <Dont><b>Don't</b> add the notification counts to workspace rows or rail avatars, and don't sum them with the surface completion / needs-input counts.</Dont>
-      </Spec>
-
-      <Spec id="rail-bell-with-stacked-counts" title="Rail — bell with stacked counts"
-        when={<>The collapsed rail keeps the same block above Tools, as a <b>44-wide</b> button (wider than the 36 avatar, so <code>99+</code> fits with its glyph). Bell on top, then the level pills <b>stacked</b> error › warning › info, zeros skipped. With nothing unread it is the bell alone at button height. No line 2; the tooltip carries the full counts.</>}>
-        {stage(THEMES.map(([label, attr]) => (
-          <Themed key={label} attr={attr}>
-            <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
-            <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-end" }}>
-              {[["none", {}], ["three", { error: 2, warning: 1, info: 5 }], ["one", { info: 4 }], ["99+", { error: 3, warning: 140, info: 1200 }]].map(([c, counts]) => (
-                <div key={c}><Cap>{c}</Cap><RailBed><RailNotificationSummary counts={counts} /></RailBed></div>
-              ))}
-              <div><Cap>hover</Cap><RailBed><RailNotificationSummary counts={{ error: 2, info: 5 }} hover /></RailBed></div>
-              <div><Cap>open</Cap><RailBed><RailNotificationSummary counts={{ error: 2, info: 5 }} open /></RailBed></div>
-            </div>
-          </Themed>
-        )))}
-        <Meta
-          specs={[["box", "44 wide · min 28 · pad 4 when counts show"], ["stack", "bell · pills column, gap 2 · error › warning › info"], ["0", "pill not drawn · all 0 = bell only"], ["cap", "99+ (fits 44 with glyph)"], ["tooltip", "Notifications — 2 errors · 1 warning · 5 info"]]}
-          tokens={[{ tok: "--tasty-notification-rail-width", use: "→ size-44" }, { tok: "--tasty-notification-badge-stack-gap", use: "→ size-2" }]} />
+        <Dont><b>Don't</b> add the notification counts to workspace rows, and don't sum them with the surface completion / needs-input counts.</Dont>
       </Spec>
 
       <Spec id="level-count-badge-notificationbadge" title="Level count badge — NotificationBadge"

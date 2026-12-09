@@ -14,6 +14,7 @@ import { SidebarShortColumnViews } from "./sidebar-short.jsx";
 import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec } from "./remote-row.jsx";
 import { RunningCountSpec } from "./running-count.jsx";
 import { BarReopenSection } from "./bar-reopen.jsx";
+import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
 import { surfaceBed } from "../../ui_kits/terminal/surface_focus.jsx";
@@ -22,15 +23,15 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, GIcon } from "../parts/spec
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 
-// Tasty Gallery — Layouts. The structural shells: sidebar (full /
-// collapsed rail), the pane tab strip, the 1-depth (list→detail) and
+// Tasty Gallery — Layouts. The structural shells: sidebar (open, or
+// collapsed to the bar reopen button), the pane tab strip, the 1-depth (list→detail) and
 // 2-depth (tabs→sections→content) content idioms, and surface focus
 // states. Turn on Specs to see width/height rails on each region.
 
 
 
 const NAV = [
-  { id: "sidebar", label: "Sidebar & rail" },
+  { id: "sidebar", label: "Sidebar" },
   { id: "barreopen", label: "Bar reopen button" },
   { id: "tabbar", label: "Pane tab strip" },
   { id: "onedepth", label: "1-depth (list→detail)" },
@@ -78,13 +79,13 @@ function Dim({ children, style }) {
   return <AnnoTag style={style}>{children}</AnnoTag>;
 }
 
-const railHead = (txt) => (
+const listHead = (txt) => (
   <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: "var(--tasty-sidebar-section-heading-tracking)",
     color: "var(--tasty-text-muted)", padding: "12px 10px 6px" }}>{txt}</div>
 );
 
 // ── Sidebar (full) ──
-function FullSidebar() {
+function FullSidebar({ onCollapse }) {
   // Remote-mirror indicator = the info Tag (label + glyph), matching chrome.jsx WorkspaceRow.
   // Its own fill keeps the ink readable on every row state.
   const MirrorMark = () => (
@@ -103,9 +104,9 @@ function FullSidebar() {
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 12px 4px" }}>
         <img src={`${BASE}tasty-icon.png`} width="22" height="22" alt="" />
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: "var(--tasty-sidebar-wordmark-font-size)", letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
-        <span style={{ marginLeft: "auto" }}><IconButton size="sm" aria-label="Collapse">{ic.chevrons}</IconButton></span>
+        <span style={{ marginLeft: "auto" }}><IconButton size="sm" aria-label="Collapse" onClick={onCollapse}>{ic.chevrons}</IconButton></span>
       </div>
-      {railHead("Workspaces")}
+      {listHead("Workspaces")}
       <div style={{ padding: "0 6px", display: "flex", flexDirection: "column", gap: 1 }}>
         {[["tasty-core", "agent", true, 0, false, 2], ["docs-site", "running", false, 3, false, 3], ["data-etl", "running", false, 1, true, 1], ["scratch", "idle", false, 0, false, 0]].map(([n, st, a, notif, mir, running]) => (
           <div key={n} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-workspace-dot-gap)", padding: "6px 9px", borderRadius: "var(--tasty-radius-sm)",
@@ -127,99 +128,6 @@ function FullSidebar() {
         <Button variant="ghost" size="sm" block leadingIcon={ic.tools} style={{ justifyContent: "flex-start" }}>Tools</Button>
         <Button variant="ghost" size="sm" block leadingIcon={ic.plug} style={{ justifyContent: "flex-start" }}>Plugins</Button>
         <Button variant="ghost" size="sm" block leadingIcon={ic.settings} style={{ justifyContent: "flex-start" }}>Settings</Button>
-      </div>
-    </div>
-  );
-}
-
-// 2026-10-12 — rail mirror chip: 12 circle, 1px workspace-mirror-chip-border (sky, full strength),
-// bed workspace-mirror-chip-bg (bg-sidebar), 2px bg-sidebar halo, 8px remote glyph.
-function MirrorChip() {
-  return (
-    <span title="Mirror of a remote workspace" style={{ position: "absolute", bottom: -1, right: -1, pointerEvents: "none", boxSizing: "border-box",
-      display: "inline-flex", alignItems: "center", justifyContent: "center", width: "var(--tasty-workspace-mirror-chip-size)", height: "var(--tasty-workspace-mirror-chip-size)", borderRadius: "var(--tasty-radius-pill)",
-      border: "var(--tasty-border-width) solid var(--tasty-workspace-mirror-chip-border)",
-      background: "var(--tasty-workspace-mirror-chip-bg)", color: "var(--tasty-workspace-mirror-fg)", boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" }}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ width: "var(--tasty-size-8)", height: "var(--tasty-size-8)", display: "block" }}><path d="M4 17l6-6-6-6" /><path d="M12 19h8" /></svg>
-    </span>
-  );
-}
-// Static rail avatar with a forced state, for the 2026-10-12 rail-marks specimen.
-function RailAv({ ch, state = "idle", notif, ring, mirror = true }) {
-  const bg = state === "active" ? "var(--tasty-overlay-active)" : state === "hover" ? "var(--tasty-overlay-hover)" : "transparent";
-  return (
-    <div style={{ position: "relative", display: "inline-flex" }}>
-      <span style={{ width: "var(--tasty-size-36)", height: "var(--tasty-size-36)", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--tasty-radius)", background: bg,
-        fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-font-size-body)", color: state === "active" ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{ch}</span>
-      {ring && <span style={{ position: "absolute", inset: 1, borderRadius: "var(--tasty-radius)", outline: "var(--tasty-status-dot-attached-ring-width) solid var(--tasty-accent-attached)", outlineOffset: "var(--tasty-status-dot-attached-ring-offset)", pointerEvents: "none" }} />}
-      {notif && <span style={{ position: "absolute", top: -1, right: -1, pointerEvents: "none" }}><Badge dot variant="primary" style={{ boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" }} /></span>}
-      {mirror && <MirrorChip />}
-    </div>
-  );
-}
-function RailCatLine({ state = "idle", cap }) {
-  return (
-    <span style={{ width: "var(--tasty-size-36)", height: "var(--tasty-size-16)", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--tasty-radius-sm)",
-      background: state === "pressed" ? "var(--tasty-overlay-active)" : state === "hover" ? "var(--tasty-overlay-hover)" : "transparent" }}>
-      {cap ? <SwitchCap n={cap} /> : <span style={{ width: "var(--tasty-rail-category-line-length)", height: "var(--tasty-rail-category-line-width)", borderRadius: "var(--tasty-radius-pill)", background: state === "idle" ? "var(--tasty-rail-category-line)" : "var(--tasty-rail-category-line-hover)" }} />}
-    </span>
-  );
-}
-function RailMarksBoard({ theme }) {
-  const col = (cap, node) => (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: "var(--tasty-size-64)" }}>
-      <div style={{ height: "var(--tasty-size-36)", display: "flex", alignItems: "center" }}>{node}</div>
-      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", textAlign: "center" }}>{cap}</span>
-    </div>
-  );
-  const rail = (
-    <div style={{ width: 52, flex: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--tasty-size-2)", padding: "var(--tasty-space-sm) 0", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      <RailCatLine /><RailAv ch="T" state="active" mirror={false} /><RailAv ch="S" mirror={false} />
-      <RailCatLine state="hover" /><RailAv ch="E" /><RailAv ch="D" mirror={false} notif />
-      <RailCatLine /><RailCatLine />
-    </div>
-  );
-  return (
-    <div {...(theme ? { "data-theme": theme } : {})} style={{ display: "flex", gap: "var(--tasty-space-lg)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", flexWrap: "wrap", alignItems: "flex-start" }}>
-      {rail}
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)", minWidth: 0 }}>
-        <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>{theme ? "Latte" : "Mocha"} — category line</span>
-        <div style={{ display: "flex", gap: "var(--tasty-space-md)", flexWrap: "wrap" }}>
-          {col("idle", <RailCatLine />)}{col("hover", <RailCatLine state="hover" />)}{col("pressed", <RailCatLine state="pressed" />)}{col("modifier held", <RailCatLine cap="2" />)}
-        </div>
-        <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>{theme ? "Latte" : "Mocha"} — mirror chip</span>
-        <div style={{ display: "flex", gap: "var(--tasty-space-md)", flexWrap: "wrap" }}>
-          {col("idle", <RailAv ch="E" />)}{col("active", <RailAv ch="T" state="active" />)}{col("hover", <RailAv ch="E" state="hover" />)}{col("+ notif", <RailAv ch="E" notif />)}{col("+ attached ring", <RailAv ch="E" ring />)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Sidebar (collapsed rail) ──
-function CollapsedRail() {
-  return (
-    <div className="anno" style={{ width: 52, flex: "none", display: "flex", flexDirection: "column", alignItems: "center",
-      background: "var(--tasty-bg-sidebar)", borderRight: "1px solid var(--tasty-separator)", padding: "10px 0", gap: 4, height: 360 }}>
-      <Dim style={{ top: -9, left: "50%", transform: "translateX(-50%)" }}>52px</Dim>
-      <img src={`${BASE}tasty-icon.png`} width="24" height="24" alt="" style={{ marginBottom: 4 }} />
-      <IconButton size="sm" aria-label="Expand">{ic.chevR}</IconButton>
-      <div style={{ width: "var(--tasty-rail-flat-divider-length)", height: "var(--tasty-rail-category-line-width)", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-rail-category-line)", margin: "4px 0" }} />
-      <IconButton active aria-label="tasty-core"><span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13 }}>T</span></IconButton>
-      <div style={{ position: "relative", display: "inline-flex" }}>
-        <IconButton aria-label="docs-site"><span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13 }}>D</span></IconButton>
-        <Badge dot variant="danger" style={{ position: "absolute", top: 1, right: 1, pointerEvents: "none" }} />
-      </div>
-      <div style={{ position: "relative", display: "inline-flex" }}>
-        <IconButton aria-label="data-etl"><span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13 }}>E</span></IconButton>
-        {/* mirror = local mirror of a remote instance — sky corner chip, bottom-right */}
-        <MirrorChip />
-      </div>
-      <IconButton aria-label="New">{ic.plus}</IconButton>
-      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
-        <IconButton aria-label="Tools">{ic.tools}</IconButton>
-        <IconButton aria-label="Plugins">{ic.plug}</IconButton>
-        <IconButton aria-label="Settings">{ic.settings}</IconButton>
       </div>
     </div>
   );
@@ -301,39 +209,6 @@ function CategoryFullSidebar({ held }) {
     </div>
   );
 }
-function CategoryRail({ held }) {
-  const line = (hover) => <div style={{ width: "var(--tasty-rail-category-line-length)", height: "var(--tasty-rail-category-line-width)", borderRadius: "var(--tasty-radius-pill)", background: hover ? "var(--tasty-rail-category-line-hover)" : "var(--tasty-rail-category-line)", margin: "3px 0" }} />;
-  const boundary = (title, hover, cap) => (
-    <button type="button" title={title} style={{ appearance: "none", border: 0, background: hover && !held ? "var(--tasty-overlay-hover)" : "transparent", cursor: "pointer", padding: "2px 0",
-      borderRadius: "var(--tasty-radius-sm)", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 22 }}>
-      {held ? <SwitchCap n={cap.n} active={cap.active} /> : line(hover)}
-    </button>
-  );
-  const av = (ch, active, dot) => (
-    <div style={{ position: "relative", display: "inline-flex" }}>
-      <IconButton active={active} aria-label={ch}><span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13 }}>{ch}</span></IconButton>
-      {dot && <Badge dot variant="primary" style={{ position: "absolute", top: 1, right: 1, pointerEvents: "none" }} />}
-    </div>
-  );
-  return (
-    <div className="anno" style={{ width: 52, flex: "none", display: "flex", flexDirection: "column", alignItems: "center",
-      background: "var(--tasty-bg-sidebar)", borderRight: "1px solid var(--tasty-separator)", padding: "10px 0", gap: 4, height: 360 }}>
-      <Dim style={{ top: -9, left: "50%", transform: "translateX(-50%)" }}>{held ? "Ctrl+Shift held" : "--- = category"}</Dim>
-      <img src={`${BASE}tasty-icon.png`} width="24" height="24" alt="" style={{ marginBottom: 4 }} />
-      <IconButton size="sm" aria-label="Expand">{ic.chevR}</IconButton>
-      {boundary("Workspaces", false, { n: "1", active: true })}
-      {av("A", true)}{av("S")}
-      {boundary("Services", true, { n: "2" })}
-      {av("I")}{av("A", false, true)}{av("D", false, true)}
-      {boundary("Archived (empty)", false, { n: "3" })}
-      <IconButton aria-label="New">{ic.plus}</IconButton>
-      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
-        <IconButton aria-label="Tools">{ic.tools}</IconButton>
-        <IconButton aria-label="Settings">{ic.settings}</IconButton>
-      </div>
-    </div>
-  );
-}
 
 function fakePane(label, focused, agent) {
   return (
@@ -412,7 +287,7 @@ function occPane(kind) {
   );
 }
 
-// ── Attention kinds — scale, badges, rail dot, tab/border priority ──
+// ── Attention kinds — scale, badges, tab/border priority ──
 const ATT_KINDS = [
   { id: "needs-input", name: "NeedsInput", rank: 30, tok: "--tasty-attention-needs-input", role: "accent-warning", what: "blocked — waiting on the human", live: true },
   { id: "approval", name: "Approval", rank: 20, tok: "(reserved)", role: "accent-agent", what: "an agent asks permission", live: false },
@@ -475,42 +350,6 @@ function AttentionRows() {
         <div key={cap} style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ width: 190, flex: "none", fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)" }}>{cap}</span>
           <div style={{ width: 212, flex: "none" }}><AttRow {...props} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function RailAvatar({ ch, dot, busy }) {
-  return (
-    <div style={{ position: "relative", display: "inline-flex" }}>
-      <IconButton aria-label={ch}><span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13 }}>{ch}</span></IconButton>
-      {(dot || busy) && (
-        <span aria-hidden style={{ position: "absolute", top: 1, right: 1, pointerEvents: "none",
-          width: "var(--tasty-status-dot-size-compact)", height: "var(--tasty-status-dot-size-compact)", borderRadius: "var(--tasty-radius-pill)",
-          background: dot ? `var(--tasty-status-dot-${dot})` : "var(--tasty-status-dot-success)",
-          boxShadow: "0 0 0 var(--tasty-status-dot-ring-width) var(--tasty-status-dot-ring)" }} />
-      )}
-    </div>
-  );
-}
-function AttentionRail() {
-  const cases = [
-    ["busy only", "B", null, true, "running — green"],
-    ["completion", "C", "completion", false, "finished — blue"],
-    ["needs-input", "N", "needs-input", false, "blocked — yellow"],
-    ["completion + busy", "CB", "completion", true, "blue wins"],
-    ["needs-input + completion", "NC", "needs-input", false, "yellow wins"],
-    ["all three", "A", "needs-input", true, "yellow wins"],
-  ];
-  return (
-    <div style={{ display: "flex", gap: 0, padding: "14px 12px", background: "var(--tasty-bg-sidebar)" }}>
-      {cases.map(([cap, ch, dot, busy, res]) => (
-        <div key={cap} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
-          padding: "0 6px", borderRight: "1px solid var(--tasty-separator)" }}>
-          <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)", textAlign: "center", minHeight: 24 }}>{cap}</span>
-          <RailAvatar ch={ch.slice(0, 1)} dot={dot} busy={busy} />
-          <span style={{ fontSize: 10, color: "var(--tasty-text-secondary)", textAlign: "center" }}>{res}</span>
         </div>
       ))}
     </div>
@@ -630,67 +469,93 @@ function DrillDownDemo({ initial = null }) {
   );
 }
 
+// The sidebar open beside a work area, and the same window collapsed: the bar is gone and the work area starts at the
+// window edge, with the reopen tab on it. Both are drawn side by side for the fixed view.
+function SidebarOpenAndCollapsed() {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)" }}>
+      <div style={{ display: "flex", flex: 1, minWidth: "var(--tasty-size-320)" }}>
+        <FullSidebar />
+        <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", minWidth: 120 }} />
+      </div>
+      <div style={{ position: "relative", flex: 1, minWidth: "var(--tasty-size-320)", height: 360, background: "var(--tasty-surface-terminal-focused-bg)" }}>
+        <BarReopenButton side="left" at="var(--tasty-space-md)" />
+      </div>
+    </div>
+  );
+}
+
+// The demo: Collapse closes the sidebar and leaves the reopen tab, and a press on the tab opens it again. The control
+// that was pressed goes as it is pressed, so the focus moves to the one that takes its place.
+function LiveSidebar() {
+  const [open, setOpen] = React.useState(true);
+  const ref = React.useRef(null);
+  const moved = React.useRef(false);
+  React.useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    ref.current?.querySelector(open ? 'button[aria-label="Collapse"]' : "[data-bar-reopen]")?.focus({ preventScroll: true });
+  }, [open]);
+  const toggle = (next) => { moved.current = true; setOpen(next); };
+  return (
+    <div ref={ref} style={{ display: "flex", width: "100%", height: 360 }}>
+      {open && <FullSidebar onCollapse={() => toggle(false)} />}
+      <div style={{ position: "relative", flex: 1, minWidth: 120, background: "var(--tasty-surface-terminal-focused-bg)" }}>
+        {!open && <BarReopenButton side="left" at="var(--tasty-space-md)" onClick={() => toggle(true)} />}
+      </div>
+    </div>
+  );
+}
+
 function Layouts() {
   return (
     <>
       {/* SIDEBAR */}
-      <Section id="sidebar" title="Sidebar & rail">
-        <Spec id="full-sidebar-collapsed-rail" title="Full sidebar ↔ collapsed rail"
-          when={<>The window's left navigation has two states. <b>Full (212px)</b> shows the wordmark, workspace list, and a footer of Tools / Plugins / Settings. <b>Collapsed (52px)</b> drops to an icon rail: workspaces become single-letter IconButtons, footer actions stack at the bottom. Same actions, same order, both states. Each expanded workspace row is <b>status dot + running count + name + notification</b>: every row is a workspace, so a per-row folder icon carries no information. A tab count is low-signal noise and is hidden; the running count shows activity beside the dot (idle / running / agent). The numeral appears from 1, its column stays empty at 0 so the name does not move, and an unread badge stays at the far right. The collapsed rail shows no count. A workspace that is a <b>local mirror of a remote instance</b> gets a small <b>sky remote-link glyph before its name</b> (a corner chip on the rail), a separate axis from the dot, so the dot stays execution-only.</>}>
+      <Section id="sidebar" title="Sidebar">
+        <Spec id="sidebar-open-and-collapsed" title="Sidebar — open and collapsed"
+          when={<>The sidebar has two states. <b>Open (212px)</b> shows the wordmark, the workspace list and a footer of Tools / Plugins / Settings. <b>Collapsed</b>, the bar is <b>gone</b>: nothing of it stays in the window, no icon rail and no letters, and the work area takes its room. Only the <b>bar reopen button</b> stays on the work area's edge, at the height of the Collapse button it answers, and a press on it opens the sidebar again (see Bar reopen button below). The Collapse button and the sidebar's shortcut both collapse it. Each workspace row is <b>status dot + running count + name + notification</b>: every row is a workspace, so a per-row folder icon carries no information. A tab count is low-signal noise and is hidden; the running count shows activity beside the dot (idle / running / agent). The numeral appears from 1, its column stays empty at 0 so the name does not move, and an unread badge stays at the far right. While the sidebar is collapsed no count, dot or badge of its rows is drawn anywhere. A workspace that is a <b>local mirror of a remote instance</b> gets a small <b>sky remote-link glyph before its name</b>, a separate axis from the dot, so the dot stays execution-only.</>}>
           <Stage variant="tight" grid>
-            <div style={{ display: "flex" }}>
-              <FullSidebar />
-              <CollapsedRail />
-              <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", minWidth: 120 }} />
-            </div>
+            <LiveSidebar />
           </Stage>
-          <Views><SidebarShortColumnViews /></Views>
+          <Views>
+            <View name="sidebar-open-and-collapsed" label="open, and collapsed with the reopen tab on the work area's edge" wide>
+              <SidebarOpenAndCollapsed />
+            </View>
+            <SidebarShortColumnViews />
+          </Views>
           <Meta
-            specs={[["full width", "212px"], ["rail width", "52px"], ["row anatomy", "dot · running count (from 1, column kept at 0) · name / [remote pill] · notification"], ["row height", <>~30px, <span className="tok">--tasty-radius-sm</span></>], ["active row", <><span className="tok">--tasty-surface-active</span> + 2px accent bar</>], ["mirror", "sky remote glyph before name / rail corner chip"], ["short column", "head and the summary + Tools / Plugins / Settings footer pinned; heading, rows and New Workspace scroll between them; only while they overflow, space-sm after New Workspace so its focus ring shows whole, the kit's 3px or the site's 4px (a part that fits is drawn as before and neither scrolls nor clips, so a ring on its last control draws whole); a change of active workspace scrolls just enough to show its row (not the first render; a workspace picked on the rail is a change when the sidebar expands, as the app); the scroll position is kept through the rail (as the app) · landing 701 to 1000: column 404"]]}
+            specs={[["open width", "212px"], ["collapsed", "no width: the bar is gone and only the bar reopen button stays, on the work area's edge"], ["row anatomy", "dot · running count (from 1, column kept at 0) · name / [remote pill] · notification"], ["row height", <>~30px, <span className="tok">--tasty-radius-sm</span></>], ["active row", <><span className="tok">--tasty-surface-active</span> + 2px accent bar</>], ["mirror", "sky remote glyph before name"], ["short column", "head and the summary + Tools / Plugins / Settings footer pinned; heading, rows and New Workspace scroll between them; only while they overflow, space-sm after New Workspace so its focus ring shows whole, the kit's 3px or the site's 4px (a part that fits is drawn as before and neither scrolls nor clips, so a ring on its last control draws whole); a change of active workspace scrolls just enough to show its row (not the first render; a workspace picked while the sidebar is collapsed is a change when it opens again); the scroll position is kept through a collapse · landing 701 to 1000: column 404"]]}
             tokens={[{ tok: "--tasty-accent-success", use: "running dot", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-accent-agent", use: "agent dot", color: "var(--tasty-accent-agent-raised)" }, { tok: "--tasty-accent-danger", use: "notification badge", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-workspace-mirror-fg", use: "mirror glyph (→ accent-remote / sky)", color: "var(--tasty-accent-remote)" }, { tok: "--tasty-surface-active", use: "active row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-primary", use: "active left bar", color: "var(--tasty-accent-primary-raised)" }]} />
           <Dont><b>Don't</b> give every row the same leading icon: when one kind fills the list, the icon is decoration, not information. Lead with the <b>status dot</b> and <b>running count</b>, which reflect activity, and let an unread <b>badge</b> earn the trailing slot.</Dont>
-          <Note>Active selection now reads through <b>surface fill + a 2px accent left bar</b> (the folder icon used to carry that accent). Footer order is fixed: <b>Tools → Plugins → Settings</b>, bottom-aligned; in the rail they become 28px IconButtons in the same order. <b>Mirror</b> (remote-linked) moved <b>off the status dot</b> onto its own leading glyph — the dot no longer carries a sky "remote" color, only execution (running / idle / agent); the glyph never collides with the attached <b>lavender ring</b> or the notification badge.</Note>
+          <Note>Active selection now reads through <b>surface fill + a 2px accent left bar</b> (the folder icon used to carry that accent). Footer order is fixed: <b>Tools → Plugins → Settings</b>, bottom-aligned. <b>Mirror</b> (remote-linked) moved <b>off the status dot</b> onto its own leading glyph — the dot no longer carries a sky "remote" color, only execution (running / idle / agent); the glyph never collides with the attached <b>lavender ring</b> or the notification badge.</Note>
         </Spec>
 
         <RunningCountSpec />
 
         <Spec id="workspace-categories-sidebar-folders" title="Workspace categories (sidebar folders)"
-          when={<>An opt-in grouping (<b>Settings › General › Workspace categories (folders)</b>, default off). The flat list splits into <b>collapsible category sections</b>: a disclosure header (chevron) over that category's workspace rows. The reserved <b>normal</b> category is always first and keeps the plain <b>"Workspaces"</b> label — it can't be renamed, deleted, or reordered. <b>Empty categories</b> (e.g. Archived) show the header only. In the <b>rail</b>, categories aren't labelled: each boundary becomes a clickable <b>horizontal <code>---</code> button</b>, with that category's avatars below it. Collapse state is per-category and shared across both. All category management is via <b>right-click</b> (no dedicated buttons) — see Overlays › Popups.</>}>
+          when={<>An opt-in grouping (<b>Settings › General › Workspace categories (folders)</b>, default off). The flat list splits into <b>collapsible category sections</b>: a disclosure header (chevron) over that category's workspace rows. The reserved <b>normal</b> category is always first and keeps the plain <b>"Workspaces"</b> label — it can't be renamed, deleted, or reordered. <b>Empty categories</b> (e.g. Archived) show the header only. Collapse state is per-category. All category management is via <b>right-click</b> (no dedicated buttons) — see Overlays › Popups.</>}>
           <Stage variant="tight" grid>
             <div style={{ display: "flex" }}>
               <CategoryFullSidebar />
-              <CategoryRail />
               <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", minWidth: 120 }} />
             </div>
           </Stage>
           <Meta
-            specs={[["header", <>band — <code>bg-app</code> face + hairline top/bottom, label <code>text-secondary</code> bold</>], ["count", "trailing workspace count; hidden on hover (+ takes the gutter)"], ["normal", "reserved · first · label “Workspaces”"], ["empty category", "header only, no rows"], ["rail boundary", <><code>---</code> full-width button</>], ["collapse", "per-category, shared full ↔ rail"], ["reorder", "drag row to another category"], ["gate", "Settings toggle (default off)"]]}
-            tokens={[{ tok: "--tasty-sidebar-category-header-bg", use: "header band face (one tier below the sidebar)", color: "var(--tasty-sidebar-category-header-bg)" }, { tok: "--tasty-sidebar-category-header-fg", use: "label + chevron", color: "var(--tasty-sidebar-category-header-fg)" }, { tok: "--tasty-sidebar-category-header-count-fg", use: "trailing count", color: "var(--tasty-sidebar-category-header-count-fg)" }, { tok: "--tasty-separator", use: <>band hairlines + list rules + <code>---</code> line</>, color: "var(--tasty-separator)" }, { tok: "--tasty-surface-active", use: "active row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-primary", use: "active left bar", color: "var(--tasty-accent-primary-raised)" }]} />
+            specs={[["header", <>band — <code>bg-app</code> face + hairline top/bottom, label <code>text-secondary</code> bold</>], ["count", "trailing workspace count; hidden on hover (+ takes the gutter)"], ["normal", "reserved · first · label “Workspaces”"], ["empty category", "header only, no rows"], ["collapse", "per-category"], ["reorder", "drag row to another category"], ["gate", "Settings toggle (default off)"]]}
+            tokens={[{ tok: "--tasty-sidebar-category-header-bg", use: "header band face (one tier below the sidebar)", color: "var(--tasty-sidebar-category-header-bg)" }, { tok: "--tasty-sidebar-category-header-fg", use: "label + chevron", color: "var(--tasty-sidebar-category-header-fg)" }, { tok: "--tasty-sidebar-category-header-count-fg", use: "trailing count", color: "var(--tasty-sidebar-category-header-count-fg)" }, { tok: "--tasty-separator", use: "band hairlines + list rules", color: "var(--tasty-separator)" }, { tok: "--tasty-surface-active", use: "active row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-primary", use: "active left bar", color: "var(--tasty-accent-primary-raised)" }]} />
           <Note>Backend invariants honoured: <code>normal</code> reserved &amp; pinned top; category order = section order; <code>collapsed</code> persisted in <code>layout.json</code>; empty categories allowed (no auto-delete). Toggle off → the flat single "Workspaces" list above, unchanged.</Note>
         </Spec>
 
-        <Spec id="rail-marks-category-line-and-mirror-chip" title="Rail marks — category line and mirror chip"
-          when={<>Two rail marks were too faint on <code>bg-sidebar</code>. <b>Category <code>---</code> line</b>: drawn in the idle avatar glyph ink (<span className="tok">--tasty-rail-category-line</span> → text-muted) at <b>2px</b> (<span className="tok">--tasty-rail-category-line-width</span> → focus-ring-width), 24 long with round ends. One colour for every category, including the one holding the active workspace: the active avatar already carries the accent, and the line marks a boundary, not a selection. Hover and pressed lift the line to text-secondary on the usual overlay bed. The modifier keycap that replaces it is unchanged. The flat-mode top divider uses the same line (28 long) so both rail modes look the same. <b>Mirror chip</b>: same 12 circle and 8 glyph, plus a full-strength <b>1px sky edge</b> (<span className="tok">--tasty-workspace-mirror-chip-border</span> → workspace-mirror-fg). The bed stays <code>bg-sidebar</code> so the glyph keeps its contrast, and the 2px halo still cuts it out of an active fill.</>}>
-          <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
-            <RailMarksBoard /><RailMarksBoard theme="latte" />
-          </Stage>
-          <Meta
-            specs={[["line", "24 × 2 · radius-pill · centred in the 36 × 16 button"], ["line idle", "rail-category-line → text-muted"], ["line hover / pressed", "rail-category-line-hover → text-secondary · bed overlay-hover / overlay-active"], ["active category", "same colour (no accent)"], ["flat divider", "28 × 2 · rail-category-line"], ["chip", "12 circle · 1px edge · 8 glyph · 2px bg-sidebar halo"], ["chip edge", "workspace-mirror-chip-border → workspace-mirror-fg (accent-remote)"], ["contrast", "line ≥ 3:1 non-text (Mocha ≈ 8:1, Latte ≈ 4.9:1 on bg-sidebar)"]]}
-            tokens={[{ tok: "--tasty-rail-category-line-length", use: "line 24 (2026-10-14)" }, { tok: "--tasty-rail-flat-divider-length", use: "flat top divider 28" }, { tok: "--tasty-workspace-mirror-chip-size", use: "mirror chip 12" }, { tok: "--tasty-rail-category-line", use: "idle line", color: "var(--tasty-rail-category-line)" }, { tok: "--tasty-rail-category-line-hover", use: "hover / pressed line", color: "var(--tasty-rail-category-line-hover)" }, { tok: "--tasty-rail-category-line-width", use: "2 — exception to the 1px rule" }, { tok: "--tasty-workspace-mirror-chip-border", use: "chip edge", color: "var(--tasty-workspace-mirror-chip-border)" }, { tok: "--tasty-workspace-mirror-chip-bg", use: "chip bed", color: "var(--tasty-workspace-mirror-chip-bg)" }]} />
-          <Note>The 2px line is a mark at avatar-glyph weight, not a box edge, so the 1px border rule still holds for borders. Move and attach-refusal chips keep their current look: they are short-lived states with their own coloured glyph, so no edge is added for now.</Note>
-        </Spec>
-
         <Spec id="category-quick-switch-ctrl-shift-held" title="Category quick-switch — Ctrl+Shift held"
-          when={<>A keyboard axis over the folders: holding <b>Ctrl+Shift</b> (rebindable) previews <b>Ctrl+Shift+1–9 / 0</b> to jump <b>between categories</b>, the way <b>Alt</b> jumps between workspaces and <b>Ctrl</b> between tabs. Each category gets a switch keycap: in the <b>full</b> sidebar it's <b>right-aligned on the header</b> (the chevron is kept — it carries collapse state and its auto-expand rotation); in the <b>rail</b> it sits on the <code>---</code> boundary. The reserved <b>normal</b> category is <b>1</b>. This and the workspace overlay are <b>modifier-exclusive</b>, so rows keep their status dots while headers show keycaps. See Overlays › Popups → Switch-number overlay for the full spec.</>}>
+          when={<>A keyboard axis over the folders: holding <b>Ctrl+Shift</b> (rebindable) previews <b>Ctrl+Shift+1–9 / 0</b> to jump <b>between categories</b>, the way <b>Alt</b> jumps between workspaces and <b>Ctrl</b> between tabs. Each category gets a switch keycap, <b>right-aligned on the header</b> (the chevron is kept — it carries collapse state and its auto-expand rotation). The reserved <b>normal</b> category is <b>1</b>. This and the workspace overlay are <b>modifier-exclusive</b>, so rows keep their status dots while headers show keycaps. See Overlays › Popups → Switch-number overlay for the full spec.</>}>
           <Stage variant="tight" grid>
             <div style={{ display: "flex" }}>
               <CategoryFullSidebar held />
-              <CategoryRail held />
               <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)", minWidth: 120 }} />
             </div>
           </Stage>
           <Meta
-            specs={[["trigger", <>Ctrl+Shift held (rebindable)</>], ["full placement", "trailing keycap on header — chevron kept"], ["rail placement", <>keycap on the <code>---</code> boundary</>], ["range", "1–9 + 0; 11th category on: none"], ["reserved", "normal (“Workspaces”) = 1"], ["auto-expand", "collapsed target rotates open on switch"], ["last-active", "lands on category's last-focused ws"]]}
+            specs={[["trigger", <>Ctrl+Shift held (rebindable)</>], ["placement", "trailing keycap on header — chevron kept"], ["range", "1–9 + 0; 11th category on: none"], ["reserved", "normal (“Workspaces”) = 1"], ["auto-expand", "collapsed target rotates open on switch"], ["last-active", "lands on category's last-focused ws"]]}
             tokens={[{ tok: "--tasty-switch-overlay-bg", use: "keycap fill", color: "var(--tasty-switch-overlay-bg)" }, { tok: "--tasty-switch-overlay-active-bg", use: "active category", color: "var(--tasty-switch-overlay-active-bg)" }, { tok: "--tasty-switch-overlay-border", use: "keycap edge", color: "var(--tasty-switch-overlay-border)" }, { tok: "--tasty-surface-active", use: "landed ws row", color: "var(--tasty-surface-active)" }]} />
           <Note>Reuses the switch-overlay keycap and all <span className="tok">--tasty-switch-overlay-*</span> tokens — no new tokens. <b>Auto-expand</b>: switching to a collapsed category opens it (chevron rotates, rows reveal) and persists <code>collapsed:false</code>. <b>Last-active</b>: the landed workspace uses the ordinary active treatment (<span className="tok">--tasty-surface-active</span> + 2px accent bar) — no separate cue.</Note>
         </Spec>
@@ -948,7 +813,7 @@ function Layouts() {
       {/* ATTENTION */}
       <Section id="attention" title="Attention kinds">
         <Spec id="the-scale-kind-color-rank" title="The scale — kind → color → rank"
-          when={<>A background subject (agent, task, remote session) raises <b>attention</b> on a target. Attention is a <b>scale, not a pair of colors</b>: each <b>kind</b> takes one semantic slot (<span className="tok">--tasty-attention-&lt;kind&gt;</span>) that borrows an existing accent role, plus a <b>rank</b>. Every channel that renders attention — workspace badge, collapsed rail dot, tab title, surface border — reads the same slot, so adding a kind is one token line per channel and no new logic.</>}>
+          when={<>A background subject (agent, task, remote session) raises <b>attention</b> on a target. Attention is a <b>scale, not a pair of colors</b>: each <b>kind</b> takes one semantic slot (<span className="tok">--tasty-attention-&lt;kind&gt;</span>) that borrows an existing accent role, plus a <b>rank</b>. Every channel that renders attention — workspace badge, tab title, surface border — reads the same slot, so adding a kind is one token line per channel and no new logic.</>}>
           <Stage variant="tight" grid><div style={{ padding: 14, background: "var(--tasty-bg-panel)" }}><AttentionScale /></div></Stage>
           <Meta
             specs={[["kinds (live)", "needs-input · completion"], ["reserved", "error (rank 40) · approval (rank 20)"], ["rank spacing", "10 — a future kind slots between without renumbering"], ["collision rule", "highest rank takes the single visual slot"], ["contrast", "fill × on-accent fg — both live kinds clear 4.5:1"]]}
@@ -957,21 +822,12 @@ function Layouts() {
         </Spec>
 
         <Spec id="workspace-row-one-or-two-count-badges" title="Workspace row — one or two count badges"
-          when={<>The expanded sidebar row can carry a badge per kind. <b>The trailing slot is the badge slot</b>: with one kind present it sits there regardless of which kind it is, so a row never shifts its badge position by kind. With both, <b>NeedsInput leads and Completion trails</b> — higher rank reads first in a left-to-right scan — separated by <span className="tok">--tasty-badge-group-gap</span>. Counts over two digits collapse to <code>99+</code> for both kinds.</>}>
+          when={<>The sidebar row can carry a badge per kind. <b>The trailing slot is the badge slot</b>: with one kind present it sits there regardless of which kind it is, so a row never shifts its badge position by kind. With both, <b>NeedsInput leads and Completion trails</b> — higher rank reads first in a left-to-right scan — separated by <span className="tok">--tasty-badge-group-gap</span>. Counts over two digits collapse to <code>99+</code> for both kinds.</>}>
           <Stage variant="tight" grid><AttentionRows /></Stage>
           <Meta
             specs={[["slot", "row trailing edge — kind-independent"], ["order (both)", "needs-input → completion"], ["gap", <span className="tok">--tasty-badge-group-gap</span>], ["overflow", "99+ — both kinds"], ["height", "16px badge, micro 10px numerals"]]}
             tokens={[{ tok: "--tasty-badge-warning-bg", use: "NeedsInput badge fill", color: "var(--tasty-badge-warning-bg)" }, { tok: "--tasty-badge-warning-fg", use: "NeedsInput numeral", color: "var(--tasty-badge-warning-fg)" }, { tok: "--tasty-badge-primary-bg", use: "Completion badge fill", color: "var(--tasty-badge-primary-bg)" }, { tok: "--tasty-badge-primary-fg", use: "Completion numeral", color: "var(--tasty-badge-primary-fg)" }, { tok: "--tasty-badge-group-gap", use: "4px between the two" }]} />
           <Dont><b>Don't</b> reserve an empty slot for the missing kind. A fixed two-slot row makes every quiet workspace look like it has holes in it; the group is inline and collapses to the count that exists.</Dont>
-        </Spec>
-
-        <Spec id="collapsed-rail-one-dot-highest-rank-wins" title="Collapsed rail — one dot, highest rank wins"
-          when={<>The rail has one dot slot per workspace (the <b>compact 6px</b> dot, <span className="tok">--tasty-status-dot-size-compact</span> — the rail is 24px-class chrome) and no room for a number, so the dot answers <b>“what is the most urgent thing here”</b>, not “how many”. It is <b>always a single dot</b>, colored by the highest-ranked live state: <b>NeedsInput › Completion › busy/running</b>. Two dots were considered and rejected — at 6px on the rail a second dot reads as noise, still carries no count, and breaks the one-slot alignment the rail depends on. The count is one click away in the expanded sidebar.</>}>
-          <Stage variant="tight" grid><AttentionRail /></Stage>
-          <Meta
-            specs={[["slot", "1 dot, top-right of the avatar"], ["size", <>6 · <span className="tok">--tasty-status-dot-size-compact</span></>], ["ring", <>1.5px <span className="tok">--tasty-status-dot-ring</span> (→ bg-sidebar) on <b>every</b> dot, busy included — keeps the dot legible over any avatar</>], ["order", "needs-input › completion › busy"], ["count", "not shown — expand the sidebar"]]}
-            tokens={[{ tok: "--tasty-status-dot-needs-input", use: "rail dot — NeedsInput", color: "var(--tasty-status-dot-needs-input)" }, { tok: "--tasty-status-dot-completion", use: "rail dot — Completion", color: "var(--tasty-status-dot-completion)" }, { tok: "--tasty-status-dot-success", use: "rail dot — busy/running", color: "var(--tasty-status-dot-success)" }, { tok: "--tasty-status-dot-size-compact", use: "6px" }, { tok: "--tasty-status-dot-ring", use: "cut-out ring (→ bg-sidebar)", color: "var(--tasty-status-dot-ring)" }, { tok: "--tasty-status-dot-ring-width", use: "1.5px — OFF-SCALE hairline" }]} />
-          <Note><b>Attention beats activity.</b> Busy-green says “something is happening”, which is the normal state of this product and the least actionable thing on the rail; both attention kinds are events that want a human. The previous code already preferred highlight over busy — this makes it a rule.</Note>
         </Spec>
 
         <Spec id="tab-title-surface-border-the-priority-ladder" title="Tab title & surface border — the priority ladder"
@@ -1008,7 +864,7 @@ function Layouts() {
         {GalleryLoadingPrelayout ? <GalleryLoadingPrelayout /> : null}
       </Section>
 
-      <Section id="notifsummary" title="Notifications summary (LNB · rail)">
+      <Section id="notifsummary" title="Notifications summary (LNB)">
         {true ? <GalleryNotifications_Lnb /> : null}
       </Section>
 

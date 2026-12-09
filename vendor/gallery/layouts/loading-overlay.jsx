@@ -5,7 +5,7 @@ import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlay
 import { Spec, Stage, Meta, Dont } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Layouts › Loading overlay (2026-10-16, request loading-spinner-overlay).
-// A Spinner laid OVER existing content on four placements: surface · tab · LNB card · rail avatar.
+// A Spinner laid OVER existing content on three placements: surface · tab · LNB card.
 // Every specimen is an off / on pair at identical geometry. Mounted by layouts/index.jsx as <GalleryLoadingOverlay />.
 
 
@@ -118,27 +118,6 @@ function LRow({ name = "build-farm", status = "running", active, hover, attached
 }
 const LnbBed = ({ children }) => <div style={{ background: "var(--tasty-bg-sidebar)", padding: "var(--tasty-space-xs) 0" }}>{children}</div>;
 
-// ── rail avatar: 36 box · initial · corner chips · attached ring · overlay ring ──
-// mirror: true draws the live remote chip, "offline" the not-live one (border-control edge, glyph-dim glyph), as the
-// saved remote row's rail chip in ui_kits/terminal/overlays/remote_row.jsx. The refusal chip only goes with "offline".
-function LAv({ ch = "B", state = "idle", notif, ring, mirror, move, refused, loading, keycap, boxes, rm }) {
-  const bg = state === "active" ? "var(--tasty-overlay-active)" : state === "hover" ? "var(--tasty-overlay-hover)" : "transparent";
-  const chip = { position: "absolute", pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-bg-sidebar)", boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" };
-  return (
-    <div style={{ position: "relative", display: "inline-flex", flex: "none" }}>
-      <span style={{ width: "var(--tasty-size-36)", height: "var(--tasty-size-36)", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--tasty-radius)", background: bg,
-        fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-font-size-body)", color: state === "active" ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{ch}</span>
-      <LoadingOverlay kind="rail" visible={!!loading} reducedMotion={rm} style={boxes ? BOX : undefined} />
-      {ring && <span style={{ position: "absolute", inset: 1, borderRadius: "var(--tasty-radius)", outline: "var(--tasty-status-dot-attached-ring-width) solid var(--tasty-accent-attached)", outlineOffset: "var(--tasty-status-dot-attached-ring-offset)", pointerEvents: "none" }} />}
-      {notif && <span style={{ position: "absolute", top: -1, right: -1, pointerEvents: "none" }}><Badge dot variant="primary" style={{ boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" }} /></span>}
-      {mirror && <span style={{ ...chip, bottom: -1, right: -1, width: "var(--tasty-workspace-mirror-chip-size)", height: "var(--tasty-workspace-mirror-chip-size)", border: "var(--tasty-border-width) solid " + (mirror === "offline" ? "var(--tasty-border-control)" : "var(--tasty-workspace-mirror-chip-border)"), background: "var(--tasty-workspace-mirror-chip-bg)", color: mirror === "offline" ? "var(--tasty-glyph-dim)" : "var(--tasty-workspace-mirror-fg)" }}><Icon name="remote" size="var(--tasty-size-8)" /></span>}
-      {move && <span style={{ ...chip, bottom: -1, left: -1, width: "var(--tasty-move-source-chip-size)", height: "var(--tasty-move-source-chip-size)", color: "var(--tasty-move-source-glyph)" }}><Icon name="move" size="var(--tasty-move-source-chip-glyph-size)" /></span>}
-      {refused && <span style={{ ...chip, top: -1, left: -1, width: "var(--tasty-attach-refusal-chip-size)", height: "var(--tasty-attach-refusal-chip-size)", color: "var(--tasty-attach-refusal-glyph)" }}><Icon name="alertTriangle" size="var(--tasty-attach-refusal-chip-glyph-size)" /></span>}
-      {keycap && <span style={{ position: "absolute", top: "50%", left: "50%", width: "var(--tasty-switch-overlay-size)", height: "var(--tasty-switch-overlay-size)", transform: "translate(-50%,-50%)" }}><SwitchCap n={keycap} active={state === "active"} /></span>}
-    </div>
-  );
-}
-const RailBed = ({ children }) => <div style={{ display: "inline-flex", padding: "var(--tasty-space-sm)", background: "var(--tasty-bg-sidebar)" }}>{children}</div>;
 
 // ── surfaces ──
 // focused (default): the terminal holds key focus (it draws its cursor, and the small search bar below shows
@@ -191,8 +170,8 @@ function WebViewSurface() {
 function MiniWindow({ loading, rm }) {
   return (
     <div style={{ display: "flex", width: "var(--tasty-size-560)", maxWidth: "100%", height: "var(--tasty-size-200)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-      <div style={{ width: 52, flex: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--tasty-size-2)", padding: "var(--tasty-space-sm) 0", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-        <LAv ch="T" /><LAv ch="B" state="active" mirror loading={loading} rm={rm} /><LAv ch="S" notif />
+      <div style={{ width: "var(--tasty-size-160)", flex: "none", padding: "var(--tasty-space-xs) 0", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)", overflow: "hidden" }}>
+        <LRow name="tasty" /><LRow name="build-server" active mirror loading={loading} rm={rm} /><LRow name="scratch" notif={1} />
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", background: "var(--tasty-surface-raised)", overflow: "hidden" }}>
@@ -207,8 +186,8 @@ function MiniWindow({ loading, rm }) {
 function GalleryLoadingOverlay() {
   return (
     <>
-      <Spec id="loading-overlay-four-placements-over-existing-content" title="Loading overlay — four placements over existing content"
-        when={<>While a slow request runs (first: <b>remote attach</b> adding its structure) a <b>LoadingOverlay</b> is drawn <b>on top of what is already there</b>. The <b>part itself</b> adds no tab, pane, slot or "Loading…" title and never touches the stored name. (2026-10-19) This is the part's responsibility only: when the user asks for a new tab or split, the <b>client first lays out a normal tab / split</b> and the part is drawn on it — see <i>Pre-layout</i> below. Each placement has a fixed box (dashed below = the overlay rect): <b>surface</b> = the surface rect, spinner 16 on a 24 bed bottom-right · <b>tab</b> = the 14 kind-icon slot · <b>LNB card</b> = the 16 dot slot · <b>rail</b> = the 36 avatar, a 28 ring around the initial. Ink is one token everywhere. The overlay has <b>no hit-test and no focus</b>: click, drag, hover, close, select and keys behave as if it were not there. The caller passes the rect and <code>visible</code>; the part owns no timers.</>}>
+      <Spec id="loading-overlay-three-placements-over-existing-content" title="Loading overlay — three placements over existing content"
+        when={<>While a slow request runs (first: <b>remote attach</b> adding its structure) a <b>LoadingOverlay</b> is drawn <b>on top of what is already there</b>. The <b>part itself</b> adds no tab, pane, slot or "Loading…" title and never touches the stored name. (2026-10-19) This is the part's responsibility only: when the user asks for a new tab or split, the <b>client first lays out a normal tab / split</b> and the part is drawn on it — see <i>Pre-layout</i> below. Each placement has a fixed box (dashed below = the overlay rect): <b>surface</b> = the surface rect, spinner 16 on a 24 bed bottom-right · <b>tab</b> = the 14 kind-icon slot · <b>LNB card</b> = the 16 dot slot. Ink is one token everywhere. The overlay has <b>no hit-test and no focus</b>: click, drag, hover, close, select and keys behave as if it were not there. The caller passes the rect and <code>visible</code>; the part owns no timers.</>}>
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
@@ -216,13 +195,12 @@ function GalleryLoadingOverlay() {
               <Pair label="surface" off={<TermSurface />} on={<TermSurface loading boxes />} />
               <Pair label="tab" off={<TabBed><LTab active /></TabBed>} on={<TabBed><LTab active loading boxes /></TabBed>} />
               <Pair label="LNB card" off={<LnbBed><LRow active /></LnbBed>} on={<LnbBed><LRow active loading boxes /></LnbBed>} />
-              <Pair label="rail avatar" off={<RailBed><LAv state="active" /></RailBed>} on={<RailBed><LAv state="active" loading boxes /></RailBed>} />
             </Themed>
           ))}
         </Stage>
         <Meta
-          specs={[["surface", "rect = surface · bed 24 bottom-right, inset 8 · spinner 16"], ["tab", "rect = kind-icon slot 14 · bed = cell fill · spinner 14"], ["LNB card", "rect = dot slot 16 × title line · bed = row fill · spinner 14"], ["rail", "rect = avatar 36 · no bed · ring 28, 2px"], ["mask", "none — no dim, no scrim, nothing outside the box"], ["input", "pointer-events none · never focused"], ["lifetime", "caller: visible + rect; no network/journal/timer state"], ["geometry", "unchanged on/off — tab count, widths, title, surface rect, PTY grid, LNB rows"]]}
-          tokens={[{ tok: "--tasty-loading-overlay-indicator", use: "→ spinner-indicator → accent-primary", color: "var(--tasty-loading-overlay-indicator)" }, { tok: "--tasty-loading-overlay-surface-bed-bg", use: "→ surface-raised", color: "var(--tasty-loading-overlay-surface-bed-bg)" }, { tok: "--tasty-loading-overlay-surface-bed-border", use: "→ border-default", color: "var(--tasty-loading-overlay-surface-bed-border)" }, { tok: "--tasty-loading-overlay-tab-size", use: "→ tab-icon-size 14" }, { tok: "--tasty-loading-overlay-lnb-size", use: "→ icon-size-sm 14" }, { tok: "--tasty-loading-overlay-rail-size", use: "→ size-28" }, { tok: "--tasty-loading-overlay-surface-inset", use: "→ space-sm 8" }]} />
+          specs={[["surface", "rect = surface · bed 24 bottom-right, inset 8 · spinner 16"], ["tab", "rect = kind-icon slot 14 · bed = cell fill · spinner 14"], ["LNB card", "rect = dot slot 16 × title line · bed = row fill · spinner 14"], ["mask", "none — no dim, no scrim, nothing outside the box"], ["input", "pointer-events none · never focused"], ["lifetime", "caller: visible + rect; no network/journal/timer state"], ["geometry", "unchanged on/off — tab count, widths, title, surface rect, PTY grid, LNB rows"]]}
+          tokens={[{ tok: "--tasty-loading-overlay-indicator", use: "→ spinner-indicator → accent-primary", color: "var(--tasty-loading-overlay-indicator)" }, { tok: "--tasty-loading-overlay-surface-bed-bg", use: "→ surface-raised", color: "var(--tasty-loading-overlay-surface-bed-bg)" }, { tok: "--tasty-loading-overlay-surface-bed-border", use: "→ border-default", color: "var(--tasty-loading-overlay-surface-bed-border)" }, { tok: "--tasty-loading-overlay-tab-size", use: "→ tab-icon-size 14" }, { tok: "--tasty-loading-overlay-lnb-size", use: "→ icon-size-sm 14" }, { tok: "--tasty-loading-overlay-surface-inset", use: "→ space-sm 8" }]} />
       </Spec>
 
       <Spec id="tab-the-spinner-takes-the-kind-icon-slot-nothing-else" title="Tab — the spinner takes the kind-icon slot, nothing else"
@@ -247,7 +225,7 @@ function GalleryLoadingOverlay() {
       </Spec>
 
       <Spec id="lnb-card-the-spinner-takes-the-dot-slot" title="LNB card — the spinner takes the dot slot"
-        when={<>On the expanded sidebar the spinner sits in the card's <b>16 dot slot</b> (title-line height) over the status dot and, if present, the attached ring, on a bed of the row's current fill. Title, <b>REMOTE</b> pill, subtitle, description, notification badge, active accent bar and hover are untouched; the ring and dot come back as they are when loading ends. Only the loading card changes; no other card and no part of the LNB is covered. The <b>Alt switch keycap</b> draws above it. Works the same with categories on or off. A card inside a <b>collapsed category</b> is not drawn, and its category header (and rail <code>---</code> button) shows <b>nothing</b>: it follows the existing collapse rule.</>}>
+        when={<>On the expanded sidebar the spinner sits in the card's <b>16 dot slot</b> (title-line height) over the status dot and, if present, the attached ring, on a bed of the row's current fill. Title, <b>REMOTE</b> pill, subtitle, description, notification badge, active accent bar and hover are untouched; the ring and dot come back as they are when loading ends. Only the loading card changes; no other card and no part of the LNB is covered. The <b>Alt switch keycap</b> draws above it. Works the same with categories on or off. A card inside a <b>collapsed category</b> is not drawn, and its category header shows <b>nothing</b>: it follows the existing collapse rule.</>}>
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
@@ -261,28 +239,8 @@ function GalleryLoadingOverlay() {
           ))}
         </Stage>
         <Meta
-          specs={[["covers", "status dot + attached ring (dot slot 16)"], ["bed", "bg-sidebar + the row fill (surface-active / overlay-hover)"], ["kept", "title · REMOTE · subtitle · description · badge · accent bar · hover"], ["Alt keycap", "above the spinner"], ["categories", "same on/off"], ["collapsed category", "card not drawn · header and rail --- show nothing"]]}
+          specs={[["covers", "status dot + attached ring (dot slot 16)"], ["bed", "bg-sidebar + the row fill (surface-active / overlay-hover)"], ["kept", "title · REMOTE · subtitle · description · badge · accent bar · hover"], ["Alt keycap", "above the spinner"], ["categories", "same on/off"], ["collapsed category", "card not drawn · header shows nothing"]]}
           tokens={[{ tok: "--tasty-loading-overlay-lnb-size", use: "→ icon-size-sm 14" }, { tok: "--tasty-workspace-dot-slot", use: "→ size-16 (rect)" }]} />
-      </Spec>
-
-      <Spec id="rail-avatar-a-ring-around-the-initial" title="Rail avatar — a ring around the initial"
-        when={<>The four avatar corners are taken (TL refusal · TR attention dot · BL move · BR mirror) and the initial is the avatar's identity, so the spinner is a <b>28 ring around the initial</b> with no bed. The initial stays readable inside it. Corner chips keep their 2px <code>bg-sidebar</code> halo and draw <b>above</b> the ring, so they cut it cleanly; the attached ring (square, lavender) sits outside it. Active, hover and the Ctrl+Alt switch keycap behave as today; the keycap draws above.</>}>
-        <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
-          {THEMES.map(([label, attr]) => (
-            <Themed key={label} attr={attr}>
-              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
-              <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap" }}>
-                {[["idle", {}], ["active", { state: "active" }], ["hover", { state: "hover" }], ["notif", { notif: true }], ["attached ring", { ring: true }], ["mirror", { mirror: true }], ["move", { move: true }], ["remote refused", { mirror: "offline", refused: true }],
-                  ["idle with all four corners", { notif: true, mirror: "offline", move: true, refused: true }], ["keycap above", { keycap: "2" }]].map(([c, p]) => (
-                  <Pair key={c} label={c} off={<RailBed><LAv {...p} /></RailBed>} on={<RailBed><LAv {...p} loading /></RailBed>} />
-                ))}
-              </div>
-            </Themed>
-          ))}
-        </Stage>
-        <Meta
-          specs={[["ring", "28 · 2px · centred on the 36 avatar"], ["initial", "kept, inside the ring"], ["corner chips", "above the ring (halo cuts it)"], ["attached ring", "unchanged, outside"], ["collapsed category", "avatar not drawn · nothing on ---"]]}
-          tokens={[{ tok: "--tasty-loading-overlay-rail-size", use: "→ size-28" }]} />
       </Spec>
 
       <Spec id="surface-corner-bed-content-stays-live" title="Surface — corner bed, content stays live"
@@ -304,12 +262,12 @@ function GalleryLoadingOverlay() {
       </Spec>
 
       <Spec id="all-three-at-once-ui-scale-reduced-motion-timing" title="All three at once · UI scale · reduced motion · timing"
-        when={<>One request can light the rail avatar (or LNB card), the tab and the surface together; each is switched independently by its caller. The overlay appears only if the request is still running after <span className="tok">--tasty-loading-overlay-delay</span> (200), so fast round trips never flash; it appears and disappears <b>without a fade</b> (the arc is the motion) and goes the instant loading ends, showing the content as it is at that moment. Rotation is Spinner's 900ms period. With <b>reduced motion</b> it is a <b>still arc</b> on its track, not three dots: dots read as a typing or ellipsis mark and do not fit in a 14 slot or around an initial. Sizes are tokens, so they follow <code>--tasty-ui-scale</code>; stroke stays 2px at 1×.</>}>
+        when={<>One request can light the LNB card, the tab and the surface together; each is switched independently by its caller. The overlay appears only if the request is still running after <span className="tok">--tasty-loading-overlay-delay</span> (200), so fast round trips never flash; it appears and disappears <b>without a fade</b> (the arc is the motion) and goes the instant loading ends, showing the content as it is at that moment. Rotation is Spinner's 900ms period. With <b>reduced motion</b> it is a <b>still arc</b> on its track, not three dots: dots read as a typing or ellipsis mark and do not fit in a 14 slot. Sizes are tokens, so they follow <code>--tasty-ui-scale</code>; stroke stays 2px at 1×.</>}>
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexDirection: "column", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
               <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
-              <Pair label="rail + tab + surface" off={<MiniWindow />} on={<MiniWindow loading />} />
+              <Pair label="LNB card + tab + surface" off={<MiniWindow />} on={<MiniWindow loading />} />
               <div>{cap("reduced motion · still arc")}<MiniWindow loading rm /></div>
             </Themed>
           ))}
@@ -321,7 +279,6 @@ function GalleryLoadingOverlay() {
                   <div style={{ zoom: z, display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
                     <TabBed><LTab active loading busy width="var(--tasty-size-140)" /></TabBed>
                     <LnbBed><LRow active loading /></LnbBed>
-                    <RailBed><LAv state="active" mirror notif loading /></RailBed>
                   </div>
                 </div>
               ))}
@@ -335,7 +292,7 @@ function GalleryLoadingOverlay() {
 
       <Spec id="labels-and-tooltips" title="Labels and tooltips">
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-sm)", minHeight: 0 }}>
-          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>The overlay has no tooltip of its own (no hit-test). The existing tab / avatar / card tooltip gains a second line from the caller's key; screen readers get the same string as the overlay's label.</span>
+          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>The overlay has no tooltip of its own (no hit-test). The existing tab / card tooltip gains a second line from the caller's key; screen readers get the same string as the overlay's label.</span>
         </Stage>
         <Meta
           specs={[["loading.generic", "en Loading… · ko 불러오는 중… · ja 読み込み中…"], ["loading.remote_attach", "en Attaching… · ko 연결하는 중… · ja 接続中…"], ["tooltip", "existing tooltip + second line (muted)"], ["a11y", "role=status on the overlay, label = same key"]]} />
@@ -345,4 +302,4 @@ function GalleryLoadingOverlay() {
   );
 }
 
-export { GalleryLoadingOverlay, LTab, LRow, LAv, TermSurface, TabBed, LnbBed, RailBed, Themed, THEMES, mono, cap, LoadingOverlay, Arrow, OverflowStrip, DocSurface, WebViewSurface, MiniWindow };
+export { GalleryLoadingOverlay, LTab, LRow, TermSurface, TabBed, LnbBed, Themed, THEMES, mono, cap, LoadingOverlay, Arrow, OverflowStrip, DocSurface, WebViewSurface, MiniWindow };

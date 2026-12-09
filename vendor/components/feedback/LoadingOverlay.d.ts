@@ -5,8 +5,8 @@ export interface LoadingOverlayRect { x: number | string; y: number | string; wi
 export interface LoadingOverlayProps extends React.HTMLAttributes<HTMLSpanElement> {
   /** Show or hide. The caller owns the request lifetime and the loading-overlay-delay. Default true. */
   visible?: boolean;
-  /** Placement: surface (corner bed) · tab (kind-icon slot) · lnb (workspace dot slot) · rail (ring around the avatar initial). */
-  kind?: "surface" | "tab" | "lnb" | "rail";
+  /** Placement: surface (corner bed) · tab (kind-icon slot) · lnb (workspace dot slot). */
+  kind?: "surface" | "tab" | "lnb";
   /** Target rect relative to the positioned parent. Omit to fill the parent (inset 0). */
   rect?: LoadingOverlayRect;
   /** tab / lnb only: the slot bed = the cell's or row's current resolved fill, so the glyph under it is covered. */

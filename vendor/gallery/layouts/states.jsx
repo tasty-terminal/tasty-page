@@ -15,7 +15,7 @@ export const STATES = {
   "one-area-swapped-list-detail-back": [
     "DrillDown back bar"
   ],
-  "full-sidebar-collapsed-rail": [
+  "sidebar-open-and-collapsed": [
     "Workspace row"
   ],
   "bar-reopen-button-one-tab-on-each-edge": [

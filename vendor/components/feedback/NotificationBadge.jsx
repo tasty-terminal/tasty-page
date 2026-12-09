@@ -9,7 +9,7 @@ import { Icon } from "../core/Icon";
  *   count <= 0 → nothing is drawn (no "0" pill)
  *   count > max (99) → "99+"
  * NotificationBadgeGroup draws the three levels in the fixed order
- * error › warning › info, skipping zeros; row (LNB, popup toolbar) or column (rail).
+ * error › warning › info, skipping zeros; in a row (LNB, popup toolbar) or stacked in a column.
  * Separate axis from surface attention: never sum these with Badge counts.
  */
 export const NOTIFICATION_LEVELS = {

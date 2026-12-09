@@ -85,11 +85,11 @@
   /* ── Dimension scale (value = px) ─────────────────────────── */
   --tasty-size-0:   0;
   --tasty-size-1:   1px;
-  --tasty-size-1-5: 1.5px; /* rail dot cut-out ring — OFF-SCALE hairline (2026-10-07) */
+  --tasty-size-1-5: 1.5px; /* OFF-SCALE hairline (2026-10-07), first used for the dropped rail dot's cut-out ring */
   --tasty-size-2:   2px;
   --tasty-size-3:   3px;
   --tasty-size-4:   4px;
-  --tasty-size-6:   6px;  /* compact status dot — dots inside 24px-tall chrome (tab strip, status bar, sidebar rail) */
+  --tasty-size-6:   6px;  /* compact status dot — dots inside 24px-tall chrome (tab strip, status bar) */
   --tasty-size-8:   8px;
   --tasty-size-10:  10px; /* off-grid inset kept from the transfer popup (footer pad-y · body gap · well pad-x) — 2026-10-06 */
   --tasty-size-12:  12px;

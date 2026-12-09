@@ -42,7 +42,7 @@ export function remoteReasonText(ws, lang = "en") {
   return rt("remote.row.reason." + ws.remoteReason, lang, arg);
 }
 
-// Row and rail tooltip: what it is, where it points (mono in the app), then the state word or the reason.
+// Row tooltip: what it is, where it points (mono in the app), then the state word or the reason.
 export function remoteRowTip(ws, lang = "en") {
   const where = ws.remoteProfile ? ws.remoteProfile + " → " + (ws.remoteName || ws.name) : null;
   const state = ws.remoteState || "connected";
@@ -95,35 +95,6 @@ export function RemoteWarnMark({ title }) {
   );
 }
 
-// Rail marks over a 36 avatar: BR remote chip (live: sky, as before · not live: neutral edge and dim glyph),
-// a 28 spinner ring while trying (the rail loading ring), TL warning chip on a reason (attach-refusal-chip tokens).
-export function RemoteRailMarks({ state = "connected", warn = false, title }) {
-  const live = state === "connected";
-  const chip = { position: "absolute", pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
-    borderRadius: "var(--tasty-radius-pill)", boxSizing: "border-box", boxShadow: "0 0 0 var(--tasty-size-2) var(--tasty-bg-sidebar)" };
-  return (
-    <>
-      {TRYING[state] && (
-        <span aria-hidden style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-          <Spinner size={28} label={null} />
-        </span>
-      )}
-      <span title={title} aria-label="Remote mirror" data-remote-chip={live ? "live" : "offline"} style={{ ...chip, bottom: -1, right: -1,
-        width: "var(--tasty-workspace-mirror-chip-size)", height: "var(--tasty-workspace-mirror-chip-size)",
-        border: "var(--tasty-border-width) solid " + (live ? "var(--tasty-workspace-mirror-chip-border)" : "var(--tasty-border-control)"),
-        background: "var(--tasty-workspace-mirror-chip-bg)", color: live ? "var(--tasty-workspace-mirror-fg)" : "var(--tasty-glyph-dim)" }}>
-        <Icon name="remote" size="var(--tasty-size-8)" />
-      </span>
-      {warn && (
-        <span aria-label="Remote not connected" style={{ ...chip, top: "calc(-1 * var(--tasty-border-width))", left: "calc(-1 * var(--tasty-border-width))",
-          width: "var(--tasty-attach-refusal-chip-size)", height: "var(--tasty-attach-refusal-chip-size)", background: "var(--tasty-bg-sidebar)",
-          color: "var(--tasty-attach-refusal-glyph)", boxShadow: "none" }}>
-          <Icon name="alertTriangle" size="var(--tasty-attach-refusal-chip-glyph-size)" />
-        </span>
-      )}
-    </>
-  );
-}
 
 // ── The remote connection popup (one per row: state, reason, the connect action) ──
 // Workspace-scope popup, centred in the workspace content area, never takes focus on its own.

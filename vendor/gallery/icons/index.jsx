@@ -48,7 +48,7 @@ const GROUPS = [
   {
     id: "nav",
     title: "Navigation & disclosure",
-    when: <>Movement and open/closed state. Single chevrons are <b>tree-row disclosure</b> and menu affordances; the doubled chevrons <b>collapse / expand the sidebar rail</b>.</>,
+    when: <>Movement and open/closed state. Single chevrons are <b>tree-row disclosure</b> and menu affordances; the doubled chevrons <b>collapse the sidebar and open or close its drawer</b>.</>,
     icons: [
       { name: "chevronRight", role: "collapsed row · forward" },
       { name: "arrowRight", role: "Go — navigate to the typed address (Markdown address bar)" },
@@ -56,7 +56,7 @@ const GROUPS = [
       { name: "chevronUp", role: "collapsed row · previous / up" },
       { name: "chevronLeft", role: "back" },
       { name: "chevronsLeft", role: "collapse sidebar" },
-      { name: "chevronsRight", role: "expand sidebar rail" },
+      { name: "chevronsRight", role: "open sidebar drawer" },
       { name: "move", role: "move / reposition (4-way)" },
       { name: "fit", role: "fullscreen stage (popup title bar) · show a collapsed surface popup" },
       { name: "shrink", role: "collapse an expanded popup back to its show button (popup title bar)" },

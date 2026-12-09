@@ -4,9 +4,8 @@ import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { RemoteRowMenuItems, isSavedRemoteRow } from "./remote_row.jsx";
 import { isCloseEscape } from "./shared.jsx";
 
-// Tasty UI kit — sidebar workspace-category context menu + collapsed-rail popup.
-// Used by chrome.jsx Sidebar (right-click → SidebarContextMenu) and CollapsedSidebar
-// (`---` category button → RailCategoryPopup). Mirrors the tools_menu anchored-popup
+// Tasty UI kit — sidebar workspace-category context menu.
+// Used by chrome.jsx Sidebar (right-click → SidebarContextMenu). Mirrors the tools_menu anchored-popup
 // visual language (surface-raised · border-strong · radius · shadow-popover · 28px rows).
 // Only shown when the "Workspace categories (folders)" setting is on.
 //
@@ -26,7 +25,6 @@ const cx = {
   trash: <Icon name="trash" />,
   folder: <Icon name="folder" />,
   move: <Icon name="move" />,
-  collapse: <Icon name="chevronDown" />,
   chevR: <Icon name="chevronRight" size={14} />,
 };
 
@@ -36,19 +34,6 @@ const panelStyle = {
   borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-popup-content-margin)", boxShadow: "var(--tasty-shadow-popover)",
   minWidth: 176,
 };
-
-// Non-interactive category-name header for the rail popup (a label, NOT a menu item).
-function PopupHeader({ children, meta }) {
-  return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: "var(--tasty-space-sm)",
-      padding: "var(--tasty-space-xs) var(--tasty-space-sm) var(--tasty-space-sm)",
-      borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", marginBottom: "var(--tasty-space-xs)" }}>
-      <span style={{ flex: 1, minWidth: 0, fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)",
-        color: "var(--tasty-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{children}</span>
-      {meta != null && <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>{meta}</span>}
-    </div>
-  );
-}
 
 function useDismiss(onClose) {
   React.useEffect(() => {
@@ -99,8 +84,7 @@ function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
         )}
         {t.kind === "category" && (
           <>
-            {/* Additive action first — create a workspace INTO this category
-                (mirrors RailCategoryPopup's first item). Shown for reserved
+            {/* Additive action first — create a workspace INTO this category. Shown for reserved
                 `normal` too: additive-only means rename/delete are barred, not add. */}
             <MenuItem label="Add workspace" icon={cx.plus} onClick={act} />
             <MenuItem separator />
@@ -130,36 +114,4 @@ function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
   );
 }
 
-// ── Collapsed-rail category popup — anchored to the RIGHT of the `---` button ──
-// (same anchored pattern as the rail Tools button). Top line = the category name,
-// a NON-clickable header; below it the action items for that category.
-// The palette's shortcut from the open menu closes it and opens the palette (the kit app), so it always holds the keys
-// while open.
-function RailCategoryPopup({ anchor, label, reserved, collapsed, count = 0, onToggleCollapse, onClose }) {
-  useDismiss(onClose);
-  const left = anchor.right + 6;
-  const top = Math.min(anchor.top - 6, window.innerHeight - 190);
-  const act = () => onClose();
-  return (
-    <div onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}
-      style={{ position: "fixed", inset: 0, zIndex: 60 }}>
-      <div onClick={(e) => e.stopPropagation()} role="menu" aria-label={label}
-        style={{ position: "fixed", left, top, ...panelStyle }}>
-        <PopupHeader>{label}</PopupHeader>
-        <MenuItem label="Add workspace" icon={cx.plus} onClick={act} />
-        <MenuItem label={collapsed ? "Expand" : "Collapse"}
-          icon={<span style={{ display: "inline-flex", transform: collapsed ? "rotate(-90deg)" : "none" }}>{cx.collapse}</span>}
-          onClick={onToggleCollapse} />
-        {!reserved && (
-          <>
-            <MenuItem separator />
-            <MenuItem label="Rename category" icon={cx.edit} onClick={act} />
-            <MenuItem label="Delete category" icon={cx.trash} danger onClick={act} />
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export { SidebarContextMenu, RailCategoryPopup };
+export { SidebarContextMenu };

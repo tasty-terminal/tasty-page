@@ -118,7 +118,7 @@ const LONG = "very-long-workspace-name-for-the-narrow-sidebar";
 export function RunningCountSpec() {
   return (
     <Spec id="workspace-row-running-count" title="Workspace row — running count"
-      when={<>Use in expanded workspace rows to show running terminal surfaces, including hidden tabs and excluding plugin surfaces. Place the bare monospace numeral between the status dot and name. Show it from 1, cap it at 99+, and show no numeral or tooltip at 0. The dot uses the same test: 0 is idle, 1 or more is running. Filled NeedsInput and Completion pills stay at the far right; a surface can count toward both activity and attention. Show no count in the collapsed rail.</>}>
+      when={<>Use in expanded workspace rows to show running terminal surfaces, including hidden tabs and excluding plugin surfaces. Place the bare monospace numeral between the status dot and name. Show it from 1, cap it at 99+, and show no numeral or tooltip at 0. The dot uses the same test: 0 is idle, 1 or more is running. Filled NeedsInput and Completion pills stay at the far right; a surface can count toward both activity and attention.</>}>
       <Stage variant="tight" grid>
         <ThreeWidths>
           <CountRow name="tasty-core" count={2} state="selected" />

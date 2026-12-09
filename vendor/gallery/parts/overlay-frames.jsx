@@ -1700,34 +1700,10 @@ function SidebarMock({ held }) {
   );
 }
 
-function RailMock() {
-  const items = [
-    { n: "1", letter: "T", status: "running" },
-    { n: "2", letter: "A", status: "agent", active: true },
-    { n: "3", letter: "I", status: "idle" },
-    { letter: "D", status: "idle", noNum: true },
-  ];
-  return (
-    <div style={{ width: 44, flex: "none", background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)",
-      borderRadius: "var(--tasty-radius)", padding: "8px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      {items.map((it, i) => (
-        <div key={i} style={{ width: 28, height: 28, borderRadius: "var(--tasty-radius)", display: "flex", alignItems: "center", justifyContent: "center",
-          color: "var(--tasty-text-secondary)",
-          background: it.active ? "var(--tasty-surface-active)" : "transparent",
-          boxShadow: it.active ? "inset 0 0 0 1px var(--tasty-accent-primary)" : "none" }}>
-          {it.noNum
-            ? <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 13, fontWeight: 700 }}>{it.letter}</span>
-            : <NumCap n={it.n} active={it.active} />}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ── Category quick-switch — Ctrl+Shift held paints a keycap per CATEGORY ──
 // A second switch AXIS layered on the folders feature. The two switch
 // overlays are modifier-EXCLUSIVE, so they never paint at once:
-//   Alt        = workspaces  (row status-dot → keycap)   [SidebarMock/RailMock]
+//   Alt        = workspaces  (row status-dot → keycap)   [SidebarMock]
 //   Ctrl+Shift  = categories  (this overlay)
 // Full sidebar: the keycap is RIGHT-aligned on the category HEADER row — the
 // chevron is NOT replaced, because it is load-bearing for the auto-expand
@@ -1771,32 +1747,6 @@ function CatSwitchSidebarMock({ held }) {
       {rule}
       <Row name="data-pipeline" status="running" />
       <Head n="3" label="Archived" collapsed />
-    </div>
-  );
-}
-
-// Collapsed rail: categories are `---` boundary buttons. Ctrl+Shift held puts
-// the keycap centered ON the `---` slot (a collapsed/empty category still
-// shows its `---`, so it still gets a keycap).
-function CatSwitchRailMock({ held }) {
-  const boundary = (n, active) => (
-    <div style={{ height: 22, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {held ? <NumCap n={n} active={active} /> : <div style={{ width: 24, height: 1, background: "var(--tasty-separator)" }} />}
-    </div>
-  );
-  const av = (ch, active) => (
-    <div style={{ width: 28, height: 28, borderRadius: "var(--tasty-radius)", display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "var(--tasty-font-mono)", fontSize: 13, fontWeight: 700, color: "var(--tasty-text-secondary)",
-      background: active ? "var(--tasty-surface-active)" : "transparent", boxShadow: active ? "inset 0 0 0 1px var(--tasty-accent-primary)" : "none" }}>{ch}</div>
-  );
-  return (
-    <div style={{ width: 44, flex: "none", background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)",
-      borderRadius: "var(--tasty-radius)", padding: "8px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      {boundary("1", true)}
-      {av("T", true)}{av("S")}
-      {boundary("2")}
-      {av("A")}{av("D")}
-      {boundary("3")}
     </div>
   );
 }
@@ -2686,7 +2636,7 @@ function ScriptManagerFrame({ empty }) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-//  Workspace categories (sidebar folders) — context menu, rail popup, dialogs
+//  Workspace categories (sidebar folders) — context menu, dialogs
 //  Static mirrors of ui_kits/terminal/{chrome.jsx, overlays/sidebar_context_menu.jsx}.
 // ════════════════════════════════════════════════════════════════════════
 const catIc = {
@@ -2712,7 +2662,7 @@ function CatMenu({ caption, children }) {
 }
 
 // Faux full sidebar with two category groups + one empty/collapsed category.
-function CategorySidebarFrame({ collapsedRail }) {
+function CategorySidebarFrame() {
   const Head = ({ label, collapsed, reserved }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", marginTop: 8, cursor: "pointer" }}>
       <span style={{ display: "inline-flex", width: 12, justifyContent: "center", color: "var(--tasty-text-muted)",
@@ -2741,41 +2691,6 @@ function CategorySidebarFrame({ collapsedRail }) {
       <Head label="Archived" collapsed />
       <div style={{ marginTop: "auto", padding: 8, borderTop: "1px solid var(--tasty-separator)" }}>
         <Button variant="ghost" size="sm" block leadingIcon={catIc.plus} style={{ justifyContent: "flex-start" }}>New Workspace</Button>
-      </div>
-    </div>
-  );
-}
-
-// Faux 52px rail: `---` category buttons + letter avatars, with the anchored popup.
-function RailCategoryFrame() {
-  const Sep = () => <div style={{ width: 24, height: 1, background: "var(--tasty-separator)", margin: "3px 0" }} />;
-  const Av = ({ ch, active, dot }) => (
-    <div style={{ position: "relative", width: 28, height: 28, borderRadius: "var(--tasty-radius)", display: "flex", alignItems: "center", justifyContent: "center",
-      color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)", background: active ? "var(--tasty-surface-active)" : "transparent",
-      boxShadow: active ? "inset 0 0 0 1px var(--tasty-accent-primary)" : "none", fontFamily: "var(--tasty-font-mono)", fontSize: 13, fontWeight: 700 }}>
-      {ch}{dot && <span style={{ position: "absolute", top: -1, right: -1, width: 6, height: 6, borderRadius: "50%", background: "var(--tasty-accent-primary)", boxShadow: "0 0 0 2px var(--tasty-bg-sidebar)" }} />}</div>
-  );
-  return (
-    <div style={{ position: "relative", height: 380, display: "flex" }}>
-      <div style={{ width: 52, flex: "none", background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)",
-        padding: "10px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-        <div style={{ width: 24, height: 24, borderRadius: 6, background: "var(--tasty-brand-melon-flesh)", marginBottom: 4 }} />
-        <Sep /><Av ch="A" active /><Av ch="S" />
-        <div title="Services" style={{ padding: "2px 0", cursor: "pointer" }}><div style={{ width: 24, height: 1, background: "var(--tasty-text-muted)" }} /></div>
-        <Av ch="I" /><Av ch="A" dot /><Av ch="D" dot />
-        <Sep />{/* Archived — empty, header-only */}
-      </div>
-      {/* anchored popup to the right of the Services `---` button */}
-      <div role="menu" aria-label="Services" style={{ position: "absolute", left: 60, top: 118, ...catMenuPanel }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "4px 8px 8px", borderBottom: "1px solid var(--tasty-separator)", marginBottom: 4 }}>
-          <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--tasty-text-primary)" }}>Services</span>
-          <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)" }}>3</span>
-        </div>
-        <MenuItem label="Add workspace" icon={catIc.plus} />
-        <MenuItem label="Collapse" icon={catIc.chevD} />
-        <MenuItem separator />
-        <MenuItem label="Rename category" icon={catIc.edit} />
-        <MenuItem label="Delete category" icon={catIc.trash} danger />
       </div>
     </div>
   );
@@ -3550,4 +3465,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { FpRow, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, RailMock, CatSwitchSidebarMock, CatSwitchRailMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, RailCategoryFrame, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };

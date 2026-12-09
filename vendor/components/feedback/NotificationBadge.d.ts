@@ -20,7 +20,7 @@ export interface NotificationBadgeGroupProps extends React.HTMLAttributes<HTMLSp
   error?: number;
   warning?: number;
   info?: number;
-  /** row = LNB / popup toolbar · column = collapsed rail. */
+  /** row = LNB / popup toolbar · column = the same pills stacked. */
   direction?: "row" | "column";
   max?: number;
   glyph?: boolean;

@@ -112,21 +112,6 @@ function Screen({ ws = [{ name: "tasty-core", active: true, status: "running" },
     </div>
   );
 }
-function RailAvatar({ ch, cue }) {
-  return (
-    <div style={{ position: "relative", width: "var(--tasty-size-28)", height: "var(--tasty-size-28)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-      borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13, color: "var(--tasty-text-secondary)" }}>
-      {ch}
-      {cue && (
-        <span aria-label="Move source inside" style={{ position: "absolute", bottom: -1, left: -1, pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
-          width: "var(--tasty-move-source-chip-size)", height: "var(--tasty-move-source-chip-size)", borderRadius: "var(--tasty-radius-pill)",
-          background: "var(--tasty-bg-sidebar)", color: "var(--tasty-move-source-glyph)" }}>
-          <Icon name="move" size="var(--tasty-move-source-chip-glyph-size)" />
-        </span>
-      )}
-    </div>
-  );
-}
 
 const TABS_L = (o = {}) => [{ label: "zsh", active: true, ...o.a }, { label: "build.log", ...o.b }];
 const TABS_R = (o = {}) => [{ label: "server.log", active: true, ...o.a }];
@@ -191,7 +176,7 @@ function GalleryMoveSource() {
       </Spec>
 
       <Spec id="target-not-visible-move-glyph-on-the-nearest-visible-container" title="Target not visible — move glyph on the nearest visible container"
-        when={<>The target is often out of sight: the user arms a move, then goes to another workspace to pick the destination. The <b>nearest visible container</b> of the target shows the <b>move glyph</b> (12px, pink): the <b>workspace row</b> (and the <b>rail avatar</b> when collapsed) when the target lives in another workspace, or the <b>inactive tab cell</b> that holds a target surface in this workspace. <b>Ring = this is it; glyph = it is in here.</b> Only one cue is on screen at a time; once the target itself is visible, the glyph goes and the ring shows.</>}>
+        when={<>The target is often out of sight: the user arms a move, then goes to another workspace to pick the destination. The <b>nearest visible container</b> of the target shows the <b>move glyph</b> (12px, pink): the <b>workspace row</b> when the target lives in another workspace, or the <b>inactive tab cell</b> that holds a target surface in this workspace. <b>Ring = this is it; glyph = it is in here.</b> Only one cue is on screen at a time; once the target itself is visible, the glyph goes and the ring shows.</>}>
         {stage(
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>{cap("4a · target (any kind) is in workspace data-etl")}
@@ -204,15 +189,11 @@ function GalleryMoveSource() {
                 <Pane tabs={TABS_L({ b: { cue: true } })}><Surface focused /></Pane>
                 <Pane tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
               </Screen></div>
-            <div>{cap("4c · collapsed rail — corner chip, bottom-left")}
-              <div style={{ display: "flex", gap: 12, padding: 10, width: "max-content", background: "var(--tasty-bg-sidebar)" }}>
-                <RailAvatar ch="T" /><RailAvatar ch="D" cue /><RailAvatar ch="S" />
-              </div></div>
           </div>
         )}
         <Meta
-          specs={[["row", "trailing, before the badge group"], ["tab cell", "after the title (title truncates)"], ["rail", "12px chip bottom-left — top-right = attention dot, bottom-right = mirror chip"], ["text", "none — glyph only, no i18n length"]]}
-          tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }, { tok: "--tasty-move-source-chip-size", use: "→ avatar-chip-size 12 — rail chip" }, { tok: "--tasty-move-source-chip-glyph-size", use: "→ avatar-chip-glyph-size 8 — glyph in chip" }]} />
+          specs={[["row", "trailing, before the badge group"], ["tab cell", "after the title (title truncates)"], ["text", "none — glyph only, no i18n length"]]}
+          tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }]} />
         <Dont><b>Don't</b> ring a container. A ringed tab means "this tab moves"; a ringed workspace row would read as "this workspace moves", which is not an action.</Dont>
       </Spec>
 

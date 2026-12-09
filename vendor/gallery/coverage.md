@@ -13,7 +13,7 @@ The 2026-12-09 column shows current counts from the rules file, and the three 20
 | Measure | Current count (2026-12-09) | Survey count (2026-11-05) | Missing before (2026-11-05) | Missing after (2026-11-05) |
 |---|---|---|---|---|
 | Contracts | 87 | 85 | 4 | 0 |
-| Locations | 45 | 41 | 5 | 0 |
+| Locations | 44 | 41 | 5 | 0 |
 | Frozen cells (component, state, host) with `data-contract` | 451 | 428 | 414 | 0 |
 
 On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each gained one in that change. Each page's `states.jsx` names the contracts it owns, and `parts/contract-cells.jsx` draws their cells.
@@ -115,7 +115,6 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Location | Ground | Owner | Specimen |
 |---|---|---|---|
 | Title bar | `crust` | `layouts#titlebar` | demo and states |
-| Collapsed rail | `mantle` | `layouts#sidebar` | exists |
 | Sidebar | `mantle` | `layouts#sidebar` | exists |
 | Bar reopen button | `raised` | `layouts#barreopen` | demo and states |
 | Workspace status bar | `crust` | `layouts#statusbar` | exists |

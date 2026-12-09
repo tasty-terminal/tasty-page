@@ -124,7 +124,7 @@
      A background subject (agent / task / remote session) raises "attention" on a
      target (workspace · tab · surface). Each attention KIND gets exactly one
      semantic slot here, and every channel that renders attention (badge, tab
-     title, surface border, collapsed rail dot) reads THIS slot — never an
+     title, surface border, status dot) reads THIS slot — never an
      accent role directly. Adding a kind = one new line here + one line per
      channel in components.css; no channel logic changes.
 
@@ -290,7 +290,7 @@
   --tasty-icon-size-sm: var(--tasty-size-14); /* tree / tab / menu icons */
   --tasty-icon-size-md: var(--tasty-size-16); /* toolbar / input / toast icons */
   --tasty-icon-size-lg: var(--tasty-size-24); /* centred state glyph (empty / loading / error blocks) — replaces the off-scale 22 and 26 */
-  /* a state chip on a corner of a rail avatar (move source bottom-left, remote row reason top-left) and the glyph inside it (2026-11-25) */
+  /* a state chip on a corner of an avatar and the glyph inside it (2026-11-25); its users, the rail avatar chips, were dropped on 2026-12-09 */
   --tasty-avatar-chip-size:       var(--tasty-size-12);
   --tasty-avatar-chip-glyph-size: var(--tasty-size-8);
   --tasty-icon-size-window-caption: var(--tasty-size-10); /* span of a Windows caption glyph (minimize, maximize, restore, close), the app's 10 logical px; outside the UI zoom scale with the caption */

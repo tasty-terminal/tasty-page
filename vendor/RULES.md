@@ -192,7 +192,6 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Location | Ground | Depth | Children | Notes |
 |---|---|---|---|---|
 | Title bar | `crust` | 1 | `crust+hover`, `crust+press`, `fill-close`, `mantle` | Inactive window: mantle. |
-| Collapsed rail | `mantle` | 2 | `mantle+hover`, `mantle+press`, `active`, `raised`, filled controls | Avatar fill, count Badge, mirror chip. |
 | Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. |
 | Bar reopen button | `raised` | 1 | `raised+hover`, `raised+press` | Stands on the work area’s edge where a collapsed bar was. One glyph, and no count, dot or badge. |
 | Workspace status bar | `crust` | 1 | `crust+hover`, `crust+press` | Glyphs and text only. |

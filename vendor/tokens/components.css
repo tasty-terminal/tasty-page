@@ -555,7 +555,7 @@
      row (see Workspace row · mirror below), never on this dot. */
   --tasty-status-dot-size:         var(--tasty-size-8);
   /* COMPACT dot — the same status role inside 24px-tall chrome (tab strip,
-     workspace status bar, collapsed sidebar rail). 8 crowds a 24px row once a
+     workspace status bar). 8 crowds a 24px row once a
      ring or a label sits beside it; 6 is the dense-chrome member of the dot
      family. NOT a second meaning — same colors, smaller footprint. */
   --tasty-status-dot-size-compact: var(--tasty-size-6);
@@ -564,9 +564,9 @@
   --tasty-status-dot-warning:      var(--tasty-accent-warning-raised); /* 2026-11-05 ground-ink rules */
   --tasty-status-dot-danger:       var(--tasty-accent-danger);
   --tasty-status-dot-agent:        var(--tasty-accent-agent);
-  /* Attention kinds on the dot channel (collapsed rail). ONE dot, one color:
-     needs-input > completion > running/busy. Two dots were rejected — at the
-     compact 6px rail dot a second dot reads as noise and still can't carry a count. */
+  /* Attention kinds on the dot channel. ONE dot, one color:
+     needs-input > completion > running/busy. Two dots were rejected — a second
+     compact 6px dot reads as noise and still can't carry a count. */
   --tasty-status-dot-needs-input:  var(--tasty-accent-warning-raised); /* 2026-11-05 ground-ink rules */
   --tasty-status-dot-completion:   var(--tasty-attention-completion);
   --tasty-status-dot-attached-ring: var(--tasty-accent-attached-raised); /* 2026-11-05 ground-ink rules */
@@ -582,9 +582,7 @@
   --tasty-status-dot-completion-active:  var(--tasty-accent-primary-on-active);
   --tasty-status-dot-attached-ring-active: var(--tasty-accent-attached-on-active);
   --tasty-status-dot-pulse-duration: var(--tasty-duration-1600);
-  /* Collapsed-rail cut-out ring (2026-10-07 batch 4): drawn on EVERY rail dot,
-     busy included, so the dot separates from the avatar it overlaps. OFF-SCALE
-     hairline (outside the UI zoom), like the other edge widths. */
+  /* Cut-out ring of the collapsed rail's dot (2026-10-07 batch 4). Both tokens have no use since 2026-12-09, when the collapsed rail was dropped. */
   --tasty-status-dot-ring:         var(--tasty-bg-sidebar);
   --tasty-status-dot-ring-width:   var(--tasty-size-1-5);
 
@@ -625,26 +623,22 @@
      leading the workspace name marks a row as a local MIRROR of a remote tasty
      instance. It is a separate axis from the status dot (execution), the attached
      ring (claimed by another client), and the notification badge — so it never
-     collides with any of them. Collapsed rail reuses the same fg on a corner chip. */
+     collides with any of them. */
   --tasty-workspace-mirror-fg:     var(--tasty-accent-remote-raised); /* 2026-11-05 ground-ink rules */
   --tasty-workspace-mirror-fg-active: var(--tasty-accent-remote-on-active); /* 2026-11-05 mirror glyph on the selected row: Mocha 4.29 · Latte 3.48 */
   --tasty-workspace-mirror-icon-size: var(--tasty-icon-size-xs);
   --tasty-workspace-mirror-gap:    var(--tasty-space-xs);
-  /* 2026-10-12 — collapsed-rail mirror chip: a full-strength 1px sky edge so the chip
-     reads on every avatar state (idle / active overlay fill / hover). Bed stays the rail
-     colour so the 8px glyph keeps its contrast; the 2px bg-sidebar halo still separates it. */
+  /* 2026-10-12 — the collapsed rail's mirror chip. Both tokens have no use since 2026-12-09, when the collapsed rail was dropped. */
   --tasty-workspace-mirror-chip-border: var(--tasty-workspace-mirror-fg);
   --tasty-workspace-mirror-chip-bg:     var(--tasty-bg-sidebar);
-  /* 2026-10-12 — collapsed-rail category `---` line (and the flat-mode top divider):
-     avatar-ink colour, 2px. A deliberate exception to the 1px border rule — it is a mark
-     at avatar-glyph weight, not a box edge. */
+  /* 2026-10-12 — the collapsed rail's category `---` line and flat-mode top divider. The five rail-* tokens and
+     workspace-mirror-chip-size below have no use since 2026-12-09, when the collapsed rail was dropped. */
   --tasty-rail-category-line-width:    var(--tasty-focus-ring-width);  /* 2 */
   --tasty-rail-category-line:          var(--tasty-text-muted);        /* = idle avatar glyph */
   --tasty-rail-category-line-hover:    var(--tasty-text-secondary);
-  /* 2026-10-14 — rail mark lengths: own roles, no longer borrowed from avatar height / move chip */
   --tasty-rail-category-line-length:   var(--tasty-size-24);   /* category `---` line */
   --tasty-rail-flat-divider-length:    var(--tasty-size-28);   /* top divider when categories are off */
-  --tasty-workspace-mirror-chip-size:  var(--tasty-size-12);   /* rail avatar mirror chip (bottom-right) */
+  --tasty-workspace-mirror-chip-size:  var(--tasty-size-12);   /* was the rail avatar mirror chip (bottom-right) */
   /* Workspace row (expanded sidebar) — the status dot sits in a RESERVED slot the
      size of the attached mark's full bbox: 8 + 2×(2+2) = 16. Reserved on every
      row (attached or not) so title x never shifts. Ring clearances at scale 1:
@@ -667,7 +661,7 @@
                       notification / occupancy borders, occupancy overlay and the active-
                       tab indicator. Dashes cover; gaps show whatever is underneath.
      CONTAINS it    → the nearest VISIBLE container (inactive tab cell, or workspace row
-                      / rail avatar when it lives in another workspace) shows the move
+                      when it lives in another workspace) shows the move
                       glyph. Static — no motion, so no reduced-motion variant. */
   --tasty-move-source-ring:        var(--tasty-accent-move-raised); /* 2026-11-05 ground-ink rules */
   --tasty-move-source-ring-width:  var(--tasty-focus-ring-width);  /* 2 — the "pointing ring" weight */
@@ -675,10 +669,10 @@
   --tasty-move-source-dash-gap:    var(--tasty-size-4);            /* 4 off — same */
   --tasty-move-source-glyph:       var(--tasty-accent-move-raised); /* 2026-11-05 ground-ink rules */
   --tasty-move-source-glyph-size:  var(--tasty-icon-size-xs);      /* 12 — tab cell · workspace row */
-  --tasty-move-source-chip-size:   var(--tasty-avatar-chip-size);  /* rail avatar corner chip (bottom-left) */
+  --tasty-move-source-chip-size:   var(--tasty-avatar-chip-size);  /* was the rail avatar corner chip (bottom-left); this and the next line have no use since 2026-12-09, when the collapsed rail was dropped */
   --tasty-move-source-chip-glyph-size: var(--tasty-avatar-chip-glyph-size);
 
-  /* Remote row reason — the warning mark after a saved remote row's name when it could not connect, and the same mark as the rail avatar corner chip (top-left) */
+  /* Remote row reason — the warning mark after a saved remote row's name when it could not connect. The two chip sizes below were the rail avatar corner chip (top-left) and have no use since 2026-12-09, when the collapsed rail was dropped */
   --tasty-attach-refusal-glyph:           var(--tasty-accent-warning-raised); /* 2026-11-05 ground-ink rules */
   --tasty-attach-refusal-chip-size:       var(--tasty-avatar-chip-size);       /* 12 */
   --tasty-attach-refusal-chip-glyph-size: var(--tasty-avatar-chip-glyph-size); /* 8 */
@@ -689,7 +683,7 @@
   --tasty-spinner-indicator:       var(--tasty-accent-primary-on-active); /* 2026-11-05 ground-ink rules */
   --tasty-spinner-duration:        var(--tasty-duration-900); /* 900ms full rotation — matches source SPIN_PERIOD=0.9s. Corrected from duration-90 (a dropped digit; 90ms strobes at ~11 rev/s). */
 
-  /* Loading overlay — a Spinner laid over EXISTING content (surface · tab · LNB card · rail avatar),
+  /* Loading overlay — a Spinner laid over EXISTING content (surface · tab · LNB card),
      never a new slot. Non-blocking, no dim mask; a bed only as big as the slot it covers. 2026-10-16 */
   --tasty-loading-overlay-indicator:        var(--tasty-spinner-indicator);   /* arc ink, every placement (track = arc ink @ 22%, Spinner's own) */
   --tasty-loading-overlay-delay:            var(--tasty-motion-busy-delay);   /* 200 — show only if still loading after this; hide is immediate */
@@ -700,9 +694,9 @@
   --tasty-loading-overlay-surface-inset:    var(--tasty-space-sm);            /* 8 from the surface rect's right + bottom edges */
   --tasty-loading-overlay-tab-size:         var(--tasty-tab-icon-size);       /* 14 — sits exactly on the tab's kind-icon slot */
   --tasty-loading-overlay-lnb-size:         var(--tasty-icon-size-sm);        /* 14 — centred in the 16 workspace-dot-slot */
-  --tasty-loading-overlay-rail-size:        var(--tasty-size-28);             /* ring around the initial, inside the 36 avatar */
+  --tasty-loading-overlay-rail-size:        var(--tasty-size-28);             /* was the ring on the rail avatar; no use since 2026-12-09, when the collapsed rail was dropped */
 
-  /* Notifications (2026-10-17, notification-center) — level count badge, LNB / rail summary, popup list item.
+  /* Notifications (2026-10-17, notification-center) — level count badge, LNB summary, popup list item.
      Badge = glyph + count pill, fixed order error › warning › info, 0 = not drawn, > max = "99+". */
   --tasty-notification-badge-error-bg:      var(--tasty-notify-error);
   --tasty-notification-badge-error-fg:      var(--tasty-notify-error-fg);
@@ -713,7 +707,7 @@
   --tasty-notification-badge-glyph-size:    var(--tasty-size-10);   /* level glyph inside the 16 pill */
   --tasty-notification-badge-glyph-gap:     var(--tasty-size-2);
   --tasty-notification-badge-group-gap:     var(--tasty-space-xs);  /* 4 — badges side by side (LNB, popup toolbar) */
-  --tasty-notification-badge-stack-gap:     var(--tasty-size-2);    /* 2 — badges stacked (rail) */
+  --tasty-notification-badge-stack-gap:     var(--tasty-size-2);    /* 2 — badges stacked in a column */
   --tasty-notification-badge-max:           var(--tasty-count-display-max); /* 99 — above → "99+" */
   --tasty-notification-summary-pad:         var(--tasty-space-sm);  /* 8 — block padding, same as the Tools block */
   --tasty-notification-summary-row-height:  var(--tasty-size-24);   /* line 1 = ghost sm button height */
@@ -726,7 +720,7 @@
   --tasty-notification-summary-meta-fg:     var(--tasty-text-muted);
   --tasty-notification-summary-bg-hover:    var(--tasty-overlay-hover);
   --tasty-notification-summary-bg-open:     var(--tasty-overlay-active);  /* popup is open */
-  --tasty-notification-rail-width:          var(--tasty-size-44);   /* rail block — fits "99+" with glyph */
+  --tasty-notification-rail-width:          var(--tasty-size-44);   /* was the rail block; no use since 2026-12-09, when the collapsed rail was dropped */
   --tasty-notification-item-pad-x:          var(--tasty-space-md);  /* 12 */
   --tasty-notification-item-pad-y:          var(--tasty-space-sm);  /* 8 */
   --tasty-notification-item-line-gap:       var(--tasty-label-detail-gap); /* title ↔ body */
@@ -1002,7 +996,7 @@
   --tasty-remote-row-specimen-width:  var(--tasty-size-480);
   --tasty-remote-row-specimen-height: var(--tasty-size-288);
   --tasty-remote-row-specimen-narrow-width: var(--tasty-size-320); /* 2026-11-24 — the narrow workspace view: the popup takes the width less space-md each side */
-  --tasty-remote-row-specimen-rail-width:   var(--tasty-size-288); /* 2026-11-24 — the wrapping rail of avatars beside the rows */
+  --tasty-remote-row-specimen-rail-width:   var(--tasty-size-288); /* 2026-11-24 — was the row of rail avatars beside the rows; no use since 2026-12-09, when the collapsed rail was dropped */
   /* Plugin surfaces › status screens (gallery specimen layout, not app chrome) — 2026-11-25 rows that keep their width and scroll the stage */
   --tasty-explorer-state-specimen-row-width: var(--tasty-size-700); /* the four explorer status screens side by side */
   --tasty-image-state-specimen-grid-width:   var(--tasty-size-760); /* 2026-11-25 Plugin surfaces › image: the five canvas states, three to a row */
@@ -1354,9 +1348,9 @@
   --tasty-titlebar-csd-shadow:        0 18px 50px -8px rgba(0,0,0,.5); /* one-off CSD scrim */
   --tasty-titlebar-csd-shadow-margin: var(--tasty-size-8);            /* 8px → resize-edge band — px-fixed, no UI zoom (see ZOOM POLICY above) */
 
-  /* ─────────────────  CHROME · SIDEBAR (full + collapsed rail)  ───────────────── */
-  /* Fixed sidebar geometry — the full sidebar header + section list and the 52px
-     collapsed rail. Like the titlebar / tab strip, these host-chrome dimensions sit
+  /* ─────────────────  CHROME · SIDEBAR  ───────────────── */
+  /* Fixed sidebar geometry — the sidebar header + section list. The four *-collapsed-* tokens below belonged to
+     the collapsed rail, which was dropped on 2026-12-09; a collapsed sidebar draws nothing. Like the titlebar / tab strip, these host-chrome dimensions sit
      OUTSIDE the UI zoom scale. Font roles map onto the existing UI type steps; the
      wordmark is the one sanctioned over-cap size (branding). */
   --tasty-sidebar-logo-size:                  var(--tasty-size-22); /* full-sidebar header watermelon mark */
@@ -1647,7 +1641,7 @@
   --tasty-search-bar-counter-font-size: var(--tasty-font-size-counter); /* 2026-12-01 → 12 (search_bar.rs COUNTER_FONT_PRIMITIVE_12) */
   --tasty-search-bar-toggle-font-size: var(--tasty-font-size-caption); /* 2026-12-01 Aa / .* / ab labels, mono at caption 11, regular weight (search_bar.rs toggle_button) */
   --tasty-search-bar-divider-height:   var(--tasty-size-16);       /* 2026-12-01 the 1px line between the option toggles and close, centered in the row. Replaces 0.6 × tab height (14.4) with an on-grid value */
-  --tasty-popup-content-margin:        var(--tasty-space-xs);      /* inner ring of EVERY popup frame: anchored menus (Tools menu, rail category menu, banner more-menu, multiselect) AND dialog-type popups that share popup::content_margin() — 4 */
+  --tasty-popup-content-margin:        var(--tasty-space-xs);      /* inner ring of EVERY popup frame: anchored menus (Tools menu, banner more-menu, multiselect) AND dialog-type popups that share popup::content_margin() — 4 */
   --tasty-modhint-grip-size:           var(--tasty-icon-size-xs);  /* 12 corner resize grip */
   --tasty-modhint-grip-inset:          var(--tasty-size-2);        /* grip offset from the right / bottom edge; ON-SCALE */
   --tasty-modhint-row-font-size:       var(--tasty-font-size-caption); /* 11 — chord row label · role row text · empty row (was raw 12) */

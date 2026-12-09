@@ -3,8 +3,9 @@ import { Icon } from "../../components/core/Icon.jsx";
 import { IconButton } from "../../components/core/IconButton.jsx";
 
 // Tasty UI kit — the sidebar drawer of the landing page's window picture. Site only: the app has no drawer form. Its
-// sidebar is full or a rail at any window width (Layouts › Sidebar & rail). The gallery specimen is Layouts ›
-// Sidebar & rail › "Landing at 700px and below — the sidebar drawer" (gallery/layouts/sidebar-drawer.jsx).
+// sidebar is open or collapsed at any window width, and a collapsed sidebar leaves the bar reopen button
+// (bar_reopen.jsx). The gallery specimen is "Landing at 700px and below — the sidebar drawer" in the Layouts page's
+// sidebar section (gallery/layouts/sidebar-drawer.jsx).
 //
 // Two parts, and the host places both:
 // - SidebarDrawerToggle: the first cell of the tab row, before the kit TabStrip. It shares the strip's ground and

@@ -7,8 +7,8 @@ import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, C } from "../../ui_
 import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { isCloseEscape } from "../../ui_kits/terminal/overlays/shared.jsx";
 
-// Layouts › Sidebar & rail: the landing page's sidebar drawer at 700px and below. Site only: the app keeps the full
-// sidebar or the rail at every window width. The window is the landing picture as the site lays it out at that
+// Layouts, the sidebar section: the landing page's sidebar drawer at 700px and below. Site only: the app keeps its
+// sidebar open or collapsed at every window width. The window is the landing picture as the site lays it out at that
 // width: the agent pane hidden (1000 and below), the status bar shown, the sidebar replaced by the toggle and the
 // drawer. The landing opens on its mixed tab (terminal + docs), a terminal over a document, 620 tall; its other tabs
 // draw one pane, 400 tall. Frame widths are the picture's width at each viewport (the page leaves 25px each side);
@@ -538,7 +538,7 @@ const Frozen = ({ children }) => <div inert="" style={{ pointerEvents: "none", w
 export function SidebarDrawerSpec() {
   return (
     <Spec id="landing-sidebar-drawer" title="Landing at 700px and below — the sidebar drawer"
-      when={<>The landing page's window picture has no room for the 212px sidebar at a viewport of <b>700px or less</b>. The sidebar is not drawn there. A <b>toggle</b> takes the first cell of the tab row, and pressing it lays the <b>whole sidebar</b> over the picture as a drawer, so Tools, Plugins and Settings stay reachable on a phone. <b>This is the site's responsive form, not an app form</b>: the app keeps the full sidebar or the rail at every window width, and has no toggle or drawer. The status bar stays at every width. The drawer opens <b>below the tab row</b>, so the toggle stays where it was, lit above the scrim, and a second press closes it.</>}>
+      when={<>The landing page's window picture has no room for the 212px sidebar at a viewport of <b>700px or less</b>. The sidebar is not drawn there. A <b>toggle</b> takes the first cell of the tab row, and pressing it lays the <b>whole sidebar</b> over the picture as a drawer, so Tools, Plugins and Settings stay reachable on a phone. <b>This is the site's responsive form, not an app form</b>: the app keeps its sidebar open or collapsed at every window width, and has no toggle or drawer. The status bar stays at every width. The drawer opens <b>below the tab row</b>, so the toggle stays where it was, lit above the scrim, and a second press closes it.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", alignItems: "flex-start" }}>
         <LiveDrawer />
       </Stage>
@@ -615,7 +615,7 @@ export function SidebarDrawerSpec() {
           ["workspace row", "switches the workspace and closes the drawer · focus to the toggle"],
           ["Settings, Plugins", "the drawer closes and the window opens · when the window closes, focus goes to the toggle"],
           ["Tools", "the kit Tools menu opens over the drawer, anchored to the Tools button, which is its opener · the drawer stays · the menu holds Tab and Esc while open · Esc or a press outside the menu closes the menu only, focus back on Tools · the next Esc closes the drawer · a menu row closes both and opens its window; when that window closes, focus goes to the toggle · room: the site's (the window below its header), where the menu sits above Tools; the picture's room is its body, so at 400 the menu is pushed to the body's top over Tools and the tab row"],
-          ["701 and wider", "no toggle and no drawer · the inline sidebar as before · the drawer is always the full sidebar: it never takes the desktop's collapsed state, which the inline sidebar keeps"],
+          ["701 and wider", "no toggle and no drawer · the inline sidebar as before · the drawer is always the full sidebar: it never takes the desktop's collapsed state, which the inline sidebar keeps, and the bar reopen button is not drawn at this width"],
           ["crossing 700", "open at 700 and widened past it: the drawer closes, and focus, if it was in the drawer or on the toggle, goes to the active tab (New tab when no tab is left) · narrowed to 700: the drawer starts closed"],
           ["heights", "picture 620 (first screen) → panel 560: no scroll · picture 400 (other tabs) → panel 340: heading, rows and New Workspace scroll"],
           ["status bar", "shown at every width · its items take 296 of the 340 picture at 390"],
@@ -636,10 +636,10 @@ export function SidebarDrawerSpec() {
           { tok: "--tasty-space-sm", use: "after New Workspace at the end of an overflowing scroll region, room for its focus ring" },
         ]} />
       <Note><b>Parts.</b> <code>SidebarDrawerToggle</code> and <code>SidebarDrawer</code> in <code>ui_kits/terminal/sidebar_drawer.jsx</code>. They draw and move; they hold no focus logic and set no inert outside the panel. The live picture above carries the whole contract and is the reference for a host: the inert body, the reveal on open, the Tab ring, the closes and the Tools menu. <code>showInScroll</code> and <code>focusRingPad</code> in <code>chrome.jsx</code> do the reveal. No new token: every value is an existing semantic or component token.</Note>
-      <Note><b>Why below the tab row.</b> A drawer that started under the title bar would cover the toggle, and closing by the same button would need a second close button inside it. Under the tab row the toggle never moves. The sidebar's own Collapse button is left out because a drawer has no rail to collapse to.</Note>
+      <Note><b>Why below the tab row.</b> A drawer that started under the title bar would cover the toggle, and closing by the same button would need a second close button inside it. Under the tab row the toggle never moves. The sidebar's own Collapse button is left out because the toggle already closes the drawer.</Note>
       <Note><b>Why not aria-modal.</b> The toggle that closes the drawer is in the tab row, outside the dialog, and stays in the Tab ring. A modal dialog would hide it from assistive technology while focus can reach it. So the dialog is not modal, and the host makes what the scrim covers inert: within the window picture's body, the ring, the pointer and assistive technology then see the same two things, the toggle and the panel. The title bar and the page outside the picture are not inert: assistive technology still reads them, the Tab ring keeps keys off them by the host's own handling, a press there closes the drawer and is swallowed, and focus that reaches them another way closes the drawer and stays there. Making the rest of the page inert is not part of this contract. These are the rules of a plain non-modal drawer in a page picture; the app has no drawer to follow.</Note>
       <Do>Keep the scrim and make what is under it inert while the drawer is open. The drawer takes the keyboard, so nothing under it can take focus or a press, and a press there closes the drawer rather than reaching a tab or a pane.</Do>
-      <Dont>Do not shrink the panes to make room for the sidebar at this width, and do not fall back to the 52px rail: the rail's single letters do not name the workspaces, and the panes are already one column.</Dont>
+      <Dont>Do not shrink the panes to make room for the sidebar at this width: the panes are already one column.</Dont>
     </Spec>
   );
 }

@@ -648,7 +648,7 @@ mocha 로 시작한다. 첫 페인트 전에 인라인 스크립트가 적용해
 같이 바뀐다. `src/components/AppShell.jsx`, 프레임 스타일은 `src/styles/app-shell.css`.
 
 **동작한다.** 탭을 고르고 닫고 열 수 있고(마크다운 탭은 패인을 마크다운 서피스로 바꾼다. 키보드는 활성 탭에 Tab 정지점 하나를 두고 좌우 방향키, Home, End로 탭을 고른다. 활성 탭의 닫기 단추가 다음 정지점이고, 닫으면 포커스는 활성 탭으로, 탭이 없으면 새 탭 단추로 간다. 키트의 `Tab`을 바꾸지 않고 `AppShell.jsx`가 밖에서 속성을 붙인다),
-워크스페이스를 옮기고, 사이드바를 접고, 터미널 검색을 열고, 사이드바 버튼으로 Settings ·
+워크스페이스를 옮기고, 사이드바를 접었다가 작업 영역 가장자리의 다시 여는 버튼으로 다시 열고, 터미널 검색을 열고, 사이드바 버튼으로 Settings ·
 Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때문에 킷 프리뷰와 다른 점이 셋 있다.
 
 - **테마는 페이지의 것이다.** `site.js` 가 `window.tastyTheme` 로 getter/setter 를 내주고
@@ -659,7 +659,7 @@ Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때
   제 크기로 페이지 위에 띄운다.
 - **700px 이하에서는 사이드바가 서랍이다.** 인라인 사이드바를 그리지 않고, 탭 줄 첫 칸의 토글이 사이드바
   전체를 그림 위에 서랍으로 연다. 상태바는 모든 폭에서 보인다. 앱에는 없는 사이트 전용 형태이며 모양과 동작의
-  정본은 갤러리 Layouts › Sidebar & rail의 서랍 표본(`vendor/gallery/layouts/sidebar-drawer.jsx`의 `LiveDrawer`)이다.
+  정본은 갤러리 Layouts › Sidebar의 서랍 표본(`vendor/gallery/layouts/sidebar-drawer.jsx`의 `LiveDrawer`)이다.
   부품은 킷 `sidebar_drawer.jsx`, 동작 확인은 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)다.
 
 랜딩의 AppShell과 갤러리처럼 상호작용이 필요한 곳은 React를 실행한다.

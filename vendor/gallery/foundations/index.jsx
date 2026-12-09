@@ -307,7 +307,7 @@ function Foundations() {
             specs={[["ramp order", <>crust→mantle→base→surface0→1→2</>], ["border", <>crust, mantle and base use 1px <span className="tok">--tasty-border-default</span>, raised uses 1px <span className="tok">--tasty-border-strong</span></>], ["shadow", "none in the page; floating surfaces only"]]}
             tokens={[
               { tok: "--tasty-bg-app", use: "window", color: "var(--tasty-bg-app)" },
-              { tok: "--tasty-bg-sidebar", use: "rails", color: "var(--tasty-bg-sidebar)" },
+              { tok: "--tasty-bg-sidebar", use: "sidebar", color: "var(--tasty-bg-sidebar)" },
               { tok: "--tasty-bg-panel", use: "content", color: "var(--tasty-bg-panel)" },
               { tok: "--tasty-surface-raised", use: "cards", color: "var(--tasty-surface-raised)" },
               { tok: "--tasty-surface-hover", use: "hover row", color: "var(--tasty-surface-hover)" },
