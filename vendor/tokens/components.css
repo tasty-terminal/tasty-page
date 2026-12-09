@@ -1385,6 +1385,18 @@
   --tasty-toolbar-dropdown-glyph-size: var(--tasty-icon-size-xs); /* 12 — the chevronDown after a dropdown item's label */
   /* The workspace widget's row dividers start past the dot slot and the count, under the name, as the sidebar list's do. */
   --tasty-bar-widget-divider-inset:  var(--tasty-size-32);  /* 32 — inside the UI zoom */
+  /* Settings › Appearance › Bars: the picture of the main window the bars are edited on (2026-12-09). It is a
+     schematic, not to scale: a sidebar's thickness follows its width step, the top and bottom bars are one band,
+     an edge with no bar keeps a thin slot that can be chosen, and each widget is one chip along its bar. */
+  --tasty-bars-picture-height:          var(--tasty-size-240); /* the picture's height; its width is the settings content column */
+  --tasty-bars-picture-titlebar-height: var(--tasty-size-12);  /* the title bar strip across the picture's top (not editable) */
+  --tasty-bars-picture-band:            var(--tasty-size-28);  /* a top or bottom bar's thickness in the picture */
+  --tasty-bars-picture-sidebar-narrow:  var(--tasty-size-88);  /* a sidebar's thickness in the picture, by width step */
+  --tasty-bars-picture-sidebar-medium:  var(--tasty-size-108);
+  --tasty-bars-picture-sidebar-wide:    var(--tasty-size-132);
+  --tasty-bars-picture-off:             var(--tasty-size-20);  /* the slot an edge with no bar keeps, so it can be chosen and turned on */
+  --tasty-bars-picture-chip-height:     var(--tasty-size-20);  /* one widget's chip: the band less space-xs above and below */
+  --tasty-bars-toolbar-preview-min-width: var(--tasty-size-200); /* Settings › Toolbars: the least width of a toolbar previewed across a bar */
 
   /* ─────────────────  CHROME · BAR REOPEN BUTTON  ───────────────── */
   /* A collapsed bar (sidebar, top bar, bottom bar) is gone from the window. One tab stays on the

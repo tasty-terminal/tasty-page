@@ -22,6 +22,7 @@ import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
 import { barsCopy } from "./settings_bars_copy.js";
+import { BarsPane, ToolbarsPane } from "./settings_bars.jsx";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
 // Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
@@ -783,7 +784,8 @@ const l2For = (os) => ({
   General: ["General", "Notifications", "Accessibility", "Permissions"],
   // 2026-11-19: Frame rate after Performance — the two redraw caps, in their own section so the label filter finds "frame"
   Terminal: ["General", "Mouse Capture", "TUI", "Performance", "Frame rate"],
-  Appearance: ["Theme", "Colors", "General", "Display", "Tasty", "Terminal", ...APPEARANCE_PLUGIN_PAGES, "HTML"],
+  // 2026-12-09 (bay layout): Bars and Toolbars after Display — the layout of the bars and the toolbars' items.
+  Appearance: ["Theme", "Colors", "General", "Display", "Bars", "Toolbars", "Tasty", "Terminal", ...APPEARANCE_PLUGIN_PAGES, "HTML"],
   // Keybindings L2 — TRANSCRIBED from src/view/settings/ui.rs:906-950 (eleven
   // sections; the old design list carried a phantom "Image" and was missing
   // Explorer + Scripts). "Import / Export" is appended LAST, after Plugins, and
@@ -1093,6 +1095,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Row label="Background opacity:"><SRange min="60" max="100" defaultValue="100" style={{ accentColor: "var(--tasty-accent-primary)", width: "var(--tasty-field-width-range)" }} /></Row>
           </>
         );
+      if (l2 === "Bars") return <BarsPane />;
+      if (l2 === "Toolbars") return <ToolbarsPane />;
       if (l2 === "Tasty")
         return (
           <>

@@ -35,6 +35,10 @@ const tab = {
 const row = (cell, border) => ({ cell: { sel: cell }, border: { sel: border, prop: "borderBottomColor" } });
 export const PART_MAP = {
   "Plugin widget (stopped)": { glyph: { prop: "svg" } },
+  "Bars picture edge": { chip: { sel: "[data-bars-chip]" }, line: { sel: "[data-bars-edge]", prop: "shadow" }, ring: { sel: "[data-bars-edge]" }, slot: { sel: "[data-bars-edge]", prop: "borderTopColor" }, plus: { sel: "[data-bars-edge]", prop: "svg" } },
+  "Bars widget row": { separator: { sel: "[data-bars-widget-row]", prop: "borderBottomColor" } },
+  "Bars menu": {},
+  "Toolbar preview": { frame: { prop: "borderTopColor" } },
   "Button.secondary": button, "Button.secondary (on raised)": button, "Button.primary": button, "Button.agent": button, "Button.danger": button, "Button.ghost": button,
   IconButton: { glyph: { sel: ".tasty-iconbtn", prop: "svg" }, ring: { sel: ".tasty-iconbtn" } },
   "Badge.default": count, "Badge.danger": count, "Badge.primary": count, "Badge.warning": count, "Badge.agent": count, "Badge.success": count, "Badge.neutral": count,

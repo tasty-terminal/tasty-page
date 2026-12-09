@@ -2102,6 +2102,53 @@ Sits on: `mantle`
 
 The form Tasty draws in a plugin's widget when the plugin stops, on the bar's ground: the warning glyph and the plugin's name, then Runtime error. It has no press of its own, so the contract has no hover or focus row.
 
+### Bars picture edge
+
+Sits on: `mantle`, `crust`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| chip | `text-secondary-raised` | rest, selected, focus | `raised` | 7.1 · 5.17 |
+| line | `accent-primary` | selected | `mantle`, `crust` | 8.33 · 3.71 |
+| ring | `border-focus` | focus | `mantle`, `crust` | 8.33 · 3.71 |
+| slot | `border-control` | rest, focus, selected | `crust` | 3.84 · 3.29 |
+| plus | `text-muted` | rest, focus, selected | `crust` | 8.42 · 4.72 |
+
+An edge of the window picture in Settings › Appearance › Bars. A bar that is on is drawn on `mantle` with its widgets as chips on `raised`; an edge with no bar is a dashed slot on the picture's `crust`. The chosen edge, a bar or a slot, takes an inset accent line; keyboard focus draws the control ring inside the edge's border and that line with a gap of at least 1px.
+
+### Bars widget row
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| index | `text-muted` | rest | `base` | 7.36 · 5.52 |
+| name | `text-secondary` | rest | `base` | 9.26 · 5.52 |
+| index, name | `state-disabled-fg` | disabled | `base` | no target |
+| separator | `separator` | rest, disabled | `base` | no target |
+
+A widget's row under the chosen bar. The rows of a bar that is off stay and draw disabled. Its Select, length field and buttons keep their own contracts.
+
+### Bars menu
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| heading | `text-muted-raised` | rest | `raised` | 5.64 · 5.17 |
+
+The menu under Add widget, Move to and Add item. Its rows are MenuItem; the heading (From plugins) is the part of its own.
+
+### Toolbar preview
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| frame | `border-default` | rest | `base` | no target |
+
+The chosen toolbar drawn as its bar draws it, in Settings › Appearance › Toolbars. Its frame is a partition outline (`border-partition`), not one of the `border-frame` places. Its items keep the toolbar item contracts (Button.ghost).
+
 ### Status bar
 
 Sits on: `crust`, `mantle`

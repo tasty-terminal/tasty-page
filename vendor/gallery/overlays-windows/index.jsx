@@ -17,6 +17,7 @@ import { PerfSection as OverlaysWindowsPerf_PerfSection } from "./settings-perfo
 import { FrameRateSection as OverlaysWindowsFrameRate_FrameRateSection } from "./settings-frame-rate.jsx";
 import { IntegerFieldSpec as OverlaysWindowsIntegerField_IntegerFieldSpec } from "./settings-integer-field.jsx";
 import { SettingsRelationSpecs } from "./settings-relation.jsx";
+import { SettingsBarsSection } from "./settings-bars.jsx";
 import { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec } from "./settings-font.jsx";
 import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
@@ -242,6 +243,7 @@ const NAV = [
   { id: "filepicker", label: "File picker" },
   { id: "preseteditor", label: "Preset editor" },
   { id: "settings", label: "Settings window" },
+  { id: "settingsbars", label: "Appearance › Bars · Toolbars" },
   { id: "settingsnarrow", label: "Settings rows — narrow (b12)" },
   { id: "filehandlers", label: "Handler › File Detectors · Handlers" },
   { id: "perfapply", label: "Terminal › Performance — apply note" },
@@ -1757,6 +1759,7 @@ function Page() {
         </Spec>
       </Section>
 
+      <SettingsBarsSection />
       {<OverlaysWindowsB12_SettingsNarrowSection />}
       {<OverlaysWindowsFileHandlers_FileHandlerSection />}
       {<OverlaysWindowsPerf_PerfSection />}
