@@ -68,6 +68,18 @@ Tasty 외부에서 Tasty 시작 환경의 `GDK_BACKEND`를 제거한 뒤 Tasty�
 
 앱은 GTK 초기화 실패 안내만 표시하고 해결책 줄은 표시하지 않습니다. Tasty가 원인을 알 수 없는 경우이므로, [로그와 설정 파일 위치](#로그와-설정-파일-위치)에서 경고 로그를 살펴보고 [문제 신고](#문제-신고)에 안내된 정보를 첨부하세요.
 
+<a id="linux-xwayland-scale"></a>
+
+## Linux에서 화면이 흐리게 보일 때
+
+Linux에서 `DISPLAY`가 설정되어 있고 해당 X 서버에 연결할 수 있으면 Tasty는 X11로 실행됩니다. Wayland 세션에서는 XWayland를 거칩니다.
+
+GNOME에서 실험 기능 `scale-monitor-framebuffer`를 켜고 분수 배율(예: 125%, 150%)이나 논리 배율을 선택하면 컴포지터가 Tasty 화면을 확대해 흐리게 보일 수 있습니다. 이 기능을 켠 상태에서는 200%를 선택해도 흐릴 수 있습니다. 실험 기능을 끈 GNOME 기본 설정의 정수 배율(100%, 200%)에서는 선명하게 보입니다. 선명한 화면이 필요하면 `scale-monitor-framebuffer` 실험 기능을 끄고 정수 배율을 사용하세요.
+
+이 흐림은 알려진 한계입니다. Tasty가 네이티브 Wayland를 기본으로 쓰지 않는 이유는 [Linux 네이티브 Wayland 절](#linux-native-wayland)에 설명된 기능 제한 때문입니다. 네이티브 Wayland에서도 컴포지터가 클립보드를 지원하면 다른 앱과 텍스트를 복사·붙여넣기할 수 있습니다. 파일 끌어오기도 네이티브 Wayland에서 할 수 있습니다.
+
+KDE, Sway, Hyprland에서는 이 현상을 확인하지 않았습니다.
+
 <a id="linux-tray-icon-missing"></a>
 
 ## Linux에서 트레이 아이콘이 안 보일 때
