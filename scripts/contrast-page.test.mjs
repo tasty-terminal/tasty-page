@@ -665,7 +665,7 @@ const off = (frame) => ({ frame, at: `${frame} 1`, got: "none", ground: "none", 
 
 test("walkFocus: a frame reached with its ring off fails though the next frame of its kind passes, and an unreached frame is missing", async () => {
   const page = "guide/customize/settings/";
-  assert.deepEqual(FOCUS_FRAMES[page], [".anat-settings", ".table-wrap", "pre.astro-code"]);
+  assert.deepEqual(FOCUS_FRAMES.wide[page], [".anat-settings", ".table-wrap", "pre.astro-code"]);
   const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
   const t = emptySiteTally(rules);
   // 14 ordinary stops, then a control the walk skips, both frames of the first two kinds, and no code block.
@@ -674,7 +674,7 @@ test("walkFocus: a frame reached with its ring off fails though the next frame o
   const rec = t.rows.focus;
   assert.deepEqual([rec.found, rec.measured, rec.inkHits], [17, 17, 16]);
   assert.deepEqual(rec.mismatch.map((m) => [m.frame, m.got, m.page]), [[".table-wrap", "none", page]]);
-  assert.deepEqual(t.focusMissing, [{ page, selector: "pre.astro-code", stops: 120 }]);
+  assert.deepEqual(t.focusMissing, [{ page, viewport: "wide", selector: "pre.astro-code", stops: 120 }]);
   const lines = [];
   const log = console.log;
   console.log = (line) => lines.push(line);
@@ -683,10 +683,61 @@ test("walkFocus: a frame reached with its ring off fails though the next frame o
   } finally {
     console.log = log;
   }
-  assert.ok(lines.includes("  focus frame not measured on guide/customize/settings/: pre.astro-code within 120 Tab stops"));
+  assert.ok(lines.includes("  focus frame not measured on guide/customize/settings/ [wide]: pre.astro-code within 120 Tab stops"));
 });
 
-test("walkFocus: a page with no frames stops after the ordinary stops, and one with every frame measured has nothing missing", async () => {
+// Like tabOf, but a stop's frame counts only when the walk asks for it, as measureFocus answers: an unlisted frame is an
+// ordinary stop, and past the ordinary stops anything but a listed frame is skipped.
+const tabAt = (stops) => {
+  let i = -1;
+  return {
+    keyboard: { press: async () => { i += 1; } },
+    evaluate: async (fn, a) => {
+      if (!(a && a.row)) return undefined;
+      const stop = stops[i] ?? null;
+      if (!stop) return null;
+      const listed = stop.frame && a.frames.includes(stop.frame);
+      if (a.framesOnly && !listed) return null;
+      if (listed) return stop;
+      const { frame, ...plain } = stop;
+      return { ...plain, at: "a" };
+    },
+  };
+};
+
+test("walkFocus at 390px: the landing window's active tab and scroll box are each measured as a frame, and the records keep the width", async () => {
+  const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
+  // The selectors of the focus row for the two kinds, written here and not read from FOCUS_FRAMES, so a kind left out of
+  // the walk's list fails this test. The landing at 390px on the build machine: the active tab is the 13th stop and the
+  // Markdown scroll box the 18th.
+  const box = ".window .tasty-scroll";
+  const tab = ".window .shell__tabs .tasty-tab";
+  const landing = (at) => { const s = Array.from({ length: 130 }, () => ok()); s[12] = ok(tab); if (at !== null) s[at] = ok(box); return s; };
+  const t = emptySiteTally(rules);
+  await walkFocus(tabAt(landing(17)), t, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(t.focusFrames.map((f) => [f.page, f.viewport, f.frame, f.inkOk]), [["", "narrow", tab, true], ["", "narrow", box, true]]);
+  assert.deepEqual([t.rows.focus.measured, t.focusMissing.length], [15, 0]);
+  // A scroll box never reached is missing at its width, and a frame with its ring off is a wrong ink record at its width.
+  const missing = emptySiteTally(rules);
+  await walkFocus(tabAt(landing(null)), missing, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(missing.focusMissing, [{ page: "", viewport: "narrow", selector: box, stops: 120 }]);
+  const ringOff = emptySiteTally(rules);
+  const stops = landing(null);
+  stops[17] = off(box);
+  await walkFocus(tabAt(stops), ringOff, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(ringOff.rows.focus.mismatch.map((m) => [m.frame, m.viewport]), [[box, "focus narrow"]]);
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => lines.push(line);
+  try {
+    summarize(missing, rules, "mocha", 1, {});
+  } finally {
+    console.log = log;
+  }
+  assert.ok(lines.includes("  focus frame not measured on / [narrow]: .window .tasty-scroll within 120 Tab stops"), lines.join("\n"));
+});
+
+test("walkFocus: a page with no frames (the wide landing) stops after the ordinary stops, and one with every frame measured has nothing missing", async () => {
   const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
   const landing = emptySiteTally(rules);
   let presses = 0;
@@ -705,7 +756,7 @@ test("walkFocus: a page with no frames stops after the ordinary stops, and one w
   console.log = () => {};
   try {
     assert.equal(summarize(look, rules, "mocha", 1, {}), true);
-    look.focusMissing.push({ page: "guide/getting-started/first-look/", selector: ".anat-window", stops: 120 });
+    look.focusMissing.push({ page: "guide/getting-started/first-look/", viewport: "wide", selector: ".anat-window", stops: 120 });
     assert.equal(summarize(look, rules, "mocha", 1, {}), false);
   } finally {
     console.log = log;
@@ -762,11 +813,11 @@ test("walkFocus: a frame at the 120th stop is measured, one at the 121st is miss
   } finally {
     console.log = log;
   }
-  assert.deepEqual(report.site.mocha.focusMissing, [{ page: look, selector: ".table-wrap", stops: 120 }]);
+  assert.deepEqual(report.site.mocha.focusMissing, [{ page: look, viewport: "wide", selector: ".table-wrap", stops: 120 }]);
 });
 
 test("walkFocus with the page library: past the ordinary stops the walk asks for frames only, and every focus page with frames is visited", async () => {
-  for (const page of Object.keys(FOCUS_FRAMES)) assert.ok(FOCUS_PAGES.includes(page), page);
+  for (const [viewport, pages] of Object.entries(FOCUS_FRAMES)) for (const page of Object.keys(pages)) assert.ok(FOCUS_PAGES[viewport].includes(page), `${viewport} ${page}`);
   // Tab moves focus through real stand-in nodes and the tab runs the page function against them.
   const link = () => focusVisible(el("a", ring()));
   const nodes = [...Array.from({ length: 14 }, link), link(), focusVisible(el("div", { cls: ["anat-window"], ...ring() })), focusVisible(el("div", { cls: ["table-wrap"], ...ring() }))];

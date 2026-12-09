@@ -39,12 +39,16 @@ const injectFixtures = (tab, page) => Promise.all(FIXTURES.filter((f) => f.page 
 // The landing window starts on its third tab. The other two hold the rest of the drawn lines.
 const LANDING_PAGES = LANGS.map((row) => row.landing);
 const LANDING_TABS = ["claude · release", "README.md"];
-export const FOCUS_PAGES = ["", "guide/getting-started/first-look/", "guide/customize/settings/"];
+// The focus pages of each width. At 390px the landing window's Markdown scroll box overflows and becomes a Tab stop.
+export const FOCUS_PAGES = { wide: ["", "guide/getting-started/first-look/", "guide/customize/settings/"], narrow: [""] };
 // The scroll frames each focus page must reach, by the focus row's selectors for them. After the first TAB_STOPS stops the
 // walk goes on, measuring frames only, until every one listed has been measured or FRAME_TAB_LIMIT stops have passed.
 export const FOCUS_FRAMES = {
-  "guide/getting-started/first-look/": [".table-wrap", ".anat-window"],
-  "guide/customize/settings/": [".anat-settings", ".table-wrap", "pre.astro-code"],
+  wide: {
+    "guide/getting-started/first-look/": [".table-wrap", ".anat-window"],
+    "guide/customize/settings/": [".anat-settings", ".table-wrap", "pre.astro-code"],
+  },
+  narrow: { "": [".window .tasty-scroll", ".window .shell__tabs .tasty-tab"] },
 };
 const FRAME_TAB_LIMIT = 120;
 const SEARCH_PAGE = "guide/";
@@ -132,7 +136,7 @@ export function emptySiteTally(rules) {
   return {
     pages: 0, text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {},
     rows: Object.fromEntries(rules.rows.map((r) => [r.id, { found: 0, measured: 0, inkHits: 0, below: [], mismatch: [], notes: [] }])),
-    altsFound: {}, errors: [], passes: {}, focusMissing: [],
+    altsFound: {}, errors: [], passes: {}, focusMissing: [], focusFrames: [],
   };
 }
 
@@ -404,12 +408,13 @@ async function pointerPass(env, origin, t, rules, theme) {
 }
 
 // Presses Tab on an open page: every stop of the first TAB_STOPS, then only the page's frames until each has been measured.
-// A frame never measured within FRAME_TAB_LIMIT stops is a focusMissing record.
-export async function walkFocus(tab, t, rules, theme, page, where = {}) {
+// A frame never measured within FRAME_TAB_LIMIT stops is a focusMissing record. Each frame reading is also kept in
+// focusFrames with its page, width and frame selector. viewport names the width the page is open at.
+export async function walkFocus(tab, t, rules, theme, page, where = {}, viewport = "wide") {
   const row = rules.rows.find((r) => r.state === "focus");
   if (!row) return;
   const rec = t.rows[row.id];
-  const frames = FOCUS_FRAMES[page] ?? [];
+  const frames = FOCUS_FRAMES[viewport]?.[page] ?? [];
   const left = new Set(frames);
   for (let i = 0; i < TAB_STOPS || (left.size > 0 && i < FRAME_TAB_LIMIT); i += 1) {
     where.at = `focus ${placeOf(page)} ${row.id} Tab ${i + 1}`;
@@ -418,20 +423,23 @@ export async function walkFocus(tab, t, rules, theme, page, where = {}) {
     const framesOnly = i >= TAB_STOPS;
     const r = await tab.evaluate(({ row: x, tokens, name, frames: f, framesOnly: only }) => window.__contrast.measureFocus(x, tokens, name, f, only), { row, tokens: rules.tokens, name: theme, frames, framesOnly });
     if (!r || (framesOnly && !r.frame)) continue;
-    if (r.frame) left.delete(r.frame);
+    if (r.frame) {
+      left.delete(r.frame);
+      t.focusFrames.push({ page, viewport, frame: r.frame, at: r.at, inkOk: r.inkOk, below: r.below });
+    }
     rec.found += 1;
-    recordReading(t, row, r, page, "focus");
+    recordReading(t, row, r, page, `focus ${viewport}`);
   }
-  left.forEach((selector) => t.focusMissing.push({ page, selector, stops: Math.max(TAB_STOPS, FRAME_TAB_LIMIT) }));
+  left.forEach((selector) => t.focusMissing.push({ page, viewport, selector, stops: Math.max(TAB_STOPS, FRAME_TAB_LIMIT) }));
 }
 
-async function focusPass(env, origin, t, rules, theme) {
+async function focusPass(env, origin, t, rules, theme, viewport) {
   if (!rules.rows.some((r) => r.state === "focus")) return;
-  for (const page of FOCUS_PAGES) {
+  for (const page of FOCUS_PAGES[viewport]) {
     const opened = await withTab(env, `focus ${placeOf(page)}`, async (tab, where) => {
       await openPage(tab, origin, page);
       await installPageLib(tab);
-      await walkFocus(tab, t, rules, theme, page, where);
+      await walkFocus(tab, t, rules, theme, page, where, viewport);
       await tab.close();
     });
     if (!opened) return;
@@ -575,12 +583,13 @@ export async function runSite({ browser, origin, dist, rules, theme, report, wat
     if (vp.name === "narrow") {
       await drawerPass(env, origin, t, rules, theme);
       await landingDrawerPass(env, origin, t, rules, theme);
+      await focusPass(env, origin, t, rules, theme, vp.name);
     }
     await restPass(env, origin, pages, t, rules, theme, vp.name);
     if (vp.name === "wide") {
       await pointerPass(env, origin, t, rules, theme);
       await tocPass(env, origin, t, rules, theme);
-      await focusPass(env, origin, t, rules, theme);
+      await focusPass(env, origin, t, rules, theme, vp.name);
       await searchPass(env, origin, t, rules, theme);
       await langPass(env, origin, t, rules, theme);
     }
@@ -663,7 +672,7 @@ export function summarize(t, rules, theme, pageCount, report) {
   console.log(`  no grade: ${Object.entries(t.gradeNone).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
   unlocated.forEach((id) => console.log(`  no element for row ${id}`));
   unmeasured.forEach((id) => console.log(`  nothing measured for row ${id}`));
-  t.focusMissing.forEach((m) => console.log(`  focus frame not measured on ${placeOf(m.page)}: ${m.selector} within ${m.stops} Tab stops`));
+  t.focusMissing.forEach((m) => console.log(`  focus frame not measured on ${placeOf(m.page)} [${m.viewport}]: ${m.selector} within ${m.stops} Tab stops`));
   printPerRow(below, "below");
   printPerRow(mismatch, "wrong ink");
   const seen = new Set();

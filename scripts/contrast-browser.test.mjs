@@ -539,7 +539,7 @@ test("walkFocus records a picture ground under a focused element", async (t) => 
   const tally = emptySiteTally(rules);
   await walkFocus(tab, tally, rules, "mocha", "fixture/");
   assert.ok(tally.rows.focus.measured > 0);
-  assert.deepEqual(tally.picture, Array.from({ length: tally.rows.focus.measured }, () => ({ at: "div > button", text: "focus", page: "fixture/", viewport: "focus" })));
+  assert.deepEqual(tally.picture, Array.from({ length: tally.rows.focus.measured }, () => ({ at: "div > button", text: "focus", page: "fixture/", viewport: "focus wide" })));
 });
 
 test("recordAlts keeps a hidden first summary that its closed details shows on hover", async (t) => {
