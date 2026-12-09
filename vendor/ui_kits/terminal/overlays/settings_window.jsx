@@ -1219,8 +1219,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       return (
         <>
           {l2 === "General" && <><KeyRow os={keyOs} action="New workspace" keys="Alt+N" /><KeyRow os={keyOs} action="Toggle settings" keys="Ctrl+," /><KeyRow os={keyOs} action="Command palette" keys="Ctrl+Shift+P" />
-            {/* The bar toggle commands (bar_commands_copy.js) have no default key: one None slot each. */}
-            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_top_bar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_bottom_bar_label")} keys="None" /></>}
+            {/* The bar and sidebar toggle commands (bar_commands_copy.js) have no default key: one None slot each. */}
+            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_top_bar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_bottom_bar_label")} keys="None" />
+            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_left_sidebar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_right_sidebar_label")} keys="None" /></>}
           {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" /></>}
           {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" keys="Ctrl+W" /></>}

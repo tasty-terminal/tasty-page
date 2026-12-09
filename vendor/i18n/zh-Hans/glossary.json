@@ -722,6 +722,21 @@
       "note": ""
     },
     {
+      "id": "left-sidebar",
+      "en": "Left sidebar",
+      "ko": "왼쪽 사이드바",
+      "ja": "左サイドバー",
+      "zh_hans": "左侧边栏",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The sidebar along the left edge of the main window."
+    },
+    {
       "id": "linux",
       "en": "Linux",
       "ko": "Linux",
@@ -1124,6 +1139,21 @@
         "site"
       ],
       "note": "Keep the named process-recreation operation recognizable and distinct from Reboot."
+    },
+    {
+      "id": "right-sidebar",
+      "en": "Right sidebar",
+      "ko": "오른쪽 사이드바",
+      "ja": "右サイドバー",
+      "zh_hans": "右侧边栏",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The sidebar along the right edge of the main window."
     },
     {
       "id": "role",
