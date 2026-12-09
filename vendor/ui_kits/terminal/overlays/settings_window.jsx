@@ -21,6 +21,7 @@ import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
+import { barsCopy } from "./settings_bars_copy.js";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
 // Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
@@ -1056,8 +1057,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       if (l2 === "Display")
         return (
           <>
-            <Mono>Sidebar scale</Mono>
-            <Note>Scales the <b style={{ color: "var(--tasty-text-secondary)" }}>sidebar</b> only — its wordmark, workspace list, and footer. The title bar, tabs, panes, and dialogs are <b style={{ color: "var(--tasty-text-secondary)" }}>unaffected</b>; terminal glyph size is set separately under <span style={{ fontFamily: "var(--tasty-font-mono)" }}>Appearance › General › Font size</span>. UI scale has <b style={{ color: "var(--tasty-text-secondary)" }}>no keyboard shortcut</b> — change it here.</Note>
+            {/* 2026-12-09 (bay layout): the scale zooms what is inside every bar; a sidebar's width is its width step. */}
+            <Mono>UI scale</Mono>
+            <Note>{barsCopy("settings.appearance.ui_scale_note")}</Note>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--tasty-space-sm)", marginTop: 2 }}>
               {[["sm", "Small", "0.85×"], ["md", "Medium", "1.0×"], ["lg", "Large", "1.2×"]].map(([key, label, mult]) => {
                 const on = uiScale === key;
