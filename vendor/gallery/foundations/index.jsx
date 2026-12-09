@@ -12,6 +12,10 @@ import { PaletteSection } from "./palette.jsx";
 import { SemanticElevationSpec, OverlayStatesSpec, AccentMapSpec, AnsiSixteenSpec } from "./color-specs.jsx";
 import { LabelFamilySpec, MonospaceSpec, UiSansSpec, WeightsSpec } from "./type-specs.jsx";
 import { GridSpec, HeightsSpec, MotionSpec } from "./shape-specs.jsx";
+import { ThemeNotFoundModal } from "../../ui_kits/terminal/overlays/info_modal.jsx";
+import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
+
+const noop = () => {};
 
 // Tasty Gallery — Foundations. The single reference for brand, color, type and spacing.
 // A token is shown in the context that consumes it, and every swatch or step carries
@@ -627,9 +631,9 @@ function Foundations() {
       </Section>
 
       {/* UI SCALE */}
-      <Section id="uiscale" title="UI scale — zoom inside the bars">
-        <Spec id="one-multiplier-scales-the-sidebar-everything-else-stays-fixed" title="One multiplier scales what is inside the bars; everything else stays fixed"
-          when={<>UI scale is a <b>single multiplier</b> exposed in <span className="ic">Settings › Appearance › Display</span>. Three named stops feed one active value — components read <b>only</b> <span className="tok">--tasty-ui-scale</span>, never the stops directly. It zooms <b>what is inside the bars</b> (the sidebars, the top bar and the bottom bar: wordmark, workspace list, notifications, toolbars); the <b>title bar, tabs, panes, and dialogs are untouched</b>, and the terminal keeps its own glyph size (a separate font-size axis). A sidebar's <b>width is not scaled</b>: it is the sidebar's own width step (narrow, medium, wide; Layouts › Bars and widgets), so the scale changes how much fits, not how much room the sidebar takes. The top and bottom bars' height is inside the zoom, so it grows with the scale (27.2 · 32 · 38.4). Bigger nav targets without changing the sidebar's width.</>}>
+      <Section id="uiscale" title="UI scale — zoom inside the bars, the windows, dialogs and popups">
+        <Spec id="one-multiplier-scales-the-sidebar-everything-else-stays-fixed" title="One multiplier scales what is inside the bars and the windows, dialogs and popups; the title bar, tabs and panes stay fixed"
+          when={<>UI scale is a <b>single multiplier</b> exposed in <span className="ic">Settings › Appearance › Display</span>. Three named stops feed one active value — components read <b>only</b> <span className="tok">--tasty-ui-scale</span>, never the stops directly. It zooms <b>what is inside the bars</b> (the sidebars, the top bar and the bottom bar: wordmark, workspace list, notifications, toolbars) and the <b>windows, dialogs and popups</b> the app opens. The settings window and the quit confirmation are OS windows: <b>the UI scale does not change their window size</b> (the user can resize the settings window; the quit confirmation cannot be resized), and the UI inside them follows the scale. A popup that opens inside the app follows the scale in its size too, so it grows with what it holds; a popup whose size is set on its own (such as the file chooser) takes the size its own specimen gives. The <b>title bar, tabs and panes are untouched</b>, and the terminal keeps its own glyph size (a separate font-size axis). A sidebar's <b>width is not scaled</b>: it is the sidebar's own width step (narrow, medium, wide; Layouts › Bars and widgets), so the scale changes how much fits, not how much room the sidebar takes. The top and bottom bars' height is inside the zoom, so it grows with the scale (27.2 · 32 · 38.4). Bigger nav targets without changing the sidebar's width.</>}>
           <Stage variant="solo" grid style={{ gap: 22, alignItems: "flex-end" }}>
             {[["sm", "0.85×", "Small"], ["md", "1.0×", "Medium"], ["lg", "1.2×", "Large"]].map(([key, mult, label]) => (
               <Cluster key={key} label={`${label} · ${mult}`}>
@@ -641,9 +645,25 @@ function Foundations() {
                 </div>
               </Cluster>
             ))}
+            {/* A popup at each stop (the kit's info modal): its size follows the scale, and what is inside grows with it. */}
+            {[["sm", "0.85×", "Small"], ["md", "1.0×", "Medium"], ["lg", "1.2×", "Large"]].map(([key, mult, label]) => (
+              <Cluster key={"pop" + key} label={`a popup at ${label} · ${mult}: its size and its content grow`}>
+                <div inert="" style={{ pointerEvents: "none", zoom: `var(--tasty-ui-scale-${key})` }}><ThemeNotFoundModal /></div>
+              </Cluster>
+            ))}
+            {/* An OS window at each stop (the kit's settings window, cut to its content column below the tab band, where the UI scale note is): the scale does not change the window's size, the UI inside grows. */}
+            {[["sm", "0.85×", "Small"], ["md", "1.0×", "Medium"], ["lg", "1.2×", "Large"]].map(([key, mult, label]) => (
+              <Cluster key={"win" + key} label={`the settings window at ${label} · ${mult}: the scale leaves the window's size as it is, the UI inside grows`}>
+                <div data-scale-window={key} style={{ width: "var(--tasty-size-520)", height: "var(--tasty-size-320)", overflow: "hidden", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
+                  <div inert="" style={{ pointerEvents: "none", width: "max-content", margin: "calc(-1 * (var(--tasty-settings-l1-height) + var(--tasty-border-width))) 0 0 calc(-1 * var(--tasty-settings-sidebar-width))", zoom: `var(--tasty-ui-scale-${key})` }}>
+                    <Kit_SettingsWindow frame="bare" initialL1="Appearance" initialL2="Display" theme="mocha" uiScale={key} onTheme={noop} onUiScale={noop} onClose={noop} />
+                  </div>
+                </div>
+              </Cluster>
+            ))}
           </Stage>
           <Meta
-            specs={[["stops", <>0.85 / 1.0 / 1.2 (<span className="tok">--tasty-ui-scale-sm/md/lg</span>)</>], ["active value", <span className="tok">--tasty-ui-scale</span>], ["consumed by", "each bar's root zoom"], ["not scaled", "a sidebar's width (its width step) · title bar, tabs, panes, dialogs"], ["control", "Appearance › Display"]]}
+            specs={[["stops", <>0.85 / 1.0 / 1.2 (<span className="tok">--tasty-ui-scale-sm/md/lg</span>)</>], ["active value", <span className="tok">--tasty-ui-scale</span>], ["consumed by", "each bar's root zoom · the UI inside the windows, dialogs and popups · the size of a popup inside the app"], ["scaled", "what is inside the bars · the UI inside the windows, dialogs and popups · the size of a popup inside the app"], ["not scaled", "a sidebar's width (its width step) · the settings window's and the quit confirmation's OS window size · the size of a popup whose size is set on its own, such as the file chooser · title bar, tabs, panes"], ["control", "Appearance › Display"]]}
             tokens={[
               { tok: "--tasty-ui-scale-sm", use: "0.85 · compact" },
               { tok: "--tasty-ui-scale-md", use: "1.0 · default" },
@@ -651,7 +671,7 @@ function Foundations() {
               { tok: "--tasty-ui-scale", use: "active — the only one read" },
             ]} />
           <Dont><b>Don't</b> read a named stop (<span className="ic">--tasty-ui-scale-lg</span>) in a component, and <b>don't</b> add per-component scale tokens (no "sidebar = 1.2"). One multiplier, read in one place, the 4px grid intact. The sidebar width steps are not a second scale: they set the bar's room, in pixels, and nothing inside reads them.</Dont>
-          <Note>Implementation: each bar's root sets <span className="ic">zoom: var(--tasty-ui-scale)</span>. A sidebar's root also sets <span className="ic">height: 100%</span>, so it fills top-to-bottom at any scale, and <span className="ic">width: calc(var(--tasty-sidebar-width-medium) / var(--tasty-ui-scale))</span> (its own step), which the zoom brings back to the step's pixels: the width is outside the scale. A top or bottom bar's root takes the band height inside the scale, so it is 27.2, 32 and 38.4 tall at the three scales. Nothing else reads <span className="tok">--tasty-ui-scale</span> — the title bar, tab strip, panes, and modals render at fixed size, so terminal columns and tab hit-targets never shift.</Note>
+          <Note>Implementation: each bar's root sets <span className="ic">zoom: var(--tasty-ui-scale)</span>. A sidebar's root also sets <span className="ic">height: 100%</span>, so it fills top-to-bottom at any scale, and <span className="ic">width: calc(var(--tasty-sidebar-width-medium) / var(--tasty-ui-scale))</span> (its own step), which the zoom brings back to the step's pixels: the width is outside the scale. A top or bottom bar's root takes the band height inside the scale, so it is 27.2, 32 and 38.4 tall at the three scales. The windows, dialogs and popups the app opens read it too: the UI scale does not change the settings window's or the quit confirmation's OS window size, and both draw the UI inside at the scale; a popup inside the app follows the scale in its size as well, except a popup whose size is set on its own, such as the file chooser, which keeps its size. How the app applies it is the app's own; the canon sets the result. The title bar, tab strip and panes do not read it, so terminal columns and tab hit-targets never shift.</Note>
         </Spec>
       </Section>
 
