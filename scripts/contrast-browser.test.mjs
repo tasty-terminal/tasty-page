@@ -600,3 +600,19 @@ test("the current contents entry is left to measureToc, which scrolls a heading 
     assert.deepEqual(tally.errors, []);
   }
 });
+
+test("measureFocus reads an inset ring on its element's own fill, and an outside ring and an input's border on the parent's", async (t) => {
+  const tab = await fixture(t, `<style>body { margin: 0; background: #ffffff } button, input { background: #202020; color: #ffffff; margin: 8px }
+    #inset:focus { outline: 2px solid #ffffff; outline-offset: -2px } #outside:focus { outline: 2px solid #ffffff; outline-offset: 2px }
+    input { border: 2px solid #000000 } input:focus { outline: 2px solid #ffffff; outline-offset: -2px }</style>
+    <button id="inset">Inset</button><button id="outside">Outside</button><input id="field" value="x">`);
+  const row = { id: "focus", kind: "edge", selector: "button, input", token: "ring", grade: 3, state: "focus" };
+  const read = (id) => tab.evaluate(({ id: x, row: r }) => {
+    document.getElementById(x).focus();
+    return window.__contrast.measureFocus(r, { ring: { mocha: "#ffffff" } }, "mocha");
+  }, { id, row });
+  const pick = ({ got, ground, below }) => ({ got, ground, below });
+  assert.deepEqual(pick(await read("inset")), { got: "#ffffff", ground: "#202020", below: false });
+  assert.deepEqual(pick(await read("outside")), { got: "#ffffff", ground: "#ffffff", below: true });
+  assert.deepEqual(pick(await read("field")), { got: "#000000", ground: "#ffffff", below: false });
+});

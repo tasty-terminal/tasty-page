@@ -748,7 +748,10 @@ export function pageLib() {
       for (const side of ["Top", "Bottom", "Left", "Right"]) if (parseFloat(cs[`border${side}Width`]) > 0) return parse(cs[`border${side}Color`]);
       return null;
     };
-    if (row.kind === "edge") return { ink: edgeInk(), ground: groundsOf(el, false, boxPlace(el)) };
+    // A focus ring drawn inside its element (a negative outline-offset) lies on the element's own fill, as an annotation
+    // outline does (measureMarks()). An input's focus border and every other edge row read from the parent.
+    const inset = row.id === "focus" && el.tagName !== "INPUT" && parseFloat(cs.outlineOffset) < 0;
+    if (row.kind === "edge") return { ink: edgeInk(), ground: groundsOf(el, inset, boxPlace(el)) };
     let ink;
     if (row.kind === "glyph") {
       if (pseudo) ink = parse(cs.borderLeftColor);
