@@ -1,0 +1,205 @@
+import React from "react";
+import { Badge } from "../../components/core/Badge.jsx";
+import { Button } from "../../components/core/Button.jsx";
+import { Icon } from "../../components/core/Icon.jsx";
+import { IconButton } from "../../components/core/IconButton.jsx";
+import { NotificationSummary } from "./notification_summary.jsx";
+import { SIDEBAR_WIDTH, WorkspaceRow } from "./chrome.jsx";
+const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+
+// Tasty UI kit — the bars of the main window and the widgets they hold (2026-12-09).
+// A bar stands on one edge: a sidebar on the left or the right, the top bar, the bottom bar. It holds widgets the user
+// placed, in the user's order, laid along the bar: down a sidebar, across a top or bottom bar. The default window has
+// one bar, the left sidebar, which the kit Sidebar (chrome.jsx) draws as it always has.
+//
+// Bar. The root zooms by --tasty-ui-scale, so what is inside follows the UI scale. A sidebar's width is its width step
+// divided by the scale (the step's pixels at every scale). A top or bottom bar is one row, band-height inside the zoom
+// (32 × the scale), as wide as the window gives it. The bar's 1px separator is on the side that meets the work area.
+// The bar never grows or shrinks to its widgets: when their lengths add up to more than the bar, the bar scrolls along
+// its length (down a sidebar, across a top or bottom bar) and shows the thin scrollbar every scroll box in the app
+// shows (.tasty-scroll); nothing else marks the cut end. When they add up to less, they stand from the bar's start and
+// the rest is the bar's own ground.
+//
+// Widget. A widget takes the length the user set, along the bar, inside the UI zoom, and never grows or shrinks to its
+// content: content longer than the length is cut at the widget's end (a text label ends in an ellipsis first, a
+// toolbar item past the end is cut), content shorter stands from the widget's start. A sidebar's workspace widget may
+// take "fill", the room the other widgets leave, and scrolls its rows inside itself, as the workspace list does today.
+// Widgets are split by a 1px separator across the bar; in a top or bottom bar the split stops band-separator-inset short
+// of both ends.
+//
+// The bars and their widgets take no keyboard focus in the app: they take the pointer only. The kit draws no focus
+// ring on them. The landing's window picture is a web page and keeps its own Tab order (kit Sidebar).
+
+const VERTICAL = { left: true, right: true, top: false, bottom: false };
+const EDGE = { left: "borderRight", right: "borderLeft", top: "borderBottom", bottom: "borderTop" };
+const SEP = "var(--tasty-border-width) solid var(--tasty-separator)";
+
+function Bar({ side = "top", width = "medium", children, style, ...rest }) {
+  const vertical = VERTICAL[side];
+  const size = vertical
+    ? { width: `calc(${SIDEBAR_WIDTH[width] || SIDEBAR_WIDTH.medium} / var(--tasty-ui-scale))`, height: "100%" }
+    : { height: "var(--tasty-band-height)", minWidth: 0 };
+  return (
+    <div data-bar={side} {...rest} style={{ flex: "none", boxSizing: "border-box", zoom: "var(--tasty-ui-scale)", ...size,
+      background: "var(--tasty-bg-sidebar)", [EDGE[side]]: SEP, display: "flex", overflow: "hidden", ...style }}>
+      <div className="tasty-scroll" style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: vertical ? "column" : "row",
+        alignItems: "stretch", overflowX: vertical ? "hidden" : "auto", overflowY: vertical ? "auto" : "hidden",
+        padding: vertical ? 0 : "0 var(--tasty-band-pad-x)" }}>
+        {React.Children.toArray(children).filter(Boolean).map((child, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <BarSplit vertical={vertical} />}
+            {child}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BarSplit({ vertical }) {
+  return vertical
+    ? <div aria-hidden style={{ flex: "none", height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />
+    : <div aria-hidden style={{ flex: "none", width: "var(--tasty-border-width)", margin: "var(--tasty-band-separator-inset) 0", background: "var(--tasty-separator)" }} />;
+}
+
+// length: the user's length along the bar, in UI px (inside the zoom), or "fill" (a sidebar's workspace widget).
+// Without a length the widget is as long as its content (the default layout's widgets).
+function Widget({ axis = "vertical", length, children, style }) {
+  const along = axis === "vertical" ? "height" : "width";
+  const sized = length === "fill" ? { flex: "1 1 0", minHeight: 0, minWidth: 0 } : length != null ? { flex: "none", [along]: length } : { flex: "none" };
+  return (
+    <div data-widget="" style={{ boxSizing: "border-box", overflow: "hidden", display: "flex", flexDirection: axis === "vertical" ? "column" : "row",
+      alignItems: axis === "vertical" ? "stretch" : "center", justifyContent: "flex-start", ...sized, ...style }}>{children}</div>
+  );
+}
+
+// Logo: the watermelon mark and the wordmark, in a row in both bars. In a sidebar it is the head's row; in a top or
+// bottom bar it is centred in the bar's height.
+function LogoWidget({ axis = "vertical", length }) {
+  return (
+    <Widget axis={axis} length={length}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flex: "none", minWidth: 0,
+        padding: axis === "vertical" ? "var(--tasty-space-md) var(--tasty-space-md) var(--tasty-space-xs)" : "0 var(--tasty-space-sm)" }}>
+        <img src={`${BASE}tasty-icon.png`} width="22" height="22" alt="Tasty" style={{ flex: "none", width: "var(--tasty-sidebar-logo-size)", height: "var(--tasty-sidebar-logo-size)" }} />
+        <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-sidebar-wordmark-font-size)", color: "var(--tasty-text-primary)",
+          letterSpacing: "var(--tasty-sidebar-wordmark-tracking)", whiteSpace: "nowrap" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
+      </div>
+    </Widget>
+  );
+}
+
+// Notifications: the summary. A sidebar draws the two-line block, a top or bottom bar line 1 alone (notification_summary.jsx).
+function NotificationsWidget({ axis = "vertical", length, counts, latest, open, hover, onOpen }) {
+  return (
+    <Widget axis={axis} length={length} style={axis === "vertical" ? undefined : { padding: "0 var(--tasty-space-xs)" }}>
+      <NotificationSummary axis={axis} edge={false} counts={counts} latest={latest} open={open} hover={hover} onOpen={onOpen} tabIndex={-1} />
+    </Widget>
+  );
+}
+
+// Workspaces: a sidebar only (a top or bottom bar cannot hold it). The heading and the rows, which scroll inside the
+// widget when it is shorter than they are, as the sidebar's workspace list does. Usually length "fill".
+function WorkspacesWidget({ length = "fill", workspaces = [], activeWs, heading = "Workspaces", onWs }) {
+  return (
+    <Widget axis="vertical" length={length}>
+      <div style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-sidebar-section-heading-font-size)", textTransform: "uppercase",
+        letterSpacing: "var(--tasty-sidebar-section-heading-tracking)", color: "var(--tasty-text-muted)", padding: "var(--tasty-space-md) var(--tasty-space-sm) var(--tasty-space-xs)" }}>{heading}</div>
+      <div className="tasty-scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", borderTop: SEP }}>
+        {workspaces.map((w, i) => (
+          <React.Fragment key={w.id}>
+            {i > 0 && <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", margin: "0 0 0 var(--tasty-bar-widget-divider-inset)" }} />}
+            <WorkspaceRow ws={w} active={w.id === activeWs} onClick={onWs ? () => onWs(w.id) : undefined} />
+          </React.Fragment>
+        ))}
+      </div>
+    </Widget>
+  );
+}
+
+// Toolbar: a small bar of its own, its items laid the bar's way. Two kinds of item:
+//   action   — a press runs it (Plugins, Settings, a plugin's action).
+//   dropdown — a press opens a menu (Tools, a plugin's menu). A chevronDown after the label marks it. It stays in its
+//              open look (the press wash) while its menu is open.
+// Both draw the ghost button: icon and label, in a sidebar full width with the label at the start, in a top or bottom
+// bar as wide as icon and label. A count (Plugins' need-attention number) is a danger Badge at the item's end, before a
+// dropdown's chevron. An item with icon set and no label shown (iconOnly: Collapse) is the small icon button with its
+// label as the tooltip and the accessible name. force: "hover", "press" or "open" draws that state in a fixed frame.
+const FORCE = { hover: "hover", press: "hover press", open: "hover press" };
+// The open look is the press look, drawn by the kit (not by a forced state), so an item whose menu is open in the app
+// draws what a fixed frame's force "open" draws: the press wash and the hover ink.
+const OPEN_CSS = ".tasty-bay-open::after{background:var(--tasty-overlay-active)}.tasty-btn--ghost.tasty-bay-open{color:var(--tasty-button-ghost-fg-hover)}";
+// Labels give way first: the label (the button's own text box) shrinks and ends in an ellipsis; the icon, the count and
+// the chevron (marked data-keep) keep their size.
+// No ">" in the rule: a server render escapes it inside <style>, and the page would not match on hydration.
+const ITEM_CSS = ".tasty-bay-item span:not([data-keep]):not([data-keep] *){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
+function ToolbarItem({ axis = "vertical", kind = "action", icon, label, count = 0, iconOnly = false, force, onClick, open = false }) {
+  const forced = force ? { "data-force": FORCE[force] } : null;
+  // The bars take no keyboard focus in the app (pointer only): the item is out of the Tab order.
+  if (iconOnly) {
+    return (
+      <span style={{ display: "flex", flex: "none", justifyContent: axis === "vertical" ? "flex-end" : "flex-start", padding: axis === "vertical" ? "0 var(--tasty-space-xs)" : 0 }}>
+        <IconButton size="sm" aria-label={label} title={label} tabIndex={-1} onClick={onClick} {...forced}><Icon name={icon} /></IconButton>
+      </span>
+    );
+  }
+  const vertical = axis === "vertical";
+  const tail = (count > 0 || kind === "dropdown") ? (
+    <span data-keep="" style={{ display: "inline-flex", flex: "none", alignItems: "center", gap: "var(--tasty-space-xs)", marginLeft: vertical ? "auto" : 0 }}>
+      {count > 0 && <Badge variant="danger">{count}</Badge>}
+      {kind === "dropdown" && <Icon name="chevronDown" size="var(--tasty-toolbar-dropdown-glyph-size)" />}
+    </span>
+  ) : null;
+  const isOpen = open || force === "open";
+  return (
+    <>
+      <style>{ITEM_CSS + (isOpen ? OPEN_CSS : "")}</style>
+      <Button variant="ghost" size="sm" block={vertical} leadingIcon={<span data-keep="" style={{ display: "inline-flex", flex: "none" }}><Icon name={icon} /></span>} trailingIcon={tail}
+        aria-haspopup={kind === "dropdown" ? "menu" : undefined} aria-expanded={kind === "dropdown" ? isOpen : undefined} tabIndex={-1}
+        className={isOpen ? "tasty-bay-item tasty-bay-open" : "tasty-bay-item"} onClick={onClick} {...forced}
+        style={{ justifyContent: "flex-start", flex: "0 1 auto", minWidth: 0, maxWidth: "100%", whiteSpace: "nowrap" }}>{label}</Button>
+    </>
+  );
+}
+
+function Toolbar({ axis = "vertical", length, items = [] }) {
+  const vertical = axis === "vertical";
+  return (
+    <Widget axis={axis} length={length}>
+      <div style={{ display: "flex", flexDirection: vertical ? "column" : "row", alignItems: vertical ? "stretch" : "center", flex: "0 1 auto", minWidth: 0, minHeight: 0,
+        gap: vertical ? "var(--tasty-toolbar-item-gap)" : "var(--tasty-toolbar-item-gap-inline)", padding: vertical ? "var(--tasty-space-sm)" : "0 var(--tasty-space-xs)" }}>
+        {items.map((it, i) => <ToolbarItem key={it.id || i} axis={axis} {...it} />)}
+      </div>
+    </Widget>
+  );
+}
+
+// The default toolbar's items, as the sidebar's footer has them.
+const DEFAULT_TOOLBAR = [
+  { id: "tools", kind: "dropdown", icon: "tools", label: "Tools" },
+  { id: "plugins", kind: "action", icon: "plug", label: "Plugins" },
+  { id: "settings", kind: "action", icon: "settings", label: "Settings" },
+];
+// The Collapse item: an icon item whose glyph points to the edge the bar goes to.
+const COLLAPSE_GLYPH = { left: "chevronsLeft", right: "chevronsRight", top: "chevronUp", bottom: "chevronDown" };
+const collapseItem = (side) => ({ id: "collapse", kind: "action", icon: COLLAPSE_GLYPH[side], label: "Collapse", iconOnly: true });
+
+// Where a dropdown item's menu opens (the kit's ToolsMenu placement, by bar):
+//   left sidebar   — above the item, left-aligned with it (the menu's bottom on the item's top), as today.
+//   right sidebar  — above the item, right-aligned with it.
+//   top bar        — below the item (the menu's top on the item's bottom), left-aligned with it.
+//   bottom bar     — above the item, left-aligned with it.
+// Then it is kept inside the room it may take, each axis on its own. New: placeToolsMenu only clamps; a sidebar item
+// near the top now opens below it, and a top or bottom bar item too near the window's right end is moved left until
+// the menu fits.
+function placeDropdown(side, anchor, size, room) {
+  const h = Math.min(size.h, room.bottom - room.top);
+  const w = Math.min(size.w, room.right - room.left);
+  const want = side === "top" ? anchor.bottom : anchor.top - h;
+  const below = side !== "top" && want < room.top ? anchor.bottom : want;
+  const top = Math.max(room.top, Math.min(below, room.bottom - h));
+  const x = side === "right" ? anchor.right - w : anchor.left;
+  const left = Math.max(room.left, Math.min(x, room.right - w));
+  return { top, left, width: w, maxHeight: h };
+}
+
+export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown };

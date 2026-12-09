@@ -2,18 +2,21 @@ import React from "react";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { Icon, IconButton, Tab, Tooltip } from "../../components/index.js";
 import { BarReopenButton, BAR_REOPEN_LABEL } from "../../ui_kits/terminal/bar_reopen.jsx";
+import { Bar as Band, LogoWidget, Toolbar, collapseItem } from "../../ui_kits/terminal/bay.jsx";
 
 // Tasty Gallery: Layouts, the bar reopen button. A collapsed bar is gone from the window and leaves one tab on the
-// work area's edge. The frames draw a small main window: the bars around the work area and the tab over it. The top
-// and bottom bars stand in as plain bands here, since this section sets the tab and not those bars.
+// work area's edge. The frames draw a small main window: the bars around the work area and the tab over it. The
+// sidebars stand in as plain columns here; the top and bottom bars are the kit's bars (bay.jsx) with the logo and a
+// toolbar holding Collapse.
 
 const cap = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
 const BAND = "var(--tasty-size-32)";
 const SIDE = "var(--tasty-size-96)";
 
 // One open bar of the frame: a sidebar, or the top or bottom band. The sidebar shows where its collapse button stands:
-// in its head (the default), at its foot, or nowhere. onCollapse wires the collapse button, for the live demo; a band
-// draws one only then, as a stand-in at its end (the bands' own controls are not set here).
+// in its head (the default), at its foot, or nowhere, at the row's end on either edge (a sidebar's content is not
+// mirrored). onCollapse wires the collapse button, for the live demo. A top or bottom bar is the kit's bar: the logo,
+// then a toolbar whose one item is Collapse.
 const COLLAPSE_GLYPH = { left: "chevronsLeft", right: "chevronsRight", top: "chevronUp", bottom: "chevronDown" };
 function Bar({ side, button = "head", onCollapse }) {
   const vertical = side === "left" || side === "right";
@@ -22,6 +25,14 @@ function Bar({ side, button = "head", onCollapse }) {
     <IconButton size="sm" aria-label="Collapse" onClick={onCollapse}><Icon name={COLLAPSE_GLYPH[side]} /></IconButton>
   );
   const end = "flex-end";
+  if (!vertical) {
+    return (
+      <Band side={side}>
+        <LogoWidget axis="horizontal" />
+        <Toolbar axis="horizontal" items={[{ ...collapseItem(side), onClick: onCollapse }]} />
+      </Band>
+    );
+  }
   return (
     <div style={{ flex: "none", boxSizing: "border-box", display: "flex", flexDirection: vertical ? "column" : "row", alignItems: vertical ? "stretch" : "center",
       width: vertical ? SIDE : undefined, height: vertical ? undefined : BAND, background: "var(--tasty-bg-sidebar)",
@@ -31,7 +42,6 @@ function Bar({ side, button = "head", onCollapse }) {
         {{ left: "Sidebar", right: "Sidebar", top: "Top bar", bottom: "Bottom bar" }[side]}
       </span>
       {vertical && button === "foot" && <span style={{ display: "flex", justifyContent: end }}>{collapse}</span>}
-      {!vertical && onCollapse && <span style={{ marginLeft: "auto" }}>{collapse}</span>}
     </div>
   );
 }
@@ -152,8 +162,8 @@ function BarReopenSection() {
             <div inert="" style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", pointerEvents: "none" }}>
               <Frame label="left sidebar open" bars={{ left: "head" }} onCollapse={NOOP} />
               <Frame label="right sidebar open" bars={{ right: "head" }} onCollapse={NOOP} />
-              <Frame label="top bar open (bar shape: priority 2)" bars={{ top: true }} onCollapse={NOOP} />
-              <Frame label="bottom bar open (bar shape: priority 2)" bars={{ bottom: true }} onCollapse={NOOP} />
+              <Frame label="top bar open" bars={{ top: true }} onCollapse={NOOP} />
+              <Frame label="bottom bar open" bars={{ bottom: true }} onCollapse={NOOP} />
             </div>
           </View>
           <View name="states" label="rest, hover and press on each edge">

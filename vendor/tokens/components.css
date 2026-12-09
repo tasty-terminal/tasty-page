@@ -1373,6 +1373,19 @@
   --tasty-sidebar-width-medium:     var(--tasty-size-212); /* 212 — outside the UI zoom; the default */
   --tasty-sidebar-width-wide:       var(--tasty-size-256); /* 256 — outside the UI zoom */
 
+  /* ─────────────────  CHROME · TOP AND BOTTOM BARS, TOOLBAR  ───────────────── */
+  /* 2026-12-09. The top and bottom bars hold one row of widgets. The row is one step tall, inside the UI zoom (so
+     32 × the UI scale): a small button with 4 above and below. No height setting. */
+  --tasty-band-height:              var(--tasty-size-32);  /* 32 — inside the UI zoom */
+  --tasty-band-pad-x:               var(--tasty-space-sm); /* 8 — the row's start and end */
+  --tasty-band-separator-inset:     var(--tasty-space-sm); /* 8 — a widget split stops this short of the row's top and bottom */
+  /* A toolbar widget: its items down a sidebar (full-width rows) or across a top or bottom bar. */
+  --tasty-toolbar-item-gap:         var(--tasty-size-2);   /* 2 — between items down a sidebar, as the sidebar footer */
+  --tasty-toolbar-item-gap-inline:  var(--tasty-space-xs); /* 4 — between items across a top or bottom bar */
+  --tasty-toolbar-dropdown-glyph-size: var(--tasty-icon-size-xs); /* 12 — the chevronDown after a dropdown item's label */
+  /* The workspace widget's row dividers start past the dot slot and the count, under the name, as the sidebar list's do. */
+  --tasty-bar-widget-divider-inset:  var(--tasty-size-32);  /* 32 — inside the UI zoom */
+
   /* ─────────────────  CHROME · BAR REOPEN BUTTON  ───────────────── */
   /* A collapsed bar (sidebar, top bar, bottom bar) is gone from the window. One tab stays on the
      work area's edge where the bar was, and a press opens the bar again. It carries one glyph and

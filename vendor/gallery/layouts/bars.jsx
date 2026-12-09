@@ -5,7 +5,12 @@ import { NotificationSummary, notificationSummaryLabel } from "../../ui_kits/ter
 import { Icon, IconButton, Tooltip } from "../../components/index.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { Button } from "../../components/index.js";
-import { Sidebar, WorkspaceRow } from "../../ui_kits/terminal/chrome.jsx";
+import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
+import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
+import { Sidebar, WorkspaceRow, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
+import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem } from "../../ui_kits/terminal/bay.jsx";
+import { Tab } from "../../components/index.js";
+import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 
 // Tasty Gallery: Layouts, bars and widgets. A bar stands on one edge of the main window: a sidebar on the left or the
 // right, the top bar, the bottom bar. This page sets the sidebar's width steps against the UI scale, the right edge,
@@ -112,11 +117,11 @@ function PopupFrame({ style }) {
 
 // A tooltip from a right sidebar's item, drawn open: the sidebar's edge on the right of the frame, the work area on its
 // left, and the tooltip opening toward the work area (to its left; placement left).
-function RightTip({ label, content, children }) {
+function RightTip({ label, content, work = 200, children }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
       <span style={cap}>{label}</span>
-      <div style={{ display: "flex", width: 212 + 200, height: "var(--tasty-size-64)", boxSizing: "content-box", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+      <div style={{ display: "flex", width: 212 + work, height: "var(--tasty-size-64)", boxSizing: "content-box", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         <WorkBed />
         <div style={{ width: "var(--tasty-sidebar-width-medium)", flex: "none", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 var(--tasty-space-xs)", boxSizing: "border-box",
           background: "var(--tasty-bg-sidebar)", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
@@ -149,8 +154,8 @@ function SidebarWidthSpec() {
             <RightTip label="right sidebar · Collapse's tooltip opens toward the work area (to its left)" content="Collapse">
               <IconButton size="sm" aria-label="Collapse"><Icon name="chevronsRight" /></IconButton>
             </RightTip>
-            <RightTip label="right sidebar · the notifications summary's tooltip opens to its left" content={notificationSummaryLabel({ error: 2, warning: 1, info: 14 })}>
-              <div style={{ width: 196 }}><NotificationSummary counts={{ error: 2, warning: 1, info: 14 }} /></div>
+            <RightTip work={300} label="right sidebar · the notifications summary's tooltip opens to its left" content={notificationSummaryLabel({ error: 2, warning: 1, info: 14 })}>
+              <div style={{ width: 196 }}><NotificationSummary counts={{ error: 2, warning: 1, info: 14 }} edge={false} /></div>
             </RightTip>
           </div>
         </View>
@@ -170,10 +175,413 @@ function SidebarWidthSpec() {
   );
 }
 
+// ── The main window with its bars ──
+const NOTIFS = { counts: { error: 2, warning: 1, info: 14 }, latest: { level: "error", title: "Build failed: tasty-core", time: "2m" } };
+const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null };
+
+// The work area: the focused pane's tab strip, the terminal bed and the status bar (which belongs to the work area, so
+// a bottom bar comes below it). It is the positioned box a collapsed bar's reopen tab stands in.
+function WorkArea({ children }) {
+  return (
+    <div style={{ gridRow: 2, gridColumn: 2, position: "relative", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)", overflow: "hidden" }}>
+        <Tab label="zsh" active ground="raised" />
+        <Tab label="build" ground="raised" />
+      </div>
+      <div data-terminal-content="" style={{ flex: 1, minHeight: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-surface-terminal-focused-bg)",
+        color: "var(--tasty-surface-terminal-focused-fg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", overflow: "hidden" }}>
+        <div>~/tasty main</div>
+        <div>$ cargo build</div>
+      </div>
+      <div style={{ flex: "none", display: "flex", alignItems: "center", height: "var(--tasty-status-bar-height)", padding: "0 var(--tasty-statusbar-pad-x)", background: "var(--tasty-bg-app)",
+        borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap", overflow: "hidden" }}>
+        <span>main</span><span style={{ marginLeft: "auto" }}>s_01HX</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// The widgets each bar holds in these frames. The left sidebar is the default one (the kit Sidebar); the others are
+// laid from widgets: a sidebar may hold the workspace widget, a top or bottom bar may not.
+const BAR_WIDGETS = {
+  left: (w) => <Sidebar width={w} workspaces={WORKSPACES} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onSettings={noop} notifications={NOTIFS} />,
+  right: (w) => (
+    <Bar side="right" width={w}>
+      <WorkspacesWidget workspaces={WORKSPACES.slice(0, 3)} activeWs="infra" heading="Pinned" />
+      <NotificationsWidget counts={NO_NOTIFS.counts} />
+      <Toolbar items={[{ id: "git", kind: "dropdown", icon: "gitBranch", label: "Git" }, collapseItem("right")]} />
+    </Bar>
+  ),
+  top: () => (
+    <Bar side="top">
+      <LogoWidget axis="horizontal" />
+      <NotificationsWidget axis="horizontal" counts={NOTIFS.counts} />
+      <Toolbar axis="horizontal" items={[...DEFAULT_TOOLBAR, collapseItem("top")]} />
+    </Bar>
+  ),
+  bottom: () => (
+    <Bar side="bottom">
+      <Toolbar axis="horizontal" items={[{ id: "palette", kind: "action", icon: "search", label: "Palette" }, { id: "plugins", kind: "action", icon: "plug", label: "Plugins", count: 2 }, collapseItem("bottom")]} />
+    </Bar>
+  ),
+};
+
+// corners: who takes each corner, { tl: "top" | "left", tr: "top" | "right", bl: "bottom" | "left", br: "bottom" | "right" }.
+// A bar that is not there (off, or collapsed) leaves its corner to the bar it meets, which runs on to the window edge.
+const SIDES_OWN = { tl: "left", tr: "right", bl: "left", br: "right" };
+function MainWindow({ bars = { left: true }, corners = SIDES_OWN, step = "narrow", width = 760, height = 400, titleBar = false, label, tabs = null, children }) {
+  const has = (s) => !!bars[s];
+  const span = (from, to) => `${from} / ${to}`;
+  const place = {
+    top: { gridRow: 1, gridColumn: span(corners.tl === "top" || !has("left") ? 1 : 2, corners.tr === "top" || !has("right") ? 4 : 3) },
+    bottom: { gridRow: 3, gridColumn: span(corners.bl === "bottom" || !has("left") ? 1 : 2, corners.br === "bottom" || !has("right") ? 4 : 3) },
+    left: { gridColumn: 1, gridRow: span(corners.tl === "left" || !has("top") ? 1 : 2, corners.bl === "left" || !has("bottom") ? 4 : 3) },
+    right: { gridColumn: 3, gridRow: span(corners.tr === "right" || !has("top") ? 1 : 2, corners.br === "right" || !has("bottom") ? 4 : 3) },
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
+      {label && <span style={cap}>{label}</span>}
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", width, height, boxSizing: "content-box", overflow: "hidden",
+        border: "var(--tasty-border-width) solid var(--tasty-border-frame)", background: "var(--tasty-bg-app)" }}>
+        {titleBar && <TitleBar workspace="agents-prod" />}
+        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gridTemplateRows: "auto minmax(0, 1fr) auto" }}>
+          {["top", "bottom", "left", "right"].filter(has).map((s) => (
+            <div key={s} style={{ ...place[s], display: "flex", minWidth: 0, minHeight: 0, flexDirection: s === "left" || s === "right" ? "row" : "column" }}>
+              {BAR_WIDGETS[s](step)}
+            </div>
+          ))}
+          <WorkArea>{tabs}</WorkArea>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ label, on, onChange }) {
+  return <Button size="sm" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => onChange(!on)}>{label}</Button>;
+}
+
+// The demo: turn each bar on or off and give each corner to one of the two bars that meet there.
+function WindowDemo() {
+  const [bars, setBars] = React.useState({ left: true, right: false, top: false, bottom: false });
+  const [corners, setCorners] = React.useState(SIDES_OWN);
+  const flip = { tl: ["top", "left"], tr: ["top", "right"], bl: ["bottom", "left"], br: ["bottom", "right"] };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", width: "100%" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "var(--tasty-space-xs)", alignItems: "center" }}>
+          <span style={cap}>bars</span>
+          {["left", "top", "right", "bottom"].map((s) => <Toggle key={s} label={s} on={bars[s]} onChange={(v) => setBars({ ...bars, [s]: v })} />)}
+        </div>
+        <div style={{ display: "flex", gap: "var(--tasty-space-xs)", alignItems: "center" }}>
+          <span style={cap}>corners</span>
+          {Object.keys(flip).map((c) => (
+            <Button key={c} size="sm" variant="secondary" onClick={() => setCorners({ ...corners, [c]: corners[c] === flip[c][0] ? flip[c][1] : flip[c][0] })}>{`${c}: ${corners[c]}`}</Button>
+          ))}
+        </div>
+      </div>
+      <MainWindow bars={bars} corners={corners} step="medium" width={900} height={460} titleBar label="main window" />
+    </div>
+  );
+}
+
+function MainWindowSpec() {
+  return (
+    <Spec id="main-window-bars-on-four-edges" title="Main window — a bar on each edge, and who takes the corners"
+      when={<>Each edge of the main window can hold a bar: a <b>sidebar</b> on the left or the right, the <b>top bar</b>, the <b>bottom bar</b>. An edge with no bar takes no room. The title bar stays on top of all of them, and the status bar stays at the bottom of the work area, so a bottom bar comes <b>below the status bar</b>. Where two bars meet, <b>one of them takes the corner</b>, chosen per corner in settings, and the other stops at its side; any mix of the four corners is valid. A bar that is collapsed leaves its corner to the bar it meets, which runs on to the window's edge, and gets it back when it opens. The default window is the left sidebar alone, with the logo, the workspaces, the notifications and the toolbar.</>}>
+      <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)" }}>
+        <WindowDemo />
+      </Stage>
+      <Views>
+        <View name="corners" label="the four bars: the sidebars take every corner, the top and bottom bars take every corner, a mix" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <MainWindow width={600} height={360} bars={{ left: true, right: true, top: true, bottom: true }} corners={SIDES_OWN} label="sidebars take the corners" />
+            <MainWindow width={600} height={360} bars={{ left: true, right: true, top: true, bottom: true }} corners={{ tl: "top", tr: "top", bl: "bottom", br: "bottom" }} label="top and bottom bars take the corners" />
+            <MainWindow width={600} height={360} bars={{ left: true, right: true, top: true, bottom: true }} corners={{ tl: "top", tr: "right", bl: "left", br: "bottom" }} label="mixed: top-left top, top-right right, bottom-left left, bottom-right bottom" />
+          </div>
+        </View>
+        <View name="corner-collapse" label="a bar that holds a corner collapses: the bar it meets runs on to the edge" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <MainWindow width={520} height={320} bars={{ left: true, top: true }} corners={{ ...SIDES_OWN, tl: "top" }} label="top bar takes the top-left corner" />
+            <MainWindow width={520} height={320} bars={{ left: true }} corners={{ ...SIDES_OWN, tl: "top" }} label="top bar collapsed: the left sidebar runs to the top, the tab at the top end's right" tabs={<BarReopenButton side="top" />} />
+            <MainWindow width={520} height={320} bars={{ top: true }} corners={{ ...SIDES_OWN, tl: "left" }} label="left sidebar takes the corner and collapses: the top bar runs to the left, the tab moves down with the work area's edge" tabs={<BarReopenButton side="left" at="calc(var(--tasty-space-md) - var(--tasty-band-height))" />} />
+          </div>
+        </View>
+        <View name="bottom-bar-under-status-bar" label="the bottom bar comes below the status bar; the title bar stays on top" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <MainWindow width={600} height={320} bars={{ left: true, bottom: true }} titleBar label="left sidebar and bottom bar, with the title bar" />
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["edges", "left and right: sidebar · top: top bar · bottom: bottom bar; an edge with no bar takes no room"], ["corners", "per corner, one of the two bars that meet there; any mix"], ["collapsed bar", "leaves its corner; the bar it meets runs on to the edge"], ["title bar", "above every bar, unchanged"], ["status bar", "the work area's bottom row, above a bottom bar, unchanged"], ["default", "left sidebar: logo, workspaces, notifications, toolbar"]]} />
+      <Note>The corner rule needs no drawing of its own: a bar that takes a corner simply runs to the window's edge on that end, and the other bar starts at its side, with the same 1px separator a bar always draws toward the work area. A bar is never drawn over another.</Note>
+    </Spec>
+  );
+}
+
+// ── The top and bottom bars ──
+function BandAtScale({ scale, side = "top" }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{`${side} bar · UI scale ${SCALES.find(([k]) => k === scale)[1]} · height ${Math.round(32 * SCALES.find(([k]) => k === scale)[1] * 10) / 10}`}</span>
+      <div style={{ width: 720, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", "--tasty-ui-scale": `var(--tasty-ui-scale-${scale})` }}>
+        {BAR_WIDGETS[side]()}
+      </div>
+    </div>
+  );
+}
+
+function BandSpec() {
+  return (
+    <Spec id="top-and-bottom-bars-one-row" title="Top bar and bottom bar — one row of widgets"
+      when={<>The top and bottom bars hold <b>one row</b>: the logo, the notifications and toolbars, laid left to right in the user's order. The workspace widget cannot go there. Their height is <b>one step</b>, <code>band-height</code> 32 inside the UI zoom: a small icon button with 4 above and below, so the height follows the UI scale (about 27, 32 and 38) and needs no setting of its own. The bar draws its 1px separator on the side that meets the work area (the top bar under it, the bottom bar over it), and splits its widgets with a 1px line that stops 8 short of both ends.</>}>
+      <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-lg)" }}>
+        <BandAtScale scale="md" side="top" />
+        <BandAtScale scale="md" side="bottom" />
+      </Stage>
+      <Views>
+        <View name="band-scales" label="the top bar at the three UI scales" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)" }}>
+            {SCALES.map(([k]) => <BandAtScale key={k} scale={k} side="top" />)}
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["height", "band-height 32 inside the UI zoom: 27.2 · 32 · 38.4 at 0.85 · 1 · 1.2"], ["ends", "band-pad-x 8"], ["separator", "1px on the side toward the work area"], ["widget split", "1px, band-separator-inset 8 from the top and bottom"], ["may hold", "logo, notifications, toolbars; not the workspace widget"]]}
+        tokens={[{ tok: "--tasty-band-height", use: "32, inside the UI zoom" }, { tok: "--tasty-band-pad-x", use: "8" }, { tok: "--tasty-band-separator-inset", use: "8" }]} />
+      <Dont><b>Don't</b> add a height setting for the top and bottom bars: their one row is as tall as its tallest control, and the UI scale already sizes it.</Dont>
+    </Spec>
+  );
+}
+
+// ── Widgets ──
+function WidgetColumn({ label, children, width = 212 }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{label}</span>
+      <div style={{ width, boxSizing: "content-box", display: "flex", flexDirection: "column", background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) solid var(--tasty-separator)" }}>{children}</div>
+    </div>
+  );
+}
+function WidgetRow({ label, children }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{label}</span>
+      <div style={{ height: "var(--tasty-band-height)", display: "flex", alignItems: "stretch", alignSelf: "flex-start", padding: "0 var(--tasty-band-pad-x)", background: "var(--tasty-bg-sidebar)", border: "var(--tasty-border-width) solid var(--tasty-separator)" }}>{children}</div>
+    </div>
+  );
+}
+
+const FORCE_STATES = ["rest", "hover", "press"];
+function ItemStates({ axis }) {
+  React.useEffect(() => { mirrorPseudoStates(); }, []);
+  const kinds = [
+    ["action", { kind: "action", icon: "settings", label: "Settings" }],
+    ["action with a count", { kind: "action", icon: "plug", label: "Plugins", count: 3 }],
+    ["dropdown", { kind: "dropdown", icon: "tools", label: "Tools" }],
+    ["icon only (Collapse)", { ...collapseItem(axis === "vertical" ? "left" : "top") }],
+  ];
+  const states = (kind) => (kind === "dropdown" ? [...FORCE_STATES, "open"] : FORCE_STATES);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+      {kinds.map(([name, item]) => (
+        <div key={name} style={{ display: "flex", gap: "var(--tasty-space-md)", alignItems: "flex-end", flexWrap: "wrap" }}>
+          {states(item.kind).map((st) => (
+            axis === "vertical"
+              ? <WidgetColumn key={st} width={176} label={`${name} · ${st}`}><div style={{ padding: "var(--tasty-space-sm)", display: "flex", flexDirection: "column" }}><ToolbarItem axis="vertical" {...item} force={st === "rest" || st === "open" ? undefined : st} open={st === "open"} /></div></WidgetColumn>
+              : <WidgetRow key={st} label={`${name} · ${st}`}><div style={{ display: "flex", alignItems: "center" }}><ToolbarItem axis="horizontal" {...item} force={st === "rest" || st === "open" ? undefined : st} open={st === "open"} /></div></WidgetRow>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Where each bar's dropdown opens. The frames are small windows: a bar on one edge with its toolbar, and the kit's Tools
+// menu where placeDropdown puts it. The box around the menu gives its place only, the menu draws itself: the box starts
+// at the item's edge the menu opens from, and the menu is placed in it against that edge (bottom for a menu that opens
+// above, top for one that opens below; the item's left, or its right for a right sidebar).
+const ITEM_FROM_FOOT = "calc(var(--tasty-space-sm) + 2 * var(--tasty-button-height-sm) + var(--tasty-toolbar-item-gap))";
+// The item is centred in the row the band leaves inside its 1px separator.
+const BAND_ITEM_EDGE = "calc((var(--tasty-band-height) - var(--tasty-border-width) + var(--tasty-button-height-sm)) / 2)";
+const BAND_ITEM_LEFT = "calc(var(--tasty-band-pad-x) + var(--tasty-space-xs))";
+const MENU_BOX = {
+  left: { left: "var(--tasty-space-sm)", right: 0, top: 0, bottom: ITEM_FROM_FOOT },
+  right: { right: "var(--tasty-space-sm)", left: 0, top: 0, bottom: ITEM_FROM_FOOT },
+  top: { left: BAND_ITEM_LEFT, right: 0, top: BAND_ITEM_EDGE, bottom: 0 },
+  bottom: { left: BAND_ITEM_LEFT, right: 0, top: 0, bottom: BAND_ITEM_EDGE },
+};
+const FAR = 100000;
+const MENU_ANCHOR = {
+  left: { top: FAR, bottom: FAR, left: 0, right: 0 },
+  right: { top: FAR, bottom: FAR, left: FAR, right: FAR },
+  top: { top: 0, bottom: 0, left: 0, right: 0 },
+  bottom: { top: FAR, bottom: FAR, left: 0, right: 0 },
+};
+function DropFrame({ side, label }) {
+  const vertical = side === "left" || side === "right";
+  const box = React.useRef(null);
+  // The menu is drawn once the box is in the page, so the room it reads is the box's.
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => { setReady(true); }, []);
+  // The box's own size, unrounded: a box that ends half a pixel off the grid keeps the menu on the item's edge.
+  const room = () => { const b = box.current && box.current.getBoundingClientRect(); return { top: 0, left: 0, right: b ? b.width : 0, bottom: b ? b.height : 0 }; };
+  const toolbar = <Toolbar axis={vertical ? "vertical" : "horizontal"} items={[{ id: "tools", kind: "dropdown", icon: "tools", label: "Tools", force: "open" }, { id: "settings", kind: "action", icon: "settings", label: "Settings" }]} />;
+  const bar = <Bar side={side} width="narrow" style={vertical ? { justifyContent: "flex-end" } : undefined}>{vertical ? [<div key="g" style={{ flex: 1 }} />, toolbar] : toolbar}</Bar>;
+  return (
+    <div data-drop-frame={side} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{label}</span>
+      <div style={{ position: "relative", width: 480, height: 400, display: "flex", flexDirection: vertical ? "row" : "column", boxSizing: "content-box",
+        border: "var(--tasty-border-width) solid var(--tasty-border-frame)", background: "var(--tasty-surface-terminal-focused-bg)", overflow: "hidden" }}>
+        {(side === "left" || side === "top") && bar}
+        <div style={{ flex: 1 }} />
+        {(side === "right" || side === "bottom") && bar}
+        <div ref={box} style={{ position: "absolute", ...MENU_BOX[side] }}>
+          {ready && <ToolsMenu anchor={MENU_ANCHOR[side]} bounds={room} takeFocus={false} onClose={noop} onAction={noop} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WidgetsSpec() {
+  return (
+    <Spec id="bar-widgets-logo-notifications-toolbar" title="Widgets — logo, notifications, toolbar, down a sidebar and across a top or bottom bar"
+      when={<>A bar holds <b>widgets</b>, laid along it. The <b>logo</b> is the mark and the wordmark in a row in both bars. The <b>notifications</b> widget is the summary: in a sidebar the two-line block (the latest unread title on line 2), in a top or bottom bar line 1 alone, as wide as its content. The <b>workspaces</b> widget goes in a sidebar only. A <b>toolbar</b> lays its items the bar's way: down a sidebar as full-width rows with the label at the start, across a top or bottom bar as wide as icon and label. Its items are of two kinds: an <b>action</b> runs on a press, a <b>dropdown</b> opens a menu and carries a <b>chevronDown</b> after its label, and keeps the press wash while its menu is open. Both keep the label in both bars, so a toolbar reads the same wherever it is placed. Plugins' need-attention count is the danger Badge at the item's end, as today. <b>Collapse</b> is a toolbar item too, the one icon-only item, with its label as the tooltip. In the app the bars and widgets take the pointer only and no keyboard focus, so none of these draws a focus ring.</>}>
+      <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+        <WidgetColumn label="down a sidebar">
+          <LogoWidget />
+          <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />
+          <NotificationsWidget counts={NOTIFS.counts} latest={NOTIFS.latest} />
+          <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />
+          <Toolbar items={[...DEFAULT_TOOLBAR.map((it) => (it.id === "plugins" ? { ...it, count: 2 } : it)), collapseItem("left")]} />
+        </WidgetColumn>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+          <span style={cap}>across a top bar</span>
+          <div style={{ width: 760, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+            <Bar side="top">
+              <LogoWidget axis="horizontal" />
+              <NotificationsWidget axis="horizontal" counts={NOTIFS.counts} />
+              <Toolbar axis="horizontal" items={[...DEFAULT_TOOLBAR.map((it) => (it.id === "plugins" ? { ...it, count: 2 } : it)), collapseItem("top")]} />
+            </Bar>
+          </div>
+        </div>
+      </Stage>
+      <Views>
+        <View name="notifications-forms" label="notifications: none unread, counts, counts and the latest; down a sidebar and across a bar" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <WidgetColumn label="sidebar · none unread"><NotificationsWidget counts={NO_NOTIFS.counts} /></WidgetColumn>
+            <WidgetColumn label="sidebar · counts"><NotificationsWidget counts={NOTIFS.counts} /></WidgetColumn>
+            <WidgetColumn label="sidebar · counts and the latest"><NotificationsWidget counts={NOTIFS.counts} latest={NOTIFS.latest} /></WidgetColumn>
+            <WidgetRow label="top bar · none unread"><NotificationsWidget axis="horizontal" counts={NO_NOTIFS.counts} /></WidgetRow>
+            <WidgetRow label="top bar · counts (the latest is not drawn)"><NotificationsWidget axis="horizontal" counts={NOTIFS.counts} latest={NOTIFS.latest} /></WidgetRow>
+            <WidgetRow label="top bar · hover"><NotificationsWidget axis="horizontal" counts={NOTIFS.counts} hover /></WidgetRow>
+            <WidgetRow label="top bar · popup open"><NotificationsWidget axis="horizontal" counts={NOTIFS.counts} open /></WidgetRow>
+          </div>
+        </View>
+        <View name="toolbar-items-down" label="toolbar items down a sidebar: action, action with a count, dropdown, icon only; rest, hover, press, open" wide>
+          <div inert="" style={{ pointerEvents: "none" }}><ItemStates axis="vertical" /></div>
+        </View>
+        <View name="toolbar-items-across" label="toolbar items across a top or bottom bar: the same kinds and states" wide>
+          <div inert="" style={{ pointerEvents: "none" }}><ItemStates axis="horizontal" /></div>
+        </View>
+        <View name="dropdown-directions" label="where a dropdown's menu opens, by bar" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <DropFrame side="left" label="left sidebar · above the item, left-aligned (as today)" />
+            <DropFrame side="right" label="right sidebar · above the item, right-aligned" />
+            <DropFrame side="top" label="top bar · below the item, left-aligned" />
+            <DropFrame side="bottom" label="bottom bar · above the item, left-aligned" />
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["logo", "mark 22 and wordmark, one row in every bar"], ["notifications", "sidebar: the two-line block · top or bottom bar: line 1, as wide as its content"], ["workspaces", "sidebars only"], ["toolbar down a sidebar", "full-width ghost rows, label at the start, gap toolbar-item-gap 2"], ["toolbar across a bar", "ghost buttons as wide as icon and label, gap toolbar-item-gap-inline 4"], ["action", "runs on a press"], ["dropdown", "chevronDown 12 after the label (at the row's end down a sidebar); the press wash while open"], ["count", "danger Badge at the item's end, before a dropdown's chevron"], ["Collapse", "icon-only item, label as tooltip and accessible name"], ["menu", "left sidebar above, left-aligned · right sidebar above, right-aligned · top bar below · bottom bar above; kept inside the room, a sidebar item near the top opens below"], ["focus", "none in the app: out of the Tab order (tabIndex -1), no ring drawn"]]}
+        tokens={[{ tok: "--tasty-toolbar-item-gap", use: "2, down a sidebar" }, { tok: "--tasty-toolbar-item-gap-inline", use: "4, across a bar" }, { tok: "--tasty-toolbar-dropdown-glyph-size", use: "12, the dropdown's chevron" }]} />
+      <Do><b>Do</b> keep the label on toolbar items across a top or bottom bar: the bar is as wide as the window, and a label tells Tools from Plugins without a hover.</Do>
+      <Dont><b>Don't</b> open a dropdown's menu toward the window's edge: it opens toward the work area, from the item's edge that faces it.</Dont>
+    </Spec>
+  );
+}
+
+// ── When the widgets don't fit, or leave room ──
+function FitSpec() {
+  const many = [...DEFAULT_TOOLBAR, { id: "git", kind: "dropdown", icon: "gitBranch", label: "Git" }, { id: "palette", kind: "action", icon: "search", label: "Palette" }, collapseItem("top")];
+  return (
+    <Spec id="bar-and-widget-overflow" title="When the widgets don't fit, or leave room"
+      when={<>A widget's length is the one the user set, along the bar, inside the UI zoom; it never grows or shrinks to its content. When the widgets add up to <b>more than the bar</b>, the bar scrolls along its length, down a sidebar and across a top or bottom bar, and shows the thin <b>scrollbar</b> every scroll box in the app shows; nothing else marks the cut end. When they add up to <b>less</b>, they stand from the bar's start and the rest is the bar's own ground. Inside a widget, content <b>longer</b> than its length is cut at the widget's end: text ends in an ellipsis first, and a toolbar item past the end is cut. Content <b>shorter</b> than its length stands from the widget's start. The workspace widget keeps scrolling its own rows, as the workspace list does today.</>}>
+      <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-lg)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+          <span style={cap}>top bar, 520 wide, widgets longer than the bar · scrolls across</span>
+          <div style={{ width: 520, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+            <Bar side="top"><LogoWidget axis="horizontal" /><NotificationsWidget axis="horizontal" counts={NOTIFS.counts} /><Toolbar axis="horizontal" items={many} /></Bar>
+          </div>
+        </div>
+      </Stage>
+      <Views>
+        <View name="sidebar-scrolls" label="a sidebar whose widgets are longer than it: the bar scrolls down" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <div style={{ height: 300, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+              <Bar side="left" width="narrow">
+                <LogoWidget />
+                <WorkspacesWidget length={140} workspaces={WORKSPACES} activeWs="prod" />
+                <NotificationsWidget counts={NOTIFS.counts} latest={NOTIFS.latest} />
+                <Toolbar items={many.map((it) => (it.id === "collapse" ? collapseItem("left") : it))} />
+              </Bar>
+            </div>
+          </div>
+        </View>
+        <View name="bar-room-left" label="widgets shorter than the bar: they stand from its start" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", gap: "var(--tasty-space-lg)", alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div style={{ height: 300, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+              <Bar side="left" width="narrow"><LogoWidget /><Toolbar items={[...DEFAULT_TOOLBAR, collapseItem("left")]} /></Bar>
+            </div>
+            <div style={{ width: 720, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+              <Bar side="bottom"><Toolbar axis="horizontal" items={[DEFAULT_TOOLBAR[0], collapseItem("bottom")]} /></Bar>
+            </div>
+          </div>
+        </View>
+        <View name="widget-content-fit" label="inside a widget: content longer than its length is cut at its end, content shorter stands from its start" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+              <span style={cap}>top bar · notifications at length 120: the label gives way to nothing, the bell and the counts keep their size, and the last count is cut at the widget's end</span>
+              <div style={{ width: 520, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+                <Bar side="top"><NotificationsWidget axis="horizontal" length={120} counts={NOTIFS.counts} /><Toolbar axis="horizontal" length={160} items={DEFAULT_TOOLBAR} /></Bar>
+              </div>
+              <span style={cap}>the toolbar beside it at length 160: every label gives way (Tools to nothing, Plugins and Settings to their first letter) and no item is cut</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+              <span style={cap}>top bar · toolbar at length 360 (shorter content: it stands from the start)</span>
+              <div style={{ width: 520, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+                <Bar side="top"><Toolbar axis="horizontal" length={360} items={[DEFAULT_TOOLBAR[0]]} /><LogoWidget axis="horizontal" /></Bar>
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+              <span style={cap}>sidebar · toolbar at length 64: the third row, Settings, is cut at the widget's end · notifications at length 120: the label ends in …</span>
+              <div style={{ height: 300, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+                <Bar side="left" width="narrow"><Toolbar length={64} items={DEFAULT_TOOLBAR} /><NotificationsWidget length={120} counts={NOTIFS.counts} latest={NOTIFS.latest} /></Bar>
+              </div>
+            </div>
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["widget length", "the user's, inside the UI zoom; never follows the content"], ["bar too short", "the bar scrolls along its length, thin scrollbar (.tasty-scroll)"], ["bar too long", "widgets stand from the start; the rest is bar ground"], ["content too long", "cut at the widget's end; text ellipsizes first"], ["content too short", "stands from the widget's start"], ["workspaces", "scrolls its own rows"]]} />
+      <Note>The scrollbar is the one mark of a cut, as on every other scroll box in the app; a fade or an arrow would be a second vocabulary for the same fact. Lengths sit inside the UI zoom so a widget holds the same content at every scale, and a larger scale takes more of the bar.</Note>
+    </Spec>
+  );
+}
+
 export function BarsSection() {
   return (
     <Section id="bars" title="Bars and widgets">
       <SidebarWidthSpec />
+      <MainWindowSpec />
+      <BandSpec />
+      <WidgetsSpec />
+      <FitSpec />
     </Section>
   );
 }

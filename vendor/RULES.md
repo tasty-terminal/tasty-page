@@ -192,7 +192,7 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Location | Ground | Depth | Children | Notes |
 |---|---|---|---|---|
 | Title bar | `crust` | 1 | `crust+hover`, `crust+press`, `fill-close`, `mantle` | Inactive window: mantle. |
-| Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. |
+| Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. The top and bottom bars are this location too. |
 | Bar reopen button | `raised` | 1 | `raised+hover`, `raised+press` | Stands on the work area’s edge where a collapsed bar was. One glyph, and no count, dot or badge. |
 | Workspace status bar | `crust` | 1 | `crust+hover`, `crust+press` | Glyphs and text only. |
 | Tab bar | `mantle` | 1 | `tab-hover`, `base`, `mantle+hover`, `mantle+press`, `raised` | Unfocused pane’s strip. See Focused tab bar for the focused pane. Active tab with Fill is base. Scroll arrow cell is raised. |

@@ -400,7 +400,9 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
       </div>
       <div style={{ padding: "var(--tasty-space-sm)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-size-2)" }}>
-        <Button variant="ghost" size="sm" block leadingIcon={ic.tools}
+        {/* Tools opens a menu: the toolbar's dropdown item, marked by a chevronDown at the row's end (bay.jsx ToolbarItem). */}
+        <Button variant="ghost" size="sm" block leadingIcon={ic.tools} aria-haspopup="menu"
+          trailingIcon={<span style={{ display: "inline-flex", marginLeft: "auto" }}><DSIcon name="chevronDown" size="var(--tasty-toolbar-dropdown-glyph-size)" /></span>}
           onClick={(e) => onTools(e.currentTarget.getBoundingClientRect(), e.currentTarget)}
           style={{ justifyContent: "flex-start" }}>Tools</Button>
         <Button variant="ghost" size="sm" block leadingIcon={ic.plug} onClick={onPlugins}

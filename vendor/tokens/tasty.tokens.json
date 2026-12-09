@@ -5603,6 +5603,34 @@
       "$type": "dimension",
       "$value": "{primitive.size-256}"
     },
+    "band-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-32}"
+    },
+    "band-pad-x": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
+    "band-separator-inset": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
+    "toolbar-item-gap": {
+      "$type": "dimension",
+      "$value": "{primitive.size-2}"
+    },
+    "toolbar-item-gap-inline": {
+      "$type": "dimension",
+      "$value": "{semantic.space-xs}"
+    },
+    "toolbar-dropdown-glyph-size": {
+      "$type": "dimension",
+      "$value": "{semantic.icon-size-xs}"
+    },
+    "bar-widget-divider-inset": {
+      "$type": "dimension",
+      "$value": "{primitive.size-32}"
+    },
     "bar-reopen-length": {
       "$type": "dimension",
       "$value": "{primitive.size-24}"
