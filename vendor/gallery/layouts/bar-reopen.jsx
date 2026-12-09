@@ -57,37 +57,53 @@ function ScrollArrow({ dir, disabled }) {
   );
 }
 
+// The focused pane's tab strip in a work area, as the pane tab strip spec lays it out: the tab run with the + as its last
+// item, then the empty right slot (tab-strip-action-slot) at the right end. overflow ("start" or "end", the end of the
+// run in view) puts a scroll arrow at each end of the run, the right one just left of the slot. "auto" draws the strip
+// that fits and turns to "start" when the work area is too narrow for all of tabs, the + and the slot. tabs: the tab
+// labels, the same list in either layout; the first is active, or the last when the run is scrolled to its end. Shared
+// with the main window frames of the bars page.
+function WorkAreaTabStrip({ overflow, tabs = ["zsh"] }) {
+  const ref = React.useRef(null);
+  const [fit, setFit] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (overflow !== "auto" || !ref.current) return;
+    const el = ref.current;
+    setFit(el.scrollWidth > el.clientWidth + 0.5 ? "start" : undefined);
+  }, [overflow]);
+  const mode = overflow === "auto" ? fit : overflow;
+  const plus = <span style={{ flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab"><Icon name="plus" /></IconButton></span>;
+  return (
+    <div ref={ref} style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)" }}>
+      {mode ? (
+        <>
+          <ScrollArrow dir="left" disabled={mode === "start"} />
+          <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: mode === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
+            <span style={{ flex: "none", display: "flex" }}>
+              {tabs.map((t, i) => <Tab key={t} label={t} active={mode === "end" ? i === tabs.length - 1 : i === 0} ground="raised" />)}
+              {plus}
+            </span>
+          </div>
+          <ScrollArrow dir="right" disabled={mode === "end"} />
+        </>
+      ) : (
+        <>
+          <span style={{ flex: "none", display: "flex" }}>{tabs.map((t, i) => <Tab key={t} label={t} active={i === 0} ground="raised" />)}</span>
+          {plus}
+          <span style={{ flex: 1 }} />
+        </>
+      )}
+      <span aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
+    </div>
+  );
+}
+
 // The work area: the focused pane's tab strip, the terminal bed and the status bar. Positioned, so the tabs it is
-// given sit on its edges. The strip is laid out as the pane tab strip spec lays it out: the tab run with the + as its
-// last item, then the empty right slot (tab-strip-action-slot) at the right end. overflow ("start" or "end", the end
-// of the run in view) puts a scroll arrow at each end of the run, the right one just left of the slot.
+// given sit on its edges. overflow: as WorkAreaTabStrip.
 function WorkArea({ overflow, children }) {
-  const plus = <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab"><Icon name="plus" /></IconButton></span>;
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      <div style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)" }}>
-        {overflow ? (
-          <>
-            <ScrollArrow dir="left" disabled={overflow === "start"} />
-            <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: overflow === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
-              <span style={{ flex: "none", display: "flex" }}>
-                <Tab label="zsh" active={overflow === "start"} ground="raised" />
-                <Tab label="build" ground="raised" />
-                <Tab label="logs" active={overflow === "end"} ground="raised" />
-                {plus}
-              </span>
-            </div>
-            <ScrollArrow dir="right" disabled={overflow === "end"} />
-          </>
-        ) : (
-          <>
-            <span style={{ flex: "none", display: "flex" }}><Tab label="zsh" active ground="raised" /></span>
-            {plus}
-            <span style={{ flex: 1 }} />
-          </>
-        )}
-        <span aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
-      </div>
+      <WorkAreaTabStrip overflow={overflow} tabs={overflow ? ["zsh", "build", "logs"] : ["zsh"]} />
       <div data-terminal-content="" style={{ flex: 1, minHeight: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-surface-terminal-focused-bg)",
         color: "var(--tasty-surface-terminal-focused-fg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", overflow: "hidden" }}>
         <div>~/tasty main</div>
@@ -299,4 +315,4 @@ function BarReopenSection() {
   );
 }
 
-export { BarReopenSection };
+export { BarReopenSection, WorkAreaTabStrip };

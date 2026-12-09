@@ -7,10 +7,10 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
 import { Button } from "../../components/index.js";
 import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
+import { WorkAreaTabStrip } from "./bar-reopen.jsx";
 import { Sidebar, WorkspaceRow, WorkspaceRunningCount, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
 import { RemoteWarnMark } from "../../ui_kits/terminal/overlays/remote_row.jsx";
 import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, placeNotifications, keepInRoom, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
-import { Tab } from "../../components/index.js";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 import { PaletteFrame, PALETTE_APP_COMMANDS } from "../parts/overlay-frames.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
@@ -239,13 +239,13 @@ const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null };
 
 // The work area: the focused pane's tab strip, the terminal bed and the status bar (which belongs to the work area, so
 // a bottom bar comes below it). It is the positioned box a collapsed bar's reopen tab stands in.
+// The tab strip is the bar reopen page's (WorkAreaTabStrip), laid out as the pane tab strip spec: the tab run with the +
+// last and the empty right slot at the right end, overflowing with a scroll arrow at each end where the work area is
+// too narrow.
 function WorkArea({ children }) {
   return (
     <div data-work-area="" style={{ gridRow: 2, gridColumn: 2, position: "relative", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      <div style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)", overflow: "hidden" }}>
-        <Tab label="zsh" active ground="raised" />
-        <Tab label="build" ground="raised" />
-      </div>
+      <WorkAreaTabStrip overflow="auto" tabs={["zsh", "build"]} />
       <div data-terminal-content="" style={{ flex: 1, minHeight: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-surface-terminal-focused-bg)",
         color: "var(--tasty-surface-terminal-focused-fg)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", overflow: "hidden" }}>
         <div>~/tasty main</div>
