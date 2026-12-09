@@ -71,9 +71,13 @@ const APP_ITEMS = [
 // A widget's length is the user's, in px along the bar, inside the UI zoom; it never follows the content. A new widget
 // starts Fixed at its kind's length on that bar's axis (down a sidebar, across a top or bottom bar), measured at UI scale
 // 1 and rounded up to 4px: down, what the default layout draws it at; across, what the gallery's top and bottom bars
-// draw it at. Workspaces is the exception: it goes on sidebars only and starts at Fill, as in the default layout; Fixed
-// starts it at 240. A plugin's widget is drawn by the plugin and has no content length either; it starts at 48 down and 160
-// across, which hold the stopped form (bay.jsx PluginWidget). Moving a widget to a bar on the other axis starts it again
+// draw it at (a toolbar: Tools, Plugins and Settings). Across, the app starts Logo, Notifications and a toolbar at the
+// larger of that and their content's length measured in the app (its font and language, at UI scale 1, rounded up to
+// 4px), so a label never starts cut; after that the length is the user's and does not follow the content. This kit
+// measures nothing and starts them at the table length: in the gallery font the default toolbar's content length is
+// the table length (272). Workspaces is the exception: it goes on sidebars only and starts at Fill, as in the default
+// layout; Fixed starts it at 240. A plugin's widget is drawn by the plugin and has no content length either; it starts
+// at 48 down and 160 across, which hold the stopped form (bay.jsx PluginWidget). Moving a widget to a bar on the other axis starts it again
 // at its kind's length there; a Fill workspace moved to the other sidebar keeps Fill.
 const START_LENGTH = {
   logo: { down: 40, across: 100 },

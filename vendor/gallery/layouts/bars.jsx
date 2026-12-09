@@ -871,9 +871,19 @@ function FitSpec() {
             </div>
           </div>
         </View>
+        <View name="toolbar-start-length-across" label="a toolbar's start length across a top or bottom bar: the larger of 272 and its items' length in the app, so every label starts whole" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+              <span style={cap}>Toolbar 1 moved to the top bar: the app starts it at the larger of 272 and its items' length measured in the app; in the gallery font that length is 272, so the frame draws it at 272, every label whole</span>
+              <div style={{ width: 520, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+                <Bar side="top"><Toolbar axis="horizontal" length={272} items={DEFAULT_TOOLBAR} /></Bar>
+              </div>
+            </div>
+          </div>
+        </View>
       </Views>
       <Meta
-        specs={[["widget length", "the user's, inside the UI zoom; never follows the content"], ["bar too short", "the bar scrolls along its length, thin scrollbar (.tasty-scroll)"], ["bar too long", "widgets stand from the start; the rest is bar ground"], ["content too long", "cut at the widget's end; text ellipsizes first"], ["content too short", "stands from the widget's start"], ["workspaces", "scrolls its own rows"]]} />
+        specs={[["widget length", "the user's, inside the UI zoom; never follows the content"], ["start length across", "Logo, Notifications and a toolbar start at the larger of their table length (Bars) and their content's length in the app, at UI scale 1, rounded up to 4px; after that the length is the user's"], ["bar too short", "the bar scrolls along its length, thin scrollbar (.tasty-scroll)"], ["bar too long", "widgets stand from the start; the rest is bar ground"], ["content too long", "cut at the widget's end; text ellipsizes first"], ["content too short", "stands from the widget's start"], ["workspaces", "scrolls its own rows"]]} />
       <Note>The scrollbar is the one mark of a cut, as on every other scroll box in the app; a fade or an arrow would be a second vocabulary for the same fact. Lengths sit inside the UI zoom so a widget holds the same content at every scale, and a larger scale takes more of the bar.</Note>
     </Spec>
   );
