@@ -47,11 +47,11 @@ export const GRAPH_COPY = {
   "child_graph.drawer.summary_note_no_host": {"en": "Details received from the remote host may be out of date. The graph omits surfaces above this parent.", "ko": "원격 호스트에서 받은 상세 정보는 오래되었을 수 있습니다. 이 부모 서피스보다 위에 있는 서피스는 그래프에 표시되지 않습니다.", "ja": "リモートホストから受信した詳細は、最新ではない可能性があります。この親サーフェスより上のサーフェスはグラフに表示されません。", "zh-Hans": "从远程主机收到的详情可能已过时。图中不显示此父 Surface 上方的 Surface。"},
   "child_graph.drawer.last_known_state": {"en": "Last known state", "ko": "마지막으로 알려진 상태", "ja": "最後に把握した状態", "zh-Hans": "最后已知状态"},
   "child_graph.drawer.summary_received": {"en": "Last received", "ko": "마지막 수신 시각", "ja": "最終受信時刻", "zh-Hans": "上次接收时间"},
-  "child_graph.drawer.view_dag": {"en": "View DAG", "ko": "DAG 보기", "ja": "DAG を表示", "zh-Hans": "查看 DAG"},
-  "child_graph.drawer.view_dags": {"en": "View DAGs ({})", "ko": "DAG {}개 보기", "ja": "DAG を表示（{} 件）", "zh-Hans": "查看 DAG（{} 个）"},
+  "child_graph.drawer.view_dag": {"en": "View workflow", "ko": "워크플로 보기", "ja": "ワークフローを表示", "zh-Hans": "查看工作流"},
+  "child_graph.drawer.view_dags": {"en": "View workflows ({})", "ko": "워크플로 {}개 보기", "ja": "ワークフローを表示（{} 件）", "zh-Hans": "查看工作流（{} 个）"},
   "child_graph.drawer.set_base": {"en": "Set as base", "ko": "기준으로 설정", "ja": "基準に設定", "zh-Hans": "设为基准"},
   "child_graph.back": {"en": "Back to child graph", "ko": "자식 그래프로 돌아가기", "ja": "子グラフに戻る", "zh-Hans": "返回父子关系图"},
-  "child_graph.dag_list_title": {"en": "DAGs created by {}", "ko": "{}에서 생성한 DAG", "ja": "{} が作成した DAG", "zh-Hans": "{} 创建的 DAG"},
+  "child_graph.dag_list_title": {"en": "Workflows created by {}", "ko": "{}에서 생성한 워크플로", "ja": "{} が作成したワークフロー", "zh-Hans": "{} 创建的工作流"},
   "child_graph.from": {"en": "From {}", "ko": "{}에서", "ja": "{} から", "zh-Hans": "来自 {}"},
   "child_graph.empty.none": {"en": "No parent or children", "ko": "부모와 자식 없음", "ja": "親も子もありません", "zh-Hans": "无父子关系"},
   "child_graph.empty.none_hint": {"en": "Children appear when an agent starts one, for example with `tasty claude spawn`.", "ko": "에이전트가 `tasty claude spawn` 등으로 자식을 시작하면 여기에 표시됩니다.", "ja": "エージェントが `tasty claude spawn` などで子を起動すると、ここに表示されます。", "zh-Hans": "智能体通过 `tasty claude spawn` 等命令启动子 Surface 后，会显示在此处。"},
@@ -121,7 +121,7 @@ export const APP_COPY = {
   "attach.toast.workspace_closed_on_server": {"en": "Closed the workspace on the remote Tasty.", "ko": "원격 Tasty에서 워크스페이스를 닫았습니다.", "ja": "リモートの Tasty でワークスペースを閉じました。", "zh-Hans": "已关闭远程 Tasty 上的工作区。"},
   "attach.mirror_pill_label": {"en": "Remote", "ko": "원격", "ja": "リモート", "zh-Hans": "远程"},
   "explorer.nav.refresh": {"en": "Refresh", "ko": "새로고침", "ja": "更新", "zh-Hans": "刷新"},
-  "settings.keybindings.toggle_dag_list_label": {"en": "Toggle DAG list:", "ko": "DAG 목록 열기/닫기:", "ja": "DAG 一覧の切替:", "zh-Hans": "打开/关闭 DAG 列表："},
+  "settings.keybindings.toggle_dag_list_label": {"en": "Toggle workflow list:", "ko": "워크플로 목록 열기/닫기:", "ja": "ワークフロー一覧の切替:", "zh-Hans": "打开/关闭工作流列表："},
 };
 
 export const GRAPH_LANGS = ["en", "ko", "ja", "zh-Hans"];

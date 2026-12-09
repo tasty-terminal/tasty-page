@@ -84,10 +84,10 @@ LITERALS = {
     "explorer-favorites-pin-ratio": "coefficient",
     "cut-pending-font-style": "keyword",
     "titlebar-csd-shadow": "window-shadow",
-    "dag-edge-dash-fallback": "dash",
-    "dag-edge-dash-reduce": "dash",
-    "dag-edge-dash-binding": "dash",
-    "dag-edge-dash-transition": "dash",
+    "workflow-edge-dash-fallback": "dash",
+    "workflow-edge-dash-reduce": "dash",
+    "workflow-edge-dash-binding": "dash",
+    "workflow-edge-dash-transition": "dash",
 }
 LENGTH = r"(?:0|-?[0-9]+px)"
 BLUR = r"(?:0|[0-9]+px)"

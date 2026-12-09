@@ -32,7 +32,7 @@ The 15 URLs do not change, so `/design/gallery/<key>/` keeps its current path. E
 | Overlays | Tutorial | `overlays-tutorial` | Marker, callout, topic list, composite |
 | Shell | Layouts | `layouts` | Sidebar, the bar reopen button, the landing's sidebar drawer at 700px and below (site only), tab strip, list idioms, tiers, divider, surface focus on every kind, attention, move source, loading, notification summary, status bar, title bar |
 | Shell | Startup | `loading` | Boot, phases, Latte, first-run shell, shutdown, boot error |
-| Surfaces | Task DAG | `dag` | Canvas, node, phases, edges, routes, chrome, runner, rows, detail, empty and cycle, hosts |
+| Surfaces | Workflows | `workflow` | Canvas, node, phases, edges, routes, chrome, runner, rows, detail, empty and cycle, hosts |
 | Surfaces | Plugin surfaces | `plugins` | Explorer, Markdown, HTML, Image |
 | Surfaces | Explorer file ops | `explorer-ops` | Create, drag, search, remote writes, delete, staging, properties, results |
 
@@ -60,7 +60,7 @@ Fixed views can also place contract cells around rendered kit parts. Use `data-p
 
 **How a cell freezes.** `mirrorPseudoStates` copies each `:hover`, `:active`, `:focus`, `:focus-visible` and `:focus-within` rule right after its original, with the pseudo-class replaced by `[data-force~="hover"]`, `[data-force~="press"]` or `[data-force~="focus"]`. The specificity and the order stay, so a cell shows what the component's own CSS shows and nothing is restyled. `hover` is forced alone, `press` as `hover press` because a pressed control is also hovered, and `selected`, `disabled`, `invalid` and `readonly` come from the component's real props. Inside a cell, `pointer-events`, `transition` and `animation` are off, and the control takes `tabindex="-1"`.
 
-**The mirror has three limits.** A rule on a pseudo-element, such as `::-webkit-scrollbar-thumb:hover`, takes no attribute, so draw that part plainly. A component that holds hover in JS state takes a prop instead: `SearchableSelect` does, with `hoverIndex`. Some grid specimens, such as the title bar states and DAG nodes, draw directly with the contract's tokens. The Layouts title bar views mount the UI kits and mark the kits' title, buttons and close button as their own cells.
+**The mirror has three limits.** A rule on a pseudo-element, such as `::-webkit-scrollbar-thumb:hover`, takes no attribute, so draw that part plainly. A component that holds hover in JS state takes a prop instead: `SearchableSelect` does, with `hoverIndex`. Some grid specimens, such as the title bar states and workflow nodes, draw directly with the contract's tokens. The Layouts title bar views mount the UI kits and mark the kits' title, buttons and close button as their own cells.
 
 **Renderers.** `render(state, host)` for each contract lives in the owner page's folder. `coverage.md` names the owner of each contract.
 
@@ -70,7 +70,7 @@ A demo may hide states behind a tab, a fold or an open menu. The check does not 
 
 - Rules page tabs: stack all 9.
 - Plugins window tabs, including Attention. Settings tabs. Remote tabs.
-- Drill-down detail, DAG popup list and detail, category collapse.
+- Drill-down detail, workflow popup list and detail, category collapse.
 - Explorer view modes.
 - Any open menu or Select: use the `open` prop.
 - Tooltip: use the `open` prop. An open bubble is drawn in place, next to its anchor. A hovered one opens in the top layer and is closed while the check runs.
@@ -133,7 +133,7 @@ The check walks ancestors for the ground, so a specimen paints its ground on an 
 | `layouts-titlebar.jsx` | `layouts/title-bar.jsx` |
 | `notifications.jsx` | `parts/notifications.jsx` (layouts and windows both use it) |
 | `loading.jsx` | `loading/index.jsx` |
-| `dag.jsx` | `dag/index.jsx` |
+| `dag.jsx` | `workflow/index.jsx` |
 | `overlays-shared.jsx` | `parts/overlay-frames.jsx` |
 | `overlays-dialogs.jsx` | `overlays-dialogs/index.jsx` |
 | `overlays-scrim-grounds.jsx` | `overlays-dialogs/scrim-grounds.jsx` |
@@ -214,7 +214,7 @@ exact dimensions, and the tokens it consumes — and why.
 | `overlays-banners.html` | **Overlays · Banners** | The **Banner** family (4th overlay family) — floating top notice, TTL countdown + queue + cross-scope stacking; the **mouse-capture** banner instance (anatomy · hit-zone), its **⋯ more menu** (per-app opt-out rows) + its **capture blacklist** editor. · HTML mirror large-file / limit notices (2026-10-12). · Secondary, Kbd, Tag and state ink in both themes (2026-11-05). |
 | `overlays-tutorial.html` | **Overlays · Tutorial** | The **Marker** family (6th overlay family) — a message-less floating geometric marker (ring / glow / pulse / corners / leader) over a target; its guidance **Callout** (title · body · progress · Back/Next/Topics · 4-way tail); and the **Topic-list popup** that launches the flow. Opened from Tools → Tutorial. |
 | `layouts.html` | **Layouts** | Structural shells: **title bar** active and inactive (`layouts-titlebar.jsx`), sidebar open and collapsed (a collapsed sidebar is gone and leaves the bar reopen button), pane tab strip (+ `layouts-tabstrip.jsx`: status cluster, scroll arrows, out-of-view move cue), 1-depth (list→detail), drill-down (content swap: list ⇄ detail), 2-depth (tabs→sections), multi-tier tabs, divider, surface focus states, **workspace status bar** (final items + collapse order), **loading overlay** (+ `layouts-loading.jsx`: spinner over surface · tab · LNB card, 2026-10-16). **Notifications summary** (LNB block, level count badge — 2026-10-17, `notifications.jsx`). Loading overlay **pre-layout** storyboards + **PendingIndicator** response wait (2026-10-19, `layouts-loading-prelayout.jsx`). |
-| `dag.html` | **Surfaces · Task DAG** | The read-only **Task DAG** view: graph canvas (layered top-down, orthogonal edges, dot grid, LOD tiers, minimap + zoom chrome), node card in all **8 execution states** and 4 task kinds, the 3 edge relations, runner badge (incl. stopped-with-ready-work), DAG list row, node detail (side panel / bottom sheet with error tail), empty + cycle states, and both hosts — tab surface (wide + 320) and workspace popup, incl. the **detail view's back-bar chrome** (zoom cluster + runner badge, no second header). |
+| `workflow/index.jsx` | **Surfaces · Workflows** | The read-only **workflow** view: graph canvas (layered top-down, orthogonal edges, dot grid, LOD tiers, minimap + zoom chrome), node card in all **8 execution states** and 4 task kinds, the 3 edge relations, runner badge (incl. stopped-with-ready-work), workflow list row, node detail (side panel / bottom sheet with error tail), empty + cycle states, and both hosts — tab surface (wide + 320) and workspace popup, incl. the **detail view's back-bar chrome** (zoom cluster + runner badge, no second header). |
 | `loading.html` | **Chrome · Startup** | The boot / startup loading screen, first-run shell setup, shutdown screen and the **boot error screen** (2026-10-10). |
 | `plugins.html` | **Plugins** | **Plugin surfaces** — surface kinds contributed by bundled plugins, kept off the general Layouts page because they grow without bound: Explorer (file manager), Markdown viewer, HTML (webview) viewer, Image viewer/paint. · HTML address bar band + mirror size banners / receiving state (2026-10-12). |
 | `explorer-ops.html` | **Plugins · Explorer file ops** | Explorer file-operation design (2026-10-09): toolbar create / view groups, inline new-item naming and name errors, drag & drop (chip, drop targets, OS files), progress on the status line, name-conflict prompt, results / retry / undo toasts, Properties popup, preview panel, Grid thumbnails, filter and recursive search; batch 11 kind words, refused requests, Retry of originals, undo titles and remaining states (links, keyboard item, drag-select, hidden files, show in folder, redo, create in folder) in `explorer-ops-b11.jsx`. Loads `plugins.jsx` in kit-only mode (`window.__EXPLORER_KIT_ONLY`) and reuses `window.ExplorerKit`.; **remote explorer writes** (disabled rows + reasons, waiting row, connection lost, host on progress, drag reasons) and **Delete permanently** (menu row, confirm, cancel/invalid, progress, results) (2026-10-12). · temporary folder left behind (2026-10-12, `explorer-ops-staging.jsx`) · Properties actions — time format setting, Open footer, permission editor, OS menu rows (2026-10-21, `explorer-ops-props-actions.jsx`); permission box grid / stack / list in a narrow cell (2026-10-22). |

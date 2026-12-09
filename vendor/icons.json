@@ -305,7 +305,7 @@
     {
       "name": "agent",
       "group": "surfaces",
-      "role": "agent turn (DAG agent task — Claude / Codex)",
+      "role": "agent turn (workflow agent task — Claude / Codex)",
       "paths": [
         "<path d=\"M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z\"/>",
         "<path d=\"m8 9 2 2-2 2M13 13h3\"/>"

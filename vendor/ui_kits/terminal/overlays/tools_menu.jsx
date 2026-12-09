@@ -16,7 +16,7 @@ import { isCloseEscape } from "./shared.jsx";
 // Built-in entries first, then a separator, then plugin-contributed tools
 // (clipboard-viewer contributes "Clipboard Viewer"; git-viewer contributes "Git").
 // Built-in order mirrors src/adapters/ui/tools_menu.rs:48-69 — Remote connections…
-// is the 3rd entry, between Listening ports… and Presets. Eight built-ins (2026-11-10: Open child graph after Task DAGs; seven since 2026-10-07,
+// is the 3rd entry, between Listening ports… and Presets. Eight built-ins (2026-11-10: Open child graph after Workflows; seven since 2026-10-07,
 // = BUILTIN_TOOLS); every label that opens a window ends in the ellipsis character.
 const TOOLS_BUILTIN = [
   { id: "palette", label: "Command palette…" },
@@ -24,8 +24,8 @@ const TOOLS_BUILTIN = [
   { id: "remote", label: "Remote connections…" },
   { id: "presets", label: "Presets" },
   { id: "tutorial", label: "Tutorial…" },
-  { id: "dags", label: "Task DAGs" },
-  { id: "child_graph", label: gt("child_graph.tools_menu_item") }, // 2026-11-10 — child graph popup; default shortcut Alt+G (macOS ⌘G), user decision 4-1. Task DAGs: Alt+Y
+  { id: "workflows", label: "Workflows" },
+  { id: "child_graph", label: gt("child_graph.tools_menu_item") }, // 2026-11-10 — child graph popup; default shortcut Alt+G (macOS ⌘G), user decision 4-1. Workflows: Alt+Y
   { id: "open", label: "Open File…" },
 ];
 const TOOLS_PLUGIN = [

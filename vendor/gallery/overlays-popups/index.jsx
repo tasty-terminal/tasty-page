@@ -95,7 +95,7 @@ function ModHintHoldDemo() {
 // band and the room are in this box's coordinates, which the menu takes as its anchor and bounds. A frame is a
 // picture, so it is inert: the menu takes no focus and no keys, and it mounts with takeFocus off so it calls no focus().
 // With hostRuns, the same room with no band and the button low in it: the menu opens above the button, and the rows
-// the host cannot run draw disabled (here the landing's list, which has no Tutorial, Task DAGs, child graph or file
+// the host cannot run draw disabled (here the landing's list, which has no Tutorial, Workflows, child graph or file
 // picker window).
 const TM_ROOM = { w: 360, h: 420, band: 56, btnTop: 60, btnH: 24 };
 // With roomRight, the room the host passes ends left of the box's right edge, narrower than the menu: the menu is
@@ -206,7 +206,7 @@ function Page() {
     <>
 <Section id="tools" title="Tools menu">
         <Spec id="tools-menu-anchored-no-scrim" title="Tools menu — anchored, no scrim"
-          when={<>A popup anchored <b>above</b> the sidebar Tools button (left-aligned to it). Unlike the modal layer this is a lightweight menu — <b>no scrim</b>, dismisses on outside click or <Kbd keys="Esc" />. Built-in entries first, in this fixed order — <b>Command palette… · Listening ports… · Remote connections… · Presets · Tutorial… · Task DAGs · Open child graph · Open File…</b> — then a separator, then <b>plugin-contributed</b> tools in manifest <code>order</code> (Clipboard Viewer 100 · Git 130). Every label that opens a further window ends in the single ellipsis character <code>…</code>, never three periods. <b>Width (2026-10-07)</b>: the menu is as wide as its longest row (label + <span className="tok">--tasty-menu-item-padding-x</span> both sides + the 4 ring + border), never narrower than <b>160</b> and never wider than <b>240</b>; a label past 240 ellipsizes at its <b>end</b>. This covers translated labels without a per-locale width.</>}>
+          when={<>A popup anchored <b>above</b> the sidebar Tools button (left-aligned to it). Unlike the modal layer this is a lightweight menu — <b>no scrim</b>, dismisses on outside click or <Kbd keys="Esc" />. Built-in entries first, in this fixed order — <b>Command palette… · Listening ports… · Remote connections… · Presets · Tutorial… · Workflows · Open child graph · Open File…</b> — then a separator, then <b>plugin-contributed</b> tools in manifest <code>order</code> (Clipboard Viewer 100 · Git 130). Every label that opens a further window ends in the single ellipsis character <code>…</code>, never three periods. <b>Width (2026-10-07)</b>: the menu is as wide as its longest row (label + <span className="tok">--tasty-menu-item-padding-x</span> both sides + the 4 ring + border), never narrower than <b>160</b> and never wider than <b>240</b>; a label past 240 ellipsizes at its <b>end</b>. This covers translated labels without a per-locale width.</>}>
           <Stage variant="solo center"><ToolsMenuFrame /></Stage>
           <Stage variant="solo center"><ToolsMenuLiveDemo /></Stage>
           <Meta

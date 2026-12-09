@@ -70,7 +70,7 @@ export const DESIGN_GROUPS: { group: string; pages: DesignPage[] }[] = [
   {
     group: "Surfaces",
     pages: [
-      galleryPage("dag", "dag/", "Task DAG"),
+      galleryPage("workflow", "workflow/", "Workflows"),
       galleryPage("plugins", "plugins/", "Plugin surfaces"),
       galleryPage("explorer-ops", "explorer-ops/", "Explorer file ops"),
     ],
@@ -112,7 +112,7 @@ export const GALLERY_INTROS: Record<string, string> = {
   "overlays-tutorial": "Explore tutorial markers, callouts, and the topic list. See how these elements work together to guide someone through the parts of the app.",
   "layouts": "Explore how sidebars, tabs, split regions, status bars, and title bars form the app shell. Compare states and views, then check dimensions and tokens in the always-visible Specs.",
   "loading": "Explore startup screens through to readiness, first-run shell setup, shutdown, and boot errors. Compare the guidance and progress indicators at each stage.",
-  "dag": "Inspect a task graph in a tab or workspace popup. Compare execution states, edges, lists, and detail views. Create and edit tasks through the CLI.",
+  "workflow": "Inspect a task graph in a tab or workspace popup. Compare execution states, edges, lists, and detail views. Create and edit tasks through the CLI.",
   "plugins": "Explore the Explorer and the Markdown, HTML, and image viewers. These tools sit alongside terminals in the work area, so you can read files and check results without leaving your workspace.",
   "explorer-ops": "See how the Explorer creates, moves, and inspects files. Compare examples of search, remote writes, deletion, progress, name conflicts, properties, and operation results.",
 };

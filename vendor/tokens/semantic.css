@@ -101,9 +101,9 @@
   --tasty-accent-window-close: var(--tasty-color-os-windows-close); /* OS-native window-close hover (Windows CSD) */
   --tasty-accent-attached: var(--tasty-color-lavender); /* workspace claimed by ANOTHER client (multi-client attach) — deliberately NOT danger-red, which means error */
   --tasty-accent-remote:   var(--tasty-color-sky); /* MIRROR: this workspace is a local mirror of a REMOTE tasty instance (an origin/identity, NOT an execution state) — an axis of its own, kept off the status dot */
-  --tasty-accent-data:     var(--tasty-color-teal); /* DATA FLOW: a value handed from one task to another (DAG input binding edge). An origin-of-data mark, not a state (2026-10-07) */
-  --tasty-accent-data-strong: var(--tasty-accent-data); /* holds 3:1 on every DAG canvas bed. Latte → teal 85%: 2.83 on the crust bed otherwise */
-  --tasty-accent-route:    var(--tasty-color-lavender); /* ROUTE: a result-chosen path between tasks (DAG transition edge). Same primitive as accent-attached, a different role — never shown on the same surface (2026-10-07) */
+  --tasty-accent-data:     var(--tasty-color-teal); /* DATA FLOW: a value handed from one task to another (workflow input binding edge). An origin-of-data mark, not a state (2026-10-07) */
+  --tasty-accent-data-strong: var(--tasty-accent-data); /* holds 3:1 on every workflow canvas bed. Latte → teal 85%: 2.83 on the crust bed otherwise */
+  --tasty-accent-route:    var(--tasty-color-lavender); /* ROUTE: a result-chosen path between tasks (workflow transition edge). Same primitive as accent-attached, a different role — never shown on the same surface (2026-10-07) */
   --tasty-accent-move:     var(--tasty-color-pink); /* MOVE SOURCE: the one surface / tab / pane armed by "Move Surface / Tab / Pane" and waiting for "… Here". A pending-action marker, not a state or an attention kind — its own hue so it never reads as notice (yellow/blue), occupancy (green/peach), agent (mauve) or attach (lavender) */
 
   /* OCCUPANCY — a subject (remote user / AI agent) HOLDS a terminal surface.
@@ -226,7 +226,7 @@
   --tasty-shadow-popover: 0 6px 18px rgba(0, 0, 0, 0.4);
   /* shadow-modal — centered, scrim-backed. Canonical surfaces:
      command palette · ports · remote · settings · plugins · preset editor ·
-     git viewer · clipboard viewer · DAG popup · every centered confirm/edit dialog */
+     git viewer · clipboard viewer · workflow popup · every centered confirm/edit dialog */
   --tasty-shadow-modal:   0 20px 60px rgba(0, 0, 0, 0.55);
   /* shadow-none — 2026-10-21. The explicit "no lift" value: a floating surface whose rect sits on an
      opaque-mode WebView page cannot paint outside its own rect, so a shadow there would be cut to half. */
@@ -309,7 +309,7 @@
      vanished. On raised, the box steps DOWN one ramp step and takes the strong edge. */
   --tasty-state-disabled-fill-raised:   var(--tasty-bg-panel);
   --tasty-state-disabled-border-raised: var(--tasty-border-strong);
-  --tasty-node-dim-opacity:       var(--tasty-opacity-dimmed);     /* 2026-11-05 finished DAG node. Latte: 1, see below */
+  --tasty-node-dim-opacity:       var(--tasty-opacity-dimmed);     /* 2026-11-05 finished workflow node. Latte: 1, see below */
   --tasty-state-dim-opacity:      var(--tasty-opacity-disabled);   /* 0.5 — dimmed ITEMS, not disabled controls */
   --tasty-state-recessed-opacity: var(--tasty-opacity-recessed);   /* 0.4 — an item held back behind a higher-scope one of its kind (lower banner behind a higher banner) (2026-11-25) */
   --tasty-state-disabled-opacity: var(--tasty-opacity-disabled);   /* DEPRECATED alias (2026-09-29): no control reads it; migrate readers to state-dim-opacity or to the ink rule */
@@ -385,7 +385,7 @@
 
   /* ── Surface KINDS (terminal / markdown · focused / unfocused) ── */
   /* The two beds of every surface whose bed follows focus: terminal, markdown,
-     empty, explorer file area, DAG canvas, image canvas. Focused is the extreme of
+     empty, explorer file area, workflow canvas, image canvas. Focused is the extreme of
      the ramp, unfocused sits one clear step in. Latte's unfocused bed is crust,
      because white against base is OKLab 0.043, under the 0.08 the rules ask. */
   --tasty-surface-bed-focused:           var(--tasty-surface-terminal-focused-bg);

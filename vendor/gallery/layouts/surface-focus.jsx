@@ -38,7 +38,7 @@ const KINDS = [
     <>
       <div style={band("var(--tasty-bg-sidebar)")}>build</div>
       <div style={{ ...fill(surfaceBed(f), "var(--tasty-text-secondary)"), display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <span style={{ width: "var(--tasty-size-48)", height: "var(--tasty-size-16)", background: "var(--tasty-dag-node-bg)", borderRadius: "var(--tasty-radius)" }} />
+        <span style={{ width: "var(--tasty-size-48)", height: "var(--tasty-size-16)", background: "var(--tasty-workflow-node-bg)", borderRadius: "var(--tasty-radius)" }} />
       </div>
     </>
   ) },
@@ -141,7 +141,7 @@ export function GallerySurfaceFocus() {
   return (
     <>
       <Spec id="surface-focus-every-kind" title="Surface focus on every kind"
-        when={<>Focus reads the way it does on a terminal. Where the bed belongs to Tasty it swaps: <span className="tok">--tasty-surface-bed-focused</span> or <span className="tok">--tasty-surface-bed-unfocused</span>, on terminal, markdown, empty, the explorer file area, the DAG canvas and the image canvas. Html and plugin surfaces paint their own bed, so the host paints a <b>2px edge across the top of the leaf</b> instead: <span className="tok">--tasty-surface-focus-edge-focused</span> or <span className="tok">--tasty-surface-focus-edge-unfocused</span>. Click a leaf to move focus. The change takes one frame, and nothing moves.</>}>
+        when={<>Focus reads the way it does on a terminal. Where the bed belongs to Tasty it swaps: <span className="tok">--tasty-surface-bed-focused</span> or <span className="tok">--tasty-surface-bed-unfocused</span>, on terminal, markdown, empty, the explorer file area, the workflow canvas and the image canvas. Html and plugin surfaces paint their own bed, so the host paints a <b>2px edge across the top of the leaf</b> instead: <span className="tok">--tasty-surface-focus-edge-focused</span> or <span className="tok">--tasty-surface-focus-edge-unfocused</span>. Click a leaf to move focus. The change takes one frame, and nothing moves.</>}>
         <Stage variant="tight" eager>
           <div style={{ flex: 1, minWidth: 0, width: "100%", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)" }}><FocusDemo /></div>
         </Stage>

@@ -91,16 +91,16 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Address bar | `plugins#markdown` | plugins-md-address.jsx, plugins html | 1 | rest | `mantle` | demo and states |
 | Modifier hint row | `overlays-popups#modhint` | overlays-shared | 1 | rest | `base` | demo and states |
 | Modifier hint role row | `overlays-popups#modhint` | overlays-shared | 1 | rest | `base` | demo and states |
-| DAG node | `dag#node` | dag part | 2 | rest, hover | `base` | demo and states |
-| DAG node.running | `dag#node` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.failed | `dag#node` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.unknown | `dag#phase` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.partially-failed | `dag#node` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.awaiting | `dag#phase` | dag part | 1 | rest | `base` | demo and states |
-| DAG runner badge.stalled | `dag#runner` | dag part | 1 | rest | `base` | demo and states |
-| DAG runner badge.crashed | `dag#runner` | dag part | 1 | rest | `base` | demo and states |
-| DAG cycle notice | `dag#states` | dag part | 1 | rest | `base` | demo and states |
-| DAG empty state | `dag#states` | gallery part | 3 | rest | `term`, `term-unfocused`, `base` | demo and states |
+| Workflow node | `workflow#node` | workflow part | 2 | rest, hover | `base` | demo and states |
+| Workflow node.running | `workflow#node` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.failed | `workflow#node` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.unknown | `workflow#phase` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.partially-failed | `workflow#node` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.awaiting | `workflow#phase` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow runner badge.stalled | `workflow#runner` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow runner badge.crashed | `workflow#runner` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow cycle notice | `workflow#states` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow empty state | `workflow#states` | gallery part | 3 | rest | `term`, `term-unfocused`, `base` | demo and states |
 | Approval danger box | `overlays-dialogs#approval` | overlays-shared | 1 | rest | `base` | demo and states |
 | Plugin avatar | `overlays-windows#pluginswindow` | gallery part | 2 | rest | `base`, `mantle` | demo and states |
 | Tint box.success | `foundations#rolegaps` | gallery part | 3 | rest | `mantle`, `base`, `raised` | demo and states |
@@ -151,8 +151,8 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Remote connections | `base` | `overlays-windows#remote` | exists |
 | Preset editor | `base` | `overlays-windows#preseteditor` | exists |
 | Capture region select | `crust` | `overlays-windows#captureregion` | view |
-| Task DAG, focused | `term` | `dag#surfaces` | view |
-| Task DAG, unfocused | `term-unfocused` | `dag#surfaces` | view |
+| Workflows, focused | `term` | `workflow#surfaces` | view |
+| Workflows, unfocused | `term-unfocused` | `workflow#surfaces` | view |
 | Plugin surface chrome | `base` | `plugins#explorer` | exists |
 | Plugin UI through host widgets | `base` | `plugins#explorer` | exists, through the bundled surfaces |
 | Startup and boot error | `crust` | `loading#default` | exists |

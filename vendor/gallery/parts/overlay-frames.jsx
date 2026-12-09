@@ -112,7 +112,7 @@ const PALETTE_APP_COMMANDS = [
   { label: "Surface split horizontal", sc: "Alt+Shift+D", icon: "command" },
   { label: "Toggle settings", sc: "Ctrl+,", icon: "settings" },
   { label: "Toggle notifications", sc: "Ctrl+Shift+I", icon: "command" },
-  { label: "Toggle DAG list", sc: "Ctrl+Shift+G", icon: "command" },
+  { label: "Toggle workflow list", sc: "Ctrl+Shift+G", icon: "command" },
   { label: "Open port scanner", sc: "", icon: "command" },
 ];
 // The app's score (state/command_palette.rs match_score): a substring scores 1000 less its index, plus 500 at a word
@@ -593,7 +593,7 @@ function DownloadRunLargeFrame({ name = "build-artifacts.tar.gz", size = "3.2 Mi
 // ── Tools menu — as wide as its longest row (160 to 240), on the top edge of the sidebar Tools button, no scrim ──
 // The menu's bottom sits on the button's top edge (gap 0) and its left on the button's left edge, as the kit places it.
 // builtin / active (2026-11-10): the graph page reuses this frame for the child graph entry.
-const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Task DAGs", "Open child graph", "Open File…"];
+const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Workflows", "Open child graph", "Open File…"];
 function ToolsMenuFrame({ builtin = TOOLS_MENU_BUILTIN, active, height = 400 }) {
   const plugin = ["Clipboard Viewer", "Git"];
   return (

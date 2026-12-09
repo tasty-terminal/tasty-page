@@ -49,6 +49,6 @@
 | Overlays | [튜토리얼](../../src/pages/[...locale]/design/gallery/overlays-tutorial/index.astro) | 단계별 안내·초점·차단 범위 | 사용자 가이드 전체 대체 |
 | Shell | [배치](../../src/pages/[...locale]/design/gallery/layouts/index.astro) | 창·사이드바·탭·분할, 타이틀바의 사용 목적 | 실제 명령 실행 보장 |
 | Shell | [로딩](../../src/pages/[...locale]/design/gallery/loading/index.astro) | 대기·진행·초기 화면의 상태와 적용 위치 | 실제 처리 시간 보장 |
-| Surfaces | [작업 그래프](../../src/pages/[...locale]/design/gallery/dag/index.astro) | 노드·관계·진행·결과 분기의 시각 표현 | 그래프 편집으로 작업을 생성하는 기능 |
+| Surfaces | [작업 그래프](../../src/pages/[...locale]/design/gallery/workflow/index.astro) | 노드·관계·진행·결과 분기의 시각 표현 | 그래프 편집으로 작업을 생성하는 기능 |
 | Surfaces | [플러그인](../../src/pages/[...locale]/design/gallery/plugins/index.astro) | 뷰어·도구 표면과 상태 | 플러그인 개발 API 전체 |
 | Surfaces | [탐색기 작업](../../src/pages/[...locale]/design/gallery/explorer-ops/index.astro) | 파일 작업 진행·충돌·결과·원격 상태 | 실제 파일 작업 실행 보장 |

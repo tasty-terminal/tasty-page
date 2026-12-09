@@ -1,10 +1,10 @@
 import React from "react";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
-import { elbow, ZoomCluster, Minimap, NODE_W, NODE_H, sTok, sBg, sBlock, sLabel } from "./dag_view.jsx";
+import { elbow, ZoomCluster, Minimap, NODE_W, NODE_H, sTok, sBg, sBlock, sLabel } from "./workflow_view.jsx";
 
 // Tasty UI kit — the shared graph component (2026-11-10).
-// The child graph and the Task DAG are ONE graph component with two contents:
+// The child graph and the workflow graph are ONE graph component with two contents:
 //   GraphCanvas  pan · zoom · select · elbow edges · LOD · zoom cluster · minimap · LOD chip
 //   GraphDrawer  the node detail, laid OVER the canvas from the right edge (never shrinks it)
 //   GraphPush    one frame, several screens; a new screen pushes in from the right
@@ -34,7 +34,7 @@ const tokMs = (el, name, fallback) => {
   if (!Number.isFinite(v)) return fallback;
   return /ms$/.test(raw) ? v : /s$/.test(raw) ? v * 1000 : v;
 };
-const MINIMAP_MIN = 560;    // --tasty-dag-minimap-min-surface, measured on the canvas left uncovered
+const MINIMAP_MIN = 560;    // --tasty-workflow-minimap-min-surface, measured on the canvas left uncovered
 const lodOf = (z) => (z >= 0.7 ? "full" : z >= 0.4 ? "compact" : "block");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -68,11 +68,11 @@ function GraphDrawer({ title, mono = false, onClose, closeLabel = "Close details
     <aside data-graph-drawer="" aria-label={typeof title === "string" ? title : undefined}
       style={{ position: "absolute", top: 0, right: 0, bottom: 0, zIndex: 3, boxSizing: "border-box",
         width: cover ? "100%" : "var(--tasty-graph-drawer-width)", display: "flex", flexDirection: "column",
-        background: "var(--tasty-dag-detail-bg)", fontFamily: "var(--tasty-font-ui)", cursor: "default",
-        borderLeft: cover ? "none" : "var(--tasty-border-width) solid var(--tasty-dag-detail-border)",
+        background: "var(--tasty-workflow-detail-bg)", fontFamily: "var(--tasty-font-ui)", cursor: "default",
+        borderLeft: cover ? "none" : "var(--tasty-border-width) solid var(--tasty-workflow-detail-border)",
         boxShadow: cover ? "none" : "var(--tasty-shadow-popover)" }}>
       <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", boxSizing: "border-box",
-        height: "var(--tasty-graph-drawer-head-height)", padding: "0 var(--tasty-space-xs) 0 var(--tasty-dag-detail-padding)",
+        height: "var(--tasty-graph-drawer-head-height)", padding: "0 var(--tasty-space-xs) 0 var(--tasty-workflow-detail-padding)",
         borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           fontFamily: mono ? "var(--tasty-font-mono)" : "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)",
@@ -80,7 +80,7 @@ function GraphDrawer({ title, mono = false, onClose, closeLabel = "Close details
         <IconButton size="sm" aria-label={closeLabel} title={closeLabel} onClick={onClose}><Icon name="close" /></IconButton>
       </div>
       <div className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", boxSizing: "border-box",
-        padding: "var(--tasty-dag-detail-padding)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+        padding: "var(--tasty-workflow-detail-padding)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
         {children}
       </div>
     </aside>
@@ -116,10 +116,10 @@ function GraphStrip({ tone = "warning", action = null, children }) {
   const warn = tone === "warning";
   return (
     <div role="status" style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", boxSizing: "border-box",
-      minHeight: "var(--tasty-dag-cycle-height)", padding: "0 var(--tasty-space-md)",
-      background: warn ? "var(--tasty-dag-cycle-bg)" : "var(--tasty-dag-chrome-bg)",
-      color: warn ? "var(--tasty-dag-cycle-fg)" : "var(--tasty-text-secondary)",
-      borderBottom: `var(--tasty-border-width) solid ${warn ? "var(--tasty-dag-cycle-border)" : "var(--tasty-separator)"}`,
+      minHeight: "var(--tasty-workflow-cycle-height)", padding: "0 var(--tasty-space-md)",
+      background: warn ? "var(--tasty-workflow-cycle-bg)" : "var(--tasty-workflow-chrome-bg)",
+      color: warn ? "var(--tasty-workflow-cycle-fg)" : "var(--tasty-text-secondary)",
+      borderBottom: `var(--tasty-border-width) solid ${warn ? "var(--tasty-workflow-cycle-border)" : "var(--tasty-separator)"}`,
       fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)" }}>
       <span style={{ display: "inline-flex", flex: "none", color: warn ? "inherit" : "var(--tasty-text-muted)" }}>
         <Icon name={warn ? "alertTriangle" : "info"} size="var(--tasty-icon-size-sm)" />
@@ -243,7 +243,7 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
   };
   const onMouseDown = (e) => {
     if (offCanvas(e)) return;
-    const onNode = e.target.closest && e.target.closest("[data-dag-node]");
+    const onNode = e.target.closest && e.target.closest("[data-workflow-node]");
     if (onNode && e.button !== 1) return;
     drag.current = { x: e.clientX, y: e.clientY, o, moved: false, empty: !onNode };
     e.preventDefault();
@@ -270,15 +270,15 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
   return (
     <div ref={ref} onWheel={onWheel} onMouseDown={onMouseDown} className={still ? "tasty-graph-still" : undefined}
       style={{ position: "relative", flex: 1, minHeight: 0, minWidth: 0, overflow: "hidden",
-        cursor: "grab", background: "var(--tasty-dag-canvas-bg)",
-        backgroundImage: "radial-gradient(var(--tasty-dag-canvas-dot) var(--tasty-dag-canvas-dot-size), transparent 0)",
-        backgroundSize: "var(--tasty-dag-canvas-dot-gap) var(--tasty-dag-canvas-dot-gap)", ...style }}>
+        cursor: "grab", background: "var(--tasty-workflow-canvas-bg)",
+        backgroundImage: "radial-gradient(var(--tasty-workflow-canvas-dot) var(--tasty-workflow-canvas-dot-size), transparent 0)",
+        backgroundSize: "var(--tasty-workflow-canvas-dot-gap) var(--tasty-workflow-canvas-dot-gap)", ...style }}>
       <div style={{ position: "absolute", top: 0, left: 0, width: g.width, height: g.height,
         transform: `translate(${o.x}px, ${o.y}px) scale(${z})`, transformOrigin: "0 0" }}>
         <svg width={g.width} height={g.height} style={{ position: "absolute", top: 0, left: 0, overflow: "visible" }} aria-hidden="true">
           {edges.map((e) => {
             const hot = selected && (selected === e.from || selected === e.to);
-            const color = hot ? "var(--tasty-dag-edge-highlight)" : e.dim ? "var(--tasty-dag-edge-dim)" : e.color;
+            const color = hot ? "var(--tasty-workflow-edge-highlight)" : e.dim ? "var(--tasty-workflow-edge-dim)" : e.color;
             const t = e.t;
             const head = e.td
               ? `${t.x - 4},${t.y - 7} ${t.x + 4},${t.y - 7} ${t.x},${t.y}`
@@ -292,7 +292,7 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
           })}
         </svg>
         {nodes.map((n) => g.pos[n.id] && (
-          <span key={n.id} data-dag-node={n.id} style={{ position: "absolute", left: g.pos[n.id].x, top: g.pos[n.id].y }}>
+          <span key={n.id} data-workflow-node={n.id} style={{ position: "absolute", left: g.pos[n.id].x, top: g.pos[n.id].y }}>
             {renderNode(n, lod, selected === n.id)}
           </span>
         ))}
@@ -302,18 +302,18 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
 
       {chrome && (
         <div data-graph-chrome="" className="tasty-graph-chrome" style={{ position: "absolute", zIndex: 2,
-          right: covered ? `calc(var(--tasty-graph-drawer-width) + var(--tasty-dag-chrome-inset))` : "var(--tasty-dag-chrome-inset)",
-          bottom: "var(--tasty-dag-chrome-inset)", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--tasty-space-sm)" }}>
-          {showMap && <Minimap g={g} dag={{ nodes }} colorOf={colorOf} z={z} ox={o.x} oy={o.y} vw={vp.w} vh={vp.h} dir={dir} />}
+          right: covered ? `calc(var(--tasty-graph-drawer-width) + var(--tasty-workflow-chrome-inset))` : "var(--tasty-workflow-chrome-inset)",
+          bottom: "var(--tasty-workflow-chrome-inset)", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--tasty-space-sm)" }}>
+          {showMap && <Minimap g={g} workflow={{ nodes }} colorOf={colorOf} z={z} ox={o.x} oy={o.y} vw={vp.w} vh={vp.h} dir={dir} />}
           <ZoomCluster z={z} compact={compactChrome} onZoom={(s) => zoomBy(s)} onFit={() => fit()}
             dir={dir} dirDisabled={dirFixed} dirTitle={dirTitle} onDir={() => onDirChange && onDirChange(td ? "lr" : "td")} />
         </div>
       )}
       {lod !== "full" && (
-        <div data-graph-chrome="" style={{ position: "absolute", zIndex: 2, left: "var(--tasty-dag-chrome-inset)", bottom: "var(--tasty-dag-chrome-inset)",
-          padding: "0 var(--tasty-space-sm)", height: "var(--tasty-dag-runner-height)", display: "inline-flex", alignItems: "center",
-          borderRadius: "var(--tasty-radius-sm)", border: "var(--tasty-border-width) solid var(--tasty-dag-chrome-border)",
-          background: "var(--tasty-dag-chrome-bg)", fontFamily: "var(--tasty-font-label)",
+        <div data-graph-chrome="" style={{ position: "absolute", zIndex: 2, left: "var(--tasty-workflow-chrome-inset)", bottom: "var(--tasty-workflow-chrome-inset)",
+          padding: "0 var(--tasty-space-sm)", height: "var(--tasty-workflow-runner-height)", display: "inline-flex", alignItems: "center",
+          borderRadius: "var(--tasty-radius-sm)", border: "var(--tasty-border-width) solid var(--tasty-workflow-chrome-border)",
+          background: "var(--tasty-workflow-chrome-bg)", fontFamily: "var(--tasty-font-label)",
           fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>
           {lod === "compact" ? "names only — zoom in for status" : "status blocks — zoom in for names"}
         </div>
@@ -351,11 +351,11 @@ function GraphPush({ index = 0, still = false, children }) {
 }
 
 // ── Child graph data ────────────────────────────────────────────────
-// Six liveness states. Each borrows a DAG state look, so the card, the minimap and the
-// contrast contract are the DAG node's; only the glyph and label are the child's own.
+// Six liveness states. Each borrows a workflow state look, so the card, the minimap and the
+// contrast contract are the workflow node's; only the glyph and label are the child's own.
 //   active      ◑  running look           (working)
 //   idle        ❯  ready look             (at the prompt — the prompt glyph)
-//   needs_input !  awaiting-input look    (stopped on a person, as in the DAG)
+//   needs_input !  awaiting-input look    (stopped on a person, as in the workflow)
 //   stale       ◦  waiting look           (quiet too long — a guess, so neutral, not a warning)
 //   exited      −  cancelled look, dimmed (process ended; the surface is still open)
 //   unknown     ?  unknown look           (remote connection lost)
@@ -370,18 +370,18 @@ const CHILD_STATE = {
 const CHILD_STATE_ORDER = ["active", "idle", "needs_input", "stale", "exited", "unknown"];
 function childTone(state) {
   const s = CHILD_STATE[state] || CHILD_STATE.unknown;
-  if (s.tone === "awaiting") return { ...s, tok: "var(--tasty-dag-phase-awaiting)", bg: "var(--tasty-dag-phase-awaiting-bg)", blk: "var(--tasty-dag-phase-awaiting-block-bg)", lbl: "var(--tasty-dag-phase-awaiting-label)", plain: false };
+  if (s.tone === "awaiting") return { ...s, tok: "var(--tasty-workflow-phase-awaiting)", bg: "var(--tasty-workflow-phase-awaiting-bg)", blk: "var(--tasty-workflow-phase-awaiting-block-bg)", lbl: "var(--tasty-workflow-phase-awaiting-label)", plain: false };
   return { ...s, tok: sTok(s.tone), bg: sBg(s.tone), blk: sBlock(s.tone), lbl: sLabel(s.tone), plain: s.tone === "waiting" || s.tone === "cancelled" };
 }
-const childColor = (n) => (n.kind && n.kind !== "surface" ? "var(--tasty-dag-minimap-node-dim)" : CHILD_STATE[n.state]?.dim ? "var(--tasty-dag-minimap-node-dim)" : childTone(n.state).tok);
+const childColor = (n) => (n.kind && n.kind !== "surface" ? "var(--tasty-workflow-minimap-node-dim)" : CHILD_STATE[n.state]?.dim ? "var(--tasty-workflow-minimap-node-dim)" : childTone(n.state).tok);
 
 // Tidy left → right tree: depth = column, leaves take rows in order, a parent centres on its
 // children. Shape only (ids + parent), never state, so a poll repaints without moving a card.
-// The poll is the Task DAG's 0.5s (dag_view.jsx): one graph component, one cadence.
+// The poll is the workflow's 0.5s (workflow_view.jsx): one graph component, one cadence.
 // The layout runs before any element exists, so it holds the token values as numbers; each one
 // repeats its token (no token of its own):
-//   LAYER_GAP  --tasty-dag-layer-gap 32, between columns (the DAG's gap along the flow)
-//   SIB_GAP    --tasty-dag-sibling-gap 24, between rows (the DAG's gap across the flow)
+//   LAYER_GAP  --tasty-workflow-layer-gap 32, between columns (the workflow's gap along the flow)
+//   SIB_GAP    --tasty-workflow-sibling-gap 24, between rows (the workflow's gap across the flow)
 //   CHIP_ROOM  --tasty-graph-base-chip-height 16 + --tasty-graph-base-chip-gap 4 = 20 above row 0:
 //              the chip sits that far above its card (ChildNode), so a base on row 0 keeps its chip
 //              inside the fitted frame. Rows below take the chip inside the 24 sibling gap.
@@ -407,7 +407,7 @@ function childLayout(nodes) {
   roots.forEach((r) => place(r, 0));
   return { pos, width: (maxDepth + 1) * NODE_W + maxDepth * LAYER_GAP, height: CHIP_ROOM + row * NODE_H + Math.max(0, row - 1) * SIB_GAP };
 }
-// One relation, parent → child: the DAG's depends_on edge (solid neutral, arrow at the child),
+// One relation, parent → child: the workflow's depends_on edge (solid neutral, arrow at the child),
 // accent when it touches the selected card. A parent and child on different machines take the same line.
 // The one dashed line: to or from a gap node (the chain is cut there, so the relation is not known),
 // in the dashed-edge rule's 4 / 4 (border-dash), same colour, same arrow.
@@ -419,7 +419,7 @@ function childEdges(nodes, g) {
     const a = g.pos[n.parent], b = g.pos[n.id];
     return { key: `${n.parent}->${n.id}`, from: n.parent, to: n.id, td: false,
       s: { x: a.x + NODE_W, y: a.y + NODE_H / 2 }, t: { x: b.x, y: b.y + NODE_H / 2 },
-      color: "var(--tasty-dag-edge-depends)", dash: gaps.has(n.id) || gaps.has(n.parent) ? GAP_DASH : null };
+      color: "var(--tasty-workflow-edge-depends)", dash: gaps.has(n.id) || gaps.has(n.parent) ? GAP_DASH : null };
   });
 }
 // Base line only (checkbox off): ancestors to the root + every descendant of the base.

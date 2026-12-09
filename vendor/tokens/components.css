@@ -1200,7 +1200,7 @@
   --tasty-preset-split-zone-bg:     color-mix(in srgb, var(--tasty-accent-primary) 22%, transparent);
   --tasty-preset-split-zone-border: var(--tasty-accent-primary-raised); /* 2026-11-05 ground-ink rules */
   --tasty-preset-split-divider-width: var(--tasty-selection-edge-width); /* 2 — the one-edge split line inside the zone band; hairline, zoom-exempt (2026-10-06) */
-  --tasty-preset-leaf-selected-ring-width: var(--tasty-focus-ring-width); /* 2 — ring AROUND the selected leaf; on-scale like dag-node-selected-ring-width (2026-10-06) */
+  --tasty-preset-leaf-selected-ring-width: var(--tasty-focus-ring-width); /* 2 — ring AROUND the selected leaf; on-scale like workflow-node-selected-ring-width (2026-10-06) */
   /* Preset editor — surface-leaf preview VALUE SUMMARY. On an UNSELECTED leaf
      (read-only preview AND edit mode), below the kind icon + kind name we list
      the leaf's configured fields as `label value` rows (cwd / startup / file /
@@ -1432,183 +1432,183 @@
   --tasty-sidebar-category-header-count-fg:  var(--tasty-text-quiet); /* 2026-11-05 ground-ink rules */
   --tasty-sidebar-category-header-count-font-size: var(--tasty-font-size-micro);
 
-  /* ─────────────────  SURFACE · TASK DAG VIEW  ───────────────── */
-  /* Read-only observation of an agent-built task DAG — the full-tab graph
-     surface and the workspace-scoped DAG popup (ui_kits/terminal/overlays/
-     dag_view.jsx). NOT a node editor: no port/socket affordance, no drag-to-
+  /* ─────────────────  SURFACE · WORKFLOW VIEW  ───────────────── */
+  /* Read-only observation of an agent-built workflow — the full-tab graph
+     surface and the workspace-scoped workflow popup (ui_kits/terminal/overlays/
+     workflow_view.jsx). NOT a node editor: no port/socket affordance, no drag-to-
      move; layout is computed, so these tokens carry only geometry + state
      colour. Node box is FIXED (168 × 48 in graph space) at every zoom level —
      the level-of-detail tiers swap CONTENT, never the box, so a 0.5s data poll
      can never move a node. */
-  --tasty-dag-node-width:            var(--tasty-size-168);
-  --tasty-dag-node-height:           var(--tasty-size-48);
-  --tasty-dag-node-padding-x:        var(--tasty-space-sm);       /* 8 */
-  --tasty-dag-node-padding-y:        var(--tasty-space-xs);       /* 4 */
-  --tasty-dag-node-row-gap:          var(--tasty-space-xs);       /* 4 — name row ↔ meta row */
-  --tasty-dag-node-gap:              var(--tasty-space-sm);       /* 8 — glyph ↔ text */
-  --tasty-dag-node-radius:           var(--tasty-radius);         /* 4 */
-  --tasty-dag-node-bar-width:        var(--tasty-size-3);         /* leading status bar */
-  --tasty-dag-node-bg:               var(--tasty-surface-raised);
-  --tasty-dag-node-border:           var(--tasty-border-strong);
-  --tasty-dag-node-fg:               var(--tasty-text-primary);   /* task name */
-  --tasty-dag-node-meta-fg:          var(--tasty-text-muted-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-node-name-font-size:   var(--tasty-font-size-body);    /* 13 */
-  --tasty-dag-node-meta-font-size:   var(--tasty-font-size-micro);   /* 10 — status caps + duration */
-  --tasty-dag-node-hover-bg:         var(--tasty-overlay-hover);
-  --tasty-dag-node-selected-ring:    var(--tasty-accent-primary);
-  --tasty-dag-node-selected-ring-width: var(--tasty-focus-ring-width); /* 2 */
-  --tasty-dag-node-selected-ring-offset: var(--tasty-border-width);   /* 1 — gap between the card and its selection ring */
-  --tasty-dag-node-dim-opacity:      var(--tasty-node-dim-opacity);      /* skipped / cancelled node — 0.75 Mocha, 1 Latte */
+  --tasty-workflow-node-width:            var(--tasty-size-168);
+  --tasty-workflow-node-height:           var(--tasty-size-48);
+  --tasty-workflow-node-padding-x:        var(--tasty-space-sm);       /* 8 */
+  --tasty-workflow-node-padding-y:        var(--tasty-space-xs);       /* 4 */
+  --tasty-workflow-node-row-gap:          var(--tasty-space-xs);       /* 4 — name row ↔ meta row */
+  --tasty-workflow-node-gap:              var(--tasty-space-sm);       /* 8 — glyph ↔ text */
+  --tasty-workflow-node-radius:           var(--tasty-radius);         /* 4 */
+  --tasty-workflow-node-bar-width:        var(--tasty-size-3);         /* leading status bar */
+  --tasty-workflow-node-bg:               var(--tasty-surface-raised);
+  --tasty-workflow-node-border:           var(--tasty-border-strong);
+  --tasty-workflow-node-fg:               var(--tasty-text-primary);   /* task name */
+  --tasty-workflow-node-meta-fg:          var(--tasty-text-muted-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-node-name-font-size:   var(--tasty-font-size-body);    /* 13 */
+  --tasty-workflow-node-meta-font-size:   var(--tasty-font-size-micro);   /* 10 — status caps + duration */
+  --tasty-workflow-node-hover-bg:         var(--tasty-overlay-hover);
+  --tasty-workflow-node-selected-ring:    var(--tasty-accent-primary);
+  --tasty-workflow-node-selected-ring-width: var(--tasty-focus-ring-width); /* 2 */
+  --tasty-workflow-node-selected-ring-offset: var(--tasty-border-width);   /* 1 — gap between the card and its selection ring */
+  --tasty-workflow-node-dim-opacity:      var(--tasty-node-dim-opacity);      /* skipped / cancelled node — 0.75 Mocha, 1 Latte */
 
   /* Task status — the 8 execution states. Colour is ONE of two channels; the
      glyph (◦ ❯ ◑ ✓ ✗ − ⊘ ?) + the spelled label carry the same information, so
      nothing here is colour-only. Every value points at an accent role. */
-  --tasty-dag-status-waiting:      var(--tasty-glyph-dim-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-ready:        var(--tasty-accent-info-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-running:      var(--tasty-accent-primary-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-succeeded:    var(--tasty-accent-success-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-failed:       var(--tasty-accent-danger-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-cancelled:    var(--tasty-glyph-dim-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-skipped:      var(--tasty-glyph-dim-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-unknown:      var(--tasty-accent-warning-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-partially-failed: var(--tasty-accent-attention-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-waiting:      var(--tasty-glyph-dim-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-ready:        var(--tasty-accent-info-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-running:      var(--tasty-accent-primary-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-succeeded:    var(--tasty-accent-success-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-failed:       var(--tasty-accent-danger-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-cancelled:    var(--tasty-glyph-dim-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-skipped:      var(--tasty-glyph-dim-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-unknown:      var(--tasty-accent-warning-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-partially-failed: var(--tasty-accent-attention-raised); /* 2026-11-05 ground-ink rules */
   /* node fill per state — only the states that must WIN attention get a wash;
      terminal + idle states stay on the plain raised surface. */
-  --tasty-dag-status-waiting-bg:   var(--tasty-dag-node-bg);
-  --tasty-dag-status-ready-bg:     var(--tasty-dag-node-bg);
-  --tasty-dag-status-running-bg:   color-mix(in srgb, var(--tasty-accent-primary) 16%, var(--tasty-surface-raised));
-  --tasty-dag-status-succeeded-bg: var(--tasty-dag-node-bg);
-  --tasty-dag-status-failed-bg:    color-mix(in srgb, var(--tasty-accent-danger) 12%, var(--tasty-surface-raised));
-  --tasty-dag-status-cancelled-bg: var(--tasty-dag-node-bg);
-  --tasty-dag-status-skipped-bg:   var(--tasty-dag-node-bg);
-  --tasty-dag-status-unknown-bg:   color-mix(in srgb, var(--tasty-accent-warning) 10%, var(--tasty-surface-raised));
-  --tasty-dag-status-partially-failed-bg: color-mix(in srgb, var(--tasty-accent-attention) 12%, var(--tasty-surface-raised));
+  --tasty-workflow-status-waiting-bg:   var(--tasty-workflow-node-bg);
+  --tasty-workflow-status-ready-bg:     var(--tasty-workflow-node-bg);
+  --tasty-workflow-status-running-bg:   color-mix(in srgb, var(--tasty-accent-primary) 16%, var(--tasty-surface-raised));
+  --tasty-workflow-status-succeeded-bg: var(--tasty-workflow-node-bg);
+  --tasty-workflow-status-failed-bg:    color-mix(in srgb, var(--tasty-accent-danger) 12%, var(--tasty-surface-raised));
+  --tasty-workflow-status-cancelled-bg: var(--tasty-workflow-node-bg);
+  --tasty-workflow-status-skipped-bg:   var(--tasty-workflow-node-bg);
+  --tasty-workflow-status-unknown-bg:   color-mix(in srgb, var(--tasty-accent-warning) 10%, var(--tasty-surface-raised));
+  --tasty-workflow-status-partially-failed-bg: color-mix(in srgb, var(--tasty-accent-attention) 12%, var(--tasty-surface-raised));
   /* TEXT tone per state. The state colour is the RECEDE channel (3px bar, border,
      glyph on a chip); at 10px uppercase it is not always readable, so the spelled
      label has its own role. waiting borrows text-muted; the two DIMMED states
      (cancelled / skipped) must clear 4.5:1 AFTER the 0.75 card dim, so they take
      text-secondary — muted would land at 3.3:1 once multiplied. */
-  --tasty-dag-status-waiting-label:   var(--tasty-text-muted-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-ready-label:     var(--tasty-dag-status-ready);
-  --tasty-dag-status-running-label:   var(--tasty-accent-primary-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-succeeded-label: var(--tasty-dag-status-succeeded);
-  --tasty-dag-status-failed-label:    var(--tasty-accent-danger-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-cancelled-label: var(--tasty-text-secondary-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-skipped-label:   var(--tasty-text-secondary-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-unknown-label:   var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-status-partially-failed-label: var(--tasty-accent-attention-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-waiting-label:   var(--tasty-text-muted-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-ready-label:     var(--tasty-workflow-status-ready);
+  --tasty-workflow-status-running-label:   var(--tasty-accent-primary-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-succeeded-label: var(--tasty-workflow-status-succeeded);
+  --tasty-workflow-status-failed-label:    var(--tasty-accent-danger-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-cancelled-label: var(--tasty-text-secondary-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-skipped-label:   var(--tasty-text-secondary-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-unknown-label:   var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-status-partially-failed-label: var(--tasty-accent-attention-strong); /* 2026-11-05 ground-ink rules */
   /* 2026-10-07 — running PHASE: awaiting_input is the only phase with its own tone (needs-input yellow,
      the same signal as the attention channel). postprocessing / retry_wait keep the running tokens. */
-  --tasty-dag-phase-awaiting:       var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-phase-awaiting-bg:    color-mix(in srgb, var(--tasty-attention-needs-input) 12%, var(--tasty-surface-raised));
-  --tasty-dag-phase-awaiting-label: var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-phase-awaiting:       var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-phase-awaiting-bg:    color-mix(in srgb, var(--tasty-attention-needs-input) 12%, var(--tasty-surface-raised));
+  --tasty-workflow-phase-awaiting-label: var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
   /* 2026-11-25 block tier (zoom < 0.4): the card is a status fill only, no ink — the status color at 55% over the card ground.
-     Each reads the semantic role its dag-status-<s> (or dag-phase-awaiting) color points at, so the pair stays one color */
-  --tasty-dag-status-waiting-block-bg:        color-mix(in srgb, var(--tasty-glyph-dim-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-ready-block-bg:          color-mix(in srgb, var(--tasty-accent-info-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-running-block-bg:        color-mix(in srgb, var(--tasty-accent-primary-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-succeeded-block-bg:      color-mix(in srgb, var(--tasty-accent-success-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-failed-block-bg:         color-mix(in srgb, var(--tasty-accent-danger-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-cancelled-block-bg:      color-mix(in srgb, var(--tasty-glyph-dim-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-skipped-block-bg:        color-mix(in srgb, var(--tasty-glyph-dim-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-unknown-block-bg:        color-mix(in srgb, var(--tasty-accent-warning-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-status-partially-failed-block-bg:color-mix(in srgb, var(--tasty-accent-attention-raised) 55%, var(--tasty-surface-raised));
-  --tasty-dag-phase-awaiting-block-bg:          color-mix(in srgb, var(--tasty-accent-warning-strong) 55%, var(--tasty-surface-raised));
-  --tasty-dag-header-count-fg:      var(--tasty-dag-row-count-fg); /* 2026-10-07 — tab header "6/8 done" = list row counter */
+     Each reads the semantic role its workflow-status-<s> (or workflow-phase-awaiting) color points at, so the pair stays one color */
+  --tasty-workflow-status-waiting-block-bg:        color-mix(in srgb, var(--tasty-glyph-dim-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-ready-block-bg:          color-mix(in srgb, var(--tasty-accent-info-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-running-block-bg:        color-mix(in srgb, var(--tasty-accent-primary-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-succeeded-block-bg:      color-mix(in srgb, var(--tasty-accent-success-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-failed-block-bg:         color-mix(in srgb, var(--tasty-accent-danger-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-cancelled-block-bg:      color-mix(in srgb, var(--tasty-glyph-dim-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-skipped-block-bg:        color-mix(in srgb, var(--tasty-glyph-dim-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-unknown-block-bg:        color-mix(in srgb, var(--tasty-accent-warning-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-status-partially-failed-block-bg:color-mix(in srgb, var(--tasty-accent-attention-raised) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-phase-awaiting-block-bg:          color-mix(in srgb, var(--tasty-accent-warning-strong) 55%, var(--tasty-surface-raised));
+  --tasty-workflow-header-count-fg:      var(--tasty-workflow-row-count-fg); /* 2026-10-07 — tab header "6/8 done" = list row counter */
 
   /* Graph geometry — layer depth + sibling gap (4px grid). */
-  --tasty-dag-layer-gap:             var(--tasty-size-32);  /* along the flow axis */
-  --tasty-dag-sibling-gap:           var(--tasty-size-24);  /* across the flow axis */
-  --tasty-dag-canvas-bg:             var(--tasty-bg-panel);
-  --tasty-dag-canvas-dot:            var(--tasty-border-default); /* dot-grid mark */
-  --tasty-dag-canvas-dot-size:       var(--tasty-size-1);
-  --tasty-dag-canvas-dot-gap:        var(--tasty-size-16);
-  --tasty-dag-canvas-padding:        var(--tasty-space-lg);  /* 16 — fit-to-view inset */
+  --tasty-workflow-layer-gap:             var(--tasty-size-32);  /* along the flow axis */
+  --tasty-workflow-sibling-gap:           var(--tasty-size-24);  /* across the flow axis */
+  --tasty-workflow-canvas-bg:             var(--tasty-bg-panel);
+  --tasty-workflow-canvas-dot:            var(--tasty-border-default); /* dot-grid mark */
+  --tasty-workflow-canvas-dot-size:       var(--tasty-size-1);
+  --tasty-workflow-canvas-dot-gap:        var(--tasty-size-16);
+  --tasty-workflow-canvas-padding:        var(--tasty-space-lg);  /* 16 — fit-to-view inset */
 
   /* Edges — relation is carried by DASH PATTERN + colour together. */
-  --tasty-dag-edge-width:            var(--tasty-size-1);
-  --tasty-dag-edge-depends:          var(--tasty-border-control); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-edge-fallback:         var(--tasty-accent-attention-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-edge-reduce:           var(--tasty-accent-info-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-edge-dash-fallback:    6 3; /* @kind other */
-  --tasty-dag-edge-dash-reduce:      2 3; /* @kind other */
-  --tasty-dag-edge-corner-radius:    var(--tasty-radius);   /* orthogonal elbow */
-  --tasty-dag-edge-arrow-size:       var(--tasty-size-8);
-  --tasty-dag-edge-dim-opacity:      var(--tasty-state-recessed-opacity); /* DEPRECATED 2026-11-05: no reader. A dim edge reads dag-edge-dim */
-  --tasty-dag-edge-dim:              var(--tasty-border-control); /* 2026-11-05 not selected, dead path. Solid, 3:1 floor. Hue drops, the dash keeps the relation */
-  --tasty-dag-minimap-node-dim:      var(--tasty-border-control); /* 2026-11-05 skipped and cancelled nodes on the minimap. Solid, 3:1 floor */
-  --tasty-dag-edge-highlight:        var(--tasty-accent-primary); /* edges of the selected node */
+  --tasty-workflow-edge-width:            var(--tasty-size-1);
+  --tasty-workflow-edge-depends:          var(--tasty-border-control); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-edge-fallback:         var(--tasty-accent-attention-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-edge-reduce:           var(--tasty-accent-info-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-edge-dash-fallback:    6 3; /* @kind other */
+  --tasty-workflow-edge-dash-reduce:      2 3; /* @kind other */
+  --tasty-workflow-edge-corner-radius:    var(--tasty-radius);   /* orthogonal elbow */
+  --tasty-workflow-edge-arrow-size:       var(--tasty-size-8);
+  --tasty-workflow-edge-dim-opacity:      var(--tasty-state-recessed-opacity); /* DEPRECATED 2026-11-05: no reader. A dim edge reads workflow-edge-dim */
+  --tasty-workflow-edge-dim:              var(--tasty-border-control); /* 2026-11-05 not selected, dead path. Solid, 3:1 floor. Hue drops, the dash keeps the relation */
+  --tasty-workflow-minimap-node-dim:      var(--tasty-border-control); /* 2026-11-05 skipped and cancelled nodes on the minimap. Solid, 3:1 floor */
+  --tasty-workflow-edge-highlight:        var(--tasty-accent-primary); /* edges of the selected node */
 
   /* Canvas chrome — zoom cluster + minimap, bottom-right overlay. */
-  --tasty-dag-chrome-height:         var(--tasty-control-height);  /* 28 */
-  --tasty-dag-chrome-bg:             var(--tasty-bg-sidebar);
-  --tasty-dag-chrome-border:         var(--tasty-border-strong);
-  --tasty-dag-chrome-fg:             var(--tasty-text-secondary);
-  --tasty-dag-chrome-inset:          var(--tasty-space-sm);        /* 8 from the canvas edge */
-  --tasty-dag-minimap-width:         var(--tasty-size-160);
-  --tasty-dag-minimap-height:        var(--tasty-size-112);
-  --tasty-dag-minimap-bg:            var(--tasty-bg-sidebar);
-  --tasty-dag-minimap-node:          var(--tasty-border-control); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-minimap-viewport:      var(--tasty-accent-primary);
-  --tasty-dag-minimap-min-surface:   var(--tasty-size-560); /* below this the minimap is dropped */
+  --tasty-workflow-chrome-height:         var(--tasty-control-height);  /* 28 */
+  --tasty-workflow-chrome-bg:             var(--tasty-bg-sidebar);
+  --tasty-workflow-chrome-border:         var(--tasty-border-strong);
+  --tasty-workflow-chrome-fg:             var(--tasty-text-secondary);
+  --tasty-workflow-chrome-inset:          var(--tasty-space-sm);        /* 8 from the canvas edge */
+  --tasty-workflow-minimap-width:         var(--tasty-size-160);
+  --tasty-workflow-minimap-height:        var(--tasty-size-112);
+  --tasty-workflow-minimap-bg:            var(--tasty-bg-sidebar);
+  --tasty-workflow-minimap-node:          var(--tasty-border-control); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-minimap-viewport:      var(--tasty-accent-primary);
+  --tasty-workflow-minimap-min-surface:   var(--tasty-size-560); /* below this the minimap is dropped */
 
   /* Runner badge — host runner thread: on/off, crashed, ready + running counts.
      The state that must be NOTICED is runner-off-with-work-ready; it takes the
      warning tone and exposes a resume hint slot. */
-  --tasty-dag-runner-height:         var(--tasty-control-height-tree); /* 22 */
-  --tasty-dag-runner-padding-x:      var(--tasty-space-sm);
-  --tasty-dag-runner-gap:            var(--tasty-space-sm);
-  --tasty-dag-runner-radius:         var(--tasty-radius-sm);
-  --tasty-dag-runner-bg:             var(--tasty-surface-raised);
-  --tasty-dag-runner-border:         var(--tasty-border-strong);
-  --tasty-dag-runner-fg:             var(--tasty-text-secondary-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-runner-idle-fg:        var(--tasty-text-muted-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-runner-stalled-fg:     var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-runner-stalled-border: color-mix(in srgb, var(--tasty-accent-warning) 45%, transparent);
-  --tasty-dag-runner-stalled-bg:     color-mix(in srgb, var(--tasty-accent-warning) 10%, var(--tasty-surface-raised));
-  --tasty-dag-runner-crashed-fg:     var(--tasty-accent-danger-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-runner-crashed-border: color-mix(in srgb, var(--tasty-accent-danger) 45%, transparent);
-  --tasty-dag-runner-crashed-bg:     color-mix(in srgb, var(--tasty-accent-danger) 12%, var(--tasty-surface-raised));
+  --tasty-workflow-runner-height:         var(--tasty-control-height-tree); /* 22 */
+  --tasty-workflow-runner-padding-x:      var(--tasty-space-sm);
+  --tasty-workflow-runner-gap:            var(--tasty-space-sm);
+  --tasty-workflow-runner-radius:         var(--tasty-radius-sm);
+  --tasty-workflow-runner-bg:             var(--tasty-surface-raised);
+  --tasty-workflow-runner-border:         var(--tasty-border-strong);
+  --tasty-workflow-runner-fg:             var(--tasty-text-secondary-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-runner-idle-fg:        var(--tasty-text-muted-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-runner-stalled-fg:     var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-runner-stalled-border: color-mix(in srgb, var(--tasty-accent-warning) 45%, transparent);
+  --tasty-workflow-runner-stalled-bg:     color-mix(in srgb, var(--tasty-accent-warning) 10%, var(--tasty-surface-raised));
+  --tasty-workflow-runner-crashed-fg:     var(--tasty-accent-danger-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-runner-crashed-border: color-mix(in srgb, var(--tasty-accent-danger) 45%, transparent);
+  --tasty-workflow-runner-crashed-bg:     color-mix(in srgb, var(--tasty-accent-danger) 12%, var(--tasty-surface-raised));
 
   /* Cycle-detected banner — a warning strip pinned to the canvas top. The graph
      keeps rendering behind it (this surface observes, it never hides state). */
-  --tasty-dag-cycle-bg:              color-mix(in srgb, var(--tasty-accent-warning) 14%, var(--tasty-bg-panel));
-  --tasty-dag-cycle-border:          color-mix(in srgb, var(--tasty-accent-warning) 45%, transparent);
-  --tasty-dag-cycle-fg:              var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-cycle-height:          var(--tasty-control-height); /* 28 */
+  --tasty-workflow-cycle-bg:              color-mix(in srgb, var(--tasty-accent-warning) 14%, var(--tasty-bg-panel));
+  --tasty-workflow-cycle-border:          color-mix(in srgb, var(--tasty-accent-warning) 45%, transparent);
+  --tasty-workflow-cycle-fg:              var(--tasty-accent-warning-strong); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-cycle-height:          var(--tasty-control-height); /* 28 */
 
   /* Node detail — right-side panel on a wide surface, bottom sheet when narrow. */
-  --tasty-dag-detail-width:          var(--tasty-size-288);
-  --tasty-dag-detail-sheet-height:   var(--tasty-size-220); /* narrow-width bottom sheet */
-  --tasty-dag-detail-bg:             var(--tasty-bg-sidebar);
-  --tasty-dag-detail-border:         var(--tasty-border-default);
-  --tasty-dag-detail-padding:        var(--tasty-space-md);
-  --tasty-dag-detail-log-bg:         var(--tasty-bg-app);
-  --tasty-dag-detail-log-max-height: var(--tasty-size-160); /* error tail — scrolls past this */
-  --tasty-dag-detail-out-max-height: var(--tasty-size-112); /* stdout tail */
+  --tasty-workflow-detail-width:          var(--tasty-size-288);
+  --tasty-workflow-detail-sheet-height:   var(--tasty-size-220); /* narrow-width bottom sheet */
+  --tasty-workflow-detail-bg:             var(--tasty-bg-sidebar);
+  --tasty-workflow-detail-border:         var(--tasty-border-default);
+  --tasty-workflow-detail-padding:        var(--tasty-space-md);
+  --tasty-workflow-detail-log-bg:         var(--tasty-bg-app);
+  --tasty-workflow-detail-log-max-height: var(--tasty-size-160); /* error tail — scrolls past this */
+  --tasty-workflow-detail-out-max-height: var(--tasty-size-112); /* stdout tail */
 
-  /* DAG list row (popup) — a ListCtrl row plus a trailing summary cluster
+  /* Workflow list row (popup) — a ListCtrl row plus a trailing summary cluster
      (rollup chip + done/total). Density follows ListCtrl. */
-  --tasty-dag-row-height:            var(--tasty-listctrl-row-min-height); /* 36 */
-  --tasty-dag-row-summary-gap:       var(--tasty-space-sm);
-  --tasty-dag-row-count-fg:          var(--tasty-text-muted);
-  --tasty-dag-row-count-font-size:   var(--tasty-font-size-caption); /* 11 mono — "7/12" */
-  --tasty-dag-popup-width:           var(--tasty-size-560);
-  --tasty-dag-popup-height:          var(--tasty-size-460);
+  --tasty-workflow-row-height:            var(--tasty-listctrl-row-min-height); /* 36 */
+  --tasty-workflow-row-summary-gap:       var(--tasty-space-sm);
+  --tasty-workflow-row-count-fg:          var(--tasty-text-muted);
+  --tasty-workflow-row-count-font-size:   var(--tasty-font-size-caption); /* 11 mono — "7/12" */
+  --tasty-workflow-popup-width:           var(--tasty-size-560);
+  --tasty-workflow-popup-height:          var(--tasty-size-460);
 
-  /* 2026-11-10 — Graph view: the child graph and the Task DAG share one graph component.
-     The dag-* tokens above stay the shared canvas, card, edge, chrome and detail-row values
+  /* 2026-11-10 — Graph view: the child graph and the workflow graph share one graph component.
+     The workflow-* tokens above stay the shared canvas, card, edge, chrome and detail-row values
      (names never change); graph-* adds what the shared component gained. No colour here:
-     every ink and fill is an existing dag-* or semantic role. */
-  --tasty-graph-drawer-width:        var(--tasty-dag-detail-width);           /* 288 — drawer laid OVER the canvas, flush right, full canvas height */
+     every ink and fill is an existing workflow-* or semantic role. */
+  --tasty-graph-drawer-width:        var(--tasty-workflow-detail-width);           /* 288 — drawer laid OVER the canvas, flush right, full canvas height */
   --tasty-graph-drawer-cover-below:  var(--tasty-size-480);                   /* canvas narrower than this: the drawer covers the whole canvas (288 + one 168 card + 2 × 12 does not fit) */
   --tasty-graph-drawer-head-height:  var(--tasty-graph-toolbar-height);       /* 36 — title + close, pinned while the body scrolls; one band height with the graph toolbar */
   --tasty-graph-drawer-motion:       var(--tasty-motion-ui);                  /* 120 slide in / out from the right edge; reduced motion → instant */
   --tasty-graph-reveal-margin:       var(--tasty-space-lg);                   /* 16 — a selected card under the drawer pans this far left of its edge */
-  --tasty-graph-push-motion:         var(--tasty-motion-ui);                  /* 120 child graph → DAG push to the left, back slides right; reduced motion → instant */
+  --tasty-graph-push-motion:         var(--tasty-motion-ui);                  /* 120 child graph → workflow push to the left, back slides right; reduced motion → instant */
   --tasty-graph-toolbar-height:      var(--tasty-drilldown-backbar-height);   /* 36 — popup toolbar = back bar, so the push never moves the canvas top */
   --tasty-graph-child-popup-width:   var(--tasty-size-600);                   /* three columns at 100%: 3 × 168 + 2 × 32 + 2 × 16 */
-  --tasty-graph-child-popup-height:  var(--tasty-dag-popup-height);           /* 460 — the DAG popup height, so a pushed DAG fits as it does there */
+  --tasty-graph-child-popup-height:  var(--tasty-workflow-popup-height);           /* 460 — the workflow popup height, so a pushed workflow fits as it does there */
   --tasty-graph-base-chip-height:    var(--tasty-size-16);                    /* chip above the base surface's card */
   --tasty-graph-base-chip-gap:       var(--tasty-space-xs);                   /* 4 — chip ↔ card top; 16 + 4 fits the 24 sibling gap */
   --tasty-graph-base-chip-padding-x: var(--tasty-space-xs);                   /* 4 */
@@ -1698,11 +1698,11 @@
   --tasty-explorer-min-height:         var(--tasty-size-180);      /* split-drag stops here (2026-10-08, was 160): internal tabs 28 + toolbar 44 + Detail header 28 + 2 rows 56 + status line 24 */
   --tasty-explorer-favorites-hide-below: var(--tasty-size-240);    /* body height under which Favorites hides (Files only): fav floor 120 + Files 120 */
   --tasty-explorer-error-fg:           var(--tasty-accent-danger-raised); /* folder read error glyph */
-  --tasty-dag-edge-binding:            var(--tasty-accent-data-strong);   /* input binding — data handed downstream */
-  --tasty-dag-edge-dash-binding:       8 2 2 2;                    /* @kind other */ /* dash-dot — apart from reduce 2 3 / fallback 6 3 */
-  --tasty-dag-edge-transition:         var(--tasty-accent-route-raised); /* 2026-11-05 ground-ink rules */
-  --tasty-dag-edge-dash-transition:    10 4;                       /* @kind other */ /* long dash */
-  --tasty-dag-edge-selected-width:     var(--tasty-focus-ring-width); /* the SELECTED transition draws 2 */
+  --tasty-workflow-edge-binding:            var(--tasty-accent-data-strong);   /* input binding — data handed downstream */
+  --tasty-workflow-edge-dash-binding:       8 2 2 2;                    /* @kind other */ /* dash-dot — apart from reduce 2 3 / fallback 6 3 */
+  --tasty-workflow-edge-transition:         var(--tasty-accent-route-raised); /* 2026-11-05 ground-ink rules */
+  --tasty-workflow-edge-dash-transition:    10 4;                       /* @kind other */ /* long dash */
+  --tasty-workflow-edge-selected-width:     var(--tasty-focus-ring-width); /* the SELECTED transition draws 2 */
   --tasty-toast-stack-offset-bottom-settings: var(--tasty-size-64); /* Settings window-scope stack: footer 52 + 12. ON-SCALE — the footer is inside the UI zoom */
   /* 2026-10-07 (batch 4) */
   --tasty-tools-menu-min-width:        var(--tasty-size-160);      /* Tools menu grows to its longest label; 160 is the floor */
@@ -1908,7 +1908,7 @@
 
   /* Ground-ink rules (2026-11-05). */
   --tasty-switch-track-raised-bg:  var(--tasty-border-control-raised); /* switch on a raised ground */
-  --tasty-dag-node-meta-status-fg: var(--tasty-text-on-active); /* meta line on a status-tinted node */
+  --tasty-workflow-node-meta-status-fg: var(--tasty-text-on-active); /* meta line on a status-tinted node */
   --tasty-switch-thumb-raised-bg:  var(--tasty-control-thumb-raised);
   --tasty-tab-bg-hover:            color-mix(in srgb, var(--tasty-bg-panel) 60%, var(--tasty-bg-sidebar)); /* the one tab hover fill, now a token */
 

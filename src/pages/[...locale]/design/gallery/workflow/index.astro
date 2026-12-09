@@ -1,11 +1,11 @@
 ---
 import SpecimenPage from "../../../../../components/design/SpecimenPage.astro";
-import Route, { page } from "../../../../../../vendor/gallery/dag/index.jsx";
+import Route, { page } from "../../../../../../vendor/gallery/workflow/index.jsx";
 import { localePaths } from "../../../../../lib/design";
 
 export const getStaticPaths = localePaths;
 const { lang } = Astro.props;
 ---
-<SpecimenPage lang={lang} pageKey="dag" page={page}>
+<SpecimenPage lang={lang} pageKey="workflow" page={page}>
   <Route client:load />
 </SpecimenPage>

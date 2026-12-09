@@ -7,8 +7,8 @@ import { ListCtrl } from "../../../components/data/ListCtrl.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
-import { DAG_LIST, RunnerBadge, DagEmpty } from "./dag_view.jsx";
-import { DagCanvas, DagDetail, dagRowItems } from "./dag_surfaces.jsx";
+import { WORKFLOW_LIST, RunnerBadge, WorkflowEmpty } from "./workflow_view.jsx";
+import { WorkflowCanvas, WorkflowDetail, workflowRowItems } from "./workflow_surfaces.jsx";
 import { GraphCanvas, GraphDrawer, DrawerRow, DrawerRows, DrawerCaption, GraphStrip, GraphPush, CHILD_STATE, childTone, childColor, childLayout, childEdges, childVisible } from "./graph_view.jsx";
 import { gt } from "./graph_copy.js";
 import { BasePicker, PICKER_WINDOWS } from "./child_base_picker.jsx";
@@ -18,7 +18,7 @@ import { useDraft } from "./settings_draft.jsx";
 //   ChildGraphView     canvas + drawer (+ status blocks) — the part both frames share
 //   ChildGraphWindow   popup: title bar, 36 toolbar (full tree checkbox), base = the surface it opened from
 //   ChildGraphSurface  tab surface: header with the base picker (child_base_picker.jsx) and the checkbox, canvas on the surface bed
-// Inside either frame a surface that created DAGs pushes to them: child → list of its DAGs → DAG graph.
+// Inside either frame a surface that created workflows pushes to them: child → list of its workflows → workflow graph.
 // The back bars are DrillDown's (chevron + title, 36). Coming back restores the child view as it was.
 
 // ── Mock trees (shape is what matters; values are illustrative) ─────
@@ -28,7 +28,7 @@ const S = (id, over) => ({ id, kind: "surface", state: "active", confidence: "co
 // small: base + one parent + two children
 const CHILD_SMALL = [
   S("s_01HX4K", { nickname: "conductor", role: "conductor" }),
-  S("s_01HX7Q", { parent: "s_01HX4K", nickname: "builder", role: "worker", dags: ["build-and-deploy"] }),
+  S("s_01HX7Q", { parent: "s_01HX4K", nickname: "builder", role: "worker", workflows: ["build-and-deploy"] }),
   S("s_01HX9A", { parent: "s_01HX7Q", nickname: "test-runner", role: "tester", state: "idle", evidence: "hook_idle" }),
   S("s_01HXB2", { parent: "s_01HX7Q", nickname: "reviewer", role: "review", state: "needs_input", evidence: "hook_needs_input" }),
 ];
@@ -40,10 +40,10 @@ const CHILD_LARGE = [
   S("s_c1", { parent: "s_d0", nickname: "conductor-tasty", role: "conductor" }),
   S("s_c11", { parent: "s_c1", nickname: "lane-ui", role: "worker", state: "idle", evidence: "hook_idle" }),
   S("s_c12", { parent: "s_c1", nickname: "lane-ipc", role: "worker", state: "exited", confidence: "reported", evidence: "process_exit" }),
-  S("s_c2", { parent: "s_d0", nickname: "conductor-page", role: "conductor", workspace: "tasty-page", dags: ["build-and-deploy", "docs-publish"] }),
+  S("s_c2", { parent: "s_d0", nickname: "conductor-page", role: "conductor", workspace: "tasty-page", workflows: ["build-and-deploy", "docs-publish"] }),
   S("s_w21", { parent: "s_c2", nickname: "copy-en", role: "worker", state: "idle", workspace: "tasty-page", evidence: "hook_idle" }),
   S("s_w22", { parent: "s_c2", nickname: "copy-ko", role: "worker", workspace: "tasty-page" }),
-  S("s_w23", { parent: "s_c2", nickname: "designer", role: "designer", workspace: "tasty-page", dags: ["index-refresh"] }),
+  S("s_w23", { parent: "s_c2", nickname: "designer", role: "designer", workspace: "tasty-page", workflows: ["index-refresh"] }),
   S("s_w24", { parent: "s_c2", nickname: "gallery", role: "worker", state: "stale", confidence: "heuristic", evidence: "output_and_hook_silent", workspace: "tasty-page" }),
   S("s_w25", { parent: "s_c2", nickname: "contrast", role: "checker", state: "needs_input", evidence: "hook_needs_input", workspace: "tasty-page" }),
   S("s_w26", { parent: "s_c2", nickname: "links", role: "checker", state: "idle", evidence: "hook_idle", workspace: "tasty-page" }),
@@ -164,11 +164,11 @@ const CHILD_EXTERNAL = [
   S("s_e2", { parent: "s_e1", nickname: "lint", role: "worker", state: "idle", evidence: "hook_idle" }),
 ];
 
-const DAG_BY_ID = Object.fromEntries(DAG_LIST.map((e) => [e.dag.id, e]));
+const WORKFLOW_BY_ID = Object.fromEntries(WORKFLOW_LIST.map((e) => [e.workflow.id, e]));
 const nameOf = (n) => (n.kind === "external" ? n.id : n.kind === "gap" ? gt(`child_graph.gap.${gapLook(n.reason).key}`) : n.nickname || n.role || n.id);
 
 // ── Card ────────────────────────────────────────────────────────────
-// The DAG card's box (168 × 48, bar, two rows, LOD tiers, ring, hover wash) with child content:
+// The workflow card's box (168 × 48, bar, two rows, LOD tiers, ring, hover wash) with child content:
 //   name row  terminal glyph (remote glyph on a mirrored surface) · nickname, else role, else id
 //   meta row  state glyph (mono) · STATE (font-label, a status word) · surface id (mono, right); on a card from another machine the machine's
 //             name takes the id's place (the host text: the profile name, else the Remote word in the
@@ -184,16 +184,16 @@ function GapNode({ node, lod, selected, lang, onSelect, focusable = true }) {
   const look = gapLook(node.reason);
   const label = gt(`child_graph.gap.${look.key}`, lang);
   const host = node.host || gt("attach.mirror_pill_label", lang);
-  const ink = "var(--tasty-dag-node-meta-fg)";
+  const ink = "var(--tasty-workflow-node-meta-fg)";
   const glyph = look.glyph ? <Icon name={look.glyph} size="var(--tasty-icon-size-sm)" /> : <Spinner size="var(--tasty-icon-size-xs)" label={label} />;
   const tip = `${label} — ${host}`;
   const box = {
     position: "absolute", boxSizing: "border-box", textAlign: "left", cursor: "pointer", fontFamily: "var(--tasty-font-ui)",
-    width: "var(--tasty-dag-node-width)", height: "var(--tasty-dag-node-height)", padding: 0, lineHeight: "var(--tasty-line-height-ui)",
+    width: "var(--tasty-workflow-node-width)", height: "var(--tasty-workflow-node-height)", padding: 0, lineHeight: "var(--tasty-line-height-ui)",
     display: "flex", alignItems: lod === "block" ? "center" : "stretch", justifyContent: lod === "block" ? "center" : "flex-start",
-    borderRadius: "var(--tasty-dag-node-radius)", border: "var(--tasty-border-width) dashed var(--tasty-dag-node-border)",
-    background: "var(--tasty-dag-node-bg)", color: "var(--tasty-dag-node-fg)",
-    outline: selected ? "var(--tasty-dag-node-selected-ring-width) solid var(--tasty-dag-node-selected-ring)" : "none", outlineOffset: "var(--tasty-dag-node-selected-ring-offset)",
+    borderRadius: "var(--tasty-workflow-node-radius)", border: "var(--tasty-border-width) dashed var(--tasty-workflow-node-border)",
+    background: "var(--tasty-workflow-node-bg)", color: "var(--tasty-workflow-node-fg)",
+    outline: selected ? "var(--tasty-workflow-node-selected-ring-width) solid var(--tasty-workflow-node-selected-ring)" : "none", outlineOffset: "var(--tasty-workflow-node-selected-ring-offset)",
   };
   return (
     <span style={{ position: "relative", display: "block" }}>
@@ -202,17 +202,17 @@ function GapNode({ node, lod, selected, lang, onSelect, focusable = true }) {
           <span style={{ display: "inline-flex", alignItems: "center", color: ink }}>{glyph}</span>
         ) : (
           <>
-            <span style={{ flex: "none", width: "var(--tasty-dag-node-bar-width)" }} />
+            <span style={{ flex: "none", width: "var(--tasty-workflow-node-bar-width)" }} />
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center",
-              gap: "var(--tasty-dag-node-row-gap)", padding: "var(--tasty-dag-node-padding-y) var(--tasty-dag-node-padding-x)" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0 }}>
+              gap: "var(--tasty-workflow-node-row-gap)", padding: "var(--tasty-workflow-node-padding-y) var(--tasty-workflow-node-padding-x)" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0 }}>
                 <span style={{ flex: "none", display: "inline-flex", color: ink }}>{glyph}</span>
                 <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                  fontSize: "var(--tasty-dag-node-name-font-size)", fontWeight: "var(--tasty-font-weight-medium)" }}>{label}</span>
+                  fontSize: "var(--tasty-workflow-node-name-font-size)", fontWeight: "var(--tasty-font-weight-medium)" }}>{label}</span>
               </span>
               {lod === "full" && (
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: ink,
-                  fontSize: "var(--tasty-dag-node-meta-font-size)", fontFamily: node.host ? "var(--tasty-font-mono)" : "var(--tasty-font-label)" }}>{host}</span>
+                  fontSize: "var(--tasty-workflow-node-meta-font-size)", fontFamily: node.host ? "var(--tasty-font-mono)" : "var(--tasty-font-label)" }}>{host}</span>
               )}
             </span>
           </>
@@ -229,14 +229,14 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
   if (node.kind === "gap") return <GapNode node={node} lod={lod} selected={selected} lang={lang} onSelect={onSelect} focusable={focusable} />;
   const special = node.kind && node.kind !== "surface";
   const st = special ? null : childTone(node.state);
-  const accent = special ? "var(--tasty-dag-node-border)" : st.tok;
+  const accent = special ? "var(--tasty-workflow-node-border)" : st.tok;
   const name = nameOf(node);
   // the surface id stands in for the name in mono, on a surface here and on a read-only ancestor alike
   const monoName = node.kind === "external" || ((!special || node.kind === "remote-ancestor") && !node.nickname && !node.role);
   const icon = node.kind === "external" ? "link" : node.remote || node.kind === "remote-ancestor" ? "remote" : "terminal";
-  const iconInk = node.remote || node.kind === "remote-ancestor" ? "var(--tasty-accent-remote-raised)" : special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)";
-  // a card that is not a surface (external, read-only ancestor) keeps the DAG card's plain inks; on its hover wash
-  // the name and meta take text-on-active, as the DAG node's hover row in RULES.md does
+  const iconInk = node.remote || node.kind === "remote-ancestor" ? "var(--tasty-accent-remote-raised)" : special ? "var(--tasty-workflow-node-meta-fg)" : "var(--tasty-workflow-node-meta-status-fg)";
+  // a card that is not a surface (external, read-only ancestor) keeps the workflow card's plain inks; on its hover wash
+  // the name and meta take text-on-active, as the workflow node's hover row in RULES.md does
   const plainInk = hot ? "var(--tasty-text-on-active)" : null;
   const label = special ? (node.kind === "external" ? gt("child_graph.card.external", lang) : node.kind === "remote-ancestor" ? gt("child_graph.card.not_attached", lang) : null) : gt(st.key, lang);
   const other = node.remote || node.kind === "remote-ancestor";
@@ -246,14 +246,14 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
   const tip = [name, label, other ? host || gt("attach.mirror_pill_label", lang) : null, other && node.id !== name ? node.id : null].filter(Boolean).join(" — ");
   const box = {
     position: "absolute", boxSizing: "border-box", textAlign: "left",
-    width: "var(--tasty-dag-node-width)", height: "var(--tasty-dag-node-height)", lineHeight: "var(--tasty-line-height-ui)",
+    width: "var(--tasty-workflow-node-width)", height: "var(--tasty-workflow-node-height)", lineHeight: "var(--tasty-line-height-ui)",
     display: "flex", alignItems: "stretch", padding: 0, cursor: "pointer",
-    borderRadius: "var(--tasty-dag-node-radius)",
-    border: `var(--tasty-border-width) ${special ? "dashed" : "solid"} ${special || st.plain ? "var(--tasty-dag-node-border)" : accent}`,
-    background: special ? "var(--tasty-dag-node-bg)" : st.bg,
-    outline: selected ? "var(--tasty-dag-node-selected-ring-width) solid var(--tasty-dag-node-selected-ring)" : "none",
-    outlineOffset: "var(--tasty-dag-node-selected-ring-offset)",
-    opacity: !special && st.dim ? "var(--tasty-dag-node-dim-opacity)" : 1,
+    borderRadius: "var(--tasty-workflow-node-radius)",
+    border: `var(--tasty-border-width) ${special ? "dashed" : "solid"} ${special || st.plain ? "var(--tasty-workflow-node-border)" : accent}`,
+    background: special ? "var(--tasty-workflow-node-bg)" : st.bg,
+    outline: selected ? "var(--tasty-workflow-node-selected-ring-width) solid var(--tasty-workflow-node-selected-ring)" : "none",
+    outlineOffset: "var(--tasty-workflow-node-selected-ring-offset)",
+    opacity: !special && st.dim ? "var(--tasty-workflow-node-dim-opacity)" : 1,
     fontFamily: "var(--tasty-font-ui)", color: "var(--tasty-text-on-active)",
   };
   const chip = base && (
@@ -272,7 +272,7 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
       <span style={{ position: "relative", display: "block" }}>
         {chip}
         <button type="button" aria-label={tip} title={tip} {...handlers}
-          style={{ ...box, background: special ? "var(--tasty-dag-node-bg)" : st.blk, borderColor: accent }} />
+          style={{ ...box, background: special ? "var(--tasty-workflow-node-bg)" : st.blk, borderColor: accent }} />
       </span>
     );
   }
@@ -280,34 +280,34 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
     <span style={{ position: "relative", display: "block" }}>
       {chip}
       <button type="button" aria-label={tip} title={tip} {...handlers} style={box}>
-        <span style={{ flex: "none", width: "var(--tasty-dag-node-bar-width)", background: special ? "transparent" : accent,
+        <span style={{ flex: "none", width: "var(--tasty-workflow-node-bar-width)", background: special ? "transparent" : accent,
           borderTopLeftRadius: "var(--tasty-radius-sm)", borderBottomLeftRadius: "var(--tasty-radius-sm)" }} />
         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center",
-          gap: "var(--tasty-dag-node-row-gap)", padding: "var(--tasty-dag-node-padding-y) var(--tasty-dag-node-padding-x)",
-          background: hot ? "var(--tasty-dag-node-hover-bg)" : "transparent" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0 }}>
+          gap: "var(--tasty-workflow-node-row-gap)", padding: "var(--tasty-workflow-node-padding-y) var(--tasty-workflow-node-padding-x)",
+          background: hot ? "var(--tasty-workflow-node-hover-bg)" : "transparent" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0 }}>
             <span style={{ flex: "none", display: "inline-flex", color: iconInk }}><Icon name={icon} size="var(--tasty-icon-size-sm)" /></span>
             <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
               fontFamily: monoName ? "var(--tasty-font-mono)" : "var(--tasty-font-ui)",
-              fontSize: monoName ? "var(--tasty-font-size-caption)" : "var(--tasty-dag-node-name-font-size)",
+              fontSize: monoName ? "var(--tasty-font-size-caption)" : "var(--tasty-workflow-node-name-font-size)",
               fontWeight: monoName ? "var(--tasty-font-weight-regular)" : "var(--tasty-font-weight-medium)",
-              color: special ? plainInk || "var(--tasty-dag-node-fg)" : "inherit" }}>{name}</span>
+              color: special ? plainInk || "var(--tasty-workflow-node-fg)" : "inherit" }}>{name}</span>
           </span>
           {lod === "full" && label && (
-            <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0,
-              fontSize: "var(--tasty-dag-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0,
+              fontSize: "var(--tasty-workflow-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
               {!special && <span aria-hidden="true" style={{ flex: "none", color: st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>}
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? plainInk || "var(--tasty-dag-node-meta-fg)" : st.lbl }}>{label}</span>
+                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? plainInk || "var(--tasty-workflow-node-meta-fg)" : st.lbl }}>{label}</span>
               {node.kind !== "external" && !other && (
                 <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", letterSpacing: "var(--tasty-letter-spacing-ui)",
-                  color: special ? "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{node.id.replace(/^s_/, "s_").slice(0, 8)}</span>
+                  color: special ? "var(--tasty-workflow-node-meta-fg)" : "var(--tasty-workflow-node-meta-status-fg)" }}>{node.id.replace(/^s_/, "s_").slice(0, 8)}</span>
               )}
               {other && (
                 <span style={{ flex: "0 0 auto", maxWidth: "50%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   textTransform: "none", letterSpacing: host ? "var(--tasty-letter-spacing-ui)" : "normal",
                   fontFamily: host ? "var(--tasty-font-mono)" : "var(--tasty-font-label)",
-                  color: special ? plainInk || "var(--tasty-dag-node-meta-fg)" : "var(--tasty-dag-node-meta-status-fg)" }}>{host || gt("attach.mirror_pill_label", lang)}</span>
+                  color: special ? plainInk || "var(--tasty-workflow-node-meta-fg)" : "var(--tasty-workflow-node-meta-status-fg)" }}>{host || gt("attach.mirror_pill_label", lang)}</span>
               )}
             </span>
           )}
@@ -321,10 +321,10 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
 // Order: state line → actions → who (role, id, workspace, attach profile) → why this state
 // (evidence, last report) → where (working directory, wraps). The nickname is the drawer title;
 // with no nickname the title is the surface id in mono and the rows start at role.
-// DAGs (user decisions 4-5, 10-2 a): one button, and it opens the list of them first, one DAG or several.
+// Workflows (user decisions 4-5, 10-2 a): one button, and it opens the list of them first, one workflow or several.
 // form: "surface" (the tab surface, with its Refresh button) or "window" (the popup, no Refresh: checking again
 // means opening the graph again); it picks the caption of a summary parent's timed-out gap
-function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose, cover, form = "surface" }) {
+function ChildDetail({ node, isBase, lang = "en", onViewWorkflows, onSetBase, onClose, cover, form = "surface" }) {
   const title = node.kind === "external" ? node.id : node.nickname || node.id;
   const mono = node.kind === "external" || !node.nickname;
   const closeLabel = gt("dag.detail.close", lang);
@@ -352,7 +352,7 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
   }
   const ancestor = node.kind === "remote-ancestor";
   const st = ancestor ? null : childTone(node.state);
-  const dags = (node.dags || []).map((id) => DAG_BY_ID[id]).filter(Boolean);
+  const workflows = (node.workflows || []).map((id) => WORKFLOW_BY_ID[id]).filter(Boolean);
   // the attach profile name (R-57); with no profile name the row is absent (the card's
   // remote glyph says remote); never 127.0.0.1:<port>
   const attach = node.remote || ancestor ? node.profile : null;
@@ -373,11 +373,11 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
         </span>
       )}
       {ancestor && <DrawerCaption>{note}</DrawerCaption>}
-      {!ancestor && (dags.length > 0 || !isBase) && (
+      {!ancestor && (workflows.length > 0 || !isBase) && (
         <span style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>
-          {dags.length > 0 && (
-            <Button size="sm" variant="secondary" onClick={() => onViewDags && onViewDags(node)}>
-              {dags.length === 1 ? gt("child_graph.drawer.view_dag", lang) : gt("child_graph.drawer.view_dags", lang, dags.length)}
+          {workflows.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={() => onViewWorkflows && onViewWorkflows(node)}>
+              {workflows.length === 1 ? gt("child_graph.drawer.view_dag", lang) : gt("child_graph.drawer.view_dags", lang, workflows.length)}
             </Button>
           )}
           {!isBase && <Button size="sm" variant="ghost" onClick={() => onSetBase && onSetBase(node.id)}>{gt("child_graph.drawer.set_base", lang)}</Button>}
@@ -409,16 +409,16 @@ function ChildDetail({ node, isBase, lang = "en", onViewDags, onSetBase, onClose
 // takes the _no_host hint (the word Remote is not put in the sentence; never 127.0.0.1:<port>).
 // Proposal: the app has no remote strip or hint yet; the _no_host keys go in with them.
 function ChildGraphView({ nodes, baseId, full = false, selected, onSelect, lang = "en", bed, banner, status = "ready",
-  onViewDags, onSetBase, onPickBase, host = "lab-linux", still, initialZoom, form = "surface" }) {
+  onViewWorkflows, onSetBase, onPickBase, host = "lab-linux", still, initialZoom, form = "surface" }) {
   const shown = React.useMemo(() => childVisible(nodes, baseId, full), [nodes, baseId, full]);
   const g = React.useMemo(() => childLayout(shown), [shown]);
   const edges = React.useMemo(() => childEdges(shown, g), [shown, g]);
-  const wrap = (child) => <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", background: bed || "var(--tasty-dag-canvas-bg)" }}>{banner}{child}</div>;
-  if (status === "loading") return wrap(<DagEmpty loading copy={{ title: gt("graph.loading", lang) }} />);
-  if (status === "unsupported") return wrap(<DagEmpty copy={{ icon: "remote", title: gt("graph.remote_unsupported", lang), body: host ? gt("graph.remote_unsupported_hint", lang, host) : gt("graph.remote_unsupported_hint_no_host", lang) }} />);
-  if (status === "base-closed") return wrap(<DagEmpty copy={{ icon: "paneEmpty", title: gt("child_graph.empty.base_closed", lang), body: gt("child_graph.empty.base_closed_hint", lang) }}
+  const wrap = (child) => <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", background: bed || "var(--tasty-workflow-canvas-bg)" }}>{banner}{child}</div>;
+  if (status === "loading") return wrap(<WorkflowEmpty loading copy={{ title: gt("graph.loading", lang) }} />);
+  if (status === "unsupported") return wrap(<WorkflowEmpty copy={{ icon: "remote", title: gt("graph.remote_unsupported", lang), body: host ? gt("graph.remote_unsupported_hint", lang, host) : gt("graph.remote_unsupported_hint_no_host", lang) }} />);
+  if (status === "base-closed") return wrap(<WorkflowEmpty copy={{ icon: "paneEmpty", title: gt("child_graph.empty.base_closed", lang), body: gt("child_graph.empty.base_closed_hint", lang) }}
     action={<Button size="sm" variant="secondary" disabled={!onPickBase} onClick={onPickBase}>{gt("child_graph.empty.pick_base", lang)}</Button>} />);
-  if (status === "empty" || shown.length <= 1) return wrap(<DagEmpty copy={{ icon: "gitBranch", title: gt("child_graph.empty.none", lang), body: gt("child_graph.empty.none_hint", lang) }} />);
+  if (status === "empty" || shown.length <= 1) return wrap(<WorkflowEmpty copy={{ icon: "gitBranch", title: gt("child_graph.empty.none", lang), body: gt("child_graph.empty.none_hint", lang) }} />);
   const sel = shown.find((n) => n.id === selected);
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
@@ -428,7 +428,7 @@ function ChildGraphView({ nodes, baseId, full = false, selected, onSelect, lang 
         renderNode={(n, lod, isSel) => <ChildNode node={n} lod={lod} selected={isSel} base={n.id === baseId} lang={lang} onSelect={onSelect} />}
         drawer={sel ? (cover) => (
           <ChildDetail node={sel} isBase={sel.id === baseId} lang={lang} cover={cover} form={form}
-            onViewDags={onViewDags} onSetBase={onSetBase} onClose={() => onSelect(null)} />
+            onViewWorkflows={onViewWorkflows} onSetBase={onSetBase} onClose={() => onSelect(null)} />
         ) : null} />
     </div>
   );
@@ -497,19 +497,19 @@ function RestartNotice({ host = "lab-linux", name = "worker-a", lang = "en", onD
 }
 
 // ── Push screens shared by both frames ──────────────────────────────
-// child → list of the DAGs that surface created → DAG graph (user decisions 4-5 and 10-2 a: the
-// list comes first even with one DAG). Back: graph → list → child graph.
+// child → list of the workflows that surface created → workflow graph (user decisions 4-5 and 10-2 a: the
+// list comes first even with one workflow). Back: graph → list → child graph.
 function useChildFlow({ nodes, initial = {} }) {
   const [owner, setOwner] = React.useState(initial.owner ? nodes.find((n) => n.id === initial.owner) : null);
-  const [dagId, setDagId] = React.useState(initial.dagId || null);
-  const [dagSel, setDagSel] = React.useState(initial.dagSel || null);
-  const ownerDags = owner ? (owner.dags || []).map((id) => DAG_BY_ID[id]).filter(Boolean) : [];
-  const viewDags = (node) => { setOwner(node); setDagId(null); setDagSel(null); };
-  const back = () => { if (dagId) { setDagId(null); setDagSel(null); } else { setOwner(null); } };
-  const step = !owner ? 0 : !dagId ? 1 : 2;
-  return { owner, ownerDags, dagId, viaList: true, dagSel, setDagSel, setDagId, viewDags, back, step };
+  const [workflowId, setWorkflowId] = React.useState(initial.workflowId || null);
+  const [workflowSel, setWorkflowSel] = React.useState(initial.workflowSel || null);
+  const ownerWorkflows = owner ? (owner.workflows || []).map((id) => WORKFLOW_BY_ID[id]).filter(Boolean) : [];
+  const viewWorkflows = (node) => { setOwner(node); setWorkflowId(null); setWorkflowSel(null); };
+  const back = () => { if (workflowId) { setWorkflowId(null); setWorkflowSel(null); } else { setOwner(null); } };
+  const step = !owner ? 0 : !workflowId ? 1 : 2;
+  return { owner, ownerWorkflows, workflowId, viaList: true, workflowSel, setWorkflowSel, setWorkflowId, viewWorkflows, back, step };
 }
-// Esc clears the selection of the screen in front, as the DAG surface does (dag_surfaces.jsx), and the
+// Esc clears the selection of the screen in front, as the workflow surface does (workflow_surfaces.jsx), and the
 // drawer closes with it. On a pushed step with nothing selected it goes back one step. On the child
 // graph with nothing selected the popup passes onIdle: close when it is fitted in its surface, collapse
 // (back to the fit judgement, everything kept) when it is shown over the window; the surface stays.
@@ -520,7 +520,7 @@ function useEscDeselect(flow, sel, setSel, onIdle, enabled = true, gate) {
   const ref = React.useRef(null);
   ref.current = () => {
     if (gate && !gate()) return;
-    if (flow.dagId && flow.dagSel) { flow.setDagSel(null); return; }
+    if (flow.workflowId && flow.workflowSel) { flow.setWorkflowSel(null); return; }
     if (flow.owner) { flow.back(); return; }
     if (sel) setSel(null); else if (onIdle) onIdle();
   };
@@ -532,24 +532,24 @@ function useEscDeselect(flow, sel, setSel, onIdle, enabled = true, gate) {
   }, [enabled]);
 }
 function FlowScreens({ flow, lang, bed, still }) {
-  const { owner, ownerDags, dagId, dagSel, setDagSel, setDagId, back } = flow;
+  const { owner, ownerWorkflows, workflowId, workflowSel, setWorkflowSel, setWorkflowId, back } = flow;
   const screens = [];
   if (owner) {
     screens.push(
       <DrillDown key="list" view="detail" title={gt("child_graph.dag_list_title", lang, nameOf(owner))} backLabel={gt("child_graph.back", lang)}
-        onBack={() => back()} detail={<ListCtrl items={dagRowItems(ownerDags)} onSelect={(id) => { setDagId(id); setDagSel(null); }} />} />
+        onBack={() => back()} detail={<ListCtrl items={workflowRowItems(ownerWorkflows)} onSelect={(id) => { setWorkflowId(id); setWorkflowSel(null); }} />} />
     );
   }
-  const entry = dagId ? DAG_BY_ID[dagId] : null;
+  const entry = workflowId ? WORKFLOW_BY_ID[workflowId] : null;
   if (owner && entry) {
     screens.push(
-      <DrillDown key="dag" view="detail" backLabel={gt("dag_list.back", lang)} onBack={() => back()}
-        title={<>{entry.dag.name}<span style={{ fontWeight: "var(--tasty-font-weight-regular)", color: "var(--tasty-text-muted)" }}> {"·"} {gt("child_graph.from", lang, nameOf(owner))}</span></>}
-        actions={<RunnerBadge runner={entry.dag.runner} hint={false} />}
+      <DrillDown key="workflow" view="detail" backLabel={gt("dag_list.back", lang)} onBack={() => back()}
+        title={<>{entry.workflow.name}<span style={{ fontWeight: "var(--tasty-font-weight-regular)", color: "var(--tasty-text-muted)" }}> {"·"} {gt("child_graph.from", lang, nameOf(owner))}</span></>}
+        actions={<RunnerBadge runner={entry.workflow.runner} hint={false} />}
         detail={
           <div style={{ display: "flex", height: "100%", minHeight: 0 }}>
-            <DagCanvas dag={entry.dag} dir="td" selected={dagSel} onSelect={setDagSel} still={still} style={bed ? { backgroundColor: bed } : undefined}
-              drawer={dagSel ? (cover) => <DagDetail dag={entry.dag} id={dagSel} cover={cover} onClose={() => setDagSel(null)} onSelect={setDagSel} /> : null} />
+            <WorkflowCanvas workflow={entry.workflow} dir="td" selected={workflowSel} onSelect={setWorkflowSel} still={still} style={bed ? { backgroundColor: bed } : undefined}
+              drawer={workflowSel ? (cover) => <WorkflowDetail workflow={entry.workflow} id={workflowSel} cover={cover} onClose={() => setWorkflowSel(null)} onSelect={setWorkflowSel} /> : null} />
           </div>
         } />
     );
@@ -558,7 +558,7 @@ function FlowScreens({ flow, lang, bed, still }) {
 }
 
 // ── Popup frame ─────────────────────────────────────────────────────
-// 600 × 460 (three columns at 100%), min 360 × 280 like the DAG popup. Title bar 28 (drag; its last button
+// 600 × 460 (three columns at 100%), min 360 × 280 like the workflow popup. Title bar 28 (drag; its last button
 // sits popup-title-edge-inset 4 from the right edge, as every popup title bar),
 // toolbar 36 with the full tree checkbox — the same height as the back bar it trades places with.
 // Base = the surface the popup opened from; the chip on its card says so. No base selector here.
@@ -630,7 +630,7 @@ function ChildGraphWindow({ nodes = CHILD_SMALL, baseId = CHILD_SMALL_BASE, lang
             <Checkbox checked={full} onChange={(e) => setFull(e.target.checked)} label={gt("child_graph.show_full_tree", lang)} />
           </div>
           <ChildGraphView nodes={nodes} baseId={base} full={full} selected={sel} onSelect={setSel} lang={lang} status={status} banner={banner}
-            onViewDags={flow.viewDags} onSetBase={(id) => { setBase(id); setSel(null); }} still={still} form="window" />
+            onViewWorkflows={flow.viewWorkflows} onSetBase={(id) => { setBase(id); setSel(null); }} still={still} form="window" />
         </div>
         {screens}
       </GraphPush>
@@ -657,12 +657,12 @@ function CutBody({ cut, width, height, children }) {
 }
 
 // ── Surface frame ───────────────────────────────────────────────────
-// Header (bg-sidebar, 8 / 12 padding — the DAG header's recipe): branch glyph · "Base surface" ·
+// Header (bg-sidebar, 8 / 12 padding — the workflow header's recipe): branch glyph · "Base surface" ·
 // base picker (field-width-lg; a sidebar-shaped tree of every window, child_base_picker.jsx) · full tree checkbox · refresh. Under 640 it wraps to two rows like the
-// DAG header: base above, checkbox + refresh below. The canvas takes the surface bed.
+// Workflow header: base above, checkbox + refresh below. The canvas takes the surface bed.
 function ChildGraphSurface({ nodes = CHILD_LARGE, baseId = CHILD_LARGE_BASE, lang = "en", focused, narrow = false, initial = {},
   status = "ready", banner, push, still, style, windows = PICKER_WINDOWS, pickerOpen, pickerQuery }) {
-  const bed = focused === undefined ? "var(--tasty-dag-canvas-bg)" : focused ? "var(--tasty-surface-bed-focused)" : "var(--tasty-surface-bed-unfocused)";
+  const bed = focused === undefined ? "var(--tasty-workflow-canvas-bg)" : focused ? "var(--tasty-surface-bed-focused)" : "var(--tasty-surface-bed-unfocused)";
   const [full, setFull] = React.useState(!!initial.full);
   const [sel, setSel] = React.useState(initial.selected || null);
   const [base, setBase] = React.useState(status === "base-closed" ? "" : baseId);
@@ -701,7 +701,7 @@ function ChildGraphSurface({ nodes = CHILD_LARGE, baseId = CHILD_LARGE_BASE, lan
           {header}
           <ChildGraphView nodes={nodes} baseId={base} full={full} selected={sel} onSelect={setSel} lang={lang} bed={bed}
             status={status === "base-closed" && base ? "ready" : status} banner={status === "base-closed" && base ? null : banner}
-            onViewDags={flow.viewDags} onSetBase={(id) => { setBase(id); setSel(null); }} onPickBase={() => setPickS(true)} still={still} />
+            onViewWorkflows={flow.viewWorkflows} onSetBase={(id) => { setBase(id); setSel(null); }} onPickBase={() => setPickS(true)} still={still} />
         </div>
         {screens}
       </GraphPush>

@@ -13,12 +13,12 @@ import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { Scrim } from "./shared.jsx";
 
-// Tasty UI kit — Task DAG view.
-// Two surfaces, ONE canvas: a full-tab graph surface (DagSurface) and a
-// workspace-scoped popup that drills list → detail (DagWindow).
+// Tasty UI kit — Workflow view.
+// Two surfaces, ONE canvas: a full-tab graph surface (WorkflowSurface) and a
+// workspace-scoped popup that drills list → detail (WorkflowWindow).
 //
 // READ-ONLY OBSERVATION, not a node editor: no ports/sockets, no drag-to-move,
-// no connect affordance. Interaction is pan / zoom / select / switch DAG only.
+// no connect affordance. Interaction is pan / zoom / select / switch workflow only.
 //
 // Resolved open decisions (§6 of the request):
 //   1 direction  top-down default, with a direction toggle in the canvas chrome
@@ -41,7 +41,7 @@ import { Scrim } from "./shared.jsx";
 // ── State vocabulary ────────────────────────────────────────────────
 // glyph = the non-colour channel (bare unicode, never emoji); label = the i18n
 // string. Both ship with every status so colour is never the only signal.
-const DAG_STATUS = {
+const WORKFLOW_STATUS = {
   waiting:   { label: "Waiting",   glyph: "\u25E6" },
   ready:     { label: "Ready",     glyph: "\u276F" },
   running:   { label: "Running",   glyph: "\u25D1" },
@@ -50,21 +50,21 @@ const DAG_STATUS = {
   cancelled: { label: "Cancelled", glyph: "\u2212" },
   skipped:   { label: "Skipped",   glyph: "\u2298" },
   unknown:   { label: "Unknown",   glyph: "?" },
-  // 2026-10-07 — ROLLUP-ONLY value (a DAG, never a task): no more progress, ≥1 unrecovered
+  // 2026-10-07 — ROLLUP-ONLY value (a workflow, never a task): no more progress, ≥1 unrecovered
   // failure, ≥1 branch succeeded to its end. Lower-half disc = "half the graph made it".
   partially_failed: { label: "Partially failed", glyph: "\u25D2" },
 };
-const DAG_STATUS_ORDER = ["waiting", "ready", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"];
+const WORKFLOW_STATUS_ORDER = ["waiting", "ready", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"];
 const DIM_STATUS = new Set(["skipped", "cancelled"]);
-// 2026-10-07 — DAG rollup vocabulary + filter order (the app's 7 values). partially_failed sits
+// 2026-10-07 — workflow rollup vocabulary + filter order (the app's 7 values). partially_failed sits
 // between succeeded and failed: finished, outcome mixed.
-const DAG_ROLLUP_ORDER = ["waiting", "ready", "running", "succeeded", "partially_failed", "failed", "skipped"];
+const WORKFLOW_ROLLUP_ORDER = ["waiting", "ready", "running", "succeeded", "partially_failed", "failed", "skipped"];
 // Rollup rule (mirrors the agent crate). Precedence: progress first, then outcome.
 //  1 running → 2 ready → 3 waiting that can still run → 4 partially_failed | failed → 5 succeeded | skipped
 //  · a failure is "recovered" when a fallback task for it succeeded
 //  · end task = no downstream task; branch_not_selected skips don't count as downstream
 //  · unknown is not progress (it blocks its dependents)
-function dagRollup(nodes) {
+function workflowRollup(nodes) {
   const by = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const fallbackOf = (id) => nodes.filter((n) => (n.deps || []).some(([f, r]) => f === id && r === "fallback"));
   const recovered = (n) => fallbackOf(n.id).some((f) => f.status === "succeeded");
@@ -85,7 +85,7 @@ function dagRollup(nodes) {
 // 2026-10-07 — running PHASE (typed v2 tasks only). executing = the default running look (null).
 // awaiting_input is the one to notice: the graph is stopped on a person. postprocess / retry_wait
 // stay in the running tone and only swap the label, carrying the run number.
-const DAG_PHASE = {
+const WORKFLOW_PHASE = {
   executing:      null,
   awaiting_input: { label: "Needs input", glyph: "!",       tone: "awaiting" },
   postprocessing: { label: "Postprocess", glyph: "\u25D1", tone: "running", showRun: true },
@@ -93,12 +93,12 @@ const DAG_PHASE = {
 };
 // One look per node: status unless a phase overrides it.
 function nodeLook(node) {
-  const st = DAG_STATUS[node.status];
-  const ph = node.status === "running" && node.phase ? DAG_PHASE[node.phase] : null;
+  const st = WORKFLOW_STATUS[node.status];
+  const ph = node.status === "running" && node.phase ? WORKFLOW_PHASE[node.phase] : null;
   if (!ph) return { glyph: st.glyph, label: st.label, tone: node.status, tok: sTok(node.status), bg: sBg(node.status), blk: sBlock(node.status), lbl: sLabel(node.status) };
   const label = ph.showRun && node.run ? `${ph.label} \u00b7 run ${node.run}` : ph.label;
   const t = ph.tone === "awaiting"
-    ? { tok: "var(--tasty-dag-phase-awaiting)", bg: "var(--tasty-dag-phase-awaiting-bg)", blk: "var(--tasty-dag-phase-awaiting-block-bg)", lbl: "var(--tasty-dag-phase-awaiting-label)" }
+    ? { tok: "var(--tasty-workflow-phase-awaiting)", bg: "var(--tasty-workflow-phase-awaiting-bg)", blk: "var(--tasty-workflow-phase-awaiting-block-bg)", lbl: "var(--tasty-workflow-phase-awaiting-label)" }
     : { tok: sTok("running"), bg: sBg("running"), blk: sBlock("running"), lbl: sLabel("running") };
   return { glyph: ph.glyph, label, tone: ph.tone, ...t };
 }
@@ -112,27 +112,27 @@ function nodeTitle(node) {
   if (node.phase === "awaiting_input" && node.status === "running") lines.push(`Waiting for a person in the ${node.provider || "agent"} session${node.since ? ` \u00b7 ${node.since}` : ""}`);
   return lines.join("\n");
 }
-const DAG_KIND = {
+const WORKFLOW_KIND = {
   run:          { icon: "terminal", label: "run" },
   custom:       { icon: "plug",     label: "custom" },
   reduce:       { icon: "layers",   label: "reduce" },
   wait_barrier: { icon: "lock",     label: "barrier" },
   agent:        { icon: "agent",    label: "agent" },
 };
-const DAG_REL = {
-  depends_on: { label: "depends on", color: "var(--tasty-dag-edge-depends)",  dash: null },
-  fallback:   { label: "fallback",   color: "var(--tasty-dag-edge-fallback)", dash: "6 3" },
-  reduce:     { label: "reduce",     color: "var(--tasty-dag-edge-reduce)",   dash: "2 3" },
-  binding:    { label: "binds input", color: "var(--tasty-dag-edge-binding)", dash: "8 2 2 2" },   // 2026-10-07 — data edge; replaces depends_on on the same pair
-  transition: { label: "transition",  color: "var(--tasty-dag-edge-transition)", dash: "10 4" },  // 2026-10-07 — result-chosen route; selection drawn per edge
+const WORKFLOW_REL = {
+  depends_on: { label: "depends on", color: "var(--tasty-workflow-edge-depends)",  dash: null },
+  fallback:   { label: "fallback",   color: "var(--tasty-workflow-edge-fallback)", dash: "6 3" },
+  reduce:     { label: "reduce",     color: "var(--tasty-workflow-edge-reduce)",   dash: "2 3" },
+  binding:    { label: "binds input", color: "var(--tasty-workflow-edge-binding)", dash: "8 2 2 2" },   // 2026-10-07 — data edge; replaces depends_on on the same pair
+  transition: { label: "transition",  color: "var(--tasty-workflow-edge-transition)", dash: "10 4" },  // 2026-10-07 — result-chosen route; selection drawn per edge
 };
 const tk = (s) => String(s).replace(/_/g, "-");
-const sTok = (s) => `var(--tasty-dag-status-${tk(s)})`;
-const sBg = (s) => `var(--tasty-dag-status-${tk(s)}-bg)`;
+const sTok = (s) => `var(--tasty-workflow-status-${tk(s)})`;
+const sBg = (s) => `var(--tasty-workflow-status-${tk(s)}-bg)`;
 // Block tier fill — the status color mixed into the card ground (no ink on it).
-const sBlock = (s) => `var(--tasty-dag-status-${tk(s)}-block-bg)`;
+const sBlock = (s) => `var(--tasty-workflow-status-${tk(s)}-block-bg)`;
 // Text tone — readable at 10px even for the weak states (see components.css).
-const sLabel = (s) => `var(--tasty-dag-status-${tk(s)}-label)`;
+const sLabel = (s) => `var(--tasty-workflow-status-${tk(s)}-label)`;
 
 // ── Mock graphs ─────────────────────────────────────────────────────
 const ERR_TAIL = `error: linking with \`cc\` failed: exit status: 1
@@ -144,7 +144,7 @@ error: could not compile \`tasty-host\` (bin "tasty-host") due to 1 previous err
 warning: build failed, waiting for other jobs to finish...
 make: *** [Makefile:42: release] Error 101`;
 
-const DAG_BUILD = {
+const WORKFLOW_BUILD = {
   id: "build-and-deploy",
   name: "build-and-deploy",
   workspace: "tasty",
@@ -167,7 +167,7 @@ const DAG_BUILD = {
   runner: { running: true, crashed: false, ready: 1, active: 1 },
 };
 
-const DAG_INDEX = {
+const WORKFLOW_INDEX = {
   id: "index-refresh",
   name: "index-refresh",
   workspace: "tasty-docs",
@@ -184,8 +184,8 @@ const DAG_INDEX = {
 };
 
 // 2026-10-07 — partially failed: the docs branch reached its end, the site branch's
-// postprocess ran out of retries with no fallback. dagRollup(DAG_PARTIAL.nodes) === "partially_failed".
-const DAG_PARTIAL = {
+// postprocess ran out of retries with no fallback. workflowRollup(WORKFLOW_PARTIAL.nodes) === "partially_failed".
+const WORKFLOW_PARTIAL = {
   id: "docs-publish", name: "docs-publish", workspace: "tasty-docs", origin: "declared", updated: "8m ago",
   nodes: [
     { id: "fetch",  name: "fetch:sources", kind: "run",   status: "succeeded", dur: "2s",  started: "10:12:01", exit: 0, cmd: "git pull --ff-only" },
@@ -198,7 +198,7 @@ const DAG_PARTIAL = {
 };
 
 // A cyclic graph — the runner rejects it, the surface still draws it.
-const DAG_CYCLE = {
+const WORKFLOW_CYCLE = {
   id: "release-notes",
   name: "release-notes",
   workspace: "tasty",
@@ -216,7 +216,7 @@ const DAG_CYCLE = {
 
 // Dense graph for the LOD / 200-node case — generated so the specimen can't
 // drift from the layout code.
-const DAG_DENSE = (() => {
+const WORKFLOW_DENSE = (() => {
   const nodes = [{ id: "n0", name: "fan:root", kind: "run", status: "succeeded", dur: "1s", started: "10:00:00", exit: 0, cmd: "fan out" }];
   const pool = ["succeeded", "succeeded", "succeeded", "running", "ready", "waiting", "failed", "skipped", "cancelled", "unknown"];
   for (let layer = 1; layer <= 6; layer++) {
@@ -232,21 +232,21 @@ const DAG_DENSE = (() => {
     nodes, runner: { running: true, crashed: false, ready: 6, active: 4 } };
 })();
 
-const DAG_LIST = [
-  { dag: DAG_BUILD, done: 4, total: 12, rollup: "failed" },
-  { dag: DAG_INDEX, done: 2, total: 5, rollup: "running", skipped: 2, notSelected: 2, awaiting: 1 },
-  { dag: DAG_DENSE, done: 26, total: 55, rollup: "running" },
-  { dag: DAG_CYCLE, done: 1, total: 4, rollup: "unknown" },
-  { dag: { id: "nightly-bench", name: "nightly-bench", workspace: "tasty-bench", origin: "declared", updated: "1h ago", nodes: DAG_INDEX.nodes, runner: { running: false, crashed: false, ready: 0, active: 0 } }, done: 8, total: 8, rollup: "succeeded" },
-  { dag: { id: "migrate-store", name: "migrate-store", workspace: "tasty-lab", origin: "declared", updated: "22m ago", nodes: DAG_INDEX.nodes, runner: { running: false, crashed: true, ready: 3, active: 0 } }, done: 3, total: 9, rollup: "cancelled" },
-  { dag: DAG_PARTIAL, done: 5, total: 5, rollup: "partially_failed" },
+const WORKFLOW_LIST = [
+  { workflow: WORKFLOW_BUILD, done: 4, total: 12, rollup: "failed" },
+  { workflow: WORKFLOW_INDEX, done: 2, total: 5, rollup: "running", skipped: 2, notSelected: 2, awaiting: 1 },
+  { workflow: WORKFLOW_DENSE, done: 26, total: 55, rollup: "running" },
+  { workflow: WORKFLOW_CYCLE, done: 1, total: 4, rollup: "unknown" },
+  { workflow: { id: "nightly-bench", name: "nightly-bench", workspace: "tasty-bench", origin: "declared", updated: "1h ago", nodes: WORKFLOW_INDEX.nodes, runner: { running: false, crashed: false, ready: 0, active: 0 } }, done: 8, total: 8, rollup: "succeeded" },
+  { workflow: { id: "migrate-store", name: "migrate-store", workspace: "tasty-lab", origin: "declared", updated: "22m ago", nodes: WORKFLOW_INDEX.nodes, runner: { running: false, crashed: true, ready: 3, active: 0 } }, done: 3, total: 9, rollup: "cancelled" },
+  { workflow: WORKFLOW_PARTIAL, done: 5, total: 5, rollup: "partially_failed" },
 ];
 
 // ── Layout — layered, deterministic, status-independent ──────────────
 const NODE_W = 168, NODE_H = 48, LAYER_GAP = 32, SIB_GAP = 24;
 
-function dagLayout(dag, dir) {
-  const nodes = dag.nodes;
+function workflowLayout(workflow, dir) {
+  const nodes = workflow.nodes;
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const layer = Object.fromEntries(nodes.map((n) => [n.id, 0]));
   // Longest-path layering, capped by node count so a CYCLE terminates.
@@ -297,22 +297,22 @@ function elbow(s, t, td, r) {
 // ── Node card ───────────────────────────────────────────────────────
 // lod: "full" (name + status label + duration) · "compact" (glyph + name) ·
 // "block" (status fill only). The BOX never changes size between tiers.
-function DagNode({ node, lod = "full", selected = false, dimmed = false, onSelect, style }) {
+function WorkflowNode({ node, lod = "full", selected = false, dimmed = false, onSelect, style }) {
   const [hot, setHot] = React.useState(false);
   const st = nodeLook(node);
-  const kind = DAG_KIND[node.kind] || DAG_KIND.run;
+  const kind = WORKFLOW_KIND[node.kind] || WORKFLOW_KIND.run;
   const accent = st.tok;
   const tip = nodeTitle(node);
   const base = {
     position: "absolute", boxSizing: "border-box", textAlign: "left",
-    width: "var(--tasty-dag-node-width)", height: "var(--tasty-dag-node-height)", lineHeight: "var(--tasty-line-height-ui)",
+    width: "var(--tasty-workflow-node-width)", height: "var(--tasty-workflow-node-height)", lineHeight: "var(--tasty-line-height-ui)",
     display: "flex", alignItems: "stretch", gap: 0, padding: 0, cursor: "pointer",
-    borderRadius: "var(--tasty-dag-node-radius)",
-    border: `var(--tasty-border-width) solid ${node.status === "waiting" || node.status === "cancelled" || node.status === "skipped" ? "var(--tasty-dag-node-border)" : accent}`,
+    borderRadius: "var(--tasty-workflow-node-radius)",
+    border: `var(--tasty-border-width) solid ${node.status === "waiting" || node.status === "cancelled" || node.status === "skipped" ? "var(--tasty-workflow-node-border)" : accent}`,
     background: st.bg,
-    outline: selected ? `var(--tasty-dag-node-selected-ring-width) solid var(--tasty-dag-node-selected-ring)` : "none",
-    outlineOffset: "var(--tasty-dag-node-selected-ring-offset)",
-    opacity: dimmed ? "var(--tasty-dag-node-dim-opacity)" : 1,
+    outline: selected ? `var(--tasty-workflow-node-selected-ring-width) solid var(--tasty-workflow-node-selected-ring)` : "none",
+    outlineOffset: "var(--tasty-workflow-node-selected-ring-offset)",
+    opacity: dimmed ? "var(--tasty-workflow-node-dim-opacity)" : 1,
     fontFamily: "var(--tasty-font-ui)", color: "var(--tasty-text-on-active)",
     ...style,
   };
@@ -328,29 +328,29 @@ function DagNode({ node, lod = "full", selected = false, dimmed = false, onSelec
       onClick={() => onSelect && onSelect(node.id)} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
       style={base}>
       {/* leading status bar — the third, position-based state channel */}
-      <span style={{ flex: "none", width: "var(--tasty-dag-node-bar-width)", background: accent,
+      <span style={{ flex: "none", width: "var(--tasty-workflow-node-bar-width)", background: accent,
         borderTopLeftRadius: "var(--tasty-radius-sm)", borderBottomLeftRadius: "var(--tasty-radius-sm)" }} />
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center",
-        gap: "var(--tasty-dag-node-row-gap)", padding: "var(--tasty-dag-node-padding-y) var(--tasty-dag-node-padding-x)",
-        background: hot ? "var(--tasty-dag-node-hover-bg)" : "transparent" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0 }}>
-          <span style={{ flex: "none", display: "inline-flex", color: "var(--tasty-dag-node-meta-status-fg)" }}>
+        gap: "var(--tasty-workflow-node-row-gap)", padding: "var(--tasty-workflow-node-padding-y) var(--tasty-workflow-node-padding-x)",
+        background: hot ? "var(--tasty-workflow-node-hover-bg)" : "transparent" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0 }}>
+          <span style={{ flex: "none", display: "inline-flex", color: "var(--tasty-workflow-node-meta-status-fg)" }}>
             <Icon name={kind.icon} size="var(--tasty-icon-size-sm)" />
           </span>
           <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-            fontSize: "var(--tasty-dag-node-name-font-size)", fontWeight: "var(--tasty-font-weight-medium)" }}>
+            fontSize: "var(--tasty-workflow-node-name-font-size)", fontWeight: "var(--tasty-font-weight-medium)" }}>
             {node.name}
           </span>
         </span>
         {lod === "full" && (
-          <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-dag-node-gap)", minWidth: 0,
-            fontSize: "var(--tasty-dag-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0,
+            fontSize: "var(--tasty-workflow-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
             <span aria-hidden="true" style={{ flex: "none", color: st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>
             <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
               textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: st.lbl }}>{st.label}</span>
             {node.dur && (
               <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", letterSpacing: "var(--tasty-letter-spacing-ui)",
-                color: "var(--tasty-dag-node-meta-status-fg)" }}>{node.dur}</span>
+                color: "var(--tasty-workflow-node-meta-status-fg)" }}>{node.dur}</span>
             )}
           </span>
         )}
@@ -366,19 +366,19 @@ function RunnerBadge({ runner, hint = true }) {
   const { running, crashed, ready, active } = runner;
   const stalled = !running && !crashed && ready > 0;
   const tone = crashed ? "crashed" : stalled ? "stalled" : null;
-  const fg = crashed ? "var(--tasty-dag-runner-crashed-fg)" : stalled ? "var(--tasty-dag-runner-stalled-fg)"
-    : running ? "var(--tasty-dag-runner-fg)" : "var(--tasty-dag-runner-idle-fg)";
+  const fg = crashed ? "var(--tasty-workflow-runner-crashed-fg)" : stalled ? "var(--tasty-workflow-runner-stalled-fg)"
+    : running ? "var(--tasty-workflow-runner-fg)" : "var(--tasty-workflow-runner-idle-fg)";
   const text = crashed ? `Runner crashed \u00b7 ${ready} ready`
     : stalled ? `Runner stopped \u00b7 ${ready} ready`
     : running ? `Runner \u00b7 ${active} running \u00b7 ${ready} ready`
     : "Runner stopped \u00b7 no work";
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-dag-runner-gap)", flex: "none",
-        height: "var(--tasty-dag-runner-height)", padding: "0 var(--tasty-dag-runner-padding-x)",
-        borderRadius: "var(--tasty-dag-runner-radius)", boxSizing: "border-box",
-        border: `var(--tasty-border-width) solid ${tone ? `var(--tasty-dag-runner-${tone}-border)` : "var(--tasty-dag-runner-border)"}`,
-        background: tone ? `var(--tasty-dag-runner-${tone}-bg)` : "var(--tasty-dag-runner-bg)",
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-workflow-runner-gap)", flex: "none",
+        height: "var(--tasty-workflow-runner-height)", padding: "0 var(--tasty-workflow-runner-padding-x)",
+        borderRadius: "var(--tasty-workflow-runner-radius)", boxSizing: "border-box",
+        border: `var(--tasty-border-width) solid ${tone ? `var(--tasty-workflow-runner-${tone}-border)` : "var(--tasty-workflow-runner-border)"}`,
+        background: tone ? `var(--tasty-workflow-runner-${tone}-bg)` : "var(--tasty-workflow-runner-bg)",
         fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: fg }}>
         <StatusDot status={crashed ? "error" : stalled ? "waiting" : running ? "running" : "idle"}
           pulse={running && !crashed && active > 0} />
@@ -403,50 +403,50 @@ function ZoomCluster({ z, onZoom, onFit, dir, onDir, compact, dirDisabled = fals
     <button key={key} type="button" aria-label={label} title={label} onClick={disabled ? undefined : fn} aria-disabled={disabled || undefined}
       {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : {})}
       style={{ appearance: "none", cursor: disabled ? "default" : "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center",
-        width: "var(--tasty-dag-chrome-height)", height: "var(--tasty-dag-chrome-height)", padding: 0, border: "none",
-        background: "transparent", color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-dag-chrome-fg)", fontFamily: "var(--tasty-font-mono)",
+        width: "var(--tasty-workflow-chrome-height)", height: "var(--tasty-workflow-chrome-height)", padding: 0, border: "none",
+        background: "transparent", color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-workflow-chrome-fg)", fontFamily: "var(--tasty-font-mono)",
         fontSize: "var(--tasty-font-size-body)" }}>
       {typeof glyph === "string" ? glyph : glyph}
     </button>
   );
   return (
-    <div style={{ display: "inline-flex", alignItems: "center", height: "var(--tasty-dag-chrome-height)",
+    <div style={{ display: "inline-flex", alignItems: "center", height: "var(--tasty-workflow-chrome-height)",
       borderRadius: "var(--tasty-radius)", boxSizing: "border-box", overflow: "hidden",
-      border: "var(--tasty-border-width) solid var(--tasty-dag-chrome-border)", background: "var(--tasty-dag-chrome-bg)" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-workflow-chrome-border)", background: "var(--tasty-workflow-chrome-bg)" }}>
       {btn("Zoom out", "\u2212", () => onZoom(-1), "out")}
       {!compact && (
         <span style={{ minWidth: "var(--tasty-size-46)", textAlign: "center", fontFamily: "var(--tasty-font-mono)",
-          fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-dag-chrome-fg)" }}>
+          fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-workflow-chrome-fg)" }}>
           {Math.round(z * 100)}%
         </span>
       )}
       {btn("Zoom in", "+", () => onZoom(1), "in")}
-      <span style={{ width: "var(--tasty-border-width)", alignSelf: "stretch", background: "var(--tasty-dag-chrome-border)" }} />
+      <span style={{ width: "var(--tasty-border-width)", alignSelf: "stretch", background: "var(--tasty-workflow-chrome-border)" }} />
       {btn("Fit to view", <Icon name="move" size="var(--tasty-icon-size-sm)" />, onFit, "fit")}
       {btn(dirDisabled ? (dirTitle || "Direction is fixed") : dir === "lr" ? "Flow top to bottom" : "Flow left to right", <Icon name="swap" size="var(--tasty-icon-size-sm)" />, onDir, "dir", dirDisabled)}
     </div>
   );
 }
 
-// colorOf (2026-11-10): the child graph passes its own state colour; the DAG keeps the status colour.
-function Minimap({ g, dag, z, ox, oy, vw, vh, dir, colorOf }) {
+// colorOf (2026-11-10): the child graph passes its own state colour; the workflow keeps the status colour.
+function Minimap({ g, workflow, z, ox, oy, vw, vh, dir, colorOf }) {
   const pad = 4;
   const mw = 160, mh = 112;
   const k = Math.min((mw - pad * 2) / g.width, (mh - pad * 2) / g.height);
   const dx = (mw - g.width * k) / 2, dy = (mh - g.height * k) / 2;
   return (
-    <div style={{ width: "var(--tasty-dag-minimap-width)", height: "var(--tasty-dag-minimap-height)", position: "relative",
+    <div style={{ width: "var(--tasty-workflow-minimap-width)", height: "var(--tasty-workflow-minimap-height)", position: "relative",
       boxSizing: "border-box", borderRadius: "var(--tasty-radius)", overflow: "hidden",
-      border: "var(--tasty-border-width) solid var(--tasty-dag-chrome-border)", background: "var(--tasty-dag-minimap-bg)" }}>
+      border: "var(--tasty-border-width) solid var(--tasty-workflow-chrome-border)", background: "var(--tasty-workflow-minimap-bg)" }}>
       <svg width={mw} height={mh} style={{ display: "block", position: "absolute", inset: 0 }} aria-hidden="true">
-        {dag.nodes.map((n) => {
+        {workflow.nodes.map((n) => {
           const p = g.pos[n.id];
           if (!p) return null;
           return <rect key={n.id} x={dx + p.x * k} y={dy + p.y * k} width={Math.max(2, NODE_W * k)} height={Math.max(2, NODE_H * k)}
-            fill={colorOf ? colorOf(n) : DIM_STATUS.has(n.status) ? "var(--tasty-dag-minimap-node-dim)" : sTok(n.status)} />;
+            fill={colorOf ? colorOf(n) : DIM_STATUS.has(n.status) ? "var(--tasty-workflow-minimap-node-dim)" : sTok(n.status)} />;
         })}
         <rect x={dx + (-ox / z) * k} y={dy + (-oy / z) * k} width={(vw / z) * k} height={(vh / z) * k}
-          fill="none" stroke="var(--tasty-dag-minimap-viewport)" strokeWidth="1" />
+          fill="none" stroke="var(--tasty-workflow-minimap-viewport)" strokeWidth="1" />
       </svg>
     </div>
   );
@@ -455,9 +455,9 @@ function Minimap({ g, dag, z, ox, oy, vw, vh, dir, colorOf }) {
 function CycleBanner({ ids }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", boxSizing: "border-box",
-      minHeight: "var(--tasty-dag-cycle-height)", padding: "0 var(--tasty-space-md)",
-      background: "var(--tasty-dag-cycle-bg)", color: "var(--tasty-dag-cycle-fg)",
-      borderBottom: `var(--tasty-border-width) solid var(--tasty-dag-cycle-border)`,
+      minHeight: "var(--tasty-workflow-cycle-height)", padding: "0 var(--tasty-space-md)",
+      background: "var(--tasty-workflow-cycle-bg)", color: "var(--tasty-workflow-cycle-fg)",
+      borderBottom: `var(--tasty-border-width) solid var(--tasty-workflow-cycle-border)`,
       fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)" }}>
       <span style={{ display: "inline-flex", flex: "none" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-sm)" /></span>
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -469,23 +469,23 @@ function CycleBanner({ ids }) {
 }
 
 // ── Empty states ────────────────────────────────────────────────────
-// 2026-11-10 (graph view): DagEmpty is the graph component's one status block, for both graphs.
-//   "missing"  the DAG a surface points at is gone (existing app copy dag.empty.missing*)
+// 2026-11-10 (graph view): WorkflowEmpty is the graph component's one status block, for both graphs.
+//   "missing"  the workflow a surface points at is gone (existing app copy dag.empty.missing*)
 //   copy       { icon, title, body } — the child graph's and the shared states' own copy
 //   loading    a Spinner takes the glyph slot; the block does not move between loading → empty
 //   action     one button under the hint (base closed: select base surface)
-function DagEmpty({ variant = "surface", query = "", copy: own, loading = false, action = null }) {
-  // "popup" (2026-10-10 b12): the DAG list popup with no DAG in any workspace — no workspace-scoped command.
+function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = false, action = null }) {
+  // "popup" (2026-10-10 b12): the workflow list popup with no workflow in any workspace — no workspace-scoped command.
   // "filtered" (2026-10-12): no match with an empty/blank query — status filter or "This workspace only" emptied the list.
   const copy = own ? own : variant === "missing"
-    ? { icon: "gitTree", title: `DAG not found: ${query}`, body: "It may have been deleted. Pick another from the header." }
+    ? { icon: "gitTree", title: `Workflow not found: ${query}`, body: "It may have been deleted. Pick another from the header." }
     : variant === "search"
-    ? { icon: "search", title: `No DAGs match “${query}”`, body: "Clear the filter or widen the scope to all workspaces." }
+    ? { icon: "search", title: `No workflows match “${query}”`, body: "Clear the filter or widen the scope to all workspaces." }
     : variant === "filtered"
-    ? { icon: "filter", title: "No DAGs match the current filters", body: "Clear the filter or widen the scope to all workspaces." }
+    ? { icon: "filter", title: "No workflows match the current filters", body: "Clear the filter or widen the scope to all workspaces." }
     : variant === "popup"
-    ? { icon: "gitTree", title: "No DAGs yet", body: "Tasks grouped by dependency appear here." }
-    : { icon: "gitTree", title: "No task DAGs in this workspace", body: "An agent creates one with tasty dag add; it appears here as soon as the host registers it." };
+    ? { icon: "gitTree", title: "No workflows yet", body: "Tasks grouped by dependency appear here." }
+    : { icon: "gitTree", title: "No workflows in this workspace", body: "An agent creates one with tasty dag add; it appears here as soon as the host registers it." };
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-xl)", textAlign: "center", fontFamily: "var(--tasty-font-ui)" }}>
@@ -497,4 +497,4 @@ function DagEmpty({ variant = "surface", query = "", copy: own, loading = false,
   );
 }
 
-export { DAG_STATUS, DAG_STATUS_ORDER, DAG_ROLLUP_ORDER, DAG_PHASE, dagRollup, nodeLook, nodeTitle, DAG_KIND, DAG_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, DAG_BUILD, DAG_INDEX, DAG_CYCLE, DAG_DENSE, DAG_PARTIAL, DAG_LIST, ERR_TAIL, dagLayout, elbow, DagNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, DagEmpty, NODE_W, NODE_H };
+export { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, WORKFLOW_PHASE, workflowRollup, nodeLook, nodeTitle, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_PARTIAL, WORKFLOW_LIST, ERR_TAIL, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H };

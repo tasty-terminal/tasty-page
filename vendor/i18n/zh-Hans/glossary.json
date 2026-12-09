@@ -305,21 +305,6 @@
       "note": "For an event-stream position rather than a text cursor, use 游标."
     },
     {
-      "id": "dag",
-      "en": "DAG",
-      "ko": "DAG",
-      "ja": "DAG",
-      "zh_hans": "DAG",
-      "kind": "feature",
-      "translate": false,
-      "avoid": [],
-      "scope": [
-        "app",
-        "site"
-      ],
-      "note": "A directed acyclic graph of task dependencies."
-    },
-    {
       "id": "debug-build",
       "en": "Debug build",
       "ko": "debug 빌드",
@@ -1650,6 +1635,21 @@
         "site"
       ],
       "note": "The operating system name only; lowercase plural windows referring to app containers translates as 窗口."
+    },
+    {
+      "id": "workflow",
+      "en": "Workflow",
+      "ko": "워크플로",
+      "ja": "ワークフロー",
+      "zh_hans": "工作流",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "A workflow consists of tasks linked by dependencies that form a directed acyclic graph (DAG). Reserve 工作流 for Tasty’s task workflow feature, and translate generic uses of “workflow” according to the activity described."
     },
     {
       "id": "working-directory",

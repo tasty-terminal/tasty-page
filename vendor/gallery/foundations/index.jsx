@@ -336,7 +336,7 @@ function Foundations() {
           </Stage>
           <Meta
             specs={[["popover surfaces", "search bar · tools menu · context menu · tooltip · autocomplete · multiselect menu · banner + its more-menu · modifier-hint · tutorial callout · switch-number overlay"],
-              ["modal surfaces", "command palette · ports · remote · settings · plugins · preset editor · git viewer · clipboard viewer · DAG popup · centered dialogs"],
+              ["modal surfaces", "command palette · ports · remote · settings · plugins · preset editor · git viewer · clipboard viewer · workflow popup · centered dialogs"],
               ["not listed", "no shadow"],
               ["layers", "single — never stacked"],
               ["color", "pure black alpha only — no tinted shadow"],
@@ -826,7 +826,7 @@ function Foundations() {
             <table style={{ borderCollapse: "collapse", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
               <thead><tr>{["popup", "code today", "canonical W × H", "note"].map((h) => <th key={h} style={{ textAlign: "left", padding: "var(--tasty-space-xs) var(--tasty-space-md)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-muted)", borderBottom: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>{h}</th>)}</tr></thead>
               <tbody>
-                {[["notifications","350 × 400","352 × 400","W snapped to grid"],["script changed confirm","360 × 150","360 × 152","H snapped to grid"],["search bar","360 × 28","360 × 28",""],["info modal","440 × 160","440 × 140..360","named: --tasty-info-modal-width / -max-height"],["approval","480 × 240","480 × 240",""],["file picker","640 × 480","640 × 480",""],["port scanner","660 × 520","660 × 520",""],["command palette","540 × 412","540 × 412",""],["DAG list","560 × 460","560 × 460","already --tasty-dag-popup-width / -height"],["remote tool","520 × 460","520 × 460",""],["remote attach","680 × 460","680 × 460",""],["transfer progress","400 × 180","400 × 180",""],["transfer error","400 × 200","400 × 200",""],["preset apply ×3","360 × 320","360 × 320",""]].map(([n, a, b, note]) => (
+                {[["notifications","350 × 400","352 × 400","W snapped to grid"],["script changed confirm","360 × 150","360 × 152","H snapped to grid"],["search bar","360 × 28","360 × 28",""],["info modal","440 × 160","440 × 140..360","named: --tasty-info-modal-width / -max-height"],["approval","480 × 240","480 × 240",""],["file picker","640 × 480","640 × 480",""],["port scanner","660 × 520","660 × 520",""],["command palette","540 × 412","540 × 412",""],["Workflow list","560 × 460","560 × 460","already --tasty-workflow-popup-width / -height"],["remote tool","520 × 460","520 × 460",""],["remote attach","680 × 460","680 × 460",""],["transfer progress","400 × 180","400 × 180",""],["transfer error","400 × 200","400 × 200",""],["preset apply ×3","360 × 320","360 × 320",""]].map(([n, a, b, note]) => (
                   <tr key={n}>
                     <td style={{ padding: "var(--tasty-space-xs) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>{n}</td>
                     <td style={{ padding: "var(--tasty-space-xs) var(--tasty-space-md)", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-muted)", borderBottom: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>{a}</td>
