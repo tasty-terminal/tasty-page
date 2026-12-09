@@ -2090,6 +2090,18 @@ Sits on: `crust`, `mantle`, `base`, `raised`, `term`, `term-unfocused`
 
 The tab a collapsed bar leaves on the work area's edge. It has its own fill, `bar-reopen-bg`, so its glyph reads that fill in every state, whatever the work area draws under it: a tab strip, a surface or the status bar. Hover and press wash the fill with `bar-reopen-bg-hover` and `bar-reopen-bg-press`. The edge runs on the three sides off the window edge. It casts no shadow. The app gives it no keyboard stop, so the contract has no focus row.
 
+### Plugin widget (stopped)
+
+Sits on: `mantle`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| glyph | `accent-warning-raised` | rest | `mantle` | 13.81 · 17.26 |
+| name | `text-secondary` | rest | `mantle` | 9.91 · 5.14 |
+| label | `accent-warning-raised` | rest | `mantle` | 13.81 · 17.26 |
+
+The form Tasty draws in a plugin's widget when the plugin stops, on the bar's ground: the warning glyph and the plugin's name, then Runtime error. It has no press of its own, so the contract has no hover or focus row.
+
 ### Status bar
 
 Sits on: `crust`, `mantle`

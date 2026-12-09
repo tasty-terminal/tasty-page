@@ -12,9 +12,9 @@ The 2026-12-09 column shows current counts from the rules file, and the three 20
 
 | Measure | Current count (2026-12-09) | Survey count (2026-11-05) | Missing before (2026-11-05) | Missing after (2026-11-05) |
 |---|---|---|---|---|
-| Contracts | 87 | 85 | 4 | 0 |
+| Contracts | 88 | 85 | 4 | 0 |
 | Locations | 44 | 41 | 5 | 0 |
-| Frozen cells (component, state, host) with `data-contract` | 451 | 428 | 414 | 0 |
+| Frozen cells (component, state, host) with `data-contract` | 452 | 428 | 414 | 0 |
 
 On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each gained one in that change. Each page's `states.jsx` names the contracts it owns, and `parts/contract-cells.jsx` draws their cells.
 
@@ -82,6 +82,7 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Sidebar category band | `layouts#sidebar` | gallery part | 1 | rest | `mantle` | demo and states |
 | Workspace row | `layouts#sidebar` | gallery part | 6 | rest, hover, press, selected, selected+hover, selected+press | `mantle` | demo and states |
 | Bar reopen button | `layouts#barreopen` | kit bar_reopen | 6 | rest, hover, press | `crust`, `mantle`, `base`, `raised`, `term`, `term-unfocused` | demo, edges, open and states |
+| Plugin widget (stopped) | `layouts#bars` | kit bay PluginWidget | 1 | rest | `mantle` | demo, views and states |
 | Status bar | `layouts#statusbar` | gallery part | 2 | rest | `crust`, `mantle` | demo and states |
 | Address bar | `plugins#markdown` | plugins-md-address.jsx, plugins html | 1 | rest | `mantle` | demo and states |
 | Modifier hint row | `overlays-popups#modhint` | overlays-shared | 1 | rest | `base` | demo and states |

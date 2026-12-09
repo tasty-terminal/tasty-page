@@ -30,6 +30,9 @@ export const STATES = {
   "surface-focus-every-kind": [
     "Surface focus edge"
   ],
+  "plugin-widget-when-its-plugin-stops": [
+    "Plugin widget (stopped)"
+  ],
   "focused-unfocused-agent": [
     "Terminal",
     "Terminal (unfocused)"

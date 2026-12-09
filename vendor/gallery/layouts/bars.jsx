@@ -9,7 +9,7 @@ import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { Sidebar, WorkspaceRow, WorkspaceRunningCount, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
 import { RemoteWarnMark } from "../../ui_kits/terminal/overlays/remote_row.jsx";
-import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem } from "../../ui_kits/terminal/bay.jsx";
+import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
 import { Tab } from "../../components/index.js";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 
@@ -629,6 +629,104 @@ function FitSpec() {
   );
 }
 
+// ── A plugin's widget when its plugin stops ──
+// What a running plugin draws is the plugin's own, so the gallery stands in for it with a line of sample content and
+// leaves it out of the contrast check (third-party-plugin).
+const PLUGIN = "k8s-lens";
+const LONG_PLUGIN = "kubernetes-cluster-lens-for-staging";
+function PluginContent({ axis = "vertical" }) {
+  return (
+    <div data-audit-exempt="third-party-plugin" style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0,
+      padding: axis === "vertical" ? "var(--tasty-space-sm) var(--tasty-space-md)" : "0 var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", whiteSpace: "nowrap" }}>
+      <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-accent-success)", flex: "none" }} />
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>prod · 12 pods</span>
+    </div>
+  );
+}
+// One sidebar column at a width step and UI scale holding the logo, the plugin's widget and the toolbar.
+function PluginColumn({ label, step = "medium", scale = 1, length = 64, name = PLUGIN, stopped = true, lang = "en" }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{label}</span>
+      <div style={{ width: STEP_PX[step], boxSizing: "content-box", height: 240, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", "--tasty-ui-scale": String(scale) }}>
+        <Bar side="left" width={step} style={{ borderRight: 0 }}>
+          <LogoWidget />
+          <PluginWidget length={length} name={name} stopped={stopped} lang={lang}><PluginContent /></PluginWidget>
+          <Toolbar items={DEFAULT_TOOLBAR} />
+        </Bar>
+      </div>
+    </div>
+  );
+}
+function PluginBand({ label, length = 200, name = PLUGIN, stopped = true, lang = "en" }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{label}</span>
+      <div style={{ width: 640, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        <Bar side="top" style={{ borderBottom: 0 }}>
+          <LogoWidget axis="horizontal" />
+          <PluginWidget axis="horizontal" length={length} name={name} stopped={stopped} lang={lang}><PluginContent axis="horizontal" /></PluginWidget>
+          <Toolbar axis="horizontal" items={DEFAULT_TOOLBAR} />
+        </Bar>
+      </div>
+    </div>
+  );
+}
+
+function PluginWidgetSpec() {
+  const row = { pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" };
+  return (
+    <Spec id="plugin-widget-when-its-plugin-stops" title="A plugin's widget — when its plugin stops"
+      when={<>A plugin can give a widget, and the user places it on a bar like any other. The plugin draws inside the widget. When the plugin <b>stops</b> (it exits, crashes or stops answering), the widget <b>keeps its place and its length</b>, so nothing else on the bar moves, and Tasty draws the stopped form in it: the <b>warning glyph</b> and the <b>plugin's name</b>, then <b>Runtime error</b>, the words the Plugins window's Needs attention list gives the same plugin. Down a sidebar it is two lines from the widget's top. Across a top or bottom bar it is one line from the widget's start, and when the length runs short the label gives way first, then the name ellipsizes; the glyph keeps its size. A length shorter than the form cuts it at the widget's end, as for every widget. The tooltip holds the name and the label. The widget has no press of its own: the Plugins item in the toolbar counts the plugin in its attention badge and leads to it.</>}>
+      <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div inert="" style={row}>
+          <PluginColumn label="sidebar · plugin running" stopped={false} />
+          <PluginColumn label="sidebar · plugin stopped" />
+        </div>
+        <div inert="" style={{ ...row, flexDirection: "column" }}>
+          <PluginBand label="top bar · plugin running" stopped={false} />
+          <PluginBand label="top bar · plugin stopped" />
+        </div>
+      </Stage>
+      <Views>
+        <View name="plugin-widget-stopped-down" label="down a sidebar: lengths 64, 48 and 24 (the second line cut at the widget's end)" wide>
+          <div inert="" style={row}>
+            {[64, 48, 24].map((n) => <PluginColumn key={n} label={`medium · length ${n}`} length={n} />)}
+          </div>
+        </View>
+        <View name="plugin-widget-stopped-across" label="across a top bar: lengths 200 (whole), 120 (the name whole, the label down to Run…) and 56 (the label gone, the name at its first letter)" wide>
+          <div inert="" style={{ ...row, flexDirection: "column" }}>
+            {[200, 120, 56].map((n) => <PluginBand key={n} label={`top bar · length ${n}`} length={n} />)}
+          </div>
+        </View>
+        <View name="plugin-widget-stopped-narrow" label="the narrow step (176) at each UI scale, with a long plugin name" wide>
+          <div inert="" style={row}>
+            {SCALES.map(([k, v]) => <PluginColumn key={k} label={`narrow 176 · UI scale ${v}`} step="narrow" scale={v} name={LONG_PLUGIN} length={64} />)}
+          </div>
+        </View>
+        <View name="plugin-widget-stopped-languages" label="the label in ko, ja and zh-Hans, down a narrow sidebar and across a bar" wide>
+          <div inert="" style={row}>
+            {["ko", "ja", "zh-Hans"].map((l) => <PluginColumn key={l} label={`narrow · ${l}`} step="narrow" lang={l} />)}
+            {["ko", "ja", "zh-Hans"].map((l) => <PluginBand key={"b" + l} label={`top bar · length 160 · ${l}`} length={160} lang={l} />)}
+          </div>
+        </View>
+        <View name="plugin-widget-stopped-tooltip" label="the tooltip: name and label, toward the work area" wide>
+          <div inert="" style={row}>
+            <EdgeTip side="left" work={300} align="stretch" height="var(--tasty-size-80)" label="left sidebar · the stopped widget's tooltip opens to its right" content={<>{PLUGIN}<br />{pluginStoppedLabel("en")}</>}>
+              <div style={{ flex: 1, minWidth: 0, display: "flex" }}><PluginWidget length={64} name={PLUGIN} stopped /></div>
+            </EdgeTip>
+          </div>
+        </View>
+      </Views>
+      <Meta
+        specs={[["place and length", "kept: the user's length, as when the plugin runs; nothing else on the bar moves"], ["glyph", "alertTriangle · icon-size-sm · accent-warning-raised"], ["name", "the plugin's name · body · text-secondary · one line, ellipsis"], ["label", "Runtime error (plugins.attn_health_label) · caption · accent-warning-raised"], ["down a sidebar", "two lines from the top · padding space-sm space-md · glyph → name space-sm · line gap space-xs · the label under the name"], ["across a bar", "one line from the start · padding 0 space-sm · gap space-sm · the name takes the width it needs and the label only the room left (name grow 0, shrink 1, basis auto; label grow 1, shrink 1, basis 0; both min-width 0), so the label gives way first, then the name ellipsizes"], ["too short", "cut at the widget's end"], ["tooltip", "name and label, two lines · toward the work area"], ["press", "none · the Plugins item's attention badge counts the plugin"], ["focus", "none (bar widgets take the pointer only)"]]}
+        tokens={[{ tok: "--tasty-accent-warning-raised", use: "glyph · label", color: "var(--tasty-accent-warning-raised)" }, { tok: "--tasty-text-secondary", use: "name", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-icon-size-sm", use: "glyph" }]} />
+      <Note><b>Why warning, and these words.</b> A stopped plugin is a registered plugin that fails, which the Plugins window already calls a runtime error at the warning level. The widget says the same words, so the two places read as one fact. The place is not given away or emptied: the layout is the user's, and the bar keeps it while the plugin is down.</Note>
+      <Dont><b>Don't</b> collapse the widget, hand its length to its neighbours, fill it with a tint, or draw the plugin's last picture under the stopped form.</Dont>
+    </Spec>
+  );
+}
+
 export function BarsSection() {
   return (
     <Section id="bars" title="Bars and widgets">
@@ -637,6 +735,7 @@ export function BarsSection() {
       <BandSpec />
       <WidgetsSpec />
       <FitSpec />
+      <PluginWidgetSpec />
     </Section>
   );
 }

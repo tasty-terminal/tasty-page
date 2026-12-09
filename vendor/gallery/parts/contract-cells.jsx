@@ -6,6 +6,7 @@ import { Button, IconButton, Icon, Badge, Tag, Kbd, Input, Select, MenuItem, Aut
 import { NotificationSummary } from "../../ui_kits/terminal/notification_summary.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { SurfaceFocusEdge } from "../../ui_kits/terminal/surface_focus.jsx";
+import { PluginWidget } from "../../ui_kits/terminal/bay.jsx";
 import { tokenCell } from "./contract-parts.jsx";
 
 const groundOf = (host) => (host === "raised" ? "raised" : host === "active" ? "active" : "panel");
@@ -155,6 +156,7 @@ const CELLS = {
   NotificationItem: notificationItem,
   NotificationSummary: (state) => <NotificationSummary counts={{ info: 1 }} latest={{ level: "info", title: "Title", time: "1m" }} hover={state !== "rest"} />,
   "Bar reopen button": (state) => <BarReopenButton side="left" placed={false} state={state} />,
+  "Plugin widget (stopped)": () => <PluginWidget axis="horizontal" length={200} name="k8s-lens" stopped />,
   PendingIndicator: () => <PendingIndicator count={2} time="0:12" reducedMotion />,
   CenterState: () => (
     <>

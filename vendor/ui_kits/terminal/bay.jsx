@@ -116,6 +116,53 @@ function WorkspacesWidget({ length = "fill", workspaces = [], activeWs, heading 
   );
 }
 
+// A plugin's widget. The plugin draws inside the length the user gave it, on the bar's ground. When the plugin stops
+// (it exits, crashes or stops answering) the widget keeps its place and its length, and the host draws the stopped form
+// in it: the warning glyph and the plugin's name, then "Runtime error" (plugins.attn_health_label), the words the
+// Plugins window's Needs attention list gives the same plugin. The glyph and "Runtime error" take accent-warning-raised,
+// the name text-secondary, on the bar's mantle.
+//   down a sidebar   two lines from the widget's top: glyph and name, then the label under the name.
+//   across a bar     one line from the widget's start: glyph, name, label. The label gives way first (it shrinks to
+//                    nothing), then the name ellipsizes; the glyph keeps its size.
+// The rules of every widget hold: a length shorter than the form cuts it at the widget's end, a longer one leaves the
+// rest as bar ground. The tooltip (title) holds the name and the label on two lines. Like every bar widget it takes the
+// pointer only and has no press of its own.
+const PLUGIN_STOPPED_LABEL = { en: "Runtime error", ko: "실행 오류", ja: "実行エラー", "zh-Hans": "运行时错误" };
+const pluginStoppedLabel = (lang = "en") => PLUGIN_STOPPED_LABEL[lang] || PLUGIN_STOPPED_LABEL.en;
+const ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: "var(--tasty-line-height-ui)" };
+function PluginWidget({ axis = "vertical", length, name, stopped = false, lang = "en", children }) {
+  if (!stopped) return <Widget axis={axis} length={length}>{children}</Widget>;
+  const label = pluginStoppedLabel(lang);
+  const glyph = (
+    <span data-keep="" data-part="glyph" style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-warning-raised)" }}>
+      <Icon name="alertTriangle" size="var(--tasty-icon-size-sm)" />
+    </span>
+  );
+  const nameEl = <span data-part="name" style={{ ...ONE_LINE, fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{name}</span>;
+  const labelEl = <span data-part="label" style={{ ...ONE_LINE, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-accent-warning-raised)" }}>{label}</span>;
+  const common = { "data-plugin-widget": "stopped", role: "status", "aria-label": `${name}: ${label}`, title: `${name}\n${label}`, lang };
+  if (axis === "vertical") {
+    return (
+      <Widget axis="vertical" length={length}>
+        <div {...common} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>{glyph}{nameEl}</div>
+          <div style={{ display: "flex", minWidth: 0, paddingLeft: "calc(var(--tasty-icon-size-sm) + var(--tasty-space-sm))" }}>{labelEl}</div>
+        </div>
+      </Widget>
+    );
+  }
+  return (
+    <Widget axis="horizontal" length={length}>
+      <div {...common} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0, padding: "0 var(--tasty-space-sm)" }}>
+        {glyph}
+        {/* the name takes what it needs first; the label gets only the room left, so it gives way first */}
+        <span style={{ display: "flex", minWidth: 0, flexGrow: 0, flexShrink: 1, flexBasis: "auto" }}>{nameEl}</span>
+        <span style={{ display: "flex", minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 }}>{labelEl}</span>
+      </div>
+    </Widget>
+  );
+}
+
 // Toolbar: a small bar of its own, its items laid the bar's way. Two kinds of item:
 //   action   — a press runs it (Plugins, Settings, a plugin's action).
 //   dropdown — a press opens a menu (Tools, a plugin's menu). A chevronDown after the label marks it. It stays in its
@@ -127,7 +174,9 @@ function WorkspacesWidget({ length = "fill", workspaces = [], activeWs, heading 
 const FORCE = { hover: "hover", press: "hover press", open: "hover press" };
 // The open look is the press look, drawn by the kit (not by a forced state), so an item whose menu is open in the app
 // draws what a fixed frame's force "open" draws: the press wash and the hover ink.
-const OPEN_CSS = ".tasty-bay-open::after{background:var(--tasty-overlay-active)}.tasty-btn--ghost.tasty-bay-open{color:var(--tasty-button-ghost-fg-hover)}";
+// The selector carries .tasty-btn twice over (0,2,1 and 0,3,1), so it outranks the button's own :hover::after (0,2,1) and
+// a pointer over an open item keeps the press wash.
+const OPEN_CSS = ".tasty-btn.tasty-bay-open::after,.tasty-btn.tasty-bay-open:hover::after{background:var(--tasty-overlay-active)}.tasty-btn--ghost.tasty-bay-open{color:var(--tasty-button-ghost-fg-hover)}";
 // Labels give way first: the label (the button's own text box) shrinks and ends in an ellipsis; the icon, the count and
 // the chevron (marked data-keep) keep their size.
 // No ">" in the rule: a server render escapes it inside <style>, and the page would not match on hydration.
@@ -213,4 +262,4 @@ function keepInRoom(at, size, room) {
   return { top, left, width: w, maxHeight: h };
 }
 
-export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown, keepInRoom };
+export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown, keepInRoom, PluginWidget, pluginStoppedLabel };

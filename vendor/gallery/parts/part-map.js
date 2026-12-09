@@ -34,6 +34,7 @@ const tab = {
 };
 const row = (cell, border) => ({ cell: { sel: cell }, border: { sel: border, prop: "borderBottomColor" } });
 export const PART_MAP = {
+  "Plugin widget (stopped)": { glyph: { prop: "svg" } },
   "Button.secondary": button, "Button.secondary (on raised)": button, "Button.primary": button, "Button.agent": button, "Button.danger": button, "Button.ghost": button,
   IconButton: { glyph: { sel: ".tasty-iconbtn", prop: "svg" }, ring: { sel: ".tasty-iconbtn" } },
   "Badge.default": count, "Badge.danger": count, "Badge.primary": count, "Badge.warning": count, "Badge.agent": count, "Badge.success": count, "Badge.neutral": count,
