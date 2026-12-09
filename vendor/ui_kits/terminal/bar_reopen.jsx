@@ -12,8 +12,11 @@ import { Icon } from "../../components/core/Icon.jsx";
 //   bottom   flush to the bottom edge at its left end, stands out upward, chevronUp
 //
 // The host gives it a positioned box that is the work area (the tab strips, the surfaces and the status bar), so
-// the tab is drawn over the work area and never over a bar. It sits above what the work area draws in place and
-// under every popup layer (menus, toasts, banners, the search bar, windows and their scrims).
+// the tab is drawn over the work area and never over a bar. It covers what the work area draws under it, with one
+// exception: while the bottom bar's tab stands, the first cell the status bar shows (the branch; the remote cell on a
+// remote mirror; outside a repo, the next cell) starts at the tab's end (bar-reopen-corner-inset + bar-reopen-length,
+// inside the UI zoom) plus space-xs, so it shows whole (work.jsx StatusBar leadInset). It sits above what the work
+// area draws in place and under every popup layer (menus, toasts, banners, the search bar, windows and their scrims).
 //
 // Along the edge:
 //   left, right   `at` is where the bar's collapse button stood, measured from the work area's top. The tab keeps

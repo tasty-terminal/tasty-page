@@ -3,6 +3,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
 import { Icon, IconButton, Tab, Tooltip } from "../../components/index.js";
 import { BarReopenButton, BAR_REOPEN_LABEL } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { Bar as Band, LogoWidget, Toolbar, collapseItem } from "../../ui_kits/terminal/bay.jsx";
+import { StatusBar } from "../../ui_kits/terminal/work.jsx";
 
 // Tasty Gallery: Layouts, the bar reopen button. A collapsed bar is gone from the window and leaves one tab on the
 // work area's edge. The frames draw a small main window: the bars around the work area and the tab over it. The
@@ -99,8 +100,12 @@ function WorkAreaTabStrip({ overflow, tabs = ["zsh"] }) {
 }
 
 // The work area: the focused pane's tab strip, the terminal bed and the status bar. Positioned, so the tabs it is
-// given sit on its edges. overflow: as WorkAreaTabStrip.
-function WorkArea({ overflow, children }) {
+// given sit on its edges. overflow: as WorkAreaTabStrip. status: the status bar is the kit's StatusBar, as the app
+// draws it, inert as every fixed kit sample (its buttons take no key stop). aside: the status bar's first cell shown
+// starts after the bottom bar's tab, while the tab stands: the tab's end (corner inset and length, inside the UI
+// zoom) and space-xs, given to the kit as leadInset.
+const ASIDE = "calc((var(--tasty-bar-reopen-corner-inset) + var(--tasty-bar-reopen-length)) * var(--tasty-ui-scale) + var(--tasty-space-xs))";
+function WorkArea({ overflow, status = false, aside = false, children }) {
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <WorkAreaTabStrip overflow={overflow} tabs={overflow ? ["zsh", "build", "logs"] : ["zsh"]} />
@@ -109,10 +114,12 @@ function WorkArea({ overflow, children }) {
         <div>~/tasty main</div>
         <div>$ cargo build</div>
       </div>
-      <div style={{ flex: "none", display: "flex", alignItems: "center", height: "var(--tasty-status-bar-height)", padding: "0 var(--tasty-statusbar-pad-x)", background: "var(--tasty-bg-app)",
-        borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap", overflow: "hidden" }}>
-        <span style={{ marginLeft: "auto" }}>s_01HX</span>
-      </div>
+      {status ? <div inert="" style={{ pointerEvents: "none", flex: "none", display: "flex", flexDirection: "column" }}><StatusBar surfaceId="s_01HX" leadInset={aside ? ASIDE : undefined} /></div> : (
+        <div style={{ flex: "none", display: "flex", alignItems: "center", height: "var(--tasty-status-bar-height)", padding: "0 var(--tasty-statusbar-pad-x)", background: "var(--tasty-bg-app)",
+          borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap", overflow: "hidden" }}>
+          <span style={{ marginLeft: "auto" }}>s_01HX</span>
+        </div>
+      )}
       {children}
     </div>
   );
@@ -122,12 +129,12 @@ function WorkArea({ overflow, children }) {
 // corners: "bars" gives the corners to the top and bottom bars, "sides" to the sidebars. tabs: the reopen tabs.
 // overflow: as WorkArea; an open sidebar leaves the work area too narrow for a tab, the + and the slot, so its strip
 // overflows unless told otherwise.
-function Frame({ label, bars = {}, corners = "sides", tabs = null, overflow, onCollapse }) {
+function Frame({ label, bars = {}, corners = "sides", tabs = null, overflow, status, aside, onCollapse }) {
   const side = (s) => bars[s] && <Bar side={s} button={bars[s] === true ? "head" : bars[s]} onCollapse={onCollapse} />;
   const middle = (
     <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex" }}>
       {corners === "bars" && side("left")}
-      <WorkArea overflow={overflow ?? (bars.left || bars.right ? "start" : undefined)}>{tabs}</WorkArea>
+      <WorkArea overflow={overflow ?? (bars.left || bars.right ? "start" : undefined)} status={status} aside={aside}>{tabs}</WorkArea>
       {corners === "bars" && side("right")}
     </div>
   );
@@ -300,6 +307,10 @@ function BarReopenSection() {
             overflow="end" tabs={<><BarReopenButton side="right" at={HEAD} /><BarReopenButton side="top" /></>} />
           <Frame label="the tabs overflow, left sidebar collapsed — the tab over the left arrow cell's lower part"
             overflow="end" tabs={<BarReopenButton side="left" at={HEAD} />} />
+          <Frame label="bottom bar collapsed, the kit status bar — the first cell shown (here the branch) starts after the tab (its end and space-xs), so it shows whole"
+            status aside tabs={<BarReopenButton side="bottom" />} />
+          <Frame label="bottom bar open — the kit status bar, its first cell at its own place"
+            status bars={{ bottom: true }} />
         </Stage>
         <Meta
           specs={[
@@ -307,9 +318,10 @@ function BarReopenSection() {
             ["Top bar tab from the right end, bottom bar tab from the left end", <><code>--tasty-bar-reopen-corner-inset</code></>],
             ["Sidebar tab along the edge", <>the collapse button's top, from the work area's top, held between the two insets; the top inset when the bar has no collapse button</>],
             ["Layer", <>above the tab strips, surfaces and status bar; under menus, toasts, banners, the search bar, windows and scrims</>],
+            ["Bottom bar tab and the status bar", <>while the tab stands, the first cell the status bar shows (the branch; the remote cell on a remote mirror; outside a repo, the next cell) starts at the tab's end (<code>--tasty-bar-reopen-corner-inset</code> + <code>--tasty-bar-reopen-length</code>, inside the UI zoom) + <code>--tasty-space-xs</code>, the kit StatusBar's leadInset; back at its own place when the bottom bar opens</>],
             ["Over the rightmost tab strip", <>the top bar's tab, and the right sidebar's when it stands at the strip's height, lie in the strip's empty right slot (<code>--tasty-tab-strip-action-slot</code>), whether the tabs overflow or not</>],
           ]} />
-        <Note>The tab covers what the work area draws under it. A sidebar's tab meets the tab strip only when it stands at the strip's height, as it does when the collapse button is in the sidebar's head (the default); held lower on the edge, as with the button at the sidebar's foot, it lies over the terminal or the status bar and clear of the strip. At the strip's height the left sidebar's tab lies over the first 16px of the leftmost pane's tab strip, or over the lower part of the left scroll arrow cell (x 0 to 16) when the tabs overflow, and the right sidebar's tab over the last 16px of the rightmost pane's tab strip. The top bar's tab lies 20px to 44px from the right end of the tab strip, and the bottom bar's tab over the status bar's left end. The right sidebar's tab at the strip's height and the top bar's tab both fall inside the strip's empty right slot (66px), and the slot stays at the strip's right end when the tabs overflow, with the right scroll arrow and the <code>+</code> to its left (see the pane tab strip). So, whether the tabs overflow or not, those two tabs cover only that empty slot and never an arrow, the <code>+</code> or a tab. Nothing in the work area moves aside for it.</Note>
+        <Note>The tab covers what the work area draws under it. A sidebar's tab meets the tab strip only when it stands at the strip's height, as it does when the collapse button is in the sidebar's head (the default); held lower on the edge, as with the button at the sidebar's foot, it lies over the terminal or the status bar and clear of the strip. At the strip's height the left sidebar's tab lies over the first 16px of the leftmost pane's tab strip, or over the lower part of the left scroll arrow cell (x 0 to 16) when the tabs overflow, and the right sidebar's tab over the last 16px of the rightmost pane's tab strip. The top bar's tab lies 20px to 44px from the right end of the tab strip. The bottom bar's tab stands at the status bar's left end, over the first cell the status bar shows (the branch; the remote cell on a remote mirror; outside a repo, the next cell); while it is there that cell starts after it (the tab's end and space-xs), so it shows whole. The right sidebar's tab at the strip's height and the top bar's tab both fall inside the strip's empty right slot (66px), and the slot stays at the strip's right end when the tabs overflow, with the right scroll arrow and the <code>+</code> to its left (see the pane tab strip). So, whether the tabs overflow or not, those two tabs cover only that empty slot and never an arrow, the <code>+</code> or a tab. Apart from the status bar's first cell, nothing in the work area moves aside for a tab.</Note>
       </Spec>
     </Section>
   );
