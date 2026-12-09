@@ -1269,9 +1269,9 @@
      a focus window — hence the muted (sidebar) drag strip, not a titlebar.
      Timing: appears after a 500ms hold, fades opacity 0.2→1 over 200ms;
      release dismisses at 0ms (reduced-motion → instant, no fade). */
-  --tasty-modhint-width:         var(--tasty-size-180);   /* default width — same as the 180px open sidebar (panel sits at the sidebar's foot) */
+  --tasty-modhint-width:         var(--tasty-size-180);   /* default width — 180; apart from the bars: the panel opens at the window's bottom-left corner over whatever lies there, and its width does not follow a sidebar's width step */
   --tasty-modhint-height:        var(--tasty-size-400);   /* default height */
-  --tasty-modhint-min-width:     var(--tasty-size-180);   /* resize lower bound — down to the sidebar width so it can stay flush */
+  --tasty-modhint-min-width:     var(--tasty-size-180);   /* resize lower bound — 180, the default width (the panel does not follow a sidebar's width step) */
   --tasty-modhint-min-height:    var(--tasty-size-240);   /* resize lower bound */
   --tasty-modhint-bg:            var(--tasty-bg-panel);   /* opaque floating fill (never translucent — it sits over live output) */
   --tasty-modhint-border:        var(--tasty-border-strong);

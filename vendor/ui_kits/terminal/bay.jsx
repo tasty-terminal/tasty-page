@@ -193,13 +193,24 @@ const collapseItem = (side) => ({ id: "collapse", kind: "action", icon: COLLAPSE
 // the menu fits.
 function placeDropdown(side, anchor, size, room) {
   const h = Math.min(size.h, room.bottom - room.top);
-  const w = Math.min(size.w, room.right - room.left);
   const want = side === "top" ? anchor.bottom : anchor.top - h;
   const below = side !== "top" && want < room.top ? anchor.bottom : want;
-  const top = Math.max(room.top, Math.min(below, room.bottom - h));
+  const w = Math.min(size.w, room.right - room.left);
   const x = side === "right" ? anchor.right - w : anchor.left;
-  const left = Math.max(room.left, Math.min(x, room.right - w));
+  return keepInRoom({ top: below, left: x }, size, room);
+}
+
+// The second step of every popup a bar opens (a dropdown's menu, the notifications popup): after it is placed toward
+// the work area, it is kept inside the room (the window below the title bar), each axis on its own, at its own size.
+// So a popup wider than the work area (a narrow window, a wide sidebar, a large UI scale) lies over the bar it opened
+// from. Only a popup larger than the room takes the room's size on that axis. size is the popup's size on screen
+// (inside the UI zoom it is drawn at).
+function keepInRoom(at, size, room) {
+  const h = Math.min(size.h, room.bottom - room.top);
+  const w = Math.min(size.w, room.right - room.left);
+  const top = Math.max(room.top, Math.min(at.top, room.bottom - h));
+  const left = Math.max(room.left, Math.min(at.left, room.right - w));
   return { top, left, width: w, maxHeight: h };
 }
 
-export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown };
+export { Bar, BarSplit, Widget, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, COLLAPSE_GLYPH, collapseItem, placeDropdown, keepInRoom };

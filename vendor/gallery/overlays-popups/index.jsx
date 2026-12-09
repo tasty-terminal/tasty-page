@@ -61,7 +61,7 @@ function ModHintHoldDemo() {
       overflow: "hidden", border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-bg-app)" }}>
       {/* faux app: sidebar + terminal surface */}
       <div style={{ position: "absolute", inset: 0, display: "flex" }}>
-        <div style={{ width: 180, flex: "none", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }} />
+        <div style={{ width: "var(--tasty-sidebar-width-medium)", flex: "none", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }} />
         <div style={{ flex: 1, background: "var(--tasty-surface-terminal-focused-bg)" }} />
       </div>
       {/* the hold control, centred on the surface */}
@@ -78,9 +78,9 @@ function ModHintHoldDemo() {
         </button>
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>{status}</span>
       </div>
-      {/* the panel — default position: bottom-left, above the sidebar footer */}
+      {/* the panel — default position: the window's bottom-left corner, over whatever lies there */}
       {phase === "shown" && (
-        <div style={{ position: "absolute", left: 12, bottom: 12, opacity: op,
+        <div style={{ position: "absolute", left: 0, bottom: 0, opacity: op,
           transition: reduce ? "none" : "opacity var(--tasty-modhint-fade) var(--tasty-ease-ui)" }}>
           <ModifierHintPanelG />
         </div>
@@ -317,12 +317,12 @@ function Page() {
 
 <Section id="modhint" title="Modifier hints">
         <Spec id="modifier-hint-panel-hold-to-reveal" title="Modifier hint panel — hold to reveal"
-          when={<>A floating, <b>focus-less</b> discoverability panel painted while a modifier is <b>held</b> — like macOS's hold-⌘ shortcut sheet. Press &amp; hold the <Kbd keys="Ctrl" /> control: after a <b>500ms</b> dwell the panel <b>fades in</b> (opacity 0.2→1 over 200ms); release dismisses it <b>instantly</b>. It defaults to the <b>bottom-left</b>, just above the sidebar footer, and is <b>draggable</b> + edge-<b>resizable</b>. It never dims the app and never takes keyboard focus.</>}>
+          when={<>A floating, <b>focus-less</b> discoverability panel painted while a modifier is <b>held</b> — like macOS's hold-⌘ shortcut sheet. Press &amp; hold the <Kbd keys="Ctrl" /> control: after a <b>500ms</b> dwell the panel <b>fades in</b> (opacity 0.2→1 over 200ms); release dismisses it <b>instantly</b>. It defaults to the window's <b>bottom-left</b> corner, over whatever bar or work area lies there, and is <b>draggable</b> + edge-<b>resizable</b>. It never dims the app and never takes keyboard focus.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}>
             <ModHintHoldDemo />
           </Stage>
           <Meta
-            specs={[["trigger", <>modifier held <b>500ms</b></>], ["default size", <>180 × 400 · <span className="tok">--tasty-modhint-width</span> × <span className="tok">--tasty-modhint-height</span></>], ["default pos", "bottom-left, above sidebar footer"], ["appear", "fade opacity 0.2→1 · 200ms"], ["release", "0ms — instant dismiss"], ["focus", "never — not a focus window"], ["scrim", "none"]]}
+            specs={[["trigger", <>modifier held <b>500ms</b></>], ["default size", <>180 × 400 · <span className="tok">--tasty-modhint-width</span> × <span className="tok">--tasty-modhint-height</span></>], ["default pos", "the window's bottom-left corner, below the title bar: flush with the window's left and bottom edges, over whatever lies there (the default left sidebar's foot, a bottom bar, or the work area) · the same on every layout · 180 wide on every sidebar width step"], ["appear", "fade opacity 0.2→1 · 200ms"], ["release", "0ms — instant dismiss"], ["focus", "never — not a focus window"], ["scrim", "none"]]}
             tokens={[{ tok: "--tasty-modhint-bg", use: "panel fill", color: "var(--tasty-modhint-bg)" }, { tok: "--tasty-modhint-shadow", use: "floating lift" }, { tok: "--tasty-modhint-fade", use: "200ms fade-in" }, { tok: "--tasty-modhint-hold-delay", use: "500ms hold" }]} />
           <Note>Reduced motion skips the fade — the panel appears at full opacity the instant the 500ms hold completes. The <b>bound</b> modifier set is read from the same keybindings source the shortcuts use (Win/Linux: Ctrl / Alt / Shift; macOS adds Cmd / Option).</Note>
         </Spec>

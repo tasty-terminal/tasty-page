@@ -251,7 +251,7 @@ function BarReopenSection() {
             ["Sidebar tab along the edge", <>the collapse button's top, from the work area's top, held between the two insets; the top inset when the bar has no collapse button</>],
             ["Layer", <>above the tab strips, surfaces and status bar; under menus, toasts, banners, the search bar, windows and scrims</>],
           ]} />
-        <Note>The tab covers what the work area draws under it: at the default height a sidebar's tab lies over the first 16px of the pane's tab strip, the top bar's tab over the right end of the tab strip, and the bottom bar's tab over the status bar's left end. When the tabs overflow the strip, the left sidebar's tab lies over the lower part of the left scroll arrow cell (x 0 to 16), and the top bar's tab over the last tab's close slot and the left 4px of the right arrow cell. Nothing in the work area moves aside for it.</Note>
+        <Note>The tab covers what the work area draws under it: at the default height the left sidebar's tab lies over the first 16px of the leftmost pane's tab strip and the right sidebar's tab over the last 16px of the rightmost pane's tab strip, the top bar's tab over the right end of the tab strip, and the bottom bar's tab over the status bar's left end. When the tabs overflow the strip, the left sidebar's tab lies over the lower part of the left scroll arrow cell (x 0 to 16) and the right sidebar's tab over the lower part of the right scroll arrow cell (its right 16px), and the top bar's tab over the last tab's close slot and the left 4px of the right arrow cell. Nothing in the work area moves aside for it.</Note>
       </Spec>
     </Section>
   );

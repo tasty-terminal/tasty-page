@@ -7,7 +7,8 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
 import { Button } from "../../components/index.js";
 import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
-import { Sidebar, WorkspaceRow, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
+import { Sidebar, WorkspaceRow, WorkspaceRunningCount, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
+import { RemoteWarnMark } from "../../ui_kits/terminal/overlays/remote_row.jsx";
 import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem } from "../../ui_kits/terminal/bay.jsx";
 import { Tab } from "../../components/index.js";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
@@ -115,17 +116,40 @@ function PopupFrame({ style }) {
   );
 }
 
-// A tooltip from a right sidebar's item, drawn open: the sidebar's edge on the right of the frame, the work area on its
-// left, and the tooltip opening toward the work area (to its left; placement left).
-function RightTip({ label, content, work = 200, children }) {
+// A tooltip from a sidebar's item, drawn open. A sidebar item's tooltip opens toward the work area: on a right sidebar
+// to the item's left (placement left), on a left sidebar to its right (placement right). align: "end" puts a small item
+// at the row's end (Collapse), "stretch" lets a full-width item fill the row. height: the frame's height.
+function EdgeTip({ side = "right", label, content, work = 200, align = "end", height = "var(--tasty-size-64)", children }) {
+  const bar = (
+    <div style={{ width: "var(--tasty-sidebar-width-medium)", flex: "none", display: "flex", alignItems: "center", justifyContent: align === "end" ? "flex-end" : "stretch", padding: align === "end" ? "0 var(--tasty-space-xs)" : 0, boxSizing: "border-box",
+      background: "var(--tasty-bg-sidebar)", [side === "right" ? "borderLeft" : "borderRight"]: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <Tooltip open placement={side === "right" ? "left" : "right"} content={content}>{children}</Tooltip>
+    </div>
+  );
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
       <span style={cap}>{label}</span>
-      <div style={{ display: "flex", width: 212 + work, height: "var(--tasty-size-64)", boxSizing: "content-box", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+      <div style={{ display: "flex", width: 212 + work, height, boxSizing: "content-box", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        {side === "left" && bar}
         <WorkBed />
-        <div style={{ width: "var(--tasty-sidebar-width-medium)", flex: "none", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 var(--tasty-space-xs)", boxSizing: "border-box",
+        {side === "right" && bar}
+      </div>
+    </div>
+  );
+}
+
+// A tooltip on a small mark inside a workspace row, drawn open: it opens above the mark (placement top) on either edge,
+// and the frame shows it on a right sidebar, at the window's right end, where the tooltip is kept inside the window
+// (its end edge on the mark's end edge, align end).
+function MarkTip({ label, content, children }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={cap}>{label}</span>
+      <div style={{ display: "flex", width: 212 + 160, height: "var(--tasty-size-80)", alignItems: "flex-end", boxSizing: "content-box", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        <WorkBed />
+        <div style={{ width: "var(--tasty-sidebar-width-medium)", flex: "none", alignSelf: "stretch", display: "flex", alignItems: "flex-end", justifyContent: "flex-end", padding: "var(--tasty-space-sm)", boxSizing: "border-box",
           background: "var(--tasty-bg-sidebar)", borderLeft: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-          <Tooltip open placement="left" content={content}>{children}</Tooltip>
+          <Tooltip open placement="top" align="end" content={content}>{children}</Tooltip>
         </div>
       </div>
     </div>
@@ -135,7 +159,7 @@ function RightTip({ label, content, work = 200, children }) {
 function SidebarWidthSpec() {
   return (
     <Spec id="sidebar-width-steps-and-the-right-edge" title="Sidebar — width steps, the right edge, and the UI scale"
-      when={<>A sidebar stands on the <b>left or the right</b> edge and takes one of three <b>width steps</b>, set per sidebar: <b>narrow 176</b>, <b>medium 212</b> (the default), <b>wide 256</b>. The width is apart from the UI scale: the scale zooms what is inside (type, icons, spacing) and the sidebar keeps its step's pixels, so a large scale in a narrow sidebar is a valid pair, and its rows ellipsize the name. On the <b>right</b> edge the sidebar keeps its contents in the same order and reading direction, draws its 1px separator on its <b>left</b> side, where it meets the work area, and its Collapse glyph points right, to the edge it goes to. What opens from it opens <b>toward the work area</b>: the notifications popup on its left, the Tools menu right-aligned with the button, and a tooltip on the item's left (placement left). A context menu opens at the pointer on either edge.</>}>
+      when={<>A sidebar stands on the <b>left or the right</b> edge and takes one of three <b>width steps</b>, set per sidebar: <b>narrow 176</b>, <b>medium 212</b> (the default), <b>wide 256</b>. The width is apart from the UI scale: the scale zooms what is inside (type, icons, spacing) and the sidebar keeps its step's pixels, so a large scale in a narrow sidebar is a valid pair, and its rows ellipsize the name. On the <b>right</b> edge the sidebar keeps its contents in the same order and reading direction, draws its 1px separator on its <b>left</b> side, where it meets the work area, and its Collapse glyph points right, to the edge it goes to. What opens from it opens <b>toward the work area</b>: the notifications popup on its left, the Tools menu right-aligned with the button, and a tooltip on the item's left (placement left). A context menu opens at the pointer on either edge. The same holds on the <b>left</b> edge, mirrored: a sidebar item's tooltip (Collapse, the notifications summary, a workspace row with the line it gains while it loads) opens on the item's <b>right</b>, toward the work area. A tooltip on a <b>small mark inside a row</b> (the running count, the remote warning mark) explains that mark, so it opens <b>above the mark</b> on either edge. A popup keeps its own size: placed toward the work area, it is then kept inside the window, each axis on its own, as a dropdown is (kit <code>keepInRoom</code>), so where the work area is narrower than the popup it lies over the bar it opened from.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)" }}>
         <WidthDemo />
       </Stage>
@@ -151,12 +175,43 @@ function SidebarWidthSpec() {
             <Window side="right" height={300} frameWidth={212 + 280} label="right sidebar · the notifications popup opens on its left">
               <PopupFrame style={{ right: "calc(var(--tasty-sidebar-width-medium) + var(--tasty-space-xs))", bottom: "var(--tasty-size-80)" }} />
             </Window>
-            <RightTip label="right sidebar · Collapse's tooltip opens toward the work area (to its left)" content="Collapse">
+            <EdgeTip label="right sidebar · Collapse's tooltip opens toward the work area (to its left)" content="Collapse">
               <IconButton size="sm" aria-label="Collapse"><Icon name="chevronsRight" /></IconButton>
-            </RightTip>
-            <RightTip work={300} label="right sidebar · the notifications summary's tooltip opens to its left" content={notificationSummaryLabel({ error: 2, warning: 1, info: 14 })}>
+            </EdgeTip>
+            <EdgeTip work={300} label="right sidebar · the notifications summary's tooltip opens to its left" content={notificationSummaryLabel({ error: 2, warning: 1, info: 14 })}>
               <div style={{ width: 196 }}><NotificationSummary counts={{ error: 2, warning: 1, info: 14 }} edge={false} /></div>
-            </RightTip>
+            </EdgeTip>
+          </div>
+        </View>
+        <View name="tooltip-sides" label="tooltips: a sidebar item's opens toward the work area on either edge; a mark inside a row opens above it" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <EdgeTip side="left" label="left sidebar · Collapse's tooltip opens toward the work area (to its right)" content="Collapse">
+              <IconButton size="sm" aria-label="Collapse"><Icon name="chevronsLeft" /></IconButton>
+            </EdgeTip>
+            <EdgeTip side="left" work={300} label="left sidebar · the notifications summary's tooltip opens to its right" content={notificationSummaryLabel({ error: 2, warning: 1, info: 14 })}>
+              <div style={{ width: 196, marginLeft: "var(--tasty-space-sm)" }}><NotificationSummary counts={{ error: 2, warning: 1, info: 14 }} edge={false} /></div>
+            </EdgeTip>
+            <EdgeTip side="left" work={300} align="stretch" height="var(--tasty-size-80)" label="left sidebar · a workspace row's tooltip, with the loading line it gains while the row loads, opens to its right" content={<>build-farm<br />Attaching…</>}>
+              <div style={{ width: "calc(var(--tasty-sidebar-width-medium) - var(--tasty-border-width))" }}><WorkspaceRow ws={{ id: "bf", name: "build-farm", status: "idle", notif: 0 }} /></div>
+            </EdgeTip>
+            <EdgeTip side="right" work={300} align="stretch" height="var(--tasty-size-80)" label="right sidebar · the same row tooltip opens to its left" content={<>build-farm<br />Attaching…</>}>
+              <div style={{ width: "calc(var(--tasty-sidebar-width-medium) - var(--tasty-border-width))" }}><WorkspaceRow ws={{ id: "bf", name: "build-farm", status: "idle", notif: 0 }} /></div>
+            </EdgeTip>
+            <MarkTip label="right sidebar · the running count's tooltip opens above the number, as on the left, kept inside the window" content="Running surfaces: 3">
+              <WorkspaceRunningCount count={3} />
+            </MarkTip>
+            <MarkTip label="right sidebar · the remote warning mark's tooltip opens above the mark, as on the left, kept inside the window" content="Remote not connected">
+              <RemoteWarnMark title="Remote not connected" />
+            </MarkTip>
+          </div>
+        </View>
+        <View name="popup-in-a-narrow-window" label="a popup wider than the work area: kept inside the window at its own size, over the bar it opened from" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <Window side="right" width="wide" scale="lg" height={400} frameWidth={640} label="640 window · right sidebar wide 256 · UI scale 1.2 · the notifications popup (352 × 1.2 = 422.4) is wider than the work area (384); pulled in from the window's left edge, it lies over the sidebar">
+              <div style={{ position: "absolute", left: 0, bottom: "var(--tasty-size-80)", zoom: 1.2 }}>
+                <NotificationsPopup width="var(--tasty-notifications-popup-width)" height="var(--tasty-size-240)" />
+              </div>
+            </Window>
           </div>
         </View>
         <View name="scale-by-step" label="every UI scale in every width step: the rows that have least room" wide>
@@ -166,7 +221,7 @@ function SidebarWidthSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["steps", "narrow 176 · medium 212 (default) · wide 256, per sidebar"], ["UI scale", "zooms what is inside; the width stays the step's pixels"], ["root", <>width <code>calc(step / --tasty-ui-scale)</code>, <code>zoom: var(--tasty-ui-scale)</code></>], ["right edge", "separator on the left · same content order · Collapse glyph chevronsRight"], ["popups from a right sidebar", "toward the work area: notifications popup on the left, Tools menu right-aligned with its button, tooltips on the item's left"], ["narrowest pair", "narrow at 1.2: 146.7 of room inside; the narrowest row's fixed parts take 48 and its trailing group (gap 8, move glyph and two 99+ badges 70) 78, measured, leaving the name 20.7 UI px (24.8 on screen), so the name ellipsizes and the count, badges and remote line keep their size"]]}
+        specs={[["steps", "narrow 176 · medium 212 (default) · wide 256, per sidebar"], ["UI scale", "zooms what is inside; the width stays the step's pixels"], ["root", <>width <code>calc(step / --tasty-ui-scale)</code>, <code>zoom: var(--tasty-ui-scale)</code></>], ["right edge", "separator on the left · same content order · Collapse glyph chevronsRight"], ["popups from a right sidebar", "toward the work area: notifications popup on the left, Tools menu right-aligned with its button, tooltips on the item's left"], ["tooltips", "a bar item's: toward the work area (left sidebar placement right, right sidebar placement left, top bar below, bottom bar above) · a mark inside a row (running count, remote warning mark): above the mark (placement top) on either edge"], ["popup wider than the work area", "own size, then kept inside the window each axis on its own (keepInRoom), over the bar it opened from; only a popup larger than the window takes the window's size"], ["narrowest pair", "narrow at 1.2: 146.7 of room inside; the narrowest row's fixed parts take 48 and its trailing group (gap 8, move glyph and two 99+ badges 70) 78, measured, leaving the name 20.7 UI px (24.8 on screen), so the name ellipsizes and the count, badges and remote line keep their size"]]}
         tokens={[{ tok: "--tasty-sidebar-width-narrow", use: "176" }, { tok: "--tasty-sidebar-width-medium", use: "212 · default" }, { tok: "--tasty-sidebar-width-wide", use: "256" }]} />
       <Do><b>Do</b> let the name ellipsize when the scale and the step leave little room. The count, the badges and the remote line keep their size, as at every width.</Do>
       <Dont><b>Don't</b> scale the sidebar's width with the UI scale, and don't mirror the contents of a right sidebar: only its separator, its Collapse glyph and the side its popups open on follow the edge.</Dont>
