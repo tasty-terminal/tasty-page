@@ -8,6 +8,7 @@ import { focusViews } from "../parts/surface-focus-views.jsx";
 import { GraphSharedSection } from "./graph-shared.jsx";
 import { ChildGraphSection } from "./child-graph.jsx";
 import { RunJobsSection, InputWaitSection } from "./run-jobs.jsx";
+import { BudgetWaitSection } from "./budget-wait.jsx";
 
 // Tasty Gallery — Surfaces · Workflows
 // Specimens for the read-only Workflows surface + workspace popup
@@ -32,6 +33,7 @@ const NAV = [
   { id: "surfaces", label: "Surface · popup" },
   { id: "jobs", label: "Runs · jobs" },
   { id: "input", label: "Input waits · three sources" },
+  { id: "budget", label: "Budget wait" },
   { id: "graph", label: "Graph view · shared" },
   { id: "child", label: "Child graph" },
 ];
@@ -435,6 +437,7 @@ function Page() {
 
       <RunJobsSection />
       <InputWaitSection />
+      <BudgetWaitSection />
       <GraphSharedSection />
       <ChildGraphSection />
     </>

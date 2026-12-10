@@ -13,6 +13,7 @@ import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { Scrim } from "./shared.jsx";
 import { wr } from "./workflow_run_copy.js";
+import { bc } from "./budget_copy.js";
 
 // Tasty UI kit — Workflow view.
 // Two surfaces, ONE canvas: a full-tab graph surface (WorkflowSurface) and a
@@ -100,6 +101,12 @@ function phaseOf(node) {
   if (node.wait && node.wait.state !== "answered") return node.wait.deadline_passed ? "deadline_passed" : "awaiting_input";
   return node.phase || null;
 }
+// 2026-12-10 (resource budget) — a Ready task the budget gate deferred (node.budget = { reason, held_for? }). It is
+// still Ready, so it keeps the ready tone, glyph and tokens; only the label says why it has not started. No wait, no
+// label: a task without a budget wait (no budget set, or it requests nothing) reads plain Ready. The card draws
+// workflow.budget.label; the tooltip heads with workflow.budget.tooltip and adds the reason as its why-line.
+const BUDGET_WHY = ["insufficient_cpu", "insufficient_memory", "insufficient_both", "protected_for", "no_candidate", "memory_pressure", "blocked_by_direct"];
+const budgetWaiting = (node) => node.status === "ready" && !!node.budget && BUDGET_WHY.includes(node.budget.reason);
 // The skip reasons whose card label is their own (the rest read SKIPPED).
 const SKIP_LABEL = { job_not_started: (lang) => wr("workflow.tooltip.job_not_started", lang) };
 // One look per node: status unless a phase overrides it.
@@ -108,7 +115,8 @@ function nodeLook(node, lang = "en") {
   const phase = phaseOf(node);
   const ph = phase === "deadline_passed" ? { ...WORKFLOW_PHASE.awaiting_input, label: wr("workflow.tooltip.deadline_passed", lang) } : phase ? WORKFLOW_PHASE[phase] : null;
   if (!ph) {
-    const label = node.status === "skipped" && SKIP_LABEL[node.skip] ? SKIP_LABEL[node.skip](lang) : st.label;
+    const label = node.status === "skipped" && SKIP_LABEL[node.skip] ? SKIP_LABEL[node.skip](lang)
+      : budgetWaiting(node) ? bc("workflow.budget.label", lang) : st.label;
     return { glyph: st.glyph, label, tone: node.status, tok: sTok(node.status), bg: sBg(node.status), blk: sBlock(node.status), lbl: sLabel(node.status) };
   }
   const label = ph.showRun && node.run ? `${ph.label} \u00b7 run ${node.run}` : ph.label;
@@ -133,7 +141,8 @@ function waitWhy(node, lang = "en") {
 const why = (lang, text) => wr("workflow.why.lead", lang, text);
 function nodeTitle(node, lang = "en") {
   const lk = nodeLook(node, lang);
-  const lines = [`${node.name} \u2014 ${lk.label}`];
+  // a budget wait heads its tooltip with the sentence (the card keeps the short label)
+  const lines = [`${node.name} \u2014 ${budgetWaiting(node) ? bc("workflow.budget.tooltip", lang) : lk.label}`];
   if (node.status === "skipped" && node.skip === "job_not_started") lines.push(why(lang, wr("workflow.why.job_not_started", lang, node.jobName || node.job)));
   else if (node.status === "skipped" && node.skip) lines.push(`Why: ${SKIP_WHY[node.skip] || node.skip}`);
   if (node.status === "waiting" && node.jobState === "pending") lines.push(why(lang, wr("workflow.why.job_pending", lang, node.jobName || node.job)));
@@ -141,6 +150,7 @@ function nodeTitle(node, lang = "en") {
   const phase = phaseOf(node);
   if (phase === "awaiting_input" || phase === "deadline_passed") lines.push(waitWhy(node, lang));
   if (node.waitClosed) lines.push(why(lang, wr(`workflow.input.closed.${node.waitClosed}`, lang)));
+  if (budgetWaiting(node)) lines.push(why(lang, bc(`workflow.budget.why.${node.budget.reason}`, lang)));
   return lines.join("\n");
 }
 const WORKFLOW_KIND = {
@@ -862,5 +872,6 @@ function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = f
   );
 }
 
+export { BUDGET_WHY, budgetWaiting };
 export { WORKFLOW_JOB_STATUS, WORKFLOW_JOB_STATUS_ORDER, JOB_DEAD, jobLook, jobTitle, runLayout, withJobs, JobFrame, WORKFLOW_RUN, phaseOf, waitWhy, JOB_PAD, JOB_HEAD, WORKFLOW_RUN_CLOSED };
 export { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, WORKFLOW_PHASE, workflowRollup, nodeLook, nodeTitle, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_PARTIAL, WORKFLOW_LIST, ERR_TAIL, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H };

@@ -19,6 +19,7 @@ import { KbSubEventsSubtab, SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx
 import { subEventCopy } from "./sub_event_copy.js";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
+import { BudgetSubtab } from "./settings_budget.jsx";
 import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
@@ -806,7 +807,8 @@ const l2For = (os) => ({
   // 2026-10-27: Scripts → Task pipeline → Anomaly detection
   // 2026-11-10: Child graph after Anomaly detection — its own section so the label filter finds "child" / "graph"
   // 2026-11-10: the Windows-only rc section is gone; the list is the same on every OS
-  Misc: ["Scripts", "Task pipeline", "Anomaly detection", "Child graph"],
+  // 2026-12-10: Resource budget last, so the order the other Misc pages state stays true
+  Misc: ["Scripts", "Task pipeline", "Anomaly detection", "Child graph", "Resource budget"],
   Plugins: ["git-helper", "ai-review", "docker", "k8s-lens"],
 });
 
@@ -1305,6 +1307,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return <AnomalySubtab />;
       if (l2 === "Child graph")
         return <ChildGraphSettings />;
+      if (l2 === "Resource budget" && BudgetSubtab)
+        return <BudgetSubtab />;
       return null;
     }
 

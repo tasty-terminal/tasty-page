@@ -8,6 +8,7 @@ import { MacPermissionsPane } from "../../ui_kits/terminal/overlays/macos_permis
 import { Popup as GalleryNotifications_Popup } from "../parts/notifications.jsx";
 import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, PALETTE_APP_COMMANDS, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, FpRow, ScriptManagerFrame, ic } from "../parts/overlay-frames.jsx";
 import { AnomalySection as OverlaysWindowsAnomaly_AnomalySection } from "./settings-anomaly.jsx";
+import { BudgetSection as OverlaysWindowsBudget_BudgetSection } from "./settings-budget.jsx";
 import { KbPluginsRecordSpec as OverlaysWindowsB12_KbPluginsRecordSpec } from "./kb-plugin-records.jsx";
 import { SubEventsSpec } from "./sub-events.jsx";
 import { SettingsNarrowSection as OverlaysWindowsB12_SettingsNarrowSection } from "./settings-narrow.jsx";
@@ -257,6 +258,7 @@ const NAV = [
   { id: "pluginswindow", label: "Plugins window · avatar · disabled sites" },
   { id: "scripts", label: "Misc · Scripts" },
   { id: "anomaly", label: "Misc · Anomaly detection" },
+  { id: "budget", label: "Misc · Resource budget" },
   { id: "gitviewer", label: "Git viewer" },
   { id: "clipboard", label: "Clipboard viewer" },
   { id: "agentaccounts", label: "Claude Code and Codex accounts" },
@@ -1775,6 +1777,7 @@ function Page() {
       {<OverlaysWindowsPerf_PerfSection />}
       {<OverlaysWindowsFrameRate_FrameRateSection />}
       {<OverlaysWindowsAnomaly_AnomalySection />}
+      {<OverlaysWindowsBudget_BudgetSection />}
       <Section id="permissions" title="Settings › General › Permissions (macOS)">
         <Spec id="status-table-one-action-per-row-one-request-button" title="Status table, one action per row, one request button"
           when={<>macOS builds only, the last L2 under General. A three-column table: <b>permission</b> · <b>status</b> · <b>row action</b>. The four states are told apart by <b>glyph + word</b>, with colour as a third channel: <b>Granted</b> check / success, <b>Not granted</b> alertCircle / warning, <b>Unknown</b> helpCircle / muted, <b>Cannot check automatically</b> eyeOff / muted. Unknown (inference failed) and Cannot check (deliberately not looked at) share the muted ink but never the glyph, and neither can be misread as granted. The Full Disk Access shortcut moves <b>into its own row</b> as Secondary / Sm <b>[Open System Settings]</b>. What needs explaining per row now lives in HelpHints, so the two notes under the table are short. <b>[Request all permissions]</b> stays Primary / Md under the table. While requesting it is disabled and the line below becomes a spinner + <i>requesting</i> copy; the button carries no spinner. The debug-only Accessibility row carries a <b>debug</b> Tag.</>}>

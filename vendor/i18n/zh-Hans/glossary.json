@@ -191,6 +191,21 @@
       "note": "The bar below the status bar in the main window."
     },
     {
+      "id": "budget",
+      "en": "Budget",
+      "ko": "리소스 한도",
+      "ja": "リソース上限",
+      "zh_hans": "资源预算",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The CPU and memory limits Tasty uses to decide how much work can run at once on a machine. Use Resource budget for the English settings tab label."
+    },
+    {
       "id": "child",
       "en": "Child",
       "ko": "자식",

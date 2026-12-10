@@ -108,15 +108,16 @@ const W_CANCELLED = mk({ id: "h_cancel", kind: "human_input", name: "approve:rol
 const W_RESTART = mk({ id: "a_restart", kind: "agent", provider: "Claude", name: "agent:triage", status: "failed", dur: "8m", exit: null, cmd: "claude: triage the crash reports",
   waitClosed: "host_restart", err: "code: agent_unavailable" });
 
-const copyRows = (keys) => keys.map((k) => [k, ...LANGS.map((l) => WORKFLOW_RUN_COPY[k][l])]);
-function CopyTable({ keys }) {
+const copyRows = (keys, copy) => keys.map((k) => [k, ...LANGS.map((l) => copy[k][l])]);
+// copy: the table the keys come from (the run copy unless given)
+function CopyTable({ keys, copy = WORKFLOW_RUN_COPY }) {
   const td = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
     textAlign: "left", verticalAlign: "top", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
   return (
     <div style={{ overflowX: "auto" }}>
       <table style={{ borderCollapse: "collapse", minWidth: "100%" }}>
         <thead><tr>{["key", ...LANGS].map((h) => <th key={h} style={{ ...td, color: "var(--tasty-text-muted)", fontWeight: "var(--tasty-font-weight-semibold)" }}>{h}</th>)}</tr></thead>
-        <tbody>{copyRows(keys).map((r) => (
+        <tbody>{copyRows(keys, copy).map((r) => (
           <tr key={r[0]}>{r.map((c, i) => <td key={i} lang={i ? LANGS[i - 1] : undefined} style={{ ...td, fontFamily: i ? "var(--tasty-font-ui)" : "var(--tasty-font-mono)" }}>{c}</td>)}</tr>
         ))}</tbody>
       </table>
@@ -134,6 +135,9 @@ const DrawerBox = ({ lang, label, children }) => (
       border: "var(--tasty-border-width) solid var(--tasty-workflow-detail-border)", borderRadius: "var(--tasty-radius)" }}>{children}</div>
   </div>
 );
+
+// shared with the budget wait section (budget-wait.jsx)
+export { NodeBox, TipCase, Panels, CopyTable, DrawerBox, mk };
 
 export function RunJobsSection() {
   return (

@@ -10,8 +10,9 @@ import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, nodeLook, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sLabel, WORKFLOW_LIST, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H, WORKFLOW_BUILD } from "./workflow_view.jsx";
-import { WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf } from "./workflow_view.jsx";
+import { WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf, budgetWaiting } from "./workflow_view.jsx";
 import { wr } from "./workflow_run_copy.js";
+import { bc } from "./budget_copy.js";
 import { Scrim } from "./shared.jsx";
 import { GraphCanvas, GraphDrawer, DrawerRow, DrawerRows, lodOf } from "./graph_view.jsx";
 import { wrCount } from "./workflow_run_copy.js";
@@ -135,7 +136,22 @@ function LogBlock({ label, text, max, onCopy }) {
 }
 
 // A row that jumps the selection: a task (dependency, waiting-on) or a job (needs, blocking, from_job source).
-function JumpRow({ glyph, glyphColor, name, tail, onClick }) {
+// wrap (an id that must be read whole, as the budget's Reserved for): the row grows to two lines, name over the mono id,
+// and both wrap inside the drawer; the row height is then at least the tree row's.
+function JumpRow({ glyph, glyphColor, name, tail, onClick, wrap = false }) {
+  if (wrap) return (
+    <button type="button" onClick={onClick}
+      style={{ appearance: "none", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "flex-start",
+        gap: "var(--tasty-space-sm)", minWidth: 0, width: "100%", minHeight: "var(--tasty-control-height-tree)", padding: "var(--tasty-space-xs)",
+        border: "none", borderRadius: "var(--tasty-radius-sm)", background: "transparent",
+        fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" }}>
+      <span aria-hidden="true" style={{ flex: "none", width: "var(--tasty-size-12)", fontFamily: "var(--tasty-font-mono)", color: glyphColor }}>{glyph}</span>
+      <span style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+        <span style={{ overflowWrap: "anywhere" }}>{name}</span>
+        {tail && <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-muted)", wordBreak: "break-all" }}>{tail}</span>}
+      </span>
+    </button>
+  );
   return (
     <button type="button" onClick={onClick}
       style={{ appearance: "none", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center",
@@ -289,6 +305,33 @@ function JobDetailBody({ workflow, job, lang = "en", onSelect }) {
   );
 }
 
+// The budget wait of a Ready task (2026-12-10): caption "Reason for waiting", the reason sentence, and for
+// protected_for the request the share is held for. A task of this workflow is a wrapping JumpRow to that task (name over
+// its id, both read whole), as Depends on;
+// any other request (a task elsewhere, a reservation from outside) is its id, mono, never cut.
+function BudgetWhy({ workflow, node, lang = "en", onSelect }) {
+  const b = node.budget;
+  const held = b.reason === "protected_for" && b.held_for ? workflow.nodes.find((n) => n.id === b.held_for) : null;
+  return (
+    <Group>
+      <span style={capStyle}>{bc("workflow.budget.why_caption", lang)}</span>
+      <span style={bodyStyle}>{bc(`workflow.budget.why.${b.reason}`, lang)}</span>
+      {b.reason === "protected_for" && b.held_for && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, marginTop: "var(--tasty-space-xs)" }}>
+          <span style={capStyle}>{bc("workflow.budget.held_for", lang)}</span>
+          {held ? (
+            <JumpRow wrap glyph={nodeLook(held, lang).glyph} glyphColor={nodeLook(held, lang).lbl} name={held.name}
+              tail={held.id} onClick={() => onSelect && onSelect(held.id)} />
+          ) : (
+            <span data-budget-held-for={b.held_for} style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)",
+              color: "var(--tasty-text-secondary)", wordBreak: "break-all" }}>{b.held_for}</span>
+          )}
+        </div>
+      )}
+    </Group>
+  );
+}
+
 function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cover = false, lang = "en" }) {
   if (id && id.startsWith("job:") && workflow.jobs) {
     const job = workflow.jobs.find((j) => `job:${j.id}` === id);
@@ -342,6 +385,8 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
           <span style={bodyStyle}>{wr(`workflow.input.closed.${node.waitClosed}`, lang)}</span>
         </Group>
       )}
+      {/* 2026-12-10 — a Ready task the budget gate deferred: the reason, as the other why-sections (caption + sentence) */}
+      {budgetWaiting(node) && <BudgetWhy workflow={workflow} node={node} lang={lang} onSelect={onSelect} />}
       {node.status === "unknown" && node.reason && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
           <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Why unknown</span>
@@ -617,4 +662,4 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
   );
 }
 
-export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount };
+export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount, BudgetWhy };
