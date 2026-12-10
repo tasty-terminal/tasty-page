@@ -66,6 +66,19 @@
 .shell__pane[tabindex="-1"]:focus { outline: none; }
 .shell__side { display: flex; flex: none; }
 .shell__status { flex: none; }
+/* The window clips its status bar's buttons at its bottom edge the same way, so the palette chip's and the theme
+   toggle's rings sit inside too, on the bar's crust. The window's rounded corner clips further in at the bar's right
+   end, so the bar stops short of the window's edge by the corner's radius, and the theme toggle stands clear of the
+   curve. The wrapper draws the bar's top line across that room too, under the bar, so the line still meets the
+   window's edge. */
+.window .shell__status {
+  padding-inline-end: var(--radius-lg); /* the window's corner radius */
+  background: linear-gradient(var(--tasty-separator), var(--tasty-separator)) top / 100% var(--tasty-border-width) no-repeat var(--tasty-bg-app);
+}
+.window .shell__status button:focus-visible {
+  outline-offset: -2px; /* the ring's own width */
+  border-radius: var(--tasty-radius-none);
+}
 .shell__doc-title { font-family: var(--tasty-font-mono); }
 .shell__doc-title:lang(ja), .shell__doc-title:lang(zh) { font-family: var(--font-sans); }
 
