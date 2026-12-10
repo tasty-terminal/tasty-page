@@ -221,7 +221,7 @@ const ic = {
 // AutoComplete specimen candidate lists (path-shaped — recent dirs / files).
 const AC_DIRS = ["~/Downloads", "~/work/tasty", "~/work/tasty-ui/src", "~/work/tasty/crates/tasty-ui-widgets", "~/.config/tasty"];
 const AC_FILES = ["~/work/tasty/README.md", "~/work/tasty/docs/architecture.md", "~/work/tasty/docs/design/systems/theme.md", "~/work/tasty/CHANGELOG.md"];
-const AC_MANY = ["~/work/tasty", "~/work/tasty-ui/src", "~/work/tasty/crates/tasty-core", "~/work/tasty/crates/tasty-ui-widgets", "~/work/tasty/crates/tasty-gallery", "~/work/tasty/docs/adr", "~/work/tasty/docs/design/policies", "~/.config/tasty", "~/.local/share/tasty", "~/Downloads/exports"];
+const AC_MANY = ["~/work/tasty", "~/work/tasty-ui/src", "~/work/tasty/crates/tasty-core", "~/work/tasty/crates/tasty-ui-widgets", "~/work/tasty/crates/tasty-gallery", "~/work/tasty/docs/features", "~/work/tasty/docs/design/policies", "~/.config/tasty", "~/.local/share/tasty", "~/Downloads/exports"];
 
 // MultiSelect specimen data — the workflow list status filter (first consumer).
 const MS_STATES = [
