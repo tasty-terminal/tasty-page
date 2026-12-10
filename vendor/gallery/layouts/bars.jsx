@@ -494,7 +494,14 @@ function DropFrame({ side, label }) {
   // The box's own size, unrounded: a box that ends half a pixel off the grid keeps the menu on the item's edge.
   const room = () => { const b = box.current && box.current.getBoundingClientRect(); return { top: 0, left: 0, right: b ? b.width : 0, bottom: b ? b.height : 0 }; };
   const toolbar = <Toolbar axis={vertical ? "vertical" : "horizontal"} items={[{ id: "tools", kind: "dropdown", icon: "tools", label: "Tools", force: "open" }, { id: "settings", kind: "action", icon: "settings", label: "Settings" }]} />;
-  const bar = <Bar side={side} width="narrow" style={vertical ? { justifyContent: "flex-end" } : undefined}>{vertical ? [<div key="g" style={{ flex: 1 }} />, toolbar] : toolbar}</Bar>;
+  // Down a sidebar the toolbar is the bar's one widget, set at the foot by the frame: the ground above it is the frame's
+  // (bar ground and the bar's edge line), not a widget, so no split stands above the toolbar.
+  const bar = vertical ? (
+    <div style={{ flex: "none", display: "flex", flexDirection: "column" }}>
+      <div aria-hidden style={{ flex: 1, background: "var(--tasty-bg-sidebar)", [side === "left" ? "borderRight" : "borderLeft"]: "var(--tasty-border-width) solid var(--tasty-separator)" }} />
+      <Bar side={side} width="narrow" style={{ height: "auto" }}>{toolbar}</Bar>
+    </div>
+  ) : <Bar side={side} width="narrow">{toolbar}</Bar>;
   return (
     <div data-drop-frame={side} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
       <span style={cap}>{label}</span>
@@ -511,10 +518,22 @@ function DropFrame({ side, label }) {
   );
 }
 
+// One sidebar frame for the split rule: a narrow left sidebar, 300 high, holding the widgets given, in that order.
+function SplitFrame({ label, height = 300, width = "narrow", children }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", maxWidth: STEP_PX[width] + 2 }}>
+      <span style={cap}>{label}</span>
+      <div style={{ height, display: "flex", alignSelf: "flex-start", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        <Bar side="left" width={width}>{children}</Bar>
+      </div>
+    </div>
+  );
+}
+
 function WidgetsSpec() {
   return (
     <Spec id="bar-widgets-logo-notifications-toolbar" title="Widgets — logo, notifications, toolbar, down a sidebar and across a top or bottom bar"
-      when={<>A bar holds <b>widgets</b>, laid along it. The <b>logo</b> is the mark and the wordmark in a row in both bars. The <b>notifications</b> widget is the summary: in a sidebar the two-line block (the latest unread title on line 2), in a top or bottom bar line 1 alone, as wide as its content. The <b>workspaces</b> widget goes in a sidebar only. A <b>toolbar</b> lays its items the bar's way: down a sidebar as full-width rows with the label at the start, across a top or bottom bar as wide as icon and label. Its items are of two kinds: an <b>action</b> runs on a press, a <b>dropdown</b> opens a menu and carries a <b>chevronDown</b> after its label, and keeps the press wash while its menu is open. Both keep the label in both bars, so a toolbar reads the same wherever it is placed. Plugins' need-attention count is the danger Badge at the item's end, as today. <b>Collapse</b> is a toolbar item too, icon-only, with its label as the tooltip. An item the app does not know (an id in the config that names no app item) is the other icon-only item: it draws the <b>unknownItem</b> glyph, its id is the tooltip, and a press does nothing. In the app the bars and widgets take the pointer only and no keyboard focus, so none of these draws a focus ring.</>}>
+      when={<>A bar holds <b>widgets</b>, laid along it. The <b>logo</b> is the mark and the wordmark in a row in both bars. The <b>notifications</b> widget is the summary: in a sidebar the two-line block (the latest unread title on line 2), in a top or bottom bar line 1 alone, as wide as its content. The <b>workspaces</b> widget goes in a sidebar only. A <b>toolbar</b> lays its items the bar's way: down a sidebar as full-width rows with the label at the start, across a top or bottom bar as wide as icon and label. Its items are of two kinds: an <b>action</b> runs on a press, a <b>dropdown</b> opens a menu and carries a <b>chevronDown</b> after its label, and keeps the press wash while its menu is open. Both keep the label in both bars, so a toolbar reads the same wherever it is placed. Plugins' need-attention count is the danger Badge at the item's end, as today. <b>Collapse</b> is a toolbar item too, icon-only, with its label as the tooltip. An item the app does not know (an id in the config that names no app item) is the other icon-only item: it draws the <b>unknownItem</b> glyph, its id is the tooltip, and a press does nothing. In the app the bars and widgets take the pointer only and no keyboard focus, so none of these draws a focus ring. Widgets are <b>split by a 1px line</b>. Across a top or bottom bar every two neighbours are split. Down a sidebar every two neighbours are split too, <b>except above the workspace widget</b>: whatever the categories setting it opens with its own head (with categories off the heading and the line under it, with categories on the top border of its first category header), so no line stands before it. No bar draws a line before its first widget or after its last. So the default sidebar, laid from its four widgets, has no line under the logo row and one above the notifications and one above the toolbar, as it always has. The line is only drawn: it takes no pointer and changes nothing.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
         <WidgetColumn label="down a sidebar">
           <LogoWidget />
@@ -535,6 +554,50 @@ function WidgetsSpec() {
         </div>
       </Stage>
       <Views>
+        <View name="default-sidebar-from-widgets" label="the default sidebar (kit Sidebar) and the same four widgets laid in a bar: the same lines, none under the logo row" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+              <span style={cap}>default sidebar (kit Sidebar), its head row with Collapse</span>
+              <div style={{ height: 480, display: "flex", alignSelf: "flex-start", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+                <Sidebar width="medium" workspaces={WORKSPACES.slice(0, 3)} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onSettings={noop} notifications={NOTIFS} />
+              </div>
+            </div>
+            <SplitFrame width="medium" height={480} label="a bar of Logo, Workspaces, Notifications, toolbar">
+              <LogoWidget />
+              <WorkspacesWidget workspaces={WORKSPACES.slice(0, 3)} activeWs="prod" />
+              <NotificationsWidget counts={NOTIFS.counts} latest={NOTIFS.latest} />
+              <Toolbar items={DEFAULT_TOOLBAR} />
+            </SplitFrame>
+          </div>
+        </View>
+        <View name="sidebar-widget-splits" label="the split rule down a sidebar: a line between two neighbours, none above Workspaces, none before the first widget or after the last" wide>
+          <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <SplitFrame label="toolbar first, then Logo, then Workspaces: a line above the logo, none above Workspaces">
+              <Toolbar items={DEFAULT_TOOLBAR} />
+              <LogoWidget />
+              <WorkspacesWidget workspaces={WORKSPACES.slice(0, 2)} activeWs="prod" />
+            </SplitFrame>
+            <SplitFrame label="Workspaces first: its heading at the bar's top, no line above it; a line above the notifications and above the plugin's widget">
+              <WorkspacesWidget workspaces={WORKSPACES.slice(0, 2)} activeWs="prod" />
+              <NotificationsWidget counts={NOTIFS.counts} />
+              <PluginWidget length={48} name={PLUGIN}><PluginContent /></PluginWidget>
+            </SplitFrame>
+            <SplitFrame label="Notifications first: no line at the bar's top; a line above the toolbar">
+              <NotificationsWidget counts={NOTIFS.counts} latest={NOTIFS.latest} />
+              <Toolbar items={DEFAULT_TOOLBAR} />
+              <Toolbar items={[collapseItem("left")]} />
+            </SplitFrame>
+            <SplitFrame label="Workspaces last: no line above it, none at the bar's end">
+              <LogoWidget />
+              <Toolbar items={DEFAULT_TOOLBAR} />
+              <WorkspacesWidget workspaces={WORKSPACES.slice(0, 2)} activeWs="prod" />
+            </SplitFrame>
+            <SplitFrame label="one widget: no line">
+              <Toolbar items={DEFAULT_TOOLBAR} />
+            </SplitFrame>
+            <SplitFrame label="no widget: the bar's ground and its edge line only">{null}</SplitFrame>
+          </div>
+        </View>
         <View name="notifications-forms" label="notifications: none unread, counts, counts and the latest; down a sidebar and across a bar" wide>
           <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
             <WidgetColumn label="sidebar · none unread"><NotificationsWidget counts={NO_NOTIFS.counts} /></WidgetColumn>
@@ -580,7 +643,7 @@ function WidgetsSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["logo", "mark 22 and wordmark, one row in every bar"], ["notifications", "sidebar: the two-line block · top or bottom bar: line 1, as wide as its content"], ["workspaces", "sidebars only"], ["toolbar down a sidebar", "full-width ghost rows, label at the start, gap toolbar-item-gap 2"], ["toolbar across a bar", "ghost buttons as wide as icon and label, gap toolbar-item-gap-inline 4"], ["action", "runs on a press"], ["dropdown", "chevronDown 12 after the label (at the row's end down a sidebar); the press wash while open"], ["count", "danger Badge at the item's end, before a dropdown's chevron"], ["Collapse", "icon-only item, label as tooltip and accessible name"], ["unknown item", "an id the app does not know (written by hand): the unknownItem glyph as an icon-only item, the id as its tooltip and accessible name · shown only: a press does nothing · at the start of the row down a sidebar"], ["menu", "left sidebar above, left-aligned · right sidebar above, right-aligned · top bar below · bottom bar above; kept inside the room, a sidebar item near the top opens below"], ["focus", "none in the app: out of the Tab order (tabIndex -1), no ring drawn"]]}
+        specs={[["splits across a bar", "1px separator between every two neighbours, band-separator-inset short of both ends"], ["splits down a sidebar", "1px separator, full width, between every two neighbours except above Workspaces · none before the first widget or after the last · the default sidebar: none under the logo row, one above the notifications, one above the toolbar"], ["logo", "mark 22 and wordmark, one row in every bar"], ["notifications", "sidebar: the two-line block · top or bottom bar: line 1, as wide as its content"], ["workspaces", "sidebars only · categories off: heading, rows, New Workspace, with its own lines under the heading, between rows (inset 32) and under the last row · categories on: the category sections, as today · no split above it either way"], ["toolbar down a sidebar", "full-width ghost rows, label at the start, gap toolbar-item-gap 2"], ["toolbar across a bar", "ghost buttons as wide as icon and label, gap toolbar-item-gap-inline 4"], ["action", "runs on a press"], ["dropdown", "chevronDown 12 after the label (at the row's end down a sidebar); the press wash while open"], ["count", "danger Badge at the item's end, before a dropdown's chevron"], ["Collapse", "icon-only item, label as tooltip and accessible name"], ["unknown item", "an id the app does not know (written by hand): the unknownItem glyph as an icon-only item, the id as its tooltip and accessible name · shown only: a press does nothing · at the start of the row down a sidebar"], ["menu", "left sidebar above, left-aligned · right sidebar above, right-aligned · top bar below · bottom bar above; kept inside the room, a sidebar item near the top opens below"], ["focus", "none in the app: out of the Tab order (tabIndex -1), no ring drawn"]]}
         tokens={[{ tok: "--tasty-toolbar-item-gap", use: "2, down a sidebar" }, { tok: "--tasty-toolbar-item-gap-inline", use: "4, across a bar" }, { tok: "--tasty-toolbar-dropdown-glyph-size", use: "12, the dropdown's chevron" }]} />
       <Do><b>Do</b> keep the label on the app's toolbar items across a top or bottom bar: the bar is as wide as the window, and a label tells Tools from Plugins without a hover. An unknown item has no label of its own and draws its glyph alone.</Do>
       <Dont><b>Don't</b> open a dropdown's menu toward the window's edge: it opens toward the work area, from the item's edge that faces it.</Dont>

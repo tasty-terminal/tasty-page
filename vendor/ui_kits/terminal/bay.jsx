@@ -10,7 +10,8 @@ const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 // Tasty UI kit — the bars of the main window and the widgets they hold (2026-12-09).
 // A bar stands on one edge: a sidebar on the left or the right, the top bar, the bottom bar. It holds widgets the user
 // placed, in the user's order, laid along the bar: down a sidebar, across a top or bottom bar. The default window has
-// one bar, the left sidebar, which the kit Sidebar (chrome.jsx) draws as it always has.
+// one bar, the left sidebar, which the kit Sidebar (chrome.jsx) draws as it always has; a sidebar laid from the same
+// four widgets in the same order draws the same lines (the split rule below).
 //
 // Bar. The root zooms by --tasty-ui-scale, so what is inside follows the UI scale. A sidebar's width is its width step
 // divided by the scale (the step's pixels at every scale). A top or bottom bar is one row, band-height inside the zoom
@@ -24,8 +25,23 @@ const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 // content: content longer than the length is cut at the widget's end (a text label ends in an ellipsis first, a
 // toolbar item past the end is cut), content shorter stands from the widget's start. A sidebar's workspace widget may
 // take "fill", the room the other widgets leave, and scrolls its rows inside itself, as the workspace list does today.
-// Widgets are split by a 1px separator across the bar; in a top or bottom bar the split stops band-separator-inset short
-// of both ends.
+// Widgets are split by a 1px separator across the bar (2026-12-10). In a top or bottom bar every two neighbouring
+// widgets are split, and the split stops band-separator-inset short of both ends. Down a sidebar the split goes the
+// full width between two neighbouring widgets, except above the workspace widget: whatever the categories setting, it
+// opens with its own head (with categories off the heading and the line under it, with categories on the top border of
+// its first category header), so no split stands before it. No bar draws a split before its first widget or after
+// its last, so one widget alone, or none, has no split. The split is only drawn: it takes no pointer and changes nothing.
+//   down a sidebar, widget above → widget below      split
+//   any widget → Workspaces                          none (its own head opens it)
+//   any widget → Logo, Notifications, a toolbar,     the 1px split
+//     a plugin's widget
+//   the bar's start → its first widget               none
+//   its last widget → the bar's end                  none
+// The default sidebar (Logo, Workspaces, Notifications, toolbar) so has no split under the logo row and one above the
+// notifications and one above the toolbar: the kit Sidebar's lines. What the workspace widget draws inside is its own,
+// wherever it stands: with workspace categories off, the line under the heading, the lines between rows and the line
+// under the last row, then New Workspace; with categories on, the category sections, as the sidebar draws them today.
+// The split rule is the same either way: no split above the workspace widget.
 //
 // The bars and their widgets take no keyboard focus in the app: they take the pointer only. The kit draws no focus
 // ring on them. The landing's window picture is a web page and keeps its own Tab order (kit Sidebar).
@@ -47,7 +63,7 @@ function Bar({ side = "top", width = "medium", children, style, ...rest }) {
         padding: vertical ? 0 : "0 var(--tasty-band-pad-x)" }}>
         {React.Children.toArray(children).filter(Boolean).map((child, i) => (
           <React.Fragment key={i}>
-            {i > 0 && <BarSplit vertical={vertical} />}
+            {i > 0 && (!vertical || !OPENS_ITSELF.has(child.type)) && <BarSplit vertical={vertical} />}
             {child}
           </React.Fragment>
         ))}
@@ -97,24 +113,36 @@ function NotificationsWidget({ axis = "vertical", length, counts, latest, open, 
   );
 }
 
-// Workspaces: a sidebar only (a top or bottom bar cannot hold it). The heading and the rows, which scroll inside the
-// widget when it is shorter than they are, as the sidebar's workspace list does. Usually length "fill".
+// Workspaces: a sidebar only (a top or bottom bar cannot hold it). The kit draws it with workspace categories off: the
+// heading, the rows and New Workspace, as the default sidebar's workspace part has them: a line under the heading, an
+// inset line between rows, a line under the last row, then the New Workspace button. With categories on the widget
+// draws the category sections instead, with no New Workspace, as the sidebar does (kit Sidebar categories); the kit
+// widget has no such form. Rows and button scroll inside the widget when it is shorter than they are, as the
+// sidebar's workspace list does. Usually length "fill". No bar split stands above it (Bar), categories on or off.
 function WorkspacesWidget({ length = "fill", workspaces = [], activeWs, heading = "Workspaces", onWs }) {
   return (
     <Widget axis="vertical" length={length}>
       <div style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-sidebar-section-heading-font-size)", textTransform: "uppercase",
         letterSpacing: "var(--tasty-sidebar-section-heading-tracking)", color: "var(--tasty-text-muted)", padding: "var(--tasty-space-md) var(--tasty-space-sm) var(--tasty-space-xs)" }}>{heading}</div>
       <div className="tasty-scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", borderTop: SEP }}>
-        {workspaces.map((w, i) => (
-          <React.Fragment key={w.id}>
-            {i > 0 && <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", margin: "0 0 0 var(--tasty-bar-widget-divider-inset)" }} />}
-            <WorkspaceRow ws={w} active={w.id === activeWs} onClick={onWs ? () => onWs(w.id) : undefined} />
-          </React.Fragment>
-        ))}
+        <div style={{ borderBottom: workspaces.length > 0 ? SEP : "none" }}>
+          {workspaces.map((w, i) => (
+            <React.Fragment key={w.id}>
+              {i > 0 && <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", margin: "0 0 0 var(--tasty-bar-widget-divider-inset)" }} />}
+              <WorkspaceRow ws={w} active={w.id === activeWs} onClick={onWs ? () => onWs(w.id) : undefined} />
+            </React.Fragment>
+          ))}
+        </div>
+        <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-sm) 0" }}>
+          <Button variant="ghost" size="sm" block leadingIcon={<Icon name="plus" />} tabIndex={-1} style={{ justifyContent: "flex-start" }}>New Workspace</Button>
+        </div>
       </div>
     </Widget>
   );
 }
+
+// The widgets down a sidebar with no bar split above them: they open with their own heading and line.
+const OPENS_ITSELF = new Set([WorkspacesWidget]);
 
 // A plugin's widget. The plugin draws inside the length the user gave it, on the bar's ground. When the plugin stops
 // (it exits, crashes or stops answering) the widget keeps its place and its length, and the host draws the stopped form
