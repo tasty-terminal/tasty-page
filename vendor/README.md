@@ -108,7 +108,7 @@ How Tasty writes. Match this voice in any copy you produce.
 **Components** (sources and types in `components/<group>/<Comp>.jsx` and `<Comp>.d.ts`; `components/index.js` re-exports them)
 
 - `core/` — Button, IconButton, Badge, Tag, Kbd, Icon (by-name glyph renderer over `icons/`)
-- `forms/` — Input, CodeArea, Select, SearchableSelect, MultiSelect, AutoComplete, Checkbox, Switch
+- `forms/` — Input, CodeArea, Select, SearchableSelect, MultiSelect, AutoComplete, Checkbox, Switch, KeyRecorder
 - `navigation/` — Tab, TreeRow, MenuItem, DrillDown
 - `feedback/` — PendingIndicator, NotificationBadge / NotificationBadgeGroup, NotificationItem, Toast, StatusDot, Spinner, LoadingOverlay, Tooltip, HelpHint, CenterState
 - `data/` — Table, ListCtrl
