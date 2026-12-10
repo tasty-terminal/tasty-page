@@ -49,6 +49,24 @@
   },
   "terms": [
     {
+      "id": "account",
+      "en": "Account",
+      "ko": "계정",
+      "ja": "アカウント",
+      "zh_hans": "账号",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "账户",
+        "帐号"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "An account used to run Claude Code or Codex."
+    },
+    {
       "id": "agent",
       "en": "Agent",
       "ko": "에이전트",
@@ -1424,6 +1442,40 @@
       "note": ""
     },
     {
+      "id": "sign-in",
+      "en": "Sign in",
+      "ko": "로그인",
+      "ja": "ログイン",
+      "zh_hans": "登录",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [
+        "登陆"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "Verb for the button or menu action that starts sign-in."
+    },
+    {
+      "id": "sign-in-noun",
+      "en": "Sign-in",
+      "ko": "로그인",
+      "ja": "ログイン",
+      "zh_hans": "登录",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "登陆"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "Use 登录 for the sign-in process and its status messages. Use 登录状态 when referring to a sign-in already present on the computer."
+    },
+    {
       "id": "spawn",
       "en": "Spawn",
       "ko": "spawn",
@@ -1529,6 +1581,24 @@
         "site"
       ],
       "note": "Keeping English clearly identifies the lowest typed container without confusing it with a panel, view or interface; color surfaces mean backgrounds."
+    },
+    {
+      "id": "system-default",
+      "en": "System default",
+      "ko": "시스템 기본값",
+      "ja": "システムの既定",
+      "zh_hans": "系统默认",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [
+        "系统默认值",
+        "系统账号"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "Label for the option that uses the product’s existing sign-in on the computer."
     },
     {
       "id": "tab",

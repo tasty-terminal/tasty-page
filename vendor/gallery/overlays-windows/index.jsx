@@ -24,6 +24,7 @@ import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
+import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
 import { WindowTabFocusSpec, PluginsTabHoverSpec } from "./window-tab-focus.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
@@ -258,6 +259,7 @@ const NAV = [
   { id: "anomaly", label: "Misc · Anomaly detection" },
   { id: "gitviewer", label: "Git viewer" },
   { id: "clipboard", label: "Clipboard viewer" },
+  { id: "agentaccounts", label: "Claude Code and Codex accounts" },
   { id: "notifications", label: "Notifications" },
   { id: "captureregion", label: "Capture region select" },
   { id: "moveresize", label: "Move & resize" },
@@ -2081,6 +2083,8 @@ function Page() {
           <Dont><b>Don't</b> add any mutate action (copy / re-copy / clear) or a master-detail type rail — this is a one-column snapshot inspector. Snapshot is taken once at open; no live polling, no history. <b>Don't</b> render the HTML payload (no live preview, no styled output) and <b>don't</b> let the type bar scroll horizontally or truncate labels with ellipsis — compact to icon-only instead.</Dont>
         </Spec>
       </Section>
+
+      <AgentAccountsSection />
 
       <Section id="notifications" title="Notifications — popup · fullscreen">
         {true ? <GalleryNotifications_Popup /> : null}

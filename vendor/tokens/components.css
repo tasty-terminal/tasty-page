@@ -1189,6 +1189,13 @@
   --tasty-transfer-footer-pad-y:    var(--tasty-space-sm); /* 2026-11-05 ground-ink rules */
   --tasty-transfer-well-pad-y:      var(--tasty-space-sm); /* 8 — failure-reason well */
   --tasty-transfer-well-pad-x:      var(--tasty-space-md); /* 2026-11-05 ground-ink rules */
+  /* Accounts popup and Resume with another account popup of the Claude Code and Codex plugins (2026-12-10) */
+  --tasty-account-popup-width:      var(--tasty-size-440); /* both popups */
+  --tasty-account-pad-x:            var(--tasty-space-md); /* 12 — header, rows, add form, footer */
+  --tasty-account-header-pad-y:     var(--tasty-space-md); /* 12 */
+  --tasty-account-row-pad-y:        var(--tasty-space-sm); /* 8 — one account row */
+  --tasty-account-footer-pad-y:     var(--tasty-space-sm); /* 8 */
+  --tasty-account-gap:              var(--tasty-space-sm); /* 8 — between a row's parts and between the add form's lines */
   --tasty-progress-height:          var(--tasty-size-4);   /* bar thickness */
   --tasty-progress-radius:          var(--tasty-radius-sm);
   --tasty-progress-track-bg:        var(--tasty-bg-app);   /* recessed track (darker than the panel) */

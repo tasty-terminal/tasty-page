@@ -5251,6 +5251,30 @@
       "$type": "dimension",
       "$value": "{semantic.space-md}"
     },
+    "account-popup-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-440}"
+    },
+    "account-pad-x": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
+    "account-header-pad-y": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
+    "account-row-pad-y": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
+    "account-footer-pad-y": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
+    "account-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
     "progress-height": {
       "$type": "dimension",
       "$value": "{primitive.size-4}"
