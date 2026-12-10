@@ -616,3 +616,182 @@ test("measureFocus reads an inset ring on its element's own fill, and an outside
   assert.deepEqual(pick(await read("outside")), { got: "#ffffff", ground: "#ffffff", below: true });
   assert.deepEqual(pick(await read("field")), { got: "#000000", ground: "#ffffff", below: false });
 });
+
+// The focus ring's clip (ringClip() in contrast-page.mjs). Each button carries its outline in its own style, so the
+// reading does not hang on :focus-visible, and is focused before measureFocus reads it, without the scroll focus()
+// would make: a clipping box scrolls a button outside it into view, as Tab does on a page.
+const clipRow = { id: "focus", kind: "edge", selector: "button", token: "ring", grade: 3, state: "focus" };
+const RESET = "body { margin: 8px; background: #ffffff } button { all: unset; display: block; box-sizing: border-box; background: #ffffff }";
+const clipOf = (tab, id) => tab.evaluate(({ x, row }) => {
+  document.getElementById(x).focus({ preventScroll: true });
+  const r = window.__contrast.measureFocus(row, { ring: { mocha: "#000000" } }, "mocha");
+  return r && "clipped" in r ? r.clipped : null;
+}, { x: id, row: clipRow });
+
+test("ringClip: a ring outside a button at its clip's corner is clipped, and one inside is not", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .box { overflow: hidden; width: 100px; height: 40px; display: flex; justify-content: flex-end; align-items: flex-end }
+    button { width: 40px; height: 20px; outline: 2px solid #000000 } #out { outline-offset: 2px } #in { outline-offset: -2px }</style>
+    <div class="box"><button id="out">a</button></div><div class="box"><button id="in">b</button></div>`);
+  const out = await clipOf(tab, "out");
+  assert.ok(out && out.lost > 0 && out.lost < out.band, JSON.stringify(out));
+  assert.equal(out.by, "body > div.box");
+  assert.equal(await clipOf(tab, "in"), null);
+});
+
+test("ringClip: a rounded clip takes the corner of an inside ring, until the button stands one radius clear of it", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .box { overflow: hidden; border: 1px solid #000000; border-radius: 8px; width: 100px; height: 40px;
+    display: flex; justify-content: flex-end; align-items: flex-end } .room { padding-inline-end: 8px }
+    button { width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: -2px }</style>
+    <div class="box"><button id="corner">a</button></div><div class="box room"><button id="clear">b</button></div>`);
+  const corner = await clipOf(tab, "corner");
+  assert.ok(corner && corner.lost > 0, JSON.stringify(corner));
+  assert.equal(await clipOf(tab, "clear"), null);
+});
+
+test("ringClip: only the clips on the containing block chain cut an absolutely placed button", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .outer { position: relative; width: 200px; height: 100px } .mid { overflow: hidden; width: 50px; height: 50px }
+    .held { position: relative } button { position: absolute; left: 100px; top: 10px; width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="outer"><div class="mid"><button id="free">a</button></div></div>
+    <div class="outer"><div class="mid held"><button id="held">b</button></div></div>`);
+  assert.equal(await clipOf(tab, "free"), null);
+  const held = await clipOf(tab, "held");
+  assert.ok(held && held.lost === held.band, JSON.stringify(held));
+});
+
+test("ringClip: overflow on one axis clips both as computed, and an inline element's overflow clips nothing", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .row { overflow-x: auto; width: 200px; height: 30px; display: flex; align-items: flex-end }
+    span.cut { overflow: hidden } button { width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="row"><button id="row">a</button></div><p style="margin: 20px"><span class="cut"><button id="inline" style="display: inline-block">b</button></span></p>`);
+  const row = await clipOf(tab, "row");
+  assert.ok(row && row.lost > 0, JSON.stringify(row));
+  assert.equal(await clipOf(tab, "inline"), null);
+});
+
+test("ringClip: lengths follow the scale of an ancestor along each axis", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .scaled { transform: scale(2, 1); transform-origin: 0 0; width: 50px }
+    .box { overflow: hidden; width: 50px; height: 30px; display: flex; justify-content: flex-end }
+    button { width: 20px; height: 10px; margin-top: 10px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="scaled"><div class="box"><button id="b">a</button></div></div>`);
+  // Past the clip's right edge the ring reaches 4px of its own, 8 on screen, over 18 rows; the 4 columns nearest the edge
+  // hold the band only in the 4 rows above and below the inner edge. Read unscaled, the same count would be 44.
+  const b = await clipOf(tab, "b");
+  assert.equal(b && b.lost, 4 * 18 + 4 * 4, JSON.stringify(b));
+});
+
+test("ringClip: a scrollbar is taken off a clip only where it takes room, and a box's fraction of a pixel is kept", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .scroll { overflow-y: scroll; width: 100px; height: 40px } .scroll > div { height: 80px }
+    .wide { width: 100px; height: 20px; outline: 2px solid #000000; outline-offset: -2px }
+    .frac { overflow: hidden; width: 100.4px; height: 30.6px; border: 1.4px solid #000000; display: flex; justify-content: flex-end; align-items: flex-end }
+    #frac { width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: -2px }</style>
+    <div class="scroll" id="sc"><div><button id="under" class="wide">a</button></div></div><div class="frac"><button id="frac">b</button></div>`);
+  const bar = await tab.evaluate(() => { const s = document.getElementById("sc"); return s.offsetWidth - s.clientWidth; });
+  t.diagnostic(`scrollbar width ${bar}`);
+  const under = await clipOf(tab, "under");
+  // A button as wide as the box runs under the scrollbar when there is one, so its inside ring is covered there.
+  if (bar >= 2) assert.ok(under && under.lost > 0, JSON.stringify(under));
+  else assert.equal(under, null);
+  assert.equal(await clipOf(tab, "frac"), null);
+});
+
+test("ringBand: the band computed for a ring matches the pixels Chromium paints", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .pad { padding: 20px; width: 100px; background: #ffffff }
+    button { width: 60px; height: 24px; outline: 2px solid rgb(255, 0, 0); background: #ffffff }
+    #r0o { outline-offset: 2px } #r0i { outline-offset: -2px } #r6 { border-radius: 6px; outline-offset: 2px }</style>
+    <div class="pad"><button id="r0o">a</button></div><div class="pad"><button id="r0i">b</button></div><div class="pad"><button id="r6">c</button></div>`);
+  for (const id of ["r0o", "r0i", "r6"]) {
+    const box = await tab.evaluate((x) => { const r = document.getElementById(x).parentElement.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }, id);
+    const png = (await tab.screenshot({ clip: box })).toString("base64");
+    const res = await tab.evaluate(async ({ x, data, at }) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(img.width, img.height);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, img.width, img.height).data;
+      const band = window.__contrast.ringBand(document.getElementById(x));
+      if (band.unknown) return { unknown: band.unknown };
+      const inside = (b, a, c) => window.__contrast.inRound(a, c, b);
+      let ring = 0, extra = 0, missing = 0;
+      for (let j = 0; j < img.height; j += 1) for (let i = 0; i < img.width; i += 1) {
+        const k = (j * img.width + i) * 4;
+        const red = px[k] >= 243 && px[k + 1] <= 12 && px[k + 2] <= 12;
+        const white = px[k] >= 243 && px[k + 1] >= 243 && px[k + 2] >= 243;
+        const cx = at.x + i + 0.5, cy = at.y + j + 0.5;
+        const want = band.bands.some((b) => inside(b.outer, cx, cy)) && !band.bands.some((b) => inside(b.inner, cx, cy));
+        if (red) ring += 1;
+        if (red && !want) extra += 1;
+        if (white && want) missing += 1;
+      }
+      return { ring, extra, missing };
+    }, { x: id, data: png, at: box });
+    assert.deepEqual([res.ring > 0, res.extra, res.missing], [true, 0, 0], `${id} ${JSON.stringify(res)}`);
+  }
+  // Shapes not checked against the paint are not known.
+  const other = await tab.evaluate(() => {
+    const b = document.getElementById("r6");
+    b.style.borderRadius = "6px 2px";
+    const odd = window.__contrast.ringBand(b).unknown;
+    b.style.borderRadius = "6px";
+    b.style.outlineOffset = "-2px";
+    const inset = window.__contrast.ringBand(b).unknown;
+    return [Boolean(odd), Boolean(inset)];
+  });
+  assert.deepEqual(other, [true, true]);
+});
+
+test("ringClip: an ancestor that may or may not hold an absolute button, and clips, leaves the clip not known", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .mid { overflow: hidden; width: 50px; height: 50px }
+    button { position: absolute; left: 100px; top: 10px; width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="mid" style="will-change: transform"><button id="unsure">a</button></div><div class="mid"><button id="sure">b</button></div>`);
+  const unsure = await clipOf(tab, "unsure");
+  assert.ok(unsure && /holds/.test(unsure.unknown), JSON.stringify(unsure));
+  assert.equal(await clipOf(tab, "sure"), null);
+});
+
+test("ringClip: a box-less wrapper that may hold an absolute button clips nothing, so the clip is known", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .outer { position: relative; width: 200px; height: 100px }
+    .wrap { display: contents; will-change: transform; overflow: hidden }
+    button { position: absolute; left: 40px; top: 20px; width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="outer"><div class="wrap"><button id="b">a</button></div></div>`);
+  assert.equal(await clipOf(tab, "b"), null);
+});
+
+test("ringClip: a box-less wrapper's scale does not grow the ring of a button inside it", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .outer { position: relative; width: 200px; height: 100px; overflow: hidden }
+    .wrap { display: contents; will-change: transform; overflow: hidden; scale: 2 }
+    button { position: absolute; right: 6px; top: 20px; width: 40px; height: 20px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="outer"><div class="wrap"><button id="b">a</button></div></div>`);
+  assert.equal(await clipOf(tab, "b"), null);
+});
+
+test("ringClip: a clip's percentage radius is used along each axis of its box", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .disc { overflow: hidden; width: 100px; height: 100px; border-radius: 50%;
+    display: flex; justify-content: center; align-items: center }
+    button { width: 24px; height: 24px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="disc"><button id="b">a</button></div>`);
+  assert.equal(await clipOf(tab, "b"), null);
+});
+
+test("ringClip: a ring whose radius CSS cuts down to fit its box is not known", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .box { overflow: hidden; width: 100px; height: 40px; display: flex; justify-content: flex-end; align-items: center }
+    button { width: 24px; height: 24px; border-radius: 999px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="box"><button id="pill">a</button></div>`);
+  const pill = await clipOf(tab, "pill");
+  assert.ok(pill && /cut down/.test(pill.unknown), JSON.stringify(pill));
+});
+
+test("ringClip: a radius of exactly half a side at a fractional place is not cut down", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .box { position: absolute; left: 0; top: 0; width: 80px; height: 80px; overflow: hidden }
+    button { margin: 20px; width: 24px; height: 24px; border-radius: 12px; transform: translate(0.1px, 0.7px); outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="box"><button id="b">a</button></div>`);
+  assert.equal(await clipOf(tab, "b"), null);
+});
+
+test("ringClip: a radius over half a side within the slack is taken at the size CSS uses", async (t) => {
+  const tab = await fixture(t, `<style>${RESET} .box { position: absolute; top: 0; width: 80px; height: 80px; overflow: hidden }
+    button { position: absolute; left: 2.5px; top: 2.5px; width: 24px; height: 24px; outline: 2px solid #000000; outline-offset: 2px }</style>
+    <div class="box" style="left: 0"><button id="over" style="border-radius: 12.004px">a</button></div>
+    <div class="box" style="left: 100px"><button id="half" style="border-radius: 12px">b</button></div>`);
+  const over = await clipOf(tab, "over"), half = await clipOf(tab, "half");
+  assert.ok(over && !over.unknown && half && half.lost > 0, JSON.stringify([over, half]));
+  assert.deepEqual([over.lost, over.band], [half.lost, half.band]);
+});

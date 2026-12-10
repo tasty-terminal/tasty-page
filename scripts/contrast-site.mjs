@@ -43,12 +43,16 @@ const LANDING_TABS = ["claude · release", "README.md"];
 export const FOCUS_PAGES = { wide: ["", "guide/getting-started/first-look/", "guide/customize/settings/"], narrow: [""] };
 // The scroll frames each focus page must reach, by the focus row's selectors for them. After the first TAB_STOPS stops the
 // walk goes on, measuring frames only, until every one listed has been measured or FRAME_TAB_LIMIT stops have passed.
+// The landing window's status bar buttons sit past those stops at its clipped bottom edge. The walk drops a selector
+// once it has measured one stop of it, so the palette chip and the theme toggle each have their own.
+const STATUS_BUTTONS = [".window .shell__status button:first-of-type", ".window .shell__status button:last-of-type"];
 export const FOCUS_FRAMES = {
   wide: {
+    "": STATUS_BUTTONS,
     "guide/getting-started/first-look/": [".table-wrap", ".anat-window"],
     "guide/customize/settings/": [".anat-settings", ".table-wrap", "pre.astro-code"],
   },
-  narrow: { "": [".window .tasty-scroll", ".window .shell__tabs .tasty-tab"] },
+  narrow: { "": [".window .tasty-scroll", ".window .shell__tabs .tasty-tab", ...STATUS_BUTTONS] },
 };
 const FRAME_TAB_LIMIT = 120;
 const SEARCH_PAGE = "guide/";
@@ -136,7 +140,7 @@ export function emptySiteTally(rules) {
   return {
     pages: 0, text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {},
     rows: Object.fromEntries(rules.rows.map((r) => [r.id, { found: 0, measured: 0, inkHits: 0, below: [], mismatch: [], notes: [] }])),
-    altsFound: {}, errors: [], passes: {}, focusMissing: [], focusFrames: [],
+    altsFound: {}, errors: [], passes: {}, focusMissing: [], focusFrames: [], focusClipped: [],
   };
 }
 
@@ -409,7 +413,8 @@ async function pointerPass(env, origin, t, rules, theme) {
 
 // Presses Tab on an open page: every stop of the first TAB_STOPS, then only the page's frames until each has been measured.
 // A frame never measured within FRAME_TAB_LIMIT stops is a focusMissing record. Each frame reading is also kept in
-// focusFrames with its page, width and frame selector. viewport names the width the page is open at.
+// focusFrames with its page, width and frame selector. A ring an ancestor's overflow cuts, or whose cut is not known, is
+// a focusClipped record; the row's ink records keep only the ink fields. viewport names the width the page is open at.
 export async function walkFocus(tab, t, rules, theme, page, where = {}, viewport = "wide") {
   const row = rules.rows.find((r) => r.state === "focus");
   if (!row) return;
@@ -423,12 +428,14 @@ export async function walkFocus(tab, t, rules, theme, page, where = {}, viewport
     const framesOnly = i >= TAB_STOPS;
     const r = await tab.evaluate(({ row: x, tokens, name, frames: f, framesOnly: only }) => window.__contrast.measureFocus(x, tokens, name, f, only), { row, tokens: rules.tokens, name: theme, frames, framesOnly });
     if (!r || (framesOnly && !r.frame)) continue;
+    const { clipped, ...reading } = r;
+    if (clipped) t.focusClipped.push({ page, viewport, at: r.at, frame: r.frame ?? null, ...clipped });
     if (r.frame) {
       left.delete(r.frame);
-      t.focusFrames.push({ page, viewport, frame: r.frame, at: r.at, inkOk: r.inkOk, below: r.below });
+      t.focusFrames.push({ page, viewport, frame: r.frame, at: r.at, inkOk: r.inkOk, below: r.below, ...(clipped ? { clipped } : {}) });
     }
     rec.found += 1;
-    recordReading(t, row, r, page, `focus ${viewport}`);
+    recordReading(t, row, reading, page, `focus ${viewport}`);
   }
   left.forEach((selector) => t.focusMissing.push({ page, viewport, selector, stops: Math.max(TAB_STOPS, FRAME_TAB_LIMIT) }));
 }
@@ -664,7 +671,7 @@ export function summarize(t, rules, theme, pageCount, report) {
     if (r.measured > 0 && r.inkHits === 0) mismatch.push(`${row.id}: no element shows ${row.token}`);
     r.notes.forEach((n) => notes.push(`${row.id}: ${n}`));
   }
-  const bad = unlocated.length + unmeasured.length + below.length + mismatch.length + t.below.length + t.picture.length + t.badExempt.length + t.errors.length + t.focusMissing.length;
+  const bad = unlocated.length + unmeasured.length + below.length + mismatch.length + t.below.length + t.picture.length + t.badExempt.length + t.errors.length + t.focusMissing.length + t.focusClipped.length;
   const measured = t.text + t.glyph + t.inputs;
   console.log(`${theme} site: pages ${t.pages} of ${pageCount} (each wide and narrow), rows ${rules.rows.length} (unlocated ${unlocated.length}, nothing measured ${unmeasured.length}, below ${below.length}, wrong ink ${mismatch.length}), text ${t.text} (generated ${t.pseudo}), shapes ${t.glyph} in ${t.svgs} svgs (${t.paintServer} gradient paints not measured), inputs ${t.inputs}, below on page ${t.below.length}, on a picture ${t.picture.length}, page errors ${t.errors.length}`);
   console.log(`  measured through a fixture, no built page has the markup: ${FIXTURE_ROWS.join(", ")}`);
@@ -673,6 +680,10 @@ export function summarize(t, rules, theme, pageCount, report) {
   unlocated.forEach((id) => console.log(`  no element for row ${id}`));
   unmeasured.forEach((id) => console.log(`  nothing measured for row ${id}`));
   t.focusMissing.forEach((m) => console.log(`  focus frame not measured on ${placeOf(m.page)} [${m.viewport}]: ${m.selector} within ${m.stops} Tab stops`));
+  // lost counts the band pixels any clip takes; by is the ancestor that takes the most of them.
+  t.focusClipped.forEach((c) => console.log(c.unknown
+    ? `  focus ring clip not known on ${placeOf(c.page)} [${c.viewport}]: ${c.at} (${c.unknown})`
+    : `  focus ring clipped on ${placeOf(c.page)} [${c.viewport}]: ${c.at} ${c.lost}/${c.band} band pixels clipped, most by ${c.by}`));
   printPerRow(below, "below");
   printPerRow(mismatch, "wrong ink");
   const seen = new Set();

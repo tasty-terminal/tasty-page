@@ -361,7 +361,10 @@ export function pageLib() {
     let sx = 1, sy = 1;
     for (let a = e; a; a = a.parentElement) {
       const s = getComputedStyle(a);
-      if ((s.zoom && s.zoom !== "1" && s.zoom !== "normal") || (s.rotate && s.rotate !== "none")) return null;
+      if (s.zoom && s.zoom !== "1" && s.zoom !== "normal") return null;
+      // A box-less element's transform does not reach its descendants.
+      if (s.display === "contents") continue;
+      if (s.rotate && s.rotate !== "none") return null;
       if (s.translate && s.translate !== "none" && parseFloat(s.translate.split(/\s+/)[2] ?? "0") !== 0) return null;
       const moved = (s.transform && s.transform !== "none") || (s.scale && s.scale !== "none");
       if (moved && parseFloat(s.transformOrigin?.split(/\s+/)[2] ?? "0") !== 0) return null;
@@ -928,22 +931,221 @@ export function pageLib() {
     const r = judgeRow(row, target, pseudo, tokens, theme);
     return r ? { reached, measured: true, ...r } : { reached, measured: false };
   };
+  // Whether a focus ring stays inside the overflow clips around its element. A rounded rectangle is { left, top, right,
+  // bottom, radii }, in viewport pixels, with radii the [horizontal, vertical] radius of its top left, top right, bottom
+  // right and bottom left corners, or null for square corners. axes: along which of x and y it bounds a point; only a
+  // rectangle bounding both has its corners rounded.
+  const inRound = (x, y, b, axes = [true, true]) => {
+    if (axes[0] && (x < b.left || x > b.right)) return false;
+    if (axes[1] && (y < b.top || y > b.bottom)) return false;
+    if (!(axes[0] && axes[1]) || !b.radii) return true;
+    const corners = [[b.left, b.top, 1, 1], [b.right, b.top, -1, 1], [b.right, b.bottom, -1, -1], [b.left, b.bottom, 1, -1]];
+    return corners.every(([cx, cy, dx, dy], i) => {
+      const [rx, ry] = b.radii[i];
+      if (!(rx > 0 && ry > 0)) return true;
+      const ox = cx + dx * rx, oy = cy + dy * ry;
+      if ((x - ox) * dx >= 0 || (y - oy) * dy >= 0) return true;
+      return ((x - ox) / rx) ** 2 + ((y - oy) / ry) ** 2 <= 1;
+    });
+  };
+  // The pixels of a ring's band, the centres of the screen's pixels inside one band's outer edge and outside that band's
+  // inner edge, counted once however many bands hold them, and how many of them lie outside one clip or more (lost).
+  // per: how many each clip takes on its own, so the counts can add up to more than lost where two clips take the same
+  // pixel. bands: [{ inner, outer }]; clips: [{ rect, axes }], one for each clipping ancestor.
+  const ringClipLoss = (bands, clips) => {
+    const per = clips.map(() => 0);
+    if (bands.length === 0) return { band: 0, lost: 0, per };
+    const edge = (side, pick) => pick(...bands.map((b) => b.outer[side]));
+    const x0 = Math.floor(edge("left", Math.min)), x1 = Math.ceil(edge("right", Math.max));
+    const y0 = Math.floor(edge("top", Math.min)), y1 = Math.ceil(edge("bottom", Math.max));
+    let band = 0, lost = 0;
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const px = x + 0.5, py = y + 0.5;
+        if (!bands.some((b) => inRound(px, py, b.outer) && !inRound(px, py, b.inner))) continue;
+        band += 1;
+        let out = false;
+        clips.forEach((c, i) => { if (!inRound(px, py, c.rect, c.axes)) { per[i] += 1; out = true; } });
+        if (out) lost += 1;
+      }
+    }
+    return { band, lost, per };
+  };
+  const CORNERS = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
+  // A corner's computed radius as [horizontal, vertical] in the element's own pixels, or null where it is not a length.
+  // box: the element's border box { w, h } in its own pixels, which turns a percentage into a length, of w across and
+  // of h down; without it a percentage is not a length either.
+  const RADIUS_PX = /^(?:\d+(?:\.\d+)?(?:e[+-]?\d+)?px|0)$/, RADIUS_PCT = /^\d+(?:\.\d+)?(?:e[+-]?\d+)?%$/;
+  const radiusOf = (s, corner, box = null) => {
+    const parts = (s[`border${corner}Radius`] || "0px").trim().split(/\s+/);
+    const used = (p, side) => (RADIUS_PX.test(p) ? parseFloat(p) : box && RADIUS_PCT.test(p) ? (parseFloat(p) / 100) * side : null);
+    const [ph, pv = ph] = parts;
+    const h = used(ph, box?.w), v = used(pv, box?.h);
+    return h === null || v === null ? null : [h, v];
+  };
+  // The band a focus outline paints, one { inner, outer } for each fragment of the element's box: the border box grown
+  // by the outline's offset, and by its offset and width. A ring around square corners is square; around rounded ones
+  // it takes the radius grown the same way, which is checked against Chromium's paint only for one radius at every
+  // corner, no more than half of each side so CSS does not cut it down, and an offset that is not negative
+  // (contrast-browser.test.mjs), so any other rounded ring is not known.
+  const ringBand = (el) => {
+    const scale = scaleOf(el);
+    if (!scale) return { unknown: `${where(el)} is turned or skewed` };
+    const frags = boxesOf(el, "border-box") ?? [];
+    if (frags.length === 0) return { unknown: `${where(el)} has no box` };
+    const s = getComputedStyle(el);
+    const width = parseFloat(s.outlineWidth) || 0, offset = parseFloat(s.outlineOffset) || 0;
+    const radii = CORNERS.map((c) => radiusOf(s, c));
+    if (radii.some((r) => !r)) return { unknown: `a corner radius of ${where(el)} is not a length` };
+    let r = 0;
+    if (radii.some(([h, v]) => h > 0 || v > 0)) {
+      r = radii[0][0];
+      if (!radii.every(([h, v]) => h === r && v === r) || offset < 0) return { unknown: `the rounded ring of ${where(el)} is a shape not checked against the paint` };
+    }
+    const [sx, sy] = scale;
+    // Screen coordinates carry float error. Within the slack the radius is taken at the size CSS uses.
+    const RADIUS_SLACK = 0.01;
+    if (r > 0 && frags.some((f) => 2 * r > (f.right - f.left) / sx + RADIUS_SLACK || 2 * r > (f.bottom - f.top) / sy + RADIUS_SLACK)) return { unknown: `the corner radius of ${where(el)} is cut down to fit its box, a ring not checked against the paint` };
+    if (r > 0) r = Math.min(r, ...frags.flatMap((f) => [(f.right - f.left) / sx / 2, (f.bottom - f.top) / sy / 2]));
+    const grow = (f, d, radius) => ({
+      left: f.left - d * sx, right: f.right + d * sx, top: f.top - d * sy, bottom: f.bottom + d * sy,
+      radii: radius > 0 ? CORNERS.map(() => [radius * sx, radius * sy]) : null,
+    });
+    return { bands: frags.map((f) => ({ inner: grow(f, offset, r && Math.max(0, r + offset)), outer: grow(f, offset + width, r && Math.max(0, r + offset + width)) })) };
+  };
+  // Which ancestors clip el: those on its chain of containing blocks whose overflow is not visible on an axis, or that
+  // contain paint. An absolute box skips ancestors up to one that holds it (positioned, or with a transform, perspective,
+  // filter or containment), a fixed box up to one that holds it without position. An ancestor with a property that may
+  // also hold such a box (the separate transform properties, backdrop-filter, will-change, container-type,
+  // content-visibility) leaves the chain not known from there; that matters only where that ancestor or one above it
+  // can clip. The root, and the body whose overflow goes to the viewport, clip nothing here, nor does a box-less
+  // ancestor or a non-replaced inline one.
+  const CONTAIN_PAINT = /\b(?:paint|strict|content)\b/;
+  const holdsFixed = (s) => (s.transform && s.transform !== "none") || (s.perspective && s.perspective !== "none") ||
+    (s.filter && s.filter !== "none") || /\b(?:layout|paint|strict|content)\b/.test(s.contain || "");
+  const holdsAbsolute = (s) => s.position !== "static" || holdsFixed(s);
+  const UNSURE_HOLDERS = [["translate", "none"], ["rotate", "none"], ["scale", "none"], ["backdropFilter", "none"], ["willChange", "auto"], ["containerType", "normal"], ["contentVisibility", "visible"]];
+  const mayHold = (s) => UNSURE_HOLDERS.some(([k, plain]) => s[k] && s[k] !== plain);
+  const mayClip = (s) => s.overflowX !== "visible" || s.overflowY !== "visible" || CONTAIN_PAINT.test(s.contain || "");
+  const clipHolders = (el) => {
+    const root = document.documentElement;
+    const rs = root && getComputedStyle(root);
+    const bodyToViewport = rs && rs.overflowX === "visible" && rs.overflowY === "visible";
+    const plain = (a) => a === root || (a === document.body && bodyToViewport);
+    const holders = [];
+    let pos = getComputedStyle(el).position;
+    for (let a = el.parentElement; a && a !== root; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.display === "contents") continue;
+      if (pos === "absolute" || pos === "fixed") {
+        if (!(pos === "absolute" ? holdsAbsolute(s) : holdsFixed(s))) {
+          if (!mayHold(s)) continue;
+          for (let b = a; b && b !== root; b = b.parentElement) {
+            const bs = getComputedStyle(b);
+            if (bs.display === "contents") continue;
+            if (!plain(b) && mayClip(bs)) return { holders, unknown: `whether ${where(a)} holds an ${pos} box is not known` };
+          }
+          return { holders };
+        }
+      }
+      pos = s.position;
+      if (plain(a) || !mayClip(s)) continue;
+      if (s.display === "inline" && a.namespaceURI !== "http://www.w3.org/2000/svg" && !REPLACED.test(a.tagName)) continue;
+      holders.push(a);
+    }
+    return { holders };
+  };
+  // The clip of one ancestor: its padding box, less a scrollbar where one takes room, rounded by its inner radii where
+  // it clips both axes. A scrollbar takes room where the box scrolls along that axis and its offset and client sizes,
+  // less the rounded border, differ by 2px or more: a 1px difference can come of rounding the two sizes apart.
+  const clipOf = (a) => {
+    const s = getComputedStyle(a);
+    const paint = CONTAIN_PAINT.test(s.contain || "");
+    if (!paint && ((s.overflowX === "clip" && s.overflowY === "visible") || (s.overflowX === "visible" && s.overflowY === "clip"))) return { unknown: `${where(a)} clips one axis and shows the other` };
+    if (s.overflowClipMargin && s.overflowClipMargin !== "0px") return { unknown: `${where(a)} has an overflow clip margin` };
+    const scale = scaleOf(a);
+    const boxes = boxesOf(a, "padding-box");
+    if (!scale || !boxes || boxes.length === 0) return { unknown: `the box of ${where(a)} is not known` };
+    if (boxes.length > 1) return { unknown: `${where(a)} is broken into ${boxes.length} boxes` };
+    const [sx, sy] = scale;
+    const axes = [s.overflowX !== "visible" || paint, s.overflowY !== "visible" || paint];
+    const border = (d) => parseFloat(s[`border${d}Width`]) || 0;
+    const rect = { ...boxes[0], radii: null };
+    const scrolls = (o, more) => o === "scroll" || (o === "auto" && more);
+    const barY = a.offsetWidth - a.clientWidth - Math.round(border("Left") + border("Right"));
+    const barX = a.offsetHeight - a.clientHeight - Math.round(border("Top") + border("Bottom"));
+    if (barY >= 2 && scrolls(s.overflowY, a.scrollHeight > a.clientHeight)) {
+      if (s.direction === "rtl") rect.left += barY * sx; else rect.right -= barY * sx;
+    }
+    if (barX >= 2 && scrolls(s.overflowX, a.scrollWidth > a.clientWidth)) rect.bottom -= barX * sy;
+    if (axes[0] && axes[1]) {
+      const [f] = a.getClientRects();
+      const w = (f.right - f.left) / sx, h = (f.bottom - f.top) / sy;
+      const radii = CORNERS.map((c) => radiusOf(s, c, { w, h }));
+      if (radii.some((r) => !r)) return { unknown: `a corner radius of ${where(a)} is not a length` };
+      if (radii.some(([h, v]) => h > 0 || v > 0)) {
+        // Radii that add up to more than a side are scaled down together, as CSS does.
+        const [tl, tr, br, bl] = radii;
+        const sums = [[w, tl[0] + tr[0]], [w, bl[0] + br[0]], [h, tl[1] + bl[1]], [h, tr[1] + br[1]]];
+        const k = Math.min(1, ...sums.filter(([, sum]) => sum > 0).map(([side, sum]) => side / sum));
+        const sides = [["Left", "Top"], ["Right", "Top"], ["Right", "Bottom"], ["Left", "Bottom"]];
+        rect.radii = radii.map(([rh, rv], i) => [Math.max(0, rh * k - border(sides[i][0])) * sx, Math.max(0, rv * k - border(sides[i][1])) * sy]);
+      }
+    }
+    return { by: a, rect, axes };
+  };
+  // Whether el's focus outline is cut by an ancestor's overflow clip: null where no ancestor clips it or none of its
+  // band is lost; { lost, band, by } where some is, lost counting the band pixels outside one clip or more and by naming
+  // the ancestor that takes the most; { unknown } where an ancestor can clip it but what it cuts cannot be worked out.
+  const ringClip = (el) => {
+    const { holders, unknown } = clipHolders(el);
+    if (unknown) return { unknown };
+    if (holders.length === 0) return null;
+    const last = holders[holders.length - 1];
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if ((s.clip && s.clip !== "auto") || (s.clipPath && s.clipPath !== "none") || (s.maskImage && s.maskImage !== "none")) return { unknown: `${where(e)} is clipped or masked` };
+      if (e === last) break;
+    }
+    const ring = ringBand(el);
+    if (ring.unknown) return ring;
+    const clips = [];
+    for (const a of holders) {
+      const c = clipOf(a);
+      if (c.unknown) return c;
+      clips.push(c);
+    }
+    const { band, lost, per } = ringClipLoss(ring.bands, clips);
+    if (lost === 0) return null;
+    return { lost, band, by: where(clips[per.indexOf(Math.max(...per))].by) };
+  };
+  // A reading of an outline that paints carries its clip: not an input, which shows focus by its border, and an outline
+  // whose color, through the element's and its ancestors' opacity, is not transparent. The reading is kept as it is.
+  const withClip = (el, r) => {
+    if (!r || el.tagName === "INPUT") return r;
+    const cs = getComputedStyle(el);
+    const ink = parse(cs.outlineColor);
+    if (cs.outlineStyle === "none" || !(parseFloat(cs.outlineWidth) > 0) || !ink || !(ink[3] * opacityOf(el) > 0)) return r;
+    const clipped = ringClip(el);
+    return clipped ? { ...r, clipped } : r;
+  };
   // frames: the selectors of the scroll frames this page samples. A frame must show its ring: a focus-visible outline that
   // is not none and has a width. A frame with the ring off or no paint is a wrong ink record, not a skip, so the next frame
   // of its kind cannot hide it. Other stops keep the row's reading, as an input shows focus by its border.
-  // framesOnly: past the ordinary stops, any other stop is left unjudged.
+  // framesOnly: past the ordinary stops, any other stop is left unjudged. A reading of a painted outline carries
+  // clipped where an ancestor's overflow cuts the ring (withClip(), ringClip()).
   const measureFocus = (row, tokens, theme, frames = [], framesOnly = false) => {
     const el = document.activeElement;
     if (!el || el === document.body || !outsideGallery(el) || !el.matches(row.selector)) return null;
     const frame = frames.find((f) => el.matches(f)) ?? null;
-    if (!frame) return framesOnly ? null : judgeRow(row, el, null, tokens, theme);
+    if (!frame) return framesOnly ? null : withClip(el, judgeRow(row, el, null, tokens, theme));
     const cs = getComputedStyle(el);
     const ringOn = el.matches(":focus-visible") && cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
     const r = ringOn ? judgeRow(row, el, null, tokens, theme) : null;
-    return r ? { ...r, frame } : { frame, at: where(el), got: "none", ground: "none", ratio: 0, inkOk: false, below: false };
+    return r ? withClip(el, { ...r, frame }) : { frame, at: where(el), got: "none", ground: "none", ratio: 0, inkOk: false, below: false };
   };
 
-  return { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, opacityOf, visible, svgInks, shapeInks, rowInks, rowShown, judgeInks, judgeSvgPart, judgeNoSvgPaint, inkOn, measureRows, scan, alternatives, pseudoOf, bare, pick, aim, measureAimed, measureFocus, measureMarks, inClosedSlot, textColorOf, slotFill };
+  return { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, opacityOf, visible, svgInks, shapeInks, rowInks, rowShown, judgeInks, judgeSvgPart, judgeNoSvgPaint, inkOn, measureRows, scan, alternatives, pseudoOf, bare, pick, aim, measureAimed, measureFocus, inRound, ringClipLoss, ringBand, ringClip, measureMarks, inClosedSlot, textColorOf, slotFill };
 }
 
 export const installPageLib = (tab) => tab.addScriptTag({ content: `window.__contrast = (${pageLib})();` });
