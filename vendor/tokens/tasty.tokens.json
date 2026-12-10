@@ -5166,7 +5166,7 @@
     },
     "fh-when-width": {
       "$type": "dimension",
-      "$value": "{primitive.size-56}"
+      "$value": "{primitive.size-64}"
     },
     "fh-remote-fg": {
       "$type": "color",

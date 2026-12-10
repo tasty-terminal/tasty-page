@@ -1349,7 +1349,7 @@ function FhRow({ h, sel, dim }) {
           <span style={{ flex: "none", color: plugin ? "var(--tasty-accent-agent-raised)" : "var(--tasty-text-muted)" }}>{FH_OWNER_WORD[h.owner]}</span>
           <span data-ink-grade="none" data-ink-why="ornament" style={{ flex: "none", color: "var(--tasty-text-disabled)" }}>·</span>
           <span style={{ fontFamily: "var(--tasty-font-mono)", overflow: "hidden", textOverflow: "ellipsis" }}>{idText}</span>
-          {h.when && <><span data-ink-grade="none" data-ink-why="ornament" style={{ flex: "none", color: "var(--tasty-text-disabled)" }}>·</span><span style={{ flex: "none", width: "var(--tasty-fh-when-width)" }}>{h.when}</span></>}
+          {h.when && <><span data-ink-grade="none" data-ink-why="ornament" style={{ flex: "none", color: "var(--tasty-text-disabled)" }}>·</span><span style={{ flex: "none", width: "var(--tasty-fh-when-width)", fontFamily: "var(--tasty-font-mono)" }}>{h.when}</span></>}
         </div>
       </div>
       {h.dflt && <Tag variant="accent">default</Tag>}

@@ -1147,10 +1147,11 @@
   --tasty-notifications-popup-width:  var(--tasty-size-352);  /* notifications popup default width (352 × 400) — the one popup with a fullscreen stage today */
   /* File HANDLER picker — the Recent row's trailing "when" fragment. The column
      is RESERVED at the widest vocabulary member (the absolute date, 10 mono
-     D2Coding chars at 11px = 55) so a bucket change while the popup is open — it recomputes
-     every frame — never reflows the id beside it. The when never shrinks and
-     never drops: the id yields, it already has a front-elision rule. */
-  --tasty-fh-when-width:              var(--tasty-size-56);
+     D2Coding chars at 11px: 55 in a browser, 60 in the app, where each glyph advances a
+     whole 6px) so a bucket change while the popup is open — it recomputes
+     every frame — never reflows the id beside it. 64 is the smallest size step that holds 60.
+     The when never shrinks and never drops: the id yields, it already has a front-elision rule. */
+  --tasty-fh-when-width:              var(--tasty-size-64);
   /* File HANDLER picker — remote mark. When the target is a path on a mirror's remote
      host, the header's path line leads with remote glyph + host in the remote hue (the
      explorer host mark form, no fill). The mark is capped and end-elided on its own;
