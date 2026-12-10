@@ -321,6 +321,21 @@ function WideBlocks() {
   );
 }
 
+// A diagram that is not drawn: its place shows the fence's source as any code block, unhighlighted, as the desktop's
+// suppressErrors leaves it. source: the fence's lines.
+const DIAGRAM_OK = ["flowchart LR", "  phone[Tasty on Android] -->|SSH| host[build-box]", "  host -->|SFTP| docs[README.md]"];
+const DIAGRAM_BROKEN = ["flowchart LR", "  phone[Tasty on Android] -->|SSH| host[build-box", "  host -->|SFTP| docs[README.md]"];
+function DiagramSource({ source }) {
+  return (
+    <Bed>
+      <H n={2} first>Connection</H>
+      <p style={para}>The phone reaches the host over SSH and reads the files over SFTP.</p>
+      <Pre lines={source} />
+      <p style={para}>Text after the diagram.</p>
+    </Bed>
+  );
+}
+
 export function RemoteDocsSection() {
   return (
     <Section id="remote-docs" title="Document viewer">
@@ -415,6 +430,14 @@ export function RemoteDocsSection() {
             <Cluster label="Phone: the heading ladder, quotes, math and a diagram"><Phone><DocPage name="style.md"><StyleSheet /></DocPage></Phone></Cluster>
             <Cluster label="Phone: a wide table and code block scroll in their own box"><Phone><DocPage name="settings.md"><WideBlocks /></DocPage></Phone></Cluster>
           </Stage>
+          <Views>
+            <View name="doc-diagram-error" label="A diagram mermaid cannot read, here a bracket left open: its place shows the fence's source as a code block, with no band and no words">
+              <Phone><DocPage name="connect.md"><DiagramSource source={DIAGRAM_BROKEN} /></DocPage></Phone>
+            </View>
+            <View name="doc-diagram-no-mermaid" label="A WebView that cannot run mermaid, such as WebView 74 on API 29: every diagram shows its source the same way">
+              <Phone><DocPage name="connect.md"><DiagramSource source={DIAGRAM_OK} /></DocPage></Phone>
+            </View>
+          </Views>
           <SpecTable head={["Element", "Android value", "From"]} mono={[1]}
             rows={[
               ["Bed", "md-doc-bg: the focused document bed, Mocha black, Latte white. Tables take the focused row and zebra fills", "Desktop, focused: the viewer is the page in front, so its bed does not change"],
@@ -434,6 +457,7 @@ export function RemoteDocsSection() {
               ["Image", "At most the column's width. One that did not load: the failed image box, its words in accent-danger-raised and its address in text-muted-raised", "Desktop; the raised inks for the code ground in Latte are Android's"],
               ["Math", "KaTeX's own style and fonts, bundled; inline math at 1.21 em of the body, display math in its own line, scrolling sideways when wider than the column", "Desktop, with the sideways scroll"],
               ["Diagram", "mermaid, dark theme on Mocha and default on Latte, at most the column's width", "Desktop"],
+              ["Diagram not drawn", "Whatever stops it: mermaid cannot read the source, the WebView cannot run mermaid, or the WebView that draws the diagram stops. Its place shows the fence's source as a code block, with the code block's values above and no highlight; no band, no words, no failed box (doc-diagram-error, doc-diagram-no-mermaid). The rest of the document is drawn as usual", "Desktop: mermaid's suppressErrors leaves the source block, and the highlighter skips mermaid fences"],
               ["HTML and SVG", "No Tasty style. Ground: the WebView's white, under the document's own; margins: the WebView's own (8 for an HTML body, none for an SVG). The WebView does not darken them", "Android: a page written for a white ground stays readable"],
             ]} />
           <Prose k="remoteDocStyleNote" />
