@@ -88,6 +88,7 @@ LITERALS = {
     "workflow-edge-dash-reduce": "dash",
     "workflow-edge-dash-binding": "dash",
     "workflow-edge-dash-transition": "dash",
+    "workflow-edge-dash-from-job": "dash",
 }
 LENGTH = r"(?:0|-?[0-9]+px)"
 BLUR = r"(?:0|[0-9]+px)"

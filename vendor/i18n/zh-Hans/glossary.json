@@ -719,6 +719,21 @@
       "note": ""
     },
     {
+      "id": "human-input",
+      "en": "Human input",
+      "ko": "사람의 입력",
+      "ja": "手動入力",
+      "zh_hans": "人工输入",
+      "kind": "agent",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "A task kind that waits for a person's answer without starting a process or session."
+    },
+    {
       "id": "ipc",
       "en": "IPC",
       "ko": "IPC",
@@ -732,6 +747,23 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "job",
+      "en": "Job",
+      "ko": "잡",
+      "ja": "ジョブ",
+      "zh_hans": "作业",
+      "kind": "agent",
+      "translate": true,
+      "avoid": [
+        "任务"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "A workflow run contains jobs. Each job is one task graph."
     },
     {
       "id": "json",

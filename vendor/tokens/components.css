@@ -1711,6 +1711,15 @@
   --tasty-workflow-edge-transition:         var(--tasty-accent-route-raised); /* 2026-11-05 ground-ink rules */
   --tasty-workflow-edge-dash-transition:    10 4;                       /* @kind other */ /* long dash */
   --tasty-workflow-edge-selected-width:     var(--tasty-focus-ring-width); /* the SELECTED transition draws 2 */
+  --tasty-workflow-edge-from-job:           var(--tasty-workflow-edge-binding); /* job result handed to a task: data, as binding */
+  --tasty-workflow-edge-dash-from-job:      8 2 2 2 2 2;                /* @kind other */ /* dash-dot-dot: binding's dash-dot with a second dot */
+  --tasty-workflow-job-padding:             var(--tasty-space-md);      /* 12 between a job frame's edge and its task graph */
+  --tasty-workflow-job-head-height:         var(--tasty-size-24);       /* job frame header band: name, state glyph and label */
+  --tasty-workflow-edge-lane-needs:         var(--tasty-space-md);      /* 12 into the gap after a job layer: where a needs edge turns */
+  --tasty-workflow-edge-lane-from-job:      var(--tasty-size-20);       /* 20 into the gap after a job layer: where a from_job edge turns */
+  --tasty-workflow-edge-port-gap:           var(--tasty-space-sm);      /* 8: least distance between a from_job stretch and another stretch beside it, and its step */
+  --tasty-workflow-edge-frame-gap:          var(--tasty-space-sm);      /* 8: least distance between an edge that skips layers and the frames of the layers it passes */
+  --tasty-workflow-edge-lane-step:          var(--tasty-space-sm);      /* 8 between from_job lanes in one gap: a turn whose lane is taken moves out by this */
   --tasty-toast-stack-offset-bottom-settings: var(--tasty-size-64); /* Settings window-scope stack: footer 52 + 12. ON-SCALE — the footer is inside the UI zoom */
   /* 2026-10-07 (batch 4) */
   --tasty-tools-menu-min-width:        var(--tasty-size-160);      /* Tools menu grows to its longest label; 160 is the floor */

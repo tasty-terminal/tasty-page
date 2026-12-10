@@ -10,8 +10,11 @@ import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, nodeLook, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sLabel, WORKFLOW_LIST, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H, WORKFLOW_BUILD } from "./workflow_view.jsx";
+import { WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf } from "./workflow_view.jsx";
+import { wr } from "./workflow_run_copy.js";
 import { Scrim } from "./shared.jsx";
 import { GraphCanvas, GraphDrawer, DrawerRow, DrawerRows, lodOf } from "./graph_view.jsx";
+import { wrCount } from "./workflow_run_copy.js";
 
 // Tasty UI kit — Workflow canvas + the two surfaces that host it.
 // Load AFTER workflow_view.jsx (parts) and overlays/shared.jsx (Scrim).
@@ -28,11 +31,61 @@ import { GraphCanvas, GraphDrawer, DrawerRow, DrawerRows, lodOf } from "./graph_
 // edges and card. pan = drag empty canvas (or middle-drag anywhere) · plain wheel = pan ·
 // zoom = Ctrl/⌘ + wheel · select = click a node · click empty canvas or Esc clears.
 // drawer = (cover) => node: the open node detail, laid over the canvas.
-function workflowEdges(workflow, g, dir) {
+// 2026-12-10 (runs): two more kinds of edge. needs: job frame → job frame, the depends_on look (a job waits for a job as a
+// task waits for a task), from the source frame's centre to the target frame's centre. from_job: job frame → the task
+// whose input is that job's result, entering the task under its frame header.
+// The routes are runLayout's (routeJobs in workflow_view.jsx): both relations turn only in the gaps between layers, on
+// their own lanes, an edge that skips layers crosses them on a corridor clear of every frame it passes, and a from_job
+// edge keeps edge-port-gap 8 from every needs stretch and every other from_job stretch beside it, so a solid needs line
+// never fills a from_job dash, two from_job dashes never run as one, and no edge enters a frame but its source and its
+// target. g.frames and g.routes are Maps by job id and edge key.
+// Dead path only where the relation is actually blocked: a needs edge whose job cannot open from it (the target's start
+// condition is all_succeeded and this needed job ended other than succeeded, or the target lists it as blocking); a
+// from_job edge into a task that will not run (skipped or cancelled). A failed job's result is still read, so leaving a
+// failed job is not by itself a dead path.
+// pts: a route's turning points; each corner is rounded by r, or by half the shorter of its two segments
+function routePath(pts, r = 4) {
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], p = pts[i], b = pts[i + 1];
+    const la = Math.abs(p.x - a.x) + Math.abs(p.y - a.y), lb = Math.abs(b.x - p.x) + Math.abs(b.y - p.y);
+    const k = Math.min(r, la / 2, lb / 2);
+    const ux = Math.sign(p.x - a.x), uy = Math.sign(p.y - a.y), vx = Math.sign(b.x - p.x), vy = Math.sign(b.y - p.y);
+    d += ` L${p.x - ux * k},${p.y - uy * k} Q${p.x},${p.y} ${p.x + vx * k},${p.y + vy * k}`;
+  }
+  const z = pts[pts.length - 1];
+  return `${d} L${z.x},${z.y}`;
+}
+function jobEdges(workflow, g, dir) {
   const td = dir !== "lr";
   const out = [];
+  const job = new Map(workflow.jobs.map((j) => [j.id, j]));
+  const edge = (key, from, to, rest) => {
+    const pts = g.routes && g.routes.get(key);
+    if (pts) out.push({ key, from, to, s: pts[0], t: pts[pts.length - 1], td, d: routePath(pts), ...rest });
+  };
+  for (const j of workflow.jobs) {
+    for (const nd of j.needs || []) {
+      if (!job.has(nd)) continue;
+      const blocked = (j.blocking || []).some((b) => b.job === nd)
+        || ((j.when || "all_succeeded") === "all_succeeded" && JOB_DEAD.has(job.get(nd).state));
+      edge(`job:${nd}->job:${j.id}`, `job:${nd}`, `job:${j.id}`, { dim: blocked, color: WORKFLOW_REL.depends_on.color, dash: null });
+    }
+  }
   for (const n of workflow.nodes) {
     for (const [from, rel] of n.deps || []) {
+      if (rel !== "from_job") continue;
+      edge(`job:${from}->${n.id}`, `job:${from}`, n.id, { dim: DIM_STATUS.has(n.status), color: WORKFLOW_REL.from_job.color, dash: WORKFLOW_REL.from_job.dash });
+    }
+  }
+  return out;
+}
+function workflowEdges(workflow, g, dir) {
+  const td = dir !== "lr";
+  const out = workflow.jobs ? jobEdges(workflow, g, dir) : [];
+  for (const n of workflow.nodes) {
+    for (const [from, rel] of n.deps || []) {
+      if (rel === "from_job") continue;
       const a = g.pos[from], b = g.pos[n.id];
       if (!a || !b) continue;
       const s = td ? { x: a.x + NODE_W / 2, y: a.y + NODE_H } : { x: a.x + NODE_W, y: a.y + NODE_H / 2 };
@@ -44,14 +97,17 @@ function workflowEdges(workflow, g, dir) {
   }
   return out;
 }
-function WorkflowCanvas({ workflow, dir = "td", onDirChange, selected, onSelect, minimap = true, chrome = true, drawer = null, banner = null, still, style }) {
-  const g = React.useMemo(() => workflowLayout(workflow, dir), [workflow, dir]);
+function WorkflowCanvas({ workflow, dir = "td", onDirChange, selected, onSelect, minimap = true, chrome = true, drawer = null, banner = null, still, style, lang = "en" }) {
+  const g = React.useMemo(() => (workflow.jobs ? runLayout(workflow, dir) : workflowLayout(workflow, dir)), [workflow, dir]);
   const edges = React.useMemo(() => workflowEdges(workflow, g, dir), [workflow, g, dir]);
+  const nodes = React.useMemo(() => withJobs(workflow), [workflow]);
+  const frames = workflow.jobs ? (sel) => workflow.jobs.map((j) => g.frames.has(j.id) && (
+    <JobFrame key={j.id} job={j} frame={g.frames.get(j.id)} workflow={workflow} selected={sel === `job:${j.id}`} onSelect={onSelect} lang={lang} />)) : null;
   return (
-    <GraphCanvas g={g} nodes={workflow.nodes} edges={edges} dir={dir} onDirChange={onDirChange} selected={selected} onSelect={onSelect}
-      minimap={minimap} chrome={chrome} drawer={drawer} still={still}
+    <GraphCanvas g={g} nodes={nodes} edges={edges} dir={dir} onDirChange={onDirChange} selected={selected} onSelect={onSelect}
+      minimap={minimap} chrome={chrome} drawer={drawer} still={still} frames={frames}
       banner={banner || (workflow.cycle ? <CycleBanner ids={workflow.cycle} /> : null)} style={style}
-      renderNode={(n, lod, sel) => <WorkflowNode node={n} lod={lod} selected={sel} dimmed={DIM_STATUS.has(n.status)} onSelect={onSelect} />} />
+      renderNode={(n, lod, sel) => <WorkflowNode node={n} lod={lod} selected={sel} dimmed={DIM_STATUS.has(n.status)} onSelect={onSelect} lang={lang} />} />
   );
 }
 
@@ -78,13 +134,187 @@ function LogBlock({ label, text, max, onCopy }) {
   );
 }
 
-function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cover = false }) {
-  const node = workflow.nodes.find((n) => n.id === id);
-  if (!node) return null;
-  const st = nodeLook(node);
+// A row that jumps the selection: a task (dependency, waiting-on) or a job (needs, blocking, from_job source).
+function JumpRow({ glyph, glyphColor, name, tail, onClick }) {
+  return (
+    <button type="button" onClick={onClick}
+      style={{ appearance: "none", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center",
+        gap: "var(--tasty-space-sm)", minWidth: 0, height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-space-xs)",
+        border: "none", borderRadius: "var(--tasty-radius-sm)", background: "transparent",
+        fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
+      <span aria-hidden="true" style={{ flex: "none", width: "var(--tasty-size-12)", fontFamily: "var(--tasty-font-mono)", color: glyphColor }}>{glyph}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+      {tail && <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
+        color: "var(--tasty-text-muted)" }}>{tail}</span>}
+    </button>
+  );
+}
+const capStyle = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
+const bodyStyle = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)", overflowWrap: "anywhere" };
+const Group = ({ children }) => <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>{children}</div>;
+// The awaiting notice box: the needs-input wash and edge, primary ink (the existing awaiting notice's recipe).
+const AwaitBox = ({ children }) => (
+  <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", boxSizing: "border-box",
+    padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
+    border: "var(--tasty-border-width) solid var(--tasty-workflow-phase-awaiting)", background: "var(--tasty-workflow-phase-awaiting-bg)" }}>{children}</div>
+);
+const AwaitText = ({ children }) => <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</span>;
+// A bounded, scrolling, copyable text box on the log bed: wrap = prose (the question), else one command wrapped anywhere.
+// Both keep the text's spaces and line breaks as received (pre-wrap): a command is shown exactly as given.
+function TextBox({ text, prose, max }) {
+  return (
+    <div className="tasty-scroll" style={{ margin: 0, maxHeight: max, overflow: "auto", boxSizing: "border-box",
+      padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-workflow-detail-log-bg)",
+      fontFamily: prose ? "var(--tasty-font-ui)" : "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)",
+      lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)",
+      whiteSpace: "pre-wrap", wordBreak: prose ? "normal" : "break-all", overflowWrap: "anywhere" }}>{text}</div>
+  );
+}
+
+// ── Input wait (2026-12-10) ──────────────────────────────────────────
+// One block for the three sources that carry an answer command. node = a human input task (no process, no session);
+// declared = an agent or run task that declared a wait (agent: Open session too, as it has a session); provider = the
+// session's own prompt (the existing notice above, answered in the session, no command). The screen has no answer
+// field: the user answers with the command, shown whole (wrapped, never cut) with a copy button.
+//   open             notice (awaiting box) · Question · Choices · Deadline · Answer with
+//   deadline passed  the notice says so and takes the command's place: an answer is refused (wait_closed) until the
+//                    runner closes the wait
+//   answered         declared agent wait answered before its turn ended: a plain note, the card is plain running
+function InputWaitBlock({ node, lang = "en", onOpenSession }) {
+  const w = node.wait;
+  if (!w) return null;
+  if (w.state === "answered") return <span style={bodyStyle}>{wr("workflow.input.answered_note", lang)}</span>;
+  const agent = w.source === "declared" && node.kind === "agent";
+  const notice = w.source === "node" ? wr("workflow.input.notice_node", lang, w.since)
+    : agent ? wr("workflow.input.notice_declared_agent", lang, node.provider || "Claude", w.since)
+    : wr("workflow.input.notice_declared_run", lang, w.since);
+  return (
+    <>
+      <AwaitBox>
+        <AwaitText>{w.deadline_passed ? wr("workflow.input.deadline_passed_notice", lang, w.deadline) : notice}</AwaitText>
+        {agent && !w.deadline_passed && <span style={{ display: "flex" }}><Button size="sm" variant="secondary" onClick={onOpenSession}>{wr("workflow.detail.open_session", lang)}</Button></span>}
+      </AwaitBox>
+      {w.prompt && (
+        <Group>
+          <span style={capStyle}>{wr("workflow.input.prompt", lang)}</span>
+          <TextBox text={w.prompt} prose max="var(--tasty-workflow-detail-log-max-height)" />
+        </Group>
+      )}
+      {w.choices && w.choices.length > 0 && (
+        <Group>
+          <span style={capStyle}>{wr("workflow.input.choices", lang)}</span>
+          <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: "var(--tasty-space-md)", rowGap: "var(--tasty-space-xs)", alignItems: "baseline" }}>
+            {w.choices.map((c) => (
+              <React.Fragment key={c.key}>
+                <dt style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)" }}>{c.key}</dt>
+                <dd style={{ margin: 0, minWidth: 0, ...bodyStyle }}>{c.label}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        </Group>
+      )}
+      {w.deadline && (
+        <DrawerRows>
+          <DetailRow k={wr("workflow.input.deadline", lang)} v={w.deadline_passed ? w.deadline : `${w.deadline} · ${wr("workflow.input.time_left", lang, w.left)}`} mono />
+        </DrawerRows>
+      )}
+      {!w.deadline_passed && w.answer_command && (
+        <Group>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            <span style={{ flex: 1, ...capStyle }}>{wr("workflow.input.answer_with", lang)}</span>
+            <IconButton size="sm" aria-label={wr("workflow.input.copy_command", lang)} title={wr("workflow.input.copy_command", lang)}><Icon name="copy" /></IconButton>
+          </div>
+          <TextBox text={w.answer_command} />
+        </Group>
+      )}
+    </>
+  );
+}
+
+// ── Job detail (2026-12-10) ──────────────────────────────────────────
+// Clicking a job frame's header opens the same drawer with the job: state + Job tag, the deferred-result notice,
+// start condition · tasks · job id, the jobs it needs (rows jump to the job), and the why sections: not started (the
+// needed jobs that ended without meeting the condition, with their state) and still active (the tasks that are not
+// final, with their state; rows jump to the task).
+function JobDetailBody({ workflow, job, lang = "en", onSelect }) {
+  const lk = jobLook(job, lang);
+  const byJob = Object.fromEntries(workflow.jobs.map((j) => [j.id, j]));
+  const tasks = workflow.nodes.filter((n) => n.job === job.id);
+  const final = tasks.filter((n) => DONE_STATUS.has(n.status)).length;
+  const jobRow = (id, state) => {
+    const j = byJob[id] || { id, name: id, state };
+    const jl = jobLook({ ...j, state: state || j.state, judgment_pending: false }, lang);
+    return <JumpRow key={id} glyph={jl.glyph} glyphColor={jl.lbl} name={j.name} tail={jl.label} onClick={() => onSelect && onSelect(`job:${id}`)} />;
+  };
+  return (
+    <>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-xs)" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)",
+          fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: lk.lbl }}>
+          <span aria-hidden="true">{lk.glyph}</span>{lk.label}
+        </span>
+        <Tag>{wr("workflow.job_detail.kind_tag", lang)}</Tag>
+      </div>
+      {job.judgment_pending && <span style={bodyStyle}>{wr("workflow.job_detail.judgment_pending_notice", lang)}</span>}
+      <DrawerRows>
+        <DetailRow k={wr("workflow.job_detail.start_condition", lang)} v={wr(`workflow.job_detail.when.${job.when || "all_succeeded"}`, lang)} />
+        <DetailRow k={wr("workflow.job_detail.tasks", lang)} v={wr("workflow.job_detail.tasks_value", lang, final, tasks.length)} mono />
+        <DetailRow k={wr("workflow.job_detail.job_id", lang)} v={job.id} mono />
+      </DrawerRows>
+      {job.state === "not_started" && job.blocking && (
+        <Group>
+          <span style={capStyle}>{wr("workflow.job_detail.why_not_started", lang)}</span>
+          <span style={bodyStyle}>{wr("workflow.job_detail.not_started_body", lang)}</span>
+          {job.blocking.map((b) => jobRow(b.job, b.state))}
+        </Group>
+      )}
+      {job.state === "active" && job.waiting_on && job.waiting_on.length > 0 && (
+        <Group>
+          <span style={capStyle}>{wr("workflow.job_detail.why_active", lang)}</span>
+          <span style={bodyStyle}>{wr("workflow.job_detail.why_active_body", lang)}</span>
+          {job.waiting_on.map((t) => {
+            const n = workflow.nodes.find((x) => x.id === t.task) || { id: t.task, name: t.task, status: t.state };
+            return <JumpRow key={t.task} glyph={WORKFLOW_STATUS[t.state].glyph} glyphColor={sLabel(t.state)} name={n.name} tail={WORKFLOW_STATUS[t.state].label} onClick={() => onSelect && onSelect(t.task)} />;
+          })}
+        </Group>
+      )}
+      <Group>
+        <span style={capStyle}>{wr("workflow.job_detail.needs", lang)}{job.needs && job.needs.length ? ` · ${job.needs.length}` : ""}</span>
+        {job.needs && job.needs.length
+          ? job.needs.map((id) => jobRow(id))
+          : <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-placeholder)" }}>{wr("workflow.job_detail.needs_none", lang)}</span>}
+      </Group>
+    </>
+  );
+}
+
+function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cover = false, lang = "en" }) {
+  if (id && id.startsWith("job:") && workflow.jobs) {
+    const job = workflow.jobs.find((j) => `job:${j.id}` === id);
+    if (!job) return null;
+    const jbody = <JobDetailBody workflow={workflow} job={job} lang={lang} onSelect={onSelect} />;
+    if (frame === "panel") {
+      return (
+        <div style={{ position: "relative", flex: "none", width: "var(--tasty-graph-drawer-width)", alignSelf: "stretch", overflow: "hidden" }}>
+          <GraphDrawer title={job.name} onClose={onClose}>{jbody}</GraphDrawer>
+        </div>
+      );
+    }
+    return <GraphDrawer title={job.name} onClose={onClose} cover={cover}>{jbody}</GraphDrawer>;
+  }
+  const raw = workflow.nodes.find((n) => n.id === id);
+  if (!raw) return null;
+  const job = workflow.jobs && raw.job ? workflow.jobs.find((j) => j.id === raw.job) : null;
+  const node = job ? { ...raw, jobName: job.name, jobState: job.state } : raw;
+  const st = nodeLook(node, lang);
   const kind = WORKFLOW_KIND[node.kind] || WORKFLOW_KIND.run;
-  const awaiting = node.status === "running" && node.phase === "awaiting_input";
-  const deps = (node.deps || []).map(([from, rel]) => ({ rel, node: workflow.nodes.find((n) => n.id === from) })).filter((d) => d.node);
+  // the provider wait (the session's own prompt) keeps the existing notice; the waits with a command take InputWaitBlock
+  const awaiting = node.status === "running" && node.phase === "awaiting_input" && !node.wait;
+  const deps = (node.deps || []).map(([from, rel]) => rel === "from_job"
+    ? { rel, job: workflow.jobs && workflow.jobs.find((j) => j.id === from) }
+    : { rel, node: workflow.nodes.find((n) => n.id === from) }).filter((d) => d.node || d.job);
+  const kindLabel = node.kind === "human_input" ? wr("workflow.kind.human_input", lang) : kind.label;
   const body = (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-xs)" }}>
@@ -92,18 +322,25 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
           fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: st.lbl }}>
           <span aria-hidden="true">{st.glyph}</span>{st.label}
         </span>
-        <Tag>{kind.label}</Tag>
+        <Tag>{kindLabel}</Tag>
       </div>
+      {/* 2026-12-10 — a saved task of a job that has not opened, and a task skipped because its job did not start */}
+      {node.status === "waiting" && node.jobState === "pending" && <span style={bodyStyle}>{wr("workflow.detail.job_pending_note", lang, node.jobName)}</span>}
+      {node.status === "skipped" && node.skip === "job_not_started" && <span style={bodyStyle}>{wr("workflow.detail.job_not_started_note", lang, node.jobName || node.job)}</span>}
       {/* 2026-10-07 — awaiting_input: say who is waiting on whom, and offer the session. User action only. */}
       {awaiting && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", boxSizing: "border-box",
-          padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
-          border: "var(--tasty-border-width) solid var(--tasty-workflow-phase-awaiting)", background: "var(--tasty-workflow-phase-awaiting-bg)" }}>
-          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)" }}>
-            The {node.provider || "agent"} session is waiting for a person{node.since ? ` \u00b7 ${node.since}` : ""}. The graph continues after you answer it.
-          </span>
+        <AwaitBox>
+          <AwaitText>The {node.provider || "agent"} session is waiting for a person{node.since ? ` · ${node.since}` : ""}. The graph continues after you answer it.</AwaitText>
           <span style={{ display: "flex" }}><Button size="sm" variant="secondary">Open session</Button></span>
-        </div>
+        </AwaitBox>
+      )}
+      {node.status === "running" && <InputWaitBlock node={node} lang={lang} />}
+      {/* 2026-12-10 — a wait that closed without an answer: why, under the failed or cancelled state */}
+      {node.waitClosed && (
+        <Group>
+          <span style={capStyle}>{wr("workflow.detail.wait_closed", lang)}</span>
+          <span style={bodyStyle}>{wr(`workflow.input.closed.${node.waitClosed}`, lang)}</span>
+        </Group>
       )}
       {node.status === "unknown" && node.reason && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
@@ -113,40 +350,37 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
         </div>
       )}
       <DrawerRows>
+        {job && <DetailRow k={wr("workflow.detail.job", lang)} v={job.name} />}
         <DetailRow k="Started" v={node.started || "—"} mono />
         <DetailRow k="Duration" v={node.dur || "—"} mono />
         <DetailRow k="Exit code" v={node.exit == null ? "—" : String(node.exit)} mono />
         <DetailRow k="Task id" v={node.id} mono />
       </DrawerRows>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
-        <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Command</span>
-        <code style={{ display: "block", boxSizing: "border-box", padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
-          border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-workflow-detail-log-bg)",
-          fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)",
-          wordBreak: "break-all" }}>{node.cmd}</code>
-      </div>
+      {node.kind !== "human_input" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
+          <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>Command</span>
+          <code style={{ display: "block", boxSizing: "border-box", padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
+            border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-workflow-detail-log-bg)",
+            fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)",
+            wordBreak: "break-all" }}>{node.cmd}</code>
+        </div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
         <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
-          Depends on{deps.length ? ` \u00b7 ${deps.length}` : ""}
+          Depends on{deps.length ? ` · ${deps.length}` : ""}
         </span>
         {deps.length === 0 ? (
           <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-placeholder)" }}>root task — no dependencies</span>
-        ) : deps.map((d) => (
-          <button key={d.node.id} type="button" onClick={() => onSelect && onSelect(d.node.id)}
-            style={{ appearance: "none", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center",
-              gap: "var(--tasty-space-sm)", minWidth: 0, height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-space-xs)",
-              border: "none", borderRadius: "var(--tasty-radius-sm)", background: "transparent",
-              fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
-            <span aria-hidden="true" style={{ flex: "none", width: "var(--tasty-size-12)", fontFamily: "var(--tasty-font-mono)",
-              color: sLabel(d.node.status) }}>{WORKFLOW_STATUS[d.node.status].glyph}</span>
-            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.node.name}</span>
-            <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
-              color: "var(--tasty-text-muted)" }}>{WORKFLOW_REL[d.rel].label}</span>
-          </button>
+        ) : deps.map((d) => d.job ? (
+          <JumpRow key={`job:${d.job.id}`} glyph={jobLook(d.job, lang).glyph} glyphColor={jobLook(d.job, lang).lbl} name={d.job.name}
+            tail={wr("workflow.rel.from_job", lang)} onClick={() => onSelect && onSelect(`job:${d.job.id}`)} />
+        ) : (
+          <JumpRow key={d.node.id} glyph={WORKFLOW_STATUS[d.node.status].glyph} glyphColor={sLabel(d.node.status)} name={d.node.name}
+            tail={WORKFLOW_REL[d.rel].label} onClick={() => onSelect && onSelect(d.node.id)} />
         ))}
       </div>
       {node.err && <LogBlock label="Error" text={node.err} max="var(--tasty-workflow-detail-log-max-height)" />}
-      {node.status !== "waiting" && node.status !== "ready" && (
+      {node.status !== "waiting" && node.status !== "ready" && node.kind !== "human_input" && (
         <LogBlock label="Output tail" max="var(--tasty-workflow-detail-out-max-height)"
           text={`$ ${node.cmd}\n… ${node.status === "running" ? "streaming" : "last 200 lines retained"}`} />
       )}
@@ -164,8 +398,18 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
 }
 
 // 2026-10-07 — header count = the list row's counter: "{done}/{total} done" + the same skip suffix.
+// 2026-12-10 — a run counts its jobs: "{done} / {total} jobs done" + " · {n} not started" when n > 0, then " · " and the
+// run's own state value (open, closed), as given. The state is never worked out from the counts.
 const DONE_STATUS = new Set(["succeeded", "failed", "cancelled", "skipped"]);
-function workflowHeaderCount(workflow) {
+const JOB_FINAL = new Set(["succeeded", "failed", "cancelled", "not_started"]);
+// " · open" / " · closed" from the run's state value; nothing when the workflow has none
+const runStateText = (workflow, lang) => (workflow.state ? ` \u00b7 ${wr(`workflow.run_state.${workflow.state}`, lang)}` : "");
+function workflowHeaderCount(workflow, lang = "en") {
+  if (workflow.jobs) {
+    const done = workflow.jobs.filter((j) => JOB_FINAL.has(j.state)).length;
+    const ns = workflow.jobs.filter((j) => j.state === "not_started").length;
+    return wr("workflow.header.job_progress", lang, done, workflow.jobs.length) + (ns ? ` · ${wr("workflow.count.not_started", lang, ns)}` : "") + runStateText(workflow, lang);
+  }
   const done = workflow.nodes.filter((n) => DONE_STATUS.has(n.status)).length;
   const skipped = workflow.nodes.filter((n) => n.status === "skipped").length;
   const notSelected = workflow.nodes.filter((n) => n.status === "skipped" && n.skip === "branch_not_selected").length;
@@ -173,7 +417,7 @@ function workflowHeaderCount(workflow) {
 }
 
 // ── Full-tab surface ────────────────────────────────────────────────
-function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelected = null, narrow: forceNarrow, focused, style }) {
+function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelected = null, narrow: forceNarrow, focused, style, lang = "en" }) {
   // A tab surface passes focused, and the canvas takes the bed. A workspace popup does not, and keeps the canvas tone.
   const bed = focused === undefined ? "var(--tasty-workflow-canvas-bg)" : focused ? "var(--tasty-surface-bed-focused)" : "var(--tasty-surface-bed-unfocused)";
   const [workflowId, setWorkflowId] = React.useState(initialId || workflows[0]?.id);
@@ -216,7 +460,7 @@ function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelec
         fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)",
         color: "var(--tasty-text-primary)" }}>{workflow.name}</span>
       <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)",
-        color: "var(--tasty-workflow-header-count-fg)" }}>{workflowHeaderCount(workflow)}</span>
+        color: "var(--tasty-workflow-header-count-fg)" }}>{workflowHeaderCount(workflow, lang)}</span>
       {narrow && <span style={{ flexBasis: "100%", height: 0 }} />}
       <span style={{ flex: narrow ? "1 1 auto" : "none", minWidth: 0, width: narrow ? "auto" : "var(--tasty-field-width-lg)", display: "flex" }}>
         <Select block value={workflowId} onChange={(e) => { setWorkflowId(e.target.value); setSel(null); }}
@@ -233,8 +477,8 @@ function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelec
       background: "var(--tasty-bg-panel)", ...style }}>
       {header}
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <WorkflowCanvas workflow={workflow} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} style={{ backgroundColor: bed }}
-          drawer={sel ? (cover) => <WorkflowDetail workflow={workflow} id={sel} cover={cover} onClose={() => setSel(null)} onSelect={setSel} /> : null} />
+        <WorkflowCanvas workflow={workflow} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} style={{ backgroundColor: bed }} lang={lang}
+          drawer={sel ? (cover) => <WorkflowDetail workflow={workflow} id={sel} cover={cover} onClose={() => setSel(null)} onSelect={setSel} lang={lang} /> : null} />
       </div>
     </div>
   );
@@ -242,13 +486,15 @@ function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelec
 
 // ── workflow list row (popup) ────────────────────────────────────────────
 // A ListCtrl row + the one new part: a trailing rollup chip and a mono
-// done/total counter. Origin (declared vs derived) rides as a Tag.
+// done/total counter. 2026-12-10: every row carries its kind as a Tag (run · keyed · connected; the derived tag goes).
+// A run counts jobs: "{done}/{total} jobs" + " · {n} not started" when n > 0. The needs-input count is unchanged: it
+// counts open waits of every source, so its words still hold.
 // "· {n} skipped ({k} not selected)" — only when n > 0; the parenthesis only when k > 0.
 function workflowSkipText(e) {
   if (!e.skipped) return "";
   return ` \u00b7 ${e.skipped} skipped${e.notSelected ? ` (${e.notSelected} not selected)` : ""}`;
 }
-function workflowRowItems(entries) {
+function workflowRowItems(entries, lang = "en") {
   return entries.map((e) => ({
     id: e.workflow.id,
     icon: <Icon name="gitTree" size="var(--tasty-icon-size-sm)" />,
@@ -256,12 +502,12 @@ function workflowRowItems(entries) {
     description: `${e.workflow.workspace} \u00b7 ${e.workflow.updated}`,
     trailing: (
       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-workflow-row-summary-gap)" }}>
-        {e.workflow.origin === "derived" && <Tag>derived</Tag>}
+        {e.workflow.kind && <Tag>{wr(`workflow_list.kind.${e.workflow.kind}`, lang)}</Tag>}
         {/* 2026-10-07 — a running workflow stopped on a person says so at workflow level; rollup stays "running" */}
         {e.awaiting > 0 && (
           <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)",
             fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-workflow-phase-awaiting-label)" }}>
-            <span aria-hidden="true">!</span>{e.awaiting} needs input
+            <span aria-hidden="true">!</span>{wrCount("workflow_list.awaiting", lang, e.awaiting, e.awaiting)}
           </span>
         )}
         <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)",
@@ -269,14 +515,16 @@ function workflowRowItems(entries) {
           <span aria-hidden="true">{WORKFLOW_STATUS[e.rollup].glyph}</span>{WORKFLOW_STATUS[e.rollup].label}
         </span>
         <span style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-workflow-row-count-font-size)",
-          color: "var(--tasty-workflow-row-count-fg)" }}>{e.done}/{e.total}{workflowSkipText(e)}</span>
+          color: "var(--tasty-workflow-row-count-fg)" }}>{e.jobs
+            ? wr("workflow_list.job_count", lang, e.jobs.done, e.jobs.total) + (e.jobs.notStarted ? ` \u00b7 ${wr("workflow.count.not_started", lang, e.jobs.notStarted)}` : "") + runStateText(e.workflow, lang)
+            : `${e.done}/${e.total}${workflowSkipText(e)}`}</span>
       </span>
     ),
   }));
 }
 
 // ── Workspace popup ─────────────────────────────────────────────────
-function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", initialOpen = null, initialSelected = null }) {
+function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", initialOpen = null, initialSelected = null, lang = "en" }) {
   const [q, setQ] = React.useState("");
   const [mine, setMine] = React.useState(false);
   const [status, setStatus] = React.useState("all");
@@ -328,8 +576,8 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
           detail={open ? (
             <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
               <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-                <WorkflowCanvas workflow={open.workflow} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} minimap={false}
-                  drawer={sel ? (cover) => <WorkflowDetail workflow={open.workflow} id={sel} cover={cover} onClose={() => setSel(null)} onSelect={setSel} /> : null} />
+                <WorkflowCanvas workflow={open.workflow} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} minimap={false} lang={lang}
+                  drawer={sel ? (cover) => <WorkflowDetail workflow={open.workflow} id={sel} cover={cover} onClose={() => setSel(null)} onSelect={setSel} lang={lang} /> : null} />
               </div>
             </div>
           ) : null}>
@@ -353,7 +601,7 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
             <div className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
               {rows.length === 0
                 ? <WorkflowEmpty variant="search" query={q} />
-                : <ListCtrl items={workflowRowItems(rows)} onSelect={(id) => { setOpenId(id); setSel(null); }} />}
+                : <ListCtrl items={workflowRowItems(rows, lang)} onSelect={(id) => { setOpenId(id); setSel(null); }} />}
             </div>
             <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
               padding: "var(--tasty-space-sm) var(--tasty-space-md)",
@@ -369,4 +617,4 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
   );
 }
 
-export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, lodOf };
+export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount };

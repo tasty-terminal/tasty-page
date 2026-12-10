@@ -7,6 +7,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.js
 import { focusViews } from "../parts/surface-focus-views.jsx";
 import { GraphSharedSection } from "./graph-shared.jsx";
 import { ChildGraphSection } from "./child-graph.jsx";
+import { RunJobsSection, InputWaitSection } from "./run-jobs.jsx";
 
 // Tasty Gallery — Surfaces · Workflows
 // Specimens for the read-only Workflows surface + workspace popup
@@ -21,7 +22,7 @@ const NAV = [
   { id: "canvas", label: "Graph canvas" },
   { id: "node", label: "Node card · 8 states" },
   { id: "phase", label: "Running phase · unknown reason" },
-  { id: "edges", label: "Edges · 5 relations" },
+  { id: "edges", label: "Edges · 6 relations" },
   { id: "routes", label: "Transitions · not selected" },
   { id: "chrome", label: "Canvas chrome" },
   { id: "runner", label: "Runner badge" },
@@ -29,6 +30,8 @@ const NAV = [
   { id: "detail", label: "Node detail · drawer" },
   { id: "states", label: "Empty · cycle" },
   { id: "surfaces", label: "Surface · popup" },
+  { id: "jobs", label: "Runs · jobs" },
+  { id: "input", label: "Input waits · three sources" },
   { id: "graph", label: "Graph view · shared" },
   { id: "child", label: "Child graph" },
 ];
@@ -53,7 +56,7 @@ function EdgeSpecimen({ rel }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
       <svg width="120" height="56" viewBox="0 0 120 56" aria-hidden="true">
-        <path d={elbow({ x: 12, y: 8 }, { x: 108, y: 48 }, true, 4)} fill="none" stroke={meta.color} strokeWidth="1" strokeDasharray={meta.dash || undefined} />
+        <path d={elbow({ x: 12, y: 8 }, { x: 108, y: 48 }, true, 4)} fill="none" stroke={meta.color} strokeWidth="1" style={meta.dash ? { strokeDasharray: meta.dash } : undefined} />
         <polygon points="104,41 112,41 108,48" fill={meta.color} />
       </svg>
       <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)" }}>{rel}</span>
@@ -154,13 +157,13 @@ function Page() {
         </Spec>
 
         <Spec id="task-kinds" title="Task kinds"
-          when={<>Five task kinds, told apart by the leading glyph: <code>run</code> (shell), <code>custom</code> (IPC call), <code>reduce</code> (result fan-in), <code>wait_barrier</code> (gate), <code>agent</code> (one Claude / Codex turn, 2026-10-07). Claude and Codex share the <code>agent</code> glyph; the provider is a detail-panel field, not a second shape.</>}>
+          when={<>Six task kinds, told apart by the leading glyph: <code>run</code> (shell), <code>custom</code> (IPC call), <code>reduce</code> (result fan-in), <code>wait_barrier</code> (gate), <code>agent</code> (one Claude / Codex turn, 2026-10-07), <code>human_input</code> (waits for a person's answer, no process and no session, 2026-12-10). Claude and Codex share the <code>agent</code> glyph; the provider is a detail-panel field, not a second shape.</>}>
           <Stage variant="grid" style={{ display: "flex", flexWrap: "wrap", gap: 16, padding: 20 }}>
             {Object.keys(WORKFLOW_KIND).map((k) => (
               <NodeBox key={k} node={mk({ kind: k, status: "succeeded", name: `${WORKFLOW_KIND[k].label}:step`, dur: "4s" })} caption={k} />
             ))}
           </Stage>
-          <Meta specs={[["glyph", "14px, muted, leading"], ["run", "terminal"], ["custom", "plug"], ["reduce", "layers"], ["wait_barrier", "lock"], ["agent", "agent (new) · stroke = icon-stroke-width like the rest · detail kind label “Agent”"]]}
+          <Meta specs={[["glyph", "14px, muted, leading"], ["run", "terminal"], ["custom", "plug"], ["reduce", "layers"], ["wait_barrier", "lock"], ["agent", "agent (new) · stroke = icon-stroke-width like the rest · detail kind label “Agent”"], ["human_input", "keyboard (an existing glyph: a person types the answer) · detail kind label “Human input” (workflow.kind.human_input) · see Input waits"]]}
             tokens={[{ tok: "--tasty-workflow-node-meta-fg", use: "kind glyph", color: "var(--tasty-workflow-node-meta-fg)" }]} />
           <Note>New glyph: <code>icons/agent.svg</code> — a speech bubble carrying the prompt chevron (an agent turn is a conversation that runs commands). <code>terminal</code>, <code>plug</code>, <code>layers</code> and <code>lock</code> carry the other four. A dedicated <code>barrier</code> glyph would read better than <code>lock</code> if one is ever drawn.</Note>
         </Spec>
@@ -223,15 +226,15 @@ function Page() {
         </Spec>
       </Section>
 
-      <Section id="edges" title="Edges · 5 relations">
+      <Section id="edges" title="Edges · 6 relations">
         <Spec id="dependency-edges" title="Dependency edges"
-          when={<>Relation is carried by <b>dash pattern and colour together</b>: <code>depends_on</code> solid neutral, <code>fallback</code> long-dash attention, <code>reduce</code> fine-dash info, <code>binding</code> dash-dot data (teal, 2026-10-07), <code>transition</code> long-dash route (lavender, 2026-10-07). When a pair has both <code>depends_on</code> and <code>binding</code>, <b>only the binding is drawn</b> — a binding already implies the order. A <code>one_of</code> binding draws one binding edge per source. Every edge ends in an arrowhead at the <b>dependent</b> task, so the direction reads as "waits for".</>}>
+          when={<>Relation is carried by <b>dash pattern and colour together</b>: <code>depends_on</code> solid neutral, <code>fallback</code> long-dash attention, <code>reduce</code> fine-dash info, <code>binding</code> dash-dot data (teal, 2026-10-07), <code>transition</code> long-dash route (lavender, 2026-10-07), <code>from_job</code> dash-dot-dot data from a job's result to a task (teal, 2026-12-10, see Runs · jobs). When a pair has both <code>depends_on</code> and <code>binding</code>, <b>only the binding is drawn</b> — a binding already implies the order. A <code>one_of</code> binding draws one binding edge per source. Every edge ends in an arrowhead at the <b>dependent</b> task, so the direction reads as "waits for".</>}>
           <Stage variant="grid" style={{ display: "flex", gap: 32, padding: 20, alignItems: "flex-start" }}>
             {Object.keys(WORKFLOW_REL).map((r) => <EdgeSpecimen key={r} rel={r} />)}
           </Stage>
           <Meta
-            specs={[["routing", "orthogonal, 4px elbow"], ["width", "1px"], ["fallback dash", "6 3"], ["reduce dash", "2 3"], ["binding dash", "8 2 2 2"], ["transition dash", "10 4"], ["same pair", "binding replaces depends_on"], ["detail label", "binding → “binds input” · transition → “transition”"], ["arrow", "8px triangle at target"], ["selected node", "its edges take the accent"]]}
-            tokens={[{ tok: "--tasty-workflow-edge-depends", use: "depends_on", color: "var(--tasty-workflow-edge-depends)" }, { tok: "--tasty-workflow-edge-fallback", use: "fallback", color: "var(--tasty-workflow-edge-fallback)" }, { tok: "--tasty-workflow-edge-reduce", use: "reduce", color: "var(--tasty-workflow-edge-reduce)" }, { tok: "--tasty-workflow-edge-binding", use: "binding → accent-data", color: "var(--tasty-workflow-edge-binding)" }, { tok: "--tasty-workflow-edge-transition", use: "transition → accent-route", color: "var(--tasty-workflow-edge-transition)" }, { tok: "--tasty-workflow-edge-dim-opacity", use: "dead path" }]} />
+            specs={[["routing", "orthogonal, 4px elbow"], ["width", "1px"], ["fallback dash", "6 3"], ["reduce dash", "2 3"], ["binding dash", "8 2 2 2"], ["transition dash", "10 4"], ["from_job dash", "8 2 2 2 2 2 · leaves a job frame"], ["same pair", "binding replaces depends_on"], ["detail label", "binding → “binds input” · transition → “transition”"], ["arrow", "8px triangle at target"], ["selected node", "its edges take the accent"]]}
+            tokens={[{ tok: "--tasty-workflow-edge-depends", use: "depends_on", color: "var(--tasty-workflow-edge-depends)" }, { tok: "--tasty-workflow-edge-fallback", use: "fallback", color: "var(--tasty-workflow-edge-fallback)" }, { tok: "--tasty-workflow-edge-reduce", use: "reduce", color: "var(--tasty-workflow-edge-reduce)" }, { tok: "--tasty-workflow-edge-binding", use: "binding → accent-data", color: "var(--tasty-workflow-edge-binding)" }, { tok: "--tasty-workflow-edge-transition", use: "transition → accent-route", color: "var(--tasty-workflow-edge-transition)" }, { tok: "--tasty-workflow-edge-from-job", use: "from_job → edge-binding", color: "var(--tasty-workflow-edge-from-job)" }, { tok: "--tasty-workflow-edge-dim-opacity", use: "dead path" }]} />
           <Do>Recede the <b>dead path</b>: an edge leaving a failed or cancelled task, or entering a skipped one, loses its hue and reads <span className="tok">workflow-edge-dim</span>, solid neutral ink at 3:1 or better. Its dash stays, so the relation still reads. The failure stays loud; everything it stranded recedes.</Do>
         </Spec>
       </Section>
@@ -299,14 +302,14 @@ function Page() {
 
       <Section id="rows" title="Workflow list row">
         <Spec id="one-row-per-workflow-across-all-workspaces" title="One row per workflow — across all workspaces"
-          when={<>A <code>ListCtrl</code> row (36px, icon + label + description) plus the one new part: a trailing cluster of <b>origin tag</b>, <b>rollup state</b> (same 8-state vocabulary as a task) and a mono <b>done/total</b>. Progress is text, not a bar — at this density <code>7/12</code> is exact where a 60px bar is only a suggestion.</>}>
+          when={<>A <code>ListCtrl</code> row (36px, icon + label + description) plus the one new part: a trailing cluster of <b>kind tag</b> (run · keyed · connected, 2026-12-10), <b>rollup state</b> (same 8-state vocabulary as a task) and a mono <b>done/total</b>. Progress is text, not a bar — at this density <code>7/12</code> is exact where a 60px bar is only a suggestion.</>}>
           <Stage style={{ padding: 0, display: "block" }}>
             <div style={{ background: "var(--tasty-bg-panel)" }}>
               <ListCtrl items={workflowRowItems(WORKFLOW_LIST)} onSelect={() => {}} />
             </div>
           </Stage>
           <Meta
-            specs={[["row", "36px min · ListCtrl density"], ["label", "13 — workflow name"], ["description", "11 — workspace · updated"], ["trailing", "origin tag · rollup · n/total · skip count when > 0"], ["scope", "all workspaces, filterable"]]}
+            specs={[["row", "36px min · ListCtrl density"], ["label", "13 — workflow name"], ["description", "11 — workspace · updated"], ["trailing", "kind tag · rollup · n/total (a run: jobs) · skip count when > 0"], ["scope", "all workspaces, filterable"]]}
             tokens={[{ tok: "--tasty-workflow-row-height", use: "36 row", }, { tok: "--tasty-workflow-row-count-fg", use: "n/total", color: "var(--tasty-workflow-row-count-fg)" }, { tok: "--tasty-listctrl-row-bg-hover", use: "hover" }]} />
           <Note><b>Rollup (2026-10-07).</b> Seven values, in filter order: {WORKFLOW_ROLLUP_ORDER.join(" · ")}. <b>partially_failed</b> (◒, peach <code>--tasty-workflow-status-partially-failed</code>) = no more progress, an unrecovered failure, and at least one branch succeeded to its end. Precedence is progress first: running → ready → waiting-that-can-run → partially_failed | failed → succeeded | skipped. <code>workflowRollup(WORKFLOW_PARTIAL.nodes)</code> = <code>{workflowRollup(WORKFLOW_PARTIAL.nodes)}</code>. Its own filter option, between succeeded and failed. done/total counts its failed tasks as done, same as failed. Label: Partially failed · 일부 실패 · 一部失敗.</Note>
           <Note>The workspace name is part of the description line, not a separate column — the popup lists every workspace, and a column would waste the width the workflow name needs.</Note>
@@ -430,6 +433,8 @@ function Page() {
         </Spec>
       </Section>
 
+      <RunJobsSection />
+      <InputWaitSection />
       <GraphSharedSection />
       <ChildGraphSection />
     </>

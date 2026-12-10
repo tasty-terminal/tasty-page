@@ -6639,6 +6639,42 @@
       "$type": "dimension",
       "$value": "{semantic.focus-ring-width}"
     },
+    "workflow-edge-from-job": {
+      "$type": "color",
+      "$value": "{component.workflow-edge-binding}"
+    },
+    "workflow-edge-dash-from-job": {
+      "$type": "strokeStyle",
+      "$value": "8 2 2 2 2 2"
+    },
+    "workflow-job-padding": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
+    "workflow-job-head-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-24}"
+    },
+    "workflow-edge-lane-needs": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
+    "workflow-edge-lane-from-job": {
+      "$type": "dimension",
+      "$value": "{primitive.size-20}"
+    },
+    "workflow-edge-port-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
+    "workflow-edge-frame-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
+    "workflow-edge-lane-step": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
+    },
     "toast-stack-offset-bottom-settings": {
       "$type": "dimension",
       "$value": "{primitive.size-64}"

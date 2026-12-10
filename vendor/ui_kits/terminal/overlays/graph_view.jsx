@@ -136,8 +136,11 @@ function GraphStrip({ tone = "warning", action = null, children }) {
 // edges    [{ key, from, to, color, dash, dim, s, t, td }] — s/t are the attach points
 // drawer   (cover) => node | null                  — the open drawer, or null
 // dirFixed the flow direction cannot change: the direction button shows disabled, with dirTitle
+// frames   (selected) => node | null               — group frames (a run's jobs, 2026-12-10), drawn over the edges and
+//                                                    under the cards, so an edge that enters a frame passes under its header
+// an edge may carry its own path (d); otherwise it is the elbow from s to t
 function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirChange, dirFixed = false, dirTitle,
-  selected, onSelect, minimap = true, chrome = true, drawer = null, banner = null, still = false, initialZoom, style }) {
+  selected, onSelect, minimap = true, chrome = true, drawer = null, banner = null, still = false, initialZoom, style, frames = null }) {
   ensureCss();
   const ref = React.useRef(null);
   const [vp, setVp] = React.useState({ w: 800, h: 480 });
@@ -285,12 +288,13 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
               : `${t.x - 7},${t.y - 4} ${t.x - 7},${t.y + 4} ${t.x},${t.y}`;
             return (
               <g key={e.key}>
-                <path d={elbow(e.s, e.t, e.td, 4)} fill="none" stroke={color} strokeWidth={e.width || 1} style={e.dash ? { strokeDasharray: e.dash } : undefined} />
+                <path d={e.d || elbow(e.s, e.t, e.td, 4)} fill="none" stroke={color} strokeWidth={e.width || 1} style={e.dash ? { strokeDasharray: e.dash } : undefined} />
                 <polygon points={head} fill={color} />
               </g>
             );
           })}
         </svg>
+        {frames && frames(selected)}
         {nodes.map((n) => g.pos[n.id] && (
           <span key={n.id} data-workflow-node={n.id} style={{ position: "absolute", left: g.pos[n.id].x, top: g.pos[n.id].y }}>
             {renderNode(n, lod, selected === n.id)}
