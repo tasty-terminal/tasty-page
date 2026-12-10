@@ -79,15 +79,15 @@ const LINK_LISTS = [
 function AltKeySection() {
   return (
     <WSection id="altkey" title="Alt key (macOS) — mapping and link click keys">
-      <WSpec id="keybindings-l2-order-macos" title="Keybindings L2 on macOS · Plugins → separator → Alt key → Import / Export"
-        when={<>The settings kit rendered with <code>os="macos"</code>, opened on Keybindings › Alt key. On macOS the L2 list ends <b>Plugins</b>, then the <b>separator</b>, then <b>Alt key</b> and <b>Import / Export</b> — the two sections that do not edit a binding. Windows and Linux keep the old order (no Alt key, separator above Import / Export). Typing in the filter hides the separator, as before.</>}>
+      <WSpec id="keybindings-l2-order-macos" title="Keybindings L2 on macOS · Plugins → Sub events → separator → Alt key → Import / Export"
+        when={<>The settings kit rendered with <code>os="macos"</code>, opened on Keybindings › Alt key. On macOS the L2 list ends <b>Plugins</b> and <b>Sub events</b>, then the <b>separator</b>, then <b>Alt key</b> and <b>Import / Export</b> — the two sections that do not edit a binding. Windows and Linux keep the old order (no Alt key, separator above Import / Export), with Sub events after Plugins too. Typing in the filter hides the separator, as before.</>}>
         <WStage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", overflowX: "auto" }}>
           <div style={{ position: "relative", flex: "none", width: 1140, height: 740 }}>
             <Kit_SettingsWindow os="macos" initialL1="Keybindings" initialL2="Alt key" theme="mocha" onTheme={noop} uiScale={1} onUiScale={noop} onClose={noop} />
           </div>
         </WStage>
         <WMeta
-          specs={[["macOS L2", "General · Workspace · Pane · Tab · Surface · Clipboard · Zoom · Explorer · Scripts · Preset · Plugins | Alt key · Import / Export"], ["separator", "one, above Alt key (macOS) · above Import / Export (Windows / Linux) · hidden while filtering"], ["kit", "SettingsWindow os = windows (default) · macos · linux, initialL1 / initialL2"]]}
+          specs={[["macOS L2", "General · Workspace · Pane · Tab · Surface · Clipboard · Zoom · Explorer · Scripts · Preset · Plugins · Sub events | Alt key · Import / Export"], ["separator", "one, above Alt key (macOS) · above Import / Export (Windows / Linux) · hidden while filtering"], ["kit", "SettingsWindow os = windows (default) · macos · linux, initialL1 / initialL2"]]}
           tokens={[{ tok: "--tasty-separator", use: "L2 separator", color: "var(--tasty-separator)" }]} />
       </WSpec>
       <WSpec id="keybindings-alt-key-mapping-macos" title="Keybindings › Alt key · one row, macOS only"

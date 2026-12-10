@@ -9,6 +9,7 @@ import { Popup as GalleryNotifications_Popup } from "../parts/notifications.jsx"
 import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, PALETTE_APP_COMMANDS, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, FpRow, ScriptManagerFrame, ic } from "../parts/overlay-frames.jsx";
 import { AnomalySection as OverlaysWindowsAnomaly_AnomalySection } from "./settings-anomaly.jsx";
 import { KbPluginsRecordSpec as OverlaysWindowsB12_KbPluginsRecordSpec } from "./kb-plugin-records.jsx";
+import { SubEventsSpec } from "./sub-events.jsx";
 import { SettingsNarrowSection as OverlaysWindowsB12_SettingsNarrowSection } from "./settings-narrow.jsx";
 import { OptionKeySection as OverlaysWindowsB12_OptionKeySection } from "./option-key.jsx";
 import { AltKeySection as OverlaysWindowsR56_AltKeySection } from "./alt-key.jsx";
@@ -335,7 +336,7 @@ function IeEntry() {
   );
   return (
     <div style={{ width: "100%", maxWidth: IE_W, display: "flex", flexDirection: "column", gap: 12 }}>
-      {card("download", "Export", "Writes every binding — general, quick switch, script bindings and plugin overrides — to one file.",
+      {card("download", "Export", "Writes every binding — general, quick switch, script bindings, plugin overrides and sub events — to one file.",
         <Button variant="secondary" size="sm">Export…</Button>)}
       {card("file", "Import", "Reads a keybinding file and shows the changes against your current bindings before anything is written.",
         <Button variant="primary" size="sm">Import…</Button>)}
@@ -344,6 +345,9 @@ function IeEntry() {
 }
 
 // Diff grid — select column + group header axis.
+// A sub event slot's value: the shortcut over the action and key to send, as the kit's import preview draws it.
+const ieSlotStack = { display: "flex", flexDirection: "column", gap: "var(--tasty-label-detail-gap)" };
+const ieSlotDetail = { fontSize: "var(--tasty-font-size-micro)" };
 function IeGrid() {
   const head = { ...ieCaps, color: "var(--tasty-text-muted)", padding: "0 12px 8px", borderBottom: "1px solid var(--tasty-separator)" };
   const cell = { padding: "8px 12px", borderBottom: "1px solid var(--tasty-separator)", fontSize: 13, display: "flex", alignItems: "center" };
@@ -380,6 +384,9 @@ function IeGrid() {
           <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%",
             background: "var(--tasty-accent-agent)" }} />git-helper</span>)}
       {group("Script bindings", "1 changed · 2 total", false)}
+      {group("Sub events", "2 changed · 10 total")}
+      {row("Sub event 1", <span style={ieSlotStack}><span>Ctrl+Alt+1</span><span style={ieSlotDetail}>Send a key · Esc</span></span>,
+        <span style={ieSlotStack}><span>Ctrl+Alt+1</span><span style={ieSlotDetail}>Send a key · Q</span></span>)}
     </div>
   );
 }
@@ -477,7 +484,7 @@ function IeExportFailG({ reason = "readonly" }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, color: "var(--tasty-text-primary)" }}>Export</div>
           <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>
-            Writes every binding — general, quick switch, script bindings and plugin overrides — to one file.
+            Writes every binding — general, quick switch, script bindings, plugin overrides and sub events — to one file.
           </p>
         </div>
         <span style={{ flex: "none" }}><Button variant="secondary" size="sm" disabled>Export…</Button></span>
@@ -1477,6 +1484,7 @@ function Page() {
           <Note>Behaviour unchanged from the app: switching to Custom fills the previous Custom value or the manifest key; switching to Inherit fills the manifest source or the first of the four; typing writes the draft at once (commas = several keys, spaces ignored); Reset clears the override in the draft. The record-button alternative is a behaviour change and is shown for the user's decision only.</Note>
         </Spec>
         {<OverlaysWindowsB12_KbPluginsRecordSpec />}
+        <SubEventsSpec />
 
         <Spec id="general-overlay-toast-duration" title="General › Overlay — toast duration"
           when={<>The <b>General</b> L1 tab gains a fourth L2 section, <b>Overlay</b> (after General / Notifications / Accessibility) — the umbrella term for Toast / Banner / Modifier-hint / Marker overlays. It ships with <b>one row</b>: <b>Toast duration</b>, a mono number field (the <b>Numbers in settings</b> shape — DragValue retired 2026-10-07) that controls how long a toast stays before auto-dismissing (today hardcoded at 2000ms). Exposed in <b>seconds</b> (matches the user's mental model), stored as ms. Same Grid (label + control) and hint-text pattern as the other General sections — no new interaction invented.</>}>
@@ -1951,7 +1959,7 @@ function Page() {
             ))}
           </Views>
           <Meta
-            specs={[["columns", "32px select · 1.6fr action · 1fr current · 1fr imported"], ["group header", "spans all columns, on surface-raised"], ["group content", "select-all · name (label 10 caps) · counts · chevron"], ["groups", "general · quick switch · scripts · plugin overrides"], ["default view", "changed only"], ["toggle", "“Show all {n}” in the back bar"], ["quick switch", "1 row per axis (3), slot count as sub-line"], ["plugin row", "command name + agent-dot plugin name, two lines"], ["changed cell", "accent-primary-raised, colour only (no bold)"]]}
+            specs={[["columns", "32px select · 1.6fr action · 1fr current · 1fr imported"], ["group header", "spans all columns, on surface-raised"], ["group content", "select-all · name (label 10 caps) · counts · chevron"], ["groups", "general · quick switch · scripts · plugin overrides · sub events (one row per slot: shortcut, then action · key to send)"], ["default view", "changed only"], ["toggle", "“Show all {n}” in the back bar"], ["quick switch", "1 row per axis (3), slot count as sub-line"], ["plugin row", "command name + agent-dot plugin name, two lines"], ["changed cell", "accent-primary-raised, colour only (no bold)"]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "group header bed", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-accent-primary-raised", use: "changed imported value", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-accent-agent", use: "plugin dot", color: "var(--tasty-accent-agent-raised)" }, { tok: "--tasty-separator", use: "cell rules" }, { tok: "--tasty-letter-spacing-caps", use: "header + group name tracking" }]} />
           <Note><b>Apply writes the draft, Save commits it</b> — the same two-stage contract as Preset, and the intro line says so. The two never share a row: Apply sits in the back bar, Save in the window footer.</Note>
         </Spec>

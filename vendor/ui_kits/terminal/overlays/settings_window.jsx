@@ -15,6 +15,8 @@ import { ic, Icon } from "../chrome.jsx";
 import { FileDetectorsPane, FileHandlersPane } from "./file_handlers.jsx";
 import { KbImportExportSubtab } from "./kb_import_export.jsx";
 import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
+import { KbSubEventsSubtab, SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx";
+import { subEventCopy } from "./sub_event_copy.js";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
 import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
@@ -709,8 +711,12 @@ function PresetSubtab({ os }) {
     trailing: p.id === activeId ? <Tag variant="success" dot>Active</Tag> : null,
   }));
 
+  // Sub event slots are bindings: Apply sets their shortcuts to the preset's value, as it sets every binding. No preset
+  // binds a sub event, so the shortcuts go empty; the action and the key to send are not bindings and stay
+  // (Q4b 2026-12-10; the keybindings feature document's Preset section).
+  const [, setSubSlots] = useDraft("keybindings.sub_events", SUB_EVENTS_SAMPLE);
   const openPreset = (id) => { setSelId(id); setView("detail"); };
-  const apply = () => { if (sel) setActiveId(sel.id); };
+  const apply = () => { if (sel) { setActiveId(sel.id); setSubSlots((list) => list.map((s) => ({ ...s, keys: "" }))); } };
   const changed = sel ? sel.rows.filter((r) => r.cur !== r.next).length : 0;
 
   return (
@@ -794,7 +800,8 @@ const l2For = (os) => ({
   // is the one SEPARATED row (see KB_L2_SEPARATED — a new axis on the L2 row).
   // 2026-11-10 (R-56): macOS adds "Alt key" after Plugins (settings.keybindings.subtab.alt_key) —
   // its own section so the label-only filter finds "alt". Absent on Windows / Linux.
-  Keybindings: ["General", "Workspace", "Pane", "Tab", "Surface", "Clipboard", "Zoom", "Explorer", "Scripts", "Preset", "Plugins", ...(os === "macos" ? ["Alt key"] : []), "Import / Export"],
+  // 2026-12-10: Sub events after Plugins, before the separated rows, named by settings.keybindings.subtab.sub_events.
+  Keybindings: ["General", "Workspace", "Pane", "Tab", "Surface", "Clipboard", "Zoom", "Explorer", "Scripts", "Preset", "Plugins", subEventCopy("settings.keybindings.subtab.sub_events"), ...(os === "macos" ? ["Alt key"] : []), "Import / Export"],
   FileHandler: ["File Extension Mapping", "File Detectors", "File Handlers", "Hook Handlers"],
   // 2026-10-27: Scripts → Task pipeline → Anomaly detection
   // 2026-11-10: Child graph after Anomaly detection — its own section so the label filter finds "child" / "graph"
@@ -1255,6 +1262,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <KbImportExportSubtab os={keyOs} onFlash={setToast} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
           {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={keyOs} />}
+          {/* 2026-12-10 — ten sub event slots (kb_sub_events_subtab.jsx). */}
+          {l2 === subEventCopy("settings.keybindings.subtab.sub_events") && <KbSubEventsSubtab os={keyOs} />}
         </>
       );
 

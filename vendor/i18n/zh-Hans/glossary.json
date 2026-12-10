@@ -1498,6 +1498,22 @@
       "note": ""
     },
     {
+      "id": "sub-event",
+      "en": "Sub event",
+      "ko": "서브 이벤트",
+      "ja": "サブイベント",
+      "zh_hans": "子事件",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "次级事件"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "A shortcut triggered in a main window that runs its action in all display windows attached to it."
+    },
+    {
       "id": "surface",
       "en": "Surface",
       "ko": "서피스",
