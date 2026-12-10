@@ -8,14 +8,18 @@ import { PluginsWindow, pluginAttentionCount } from "./overlays/plugins_window.j
 import { PortsWindow } from "./overlays/port_scanner.jsx";
 import { RemoteTool } from "./overlays/remote_tool.jsx";
 import { SettingsWindow } from "./overlays/settings_window.jsx";
-import { isCloseEscape } from "./overlays/shared.jsx";
+import { isCloseEscape, Scrim } from "./overlays/shared.jsx";
+import { DisplayWindowsList } from "./overlays/display_windows_list.jsx";
 import { ToolsMenu } from "./overlays/tools_menu.jsx";
 import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, Prompt, C } from "./work.jsx";
 
 // Tasty UI kit — interactive app shell.
 
 // The Tools rows this shell can run (runTool below).
-const TOOLS_RUNNABLE = ["palette", "ports", "remote", "presets", "clipboard", "git"];
+const TOOLS_RUNNABLE = ["palette", "ports", "remote", "presets", "clipboard", "git", "display_windows"];
+// The kept display window layouts the kit's Display windows popup lists: one whose window is open, two closed.
+const KIT_DISPLAY_LAYOUTS = [{ name: "logs", sub: "~/work/api", open: true }, { name: "db-console", sub: "~/work/api/db", open: false },
+  { name: "release-watch", sub: "~/work/tasty", open: false }];
 
 // macOS reads the app's alt binding token as Command (tasty docs/design/policies/key-mapping.md, binding tokens name key
 // positions). A server render (no navigator) counts as not macOS.
@@ -421,7 +425,7 @@ function App() {
   // Tools menu dispatch — mirrors tools_menu.rs: built-ins open their popup
   // (CenteredFocused); Presets opens a separate window; plugin tools fire events.
   // TOOLS_RUNNABLE names the rows runTool answers; the kit has no Tutorial, Workflows, child graph or file picker
-  // window here, so those rows draw disabled (ToolsMenu hostRuns).
+  // window here, so those rows draw disabled (ToolsMenu hostRuns). Display windows… opens the Display windows popup.
   const runTool = (id) => {
     setToolsAnchor(null);
     if (id === "palette") openPalette();
@@ -430,6 +434,7 @@ function App() {
     else if (id === "presets") flash("Layout Presets");
     else if (id === "clipboard") flash("Clipboard History");
     else if (id === "git") flash("git-helper: open panel");
+    else if (id === "display_windows") setOverlay("display_windows");
   };
 
   const tab = tabs.find((t) => t.id === activeTab);
@@ -693,6 +698,7 @@ function App() {
         saved={savedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "remote" && <RemoteTool onClose={() => setOverlay(null)} onFlash={flash} />}
+      {overlay === "display_windows" && <Scrim onClose={() => setOverlay(null)}><DisplayWindowsList layouts={KIT_DISPLAY_LAYOUTS} onClose={() => setOverlay(null)} /></Scrim>}
       {overlay === "plugins" && <PluginsWindow onClose={() => setOverlay(null)} onFlash={flash}
         onConfigure={() => setOverlay("settings")}
         removedAttention={removedAttention} onRemoveAttention={(id) => setRemovedAttention((r) => r.includes(id) ? r : [...r, id])} />}

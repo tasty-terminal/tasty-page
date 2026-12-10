@@ -32,10 +32,10 @@ const cap = (t) => <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize:
 // The kind icon reads text-secondary whatever the label reads, as the app paints it (tab_bar/tab.rs). As the app's slot,
 // the cell pads tab-padding-x before the icon and space-xs after the close slot, and the right cluster runs close, then
 // the move glyph to its left. The close slot keeps its room while hidden and shows on the active tab or under the pointer.
-function TabCell({ label, active, hover, ring, cue, ground = "mantle" }) {
+function TabCell({ label, active, hover, ring, cue, ground = "mantle", onContextMenu }) {
   const look = tabLook({ active, hover, ground });
   return (
-    <div style={{ position: "relative", width: "var(--tasty-tab-width)", height: "var(--tasty-tab-height)", flex: "none", display: "flex",
+    <div onContextMenu={onContextMenu} style={{ position: "relative", width: "var(--tasty-tab-width)", height: "var(--tasty-tab-height)", flex: "none", display: "flex",
       alignItems: "center", padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: look.ink, background: look.fill,
       borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
       <TabMark mark={look.mark} />
@@ -74,13 +74,15 @@ function Surface({ focused, ring, edge, cmd = "cargo test", id }) {
 // The pane that holds the focused surface holds key focus, and the app paints its strip raised (tab_bar/view.rs,
 // is_focused): surface-raised with raised cells. Every other strip is bg-sidebar with mantle cells. As the app's, no
 // strip draws a line under it: the strip's fill meets the pane body.
-function Pane({ tabs, ring, children }) {
+// onTabMenu(event, tab): a right click on a tab cell (a live frame opens its tab header menu there).
+function Pane({ tabs, ring, onTabMenu, children }) {
   const focused = React.Children.toArray(children).some((c) => c.props && c.props.focused);
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", flex: "none", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)",
         overflow: "hidden" }}>
-        {tabs.map((t) => <TabCell key={t.label} ground={focused ? "raised" : "mantle"} {...t} />)}
+        {tabs.map((t) => <TabCell key={t.label} ground={focused ? "raised" : "mantle"} {...t}
+          onContextMenu={onTabMenu ? (e) => onTabMenu(e, t) : undefined} />)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>{children}</div>
       {ring && <MoveRing />}
@@ -219,4 +221,4 @@ function GalleryMoveSource() {
   );
 }
 
-export { GalleryMoveSource };
+export { GalleryMoveSource, TabCell, Pane, Surface, Screen, WsRow, MoveRing, MoveGlyph };

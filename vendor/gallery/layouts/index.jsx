@@ -15,6 +15,7 @@ import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec } from 
 import { RunningCountSpec } from "./running-count.jsx";
 import { BarReopenSection } from "./bar-reopen.jsx";
 import { BarsSection } from "./bars.jsx";
+import { DisplayWindowShapeSpec, DisplayWindowOpenSpec, DisplayWindowAttachSpec } from "./display-window.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
@@ -44,6 +45,7 @@ const NAV = [
   { id: "surfaces", label: "Surface focus states" },
   { id: "attention", label: "Attention kinds" },
   { id: "movesource", label: "Move source" },
+  { id: "displaywindow", label: "Display window" },
   { id: "loading", label: "Loading overlay" },
   { id: "notifsummary", label: "Notifications summary" },
   { id: "statusbar", label: "Workspace status bar" },
@@ -895,6 +897,12 @@ function Layouts() {
 
       <Section id="movesource" title="Move source highlight">
         {GalleryMoveSource ? <GalleryMoveSource /> : null}
+      </Section>
+
+      <Section id="displaywindow" title="Display window">
+        <DisplayWindowShapeSpec />
+        <DisplayWindowOpenSpec />
+        <DisplayWindowAttachSpec />
       </Section>
 
       <Section id="loading" title="Loading overlay">

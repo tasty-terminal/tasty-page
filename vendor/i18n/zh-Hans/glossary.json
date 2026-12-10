@@ -111,6 +111,24 @@
       "note": "附加 follows familiar debugger terminology for holding and mirroring an already running target without starting a shell, paired with 分离 for Detach."
     },
     {
+      "id": "attach-to-main-window",
+      "en": "Attach to main window",
+      "ko": "메인 윈도우에 붙이기",
+      "ja": "メインウィンドウに連結",
+      "zh_hans": "关联到主窗口",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "Attach",
+        "アタッチ",
+        "附加"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Links a display window to a main window so it receives the main window’s events."
+    },
+    {
       "id": "banner",
       "en": "Banner",
       "ko": "배너",
@@ -377,6 +395,24 @@
       "note": "The inverse of Attach; it does not mean terminating the running target."
     },
     {
+      "id": "detach-from-main-window",
+      "en": "Detach from main window",
+      "ko": "메인 윈도우에서 떼기",
+      "ja": "メインウィンドウとの連結を解除",
+      "zh_hans": "解除与主窗口的关联",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "끊기",
+        "切断",
+        "分离"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Removes a display window’s link to its main window."
+    },
+    {
       "id": "directory",
       "en": "Directory",
       "ko": "디렉터리",
@@ -390,6 +426,24 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "display-window",
+      "en": "Display window",
+      "ko": "디스플레이 윈도우",
+      "ja": "表示ウィンドウ",
+      "zh_hans": "显示窗口",
+      "kind": "structure",
+      "translate": true,
+      "avoid": [
+        "显示器窗口",
+        "弹窗",
+        "独立窗口"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "A sidebarless window with its own workspace that can stand alone or attach to a main window."
     },
     {
       "id": "exit-code",
@@ -780,6 +834,22 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "main-window",
+      "en": "Main window",
+      "ko": "메인 윈도우",
+      "ja": "メインウィンドウ",
+      "zh_hans": "主窗口",
+      "kind": "structure",
+      "translate": true,
+      "avoid": [
+        "主视窗"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "The standard Tasty window that holds workspaces; display windows can attach to it."
     },
     {
       "id": "markdown",

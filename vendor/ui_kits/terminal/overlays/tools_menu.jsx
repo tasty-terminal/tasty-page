@@ -1,6 +1,7 @@
 import React from "react";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { gt } from "./graph_copy.js";
+import { dwCopy } from "../display_window_copy.js";
 import { isCloseEscape } from "./shared.jsx";
 
 // Tasty UI kit — tools menu popup (sidebar "Tools" button).
@@ -16,7 +17,7 @@ import { isCloseEscape } from "./shared.jsx";
 // Built-in entries first, then a separator, then plugin-contributed tools
 // (clipboard-viewer contributes "Clipboard Viewer"; git-viewer contributes "Git").
 // Built-in order mirrors src/adapters/ui/tools_menu.rs:48-69 — Remote connections…
-// is the 3rd entry, between Listening ports… and Presets. Eight built-ins (2026-11-10: Open child graph after Workflows; seven since 2026-10-07,
+// is the 3rd entry, between Listening ports… and Presets. Nine built-ins (2026-12-10: Display windows… after Open File…; 2026-11-10: Open child graph after Workflows; seven since 2026-10-07,
 // = BUILTIN_TOOLS); every label that opens a window ends in the ellipsis character.
 const TOOLS_BUILTIN = [
   { id: "palette", label: "Command palette…" },
@@ -27,6 +28,8 @@ const TOOLS_BUILTIN = [
   { id: "workflows", label: "Workflows" },
   { id: "child_graph", label: gt("child_graph.tools_menu_item") }, // 2026-11-10 — child graph popup; default shortcut Alt+G (macOS ⌘G), user decision 4-1. Workflows: Alt+Y
   { id: "open", label: "Open File…" },
+  // 2026-12-10 — the list of display window layouts (display_windows_list.jsx), copy key display_window.list_menu_item.
+  { id: "display_windows", label: dwCopy("display_window.list_menu_item") },
 ];
 const TOOLS_PLUGIN = [
   { id: "clipboard", label: "Clipboard Viewer" },
