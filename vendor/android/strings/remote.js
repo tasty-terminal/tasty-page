@@ -400,6 +400,7 @@ export const STRINGS = {
   recv_over_body_doc: { en: "The file passed %1$s, the most Tasty receives for a document.", args: ["largest size"] },
   doc_failed_title: { en: "Can't show this document" },
   doc_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"] },
+  doc_renderer_gone_body: { en: "The viewer stopped unexpectedly.", note: "Under doc_failed_title, when Android ended the process that draws the document, as it can to free memory" },
   doc_blocked_title: { en: "Tasty blocked some of what this document loads" },
   doc_blocked_body: { en: "The document is shown without it. Blocked:", note: "The kinds blocked follow as lines under it" },
   doc_blocked_web: { en: "Addresses on the web", note: "A line in the blocked band: one kind of what was blocked" },

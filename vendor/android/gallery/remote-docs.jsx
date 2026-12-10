@@ -245,6 +245,8 @@ const one = (label, props) => <FrameButton block primary label={label} {...props
 const remote = (lines = STDERR) => <RemoteText label={s("text_from_remote")} lines={lines} />;
 const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
 const receiving = (value, amount, t = s) => <ProgressBlock title={t("recv_title")} value={value} body={amount} actions={<FrameButton block label={t("btn_cancel")} />} />;
+// The process that draws the document ended: a Replace in the document's place, as the other failures, with Try again.
+const rendererGone = (t = s) => <Replace tone="error" title={t("doc_failed_title")} body={t("doc_renderer_gone_body")} actions={<FrameButton block primary label={t("btn_try_again")} />} />;
 const recvLarge = (t = s) => receiving(LARGE[3], t("recv_amount_known", LARGE[2], LARGE[1]), t);
 
 // The states while the document is received, as the image viewer draws them. [frame, label, kind, props, name].
@@ -285,7 +287,7 @@ const receivingFrame = ([name, label, kind, props]) => (
 
 // The length-sensitive spots of the viewer in one language: both bands with every kind, the link result bands, the
 // failed image words inside a document, the link lists with every row (a long address as a title), receiving and the
-// two failures.
+// three failures.
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
 function DocPages({ lang }) {
   const t = tr(lang);
@@ -306,6 +308,7 @@ function DocPages({ lang }) {
       <Phone lang={lang}><DocPage t={t} name={TRACE.name}>{receiving(null, t("recv_amount_unknown", "2.6 MiB"), t)}</DocPage></Phone>
       <Phone lang={lang}><DocPage t={t} name={TRACE.name}><Replace tone="error" title={t("recv_over_title")} body={t("recv_over_body_doc", DOC_LIMIT)} /></DocPage></Phone>
       <Phone lang={lang}><DocPage t={t} name="diagram.svg"><Replace tone="error" title={t("doc_failed_title")} body={t("doc_failed_body", "svg")} /></DocPage></Phone>
+      <Phone lang={lang}><DocPage t={t}>{rendererGone(t)}</DocPage></Phone>
     </>
   );
 }
@@ -483,6 +486,9 @@ export function RemoteDocsSection() {
             <View name="doc-receiving-unknown" label="Receiving, size unknown: no confirmation, the amount alone"><Phone><DocPage name={TRACE.name}>{receiving(null, s("recv_amount_unknown", "2.6 MiB"))}</DocPage></Phone></View>
             <View name="doc-over-limit" label="Stopped while receiving: past the 8.0 MiB limit"><Phone><DocPage name={TRACE.name}><Replace tone="error" title={s("recv_over_title")} body={s("recv_over_body_doc", DOC_LIMIT)} /></DocPage></Phone></View>
             <View name="doc-failed" label="The content cannot be opened as its extension says"><Phone><DocPage name="diagram.svg"><Replace tone="error" title={s("doc_failed_title")} body={s("doc_failed_body", "svg")} /></DocPage></Phone></View>
+            <View name="doc-renderer-gone" label="The viewer stopped: Android ended the process that draws the document, shown or still drawing. A Replace takes its place and the bands go with it; Try again receives the document again">
+              <Phone><DocPage>{rendererGone()}</DocPage></Phone>
+            </View>
             <View name="doc-blocked" label="Blocked: the kinds of the three images the document asked for. The web address and the file outside the folder are known when the document is drawn: failed image boxes. The file that could not be read fails while it loads: a failed image cell">
               <Phone><DocPage bands={<BlockedBand kinds={blockedKinds} />}><Readme images={failedImages(BLOCKED)} /></DocPage></Phone>
             </View>
@@ -525,6 +531,7 @@ export function RemoteDocsSection() {
               ["Size confirmation, over the limit, size unknown", `As S7: explorer-size-confirm-doc (over ${DOC_ASK}), explorer-over-limit-doc (over ${DOC_LIMIT}); no size: doc-receiving-unknown`, "size_confirm_title, size_confirm_body_doc, size_confirm_ok, size_over_title, size_over_body_doc", "Before receiving, in Explorer: Cancel and Open on the confirmation; Close on the over-the-limit band, as on every Explorer band. The viewer does not open"],
               ["Past the limit while receiving", "doc-over-limit: a Replace in the viewer, in the receiving block's place", "recv_over_title, recv_over_body_doc", "None on the Replace: Back closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it"],
               ["Cannot be opened", "doc-failed", "doc_failed_title, doc_failed_body", "None"],
+              ["The viewer stopped (the WebView's renderer is gone)", "doc-renderer-gone: a Replace in the document's place, as doc-failed, whether the document was shown or still being drawn. The bands over it leave with the document, as what they said was about it. The WebView that draws diagrams stopping is not this state: those diagrams show their source (doc-diagram-error)", "doc_failed_title, doc_renderer_gone_body", "Try again, which receives the document again, as in the other states; Back closes the viewer"],
               ["Blocked (observed)", "doc-blocked, doc-blocked-emptied", "doc_blocked_title, doc_blocked_body, doc_blocked_web and the five other kinds, doc_image_failed", "Close on the band"],
               ["Blocked where the app could not see", "doc-maybe-blocked", "None", "None"],
               ["Subresources past the limit", "doc-emptied, doc-blocked-emptied", "doc_emptied_title, doc_emptied_body; the cells have no words", "Close on the band"],
