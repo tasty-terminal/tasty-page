@@ -119,6 +119,7 @@ const GROUPS = [
       { name: "helpCircle", role: "help hint · (?) tooltip trigger" },
       { name: "shieldCheck", role: "trusted / signed" },
       { name: "bell", role: "notification" },
+      { name: "power", role: "surface turned off (state screen)" },
     ],
   },
   {

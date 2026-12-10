@@ -1066,6 +1066,17 @@
   --tasty-empty-surface-reason-max-width: var(--tasty-measure-sm);     /* 300 — or the bed less the padding on each side, whichever is narrower */
   --tasty-empty-surface-reason-gap:       var(--tasty-space-md);       /* 12 reason → button */
   --tasty-empty-surface-padding:          var(--tasty-space-lg);       /* 16 kept clear on every side of the block; the reason shows the lines that fit */
+  /* Surface state screens — local rendering paused, connection lost, turned off, could not create, and Loading. They
+     are the explorer and image state screen (state_screen) with these values, and switch to its compact row under
+     explorer-state-compact-below. Loading's dimmed form keeps the content under surface-state-dim-bg with a card at
+     the centre; the card stays inside the rect it covers, so it takes no shadow. */
+  --tasty-surface-state-error-fg:     var(--tasty-accent-danger-raised); /* could not create: glyph and title, on the beds and base */
+  --tasty-surface-state-line-width:   var(--tasty-size-200);             /* body, summary and progress bar, or the region less 16 on each side */
+  --tasty-surface-state-dim-bg:       var(--tasty-scrim-bg);             /* dims the content under a Loading; no blur */
+  --tasty-surface-state-card-bg:      var(--tasty-surface-raised);
+  --tasty-surface-state-card-border:  var(--tasty-border-default);
+  --tasty-surface-state-card-fg:      var(--tasty-text-primary);         /* the Loading text on the card */
+  --tasty-surface-state-card-padding: var(--tasty-space-md);             /* 12 */
   /* Keybindings › Import / Export — the diff table + option-migration card.
      These were raw --tasty-size-* reads in the spec jsx; opened as named
      component tokens so the implementing side reads tokens, not constants. */

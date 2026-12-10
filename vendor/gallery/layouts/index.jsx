@@ -20,6 +20,7 @@ import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
 import { EmptySurfaceReasonSpec } from "./empty-surface.jsx";
+import { SurfaceStateScreensSpec, SurfaceStateKindsSpec, SurfaceStatePowerSpec, SurfaceStateLoadingSpec, SurfaceStateScopesSpec } from "./surface-states.jsx";
 import { surfaceBed } from "../../ui_kits/terminal/surface_focus.jsx";
 import { Lnb as GalleryNotifications_Lnb } from "../parts/notifications.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, GIcon } from "../parts/specimen.jsx";
@@ -48,6 +49,7 @@ const NAV = [
   { id: "movesource", label: "Move source" },
   { id: "displaywindow", label: "Display window" },
   { id: "loading", label: "Loading overlay" },
+  { id: "surfacestates", label: "Surface state screens" },
   { id: "notifsummary", label: "Notifications summary" },
   { id: "statusbar", label: "Workspace status bar" },
   { id: "remotelink", label: "Path link on a mirror" },
@@ -912,6 +914,14 @@ function Layouts() {
       <Section id="loading" title="Loading overlay">
         {GalleryLoadingOverlay ? <GalleryLoadingOverlay /> : null}
         {GalleryLoadingPrelayout ? <GalleryLoadingPrelayout /> : null}
+      </Section>
+
+      <Section id="surfacestates" title="Surface state screens">
+        <SurfaceStateScreensSpec />
+        <SurfaceStateKindsSpec />
+        <SurfaceStatePowerSpec />
+        <SurfaceStateLoadingSpec />
+        <SurfaceStateScopesSpec />
       </Section>
 
       <Section id="notifsummary" title="Notifications summary (LNB)">

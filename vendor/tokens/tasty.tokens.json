@@ -4996,6 +4996,34 @@
       "$type": "dimension",
       "$value": "{semantic.space-lg}"
     },
+    "surface-state-error-fg": {
+      "$type": "color",
+      "$value": "{semantic.accent-danger-raised}"
+    },
+    "surface-state-line-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-200}"
+    },
+    "surface-state-dim-bg": {
+      "$type": "color",
+      "$value": "{semantic.scrim-bg}"
+    },
+    "surface-state-card-bg": {
+      "$type": "color",
+      "$value": "{semantic.surface-raised}"
+    },
+    "surface-state-card-border": {
+      "$type": "color",
+      "$value": "{semantic.border-default}"
+    },
+    "surface-state-card-fg": {
+      "$type": "color",
+      "$value": "{semantic.text-primary}"
+    },
+    "surface-state-card-padding": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
     "kb-ie-select-column-width": {
       "$type": "dimension",
       "$value": "{primitive.size-32}"
