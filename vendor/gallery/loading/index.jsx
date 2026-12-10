@@ -1,6 +1,7 @@
 import React from "react";
 import { Button as LButton, Input as LInput, Icon as LIcon, Spinner } from "../../components/index.js";
 import { Section, Spec, Stage, Meta, Note } from "../parts/specimen.jsx";
+import { SetupWizardSection } from "./setup-wizard.jsx";
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 
@@ -22,7 +23,8 @@ const NAV = [
   { id: "phases", label: "Phase variants" },
   { id: "spinner", label: "Spinner spec" },
   { id: "latte", label: "Latte variant" },
-  { id: "shellsetup", label: "First-run shell setup" },
+  { id: "setupwizard", label: "First-run setup wizard" },
+  { id: "shellsetup", label: "Shell recovery" },
   { id: "shutdown", label: "Shutdown screen" },
   { id: "booterror", label: "Boot error screen" },
 ];
@@ -263,9 +265,10 @@ function Page() {
           <Note>Same token names, light values. The <code>--tasty-bg-app</code> fill doubles as the GPU clear color, so it must be read from the resolved theme (not hard-coded dark) on the implementing side.</Note>
         </Spec>
       </Section>
-      <Section id="shellsetup" title="First-run shell setup">
+      <SetupWizardSection />
+      <Section id="shellsetup" title="Shell recovery">
         <Spec id="shell-path-form-quit-use-this-shell" title="Shell path form — Quit / Use this shell"
-          when={<>Shown on the boot surface when no usable shell is configured (<code>render_shell_setup</code>). Same fill and lockup as the loading screen, then a 360-wide form: title, a sub that may wrap to two lines (body, line-height-ui; never truncated), mono path <b>Input</b>, a validation line (glyph + word), and a right-aligned button row. The confirm moves to the shared <b>Button primary</b> (md) — the hand-painted accent-success fill goes, there is no success variant — and is labelled by what it does, <b>Use this shell</b> (the untranslated "OK" goes; i18n key). <b>Quit</b> (was Cancel — it exits the app) is Button secondary. The validation line has one message per host verdict. On <b>Windows</b> only Git Bash passes, and a warning caption says what is missing. Git Bash can sit in any folder, so a valid path can sit under the caption that says none is in the default locations. While the path does not pass, the primary is <b>disabled</b> with the shared ink rule; the validation line says why.</>}>
+          when={<>Shown on the boot surface when a settings file exists but its shell cannot be used (<code>render_shell_setup</code>). A start with no settings file opens the <a href="#setupwizard">first-run setup wizard</a> instead, whose step 4 is this same form. Same fill and lockup as the loading screen, then a 360-wide form: title, a sub that may wrap to two lines (body, line-height-ui; never truncated), mono path <b>Input</b>, a validation line (glyph + word), and a right-aligned button row. The confirm moves to the shared <b>Button primary</b> (md) — the hand-painted accent-success fill goes, there is no success variant — and is labelled by what it does, <b>Use this shell</b> (the untranslated "OK" goes; i18n key). <b>Quit</b> (was Cancel — it exits the app) is Button secondary. The validation line has one message per host verdict. On <b>Windows</b> only Git Bash passes, and a warning caption says what is missing. Git Bash can sit in any folder, so a valid path can sit under the caption that says none is in the default locations. While the path does not pass, the primary is <b>disabled</b> with the shared ink rule; the validation line says why.</>}>
           <Stage variant="solo" style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)" }} eager>
             <ShellSetupFrame os="win" check="empty" />
             <ShellSetupFrame os="win" check="missing" />

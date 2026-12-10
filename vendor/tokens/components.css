@@ -1215,6 +1215,13 @@
   --tasty-account-row-pad-y:        var(--tasty-space-sm); /* 8 — one account row */
   --tasty-account-footer-pad-y:     var(--tasty-space-sm); /* 8 */
   --tasty-account-gap:              var(--tasty-space-sm); /* 8 — between a row's parts and between the add form's lines */
+  /* First-run setup wizard, both hosts (2026-12-10) */
+  --tasty-setup-wizard-width:       var(--tasty-size-600); /* the panel, rail + content; fits the 640 × 480 minimum window */
+  --tasty-setup-wizard-height:      var(--tasty-size-440); /* the panel; the content scrolls past it */
+  --tasty-setup-rail-width:         var(--tasty-size-160); /* the step rail */
+  --tasty-setup-pad:                var(--tasty-space-lg); /* 16 — content padding, footer side padding */
+  --tasty-setup-gap:                var(--tasty-space-sm); /* 8 — between a step's lines, list row padding */
+  --tasty-setup-footer-pad-y:       var(--tasty-space-md); /* 12 */
   --tasty-progress-height:          var(--tasty-size-4);   /* bar thickness */
   --tasty-progress-radius:          var(--tasty-radius-sm);
   --tasty-progress-track-bg:        var(--tasty-bg-app);   /* recessed track (darker than the panel) */

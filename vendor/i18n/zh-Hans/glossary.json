@@ -99,6 +99,20 @@
       "note": ""
     },
     {
+      "id": "appearance",
+      "en": "Appearance",
+      "ko": "외관",
+      "ja": "外観",
+      "zh_hans": "外观",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The setup step and Settings category for theme, font and size."
+    },
+    {
       "id": "approval",
       "en": "Approval",
       "ko": "승인",
@@ -112,6 +126,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "approval-record",
+      "en": "Approval record",
+      "ko": "승인 기록",
+      "ja": "承認記録",
+      "zh_hans": "批准记录",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The stored record of a plugin's install approval."
     },
     {
       "id": "attach",
@@ -206,6 +234,48 @@
       "note": "The CPU and memory limits Tasty uses to decide how much work can run at once on a machine. Use Resource budget for the English settings tab label."
     },
     {
+      "id": "build-certificate",
+      "en": "Build certificate",
+      "ko": "빌드 인증서",
+      "ja": "ビルド証明書",
+      "zh_hans": "构建证书",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The certificate used to verify a plugin build and check its files."
+    },
+    {
+      "id": "bundled-plugin",
+      "en": "Bundled plugin",
+      "ko": "기본 제공 플러그인",
+      "ja": "同梱プラグイン",
+      "zh_hans": "随附插件",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "A plugin package that comes with Tasty."
+    },
+    {
+      "id": "certified",
+      "en": "Certified",
+      "ko": "인증됨",
+      "ja": "認証済み",
+      "zh_hans": "已认证",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Tag for a plugin package with a valid build certificate."
+    },
+    {
       "id": "child",
       "en": "Child",
       "ko": "자식",
@@ -294,6 +364,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "command-line",
+      "en": "Command line",
+      "ko": "명령줄",
+      "ja": "コマンドライン",
+      "zh_hans": "命令行",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The setup step for making the tasty command available on PATH."
     },
     {
       "id": "command-palette",
@@ -524,6 +608,20 @@
       "note": ""
     },
     {
+      "id": "first-run-setup",
+      "en": "First-run setup",
+      "ko": "초기 설정",
+      "ja": "初回セットアップ",
+      "zh_hans": "初始设置",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The Settings row that lets you reopen the setup wizard."
+    },
+    {
       "id": "focus",
       "en": "Focus",
       "ko": "포커스",
@@ -747,6 +845,20 @@
         "site"
       ],
       "note": "A task kind that waits for a person's answer without starting a process or session."
+    },
+    {
+      "id": "install-approval",
+      "en": "Install approval",
+      "ko": "설치 승인",
+      "ja": "インストール承認",
+      "zh_hans": "安装批准",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Approval for the plugin files granted during installation or renewed by approving the current files."
     },
     {
       "id": "ipc",
@@ -1444,6 +1556,20 @@
       "note": ""
     },
     {
+      "id": "setup-wizard",
+      "en": "Setup wizard",
+      "ko": "설정 마법사",
+      "ja": "セットアップウィザード",
+      "zh_hans": "设置向导",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The guided setup that opens on startup when there is no settings file and can be reopened from Tools or Settings."
+    },
+    {
       "id": "shell",
       "en": "Shell",
       "ko": "셸",
@@ -1457,6 +1583,20 @@
         "site"
       ],
       "note": "The command interpreter running in a terminal."
+    },
+    {
+      "id": "shell-integration",
+      "en": "Shell integration",
+      "ko": "셸 통합",
+      "ja": "シェル統合",
+      "zh_hans": "Shell 集成",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The integration required by hooks that wait for a command to finish."
     },
     {
       "id": "shortcut",
@@ -1628,6 +1768,20 @@
         "site"
       ],
       "note": "Keeping English clearly identifies the lowest typed container without confusing it with a panel, view or interface; color surfaces mean backgrounds."
+    },
+    {
+      "id": "system-authentication-prompt",
+      "en": "System authentication prompt",
+      "ko": "시스템 인증 프롬프트",
+      "ja": "システム認証プロンプト",
+      "zh_hans": "系统认证提示",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The operating system prompt shown once per batch for plugin installation, uninstallation or re-approval."
     },
     {
       "id": "system-default",
@@ -1855,6 +2009,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "uncertified",
+      "en": "Uncertified",
+      "ko": "미인증",
+      "ja": "未認証",
+      "zh_hans": "未认证",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Tag for a plugin package with no build certificate. The package can still be installed."
     },
     {
       "id": "unpin",
