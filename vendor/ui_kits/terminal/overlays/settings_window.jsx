@@ -1378,6 +1378,11 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         <Row label="Time format in Properties:" caption={<RowCaption>Used for Modified, Created and Target modified in Explorer Properties, in this computer's time zone. Example: <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>2026-10-21 12:12</span></RowCaption>}>
           <SSelect options={[{ value: "minutes", label: "Minutes" }, { value: "seconds", label: "Seconds" }, { value: "seconds_offset", label: "Seconds and UTC offset" }]} defaultValue="minutes" style={{ width: "var(--tasty-field-width-lg)" }} />
         </Row>
+        {/* 2026-12-10 — the screenshot queue's history size (capture_queue_copy.js): a whole-number settings number field,
+            0 to 100, default 10. Over 100: invalid edge + settings.number.range_between until commit, which saves 100. */}
+        <Row label={cq("settings.general.screenshot_history_label")} caption={<RowCaption>{cq("settings.general.screenshot_history_desc")}</RowCaption>}>
+          <SInput mono inputMode="numeric" defaultValue="10" style={{ width: "var(--tasty-field-width-xs)" }} inputStyle={{ textAlign: "right" }} />
+        </Row>
         {/* 2026-10-07 — [webhook] allow_external. On the row grid; the warning callout is the row's own and is ALWAYS shown. Save/Cancel flow. */}
         <Row label="Accept webhook calls from other computers:" caption={<WarnCallout>When on, the webhook listener takes every network interface, so anyone who can reach its port can call your registered webhooks. When off, only programs on this computer can. Applies from the next start.</WarnCallout>}><SSwitch /></Row>
       </>

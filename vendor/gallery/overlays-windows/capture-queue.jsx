@@ -1,5 +1,5 @@
 import React from "react";
-import { Toast } from "../../components/index.js";
+import { Input, Toast } from "../../components/index.js";
 import { CapturePopup, QueuePopup, CaptureViewer, CaptureTile } from "../../ui_kits/terminal/overlays/capture_queue.jsx";
 import { CAPTURE_QUEUE_COPY, cq } from "../../ui_kits/terminal/overlays/capture_queue_copy.js";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
@@ -105,6 +105,35 @@ function TileTip({ shot, n = null, selected = false, lang = "en" }) {
 }
 
 const ToastCol = ({ children }) => <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", alignItems: "flex-start" }}>{children}</div>;
+
+// The history size row as the settings page draws it (Settings › General): the settings number field, whole numbers,
+// 0 to 100. line: the range line before commit.
+function HistoryRow({ text = "10", lang = "en", over = false, focused = false }) {
+  const label = cq("settings.general.screenshot_history_label", lang);
+  return (
+    <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-settings-label-gap)", minWidth: 0 }}>
+        <span style={{ flex: "none", width: "var(--tasty-settings-label-width)", minHeight: "var(--tasty-settings-row-min-height)", display: "flex", alignItems: "center", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{label}</span>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
+          <span style={{ display: "flex", alignItems: "center", minHeight: "var(--tasty-settings-row-min-height)" }}>
+            <span style={{ display: "inline-flex", width: "max(var(--tasty-number-field-min-width), calc(" + (text.length + 1) + "ch + 2 * var(--tasty-input-padding-x) + 2 * var(--tasty-border-width)))" }}>
+              <Input block mono value={text} onChange={noop} invalid={over} aria-invalid={over || undefined} focused={focused} inputMode="numeric" aria-label={label} inputStyle={{ textAlign: "right" }} />
+            </span>
+          </span>
+          {over && <span role="status" style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-number-field-note-fg)", maxWidth: "var(--tasty-measure-md)", overflowWrap: "anywhere" }}>{cq("settings.number.range_between", lang, 0, 100, 100)}</span>}
+        </span>
+      </div>
+      <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-measure-md)", textWrap: "pretty" }}>{cq("settings.general.screenshot_history_desc", lang)}</p>
+    </div>
+  );
+}
+function SettingsCol({ theme, label, children, w = "var(--tasty-size-560)" }) {
+  return (
+    <Framed theme={theme} label={label}>
+      <div style={{ width: w, maxWidth: "100%", boxSizing: "border-box", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>{children}</div>
+    </Framed>
+  );
+}
 
 function CopyTable({ keys }) {
   const td = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
@@ -269,6 +298,29 @@ export function CaptureQueueSection() {
         </Views>
         <Meta specs={[["where", "the window where the key was pressed · popup open or not"], ["empty", "toast.screenshot_queue_empty · info · nothing sent"], ["busy", "toast.screenshot_queue_busy · info · nothing new sent"], ["failed", "toast.screenshot_queue_paste_failed + reason · danger · the screenshot and the ones after it stay queued"], ["remote cannot confirm", "toast.screenshot_queue_unsupported · info · nothing sent"], ["unknown stop", "toast.screenshot_queue_stopped_unknown · warning · Paste all stops at that screenshot"], ["success", "no toast"], ["upload failed", "transfer error popup · Dismiss only · transfer.error.queue_kept under the well, body text-secondary"]]} />
         <CopyTable keys={["toast.screenshot_queue_empty", "toast.screenshot_queue_busy", "toast.screenshot_queue_paste_failed", "toast.screenshot_queue_unsupported", "toast.screenshot_queue_stopped_unknown", "transfer.error.queue_kept"]} />
+      </Spec>
+
+      <Spec id="capture-queue-history-setting" title="Settings · General › Screenshot history size"
+        when={<>One row on Settings › General, after Time format in Properties: how many pasted screenshots the history keeps, <b>0 to 100</b>, default <b>10</b>. It is the settings number field for whole numbers: digits only (the range starts at 0, so no minus), no correction while typing, over 100 the invalid edge and the app's range line, and Enter or leaving the field saves 100. 0 turns the history off: the history row says so and a pasted screenshot is deleted at once. Lowering the size deletes the oldest screenshots past it. The caption says the history lasts only while Tasty runs.</>}>
+        {stage(THEMES.map(([l, t]) => <SettingsCol key={l} theme={t} label={l + " · default 10"}><HistoryRow /></SettingsCol>), true)}
+        <Views>
+          <View name="capq-setting-over" label="101 typed · invalid edge and the range line">
+            {stage(THEMES.map(([l, t]) => <SettingsCol key={l} theme={t} label={l}><HistoryRow text="101" over focused /></SettingsCol>))}
+          </View>
+          <View name="capq-setting-zero" label="0 · history off">
+            {stage(<SettingsCol label="Mocha"><HistoryRow text="0" /></SettingsCol>)}
+          </View>
+          <View name="capq-setting-general-page" label="Settings › General with the row" wide>
+            <div style={{ position: "relative", flex: "none", width: 1140, height: 740 }}>
+              <Kit_SettingsWindow os="windows" initialL1="General" initialL2="General" theme="mocha" onTheme={noop} uiScale={1} onUiScale={noop} onClose={noop} />
+            </div>
+          </View>
+          <View name="capq-setting-languages" label="ko · ja · zh-Hans" wide>
+            {stage(LANGS.slice(1).map((lang, i) => <SettingsCol key={lang} theme={i % 2 ? "latte" : undefined} label={lang}><HistoryRow text="101" over lang={lang} /></SettingsCol>))}
+          </View>
+        </Views>
+        <Meta specs={[["place", "Settings › General › General, after Time format in Properties"], ["field", "settings number field · whole numbers · right-aligned mono · fits its text (number-field-min-width floor)"], ["range", "0 to 100 · default 10 · over 100: invalid edge + settings.number.range_between until commit, which saves 100"], ["caption", "settings.general.screenshot_history_desc · caption text-muted · measure-md"], ["0", "history off · the queue popup's history row shows screenshot_queue.history_off"]]} />
+        <CopyTable keys={["settings.general.screenshot_history_label", "settings.general.screenshot_history_desc"]} />
       </Spec>
 
       <Spec id="capture-queue-keybindings" title="Settings · Keybindings › Clipboard · the three commands"
