@@ -394,7 +394,7 @@ function PluginTrustSpecs() {
       </Spec>
 
       <Spec id="plugin-attention-four-reasons" title="Needs attention — four reasons"
-        when={<>Plugin permissions are gone (2026-11-17), and with them the <b>permissions changed</b> reason, its permission change list and <b>Re-approve</b>. Needs attention now has <b>four reasons</b>. The list shows the three that are <b>not registered</b> first — <b>signature not trusted</b>, <b>signature invalid</b>, <b>not an official plugin</b> — all <b>danger</b>, then the one that is registered but failing, <b>runtime error</b>, in <b>warning</b>. Each row keeps one recipe: avatar · name · reason label · severity dot. The label is text, so it takes the <b>-raised</b> ink of its severity for every reason (plain accent-danger is 4.46:1 on Latte mantle). The dot and the selection edge keep the plain accent. One action per reason: Register anyway (both signature reasons) · Remove (not an official plugin) · Configure (runtime error).</>}>
+        when={<>Plugin permissions are gone (2026-11-17), and with them the <b>permissions changed</b> reason, its permission change list and <b>Re-approve</b>. Needs attention now has <b>four reasons</b>. The list shows the three that are <b>not registered</b> first — <b>signature not trusted</b>, <b>signature invalid</b>, <b>not an official plugin</b> — all <b>danger</b>, then the one that is registered but failing, <b>runtime error</b>, in <b>warning</b>. Each row keeps one recipe: avatar · name · reason label · severity dot. The label is text, so it takes the <b>-raised</b> ink of its severity for every reason (plain accent-danger is 4.46:1 on Latte mantle). The dot and the selection edge keep the plain accent. One action per reason: Register anyway (both signature reasons) · Remove (not an official plugin) · Configure (runtime error). Three more reasons, for a plugin that is installed but not started, come between them and runtime error: see <a href="#plugin-attention-approval">Needs attention — not approved, files changed, approval unreadable</a>.</>}>
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {THEMES.map(([label, attr]) => (
             <Themed key={label} attr={attr}>
@@ -477,4 +477,4 @@ function PluginTrustSpecs() {
   );
 }
 
-export { TrustBox2, PluginTrustSpecs, ReservedDetail, ReservedRow, RESERVED, AttnList, ATTN_REASONS };
+export { TrustBox2, PluginTrustSpecs, ReservedDetail, ReservedRow, ReservedAvatar, RESERVED, AttnList, ATTN_REASONS };
