@@ -26,6 +26,7 @@ import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as 
 import { PluginApprovalSpecs } from "./plugin-approval.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
+import { CaptureQueueSection } from "./capture-queue.jsx";
 import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
 import { WindowTabFocusSpec, PluginsTabHoverSpec } from "./window-tab-focus.jsx";
@@ -265,6 +266,7 @@ const NAV = [
   { id: "agentaccounts", label: "Claude Code and Codex accounts" },
   { id: "notifications", label: "Notifications" },
   { id: "captureregion", label: "Capture region select" },
+  { id: "capturequeue", label: "Sequential capture and the screenshot queue" },
   { id: "moveresize", label: "Move & resize" },
 ];
 
@@ -2096,6 +2098,7 @@ function Page() {
       </Section>
 
       <CaptureRegionSection />
+      <CaptureQueueSection />
       <Section id="moveresize" title="Move & resize — popup interaction spec">
         <Spec id="drag-handles-titlebar-region-none" title="Drag handles — TitleBar · Region · None"
           when={<>How a popup moves. A <b>titlebar</b> popup drags from the <b>whole bar</b> (the close button is excluded). A <b>headless</b> popup can declare a <b>Region</b> handle — a header band (currently the left half: icon + title) — while the header's own widgets (search, close) keep priority. <b>None</b> means the popup can't be moved. Affordance is the <b>cursor</b> only (grab → grabbing); no painted grip. Hover the bars below to feel the cursors.</>}>

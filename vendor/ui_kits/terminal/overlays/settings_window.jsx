@@ -28,6 +28,7 @@ import { barsCopy } from "./settings_bars_copy.js";
 import { BarsPane, ToolbarsPane } from "./settings_bars.jsx";
 import { barCommandName } from "../bar_commands_copy.js";
 import { dwCopy } from "../display_window_copy.js";
+import { cq } from "./capture_queue_copy.js";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
 // Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
@@ -1247,7 +1248,13 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
           {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
-          {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" /></>}
+          {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" />
+            <KeyRow os={keyOs} action="Screenshot to clipboard" keys="Ctrl+Alt+S" />
+            {/* 2026-12-10 — after Screenshot to clipboard: start sequential capture and the two pastes from the screenshot queue
+                (capture_queue_copy.js), no default key. Every keybinding command is a palette command too. */}
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_start_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_one_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_all_label").replace(/[:：]$/, "")} keys="None" /></>}
           {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {/* Checked against the app for reveal and open surface only: it has no reveal action to bind, so there is no
               reveal row, and Explorer: open surface is its action, unbound in its tasty preset. */}
