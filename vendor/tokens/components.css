@@ -1976,6 +1976,18 @@
   --tasty-capture-edge-width:  var(--tasty-border-width);   /* each of the two edge strokes */
   --tasty-capture-min-drag:    var(--tasty-space-xs);       /* below this on either axis, in display px, there is no selection */
 
+  /* Sequential capture popup and screenshot queue popup (2026-12-10). Colors are the existing roles: base frame,
+     crust bed under a picture, surface-active under a selected tile, accent-primary drop mark. */
+  --tasty-capq-popup-width:         var(--tasty-size-440);              /* both list popups */
+  --tasty-capq-pad:                 var(--tasty-space-md);              /* 12 — body inset and footer side inset */
+  --tasty-capq-gap:                 var(--tasty-space-sm);              /* 8 — between tiles and between body parts */
+  --tasty-capq-thumb-width:         var(--tasty-size-96);               /* the bed a picture is letterboxed in */
+  --tasty-capq-thumb-height:        var(--tasty-size-64);
+  --tasty-capq-tile-pad:            var(--tasty-space-xs);              /* 4 — around the bed and between bed and caption */
+  --tasty-capq-tile-caption-height: var(--tasty-size-14);               /* order number and status glyph */
+  --tasty-capq-drop-mark-width:     var(--tasty-selection-edge-width);  /* 2 — the mark in the gap where a dragged tile lands */
+  --tasty-capq-viewer-width:        var(--tasty-size-440);              /* the screenshot viewer, when the window is wide enough */
+
   /* ── Android (2026-11-18). Sizes of the Android app, read only by vendor/android and the Android app. The desktop
      UI never reads them. Each points at a canon token; colors stay the desktop roles. ── */
   --tasty-android-tab-height:         var(--tasty-size-32); /* Bar height, and the height of a tab's target */
