@@ -34,7 +34,7 @@ const KINDS = [
       <div style={fill(surfaceBed(f), "var(--tasty-text-secondary)")}>main.rs</div>
     </>
   ) },
-  { id: "dag_graph", label: "dag_graph", body: (f) => (
+  { id: "workflow_graph", label: "workflow_graph", body: (f) => (
     <>
       <div style={band("var(--tasty-bg-sidebar)")}>build</div>
       <div style={{ ...fill(surfaceBed(f), "var(--tasty-text-secondary)"), display: "flex", alignItems: "center", justifyContent: "center" }}>

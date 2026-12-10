@@ -283,7 +283,7 @@ The bed shows focus, as the terminal's always has: **`term` focused, `term-unfoc
 | `markdown` | Document bed, table row and zebra | Address band, code fill, table header and grid, body and link ink | No |
 | `empty` | The whole surface | - | No |
 | `explorer` | File area | Inner tab bar, toolbar, sidebar, header, status line, preview panel | No |
-| `dag_graph` | Canvas | Header, nodes, detail panel | No |
+| `workflow_graph` | Canvas | Header, nodes, detail panel | No |
 | `image` | Canvas, with its empty and load-failed state screens | Control bar, popups, the image, state screen ink | No |
 | `html` | None. The page paints itself | Address band, banners, chrome tiles | Yes |
 | Plugin, webview | None the host can promise | The plugin's page | Yes |
