@@ -27,7 +27,7 @@ export const PICKER_TOPICS = {
     { id: "split-layout", title: C.topic_split_layout_title, desc: C.topic_split_layout_desc, status: "progress" },
   ],
   advanced: [
-    { id: "layout-workflows", title: C.topic_layout_workflows_title, desc: C.topic_layout_workflows_desc, status: "done" },
+    { id: "layout-usage", title: C.topic_layout_usage_title, desc: C.topic_layout_usage_desc, status: "done" },
     { id: "explorer", title: C.topic_explorer_title, desc: C.topic_explorer_desc, status: "new" },
     { id: "file-handlers", title: C.topic_file_handlers_title, desc: C.topic_file_handlers_desc, status: "new" },
     { id: "screenshot", title: C.topic_screenshot_title, desc: C.topic_screenshot_desc, status: "new" },
