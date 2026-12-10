@@ -741,17 +741,20 @@ function UnknownItemTip({ children }) {
 }
 
 // ── The bar toggle commands ──
-// toggle_top_bar, toggle_bottom_bar, toggle_left_sidebar and toggle_right_sidebar, one per bar, no default key: a row
+// toggle_top_bar, toggle_bottom_bar, toggle_left_sidebar and toggle_right_sidebar, one per bar; only toggle_left_sidebar
+// has a default key, the one the former toggle_sidebar had (ctrl+shift+b; alt+shift+b in the macOS preset): a row
 // in Keybindings › General and a command in the palette. The labels are bar_commands_copy.js; the palette reads the en
 // label less its colon.
 const BAR_COMMAND_KEYS = ["settings.keybindings.toggle_top_bar_label", "settings.keybindings.toggle_bottom_bar_label", "settings.keybindings.toggle_left_sidebar_label", "settings.keybindings.toggle_right_sidebar_label"];
 const BAR_COMMAND_LANGS = ["en", "ko", "ja", "zh-Hans"];
-// The palette frame's rows: the app's first ten, then the four bar commands with no keycap. Where the app lists them is
+// The palette frame's rows: the app's first ten, then the four bar commands, Toggle left sidebar with its keycap and
+// the other three with none. Where the app lists them is
 // the app's order of commands; the query "bar" shows them whatever that order is, as no other row of these matches it
 // (sidebar holds bar, so the sidebar commands come after the two whose bar starts a word).
-const PALETTE_WITH_BAR_COMMANDS = [...PALETTE_APP_COMMANDS, ...BAR_COMMAND_KEYS.map((k) => ({ label: barCommandName(k), sc: "", icon: "command" }))];
+const PALETTE_WITH_BAR_COMMANDS = [...PALETTE_APP_COMMANDS, ...BAR_COMMAND_KEYS.map((k) => ({ label: barCommandName(k), sc: k === "settings.keybindings.toggle_left_sidebar_label" ? "Ctrl+Shift+B" : "", icon: "command" }))];
 
-// The settings window's Keybindings › General, cut to its top: the four rows, each with one None slot.
+// The settings window's Keybindings › General, cut to its top: the four rows, Toggle left sidebar with its default key
+// and the other three with one None slot each.
 function KeybindingsCrop() {
   return (
     <div style={{ width: "100%", overflow: "hidden", height: "var(--tasty-size-320)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
@@ -777,10 +780,10 @@ function BarCommandsSpec() {
   const cell = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", textAlign: "left", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", whiteSpace: "nowrap" };
   return (
     <Spec id="bar-toggle-commands" title="Bar toggle commands — Toggle top bar, Toggle bottom bar, Toggle left sidebar, Toggle right sidebar"
-      when={<>Each bar has its own command: <b>Toggle top bar</b> (<code>toggle_top_bar</code>) and <b>Toggle bottom bar</b> (<code>toggle_bottom_bar</code>). Each sidebar has one too: <b>Toggle left sidebar</b> (<code>toggle_left_sidebar</code>) and <b>Toggle right sidebar</b> (<code>toggle_right_sidebar</code>). None of the four has a default key. Each is a row in Settings › Keybindings › <b>General</b>, with one <b>None</b> slot that records a key, and a command in the palette, with no keycap. The label says show or hide only, in the form of the app's other toggle labels. The command <b>collapses</b> an open bar, as its Collapse button does: the bar's reopen tab stays, and the same command or the tab opens it again. It does not change the bar's <code>on</code> setting, and on a bar whose <code>on</code> is false it does nothing. A sidebar is a bar here: each sidebar has its own command, and no command works both sidebars at once.</>}>
+      when={<>Each bar has its own command: <b>Toggle top bar</b> (<code>toggle_top_bar</code>) and <b>Toggle bottom bar</b> (<code>toggle_bottom_bar</code>). Each sidebar has one too: <b>Toggle left sidebar</b> (<code>toggle_left_sidebar</code>) and <b>Toggle right sidebar</b> (<code>toggle_right_sidebar</code>). <b>Toggle left sidebar</b> keeps the default key of the former <code>toggle_sidebar</code>, which it renames: <b>Ctrl+Shift+B</b> (<code>alt+shift+b</code> in the macOS preset, drawn by the platform's keycap rule); the other three have no default key. Each is a row in Settings › Keybindings › <b>General</b>, with its key, or one <b>None</b> slot that records a key, and a command in the palette, with its keycap or none. The label says show or hide only, in the form of the app's other toggle labels. The command <b>collapses</b> an open bar, as its Collapse button does: the bar's reopen tab stays, and the same command or the tab opens it again. It does not change the bar's <code>on</code> setting, and on a bar whose <code>on</code> is false it does nothing. A sidebar is a bar here: each sidebar has its own command, and no command works both sidebars at once.</>}>
       <Stage variant="solo center"><div inert="" style={{ pointerEvents: "none" }}><PaletteFrame value="bar" rows={4} focused commands={PALETTE_WITH_BAR_COMMANDS} /></div></Stage>
       <Views>
-        <View name="bar-toggle-keybindings" label="Keybindings › General: the four rows, no default key (one None slot each)" wide>
+        <View name="bar-toggle-keybindings" label="Keybindings › General: the four rows, Toggle left sidebar with Ctrl+Shift+B, the other three with no default key (one None slot each)" wide>
           <KeybindingsCrop />
         </View>
         <View name="bar-toggle-copy" label="the labels in en, ko, ja and zh-Hans" wide>
@@ -805,7 +808,7 @@ function BarCommandsSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["actions", "toggle_top_bar · toggle_bottom_bar · toggle_left_sidebar · toggle_right_sidebar, one per bar"], ["sidebars", "one command each · none works both at once"], ["default key", "none, in every preset"], ["Keybindings", "General · the label · one None slot each"], ["palette", "the en label less its colon · no keycap · the app's order of commands"], ["copy", <><code>settings.keybindings.toggle_top_bar_label</code> · <code>settings.keybindings.toggle_bottom_bar_label</code> · <code>settings.keybindings.toggle_left_sidebar_label</code> · <code>settings.keybindings.toggle_right_sidebar_label</code> (<code>ui_kits/terminal/bar_commands_copy.js</code>)</>], ["zh-Hans terms", "top-bar 顶部栏 · bottom-bar 底部栏 · left-sidebar 左侧边栏 · right-sidebar 右侧边栏 (glossary)"], ["what it does", "collapses an open bar (as Collapse) · the reopen tab stays · the command or the tab opens it again · on unchanged"], ["on = false", "the command does nothing"]]} />
+        specs={[["actions", "toggle_top_bar · toggle_bottom_bar · toggle_left_sidebar · toggle_right_sidebar, one per bar"], ["sidebars", "one command each · none works both at once"], ["default key", "toggle_left_sidebar: ctrl+shift+b (macOS preset alt+shift+b), from the former toggle_sidebar · the other three: none, in every preset"], ["Keybindings", "General · the label · the key, or one None slot"], ["palette", "the en label less its colon · the keycap of its key, or none · the app's order of commands"], ["copy", <><code>settings.keybindings.toggle_top_bar_label</code> · <code>settings.keybindings.toggle_bottom_bar_label</code> · <code>settings.keybindings.toggle_left_sidebar_label</code> · <code>settings.keybindings.toggle_right_sidebar_label</code> (<code>ui_kits/terminal/bar_commands_copy.js</code>)</>], ["zh-Hans terms", "top-bar 顶部栏 · bottom-bar 底部栏 · left-sidebar 左侧边栏 · right-sidebar 右侧边栏 (glossary)"], ["what it does", "collapses an open bar (as Collapse) · the reopen tab stays · the command or the tab opens it again · on unchanged"], ["on = false", "the command does nothing"]]} />
       <Note><b>Copy</b> — {BAR_COMMAND_KEYS.map((k, i) => <React.Fragment key={k}>{i ? "; " : ""}<code>{k.replace("settings.keybindings.", "")}</code>: {BAR_COMMAND_LANGS.map((l, j) => <React.Fragment key={l}>{j ? " · " : ""}{l} “{bct(k, l)}”</React.Fragment>)}</React.Fragment>)}. The bar names are the reopen tab's (Show top bar, Show bottom bar); the sidebar names are the Bars pane's (Left sidebar, Right sidebar).</Note>
     </Spec>
   );

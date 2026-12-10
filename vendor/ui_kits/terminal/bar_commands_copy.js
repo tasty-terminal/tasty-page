@@ -1,5 +1,6 @@
 // Tasty UI kit — labels of the bar and sidebar toggle commands (2026-12-10). Values for tasty lang/*.toml, section
-// [settings.keybindings], beside toggle_sidebar_label. Written by Codex (en, ko, ja, zh-Hans; zh-Hans follows
+// [settings.keybindings]. toggle_left_sidebar_label takes the place of the app's toggle_sidebar_label, as the action
+// toggle_sidebar is renamed toggle_left_sidebar (user decision 2026-12-10). Written by Codex (en, ko, ja, zh-Hans; zh-Hans follows
 // i18n/zh-Hans/glossary.json, terms top-bar, bottom-bar, left-sidebar and right-sidebar) and checked by script. Send changes back to Codex rather than
 // editing a value by hand. Keys are the proposed app keys.
 // The actions toggle_top_bar and toggle_bottom_bar have no default key. Keybindings › General reads the label; the
@@ -7,7 +8,8 @@
 // The command collapses an open bar as its Collapse button does (the reopen tab stays, and the command or the tab opens
 // it again); it leaves the bar's on setting as it is and does nothing on a bar whose on is false. The words say show or
 // hide only.
-// toggle_left_sidebar and toggle_right_sidebar (no default key either) do the same to one sidebar each. No command
+// toggle_left_sidebar and toggle_right_sidebar do the same to one sidebar each. toggle_left_sidebar keeps the default
+// key of the former toggle_sidebar (ctrl+shift+b; alt+shift+b in the macOS preset); toggle_right_sidebar has none. No command
 // works both sidebars at once.
 
 export const BAR_COMMANDS_COPY = {
