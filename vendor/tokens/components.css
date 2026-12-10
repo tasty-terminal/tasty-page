@@ -1059,6 +1059,13 @@
   --tasty-center-state-sub-fg:     var(--tasty-text-muted);
   --tasty-center-state-max-width:  var(--tasty-measure-sm);    /* 300 — wraps before it */
   --tasty-center-state-action-gap: var(--tasty-space-md);      /* 12 sub slot → optional action (Button secondary · sm). The action is outside the centring. */
+  /* Empty surface — the bed and the Surface Type button (Button secondary, md 28) at its centre. A surface that turned
+     empty for a reason (its plugin disabled, uninstalled or not responding) carries the reason sentence above the
+     button; reason, gap and button centre as one block. No reason: no area, the button alone as before. */
+  --tasty-empty-surface-reason-fg:        var(--tasty-text-secondary); /* body 13, centred, balanced wrap, on both beds */
+  --tasty-empty-surface-reason-max-width: var(--tasty-measure-sm);     /* 300 — or the bed less the padding on each side, whichever is narrower */
+  --tasty-empty-surface-reason-gap:       var(--tasty-space-md);       /* 12 reason → button */
+  --tasty-empty-surface-padding:          var(--tasty-space-lg);       /* 16 kept clear on every side of the block; the reason shows the lines that fit */
   /* Keybindings › Import / Export — the diff table + option-migration card.
      These were raw --tasty-size-* reads in the spec jsx; opened as named
      component tokens so the implementing side reads tokens, not constants. */

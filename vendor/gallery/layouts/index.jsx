@@ -19,6 +19,7 @@ import { DisplayWindowShapeSpec, DisplayWindowOpenSpec, DisplayWindowAttachSpec,
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
+import { EmptySurfaceReasonSpec } from "./empty-surface.jsx";
 import { surfaceBed } from "../../ui_kits/terminal/surface_focus.jsx";
 import { Lnb as GalleryNotifications_Lnb } from "../parts/notifications.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, GIcon } from "../parts/specimen.jsx";
@@ -798,6 +799,7 @@ function Layouts() {
       {/* SURFACES */}
       <Section id="surfaces" title="Surface focus states">
         <GallerySurfaceFocus />
+        <EmptySurfaceReasonSpec />
         <Spec id="focused-unfocused-agent" title="Focused · unfocused · agent"
           when={<>The <b>focused</b> terminal reads <span className="tok">--tasty-surface-terminal-focused-bg</span> (true black in Mocha, white in Latte) with full-strength text; an <b>unfocused</b> one drops to <span className="tok">--tasty-surface-terminal-unfocused-bg</span> and muted text. Every surface whose bed belongs to Tasty follows the same pair. An <b>agent</b> surface carries the mauve pulsing dot — you always know who's driving.</>}>
           <Stage variant="tight" grid>

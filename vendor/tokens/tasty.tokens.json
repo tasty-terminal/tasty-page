@@ -4980,6 +4980,22 @@
       "$type": "dimension",
       "$value": "{semantic.space-md}"
     },
+    "empty-surface-reason-fg": {
+      "$type": "color",
+      "$value": "{semantic.text-secondary}"
+    },
+    "empty-surface-reason-max-width": {
+      "$type": "dimension",
+      "$value": "{semantic.measure-sm}"
+    },
+    "empty-surface-reason-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
+    "empty-surface-padding": {
+      "$type": "dimension",
+      "$value": "{semantic.space-lg}"
+    },
     "kb-ie-select-column-width": {
       "$type": "dimension",
       "$value": "{primitive.size-32}"

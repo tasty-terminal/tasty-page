@@ -132,8 +132,8 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Markdown surface, unfocused | `term-unfocused` | `plugins#markdown` | view |
 | HTML surface | `mantle` | `plugins#html` | exists |
 | Image surface | `base` | `plugins#image` | exists |
-| Empty surface, focused | `term` | `layouts#surfaces` | view |
-| Empty surface, unfocused | `term-unfocused` | `layouts#surfaces` | view |
+| Empty surface, focused | `term` | `layouts#empty-surface-reason` | view |
+| Empty surface, unfocused | `term-unfocused` | `layouts#empty-surface-reason` | view |
 | Explorer, focused | `term` | `plugins#explorer` | view |
 | Explorer, unfocused | `term-unfocused` | `plugins#explorer` | view |
 | Modal dialog | `base` | `overlays-dialogs#scrim` | exists |
