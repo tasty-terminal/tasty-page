@@ -15,7 +15,7 @@ import { RemoteRowEmptySpec, RemoteRowLastScreenSpec, RemoteRowMarksSpec } from 
 import { RunningCountSpec } from "./running-count.jsx";
 import { BarReopenSection } from "./bar-reopen.jsx";
 import { BarsSection } from "./bars.jsx";
-import { DisplayWindowShapeSpec, DisplayWindowOpenSpec, DisplayWindowAttachSpec } from "./display-window.jsx";
+import { DisplayWindowShapeSpec, DisplayWindowOpenSpec, DisplayWindowAttachSpec, DisplayWindowPinSpec } from "./display-window.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
@@ -903,6 +903,7 @@ function Layouts() {
         <DisplayWindowShapeSpec />
         <DisplayWindowOpenSpec />
         <DisplayWindowAttachSpec />
+        <DisplayWindowPinSpec />
       </Section>
 
       <Section id="loading" title="Loading overlay">

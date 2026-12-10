@@ -41,11 +41,30 @@ function windowRows({ attached = false, mains = [], lang = "en" } = {}) {
     : { label: dwCopy("display_window.attach_to_main", lang), enabled: false, tooltip: dwCopy("display_window.attach_no_main", lang) }];
 }
 
+// The pin rows of an attached display window's tab header menu. A pin maps one element of the main window (its
+// current workspace, pane, tab or surface when the row is chosen) to this tab: whenever that element becomes active
+// again, this tab is selected in the pane it is in then. The four rows sit side by side, flat (no submenu in the OS
+// menu), each naming what it pins to. Unpin removes every pin of this tab; it is on only while the tab has one, and
+// says why it is off. pinned: whether this tab has a pin. These rows exist only while the window is attached: a
+// display window that stands alone and a main window have none.
+function pinRows({ pinned = false, lang = "en" } = {}) {
+  return [
+    { separator: true },
+    { label: dwCopy("display_window.pin_workspace", lang) },
+    { label: dwCopy("display_window.pin_pane", lang) },
+    { label: dwCopy("display_window.pin_tab", lang) },
+    { label: dwCopy("display_window.pin_surface", lang) },
+    pinned ? { label: dwCopy("display_window.unpin", lang) }
+      : { label: dwCopy("display_window.unpin", lang), enabled: false, tooltip: dwCopy("display_window.unpin_disabled", lang) },
+  ];
+}
+
 // The tab header menu. where: "main" or "display".
-function tabHeaderMenu({ where = "main", attached = false, mains = [], pending = null, lang = "en" } = {}) {
+function tabHeaderMenu({ where = "main", attached = false, mains = [], pending = null, pinned = false, lang = "en" } = {}) {
   const rows = [...APP_TAB_ROWS, ...moveRows({ pending })];
+  if (where === "display" && attached) rows.push(...pinRows({ pinned, lang }));
   if (where === "display") rows.push(...windowRows({ attached, mains, lang }));
   return rows;
 }
 
-export { tabHeaderMenu, windowRows, moveRows };
+export { tabHeaderMenu, windowRows, moveRows, pinRows };

@@ -22,6 +22,12 @@ export const DISPLAY_WINDOW_COPY = {
   "display_window.attach_window": {"en": "Window {} · {}", "ko": "윈도우 {} · {}", "ja": "ウィンドウ {} · {}", "zh-Hans": "窗口 {} · {}"},
   "display_window.attach_no_main": {"en": "No main window is open.", "ko": "열려 있는 메인 윈도우가 없습니다.", "ja": "開いているメインウィンドウがありません。", "zh-Hans": "没有打开的主窗口。"},
   "display_window.detach": {"en": "Detach from main window", "ko": "메인 윈도우에서 떼기", "ja": "メインウィンドウとの連結を解除", "zh-Hans": "解除与主窗口的关联"},
+  "display_window.pin_workspace": {"en": "Pin to main window's current workspace", "ko": "메인 윈도우의 현재 워크스페이스에 고정", "ja": "メインウィンドウの現在のワークスペースにピン留め", "zh-Hans": "固定到主窗口的当前工作区"},
+  "display_window.pin_pane": {"en": "Pin to main window's current pane", "ko": "메인 윈도우의 현재 페인에 고정", "ja": "メインウィンドウの現在のペインにピン留め", "zh-Hans": "固定到主窗口的当前窗格"},
+  "display_window.pin_tab": {"en": "Pin to main window's current tab", "ko": "메인 윈도우의 현재 탭에 고정", "ja": "メインウィンドウの現在のタブにピン留め", "zh-Hans": "固定到主窗口的当前标签页"},
+  "display_window.pin_surface": {"en": "Pin to main window's current surface", "ko": "메인 윈도우의 현재 서피스에 고정", "ja": "メインウィンドウの現在のサーフェスにピン留め", "zh-Hans": "固定到主窗口的当前 Surface"},
+  "display_window.unpin": {"en": "Unpin", "ko": "고정 해제", "ja": "ピン留めを解除", "zh-Hans": "取消固定"},
+  "display_window.unpin_disabled": {"en": "This tab isn't pinned.", "ko": "이 탭은 고정되어 있지 않습니다.", "ja": "このタブはピン留めされていません。", "zh-Hans": "此标签页未固定。"},
 };
 
 // The value of one key in one language (en when the language has none), with each {} filled in order.

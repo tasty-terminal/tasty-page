@@ -1001,6 +1001,22 @@
       "note": ""
     },
     {
+      "id": "pin",
+      "en": "Pin",
+      "ko": "고정",
+      "ja": "ピン留め",
+      "zh_hans": "固定",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "置顶"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Maps a display-window tab to a main-window element so activating the element selects that tab."
+    },
+    {
       "id": "plugin",
       "en": "Plugin",
       "ko": "플러그인",
@@ -1689,6 +1705,22 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "unpin",
+      "en": "Unpin",
+      "ko": "고정 해제",
+      "ja": "ピン留めを解除",
+      "zh_hans": "取消固定",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "取消置顶"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Removes all pin mappings for the display-window tab."
     },
     {
       "id": "url",

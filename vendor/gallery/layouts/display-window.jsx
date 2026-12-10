@@ -8,7 +8,7 @@ import { tabHeaderMenu } from "../../ui_kits/terminal/display_window_menus.js";
 import { dwCopy } from "../../ui_kits/terminal/display_window_copy.js";
 import { PaletteFrame, ToolsMenuFrame, TOOLS_MENU_BUILTIN } from "../parts/overlay-frames.jsx";
 import { Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
-import { Pane, Surface, MoveRing } from "./move-source.jsx";
+import { Pane, Surface, MoveRing, Screen } from "./move-source.jsx";
 
 // Tasty Gallery — Layouts › Display window. A window that shows one workspace of its own: how it looks, how it is
 // opened and opened again, and how it is attached to a main window. Mounted by layouts/index.jsx.
@@ -19,9 +19,10 @@ const Cap = ({ children }) => <div className="g-cap" style={capS}>{children}</di
 // The display window: the app's title bar (the workspace name, as the main window's), the workspace's panes, and the
 // workspace status bar. No sidebar. panes: [{ tabs, surfaces: [{ focused, cmd }] }]. A right click on a tab opens the
 // tab header menu (display_window_menus.js tabHeaderMenu) at the pointer, inside the window, as the OS menu opens;
-// a click elsewhere or Escape closes it. menu: the menu's options (attached, mains, pending, pinned).
+// a click elsewhere or Escape closes it. menu: the menu's options (attached, mains, pending); pinned comes from pinnedTabs.
 // ring: the armed workspace's dashed move ring around the work area (all its panes); the status bar stays.
-function DisplayWindow({ ws = "logs", panes, w = 520, h = 260, theme, ring = false, menu = { mains: [{ n: 1, ws: "api" }] } }) {
+// pinnedTabs: the labels of the tabs that have a pin; the menu of such a tab has Unpin on.
+function DisplayWindow({ ws = "logs", panes, w = 520, h = 260, theme, ring = false, menu = { mains: [{ n: 1, ws: "api" }] }, pinnedTabs = [] }) {
   const ref = React.useRef(null);
   const [open, setOpen] = React.useState(null);
   React.useEffect(() => {
@@ -31,10 +32,10 @@ function DisplayWindow({ ws = "logs", panes, w = 520, h = 260, theme, ring = fal
     window.addEventListener("keydown", close);
     return () => { window.removeEventListener("mousedown", close); window.removeEventListener("keydown", close); };
   }, [open]);
-  const onTabMenu = (e) => {
+  const onTabMenu = (e, tab) => {
     e.preventDefault();
     const r = ref.current.getBoundingClientRect();
-    setOpen({ x: e.clientX - r.left, y: e.clientY - r.top });
+    setOpen({ x: e.clientX - r.left, y: e.clientY - r.top, pinned: !!tab && pinnedTabs.includes(tab.label) });
   };
   return (
     <div ref={ref} {...(theme ? { "data-theme": theme } : {})} style={{ position: "relative", width: w, height: h, display: "flex", flexDirection: "column", overflow: "hidden",
@@ -47,7 +48,7 @@ function DisplayWindow({ ws = "logs", panes, w = 520, h = 260, theme, ring = fal
         {ring && <MoveRing />}
       </div>
       <div inert="" style={{ pointerEvents: "none", flex: "none", display: "flex", flexDirection: "column" }}><StatusBar surfaceId="s_01HY" /></div>
-      {open && <div onMouseDown={(e) => e.stopPropagation()}><FallbackMenu items={tabHeaderMenu({ where: "display", ...menu })} click={open} /></div>}
+      {open && <div onMouseDown={(e) => e.stopPropagation()}><FallbackMenu items={tabHeaderMenu({ where: "display", ...menu, pinned: open.pinned })} click={{ x: open.x, y: open.y }} /></div>}
     </div>
   );
 }
@@ -211,13 +212,13 @@ export function DisplayWindowAttachSpec() {
       when={<>Only the user attaches or detaches, from the display window&apos;s <b>tab header menu</b> (the OS menu). A display window that stands alone has the attach row at the end of that menu; once attached, the row becomes <b>{dwCopy("display_window.detach")}</b>. That pair is the only sign of the relation: the window names no main window. With one main window open the row is <b>{dwCopy("display_window.attach_to_main")}</b>. With two or more, a disabled <b>{dwCopy("display_window.attach_to")}</b> heading leads one row per main window, flat because the OS menu has no submenu, as the category move rows are: each names the window by its number in open order (the number the child graph picker gives it) and its current workspace, so two windows never read the same. With no main window the row is off and says why. A main window can hold many display windows, and a display window is never a main window for another. Nothing attaches by itself: a new window, a popped out window and a window opened from the list start alone. The main window shows no list of what is attached, and it draws nothing new when a display window reacts.</>}>
       <Stage variant="tight" style={{ gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)" }}>
         <div><Cap>alone · two main windows</Cap><MenuBox items={alone2} h={400} /></div>
-        <div><Cap>attached</Cap><MenuBox items={attached} h={400} /></div>
+        <div><Cap>attached</Cap><MenuBox items={attached} h={560} /></div>
       </Stage>
       <Views>
         <View name="display-window-tab-menu-alone-one-main" label="Alone · one main window: Attach to main window"><MenuBox items={alone1} h={400} /></View>
         <View name="display-window-tab-menu-alone-two-mains" label="Alone · two main windows: heading and one row per window"><MenuBox items={alone2} h={420} /></View>
         <View name="display-window-tab-menu-alone-no-main" label="Alone · no main window: the row is off, reason on hover"><MenuBox items={alone0} w={520} h={400} tip={rowAt(alone0, dwCopy("display_window.attach_to_main"))} /></View>
-        <View name="display-window-tab-menu-attached" label="Attached: Detach from main window"><MenuBox items={attached} h={400} /></View>
+        <View name="display-window-tab-menu-attached" label="Attached: Detach from main window"><MenuBox items={attached} h={560} /></View>
         <View name="display-window-tab-menu-latte" label="Latte · alone, two main windows"><MenuBox items={alone2} h={420} theme="latte" /></View>
       </Views>
       <Meta
@@ -233,6 +234,77 @@ export function DisplayWindowAttachSpec() {
           ["submenu", "none · the OS menu model has no submenu, so the windows are flat rows under a disabled heading"],
         ]} />
       <Dont><b>Don&apos;t</b> name the main window in the display window&apos;s title or frame to show the relation: the attach and detach rows already tell it, and a name there would go stale when the main window&apos;s workspace changes.</Dont>
+    </Spec>
+  );
+}
+
+// The pin example: the main window turns to workspace api with surface s_02 in focus. The display window has two pins
+// for that change: api → left pane a.log and right pane b.log, and s_02 → left pane c.log. Merged by pane, later level
+// over earlier: left c.log, right b.log, drawn once.
+// The merge frames are an attached display window: a right click on a tab opens its menu with the pin rows, Unpin on
+// for the pinned tabs a.log, b.log and c.log.
+const MERGE_MENU = { attached: true, mains: [{ n: 1, ws: "api" }] };
+const MERGE_PINNED = ["a.log", "b.log", "c.log"];
+const MERGE_BEFORE = [
+  { tabs: [{ label: "a.log" }, { label: "c.log" }, { label: "x.log", active: true }], surfaces: [{ cmd: "tail -f x.log" }] },
+  { tabs: [{ label: "b.log" }, { label: "y.log", active: true }], surfaces: [{ cmd: "tail -f y.log" }] },
+];
+const MERGE_AFTER = [
+  { tabs: [{ label: "a.log" }, { label: "c.log", active: true }, { label: "x.log" }], surfaces: [{ cmd: "tail -f c.log" }] },
+  { tabs: [{ label: "b.log", active: true }, { label: "y.log" }], surfaces: [{ cmd: "tail -f b.log" }] },
+];
+function MainWindowMini({ ws }) {
+  return (
+    <Screen ws={[{ name: "docs", active: ws === "docs" }, { name: "api", active: ws === "api", status: "running" }]}>
+      <Pane tabs={[{ label: "zsh", active: true }]}><Surface focused cmd="cargo test" id={ws === "api" ? "s_02" : "s_07"} /></Pane>
+    </Screen>
+  );
+}
+
+export function DisplayWindowPinSpec() {
+  const unpinned = tabHeaderMenu({ where: "display", attached: true, mains: [{ n: 1, ws: "api" }] });
+  const pinned = tabHeaderMenu({ where: "display", attached: true, mains: [{ n: 1, ws: "api" }], pinned: true });
+  const alone = tabHeaderMenu({ where: "display", mains: [{ n: 1, ws: "api" }] });
+  const main = tabHeaderMenu({ where: "main" });
+  return (
+    <Spec id="display-window-pin-a-tab-to-the-main-window" title="Pinning a display window tab to the main window"
+      when={<>While a display window is <b>attached</b>, its tab header menu has four pin rows and Unpin, before the detach row. A pin maps one element of the main window to the tab: <b>{dwCopy("display_window.pin_workspace")}</b> (or pane, tab, surface) takes what is current in the main window when the row is chosen, even if the main window does not hold the OS focus. Whenever that element becomes active again (the selection moves into it from outside), the pinned tab is selected in the pane it is in then. A tab can have many pins and one element can pin tabs in several panes. One element maps to <b>at most one tab per pane</b>, since one pane shows one tab: pinning another tab of the same pane to the same element replaces the earlier pin with no notice, and so does moving a tab in: when a pinned tab moves into a pane where another tab is pinned to the same element, the earlier pin is removed and the moved tab&apos;s pin stays. So for one element of the main window (one event) there is only one mapping to a given display pane; pins of different elements can point at the same pane, as the merge example below shows. When one change in the main window matches several pins, they merge by pane, workspace first, then pane, tab and surface: a later level wins the panes it names and the others keep the earlier result, and the window is drawn once, with the result only. <b>{dwCopy("display_window.unpin")}</b> removes every pin of the tab and is off while the tab has none. A pin also goes when its tab closes or leaves the window, when its element closes, and when the window is detached. A display window that stands alone and every main window have no pin rows.</>}>
+      <Stage variant="tight" style={{ gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)" }}>
+        <div><Cap>attached · the tab has a pin</Cap><MenuBox items={pinned} h={560} /></div>
+      </Stage>
+      <Views>
+        <View name="display-window-pin-menu-unpinned" label="Attached · no pin on this tab: Unpin off, reason on hover"><MenuBox items={unpinned} w={560} h={560} tip={rowAt(unpinned, dwCopy("display_window.unpin"))} /></View>
+        <View name="display-window-pin-menu-pinned" label="Attached · the tab has a pin: Unpin on"><MenuBox items={pinned} h={560} /></View>
+        <View name="display-window-pin-menu-alone" label="Standing alone: no pin rows"><MenuBox items={alone} h={420} /></View>
+        <View name="display-window-pin-menu-main-window" label="Main window tab header menu: no pin rows"><MenuBox items={main} h={380} /></View>
+        <View name="display-window-pin-merge" label="Merge · pins api → left a.log, right b.log and s_02 → left c.log · the main window turns to api with s_02 in focus" wide>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+            <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+              <div style={{ width: 420 }}><Cap>main window · before: docs</Cap><MainWindowMini ws="docs" /></div>
+              <div><Cap>display window · before</Cap><DisplayWindow panes={MERGE_BEFORE} w={460} h={200} menu={MERGE_MENU} pinnedTabs={MERGE_PINNED} /></div>
+            </div>
+            <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+              <div style={{ width: 420 }}><Cap>main window · after: api, s_02 in focus</Cap><MainWindowMini ws="api" /></div>
+              <div><Cap>display window · after: left c.log (surface pin over workspace pin), right b.log</Cap><DisplayWindow panes={MERGE_AFTER} w={460} h={200} menu={MERGE_MENU} pinnedTabs={MERGE_PINNED} /></div>
+            </div>
+          </div>
+        </View>
+        <View name="display-window-pin-menu-latte" label="Latte · attached, pinned"><MenuBox items={pinned} h={560} theme="latte" /></View>
+      </Views>
+      <Meta
+        specs={[
+          ["rows", "display_window.pin_workspace · pin_pane · pin_tab · pin_surface · unpin, flat, after the move rows and before display_window.detach, behind a separator · no submenu (the OS menu model has none)"],
+          ["shown", "only in an attached display window's tab header menu · none in a standalone display window or a main window"],
+          ["pin", "what is current in the main window when the row is chosen, OS focus or not · the tab right-clicked"],
+          ["Unpin", "removes every pin of the tab · off with display_window.unpin_disabled while the tab has none"],
+          ["same element, same pane", "one mapping per main window element and display pane: a new pin, or the pin of a tab moved into the pane, replaces the earlier one for that element, no notice · pins of other elements in that pane stay · same element, same tab: nothing happens"],
+          ["merge", "by pane: workspace, then pane, tab, surface · a later level wins the panes it names · drawn once, the result only"],
+          ["result", "a plain tab switch in each pane that changes · a tab already shown stays and counts as no change · the window keeps its unfocused drawing while the main window has the OS focus"],
+          ["goes", "Unpin · the tab closes or leaves the window · the element closes · the window is detached"],
+          ["not drawn", "no mark on a pinned tab · no list of pins · no toast when a pin is set or replaced · nothing extra when pins apply"],
+        ]} />
+      <Note><b>Why no mark and no list.</b> A pin is a mapping from something in another window, whose names change and can repeat; a mark on the tab could only say that some pin exists, which Unpin being on already says, and the tab strip&apos;s status cluster stays for what the tab itself is doing. Unpin removes all of a tab&apos;s pins, so there is nothing to pick one by one.</Note>
+      <Dont><b>Don&apos;t</b> show the intermediate tab when pins merge (a.log, then c.log): the pane switches once, to the result.</Dont>
     </Spec>
   );
 }
