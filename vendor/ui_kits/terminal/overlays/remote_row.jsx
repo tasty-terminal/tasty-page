@@ -17,7 +17,8 @@ import { rt } from "./remote_row_copy.js";
 //   not_connected — saved, not connected since Tasty started; no tabs.
 // A failure adds a reason (reason + its argument) on top of disconnected or not_connected.
 // The read-only marks follow the status bar's reconnecting form: off the live state the remote hue goes
-// and a status word says why. The action (Connect / Reconnect) lives only in the connection popup and the menu.
+// and a status word says why. The action (Connect / Reconnect) lives only in the connection popup and the menu;
+// when the remote workspace is gone (closed) the popup's action is Close locally instead.
 
 export const REMOTE_ROW_STATES = ["connected", "connecting", "reconnecting", "disconnected", "not_connected"];
 export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self", "incompatible", "target_changed"];
@@ -96,9 +97,10 @@ export function RemoteWarnMark({ title }) {
 }
 
 
-// ── The remote connection popup (one per row: state, reason, the connect action) ──
+// ── The remote connection popup (one per row: state, reason, the connect action, or Close locally when the remote workspace is gone) ──
 // Workspace-scope popup, centred in the workspace content area, never takes focus on its own.
 // kind: connecting · idle · held · failed · closed (empty workspace) · reconnecting · gave_up · user · server · failed · closed (over the last screen).
+// One button: Connect / Reconnect (disabled with a Spinner while trying), or Close locally when closed.
 // shape = the last screen is kept under the scrim → shadow-modal; the empty workspace has no scrim → shadow-popover.
 export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profile = "host", remote, kind = "connecting", reason, seconds = 300,
   shape = false, width = "var(--tasty-remote-row-popup-width)" }) {
@@ -124,15 +126,18 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
   // was connected in this run, or a connect or Reconnect found it missing (after a restart too). The failed kind never
   // carries workspace_missing: that reason is always this kind. The title says it was closed; the body is the reason.
   if (kind === "closed") { title = rt("remote.row.popup.closed_title", lang); body = remoteReasonText({ remoteReason: "workspace_missing", remoteProfile: profile, remoteName }, lang); }
-  // closed: the button stays in its place, disabled (2026-11-11, director: an action that cannot succeed is shown
-  // disabled, never hidden). The remote workspace is gone, so it would always fail. The body above it is the reason;
-  // no tooltip or extra line repeats it. Not trying, so no Spinner, and the label keeps its word: Reconnect over the
-  // last screen (shape, row word disconnected), Connect on the bare workspace when the row had no screen in this run
-  // (row word not connected, after a restart too).
-  const unavailable = kind === "closed";
-  const label = trying
-    ? rt(shape ? "child_graph.reconnecting" : "remote.row.popup.connecting", lang)
-    : rt(shape ? "child_graph.reconnect" : "remote.row.popup.connect", lang);
+  // closed: the one button is Close locally, enabled, in both forms (over the last screen and on the bare workspace).
+  // It replaces the disabled Connect / Reconnect (user requirement 2026-12-10): the remote workspace is gone, so a
+  // connect could only fail, and taking the row out of this Tasty is what is left to do. Same action and word as the
+  // row menu item (remote.row.menu.close_local): it removes this saved row only, leaves every other row and profile,
+  // starts no connect and sends nothing to the remote, no confirmation (the menu's rule). Same place, size and primary
+  // variant as every other state's button, so the popup keeps one shape; the body above it is the reason.
+  const closeLocal = kind === "closed";
+  const label = closeLocal
+    ? rt("remote.row.menu.close_local", lang)
+    : trying
+      ? rt(shape ? "child_graph.reconnecting" : "remote.row.popup.connecting", lang)
+      : rt(shape ? "child_graph.reconnect" : "remote.row.popup.connect", lang);
   const field = { fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" };
   return (
     <div role="dialog" aria-label={name} lang={lang} data-remote-popup={kind}
@@ -160,7 +165,7 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
         </div>
       )}
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <Button variant="primary" size="sm" disabled={trying || unavailable} leadingIcon={trying ? <Spinner size={12} label={null} /> : undefined}>{label}</Button>
+        <Button variant="primary" size="sm" disabled={trying} leadingIcon={trying ? <Spinner size={12} label={null} /> : undefined}>{label}</Button>
       </div>
     </div>
   );
