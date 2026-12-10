@@ -165,6 +165,44 @@ function CapturePopup({ queue = [], selectedId = null, pointerId = null, tipId =
   );
 }
 
+const head = { fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" };
+function RowHead({ title, count }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: "var(--tasty-space-sm)" }}>
+      <span style={head}>{title}</span>
+      <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{count}</span>
+    </div>
+  );
+}
+
+// The screenshot queue popup. limit: the history size setting (0 to 100). selected: { row: "queue" | "history", id }.
+// drag: { from: "queue" | "history", sourceId, to: "queue" | "history", drop, at }.
+function QueuePopup({ queue = [], history = [], limit = 10, selected = null, pointerId = null, tipId = null, drag = null, lang = "en" }) {
+  const sel = (row) => (selected && selected.row === row ? selected.id : null);
+  const del = selected ? canDelete(selected.row === "queue" ? queue : history, selected.id) : false;
+  const all = [...queue, ...history];
+  return (
+    <CaptureShell lang={lang} title={cq("screenshot_queue.title", lang)} closeLabel={cq("titlebar.close", lang)}
+      footer={<>
+        <Button variant="ghost" size="sm" disabled={!del}>{cq("screenshot_queue.delete", lang)}</Button>
+        <span style={{ flex: 1 }} />
+        <Button variant="secondary" size="sm">{cq("settings.keybindings.screenshot_queue_start_label", lang).replace(/[:：]$/, "")}</Button>
+      </>}>
+      <RowHead title={cq("screenshot_queue.queue_heading", lang)} count={queue.length} />
+      <CaptureStrip items={queue} label={cq("screenshot_queue.queue_heading", lang)} numbered selectedId={sel("queue")} pointerId={pointerId} tipId={tipId}
+        sourceId={drag && drag.from === "queue" ? drag.sourceId : null} drop={drag && drag.to === "queue" ? drag.drop : null}
+        empty={cq("screenshot_queue.queue_empty", lang)} scroll={drag ? "start" : "end"} lang={lang} />
+      <RowHead title={cq("screenshot_queue.history_heading", lang)} count={`${history.length} / ${limit}`} />
+      {limit === 0
+        ? <CaptureStrip items={[]} empty={cq("screenshot_queue.history_off", lang)} lang={lang} />
+        : <CaptureStrip items={history} label={cq("screenshot_queue.history_heading", lang)} selectedId={sel("history")} pointerId={pointerId} tipId={tipId}
+            sourceId={drag && drag.from === "history" ? drag.sourceId : null} drop={drag && drag.to === "history" ? drag.drop : null}
+            empty={cq("screenshot_queue.history_empty", lang)} scroll="end" lang={lang} />}
+      {drag && drag.at && <DragTile shot={all.find((s) => s.id === drag.sourceId)} style={drag.at} />}
+    </CaptureShell>
+  );
+}
+
 // The viewer: one screenshot on the crust bed with the picture frame, as the capture region select draws its picture.
 // Window scope over the scrim. row: "queue" | "history". The picture is as wide as the least of: the bed's width, its
 // own pixel width (never above one to one) and the width that keeps the whole viewer inside maxHeight (the window's
@@ -188,4 +226,4 @@ function CaptureViewer({ shot, row = "queue", pos = 1, total = 1, lang = "en", w
   );
 }
 
-export { CapturePopup, CaptureViewer, CaptureStrip, CaptureTile, ShotPicture, DragTile };
+export { CapturePopup, QueuePopup, CaptureViewer, CaptureStrip, CaptureTile, ShotPicture, DragTile };

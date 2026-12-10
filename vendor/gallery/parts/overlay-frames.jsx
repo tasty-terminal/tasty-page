@@ -472,7 +472,9 @@ function TransferProgressFrame({ name = "sprint-42-demo.mp4", pct = 27, done = "
 // reasonKind (2026-11-10): "machine" quotes the reported cause verbatim in mono (copyable);
 // "sentence" is a translated sentence per cause (download and run) and reads in the UI face,
 // so ko / ja / zh-Hans are not set in the mono stack. Same well, same danger ink.
-function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason = "capacity exceeded — transfers folder is at its 500 MiB limit", title = "Transfer failed", reasonKind = "machine" }) {
+// note: a closing sentence under the well, in the body's ink (the screenshot queue's upload failure passes
+// transfer.error.queue_kept there, and has no Retry).
+function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason = "capacity exceeded — transfers folder is at its 500 MiB limit", title = "Transfer failed", reasonKind = "machine", body = "could not be received.", note = null }) {
   const reasonFont = reasonKind === "sentence"
     ? { fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)" }
     : { fontFamily: "var(--tasty-font-mono)", fontSize: 12 };
@@ -485,10 +487,11 @@ function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason
       </div>
       <div style={{ padding: "var(--tasty-transfer-pad-x)", display: "flex", flexDirection: "column", gap: "var(--tasty-transfer-body-gap)" }}>
         <p style={{ margin: 0, fontSize: 13, color: "var(--tasty-text-secondary)", lineHeight: 1.5 }}>
-          <b style={{ color: "var(--tasty-text-primary)", fontFamily: "var(--tasty-font-mono)", fontWeight: 600 }}>{name}</b> could not be received.
+          <b style={{ color: "var(--tasty-text-primary)", fontFamily: "var(--tasty-font-mono)", fontWeight: 600 }}>{name}</b> {body}
         </p>
         <div style={{ background: "var(--tasty-bg-app)", border: "1px solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)",
           padding: "var(--tasty-transfer-well-pad-y) var(--tasty-transfer-well-pad-x)", ...reasonFont, color: "var(--tasty-accent-danger-raised)" }}>{reason}</div>
+        {note && <p data-transfer-note="" style={{ margin: 0, fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{note}</p>}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-footer-pad-y) var(--tasty-transfer-pad-x)", borderTop: "1px solid var(--tasty-separator)" }}>
         {retry ? <Button variant="ghost">Dismiss</Button> : null}
@@ -593,7 +596,7 @@ function DownloadRunLargeFrame({ name = "build-artifacts.tar.gz", size = "3.2 Mi
 // ── Tools menu — as wide as its longest row (160 to 240), on the top edge of the sidebar Tools button, no scrim ──
 // The menu's bottom sits on the button's top edge (gap 0) and its left on the button's left edge, as the kit places it.
 // builtin / active (2026-11-10): the graph page reuses this frame for the child graph entry.
-const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Workflows", "Open child graph", "Open File…", "Display windows…"];
+const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Workflows", "Open child graph", "Open File…", "Display windows…", "Screenshot queue…"];
 function ToolsMenuFrame({ builtin = TOOLS_MENU_BUILTIN, active, height = 400 }) {
   const plugin = ["Clipboard Viewer", "Git"];
   return (

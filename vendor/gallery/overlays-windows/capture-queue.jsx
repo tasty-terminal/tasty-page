@@ -1,8 +1,9 @@
 import React from "react";
 import { Toast } from "../../components/index.js";
-import { CapturePopup, CaptureViewer } from "../../ui_kits/terminal/overlays/capture_queue.jsx";
+import { CapturePopup, QueuePopup, CaptureViewer, CaptureTile } from "../../ui_kits/terminal/overlays/capture_queue.jsx";
 import { CAPTURE_QUEUE_COPY, cq } from "../../ui_kits/terminal/overlays/capture_queue_copy.js";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
+import { ToolsMenuFrame, TransferErrorFrame } from "../parts/overlay-frames.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Overlays · Windows › Sequential capture and the screenshot queue (2026-12-10). Every popup frame is
@@ -18,6 +19,10 @@ const noop = () => {};
 const S = (id, pic, state = "queued", w = 1280, h = 720) => ({ id, pic, state, w, h });
 const QUEUE = [S(1, "a"), S(2, "b", "queued", 900, 900), S(3, "c"), S(4, "d", "queued", 1600, 600), S(5, "e")];
 const SHORT = [S(1, "a"), S(2, "b", "queued", 900, 900), S(3, "c")];
+const HISTORY = [S(11, "d"), S(12, "e"), S(13, "b", "queued", 900, 900), S(14, "a")];
+const FLIGHT = [S(1, "a", "flight"), S(2, "b", "queued", 900, 900), S(3, "c")];
+const UNKNOWN_Q = [S(1, "c", "unknown"), S(2, "a")];
+const UNKNOWN_H = [S(11, "d"), S(12, "e", "unknown")];
 
 function Framed({ theme, label, children, w }) {
   return (
@@ -75,6 +80,30 @@ function ViewerOver({ row = "queue", shot = QUEUE[1], pos = 2, total = 5, lang =
   );
 }
 
+// A work area with a focused terminal and the queue popup over its lower left: nothing outside the popup is covered.
+function OverTerminal({ lang = "en" }) {
+  const lines = ["$ git status", "On branch work/capture", "nothing to commit, working tree clean", "$ claude", "> Paste the screenshots in order"];
+  return (
+    <div style={{ position: "relative", width: 620, maxWidth: "100%", height: 400, overflow: "hidden", background: "var(--tasty-surface-terminal-focused-bg)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+      <div data-terminal-content="" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-surface-terminal-focused-fg)" }}>
+        {lines.map((l) => <div key={l}>{l}</div>)}
+      </div>
+      <div style={{ position: "absolute", left: "var(--tasty-space-md)", bottom: "var(--tasty-space-md)" }}><QueuePopup queue={SHORT} history={HISTORY} lang={lang} /></div>
+    </div>
+  );
+}
+
+// One tile on the popup's ground with its status tooltip open. The popup clips what leaves its frame, so the open
+// tooltip is drawn here, on a tile of its own, beside the popup frame that shows the same state.
+function TileTip({ shot, n = null, selected = false, lang = "en" }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "center", padding: "var(--tasty-size-220) var(--tasty-space-lg) var(--tasty-space-lg)", background: "var(--tasty-bg-panel)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-320)", boxSizing: "border-box" }}>
+      <CaptureTile shot={shot} n={n} selected={selected} tip lang={lang} />
+    </div>
+  );
+}
+
 const ToastCol = ({ children }) => <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", alignItems: "flex-start" }}>{children}</div>;
 
 function CopyTable({ keys }) {
@@ -99,6 +128,14 @@ const CAPTURE_TOASTS = (lang) => [
   <Toast key="fail" variant="danger">{cq("toast.screenshot_queue_start_failed", lang, "grim: not found")}</Toast>,
   <Toast key="unsup" variant="danger">{cq("toast.screenshot_queue_start_unsupported", lang)}</Toast>,
 ];
+const PASTE_TOASTS = (lang) => [
+  <Toast key="empty" variant="info">{cq("toast.screenshot_queue_empty", lang)}</Toast>,
+  <Toast key="busy" variant="info">{cq("toast.screenshot_queue_busy", lang)}</Toast>,
+  <Toast key="fail" variant="danger">{cq("toast.screenshot_queue_paste_failed", lang, "No space left on device (os error 28)")}</Toast>,
+  <Toast key="unsup" variant="info">{cq("toast.screenshot_queue_unsupported", lang)}</Toast>,
+  <Toast key="unknown" variant="warning">{cq("toast.screenshot_queue_stopped_unknown", lang)}</Toast>,
+];
+
 export function CaptureQueueSection() {
   return (
     <Section id="capturequeue" title="Sequential capture and the screenshot queue">
@@ -155,6 +192,83 @@ export function CaptureQueueSection() {
         <Do>Keep the picture free of text: the order number and the status glyph sit under it, on the tile.</Do>
         <Dont>Do not dim the popup with the screen, and do not show it while an area is being dragged.</Dont>
         <CopyTable keys={["screenshot_queue.capture_title", "screenshot_queue.capture_hint", "screenshot_queue.capture_empty", "screenshot_queue.queue_count", "screenshot_queue.end_capture", "screenshot_queue.delete", "screenshot_queue.viewer_title_queue", "screenshot_queue.viewer_title_history", "toast.screenshot_queue_added", "toast.screenshot_queue_start_failed", "toast.screenshot_queue_start_unsupported"]} />
+      </Spec>
+
+      <Spec id="capture-queue-popup" title="Screenshot queue popup"
+        when={<>The Tools menu gains the built-in row <b>{cq("screenshot_queue.menu_item")}</b>, last of the built-ins. It opens this popup in that window, Window scope, above the Tools button as the menu opened; it is moved by its title bar. It covers nothing: the user clicks a terminal and pastes with the popup open, and it stays open until its × or Esc. The <b>queue</b> row is on top in paste order (numbered), the <b>history</b> row under it, oldest at the left; each is one line that scrolls sideways on its own. A paste moves the screenshot from the queue to the right end of the history. Dragging a history tile into the queue puts it back at the mark, to paste again; dragging a queue tile to the history moves it there; a drop outside the rows changes nothing. The history is kept in memory only, so it is gone when Tasty quits. A screenshot deleted from the history, or pushed out past the number the setting gives (oldest first), has its image file deleted; one dragged back to the queue keeps its file. Every window shows the same queue and history, since there is one of each for the app, and both end when Tasty quits. The button at the foot starts sequential capture.</>}>
+        {stage(THEMES.map(([l, t]) => (
+          <Framed key={l} theme={t} label={l + " · three queued, four of ten in the history"}>
+            <QueuePopup queue={SHORT} history={HISTORY} selected={{ row: "history", id: 13 }} />
+          </Framed>
+        )), true)}
+        <Views>
+          <View name="capq-tools-menu" label="Tools menu · Screenshot queue… last of the built-ins">
+            <div style={{ width: 360 }}><ToolsMenuFrame active={cq("screenshot_queue.menu_item")} height={440} /></div>
+          </View>
+          <View name="capq-queue-over-terminal" label="Open over a focused terminal · nothing outside the popup is covered" wide>
+            {stage(<Framed label="Mocha"><OverTerminal /></Framed>)}
+          </View>
+          <View name="capq-queue-empty" label="Nothing queued, nothing pasted yet">
+            {stage(THEMES.map(([l, t]) => <Framed key={l} theme={t} label={l}><QueuePopup /></Framed>))}
+          </View>
+          <View name="capq-queue-history-off" label="History size 0 · the history is off">
+            {stage(THEMES.map(([l, t]) => <Framed key={l} theme={t} label={l}><QueuePopup queue={SHORT} limit={0} /></Framed>))}
+          </View>
+          <View name="capq-queue-history-full" label="History at its size · ten of ten">
+            {stage(<Framed label="Mocha"><QueuePopup queue={[]} history={[...HISTORY, ...QUEUE.map((s) => ({ ...s, id: s.id + 20 })), S(31, "c")]} /></Framed>)}
+          </View>
+          <View name="capq-queue-in-flight" label="Being pasted · Spinner, tooltip, Delete off while it is selected">
+            {stage(THEMES.map(([l, t]) => (
+              <Framed key={l} theme={t} label={l}><QueuePopup queue={FLIGHT} history={HISTORY} selected={{ row: "queue", id: 1 }} /></Framed>
+            )))}
+            {stage(THEMES.map(([l, t]) => <Framed key={l} theme={t} label={l + " · its tooltip"}><TileTip shot={FLIGHT[0]} n={1} /></Framed>))}
+          </View>
+          <View name="capq-queue-result-unknown" label="Result unknown · in the queue (tooltip) and carried into the history">
+            {stage(THEMES.map(([l, t]) => (
+              <Framed key={l} theme={t} label={l}><QueuePopup queue={UNKNOWN_Q} history={UNKNOWN_H} selected={{ row: "history", id: 12 }} /></Framed>
+            )))}
+            {stage(THEMES.map(([l, t]) => <Framed key={l} theme={t} label={l + " · its tooltip"}><TileTip shot={UNKNOWN_Q[0]} n={1} /></Framed>))}
+            {stage(LANGS.slice(1).map((lang, i) => <Framed key={lang} theme={i % 2 ? "latte" : undefined} label={lang + " · tooltips"}><TileTip shot={UNKNOWN_Q[0]} n={1} lang={lang} /><TileTip shot={FLIGHT[0]} n={1} lang={lang} /></Framed>))}
+          </View>
+          <View name="capq-queue-drag-history-to-queue" label="Dragging a history tile into the queue · mark between the first and the second">
+            {stage(THEMES.map(([l, t]) => (
+              <Framed key={l} theme={t} label={l}><QueuePopup queue={SHORT} history={HISTORY} selected={{ row: "history", id: 12 }} drag={{ from: "history", sourceId: 12, to: "queue", drop: 1, at: { left: 110, top: 70 } }} /></Framed>
+            )))}
+          </View>
+          <View name="capq-queue-drag-queue-to-history" label="Dragging a queue tile to the history · mark at the right end">
+            {stage(<Framed label="Mocha"><QueuePopup queue={SHORT} history={HISTORY.slice(0, 2)} selected={{ row: "queue", id: 2 }} drag={{ from: "queue", sourceId: 2, to: "history", drop: 2, at: { left: 260, top: 200 } }} /></Framed>)}
+          </View>
+          <View name="capq-queue-viewer-history" label="Double-click in the history · the viewer">
+            {stage(<Framed theme="latte" label="Latte"><ViewerOver row="history" shot={HISTORY[2]} pos={3} total={4} /></Framed>)}
+          </View>
+          <View name="capq-queue-languages" label="ko · ja · zh-Hans" wide>
+            {stage(LANGS.slice(1).map((lang, i) => <Framed key={lang} theme={i % 2 ? "latte" : undefined} label={lang}><QueuePopup queue={SHORT} history={HISTORY} lang={lang} /></Framed>))}
+            {stage(LANGS.slice(1).map((lang, i) => <Framed key={lang} theme={i % 2 ? "latte" : undefined} label={lang + " · off and empty"}><QueuePopup limit={0} lang={lang} /></Framed>))}
+          </View>
+        </Views>
+        <Meta
+          specs={[["entry", "Tools menu built-in row screenshot_queue.menu_item, last of the built-ins · no keybinding of its own"], ["scope", "Window · not covering · stays open over clicks and pastes elsewhere · × and Esc (while it holds the keys) close it · reopening shows the same queue and history"], ["place", "opens above the Tools button, left-aligned with it, as the menu opened · moved by its title bar"], ["rows", "row head: micro caps heading + mono count (queue: n · history: n / size) · tiles as in the capture popup · queue numbered, history not"], ["empty", "screenshot_queue.queue_empty / history_empty in a 1px separator box the row's height · caption text-muted, centred, wraps"], ["history off", "size 0: screenshot_queue.history_off in that box, no tiles · the head reads 0 / 0"], ["flight", "Spinner capq-tile-caption-height in the caption · tooltip screenshot_queue.in_flight · the tile does not drag · Delete off while it is selected"], ["unknown", "alertTriangle icon-size-sm accent-warning-raised (accent-warning-on-active when selected) · tooltip screenshot_queue.result_unknown · stays on the screenshot in either row until a confirmed paste"], ["drag", "within the queue: reorder · history → queue: back to the queue at the mark · queue → history: to the history's right end · outside the rows: nothing changes"], ["footer", "Delete (ghost sm) · Start sequential capture (secondary sm, the command name)"], ["one store", "every window's popup shows the same queue and history, which end when Tasty quits"], ["history life", "in memory only, gone when Tasty quits · deleted from the history or pushed out past the history size: its image file is deleted · dragged back to the queue: the file stays"], ["close", "× label titlebar.close"]]}
+          tokens={[{ tok: "--tasty-accent-warning-raised", use: "result unknown glyph", color: "var(--tasty-accent-warning-raised)" }, { tok: "--tasty-accent-warning-on-active", use: "result unknown glyph, selected", color: "var(--tasty-accent-warning-on-active)" }, { tok: "--tasty-spinner-indicator", use: "being pasted", color: "var(--tasty-spinner-indicator)" }, { tok: "--tasty-separator", use: "empty row box", color: "var(--tasty-separator)" }]} />
+        <Note>Refused actions on a screenshot being pasted show no message of their own: the tile does not lift, Delete is off and the tooltip says why.</Note>
+        <CopyTable keys={["screenshot_queue.menu_item", "screenshot_queue.title", "screenshot_queue.queue_heading", "screenshot_queue.history_heading", "screenshot_queue.queue_empty", "screenshot_queue.history_empty", "screenshot_queue.history_off", "screenshot_queue.in_flight", "screenshot_queue.result_unknown"]} />
+      </Spec>
+
+      <Spec id="capture-queue-paste-feedback" title="Pasting from the queue · what the keys answer"
+        when={<>The two paste commands act on the focused terminal of the window where the key was pressed, popup open or not, and answer with a toast in that window. A paste that goes in shows nothing more: the terminal gets the path and the tile moves to the history. <b>Empty</b> and <b>busy</b> (a key while a paste from the queue is still running) are info toasts that change nothing. A <b>failed</b> paste is an error toast with the reason; that screenshot and the ones after it stay queued. A remote terminal that cannot confirm a paste is an info toast and nothing is sent. <b>Paste all</b> stopping at a screenshot whose result is unknown is a warning toast. When the remote upload of a queued screenshot fails, the transfer failure popup has no Retry and closes with one line that says the screenshot is still queued.</>}>
+        {stage(THEMES.map(([l, t]) => <Framed key={l} theme={t} label={l}><ToastCol>{PASTE_TOASTS("en")}</ToastCol></Framed>), true)}
+        <Views>
+          <View name="capq-upload-failed-note" label="Remote upload of a queued screenshot failed · no Retry, the queue line">
+            {stage(THEMES.map(([l, t]) => (
+              <Framed key={l} theme={t} label={l}><TransferErrorFrame name="tasty-capture-0003.png" reason="connection lost — remote workspace detached" note={cq("transfer.error.queue_kept")} /></Framed>
+            )))}
+          </View>
+          <View name="capq-paste-languages" label="ko · ja · zh-Hans" wide>
+            {stage(LANGS.slice(1).map((lang, i) => <Framed key={lang} theme={i % 2 ? "latte" : undefined} label={lang}><ToastCol>{PASTE_TOASTS(lang)}</ToastCol></Framed>))}
+            {stage(LANGS.slice(1).map((lang, i) => <Framed key={lang} theme={i % 2 ? "latte" : undefined} label={lang + " · upload failed"}><TransferErrorFrame name="tasty-capture-0003.png" reason="connection lost" note={cq("transfer.error.queue_kept", lang)} /></Framed>))}
+          </View>
+        </Views>
+        <Meta specs={[["where", "the window where the key was pressed · popup open or not"], ["empty", "toast.screenshot_queue_empty · info · nothing sent"], ["busy", "toast.screenshot_queue_busy · info · nothing new sent"], ["failed", "toast.screenshot_queue_paste_failed + reason · danger · the screenshot and the ones after it stay queued"], ["remote cannot confirm", "toast.screenshot_queue_unsupported · info · nothing sent"], ["unknown stop", "toast.screenshot_queue_stopped_unknown · warning · Paste all stops at that screenshot"], ["success", "no toast"], ["upload failed", "transfer error popup · Dismiss only · transfer.error.queue_kept under the well, body text-secondary"]]} />
+        <CopyTable keys={["toast.screenshot_queue_empty", "toast.screenshot_queue_busy", "toast.screenshot_queue_paste_failed", "toast.screenshot_queue_unsupported", "toast.screenshot_queue_stopped_unknown", "transfer.error.queue_kept"]} />
       </Spec>
 
       <Spec id="capture-queue-keybindings" title="Settings · Keybindings › Clipboard · the three commands"
