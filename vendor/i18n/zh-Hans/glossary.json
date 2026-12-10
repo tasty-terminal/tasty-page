@@ -1032,6 +1032,23 @@
       "note": ""
     },
     {
+      "id": "pop-out",
+      "en": "Pop out",
+      "ko": "꺼내기",
+      "ja": "切り出す",
+      "zh_hans": "移出到显示窗口",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "弹出",
+        "在新窗口中打开"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Moves an existing tab, pane, Surface or workspace into a new display window."
+    },
+    {
       "id": "popup",
       "en": "Popup",
       "ko": "팝업",

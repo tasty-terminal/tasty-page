@@ -89,7 +89,7 @@ function Pane({ tabs, ring, onTabMenu, children }) {
     </div>
   );
 }
-function WsRow({ name, active, cue, status = "idle" }) {
+function WsRow({ name, active, cue, ring, status = "idle" }) {
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "var(--tasty-workspace-dot-gap)", height: 28,
       padding: "0 var(--tasty-workspace-row-padding-x)", fontSize: 13,
@@ -100,6 +100,7 @@ function WsRow({ name, active, cue, status = "idle" }) {
       <WorkspaceRunningCount count={status === "idle" ? 0 : 1} state={active ? "selected" : "rest"} />
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
       {cue && <MoveGlyph />}
+      {ring && <MoveRing />}
     </div>
   );
 }
@@ -122,8 +123,8 @@ const stage = (children, theme) => <Stage variant="tight" grid><div {...(theme ?
 function GalleryMoveSource() {
   return (
     <>
-      <Spec id="the-mark-one-dashed-ring-three-scopes" title="The mark — one dashed ring, three scopes"
-        when={<>After <b>Move Surface / Move Tab / Move Pane</b>, the armed target carries a <b>dashed 2px ring</b> in <span className="tok">--tasty-accent-move</span> (pink) until the move runs, another target is armed, or the target closes. The ring is the same for all three kinds; only the <b>rect</b> changes — surface rect, tab cell rect, or the whole pane (tab strip + content). Dashed is the discriminator: every other edge in the product (notification, occupancy, focus, divider) is solid. Static, never animated, and it does not take input.</>}>
+      <Spec id="the-mark-one-dashed-ring-three-scopes" title="The mark — one dashed ring, four scopes"
+        when={<>After <b>Move Surface / Move Tab / Move Pane / Move workspace</b>, the armed target carries a <b>dashed 2px ring</b> in <span className="tok">--tasty-accent-move</span> (pink) until the move runs, another target is armed (in any window: one target is armed in the whole app), or the target closes. The ring is the same for all four kinds; only the <b>rect</b> changes — surface rect, tab cell rect, the whole pane (tab strip + content), or the workspace: its sidebar row, or the whole work area of a display window, which has no sidebar. Dashed is the discriminator: every other edge in the product (notification, occupancy, focus, divider) is solid. Static, never animated, and it does not take input.</>}>
         {stage(
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>{cap("1 · surface — right half of a split tab")}
@@ -146,6 +147,11 @@ function GalleryMoveSource() {
                 <Pane tabs={TABS_L()}><Surface focused /></Pane>
                 <Pane ring tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
               </Screen></div>
+            <div>{cap("4 · workspace — its sidebar row")}
+              <Screen ws={[{ name: "tasty-core", active: true, status: "running" }, { name: "data-etl", ring: true }, { name: "docs-site" }]}>
+                <Pane tabs={TABS_L()}><Surface focused /></Pane>
+                <Pane tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
+              </Screen></div>
           </div>
         )}
         {stage(
@@ -155,7 +161,7 @@ function GalleryMoveSource() {
               <Pane ring tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
             </Screen></div>, "latte")}
         <Meta
-          specs={[["shape", "dashed ring, 4 on / 4 off"], ["weight", <>2px <span className="tok">--tasty-focus-ring-width</span></>], ["placement", "INSIDE the rect — never on the shared divider"], ["surface", "surface rect"], ["tab", "tab cell rect (24 × tab width)"], ["pane", "pane rect = tab strip + content"], ["motion", "none — static"], ["input", "pass-through"]]}
+          specs={[["shape", "dashed ring, 4 on / 4 off"], ["weight", <>2px <span className="tok">--tasty-focus-ring-width</span></>], ["placement", "INSIDE the rect — never on the shared divider"], ["surface", "surface rect"], ["tab", "tab cell rect (24 × tab width)"], ["pane", "pane rect = tab strip + content"], ["workspace", "its sidebar row · in a display window, the whole work area (every pane)"], ["motion", "none — static"], ["input", "pass-through"]]}
           tokens={[{ tok: "--tasty-move-source-ring", use: "ring (→ accent-move → pink)", color: "var(--tasty-move-source-ring)" }, { tok: "--tasty-move-source-ring-width", use: "2px" }, { tok: "--tasty-move-source-dash", use: "dash 4" }, { tok: "--tasty-move-source-dash-gap", use: "gap 4" }]} />
         <Note><b>Same language, different rect.</b> A pane ring encloses the tab strip, a surface ring does not — that alone tells the three apart, and the menu already names the kind in the toast. <b>Why pink.</b> Blue, yellow, green, peach, mauve, lavender and sky already mean completion, needs-input, occupancy, agent, attach and remote; pink is the one Catppuccin hue with no state attached, and it stays far from all of them at a 2px edge. <b>Inside, not outside:</b> split surfaces share a 1px divider, so an outside ring would paint over the neighbour.</Note>
       </Spec>
@@ -196,7 +202,7 @@ function GalleryMoveSource() {
         <Meta
           specs={[["row", "trailing, before the badge group"], ["tab cell", "after the title (title truncates)"], ["text", "none — glyph only, no i18n length"]]}
           tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }]} />
-        <Dont><b>Don't</b> ring a container. A ringed tab means "this tab moves"; a ringed workspace row would read as "this workspace moves", which is not an action.</Dont>
+        <Dont><b>Don't</b> ring a container for what is inside it. A ring means "this itself moves": a ringed tab is an armed tab and a ringed workspace row an armed workspace (Move workspace), so a target inside a workspace or a tab shows the glyph on it, never the ring.</Dont>
       </Spec>
 
       <Spec id="overlap-dashes-on-top-gaps-show-what-is-underneath" title="Overlap — dashes on top, gaps show what is underneath"

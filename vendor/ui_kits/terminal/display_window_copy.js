@@ -3,6 +3,7 @@
 // named by each key. ko, ja and zh-Hans were written by Codex (zh-Hans terms from i18n/zh-Hans/glossary.json).
 // display_window.attach_window takes the window's number (the number the child graph picker gives it) and the name of
 // that window's current workspace. display_window.delete_body takes the workspace name.
+// The two settings.keybindings rows end with a colon as every Keybindings row; settings_window.jsx draws them without it.
 export const DISPLAY_WINDOW_COPY = {
   "display_window.new": {"en": "New display window", "ko": "새 디스플레이 윈도우", "ja": "新規表示ウィンドウ", "zh-Hans": "新建显示窗口"},
   "display_window.list_menu_item": {"en": "Display windows…", "ko": "디스플레이 윈도우…", "ja": "表示ウィンドウ…", "zh-Hans": "显示窗口…"},
@@ -28,6 +29,16 @@ export const DISPLAY_WINDOW_COPY = {
   "display_window.pin_surface": {"en": "Pin to main window's current surface", "ko": "메인 윈도우의 현재 서피스에 고정", "ja": "メインウィンドウの現在のサーフェスにピン留め", "zh-Hans": "固定到主窗口的当前 Surface"},
   "display_window.unpin": {"en": "Unpin", "ko": "고정 해제", "ja": "ピン留めを解除", "zh-Hans": "取消固定"},
   "display_window.unpin_disabled": {"en": "This tab isn't pinned.", "ko": "이 탭은 고정되어 있지 않습니다.", "ja": "このタブはピン留めされていません。", "zh-Hans": "此标签页未固定。"},
+  "tab_context_menu.pop_out_tab": {"en": "Pop tab out to display window", "ko": "탭을 디스플레이 윈도우로 꺼내기", "ja": "タブを表示ウィンドウに切り出す", "zh-Hans": "将标签页移出到显示窗口"},
+  "tab_context_menu.pop_out_pane": {"en": "Pop pane out to display window", "ko": "페인을 디스플레이 윈도우로 꺼내기", "ja": "ペインを表示ウィンドウに切り出す", "zh-Hans": "将窗格移出到显示窗口"},
+  "surface_context_menu.pop_out": {"en": "Pop out to display window", "ko": "디스플레이 윈도우로 꺼내기", "ja": "表示ウィンドウに切り出す", "zh-Hans": "移出到显示窗口"},
+  "context_menu.move_workspace": {"en": "Move workspace", "ko": "워크스페이스 이동", "ja": "ワークスペースを移動", "zh-Hans": "移动工作区"},
+  "context_menu.move_workspace_here": {"en": "Move workspace here", "ko": "워크스페이스를 이곳으로 이동", "ja": "ワークスペースをここへ移動", "zh-Hans": "将工作区移到此处"},
+  "context_menu.pop_out_workspace": {"en": "Pop out to display window", "ko": "디스플레이 윈도우로 꺼내기", "ja": "表示ウィンドウに切り出す", "zh-Hans": "移出到显示窗口"},
+  "settings.keybindings.move_workspace_label": {"en": "Move workspace:", "ko": "워크스페이스 이동:", "ja": "ワークスペースを移動:", "zh-Hans": "移动工作区："},
+  "settings.keybindings.move_workspace_here_label": {"en": "Move workspace here:", "ko": "워크스페이스를 이곳으로 이동:", "ja": "ワークスペースをここへ移動:", "zh-Hans": "将工作区移到此处："},
+  "settings.keybindings.pop_out_workspace_label": {"en": "Pop out workspace to display window:", "ko": "워크스페이스를 디스플레이 윈도우로 꺼내기:", "ja": "ワークスペースを表示ウィンドウに切り出す:", "zh-Hans": "将工作区移出到显示窗口："},
+  "toast.workspace_cut": {"en": "Workspace cut. Right-click the destination workspace, or a tab in a display window, and choose 'Move workspace here'.", "ko": "워크스페이스를 잘라냈습니다. 옮길 곳의 워크스페이스나 디스플레이 윈도우의 탭에서 '워크스페이스를 이곳으로 이동'을 고르세요.", "ja": "ワークスペースを切り取りました。移動先のワークスペースか表示ウィンドウのタブで「ワークスペースをここへ移動」を選んでください。", "zh-Hans": "已剪切工作区。右键点击目标工作区或显示窗口中的标签页，选择“将工作区移到此处”。"},
 };
 
 // The value of one key in one language (en when the language has none), with each {} filled in order.

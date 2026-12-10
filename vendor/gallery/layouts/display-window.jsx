@@ -4,11 +4,12 @@ import { StatusBar } from "../../ui_kits/terminal/work.jsx";
 import { FallbackMenu } from "../../ui_kits/terminal/overlays/fallback_menu.jsx";
 import { DisplayWindowsList, DeleteLayoutDialog } from "../../ui_kits/terminal/overlays/display_windows_list.jsx";
 import { barCommandName } from "../../ui_kits/terminal/bar_commands_copy.js";
-import { tabHeaderMenu } from "../../ui_kits/terminal/display_window_menus.js";
+import { tabHeaderMenu, surfaceMenu, workspaceRowMenu, remoteWorkspaceRowMenu } from "../../ui_kits/terminal/display_window_menus.js";
+import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
 import { dwCopy } from "../../ui_kits/terminal/display_window_copy.js";
 import { PaletteFrame, ToolsMenuFrame, TOOLS_MENU_BUILTIN } from "../parts/overlay-frames.jsx";
 import { Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
-import { Pane, Surface, MoveRing, Screen } from "./move-source.jsx";
+import { Pane, Surface, Screen, MoveRing } from "./move-source.jsx";
 
 // Tasty Gallery — Layouts › Display window. A window that shows one workspace of its own: how it looks, how it is
 // opened and opened again, and how it is attached to a main window. Mounted by layouts/index.jsx.
@@ -90,13 +91,18 @@ const MAIN_NEW = [
   ...DW_COMMANDS,
 ];
 const DISPLAY_NEW = MAIN_NEW.filter((c) => c.label !== "New workspace");
+// The three workspace move commands are keybinding commands, so they are palette commands too. A display window has
+// no pop out (it is one already) and keeps the two move commands.
+const WS_MOVE_CMDS = ["move_workspace", "move_workspace_here", "pop_out_workspace"]
+  .map((k) => ({ id: k, label: dwCopy(`settings.keybindings.${k}_label`).replace(/[:：]$/, ""), sc: "", icon: "command" }));
 const MAIN_WS = [
   { label: "New workspace", sc: "Alt+N", icon: "plus" },
   { label: "Switch workspace", sc: "Alt+1", icon: "command" },
   { label: "Toggle left sidebar", sc: "Ctrl+Shift+B", icon: "command" },
   { label: "Close workspace", sc: "Alt+Shift+W", icon: "command" },
+  ...WS_MOVE_CMDS,
 ];
-const DISPLAY_WS = MAIN_WS.filter((c) => c.label === "Close workspace");
+const DISPLAY_WS = MAIN_WS.filter((c) => c.label === "Close workspace" || (c.id && c.id !== "pop_out_workspace"));
 // The bar and sidebar toggles: a display window has no bars (Bay) and no sidebar, so all four are left out there.
 const BAR_TOGGLES = ["top_bar", "bottom_bar", "left_sidebar", "right_sidebar"]
   .map((k) => ({ label: barCommandName(`settings.keybindings.toggle_${k}_label`), sc: k === "left_sidebar" ? "Ctrl+Shift+B" : "", icon: "command" }));
@@ -134,10 +140,10 @@ export function DisplayWindowShapeSpec() {
             <div><Cap>display window</Cap><PaletteFrame value="toggle" rows={5} commands={DISPLAY_TOGGLE} /></div>
           </div>
         </View>
-        <View name="display-window-palette-workspace" label="Query workspace · the display window keeps only what its kind can run" wide>
+        <View name="display-window-palette-workspace" label="Query workspace · main window, then display window: it keeps only what its kind can run, the two workspace move commands but no pop out" wide>
           <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap" }}>
-            <div><Cap>main window</Cap><PaletteFrame value="workspace" rows={4} commands={MAIN_WS} /></div>
-            <div><Cap>display window</Cap><PaletteFrame value="workspace" rows={4} commands={DISPLAY_WS} /></div>
+            <div><Cap>main window</Cap><PaletteFrame value="workspace" rows={7} commands={MAIN_WS} /></div>
+            <div><Cap>display window</Cap><PaletteFrame value="workspace" rows={7} commands={DISPLAY_WS} /></div>
           </div>
         </View>
       </Views>
@@ -305,6 +311,139 @@ export function DisplayWindowPinSpec() {
         ]} />
       <Note><b>Why no mark and no list.</b> A pin is a mapping from something in another window, whose names change and can repeat; a mark on the tab could only say that some pin exists, which Unpin being on already says, and the tab strip&apos;s status cluster stays for what the tab itself is doing. Unpin removes all of a tab&apos;s pins, so there is nothing to pick one by one.</Note>
       <Dont><b>Don&apos;t</b> show the intermediate tab when pins merge (a.log, then c.log): the pane switches once, to the result.</Dont>
+    </Spec>
+  );
+}
+
+// Pop out and the workspace move. Pop out is an action of its own, not a step of the move: the main window's menus
+// carry a one-step pop out row after each move pair. The workspace gets a move pair of its own, in the sidebar row
+// menu and in a display window's tab header menu. One move is armed in the whole app.
+const POPPED_MAIN_BEFORE = [{ tabs: [{ label: "zsh" }, { label: "api.log", active: true }], surfaces: [{ focused: true, cmd: "tail -f api.log" }] }];
+const POPPED_MAIN_AFTER = [{ tabs: [{ label: "zsh", active: true }], surfaces: [{ focused: true, cmd: "cargo test" }] }];
+const POPPED_DW = [{ tabs: [{ label: "api.log", active: true }], surfaces: [{ cmd: "tail -f api.log" }] }];
+
+// A main window with the given panes in workspace api (or the given sidebar rows).
+const API_DOCS = [{ name: "api", active: true, status: "running" }, { name: "docs" }];
+function MainWindowPanes({ panes, ws = API_DOCS }) {
+  return (
+    <div style={{ width: 360 }}>
+      <Screen ws={ws}>
+        {panes.map((p, i) => <Pane key={i} tabs={p.tabs}>{p.surfaces.map((s, j) => <Surface key={j} {...s} />)}</Pane>)}
+      </Screen>
+    </div>
+  );
+}
+
+// A display window whose workspace is armed: the dashed ring around its work area (all its panes), as a ringed pane
+// takes its tab strip and content.
+// The window is the plain DisplayWindow, status bar included; only the ring is added.
+function ArmedDisplayWindow({ w = 460, h = 200, theme }) {
+  return <DisplayWindow panes={SPLIT_PANES(false)} w={w} h={h} theme={theme} ring menu={{ mains: [{ n: 1, ws: "api" }], pending: "workspace" }} />;
+}
+
+
+const LAST_BEFORE = [{ tabs: [{ label: "zsh", active: true }], surfaces: [{ focused: true, cmd: "cargo test" }] }];
+const LAST_AFTER = [{ tabs: [{ label: "zsh", active: true }], surfaces: [{ focused: true, cmd: "" }] }];
+const LAST_DW = [{ tabs: [{ label: "zsh", active: true }], surfaces: [{ cmd: "cargo test" }] }];
+const noop = () => {};
+
+export function DisplayWindowPopOutSpec() {
+  const mainTab = tabHeaderMenu({ where: "main" });
+  const mainSurface = surfaceMenu({ where: "main" });
+  const dwSurface = surfaceMenu({ where: "display" });
+  const wsRow = workspaceRowMenu({});
+  const wsRowArmed = workspaceRowMenu({ pending: "workspace" });
+  const dwTab = tabHeaderMenu({ where: "display", mains: [{ n: 1, ws: "api" }] });
+  const dwTabArmed = tabHeaderMenu({ where: "display", mains: [{ n: 1, ws: "api" }], pending: "workspace" });
+  const popTab = dwCopy("tab_context_menu.pop_out_tab");
+  const remoteRow = remoteWorkspaceRowMenu({});
+  const remoteTab = tabHeaderMenu({ where: "main", remote: true });
+  const remoteSurface = surfaceMenu({ where: "main", remote: true });
+  return (
+    <Spec id="display-window-pop-out-and-move-workspace" title="Pop out to a display window, and move a workspace"
+      when={<><b>Pop out</b> is an action of its own, not a step of the move: one row takes a main window&apos;s surface, tab, pane or workspace straight out into a <b>new display window</b>, and the new workspace, pane and tab it needs are made for it. Nothing is armed and nothing is asked, and pop out neither uses nor clears the armed move: an armed item that is popped out stays armed. The terminal keeps running. The row sits after each move pair: <b>{popTab}</b> and its pane row in the tab header menu, <b>{dwCopy("surface_context_menu.pop_out")}</b> in the surface menu, and the same row in the sidebar workspace row menu. Popping out a workspace takes it out of the main window. The new window has <b>no tie to the window it came from</b>: it opens alone, attached to nothing, and stays when that window closes. Pop out stays <b>on for the main window&apos;s last content</b> (its only workspace, or the only tab, pane or surface of it): the main window then gets a new empty workspace with one terminal and does not close. In a <b>remote</b> (mirror) workspace only the whole workspace pops out: its row menu has the pop out row and the workspace pair, and the tab, pane and surface pop out rows inside it are left out, hidden by kind. A display window has no pop out row: moving out of it or into it uses the move rows. The <b>workspace</b> gets a move pair like the tab&apos;s and the pane&apos;s: <b>{dwCopy("context_menu.move_workspace")}</b> arms it, and <b>{dwCopy("context_menu.move_workspace_here")}</b> puts it in another workspace&apos;s place (that workspace closes, as every move replaces). A main window carries the pair in the sidebar row menu; a display window, which has no sidebar, in its tab header menu. An armed workspace wears the dashed move ring: on its sidebar row, or around the whole work area of a display window. <b>One move is armed in the whole app</b>: arming in any window drops the earlier one, in whichever window it was, and a here row in any window takes the one that is armed. Moving the workspace (arming it and Move workspace here) and popping it out are also keybinding commands (Settings › Keybindings › Workspace, no default key) and so palette commands, acting on the focused window&apos;s active workspace; in a display window, which has no sidebar, they are the keyboard and palette path for the workspace move. Tab, pane and surface pop out have no keybinding. A remote workspace&apos;s tab and pane never move, in any window: Move Tab Here and Move Pane Here stay off when the armed item or the row is in a remote workspace. A remote surface moves only within its own mirror workspace: Move Surface Here with a remote side is on only when both sides are in the same mirror workspace. When the last thing in a display window moves out, its workspace is empty and the window closes, as when its last tab is closed. A <b>main window</b> never closes because of a move: when a move takes its last content into another window, it gets a new empty workspace with one terminal, the same result as popping out its last content.</>}>
+      <Stage variant="tight" style={{ gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)" }}>
+        <div><Cap>main window · tab header menu</Cap><MenuBox items={mainTab} h={440} /></div>
+        <div><Cap>main window · sidebar workspace row, a workspace armed</Cap><MenuBox items={wsRowArmed} h={440} /></div>
+      </Stage>
+      <Views>
+        <View name="display-window-pop-out-tab-menu" label="Main window tab header menu · pop out after each move pair"><MenuBox items={mainTab} h={440} /></View>
+        <View name="display-window-pop-out-surface-menu" label="Main window surface menu · pop out after the move pair"><MenuBox items={mainSurface} h={300} /></View>
+        <View name="display-window-surface-menu" label="Display window surface menu · no pop out row"><MenuBox items={dwSurface} h={300} /></View>
+        <View name="display-window-workspace-row-menu" label="Main window workspace row · nothing armed: Move workspace here off"><MenuBox items={wsRow} h={380} /></View>
+        <View name="display-window-workspace-row-menu-armed" label="Main window workspace row · a workspace armed: Move workspace here on"><MenuBox items={wsRowArmed} h={380} /></View>
+        <View name="display-window-tab-menu-workspace-pair" label="Display window tab header menu · the workspace pair, nothing armed"><MenuBox items={dwTab} h={560} /></View>
+        <View name="display-window-tab-menu-tab-armed" label="Display window tab header menu · a tab armed in the main window: Move Tab Here on"><MenuBox items={tabHeaderMenu({ where: "display", mains: [{ n: 1, ws: "api" }], pending: "tab", pendingFrom: "other" })} /></View>
+        <View name="display-window-remote-tab-armed-elsewhere" label="Tab header menu in a remote workspace · a tab armed in another window: Move Tab Here off"><MenuBox items={tabHeaderMenu({ where: "main", remote: true, pending: "tab", pendingFrom: "other" })} /></View>
+        <View name="display-window-tab-armed-remote-elsewhere" label="Display window tab header menu · a remote tab armed in the main window: Move Tab Here off"><MenuBox items={tabHeaderMenu({ where: "display", mains: [{ n: 1, ws: "api" }], pending: "tab", pendingFrom: "other", pendingRemote: true })} /></View>
+        <View name="display-window-tab-menu-workspace-armed" label="Display window tab header menu · a workspace armed: Move workspace here on"><MenuBox items={dwTabArmed} h={560} /></View>
+        <View name="display-window-workspace-armed-main" label="Armed workspace in a main window · the ring on its sidebar row" wide>
+          <Screen ws={[{ name: "api", active: true, status: "running" }, { name: "logs", ring: true }, { name: "docs" }]}>
+            <Pane tabs={[{ label: "zsh", active: true }]}><Surface focused cmd="cargo test" /></Pane>
+          </Screen>
+        </View>
+        <View name="display-window-workspace-armed-display" label="Armed workspace in a display window · the ring around its work area"><ArmedDisplayWindow /></View>
+        <View name="display-window-pop-out-result" label="After Pop tab out to display window · the tab leaves, a new display window opens alone with it" wide>
+          <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div><Cap>main window · before</Cap><MainWindowPanes panes={POPPED_MAIN_BEFORE} /></div>
+            <div><Cap>main window · after</Cap><MainWindowPanes panes={POPPED_MAIN_AFTER} /></div>
+            <div><Cap>new display window · alone, a new workspace</Cap><DisplayWindow ws="workspace 5" panes={POPPED_DW} w={360} h={200} /></div>
+          </div>
+        </View>
+        <View name="display-window-workspace-move-result" label="Move workspace here with the display window's workspace armed · it replaces api, and the display window closes" wide>
+          <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div><Cap>before · logs armed in its display window, Move workspace here on api&apos;s row</Cap><ArmedDisplayWindow w={420} h={180} /></div>
+            <div style={{ width: 420 }}><Cap>after · logs in api&apos;s place, api closed, the display window closed</Cap>
+              <Screen ws={[{ name: "logs", active: true, status: "running" }, { name: "docs" }]}>
+                {SPLIT_PANES(true).map((p, i) => <Pane key={i} tabs={p.tabs}>{p.surfaces.map((s, j) => <Surface key={j} {...s} />)}</Pane>)}
+              </Screen></div>
+          </div>
+        </View>
+        <View name="display-window-pop-out-last-workspace" label="Pop out the main window's only workspace · it opens in a new display window, the main window gets a new empty workspace and stays" wide>
+          <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div><Cap>main window · before: api, its only workspace</Cap><MainWindowPanes panes={LAST_BEFORE} ws={[{ name: "api", active: true, status: "running" }]} /></div>
+            <div><Cap>main window · after: a new empty workspace, one terminal</Cap><MainWindowPanes panes={LAST_AFTER} ws={[{ name: "workspace 2", active: true }]} /></div>
+            <div><Cap>new display window · api</Cap><DisplayWindow ws="api" panes={LAST_DW} w={360} h={200} /></div>
+          </div>
+        </View>
+        <View name="display-window-move-empties-main" label="Move workspace here in a display window takes the main window's only workspace · the main window gets a new empty workspace and stays" wide>
+          <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div style={{ width: 360 }}><Cap>main window · before: api, its only workspace, armed</Cap>
+              <Screen ws={[{ name: "api", active: true, status: "running", ring: true }]}>
+                <Pane tabs={[{ label: "zsh", active: true }]}><Surface focused cmd="cargo test" /></Pane>
+              </Screen></div>
+            <div><Cap>main window · after: a new empty workspace, one terminal</Cap><MainWindowPanes panes={LAST_AFTER} ws={[{ name: "workspace 2", active: true }]} /></div>
+            <div><Cap>display window · after: api in logs&apos; place</Cap><DisplayWindow ws="api" panes={LAST_DW} w={360} h={200} /></div>
+          </div>
+        </View>
+        <View name="display-window-remote-row-menu" label="Remote workspace row (mirror) · the workspace pair and pop out, as on a local row"><MenuBox items={remoteRow} h={480} /></View>
+        <View name="display-window-remote-tab-menu" label="Tab header menu in a remote workspace · no tab or pane pop out"><MenuBox items={remoteTab} h={400} /></View>
+        <View name="display-window-remote-surface-menu" label="Surface menu in a remote workspace · no pop out"><MenuBox items={remoteSurface} h={280} /></View>
+        <View name="display-window-keybindings-workspace" label="Settings › Keybindings › Workspace · Move workspace, Move workspace here and Pop out workspace, no default key" wide>
+          <div style={{ position: "relative", flex: "none", width: 1140, height: 740 }}>
+            <Kit_SettingsWindow os="windows" initialL1="Keybindings" initialL2="Workspace" theme="mocha" onTheme={noop} uiScale={1} onUiScale={noop} onClose={noop} />
+          </div>
+        </View>
+        <View name="display-window-pop-out-latte" label="Latte · main window tab header menu"><MenuBox items={mainTab} h={440} theme="latte" /></View>
+      </Views>
+      <Meta
+        specs={[
+          ["pop out rows", "tab_context_menu.pop_out_tab after Move Tab Here · tab_context_menu.pop_out_pane after Move Pane Here · surface_context_menu.pop_out after Move Surface Here · context_menu.pop_out_workspace after the workspace pair · main window only"],
+          ["pop out", "an action of its own, not a step of the move · one step, nothing armed · into a new display window: a new workspace belonging to no window, with the pane and tab the item needs · terminals keep running · no tie to the window it came from: opens alone, attached to nothing, outlives that window"],
+          ["last content", "pop out stays on for the main window's only workspace, or its only tab, pane or surface · the main window gets a new empty workspace (one terminal) and stays open"],
+          ["remote", "a remote (mirror) workspace pops out and moves as a whole workspace only · its row menu: the workspace pair and pop out · inside it, the tab, pane and surface pop out rows are left out (hidden by kind) · its tab and pane never move: Move Tab Here and Move Pane Here off when the armed item or the row is remote, in any window · its surface moves only within its own mirror workspace: Move Surface Here with a remote side on only when both sides are in the same mirror workspace"],
+          ["one armed move", "one in the whole app · arming in any window drops the earlier one · a here row in any window takes it"],
+          ["keybindings", "Settings › Keybindings › Workspace: settings.keybindings.move_workspace_label · move_workspace_here_label · pop_out_workspace_label · no default key · the focused window's active workspace · palette commands too (every keybinding command is) · a display window's palette has the two move commands, no pop out (display-window-palette-workspace) · no keybinding for tab, pane or surface pop out"],
+          ["armed and pop out", "pop out neither uses nor clears the armed move · an armed item that is popped out stays armed"],
+          ["workspace pair", "context_menu.move_workspace · context_menu.move_workspace_here (on only while a workspace is armed) · sidebar row menu after Move Up and Move Down · a display window's tab header menu after the pane pair"],
+          ["arming", "toast.workspace_cut, as the tab, pane and surface moves say theirs · the dashed move ring on the sidebar row, or around a display window's work area"],
+          ["replace", "the armed workspace takes the place of the one chosen; that one closes, as every move replaces"],
+          ["main window emptied", "its last content moved into another window by Move … here: a new empty workspace (one terminal), the window stays open, as after pop out"],
+          ["display window emptied", "its last surface, tab, pane or workspace moved out: the workspace goes and the window closes, no question"],
+          ["display window", "no pop out row in any of its menus"],
+        ]}
+        tokens={[{ tok: "--tasty-move-source-ring", use: "armed workspace ring", color: "var(--tasty-move-source-ring)" }]} />
+      <Dont><b>Don&apos;t</b> make pop out arm anything or ask where to go: there is only one place it goes, a new display window.</Dont>
     </Spec>
   );
 }

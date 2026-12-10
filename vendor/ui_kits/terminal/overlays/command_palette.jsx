@@ -5,6 +5,7 @@ import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { Tooltip } from "../../../components/feedback/Tooltip.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { Scrim, bindingKeycap } from "./shared.jsx";
+import { dwCopy } from "../display_window_copy.js";
 
 // Tasty UI kit — command palette popup (Ctrl+Shift+P, and Alt+Shift+P off macOS or Cmd+Shift+P on macOS, as the app's
 // toggle_command_palette; also Tools › Command palette…).
@@ -58,6 +59,13 @@ const PALETTE_COMMANDS = [
   { label: "Listening ports…", sc: "", icon: <Icon name="port" />, bound: false },
   // example of a dynamic command with no specific icon → fallback glyph:
   { label: "Toggle Clipboard Viewer", sc: "", icon: icCommand, bound: true },
+  // The app's three workspace move binding fields (Settings › Keybindings › Workspace, the rows' labels without the
+  // colon), no default key, so no keycap: a palette command each, as every keybinding command is. The kit app's runCmd
+  // has no branch for them, as for the other rows without one.
+  ...["move_workspace", "move_workspace_here", "pop_out_workspace"].map((k) => {
+    const label = dwCopy(`settings.keybindings.${k}_label`).replace(/[:：]$/, "");
+    return { label, sc: "", binding: label, icon: icCommand, bound: true };
+  }),
 ];
 
 // The card alone, so the gallery can set it in a room of a chosen height (ScrimRoom) and show the same layout.

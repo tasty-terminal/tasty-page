@@ -1227,7 +1227,12 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_left_sidebar_label")} keys={keyOs === "macos" ? "alt+shift+b" : "ctrl+shift+b"} /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_right_sidebar_label")} keys="None" />
             {/* 2026-12-10: the two display window commands (display_window_copy.js), no default key. */}
             <KeyRow os={keyOs} action={dwCopy("display_window.new")} keys="None" /><KeyRow os={keyOs} action={dwCopy("display_window.list_title")} keys="None" /></>}
-          {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" /></>}
+          {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" />
+            {/* 2026-12-10: arm, move here and pop out the focused window's active workspace, no default key
+                (display_window_copy.js). Every keybinding command is a palette command too. */}
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_here_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.pop_out_workspace_label").replace(/[:：]$/, "")} keys="None" /></>}
           {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
