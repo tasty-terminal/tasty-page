@@ -756,9 +756,9 @@
        occupied-hard  peach  — same notice + readonly (absorbs the old attach border)
        highlight-done blue   — surface-highlight: finished-task attention, clears on focus
      Occupancy is the 1px edge; the completion highlight is 2px. Completion stays
-     BLUE (accent-primary, matching the live source) rather than the ADR's "sky":
-     blue is the most discriminable of the three against green + peach — sky sits
-     too close to occupied-soft green at a thin border. Source priority (occupancy
+     BLUE (accent-primary, matching the live source) rather than "sky": blue is
+     the most discriminable of the three against green + peach — sky sits too
+     close to occupied-soft green at a thin border. Source priority (occupancy
      suppresses the completion border while a surface is held) is an implementation
      rule, not a token. */
   --tasty-surface-occupied-soft-border:  var(--tasty-accent-success-raised); /* 2026-11-05 ground-ink rules */
