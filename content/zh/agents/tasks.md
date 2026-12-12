@@ -1,7 +1,9 @@
-<!-- source-hash: 628a653fbe97 -->
+<!-- source-hash: 71c3f02b2792 -->
 <a id="任务-dag"></a>
 
-# 任务顺序管理（DAG）
+<a id="任务顺序管理dag"></a>
+
+# 任务顺序管理（工作流）
 
 注册任务并连接依赖关系后，即可按前序步骤的完成顺序执行任务。先用 `task-run`、`task-create`、`task-await` 执行一个任务，再连接执行顺序和失败处理。
 
@@ -21,7 +23,7 @@ tasty agent task-run --workspace 2 --action stop
 
 `stop` 收到停止请求后立即响应。运行器停止派发新任务，并完成已经开始的派发、状态检查或后处理清理。停止所需时间没有固定上限。清理期间，`status` 返回 `state: stopping`，此时执行 `start` 不会启动新的运行器。要重新启动运行器，等 `status` 返回 `state: stopped` 后再执行 `start`。
 
-重启 tasty 后，运行器不会自动启动。任务本身仍会保留，再次 `start` 即可继续。重启前等待外部完成信号的任务，重启后不会再由该信号完成；设定的等待时间到期后，正在运行的运行器会将其以超时失败结束。运行器停止时，DAG 界面的运行器标记也会显示这一状态，将鼠标悬停在标记上可直接看到重新启动的命令。DAG 标签页的页首也会单独列出这一行命令。
+重启 tasty 后，运行器不会自动启动。任务本身仍会保留，再次 `start` 即可继续。重启前等待外部完成信号的任务，重启后不会再由该信号完成；设定的等待时间到期后，正在运行的运行器会将其以超时失败结束。运行器停止时，工作流界面的运行器标记也会显示这一状态，将鼠标悬停在标记上可直接看到重新启动的命令。工作流标签页的页首也会单独列出这一行命令。
 
 ## 创建任务
 
@@ -185,8 +187,8 @@ Tasty 无法打开记忆文件而使用[临时记忆](cli-reference.md#智能体
 - 必须指定无条件匹配时执行的任务（`otherwise`），或不执行任何任务（`"no_match": "finish"`）。
 - 未选中的任务及只能从这些任务到达的后续任务，会以“未选中”结束，而不是失败。分支重新汇合的任务只等待实际执行的分支。实际执行的分支失败时，失败仍会向后传递。
 - 若将可能不执行的分支结果作为必需输入，提交时会被拒绝。若各分支由不同任务产生值，用 `one_of` 接收；若值可以缺失，则将输入字段设为 optional 或提供默认值。
-- 任务的 `route` 会记录选中的任务，未选中任务的 `skip` 会记录原因。所有任务都成功或未选中时，DAG 显示为成功。失败任务若由回退任务代替并成功，也不会使 DAG 失败。
-- 即使一个分支失败，只要其他分支仍可继续，DAG 就会显示为进行中状态（运行中、就绪、等待中）。结果变得未知（`unknown`）的任务必须重新执行或取消后才能继续，因此不计为进行中。全部结束时，若存在成功执行到最后的分支，DAG 状态为 `partially_failed`（部分失败），否则为 `failed`。只有前序任务成功、最后任务失败或被跳过的单线流程为 `failed`。最后任务虽失败，但由回退任务代替并成功时，计为成功。该状态显示在 `agent dag-list` 的 `rollup_state` 中，并在任务 DAG 列表和 DAG 标签页中以 `◒` 标记和**部分失败** <!-- en: Partially failed --> 标签显示。
+- 任务的 `route` 会记录选中的任务，未选中任务的 `skip` 会记录原因。所有任务都成功或未选中时，工作流显示为成功。失败任务若由回退任务代替并成功，也不会使工作流失败。
+- 即使一个分支失败，只要其他分支仍可继续，工作流就会显示为进行中状态（运行中、就绪、等待中）。结果变得未知（`unknown`）的任务必须重新执行或取消后才能继续，因此不计为进行中。全部结束时，若存在成功执行到最后的分支，工作流状态为 `partially_failed`（部分失败），否则为 `failed`。只有前序任务成功、最后任务失败或被跳过的单线流程为 `failed`。最后任务虽失败，但由回退任务代替并成功时，计为成功。该状态显示在 `agent workflow-list` 的 `rollup_state` 中，并在工作流列表和工作流标签页中以 `◒` 标记和**部分失败** <!-- en: Partially failed --> 标签显示。
 
 ### 让智能体执行任务并将回答作为结果
 
@@ -285,12 +287,12 @@ echo "::tasty-report::重建了缓存" >&2
 只在任务运行期间接收备注，结束后写入会被拒绝。单条备注超过上限（默认 1 KiB）时，会被截断并附加截断标记。单次执行的备注总量超过上限（默认 16 KiB）后，不再保存后续备注，只统计数量。两种情况都不会使命令失败。两个上限可在**设置** › **其他** › **任务流水线** <!-- en: Task pipeline --> 中更改。重新执行（`task-retry`）时，各次执行的备注分别收集。备注仅用于记录，不能作为后续任务的输入（`bindings`）。
 
 ```sh
-tasty agent dag-report d:review-loop                       # 整个任务组
-tasty agent dag-report d:review-loop --task build --attempt 2   # 单个任务的第二次执行
-tasty agent dag-report d:review-loop --include-raw         # 同时包含标准输出和标准错误
+tasty agent workflow-report m:review-loop                       # 整个任务组
+tasty agent workflow-report m:review-loop --task build --attempt 2   # 单个任务的第二次执行
+tasty agent workflow-report m:review-loop --include-raw         # 同时包含标准输出和标准错误
 ```
 
-DAG id 可通过 `tasty agent dag-list` 查看。重新执行（retry）过的任务，其先前执行也会显示最终状态、备注，以及开始重新执行时保存的自动部分。
+工作流 ID 可通过 `tasty agent workflow-list` 查看。重新执行（retry）过的任务，其先前执行也会显示最终状态、备注，以及开始重新执行时保存的自动部分。
 
 ## 查看进度
 
@@ -298,20 +300,22 @@ DAG id 可通过 `tasty agent dag-list` 查看。重新执行（retry）过的�
 
 有两个界面可查看任务流程。两者使用相同的数据。
 
-- **任务 DAG** <!-- en: Task DAGs --> 窗口 — `Alt+Y`（macOS 上为 `Cmd+Y`），或侧边栏的**工具** <!-- en: Tools --> 菜单。用于从列表中选择一个 DAG，简要查看后关闭。支持搜索和状态筛选。选中后，同一区域会切换为图，最上方一行的返回箭头旁有放大、缩小、适应全图、切换方向和运行器标记。
-- **DAG 标签页** — 占用一个标签页并保持打开的图。通过 `tasty new tab --pane <ID> --type dag_graph` 打开，或在已有 Surface 中按 `Alt+'` 切换为 **DAG**。支持放大、缩小、适应全图和切换方向，点击节点可查看命令、依赖、耗时、退出码和输出。
+- 按 `Alt+Y`（macOS 上为 `Cmd+Y`）或从侧边栏的 **工具** <!-- en: Tools --> 菜单打开 **工作流** <!-- en: Workflows --> 列表。列表支持搜索和状态筛选。选中一个工作流后，同一区域会切换为工作流图。最上方一行的返回箭头旁有放大、缩小、适应全图、切换方向和运行器标记。
+- **工作流标签页** — 占用一个标签页并保持打开的图。通过 `tasty new tab --pane <ID> --type workflow_graph` 打开，或在已有 Surface 中按 `Alt+'` 切换为 **工作流** <!-- en: Workflow -->。支持放大、缩小、适应全图和切换方向，点击节点可查看命令、依赖、耗时、退出码和输出。
 
-在终端中按 `Alt+G`（macOS 上为 `Cmd+G`） 可以查看父子终端关系。打开终端详情即可查看该终端创建的 DAG。在 DAG 中选择任务会打开详情，并保留图的缩放比例。按 `Esc` 返回图。
+在终端中按 `Alt+G`（macOS 上为 `Cmd+G`）可查看父子终端关系。在终端详情中点击 **查看工作流** <!-- en: View workflow -->，即可查看该终端创建的工作流。如果有多个，按钮会显示数量。在图中选择任务会打开详情，并保留图的缩放比例。按 `Esc` 返回图。
 
 图中的线条形状因关系而异。仅关联顺序的依赖为实线，接收输入的连接（`bindings`）为青绿色点划线，根据结果选择的分支（`transitions`）为紫色虚线。选中的分支会加粗。未选中或不执行的路径用中性色绘制，不降低不透明度，并保留关系对应的实线、点划线或虚线。两个任务之间同时存在顺序依赖和输入连接时，只绘制输入连接。因未选中而跳过的任务会附加**未选中** <!-- en: Not selected -->。将鼠标悬停在节点上，会显示任务名称和状态；已跳过、结果未知或等待输入的任务还会多显示一行原因。`task-graph --format dot` 也采用相同区分。
 
 节点左上角的小图标表示任务种类。Shell 命令为终端，内部调用为插头，结果收集为叠层，等待为锁，交给 Claude 或 Codex 的单个轮次为对话气泡。Claude 和 Codex 使用相同的对话气泡，点击节点可在详情中查看具体是哪一种。
 
-运行中的任务会根据正在执行的操作显示不同状态。Claude 或 Codex 会话等待人工回答时，整个节点会变黄，并显示 `!` 标记、**需要输入** <!-- en: Needs input --> 标签和已等待时间。点击该节点，详情中有**打开会话** <!-- en: Open session --> 按钮，点击即可跳转到该会话的标签页，直接回答。从任务 DAG 列表中点击时会关闭列表。列表中，存在等待输入任务的 DAG 行也会附加 `! 1 needs input`。正在后处理结果或等待重试的任务会保留运行中的颜色，并显示第几次执行，如**后处理 · 第 1 次运行** <!-- en: Postprocess · run 1 --> · **等待重试 · 第 2 次运行** <!-- en: Retry wait · run 2 -->。
+运行中的任务会根据正在执行的操作显示不同状态。Claude 或 Codex 会话等待人工回答时，整个节点会变黄，并显示 `!` 标记、**需要输入** <!-- en: Needs input --> 标签和已等待时间。点击该节点，详情中有**打开会话** <!-- en: Open session --> 按钮，点击即可跳转到该会话的标签页，直接回答。从工作流列表中点击时会关闭列表。列表中，存在等待输入任务的工作流行也会附加 `! 1 个待输入`。正在后处理结果或等待重试的任务会保留运行中的颜色，并显示第几次执行，如**后处理 · 第 1 次运行** <!-- en: Postprocess · run 1 --> · **等待重试 · 第 2 次运行** <!-- en: Retry wait · run 2 -->。
 
-列表各行和 DAG 标签页最上方一行会显示已结束任务数/总数。若有跳过的任务，会在后面显示跳过数量，如 `· 2 skipped (1 not selected)`；若其中有因分支未选中而跳过的任务，则在括号中显示该数量。
+任务组会在列表的每一行以及工作流标签页顶部显示已结束的任务数和任务总数。如果有跳过的任务，后面会附上数量，例如 `· 2 个已跳过（1 个未选中）`。括号内是因分支未选中而跳过的任务数。
 
-一个工作区中可运行多个互不相关的图。列表将通过依赖关系连接的任务组显示为一个 DAG。为任务添加 `--metadata '{"dag":"名称"}'` 后，无论是否相连，同名任务都会归为一组。
+对于已保存的运行，列表和图的页首统计已结束的作业数。图中每个作业都有显示 ID 和状态的标题栏，以及围住所属任务的边框。实线表示作业的先后顺序，由点和短划组成的线标识读取前序作业结果的任务。点击标题栏可查看启动条件、已结束的任务数，以及阻止启动的前置作业或尚未结束的任务。在附加到远程 Tasty 实例的工作区中，任务图不显示作业边框。
+
+一个工作区可以运行多个互不相关的任务图。列表将每次已保存的运行显示为一条 `w:<运行 ID>` 记录。为其他任务添加 `--metadata '{"workflow":"review-loop","workflow_name":"评审工作流"}'` 后，无论任务是否相连，键相同的任务都会归为一组。该组的 ID 为 `m:review-loop`，`workflow_name` 指定列表中的显示名称。未指定键的任务按连接关系分组，ID 格式为 `c:<根任务 ID>`。
 
 | 状态 | 含义 |
 |---|---|
@@ -321,23 +325,24 @@ DAG id 可通过 `tasty agent dag-list` 查看。重新执行（retry）过的�
 | **成功** <!-- en: Succeeded --> · **失败** <!-- en: Failed --> | 已结束 |
 | **已取消** <!-- en: Cancelled --> · **已跳过** <!-- en: Skipped --> | 人工取消，或因前序任务失败而跳过 |
 | **未选中** <!-- en: Not selected --> | 分支选择了其他路径，因此未执行。不属于失败 |
-| **需要输入** <!-- en: Needs input --> | 正在运行的 Claude·Codex 会话等待人工回答。DAG 状态仍为运行中 |
+| **需要输入** <!-- en: Needs input --> | 任务或 Claude、Codex 会话正在等待回复。收到回复前，任务保持运行状态 |
 | **未知** <!-- en: Unknown --> | Tasty 无法确定任务结果。点击节点可在详情中查看原因。命令在 Tasty 重启期间结束，或重启后继续监视的命令随后结束，未能收到退出码（重启后的 Tasty 无法接收该命令的退出码）。后续任务会等待，必须重新执行（`task-retry`）或取消后才能继续。持有信号量和租约的任务也相同。命令仍在运行时，会持续持有资源，直到结束后才释放 |
 
 要在终端中查看：
 
 ```sh
-tasty agent dag-list                                   # 所有工作区的 DAG
+tasty agent workflow-list                                   # 所有已打开工作区的工作流
+tasty agent workflow-get --workspace 2 --id m:review-loop
 tasty agent task-list --workspace 2 --state waiting,ready,running
 tasty agent task-get --workspace 2 --id "$BUILD"
 tasty agent task-graph --workspace 2 --format dot   # 用 Graphviz 绘制
 ```
 
-`tasty agent task-graph` 和 `tasty agent dag-get` 默认输出父 ID 表。通过 `--format table|json|dot` 选择格式，默认值为 `table`。要在脚本中按 JSON 读取输出，添加 `--format json`。在旧版本中将默认输出解析为 JSON 的脚本也必须添加此选项。
+`tasty agent task-graph` 和 `tasty agent workflow-get` 默认输出父 ID 表。通过 `--format table|json|dot` 选择格式，默认值为 `table`。要在脚本中按 JSON 读取输出，添加 `--format json`。在旧版本中将默认输出解析为 JSON 的脚本也必须添加此选项。
 
 表格使用 Markdown 风格的管道符（`|`）分隔列，列顺序为 `id`、`parents`、`name`、`state`。存在多个父任务时，`parents` 用逗号连接；没有父任务时显示 `-`。值中的 `|` 转义为 `\|`。表格的 `parents` 列列出每条边的起点，不区分边的类型。要查看边的类型，使用 `--format json` 或 `--format dot`。没有任务时，仅输出两行表头，退出码为 0。
 
-`--format dot` 只向标准输出写入可直接传给 Graphviz 的图（如 `... --format dot | dot -Tsvg > graph.svg`）。使用 `--format dot` 或表格输出时，存在环的提示和运行器状态行均输出到标准错误。`dag-get` 也相同。
+`--format dot` 只向标准输出写入可直接传给 Graphviz 的图（如 `... --format dot | dot -Tsvg > graph.svg`）。使用 `--format dot` 或表格输出时，存在环的提示和运行器状态行均输出到标准错误。`workflow-get` 也相同。
 
 `task-list` 和 `task-get` 输出供人阅读的文本行。要在脚本中使用，或查看任务接收的输入（`input_snapshot`）和原始结果（`typed_result.raw`），添加 `--json`。Tasty 返回的响应会原样以 JSON 输出。
 
@@ -420,6 +425,124 @@ tasty agent task-reduce --workspace 2 --inputs "$A,$B" --strategy all --extract-
 信号量和屏障名称只允许使用小写英文字母、数字、`.`、`_`、`-`。包含其他字符时，命令会拒绝执行，并指出有问题的字符。租约的资源名称不受此限制。
 
 完整列表见 `tasty agent --help`。
+
+## 将多个作业提交为一次工作流运行
+
+一个作业对应一个任务图。`workflow-submit` 会验证多个作业，并将它们保存为一次运行。如果定义有误，则不会创建运行或任务。将以下示例保存为 `review-run.json`。第一个作业询问评审结果，第二个作业将第一个作业的结果文档写到标准输出。此示例需要 `cat`。
+
+```json
+{
+  "contract_version": 2,
+  "name": "查看评审结果",
+  "jobs": [
+    {
+      "id": "review",
+      "graph": {"tasks": [{
+        "id": "ask_review",
+        "command": {
+          "kind": "human_input",
+          "prompt": "选择评审结果。",
+          "choices": [{"key": "pass", "label": "通过"}, {"key": "revise", "label": "需要修改"}],
+          "timeout_ms": 3600000
+        }
+      }]},
+      "result": {"decision": {"from_task": "ask_review", "pointer": "/choice"}}
+    },
+    {
+      "id": "show",
+      "needs": ["review"],
+      "graph": {"tasks": [{
+        "id": "show_review",
+        "command": {"kind": "run", "command": ["cat"]},
+        "input_schema": {"type": "object", "fields": {"review": {"type": "json"}}},
+        "bindings": {"review": {"from_job": "review", "pointer": ""}},
+        "input_mapping": {"stdin": true}
+      }]}
+    }
+  ]
+}
+```
+
+将示例中的 `2` 替换为要执行作业的工作区 ID。第一条命令使用 `jq` 从提交响应中读取以 `w:` 开头的 ID，并将其存入 `RUN`。按[下文步骤](#等待人工回复)回复后，再次查询即可查看第二个作业的状态。第二个作业结束后，在 `tasty agent task-get --workspace 2 --id show_review --json` 输出的 `typed_result.raw.execution.stdout.text` 中查看结果文档。
+
+```sh
+RUN=$(tasty agent workflow-submit --workspace 2 review-run.json | jq -er .id)
+tasty agent task-run --workspace 2 --action start
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+```
+
+- 未设置 `needs` 的作业会立即启动。如果在 `needs` 中指定前置作业，Tasty 会在它们全部结束后检查启动条件。默认的 `all_succeeded` 要求全部成功。`all_finished` 允许在前置作业失败或未启动时仍然启动。未满足条件的作业以 `not_started` 状态结束，其所属任务会被跳过。
+- 作业的 `result` 为所属任务的输出命名。作业结束后，结果文档的 `state` 记录状态，`outputs` 包含各名称对应的值。如果缺少某个值，`outputs` 中的对应值为 `null`，`output_missing` 记录原因。后续作业通过 `from_job` 读取自身 `needs` 中指定的作业的结果文档。像示例一样将 `pointer` 设为空字符串可读取整个文档，指定 `/outputs/decision` 等路径则读取该位置的值。
+- 任务 ID 在整个运行中必须唯一，也不得与工作区内现有的任务 ID 重复。`depends_on` 和任务输出引用仅限于同一作业内。要在未收到提交响应时找回运行，首次提交时指定 `--request-key`，再用同一个键重新提交，或用 `workflow-list --request-key` 查询。
+
+作业启动前，无法取消或重试其所属任务，也无法更改任务状态。作业结束后，重试和状态变更会被拒绝。`task-delete` 无法单独删除所属任务。在运行结束且所有所属任务均满足清理条件时，`task-purge` 和自动清理会删除整个运行。要手动删除已结束的运行，先按以下方式预览删除对象，再去掉 `--dry-run` 并执行命令。
+
+```sh
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+## 等待人工回复
+
+`human_input` 是可添加到指定了类型的任务图或工作流运行中的任务。它会像上面的 `ask_review` 一样显示问题并等待回复。设有选项时，回复记录为 `choice` 和可选的 `comment`。可以将此值传给下一个任务，也可以将 `/choice` 用作分支条件。省略选项时，按任务的输出类型接收回复。默认输出类型为 JSON。
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+```
+
+将 `--wait-id` 的值替换为查询结果中的等待 ID。设有选项时，将选项键传给 `--choice`。使用 `--comment` 添加说明。未设置选项时，将 JSON 传给 `--answer`，或用 `--text` 传入字符串。每次等待只接受一条有效回复。
+
+通过 `task-get`、`task-list --json` 和 `workflow-get --format json` 可以查看当前等待回复的任务。在工作流图中点击 **需要输入** 的任务，也会显示 **问题** <!-- en: Question -->、**选项** <!-- en: Choices -->、**截止时间** <!-- en: Deadline --> 和 **回复命令** <!-- en: Answer with -->。使用 **复制回复命令** <!-- en: Copy answer command --> 复制命令，并在 CLI 中回复。如果 Claude 或 Codex 会话本身正在等待输入，按[查看进度](#查看进度)中的步骤直接在会话中回复。
+
+`timeout_ms` 以毫秒为单位。省略时，等待回复没有时限。超过截止时间后，图中会显示 **已过截止时间** <!-- en: Deadline passed -->，回复命令会消失。逾期回复会被拒绝，任务以 `input_timeout` 失败。等待在收到回复前结束时，详情中会显示原因。
+
+### 从运行中的任务提问
+
+在指定了类型的 `run` 任务的命令中按以下方式提问，同一个任务就能在收到回复后继续执行。
+
+```sh
+tasty agent task-await-input --prompt '选择评审结果。' --choice pass --choice revise --timeout-ms 60000 --wait
+```
+
+加上 `--wait` 后，命令以 JSON 输出回复，并以退出码 0 结束。如果等待在收到回复前结束，命令会将原因写到标准错误，并以退出码 3 结束。对于 `agent` 任务，将问题填入指令末尾提示的 `task-await-input` 命令，并结束当前轮次。回复到达后，同一任务会在下一轮收到回复。此时省略 `--wait`。等待回复期间，轮次的时限暂停计时。
+
+## 复用和释放会话
+
+要向前序 `agent` 任务打开或使用过的会话发送后续指令，在后续任务的 `command` 中加入 `"session": {"kind": "from_task", "task": "first_review"}`。两个任务必须使用同一种智能体，例如都使用 Claude。在工作流运行中，两个任务还必须属于同一作业。使用 `depends_on` 或 `transitions` 指定执行顺序。如果前序任务从未使用过会话，或该会话已经关闭，后续任务会以 `agent_unavailable` 失败。
+
+要在作业结束后找到并复用会话，在作业定义中为会话命名，例如 `"resources": {"review_session": {"opened_by": "first_review"}}`。`opened_by` 指定同一作业中打开新会话的 `agent` 任务。如果有任务执行关闭会话的命令，可将同一作业中的该任务 ID 写入 `closed_by` 数组。
+
+提交响应和 `workflow-get` 会显示会话在正常结束的路径中始终保留（`always`）、仅在部分路径中保留（`on_paths`），还是完全不保留（`none`）。作业结束后，可在结果文档的 `resources` 中按名称查找实际打开的会话的 `surface_id`。如果结果与预期不同，文档也会记录原因。
+
+## 使用本机资源预算控制并发
+
+本机资源预算为运行器任务和外部预留分配 CPU 和内存。两种资源默认均无限制，可分别设置。在任务的元数据中指定资源需求。例如，在 `task-create` 中添加 `--metadata '{"resources":{"cpu":"500m","memory":"1Gi"}}'`，或将同一段 JSON 写入任务图中任务的 `metadata`。CPU 使用核心数或毫核数（`m`），内存使用字节数或带 `Ki`、`Mi`、`Gi`、`Ti` 后缀的值。如果任务已获得租约或信号量，但资源预算余量不足，会释放已获得的资源并等待。
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+```
+
+也可以在[设置的资源预算](../customize/settings.md#资源预算)中修改相同的值。要取消单项限制，使用 `budget-set --clear-cpu` 或 `--clear-memory`。要取消两项限制，使用 `--clear`。调低限制后，已运行的任务会继续执行。
+
+Tasty 优先检查等待时间较长的请求。如果余量无法满足前面的请求，可能先批准能满足的后续请求。如果等待超过 16 分钟的请求中等待最久的一项未超过资源预算，Tasty 会优先为其预留所需资源。设置资源预算后，如果系统的实际可用内存低于阈值，Tasty 会暂停批准新请求。即使预算有余量，请求也可能需要等待内存恢复。
+
+任务图中处于就绪状态的任务如果显示 **等待资源预算** <!-- en: Budget wait -->，将鼠标悬停在任务上或打开详情，即可查看 **等待原因** <!-- en: Reason for waiting -->。详情会区分 CPU 或内存余量不足、资源为等待更久的请求预留、请求超出预算、实际可用内存不足，以及直接打开的会话占用资源。如果资源为同一任务图中的其他任务预留，可从详情跳转到该任务。
+
+直接打开 Claude 或 Codex 会话时无需等待资源预算。会话关闭前，按会话类型计算的用量会计入 `budget-list` 的 `direct`。例如，`tasty agent budget-set --session claude --cpu 0.5 --memory 1Gi` 会设置之后打开的每个 Claude 会话的用量。未指定的值按 0 计。运行器的 `agent` 任务打开新会话时，会先将会话用量与任务需求一并预留。会话打开后，会话的预留量计为该会话的用量。
+
+### 为 Tasty 外运行的任务预留资源
+
+启动外部任务前，可以从同一资源预算中预留所需资源。加上 `--wait` 会等待批准。省略时会立即返回 `waiting` 或 `granted` 状态。将返回的预留记录的 `id` 存入 `RESERVATION`，查询并确认状态为 `granted` 后，再启动外部任务。
+
+```sh
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# 外部任务结束后释放
+tasty agent budget-release --id "$RESERVATION"
+```
+
+所属进程结束或经过 `--ttl-ms` 指定的时间后，预留会释放。需要时，用 `--owner-pid` 指定所属进程。`budget-list` 会同时显示资源预算、用量以及等待中和已批准的条目。如果同一用户在同一台机器上运行了其他设有资源预算的 Tasty 实例，`budget-list` 和设置中也会显示。各实例分别计算资源预算。
 
 <a id="接下来阅读"></a>
 

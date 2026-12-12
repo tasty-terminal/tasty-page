@@ -1,6 +1,8 @@
 <a id="작업-dag"></a>
 
-# 작업 순서 관리 (DAG)
+<a id="작업-순서-관리-dag"></a>
+
+# 작업 순서 관리 (워크플로)
 
 작업을 등록하고 의존 관계를 연결하면 먼저 끝나야 할 단계에 맞춰 실행할 수 있습니다. `task-run`, `task-create`, `task-await`로 작업 하나를 실행한 뒤 순서와 실패 처리를 연결하세요.
 
@@ -20,7 +22,7 @@ tasty agent task-run --workspace 2 --action stop
 
 `stop`은 정지 요청을 받으면 바로 응답합니다. 러너는 아직 보내지 않은 작업의 실행을 시작하지 않고, 이미 진행 중인 실행 요청·상태 확인·후처리 정리를 마칩니다. 정지 완료까지 걸리는 시간에는 정해진 상한이 없습니다. 정리 중에는 `status`가 `state: stopping`을 반환하고 `start`를 보내도 새 러너가 켜지지 않습니다. 다시 켜려면 `status`가 `state: stopped`를 반환한 뒤 `start`를 실행하세요.
 
-tasty 를 재시작하면 러너는 자동으로 켜지지 않습니다. 작업 자체는 남아 있으니 다시 `start` 하면 이어서 진행합니다. 재시작 전에 외부 완료 신호를 기다리던 작업은 재시작 뒤 그 신호로는 끝나지 않고, 정해 둔 대기 시간이 지나면 실행 중인 러너가 시간 초과 실패로 끝냅니다. 러너가 멈춰 있으면 DAG 화면의 러너 표시에도 그 사실이 나오고, 표시 위에 마우스를 올리면 다시 켜는 명령이 그대로 보입니다. DAG 탭에서는 그 명령이 머리말에 한 줄로도 적힙니다.
+tasty 를 재시작하면 러너는 자동으로 켜지지 않습니다. 작업 자체는 남아 있으니 다시 `start` 하면 이어서 진행합니다. 재시작 전에 외부 완료 신호를 기다리던 작업은 재시작 뒤 그 신호로는 끝나지 않고, 정해 둔 대기 시간이 지나면 실행 중인 러너가 시간 초과 실패로 끝냅니다. 러너가 멈춰 있으면 워크플로 화면의 러너 표시에도 그 사실이 나오고, 표시 위에 마우스를 올리면 다시 켜는 명령이 그대로 보입니다. 워크플로 탭에서는 그 명령이 머리말에 한 줄로도 적힙니다.
 
 ## 작업 만들기
 
@@ -184,8 +186,8 @@ Tasty 가 메모리 파일을 열지 못해 [임시 메모리](cli-reference.md#
 - 아무 조건도 맞지 않을 때 실행할 작업(`otherwise`)이나 아무것도 실행하지 않음(`"no_match": "finish"`)을 반드시 적습니다.
 - 고르지 않은 작업과 그 뒤로만 이어진 작업은 실패가 아니라 "선택되지 않음"으로 끝납니다. 갈래가 다시 만나는 작업은 실제로 실행된 갈래만 기다립니다. 실행된 갈래가 실패하면 그 실패는 그대로 전해집니다.
 - 실행되지 않을 수 있는 갈래의 결과를 꼭 필요한 입력으로 받으면 보낼 때 거부됩니다. 갈래마다 다른 작업이 값을 내면 `one_of` 로 받고, 없어도 되는 값이면 입력 필드를 optional 로 하거나 기본값을 줍니다.
-- 작업의 `route` 에 고른 작업이, 선택되지 않은 작업의 `skip` 에 그 이유가 남습니다. 모든 작업이 성공했거나 선택되지 않았으면 DAG 는 성공으로 표시됩니다. 실패한 작업도 폴백이 대신 성공했으면 DAG 를 실패로 만들지 않습니다.
-- 한 갈래가 실패해도 다른 갈래가 진행할 수 있는 동안 DAG 는 진행 중 상태(실행 중·준비·대기)로 보입니다. 결과를 알 수 없게 된(`unknown`) 작업은 다시 실행하거나 취소해야 진행되므로 진행 중으로 치지 않습니다. 모두 끝났을 때 끝까지 성공한 갈래가 있으면 DAG 상태는 `partially_failed`(일부 실패), 없으면 `failed` 입니다. 앞 작업만 성공하고 마지막 작업이 실패하거나 건너뛰어진 한 줄짜리 흐름은 `failed` 입니다. 실패했지만 폴백이 대신 성공한 마지막 작업은 성공으로 칩니다. `agent dag-list` 의 `rollup_state` 에 나오고, 작업 DAG 목록과 DAG 탭에는 `◒` 표지와 **일부 실패** <!-- en: Partially failed --> 라벨로 보입니다.
+- 작업의 `route` 에 고른 작업이, 선택되지 않은 작업의 `skip` 에 그 이유가 남습니다. 모든 작업이 성공했거나 선택되지 않았으면 워크플로는 성공으로 표시됩니다. 실패한 작업도 폴백이 대신 성공했으면 워크플로를 실패로 만들지 않습니다.
+- 한 갈래가 실패해도 다른 갈래가 진행할 수 있는 동안 워크플로는 진행 중 상태(실행 중·준비·대기)로 보입니다. 결과를 알 수 없게 된(`unknown`) 작업은 다시 실행하거나 취소해야 진행되므로 진행 중으로 치지 않습니다. 모두 끝났을 때 끝까지 성공한 갈래가 있으면 워크플로 상태는 `partially_failed`(일부 실패), 없으면 `failed` 입니다. 앞 작업만 성공하고 마지막 작업이 실패하거나 건너뛰어진 한 줄짜리 흐름은 `failed` 입니다. 실패했지만 폴백이 대신 성공한 마지막 작업은 성공으로 칩니다. `agent workflow-list` 의 `rollup_state` 에 나오고, 워크플로 목록과 워크플로 탭에는 `◒` 표지와 **일부 실패** <!-- en: Partially failed --> 라벨로 보입니다.
 
 ### 에이전트에게 일을 시키고 답을 결과로 받기
 
@@ -284,12 +286,12 @@ echo "::tasty-report::캐시를 다시 만들었음" >&2
 메모는 작업이 실행 중일 때만 받습니다. 끝난 뒤에 쓰면 거절됩니다. 메모 한 건이 상한(기본 1 KiB)을 넘으면 잘리고 잘렸다는 표시가 붙습니다. 실행 한 번의 메모 합이 상한(기본 16 KiB)을 넘으면 그 뒤 메모는 저장하지 않고 개수만 셉니다. 어느 경우든 명령은 실패하지 않습니다. 두 상한은 **설정** › **기타** › **작업 파이프라인** <!-- en: Task pipeline --> 에서 바꿉니다. 다시 실행(`task-retry`)하면 메모는 실행마다 따로 모입니다. 메모는 기록일 뿐이라 뒤 작업의 입력(`bindings`)으로 받을 수 없습니다.
 
 ```sh
-tasty agent dag-report d:review-loop                       # 묶음 전체
-tasty agent dag-report d:review-loop --task build --attempt 2   # 작업 하나의 두 번째 실행
-tasty agent dag-report d:review-loop --include-raw         # 표준 출력·오류도 함께
+tasty agent workflow-report m:review-loop                       # 묶음 전체
+tasty agent workflow-report m:review-loop --task build --attempt 2   # 작업 하나의 두 번째 실행
+tasty agent workflow-report m:review-loop --include-raw         # 표준 출력·오류도 함께
 ```
 
-DAG id 는 `tasty agent dag-list` 에서 봅니다. 다시 실행(retry)한 작업의 이전 실행도 끝난 상태·메모와 함께, 다시 실행을 시작할 때 저장한 자동 부분이 나옵니다.
+워크플로 ID는 `tasty agent workflow-list` 에서 봅니다. 다시 실행(retry)한 작업의 이전 실행도 끝난 상태·메모와 함께, 다시 실행을 시작할 때 저장한 자동 부분이 나옵니다.
 
 ## 진행 보기
 
@@ -297,20 +299,22 @@ DAG id 는 `tasty agent dag-list` 에서 봅니다. 다시 실행(retry)한 작�
 
 작업이 어떻게 흘러가는지 보는 화면이 둘입니다. 둘 다 같은 데이터를 봅니다.
 
-- **작업 DAG** <!-- en: Task DAGs --> 창 — `Alt+Y`(macOS에서는 `Cmd+Y`), 또는 사이드바 **도구** <!-- en: Tools --> 메뉴. 목록에서 하나를 골라 잠깐 보고 닫는 용도입니다. 검색과 상태 필터가 있습니다. 하나를 고르면 같은 자리가 그래프로 바뀌고, 맨 윗줄의 돌아가기 화살표 옆에 확대·축소·전체 맞춤·방향 전환과 러너 표시가 놓입니다.
-- **DAG 탭** — 탭 하나를 차지하고 계속 띄워 두는 그래프입니다. `tasty new tab --pane <ID> --type dag_graph` 로 열거나, 이미 있는 서피스에서 `Alt+'` 를 눌러 **DAG** 로 바꿉니다. 확대와 축소, 전체 맞춤, 방향 전환이 있고, 노드를 누르면 명령 · 의존성 · 소요 시간 · 종료 코드 · 출력이 보입니다.
+- **워크플로** <!-- en: Workflows --> 목록은 `Alt+Y`(macOS에서는 `Cmd+Y`)를 누르거나 사이드바 **도구** <!-- en: Tools --> 메뉴에서 엽니다. 목록에는 검색과 상태 필터가 있습니다. 하나를 고르면 같은 자리가 그래프로 바뀌고, 맨 윗줄의 돌아가기 화살표 옆에 확대·축소·전체 맞춤·방향 전환과 러너 표시가 놓입니다.
+- **워크플로 탭** — 탭 하나를 차지하고 계속 띄워 두는 그래프입니다. `tasty new tab --pane <ID> --type workflow_graph` 로 열거나, 이미 있는 서피스에서 `Alt+'` 를 눌러 **워크플로** <!-- en: Workflow -->로 바꿉니다. 확대와 축소, 전체 맞춤, 방향 전환이 있고, 노드를 누르면 명령 · 의존성 · 소요 시간 · 종료 코드 · 출력이 보입니다.
 
-터미널에서 `Alt+G`(macOS에서는 `Cmd+G`)를 누르면 부모와 자식 터미널의 관계가 보입니다. 터미널 상세를 열면 그 터미널이 만든 DAG를 볼 수 있습니다. DAG에서 작업을 선택하면 그래프 배율을 유지한 채 상세가 열립니다. `Esc`를 누르면 그래프로 돌아갑니다.
+터미널에서 `Alt+G`(macOS에서는 `Cmd+G`)를 누르면 부모와 자식 터미널의 관계가 보입니다. 터미널 상세를 열면 **워크플로 보기** <!-- en: View workflow -->를 눌러 그 터미널이 만든 워크플로를 볼 수 있습니다. 여러 개면 버튼에 개수가 표시됩니다. 그래프에서 작업을 선택하면 그래프 배율을 유지한 채 상세가 열립니다. `Esc`를 누르면 그래프로 돌아갑니다.
 
 그래프의 선은 관계마다 모양이 다릅니다. 순서만 묶은 의존은 실선, 입력을 받는 연결(`bindings`)은 청록 점·파선, 결과에 따른 갈래(`transitions`)는 보라 파선입니다. 고른 갈래는 굵게 그립니다. 고르지 않았거나 실행되지 않는 경로는 불투명도를 낮추지 않고 중립색으로 그리며, 관계에 따른 실선·점파선·파선 모양은 유지합니다. 두 작업 사이에 순서 의존과 입력 연결이 함께 있으면 입력 연결 하나만 그립니다. 고르지 않아 건너뛴 작업에는 **선택 안 됨** <!-- en: Not selected --> 이 붙습니다. 노드에 마우스를 올리면 작업 이름과 상태가 나오고, 건너뛰었거나 결과를 알 수 없거나 입력을 기다리는 작업은 그 이유가 한 줄 더 나옵니다. `task-graph --format dot` 도 같은 구분으로 그립니다.
 
 노드 왼쪽 위의 작은 그림은 작업 종류입니다. 셸 명령은 터미널, 내부 호출은 플러그, 결과 모으기는 겹친 층, 기다림은 자물쇠, Claude 나 Codex 에게 맡긴 한 턴은 말풍선입니다. Claude 와 Codex 는 같은 말풍선을 쓰고, 어느 쪽인지는 노드를 눌러 상세에서 봅니다.
 
-실행 중인 작업은 하는 일에 따라 다르게 보입니다. Claude 나 Codex 세션이 사람의 답을 기다리면 노드 전체가 노랗게 바뀌고 `!` 표지와 **입력 대기** <!-- en: Needs input --> 라벨, 기다린 시간이 나옵니다. 그 노드를 누르면 상세에 **세션 열기** <!-- en: Open session --> 버튼이 있어, 누르면 그 세션의 탭으로 옮겨 가 바로 답할 수 있습니다. 작업 DAG 목록에서 누르면 목록이 닫힙니다. 목록에서도 입력을 기다리는 작업이 있는 DAG 줄에 `! 1 needs input` 이 붙습니다. 결과를 다듬는 후처리 중이거나 다시 시도하려고 기다리는 작업은 실행 중 색 그대로 **후처리 · 1회차** <!-- en: Postprocess · run 1 --> · **재시도 대기 · 2회차** <!-- en: Retry wait · run 2 --> 처럼 몇 번째 실행인지를 붙입니다.
+실행 중인 작업은 하는 일에 따라 다르게 보입니다. Claude 나 Codex 세션이 사람의 답을 기다리면 노드 전체가 노랗게 바뀌고 `!` 표지와 **입력 대기** <!-- en: Needs input --> 라벨, 기다린 시간이 나옵니다. 그 노드를 누르면 상세에 **세션 열기** <!-- en: Open session --> 버튼이 있어, 누르면 그 세션의 탭으로 옮겨 가 바로 답할 수 있습니다. 워크플로 목록에서 누르면 목록이 닫힙니다. 목록에서도 입력을 기다리는 작업이 있는 워크플로 줄에 `! 1 needs input` 이 붙습니다. 결과를 다듬는 후처리 중이거나 다시 시도하려고 기다리는 작업은 실행 중 색 그대로 **후처리 · 1회차** <!-- en: Postprocess · run 1 --> · **재시도 대기 · 2회차** <!-- en: Retry wait · run 2 --> 처럼 몇 번째 실행인지를 붙입니다.
 
-목록의 각 줄과 DAG 탭 맨 윗줄에는 끝난 작업 수/전체 수가 나옵니다. 건너뛴 작업이 있으면 그 뒤에 `· 2 skipped (1 not selected)` 처럼 건너뛴 수가, 그중 갈래가 골라지지 않아 건너뛴 작업이 있으면 괄호 안에 그 수가 붙습니다.
+작업 묶음은 목록의 각 줄과 워크플로 탭 맨 윗줄에 끝난 작업 수와 전체 작업 수를 표시합니다. 건너뛴 작업이 있으면 그 뒤에 `· 2 skipped (1 not selected)`처럼 건너뛴 수가 붙습니다. 그중 선택되지 않은 갈래의 작업 수는 괄호 안에 나옵니다.
 
-한 워크스페이스에서 서로 무관한 그래프를 여럿 돌려도 됩니다. 목록은 의존 관계로 이어진 덩어리를 하나의 DAG 로 묶어 보여줍니다. 작업에 `--metadata '{"dag":"이름"}'` 을 붙이면 연결 여부와 무관하게 같은 이름끼리 묶입니다.
+저장된 실행은 목록과 그래프 머리말에서 작업 대신 끝난 잡 수를 셉니다. 그래프의 잡마다 ID와 상태가 적힌 머리 띠와 소속 작업을 둘러싼 틀이 있습니다. 실선은 앞뒤 잡의 순서를, 점·파선은 앞 잡의 결과를 읽는 작업을 나타냅니다. 머리 띠를 누르면 시작 조건, 끝난 작업 수, 시작을 막은 선행 잡이나 아직 끝나지 않은 작업을 확인할 수 있습니다. 원격 Tasty에 연결한 워크스페이스에서는 작업 그래프가 잡 틀 없이 표시됩니다.
+
+한 워크스페이스에서 서로 무관한 그래프를 여럿 돌려도 됩니다. 목록에서 저장된 실행은 `w:<실행 ID>`로 한 번씩 나옵니다. 그 밖의 작업에 `--metadata '{"workflow":"review-loop","workflow_name":"검토 흐름"}'`를 붙이면 연결 여부와 관계없이 같은 키끼리 묶입니다. 이 묶음의 ID는 `m:review-loop`이고, `workflow_name`은 목록에 표시할 이름입니다. 키를 지정하지 않은 작업은 서로 연결된 작업끼리 묶이며 ID는 `c:<루트 작업 ID>`입니다.
 
 | 상태 | 뜻 |
 |---|---|
@@ -320,23 +324,24 @@ DAG id 는 `tasty agent dag-list` 에서 봅니다. 다시 실행(retry)한 작�
 | **성공** <!-- en: Succeeded --> · **실패** <!-- en: Failed --> | 끝났습니다 |
 | **취소** <!-- en: Cancelled --> · **건너뜀** <!-- en: Skipped --> | 사람이 취소했거나, 앞이 실패해 건너뛰었습니다 |
 | **선택 안 됨** <!-- en: Not selected --> | 갈래에서 다른 쪽이 골라져 실행하지 않았습니다. 실패가 아닙니다 |
-| **입력 대기** <!-- en: Needs input --> | 실행 중인 Claude·Codex 세션이 사람의 답을 기다립니다. DAG 상태는 실행 중 그대로입니다 |
+| **입력 대기** <!-- en: Needs input --> | 작업이나 Claude·Codex 세션이 답을 기다립니다. 답을 받기 전까지 작업은 실행 중입니다 |
 | **알 수 없음** <!-- en: Unknown --> | Tasty가 작업 결과를 확인할 수 없는 상태입니다. 노드를 누르면 상세에 그 이유가 나옵니다. Tasty 가 다시 시작되는 사이 명령이 끝났거나, 다시 시작한 뒤 이어서 지켜보던 명령이 나중에 끝나 종료 코드를 받지 못한 경우입니다(다시 시작한 Tasty 는 그 명령의 종료 코드를 받을 수 없습니다). 뒤 작업은 기다리고, 다시 실행(`task-retry`)하거나 취소해야 진행됩니다. 세마포어·리스를 쥔 작업도 같습니다. 명령이 아직 실행 중이면 끝날 때까지 자원을 쥐고 있다가 끝난 뒤 내놓습니다 |
 
 터미널에서 보려면:
 
 ```sh
-tasty agent dag-list                                   # 모든 워크스페이스의 DAG
+tasty agent workflow-list                                   # 열려 있는 모든 워크스페이스의 워크플로
+tasty agent workflow-get --workspace 2 --id m:review-loop
 tasty agent task-list --workspace 2 --state waiting,ready,running
 tasty agent task-get --workspace 2 --id "$BUILD"
 tasty agent task-graph --workspace 2 --format dot   # Graphviz 로 그리기
 ```
 
-`tasty agent task-graph`와 `tasty agent dag-get`의 기본 출력은 부모 ID 표입니다. `--format table|json|dot`으로 형식을 고르며 기본값은 `table`입니다. 스크립트에서 JSON으로 읽으려면 `--format json`을 붙이세요. 이전 버전처럼 기본 출력을 JSON으로 읽던 스크립트도 이 옵션을 붙여야 합니다.
+`tasty agent task-graph`와 `tasty agent workflow-get`의 기본 출력은 부모 ID 표입니다. `--format table|json|dot`으로 형식을 고르며 기본값은 `table`입니다. 스크립트에서 JSON으로 읽으려면 `--format json`을 붙이세요. 이전 버전처럼 기본 출력을 JSON으로 읽던 스크립트도 이 옵션을 붙여야 합니다.
 
 표는 Markdown처럼 파이프(`|`)로 열을 나누며, 열 순서는 `id`, `parents`, `name`, `state`입니다. 부모가 여럿이면 `parents`에 쉼표로 이어서 표시하고, 부모가 없으면 `-`로 표시합니다. 값 안의 `|`는 `\|`로 이스케이프합니다. 표의 `parents`에는 간선 종류와 관계없이 모든 간선의 출발점이 나옵니다. 간선 종류를 보려면 `--format json`이나 `--format dot`을 사용하세요. 작업이 없으면 머리글 두 줄만 출력하고 종료 코드는 0입니다.
 
-`--format dot`은 Graphviz에 바로 넘길 수 있는 그래프만 표준 출력에 씁니다(예: `... --format dot | dot -Tsvg > graph.svg`). 순환이 있다는 안내와 러너 상태 줄은 `--format dot`과 표 출력 모두 표준 오류에 나옵니다. `dag-get`도 같습니다.
+`--format dot`은 Graphviz에 바로 넘길 수 있는 그래프만 표준 출력에 씁니다(예: `... --format dot | dot -Tsvg > graph.svg`). 순환이 있다는 안내와 러너 상태 줄은 `--format dot`과 표 출력 모두 표준 오류에 나옵니다. `workflow-get`도 같습니다.
 
 `task-list` 와 `task-get` 은 사람이 읽는 줄을 냅니다. 스크립트에서 쓰거나 작업이 받은 입력(`input_snapshot`)과 결과 원본(`typed_result.raw`)까지 보려면 `--json` 을 붙입니다. Tasty 가 돌려준 응답이 그대로 JSON 으로 나옵니다.
 
@@ -419,6 +424,124 @@ tasty agent task-reduce --workspace 2 --inputs "$A,$B" --strategy all --extract-
 세마포어 · 배리어 이름에는 영문 소문자 · 숫자 · `.` · `_` · `-` 만 씁니다. 다른 문자가 섞이면 명령이 어느 글자가 문제인지 알려 주며 거절합니다. 리스의 자원 이름에는 이 제한이 없습니다.
 
 전체 목록은 `tasty agent --help` 에 있습니다.
+
+## 여러 잡을 워크플로 실행으로 제출하기
+
+잡(job)은 작업 그래프 하나입니다. `workflow-submit`은 여러 잡을 검사한 뒤 하나의 실행으로 저장합니다. 정의에 오류가 있으면 실행과 작업을 만들지 않습니다. 아래 예시를 `review-run.json`으로 저장하세요. 첫 잡은 검토 결과를 묻고, 둘째 잡은 첫 잡의 결과 문서를 표준 출력으로 보여 줍니다. 예시는 `cat`을 쓸 수 있는 환경을 기준으로 합니다.
+
+```json
+{
+  "contract_version": 2,
+  "name": "검토 결과 확인",
+  "jobs": [
+    {
+      "id": "review",
+      "graph": {"tasks": [{
+        "id": "ask_review",
+        "command": {
+          "kind": "human_input",
+          "prompt": "검토 결과를 선택하세요.",
+          "choices": [{"key": "pass", "label": "통과"}, {"key": "revise", "label": "수정 필요"}],
+          "timeout_ms": 3600000
+        }
+      }]},
+      "result": {"decision": {"from_task": "ask_review", "pointer": "/choice"}}
+    },
+    {
+      "id": "show",
+      "needs": ["review"],
+      "graph": {"tasks": [{
+        "id": "show_review",
+        "command": {"kind": "run", "command": ["cat"]},
+        "input_schema": {"type": "object", "fields": {"review": {"type": "json"}}},
+        "bindings": {"review": {"from_job": "review", "pointer": ""}},
+        "input_mapping": {"stdin": true}
+      }]}
+    }
+  ]
+}
+```
+
+예시의 `2`를 작업할 워크스페이스 ID로 바꾸세요. 첫 명령은 `jq`로 제출 응답의 `w:`로 시작하는 ID를 읽어 `RUN`에 넣습니다. [아래 방법](#사람의-답-기다리기)으로 답한 뒤 다시 조회하면 둘째 잡의 상태를 확인할 수 있습니다. 둘째 잡이 끝나면 `tasty agent task-get --workspace 2 --id show_review --json`의 `typed_result.raw.execution.stdout.text`에서 결과 문서를 확인하세요.
+
+```sh
+RUN=$(tasty agent workflow-submit --workspace 2 review-run.json | jq -er .id)
+tasty agent task-run --workspace 2 --action start
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+```
+
+- `needs`가 없는 잡은 바로 열립니다. `needs`에 잡을 적으면 모두 끝날 때 시작 조건을 확인합니다. 기본값 `all_succeeded`는 모두 성공해야 열고, `all_finished`는 실패하거나 시작하지 않은 잡이 있어도 엽니다. 조건을 충족하지 못한 잡은 `not_started`로 끝나고 소속 작업은 건너뜁니다.
+- 잡의 `result`는 소속 작업의 출력에 이름을 붙입니다. 잡이 끝나면 결과 문서의 `state`에 상태, `outputs`에 이름별 값이 담깁니다. 값이 빠졌으면 `outputs`의 해당 값은 `null`이고 `output_missing`에 이유가 나옵니다. 뒤 잡은 자기 `needs`에 있는 잡의 문서를 `from_job`으로 읽습니다. 예시처럼 `pointer`가 빈 문자열이면 문서 전체를 읽고, `/outputs/decision`처럼 지정하면 그 위치의 값을 읽습니다.
+- 작업 ID는 실행 전체에서 서로 달라야 하고 워크스페이스의 기존 작업과도 겹치면 안 됩니다. `depends_on`이나 작업 출력 참조는 같은 잡 안으로 한정됩니다. 제출 응답을 받지 못했을 때 다시 찾아야 한다면 처음부터 `--request-key`를 지정하고, 같은 키로 다시 제출하거나 `workflow-list --request-key`로 찾으세요.
+
+아직 열리지 않은 잡의 작업은 취소하거나 재시도하거나 상태를 바꿀 수 없습니다. 끝난 잡에서는 재시도와 상태 변경이 거절됩니다. 소속 작업은 `task-delete`로 개별 삭제할 수 없습니다. `task-purge`와 자동 정리는 실행이 끝나고 소속 작업이 모두 정리 조건을 충족할 때 실행을 통째로 지웁니다. 끝난 실행을 직접 지우려면 아래처럼 삭제 대상을 먼저 확인한 뒤 `--dry-run`을 빼고 실행하세요.
+
+```sh
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+## 사람의 답 기다리기
+
+`human_input`은 타입을 정한 그래프나 워크플로 실행에 넣는 작업입니다. 위 예시의 `ask_review`처럼 질문을 띄우고 답을 기다립니다. 선택지가 있으면 답은 `choice`와 선택 사항인 `comment`로 기록됩니다. 이 값을 다음 작업에 넘기거나 `/choice`를 분기 조건에 쓸 수 있습니다. 선택지를 생략하면 답을 작업의 출력 타입에 맞춰 받습니다. 기본 출력 타입은 JSON입니다.
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+```
+
+`--wait-id`는 조회에 나온 대기 ID로 바꾸세요. 선택지가 있으면 표시 이름 대신 선택지 키를 `--choice`로 지정합니다. 설명을 덧붙이려면 `--comment`를 사용하세요. 선택지가 없으면 `--answer`에 JSON을, 문자열이면 `--text`에 답을 넣으세요. 대기 하나에는 유효한 답을 한 번만 받습니다.
+
+열린 대기는 `task-get`, `task-list --json`, `workflow-get --format json`에서 확인할 수 있습니다. 워크플로 그래프에서도 **입력 대기** 작업을 누르면 **질문** <!-- en: Question -->, **선택지** <!-- en: Choices -->, **응답 기한** <!-- en: Deadline -->, **응답 명령** <!-- en: Answer with -->이 나옵니다. **응답 명령 복사** <!-- en: Copy answer command -->로 명령을 복사해 CLI에서 답하세요. Claude·Codex 세션 자체가 입력을 기다리는 경우에는 위 [진행 보기](#진행-보기)처럼 세션에서 직접 답합니다.
+
+`timeout_ms`는 밀리초 단위이며 생략하면 답을 기다리는 기한이 없습니다. 기한이 지나면 그래프에 **기한 경과** <!-- en: Deadline passed -->가 표시되고 응답 명령이 사라집니다. 기한 이후의 답은 거절되며 작업은 `input_timeout`으로 실패합니다. 답 없이 대기가 닫히면 상세에 이유가 표시됩니다.
+
+### 실행 중인 작업에서 질문하기
+
+타입을 정한 `run` 작업의 명령 안에서 다음처럼 질문하면 같은 작업이 답을 받아 이어갈 수 있습니다.
+
+```sh
+tasty agent task-await-input --prompt '검토 결과를 선택하세요.' --choice pass --choice revise --timeout-ms 60000 --wait
+```
+
+`--wait`를 붙이면 답을 JSON으로 출력하고 종료 코드 0으로 끝납니다. 답 없이 대기가 닫히면 이유를 표준 오류에 쓰고 종료 코드 3으로 끝납니다. `agent` 작업은 지시 끝에 안내된 `task-await-input` 명령에 질문을 넣고 현재 턴을 마칩니다. 답이 오면 같은 작업의 다음 턴에서 답을 받습니다. 이때 `--wait`는 사용하지 않으며 답을 기다리는 동안 턴의 제한 시간은 멈춥니다.
+
+## 세션 이어 쓰기와 반환하기
+
+앞선 `agent` 작업이 열었거나 사용한 세션에 후속 지시를 보내려면 뒤 작업의 `command` 안에 `"session": {"kind": "from_task", "task": "first_review"}`를 넣으세요. 같은 종류의 에이전트(예를 들어 둘 다 Claude)를 써야 하고, 워크플로 실행에서는 두 작업이 같은 잡에 있어야 합니다. 실행 순서는 `depends_on`이나 `transitions`로 정하세요. 앞 작업이 세션을 사용한 적이 없거나 그 세션이 이미 닫혔으면 뒤 작업은 `agent_unavailable`로 실패합니다.
+
+잡이 끝난 뒤에도 세션을 찾아 쓰려면 잡 정의에 `"resources": {"review_session": {"opened_by": "first_review"}}`처럼 이름을 붙이세요. `opened_by`는 같은 잡에서 새 세션을 여는 `agent` 작업입니다. 세션을 닫는 명령을 실행하는 작업이 있다면 같은 잡의 작업 ID를 `closed_by` 배열에 적을 수 있습니다.
+
+제출 응답과 `workflow-get`은 정상 종료 경로에서 이 세션이 항상 남는지(`always`), 일부 경로에서 남는지(`on_paths`), 남지 않는지(`none`)를 보여 줍니다. 잡이 끝나면 결과 문서의 `resources`에서 이름으로 실제 열린 세션의 `surface_id`를 확인할 수 있습니다. 예상과 다르면 설명을 함께 남깁니다.
+
+## 장비 예산으로 동시 실행 조절하기
+
+장비 예산은 러너 작업과 외부 예약에 CPU와 메모리를 나눠 줍니다. 각 자원은 기본적으로 제한이 없으며 따로 설정할 수 있습니다. 작업의 메타데이터에 요구량을 적으세요. 예를 들어 `task-create`에는 `--metadata '{"resources":{"cpu":"500m","memory":"1Gi"}}'`를 붙이고, 그래프의 작업에는 같은 JSON을 `metadata`에 넣습니다. CPU는 코어 수나 밀리코어(`m`), 메모리는 바이트 수나 `Ki`·`Mi`·`Gi`·`Ti` 단위로 적습니다. 작업이 리스나 세마포어를 먼저 얻었더라도 예산이 부족하면 이를 반환하고 기다립니다.
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+```
+
+[설정의 리소스 한도](../customize/settings.md#리소스-한도)에서도 같은 값을 바꿀 수 있습니다. 한쪽 제한만 없애려면 `budget-set --clear-cpu` 또는 `--clear-memory`를, 둘 다 없애려면 `--clear`를 쓰세요. 한도를 낮춰도 이미 실행 중인 작업은 계속됩니다.
+
+Tasty는 먼저 기다린 요청부터 살피고, 앞 요청에 필요한 만큼 여유가 없으면 들어갈 수 있는 뒤 요청을 먼저 승인할 수 있습니다. 16분 넘게 기다린 요청 중 가장 오래된 요청이 예산에 들어갈 수 있다면 필요한 몫을 우선 남겨 둡니다. 예산을 설정한 상태에서 시스템의 실제 가용 메모리가 기준 아래로 내려가면 새 승인을 보류합니다. 예산에 여유가 있어도 메모리가 회복될 때까지 기다릴 수 있습니다.
+
+그래프에서 준비 상태인 작업에 **리소스 대기** <!-- en: Budget wait -->가 붙으면 마우스를 올리거나 상세를 열어 **대기 이유** <!-- en: Reason for waiting -->를 확인하세요. CPU·메모리 여유 부족, 더 오래 기다린 요청의 예약, 예산을 초과한 요청, 실제 가용 메모리 부족, 직접 연 세션의 사용량을 구분해 표시합니다. 같은 그래프의 다른 작업에 몫을 남겨 둔 경우 상세에서 그 작업으로 이동할 수 있습니다.
+
+직접 띄운 Claude·Codex 세션은 예산을 기다리지 않고 열리며, 닫힐 때까지 종류별 사용량이 `budget-list`에 `direct`로 잡힙니다. 예를 들어 `tasty agent budget-set --session claude --cpu 0.5 --memory 1Gi`는 이후 여는 Claude 세션 하나의 사용량을 정합니다. 지정하지 않은 값은 0입니다. 러너의 `agent` 작업이 새 세션을 열 때는 작업 요구량에 세션 몫을 더해 먼저 예약합니다. 세션이 뜨면 세션 몫은 해당 세션의 사용량으로 잡힙니다.
+
+### Tasty 밖에서 실행하는 작업 예약하기
+
+외부 작업을 시작하기 전에 같은 예산에서 몫을 예약할 수 있습니다. `--wait`를 붙이면 승인을 기다립니다. 생략하면 `waiting` 또는 `granted` 상태를 바로 받아볼 수 있습니다. 반환된 예약의 `id`를 `RESERVATION`에 넣고, 조회에서 `granted`를 확인한 뒤 외부 작업을 시작하세요.
+
+```sh
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# 외부 작업이 끝난 뒤 반환
+tasty agent budget-release --id "$RESERVATION"
+```
+
+예약은 주인 프로세스가 끝나거나 `--ttl-ms`로 지정한 시간이 지나면 풀립니다. 필요한 경우 `--owner-pid`로 주인 프로세스를 지정하세요. `budget-list`에서 예산, 사용량, 대기·승인 항목을 함께 확인할 수 있습니다. 같은 장비에서 같은 사용자의 다른 Tasty 인스턴스도 예산을 설정해 실행 중이라면 `budget-list`와 설정에 표시됩니다. 인스턴스마다 예산을 따로 계산합니다.
 
 <a id="다음-읽을-것"></a>
 

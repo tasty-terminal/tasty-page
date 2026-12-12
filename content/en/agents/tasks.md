@@ -1,7 +1,9 @@
-<!-- source-hash: 628a653fbe97 -->
+<!-- source-hash: 71c3f02b2792 -->
 <a id="task-dag"></a>
 
-# Task workflows (DAG)
+<a id="task-workflows-dag"></a>
+
+# Task workflows
 
 Register tasks and connect their dependencies to run steps in the required order. Start with one task using `task-run`, `task-create`, and `task-await`, then add ordering and failure handling.
 
@@ -21,7 +23,7 @@ tasty agent task-run --workspace 2 --action stop
 
 `stop` returns as soon as it accepts the stop request. The runner stops dispatching new tasks and finishes any dispatch, status check, or postprocess cleanup already in progress. There is no fixed upper bound on how long stopping takes. During cleanup, `status` returns `state: stopping`, and `start` does not launch another runner. To start the runner again, wait until `status` returns `state: stopped` before running `start`.
 
-Restarting Tasty does not start the runner again automatically. The tasks themselves are still there, so `start` again and it picks up where it left off. A task that was waiting for an external completion signal before the restart is not finished by that signal afterwards; once its wait time runs out, a running runner ends it as a timeout failure. When the runner is stopped, the runner pill on the DAG screen says so, and hovering it shows the command that starts it again. In a DAG tab that command is also spelled out on the header line.
+Restarting Tasty does not start the runner again automatically. The tasks themselves are still there, so `start` again and it picks up where it left off. A task that was waiting for an external completion signal before the restart is not finished by that signal afterwards; once its wait time runs out, a running runner ends it as a timeout failure. When the runner is stopped, the runner pill on the workflow screen says so, and hovering it shows the command that starts it again. In a workflow tab that command is also spelled out on the header line.
 
 ## Creating a task
 
@@ -185,8 +187,8 @@ Give a task `transitions` and it picks which tasks run next from its result. In 
 - Always say what happens when nothing holds: tasks to run (`otherwise`) or run nothing (`"no_match": "finish"`).
 - Tasks that were not chosen, and tasks reached only through them, end as "not selected", not as failures. A task where branches meet waits only for the branches that ran. If a branch that ran fails, that failure still passes on.
 - Taking a required input from a branch that may not run is rejected when you send the graph. If each branch produces the value in a different task, take it with `one_of`. If the value may be missing, make the input field optional or give it a default.
-- A task's `route` shows the tasks it chose, and a task that was not chosen shows why in `skip`. When every task succeeded or was not selected, the DAG shows as succeeded. A failed task whose fallback succeeded in its place does not make the DAG fail.
-- When one branch fails, the DAG still shows an in-progress state (running, ready or waiting) while another branch can go on. A task whose result became unknown (`unknown`) only moves on after you retry or cancel it, so it does not count as in progress. When everything has finished, a DAG where some branch succeeded all the way to its last task is `partially_failed`, and one with no such branch is `failed`. A single line of tasks where only the early tasks succeeded and the last one failed or was skipped is `failed`. A last task that failed but whose fallback succeeded in its place counts as a success. This appears as `rollup_state` in `agent dag-list`, and the Task DAGs list and the DAG tab show it with the `◒` mark and the label **Partially failed**.
+- A task's `route` shows the tasks it chose, and a task that was not chosen shows why in `skip`. When every task succeeded or was not selected, the workflow shows as succeeded. A failed task whose fallback succeeded in its place does not make the workflow fail.
+- When one branch fails, the workflow still shows an in-progress state (running, ready or waiting) while another branch can go on. A task whose result became unknown (`unknown`) only moves on after you retry or cancel it, so it does not count as in progress. When everything has finished, a workflow where some branch succeeded all the way to its last task is `partially_failed`, and one with no such branch is `failed`. A single line of tasks where only the early tasks succeeded and the last one failed or was skipped is `failed`. A last task that failed but whose fallback succeeded in its place counts as a success. This appears as `rollup_state` in `agent workflow-list`, and the workflow list and the workflow tab show it with the `◒` mark and the label **Partially failed**.
 
 ### Asking an agent and taking its answer as the result
 
@@ -285,12 +287,12 @@ echo "::tasty-report::rebuilt the cache" >&2
 Notes are accepted only while the task runs; after it ends they are refused. A note over the limit (1 KiB by default) is cut and marked as cut. Once one run's notes pass their total limit (16 KiB by default), further notes are only counted, not stored. Either way the command does not fail. Change both limits in **Settings** › **Misc** › **Task pipeline**. When you run a task again (`task-retry`), each run keeps its own notes. Notes are only a record, so a later task cannot take them as input (`bindings`).
 
 ```sh
-tasty agent dag-report d:review-loop                       # the whole group
-tasty agent dag-report d:review-loop --task build --attempt 2   # the second run of one task
-tasty agent dag-report d:review-loop --include-raw         # with standard output and error
+tasty agent workflow-report m:review-loop                       # the whole group
+tasty agent workflow-report m:review-loop --task build --attempt 2   # the second run of one task
+tasty agent workflow-report m:review-loop --include-raw         # with standard output and error
 ```
 
-Find the DAG id with `tasty agent dag-list`. Earlier runs that were retried keep their own automatic part, saved when the retry started, alongside their final state and notes.
+Find the workflow ID with `tasty agent workflow-list`. Earlier runs that were retried keep their own automatic part, saved when the retry started, alongside their final state and notes.
 
 ## Watching progress
 
@@ -298,20 +300,22 @@ The task graph is a view of progress. Create and change tasks through the CLI. C
 
 There are two screens for seeing how the work flows. Both look at the same data.
 
-- **Task DAGs** window — `Alt+Y` (`Cmd+Y` on macOS), or the sidebar **Tools** menu. It is for picking one from a list, taking a quick look, and closing it. It has search and a state filter. Pick one and the same area becomes the graph, with zoom in and out, fit to view, direction switching, and the runner pill sitting on the top line next to the back arrow.
-- **DAG tab** — a graph that takes up a whole Tab and stays open. Open it with `tasty new tab --pane <ID> --type dag_graph`, or press `Alt+'` on an existing Surface and switch it to **DAG**. It has zoom in and out, fit to view, and direction switching, and clicking a node shows the command, dependencies, elapsed time, exit code, and output.
+- Open the **Workflows** list with `Alt+Y` (`Cmd+Y` on macOS) or from the sidebar **Tools** menu. The list has search and a status filter. Select a workflow to replace the list with its graph. The top row shows zoom, fit to view, direction controls, and the runner indicator next to the back arrow.
+- **Workflow tab** — a graph that takes up a whole Tab and stays open. Open it with `tasty new tab --pane <ID> --type workflow_graph`, or press `Alt+'` on an existing Surface and switch it to **Workflow**. It has zoom in and out, fit to view, and direction switching, and clicking a node shows the command, dependencies, elapsed time, exit code, and output.
 
-Press `Alt+G` (`Cmd+G` on macOS) in a terminal to see its parent and child terminals. Open a terminal’s details to find the DAGs it created. Selecting a task in a DAG opens its details at the current graph zoom. Press `Esc` to return to the graph.
+Press `Alt+G` (`Cmd+G` on macOS) in a terminal to see its parent and child terminals. In a terminal’s details, select **View workflow** to see the workflows it created. If it created more than one, the button shows the count. Selecting a task opens its details at the current graph zoom. Press `Esc` to return to the graph.
 
 The lines in the graph differ by relation. A dependency that only sets the order is solid, an input connection (`bindings`) is a teal dash-dot line, and a branch chosen from a result (`transitions`) is a lavender dashed line. A chosen branch is drawn thicker. Paths that were not chosen or will not run use a neutral color without reduced opacity, while keeping the solid, dash-dot or dashed pattern for their relation. When two tasks have both an order dependency and an input connection, only the input connection is drawn. A task skipped because its branch was not chosen is marked **Not selected**. Hovering over a node shows the task name and state, plus one more line with the reason when the task was skipped, has an unknown result, or is waiting for input. `task-graph --format dot` draws the same distinctions.
 
 The small picture at the top left of a node is the task kind: a terminal for a shell command, a plug for an internal call, stacked layers for collecting results, a padlock for a wait, and a speech bubble for one Claude or Codex turn. Claude and Codex share the speech bubble; click the node to see which one ran it in the details.
 
-A running task looks different depending on what it is doing. When a Claude or Codex session is waiting for a person's answer, the whole node turns yellow and shows the `!` mark, the label **Needs input**, and how long it has waited. Click that node and the details have an **Open session** button that takes you to the session's Tab so you can answer right away. Pressing it from the Task DAGs list closes the list. In the list, the row of a DAG with a task waiting for input gets `! 1 needs input`. A task that is post-processing its result or waiting to try again keeps the running colour and adds which run it is on, as in **Postprocess · run 1** and **Retry wait · run 2**.
+A running task looks different depending on what it is doing. When a Claude or Codex session is waiting for a person's answer, the whole node turns yellow and shows the `!` mark, the label **Needs input**, and how long it has waited. Click that node and the details have an **Open session** button that takes you to the session's Tab so you can answer right away. Pressing it from the workflow list closes the list. In the list, the row of a workflow with a task waiting for input gets `! 1 needs input`. A task that is post-processing its result or waiting to try again keeps the running colour and adds which run it is on, as in **Postprocess · run 1** and **Retry wait · run 2**.
 
-Each list row and the top line of a DAG tab show finished tasks out of the total. When some tasks were skipped, the count follows, as in `· 2 skipped (1 not selected)`; the parenthesis appears only when some of them were skipped because another branch was chosen.
+Task groups show finished tasks out of the total in each list row and at the top of the workflow tab. If tasks were skipped, the count follows, as in `· 2 skipped (1 not selected)`. The number in parentheses counts tasks in branches that were not selected.
 
-You can run several unrelated graphs in one Workspace. The list groups a chunk connected by dependencies into a single DAG. Attach `--metadata '{"dag":"name"}'` to a task and everything with the same name is grouped together regardless of whether it is connected.
+Stored runs count finished jobs in the list and graph header. In the graph, each job has a header band with its ID and status, and a frame around its tasks. Solid lines show the order between jobs. Lines made of dots and dashes indicate tasks that read results from an earlier job. Select the header band to see the start condition, the number of finished tasks, and any prerequisite jobs that blocked the start or tasks that have yet to finish. In a Workspace attached to a remote Tasty instance, the task graph is displayed without job frames.
+
+You can run several unrelated graphs in one Workspace. The list shows each stored run once as `w:<run ID>`. Add `--metadata '{"workflow":"review-loop","workflow_name":"Review workflow"}'` to other tasks to group them by key regardless of whether they are connected. This group has the ID `m:review-loop`, and `workflow_name` sets the name shown in the list. Tasks without a key are grouped by their connections and have IDs of the form `c:<root task ID>`.
 
 | State | Meaning |
 |---|---|
@@ -321,23 +325,24 @@ You can run several unrelated graphs in one Workspace. The list groups a chunk c
 | **Succeeded** · **Failed** | Finished |
 | **Cancelled** · **Skipped** | A person cancelled it, or something before it failed and it was skipped |
 | **Not selected** | Another branch was chosen, so it did not run. This is not a failure |
-| **Needs input** | A running Claude or Codex session is waiting for a person's answer. The DAG state stays running |
+| **Needs input** | A task or a Claude or Codex session is waiting for an answer. The task stays running until it receives an answer |
 | **Unknown** | Tasty could not determine the task result. Click the node to see the reason in the details. The command ended while Tasty was restarting, or Tasty kept watching it after the restart and it ended later; either way its exit code could not be collected (a restarted Tasty cannot receive that command's exit code). Later tasks wait until you run it again (`task-retry`) or cancel it. Tasks holding a semaphore or lease behave the same way: if the command is still running, it keeps the resource until it ends and then gives it back |
 
 To see it from a terminal:
 
 ```sh
-tasty agent dag-list                                   # DAGs across every Workspace
+tasty agent workflow-list                                   # workflows in all open Workspaces
+tasty agent workflow-get --workspace 2 --id m:review-loop
 tasty agent task-list --workspace 2 --state waiting,ready,running
 tasty agent task-get --workspace 2 --id "$BUILD"
 tasty agent task-graph --workspace 2 --format dot   # draw it with Graphviz
 ```
 
-`tasty agent task-graph` and `tasty agent dag-get` print a parent ID table by default. Choose the format with `--format table|json|dot`; the default is `table`. To read JSON in scripts, add `--format json`. Scripts that parsed the default output as JSON in earlier versions also need this option.
+`tasty agent task-graph` and `tasty agent workflow-get` print a parent ID table by default. Choose the format with `--format table|json|dot`; the default is `table`. To read JSON in scripts, add `--format json`. Scripts that parsed the default output as JSON in earlier versions also need this option.
 
 The table uses Markdown-style pipe (`|`) rows. Its columns, in order, are `id`, `parents`, `name`, `state`. Multiple parents are joined with commas in `parents`; a task without parents shows `-`. A `|` inside a value is escaped as `\|`. The table's `parents` column lists the source of every edge regardless of edge kind. To see edge kinds, use `--format json` or `--format dot`. With no tasks, only the two header lines are printed and the exit code is 0.
 
-`--format dot` writes only the graph to standard output, so you can hand it straight to Graphviz (for example `... --format dot | dot -Tsvg > graph.svg`). The cycle notice and runner status line go to standard error with both `--format dot` and table output. The same applies to `dag-get`.
+`--format dot` writes only the graph to standard output, so you can hand it straight to Graphviz (for example `... --format dot | dot -Tsvg > graph.svg`). The cycle notice and runner status line go to standard error with both `--format dot` and table output. The same applies to `workflow-get`.
 
 `task-list` and `task-get` print lines for people to read. To use them from a script, or to see the input a task received (`input_snapshot`) and its raw result (`typed_result.raw`), add `--json`. The response from Tasty is printed as JSON as it is.
 
@@ -418,6 +423,124 @@ tasty agent task-reduce --workspace 2 --inputs "$A,$B" --strategy all --extract-
 Semaphore and barrier names use only lowercase letters, digits, `.`, `_`, and `-`. If a name contains any other character, the command is rejected and tells you which character is the problem. Lease resource names have no such limit.
 
 The full list is in `tasty agent --help`.
+
+## Submitting multiple jobs as a workflow run
+
+A job is one task graph. `workflow-submit` validates multiple jobs and stores them as a single run. If the definition has an error, it creates neither the run nor its tasks. Save the following example as `review-run.json`. The first job asks for a review outcome. The second job prints the first job's result document to standard output. The example requires `cat`.
+
+```json
+{
+  "contract_version": 2,
+  "name": "Check the review outcome",
+  "jobs": [
+    {
+      "id": "review",
+      "graph": {"tasks": [{
+        "id": "ask_review",
+        "command": {
+          "kind": "human_input",
+          "prompt": "Select the review outcome.",
+          "choices": [{"key": "pass", "label": "Pass"}, {"key": "revise", "label": "Needs revision"}],
+          "timeout_ms": 3600000
+        }
+      }]},
+      "result": {"decision": {"from_task": "ask_review", "pointer": "/choice"}}
+    },
+    {
+      "id": "show",
+      "needs": ["review"],
+      "graph": {"tasks": [{
+        "id": "show_review",
+        "command": {"kind": "run", "command": ["cat"]},
+        "input_schema": {"type": "object", "fields": {"review": {"type": "json"}}},
+        "bindings": {"review": {"from_job": "review", "pointer": ""}},
+        "input_mapping": {"stdin": true}
+      }]}
+    }
+  ]
+}
+```
+
+Replace `2` with the Workspace ID where you want to run the jobs. The first command uses `jq` to take the ID starting with `w:` from the submission response and put it in `RUN`. After you [answer the question](#waiting-for-a-persons-answer), query the run again to check the second job's status. When it finishes, find the result document in `typed_result.raw.execution.stdout.text` in the output of `tasty agent task-get --workspace 2 --id show_review --json`.
+
+```sh
+RUN=$(tasty agent workflow-submit --workspace 2 review-run.json | jq -er .id)
+tasty agent task-run --workspace 2 --action start
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+```
+
+- Jobs without `needs` open immediately. When a job lists prerequisites in `needs`, Tasty checks its start condition once all of them finish. The default, `all_succeeded`, requires them all to succeed. With `all_finished`, the job opens even if a prerequisite failed or did not start. If the condition is unmet, the job ends as `not_started` and its tasks are skipped.
+- A job's `result` names outputs from its tasks. When the job finishes, its result document records the status in `state` and the named values in `outputs`. If a value is missing, its entry in `outputs` is `null` and `output_missing` explains why. A later job uses `from_job` to read a document from a job in its own `needs`. An empty `pointer` reads the whole document, as in the example. A pointer such as `/outputs/decision` reads the value at that location.
+- Task IDs must be unique across the run and must differ from those of existing tasks in the Workspace. `depends_on` and task output references are limited to the same job. To recover a run if you miss the submission response, set `--request-key` on the first submission. Resubmit with the same key or look up the run with `workflow-list --request-key`.
+
+Until a job opens, you cannot cancel or retry its tasks or change their status. Once a job finishes, retries and status changes are rejected. `task-delete` cannot delete its tasks individually. `task-purge` and automatic cleanup delete the whole run once it finishes and all its tasks meet the cleanup criteria. To delete a finished run yourself, preview what will be deleted as shown below, then run the command without `--dry-run`.
+
+```sh
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+## Waiting for a person's answer
+
+`human_input` is a task you can add to a typed graph or workflow run. It displays a question and waits for an answer, like `ask_review` above. When there are choices, the answer is recorded as `choice` and an optional `comment`. You can pass the value to the next task or use `/choice` as a branch condition. If you omit choices, the answer follows the task's output type. The default output type is JSON.
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+```
+
+Replace `--wait-id`'s value with the wait ID from the query. If there are choices, pass the choice key to `--choice`. Use `--comment` to add an explanation. Without choices, pass JSON to `--answer` or use `--text` for a string. Each wait accepts one valid answer.
+
+Open waits appear in `task-get`, `task-list --json`, and `workflow-get --format json`. In the workflow graph, select a **Needs input** task to see **Question**, **Choices**, **Deadline**, and **Answer with**. Use **Copy answer command** to copy the command and answer in the CLI. If a Claude or Codex session itself is waiting for input, answer directly in the session as described in [Watching progress](#watching-progress).
+
+`timeout_ms` is in milliseconds. Omit it to wait for an answer indefinitely. Once the deadline passes, the graph shows **Deadline passed** and the answer command disappears. Late answers are rejected, and the task fails with `input_timeout`. If a wait closes without an answer, the details show why.
+
+### Asking a question from a running task
+
+Inside a typed `run` task's command, ask a question as shown below so the same task can receive the answer and continue.
+
+```sh
+tasty agent task-await-input --prompt 'Select the review outcome.' --choice pass --choice revise --timeout-ms 60000 --wait
+```
+
+With `--wait`, the command prints the answer as JSON and exits with code 0. If the wait closes without an answer, the command writes the reason to standard error and exits with code 3. For an `agent` task, add the question to the `task-await-input` command shown at the end of the instructions and end the current turn. When the answer arrives, the same task receives it on its next turn. Omit `--wait` in this case. The turn's time limit is paused while waiting for an answer.
+
+## Reusing and releasing sessions
+
+To send follow-up instructions to a session an earlier `agent` task opened or used, put `"session": {"kind": "from_task", "task": "first_review"}` in the later task's `command`. Both tasks must use the same kind of agent, such as Claude. In a workflow run, they must also belong to the same job. Set their order with `depends_on` or `transitions`. If the earlier task never used a session or the session has closed, the later task fails with `agent_unavailable`.
+
+To find and reuse a session after the job finishes, give it a name in the job definition, for example `"resources": {"review_session": {"opened_by": "first_review"}}`. `opened_by` is the `agent` task that opens a new session in the same job. If a task runs a command that closes the session, you can list that task's ID in the `closed_by` array. The task must belong to the same job.
+
+The submission response and `workflow-get` show whether the session stays open on all normal completion paths (`always`), on some paths (`on_paths`), or on none (`none`). When the job finishes, look up the actual open session's `surface_id` by name in the result document's `resources`. The document also explains any difference from the prediction.
+
+## Controlling concurrency with the machine budget
+
+The machine budget allocates CPU and memory to runner tasks and external reservations. Each resource is unlimited by default and can be set independently. Specify the requirements in the task's metadata. For example, add `--metadata '{"resources":{"cpu":"500m","memory":"1Gi"}}'` to `task-create`, or put the same JSON in the graph task's `metadata`. Specify CPU in cores or millicores (`m`) and memory in bytes or with the suffix `Ki`, `Mi`, `Gi`, or `Ti`. If a task already holds a lease or semaphore and the budget has too little room, it releases what it acquired and waits.
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+```
+
+You can change the same values under [Resource budget in Settings](../customize/settings.md#resource-budget). To remove one limit, use `budget-set --clear-cpu` or `--clear-memory`. Use `--clear` to remove both. Lowering a limit leaves running tasks in progress.
+
+Tasty checks older requests first. If there is too little room for an earlier request, it may grant a later one that fits. If the oldest request waiting more than 16 minutes fits within the budget, Tasty sets aside what it needs first. When a budget is set and the system's actual available memory falls below the threshold, Tasty pauses new grants. Even with room in the budget, a request may wait until memory recovers.
+
+When a ready task in the graph shows **Budget wait**, hover over it or open its details to see the **Reason for waiting**. It distinguishes insufficient CPU or memory, resources reserved for an older request, requests that exceed the budget, low actual available memory, and usage by directly opened sessions. If resources are reserved for another task in the same graph, you can jump to it from the details.
+
+Claude and Codex sessions you open directly start without waiting for the budget and count toward usage by session type under `direct` in `budget-list` until they close. For example, `tasty agent budget-set --session claude --cpu 0.5 --memory 1Gi` sets the amount for each Claude session opened afterward. Unspecified amounts are 0. When a runner's `agent` task opens a new session, it reserves the session's share together with the task requirements. Once the session opens, its share counts as usage by that session.
+
+### Reserving resources for work outside Tasty
+
+Reserve resources from the same budget before starting external work. Add `--wait` to wait for approval. If you omit it, the command immediately returns a state of `waiting` or `granted`. Put the returned reservation's `id` in `RESERVATION` and confirm the reservation is `granted` before starting the external work.
+
+```sh
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# Release after the external work finishes
+tasty agent budget-release --id "$RESERVATION"
+```
+
+The reservation is released when its owner process exits or the time specified with `--ttl-ms` expires. Use `--owner-pid` to set the owner process if needed. `budget-list` shows the budget, usage, and waiting and granted entries together. If the same user has another Tasty instance running on the same machine with a budget set, it is shown in `budget-list` and Settings. Each instance calculates its budget independently.
 
 <a id="what-to-read-next"></a>
 

@@ -1,4 +1,4 @@
-<!-- source-hash: c533c43a7840 -->
+<!-- source-hash: 1e5a11404044 -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -156,6 +156,45 @@ tasty terminal children --parent-external review-bot --workspace build
 tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
+
+## 管理任务和工作流
+
+使用 `workflow-submit` 将多个作业保存为一次运行，并通过 `workflow-list` 查找用于查询的 ID。`workflow-get` 显示作业和任务的状态，`workflow-report` 显示运行报告。使用 `workflow-delete` 删除已结束的运行。加上 `--dry-run` 可预览删除对象。
+
+```sh
+tasty agent workflow-submit --workspace 2 review-run.json
+tasty agent workflow-list --workspace 2
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+tasty agent workflow-report "$RUN" --workspace 2
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+将提交响应或列表中以 `w:` 开头的 ID 存入 `RUN`。运行定义示例见[将多个作业提交为一次工作流运行](tasks.md#将多个作业提交为一次工作流运行)。
+
+任务等待回复时，通过 `task-get` 查看等待 ID 和回复命令，并使用 `task-answer` 回复。`task-await-input` 用于在运行中的任务内开始等待回复。将下方的 `1.1` 和 `pass` 替换为查询结果中的等待 ID 和选项键。
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-await-input --prompt '选择评审结果。' --choice pass --choice revise --wait
+```
+
+在 `run` 任务中使用 `--wait` 等待回复。回复方式和时限见[等待人工回复](tasks.md#等待人工回复)。
+
+## 管理本机资源预算
+
+使用 `budget-set` 设置 CPU 和内存预算，并通过 `budget-list` 查看用量以及等待中和已批准的条目。为 Tasty 外的任务使用 `budget-reserve` 预留资源，并通过 `budget-get` 查看预留状态和等待原因。将预留响应中的 ID 存入 `RESERVATION`。任务结束后，使用 `budget-release` 释放预留。
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# 外部任务结束后释放
+tasty agent budget-release --id "$RESERVATION"
+```
+
+指定资源需求的方法和等待规则见[本机资源预算](tasks.md#使用本机资源预算控制并发)。
 
 ## 无界面 PTY
 

@@ -1,4 +1,4 @@
-<!-- source-hash: ae03d8cbe184 -->
+<!-- source-hash: b2fe499d295c -->
 # 初识界面
 
 Tasty 的初始界面由用于切换工作区的侧边栏和用于显示终端或文档的工作区域组成。每个窗格都有标签栏，每个标签页内都有用于显示终端或文档的 Surface。
@@ -55,7 +55,7 @@ Tasty 的特点是 **拆分分为两级**。
 
 - **顶部区域** — `tasty.` 文字标识和 **折叠** <!-- en: Collapse --> 按钮。折叠后变为仅保留图标的窄栏。
 - **工作区** <!-- en: WORKSPACES --> 列表 — 点击卡片切换，拖动调整顺序。通过最下方的 **新建工作区** <!-- en: New workspace --> 按钮添加。右键点击此按钮，会显示 **从预设创建工作区...** <!-- en: Create workspace from preset... --> 和 **添加远程工作区** <!-- en: Add remote workspace -->。卡片右侧有两种数字徽标。黄色徽标表示等待输入的 Surface 数量，蓝色徽标表示任务已完成或收到通知的 Surface 数量。两者同时存在时，黄色徽标位于左侧。
-- **底部按钮** — **工具** <!-- en: Tools -->（依次为 **命令面板…** <!-- en: Command palette… -->、**监听端口…** <!-- en: Listening ports… -->、**远程连接…** <!-- en: Remote connections… -->、**预设** <!-- en: Presets -->、**教程…** <!-- en: Tutorial… -->、**任务 DAG** <!-- en: Task DAGs -->、**打开文件…** <!-- en: Open File… -->，下方分隔线后是插件添加的项目）、**插件** <!-- en: Plugins -->（管理安装和启用的窗口）、**设置** <!-- en: Settings -->（设置窗口）。
+- **底部按钮** — **工具** <!-- en: Tools -->（依次为 **命令面板…** <!-- en: Command palette… -->、**监听端口…** <!-- en: Listening ports… -->、**远程连接…** <!-- en: Remote connections… -->、**预设** <!-- en: Presets -->、**教程…** <!-- en: Tutorial… -->、**工作流** <!-- en: Workflows -->、**打开文件…** <!-- en: Open File… -->，下方分隔线后是插件添加的项目）、**插件** <!-- en: Plugins -->（管理安装和启用的窗口）、**设置** <!-- en: Settings -->（设置窗口）。
 
 工作区较多时，可开启 **设置** > **常规** <!-- en: General --> > **工作区分类（文件夹）** <!-- en: Workspace categories (folders) -->，像文件夹一样分组。详情见 [工作区](../using/workspaces.md)。
 

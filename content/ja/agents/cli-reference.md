@@ -1,4 +1,4 @@
-<!-- source-hash: c533c43a7840 -->
+<!-- source-hash: 1e5a11404044 -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -156,6 +156,45 @@ tasty terminal children --parent-external review-bot --workspace build
 tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
+
+## タスクとワークフローを管理する
+
+`workflow-submit` で複数のジョブを 1 つの実行として保存し、`workflow-list` で照会に使う ID を確認します。`workflow-get` はジョブとタスクの状態を、`workflow-report` は実行記録を表示します。終了した実行は `workflow-delete` で削除します。`--dry-run` を付けると削除対象を確認できます。
+
+```sh
+tasty agent workflow-submit --workspace 2 review-run.json
+tasty agent workflow-list --workspace 2
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+tasty agent workflow-report "$RUN" --workspace 2
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+`RUN` には、送信の応答または一覧にある `w:` で始まる ID を入れてください。実行の定義例は [複数のジョブをワークフロー実行として送信する](tasks.md#複数のジョブをワークフロー実行として送信する) を参照してください。
+
+タスクが応答を待っている場合は、`task-get` で待機 ID と応答コマンドを確認し、`task-answer` で応答してください。`task-await-input` は、実行中のタスク内で応答の待機を開始するために使います。以下の `1.1` と `pass` は、照会結果にある待機 ID と選択肢のキーに置き換えてください。
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-await-input --prompt 'レビュー結果を選択してください。' --choice pass --choice revise --wait
+```
+
+`--wait` は `run` タスクで応答を待つときに使います。応答方法と制限時間については [人の応答を待つ](tasks.md#人の応答を待つ) を参照してください。
+
+## マシン全体のリソース上限を管理する
+
+`budget-set` で CPU とメモリの上限を設定し、`budget-list` で使用量と待機中・承認済みの項目を確認します。Tasty の外で実行する処理には `budget-reserve` でリソースを予約し、`budget-get` で予約の状態と待機理由を照会します。`RESERVATION` に予約の応答にある ID を入れてください。処理が終わったら `budget-release` で解放します。
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# 外部の処理が終了したら解放
+tasty agent budget-release --id "$RESERVATION"
+```
+
+必要量の指定方法と待機のルールについては [マシン全体のリソース上限](tasks.md#マシン全体のリソース上限で同時実行を調整する) を参照してください。
 
 ## 画面のない PTY
 

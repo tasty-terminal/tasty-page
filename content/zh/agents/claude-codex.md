@@ -1,4 +1,4 @@
-<!-- source-hash: 6211ec710dc3 -->
+<!-- source-hash: 0e51e7e1bab8 -->
 # 配合 Claude 和 Codex 使用
 
 在 Tasty 终端中运行 Claude Code 和 Codex CLI 并查看状态。两个 CLI 需要单独安装。要将任务分配给多个智能体，请同时配置钩子和父智能体的结果接收路径。
@@ -183,7 +183,7 @@ Claude 子智能体的无输出通知默认以 10 分钟（600 秒）为阈值�
 
 Monitor 仅在有事件时输出。子智能体结束响应时，如果只剩钩子识别为 Monitor 的任务，子智能体会在轮次结束后进入 `idle`。启用 Stop Gate 时，子智能体在等待判定期间会保持 `active`。如果 Gate 阻止结束，响应会继续，也不会触发 `claude-idle`。轮次确认结束后，会触发 `claude-idle` 事件，并向父级发送一次完成通知。即使持续无输出，`tasty claude children` 也会显示为 `idle`，不会变为 `stale`。收到 Monitor 事件时，子智能体会短暂进入 `active`，随后回到 `idle`。父 Surface 的完成日志通常在有新的 `spawn` 或 `tell` 后才会再次写入完成记录。向正在工作或等待输入的子智能体发送 `tell` 时，最多可能写入两条完成记录。如果消息在已开始的轮次中处理，第二条记录可能在子智能体自行开启的后续轮次结束时写入，包括由 Monitor 事件开启的轮次。父 Codex 对话通过单独的渠道接收每个轮次的结果。
 
-仅剩 Monitor 时，如果轮次确认结束且子智能体进入 `idle`，任务图（DAG）中等待 `spawn` 或 `tell` 完成的节点也会结束。Monitor 仍在运行时，下一个节点就可以开始。
+仅剩 Monitor 时，如果轮次确认结束且子智能体进入 `idle`，工作流图中等待 `spawn` 或 `tell` 完成的节点也会结束。Monitor 仍在运行时，下一个节点就可以开始。
 
 子智能体仅剩 Monitor 就结束轮次并进入 `idle`，或只等待 Monitor 时，不触发无输出通知。Monitor 事件开启新轮次后，该轮次适用通常的无输出通知规则。如果后台 Bash 任务或下级智能体与 Monitor 同时运行，子智能体会保持 `active` 并继续等待。逐个检查任务输出时会跳过 Monitor。找到其他任务的输出文件时，根据这些文件判断。找不到时，根据画面输出判断。Bash 任务结束后，如果子智能体在仅剩 Monitor 时结束轮次，就会进入 `idle`，父级会收到完成通知。
 

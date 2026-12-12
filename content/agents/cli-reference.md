@@ -156,6 +156,45 @@ tasty terminal set-nickname --parent-external review-bot --workspace build --chi
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
 
+## 작업과 워크플로 관리
+
+`workflow-submit`으로 잡 여러 개를 실행 하나로 저장하고, `workflow-list`로 조회에 쓸 ID를 찾습니다. `workflow-get`은 잡과 작업의 상태를, `workflow-report`는 실행 기록을 보여 줍니다. 끝난 실행은 `workflow-delete`로 지우며, `--dry-run`을 붙이면 삭제 대상을 확인할 수 있습니다.
+
+```sh
+tasty agent workflow-submit --workspace 2 review-run.json
+tasty agent workflow-list --workspace 2
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+tasty agent workflow-report "$RUN" --workspace 2
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+`RUN`에는 제출 응답이나 목록의 `w:`로 시작하는 ID를 넣으세요. 실행 정의 예시는 [여러 잡을 워크플로 실행으로 제출하기](tasks.md#여러-잡을-워크플로-실행으로-제출하기)에 있습니다.
+
+작업이 답을 기다리고 있으면 `task-get`에서 대기 ID와 응답 명령을 확인해 `task-answer`로 답하세요. `task-await-input`은 실행 중인 작업 안에서 대기를 열 때 씁니다. 아래 `1.1`과 `pass`는 조회한 대기 ID와 선택지 키를 넣는 자리입니다.
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-await-input --prompt '검토 결과를 선택하세요.' --choice pass --choice revise --wait
+```
+
+`--wait`는 `run` 작업에서 답을 기다릴 때 사용합니다. [사람의 답 기다리기](tasks.md#사람의-답-기다리기)에 응답 방식과 시간 제한이 나옵니다.
+
+## 장비 예산 관리
+
+`budget-set`으로 CPU·메모리 예산을 정하고 `budget-list`로 사용량과 대기·승인 항목을 확인합니다. Tasty 밖의 작업은 `budget-reserve`로 예약하고 `budget-get`으로 예약 하나의 상태와 대기 이유를 조회합니다. `RESERVATION`에는 예약 응답의 ID를 넣으세요. 작업이 끝나면 `budget-release`로 반환합니다.
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# 외부 작업이 끝난 뒤 반환
+tasty agent budget-release --id "$RESERVATION"
+```
+
+[장비 예산](tasks.md#장비-예산으로-동시-실행-조절하기)에서 요구량을 적는 방법과 대기 규칙을 확인할 수 있습니다.
+
 ## 화면 없는 PTY
 
 탭도 화면도 없이 프로그램을 진짜 PTY(가상 터미널) 위에서 돌립니다. 화면에 탭을 만들지 않고
