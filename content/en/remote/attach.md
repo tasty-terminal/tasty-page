@@ -1,4 +1,4 @@
-<!-- source-hash: 96786900537e -->
+<!-- source-hash: 46b2b14af7db -->
 <a id="remote-attach"></a>
 
 # Working remotely (attach)
@@ -212,7 +212,7 @@ If a saved row needs a new connection because it has yet to connect or its conne
 
 Listing with `tasty list workspaces`, `tasty remote workspaces`, or `tasty remote refusals` does not connect rows. The regular output of `tasty list workspaces` includes a `[mirror]` marker but does not display connection state; use the GUI popup and card to see a saved row's connection state.
 
-A row whose remote workspace was closed elsewhere stays in the list, but selecting it does not connect it and its reconnect button is disabled. After restarting Tasty, it returns to an unconnected row and you can request a connection again.
+If a remote workspace is closed elsewhere, its row stays in the list. Selecting it does not reconnect. Choose **Close locally** in the row’s popup to remove the row from this Tasty instance. After restarting Tasty, it returns to an unconnected row and you can request a connection again.
 
 ### Force-detached rows
 

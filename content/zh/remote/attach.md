@@ -1,4 +1,4 @@
-<!-- source-hash: 96786900537e -->
+<!-- source-hash: 46b2b14af7db -->
 <a id="远程附加"></a>
 
 # 继续远程工作（attach）
@@ -212,7 +212,7 @@ tasty remote connect --workspace 7
 
 仅用 `tasty list workspaces`、`tasty remote workspaces` 或 `tasty remote refusals` 查询列表不会连接行。`tasty list workspaces` 的普通输出带有 `[mirror]` 标记，但不显示连接状态；已保存行的连接状态可在 GUI 弹窗和卡片中查看。
 
-远程工作区在其他位置关闭后，行仍会保留，但再次选择也不会连接，重新连接按钮也会禁用。重启 Tasty 后，该行恢复为未连接状态，可以再次请求连接。
+远程工作区在其他位置关闭后，该行仍会保留在列表中，但选择它不会重新连接。在该行的弹出菜单中选择**在本地关闭** <!-- en: Close locally -->，即可从此 Tasty 中移除该行。重启 Tasty 后，该行恢复为未连接状态，可以再次请求连接。
 
 ### 被强制分离的行
 
