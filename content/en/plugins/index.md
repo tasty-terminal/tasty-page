@@ -1,4 +1,4 @@
-<!-- source-hash: 4f433685b9ef -->
+<!-- source-hash: f1565b248981 -->
 # Plugins
 
 Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Codex integrations. Manage bundled plugins or install new ones.

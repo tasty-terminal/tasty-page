@@ -1,4 +1,4 @@
-<!-- source-hash: 4f433685b9ef -->
+<!-- source-hash: f1565b248981 -->
 # 插件
 
 Markdown、图像、HTML 查看及 Claude Code、Codex 集成等功能由插件提供。可以管理内置插件或安装新插件。
