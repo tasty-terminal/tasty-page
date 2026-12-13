@@ -35,6 +35,9 @@ jobs:
         with:
           python-version: "3.x"
 
+      - name: Test app translation tools
+        run: env -u TASTY_REPO TMPDIR="$RUNNER_TEMP" python3 -B scripts/app-translation/test_app_translation.py -v
+
       # The build reads the committed token JSON, so the tiers and the JSON are
       # checked against the token CSS before anything is built.
       - name: Check token tiers
