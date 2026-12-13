@@ -31,6 +31,8 @@ Plugin popups such as Clipboard Viewer and Git appear only in the window where y
 
 How to use each Surface kind is in [Managing and viewing files](../using/files.md). There are also demo · experimental plugins that ship only in development builds; they are not included in the distribution.
 
+To use the pi coding agent, install the `com.tasty.pi` plugin separately. Run `tasty pi --help` to see how to start a child session and check its status.
+
 ### Settings added by plugins
 
 In the **Settings** window, plugin pages appear in two places.
