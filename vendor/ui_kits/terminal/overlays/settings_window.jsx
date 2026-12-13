@@ -15,12 +15,20 @@ import { ic, Icon } from "../chrome.jsx";
 import { FileDetectorsPane, FileHandlersPane } from "./file_handlers.jsx";
 import { KbImportExportSubtab } from "./kb_import_export.jsx";
 import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
+import { KbSubEventsSubtab, SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx";
+import { subEventCopy } from "./sub_event_copy.js";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
+import { BudgetSubtab } from "./settings_budget.jsx";
 import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
+import { barsCopy } from "./settings_bars_copy.js";
+import { BarsPane, ToolbarsPane } from "./settings_bars.jsx";
+import { barCommandName } from "../bar_commands_copy.js";
+import { dwCopy } from "../display_window_copy.js";
+import { cq } from "./capture_queue_copy.js";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
 // Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
@@ -705,8 +713,12 @@ function PresetSubtab({ os }) {
     trailing: p.id === activeId ? <Tag variant="success" dot>Active</Tag> : null,
   }));
 
+  // Sub event slots are bindings: Apply sets their shortcuts to the preset's value, as it sets every binding. No preset
+  // binds a sub event, so the shortcuts go empty; the action and the key to send are not bindings and stay
+  // (Q4b 2026-12-10; the keybindings feature document's Preset section).
+  const [, setSubSlots] = useDraft("keybindings.sub_events", SUB_EVENTS_SAMPLE);
   const openPreset = (id) => { setSelId(id); setView("detail"); };
-  const apply = () => { if (sel) setActiveId(sel.id); };
+  const apply = () => { if (sel) { setActiveId(sel.id); setSubSlots((list) => list.map((s) => ({ ...s, keys: "" }))); } };
   const changed = sel ? sel.rows.filter((r) => r.cur !== r.next).length : 0;
 
   return (
@@ -782,19 +794,22 @@ const l2For = (os) => ({
   General: ["General", "Notifications", "Accessibility", "Permissions"],
   // 2026-11-19: Frame rate after Performance — the two redraw caps, in their own section so the label filter finds "frame"
   Terminal: ["General", "Mouse Capture", "TUI", "Performance", "Frame rate"],
-  Appearance: ["Theme", "Colors", "General", "Display", "Tasty", "Terminal", ...APPEARANCE_PLUGIN_PAGES, "HTML"],
+  // 2026-12-09 (bay layout): Bars and Toolbars after Display — the layout of the bars and the toolbars' items.
+  Appearance: ["Theme", "Colors", "General", "Display", "Bars", "Toolbars", "Tasty", "Terminal", ...APPEARANCE_PLUGIN_PAGES, "HTML"],
   // Keybindings L2 — TRANSCRIBED from src/view/settings/ui.rs:906-950 (eleven
   // sections; the old design list carried a phantom "Image" and was missing
   // Explorer + Scripts). "Import / Export" is appended LAST, after Plugins, and
   // is the one SEPARATED row (see KB_L2_SEPARATED — a new axis on the L2 row).
   // 2026-11-10 (R-56): macOS adds "Alt key" after Plugins (settings.keybindings.subtab.alt_key) —
   // its own section so the label-only filter finds "alt". Absent on Windows / Linux.
-  Keybindings: ["General", "Workspace", "Pane", "Tab", "Surface", "Clipboard", "Zoom", "Explorer", "Scripts", "Preset", "Plugins", ...(os === "macos" ? ["Alt key"] : []), "Import / Export"],
+  // 2026-12-10: Sub events after Plugins, before the separated rows, named by settings.keybindings.subtab.sub_events.
+  Keybindings: ["General", "Workspace", "Pane", "Tab", "Surface", "Clipboard", "Zoom", "Explorer", "Scripts", "Preset", "Plugins", subEventCopy("settings.keybindings.subtab.sub_events"), ...(os === "macos" ? ["Alt key"] : []), "Import / Export"],
   FileHandler: ["File Extension Mapping", "File Detectors", "File Handlers", "Hook Handlers"],
   // 2026-10-27: Scripts → Task pipeline → Anomaly detection
   // 2026-11-10: Child graph after Anomaly detection — its own section so the label filter finds "child" / "graph"
   // 2026-11-10: the Windows-only rc section is gone; the list is the same on every OS
-  Misc: ["Scripts", "Task pipeline", "Anomaly detection", "Child graph"],
+  // 2026-12-10: Resource budget last, so the order the other Misc pages state stays true
+  Misc: ["Scripts", "Task pipeline", "Anomaly detection", "Child graph", "Resource budget"],
   Plugins: ["git-helper", "ai-review", "docker", "k8s-lens"],
 });
 
@@ -937,6 +952,71 @@ const Note = ({ children }) => (
   <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
 );
 
+// The window's L1 band and L2 sidebar, as parts a gallery frame can draw on its own. mark is optional, none in the
+// window. SettingsL1Band mark(tab) returns a node drawn after a tab label; SettingsL2Sidebar mark(name, selected)
+// returns a node drawn at the end of an L2 entry.
+// L1 — small fixed set of top tabs. The band is mantle (bg-sidebar), so its bottom line is the separator
+// cell for mantle (RULES.md section 6); border-strong is the line for a raised ground only.
+function SettingsL1Band({ l1, onPick, mark }) {
+  const pickL1 = onPick;
+  return (
+    <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-settings-l1-height)", flex: "none", padding: "0 var(--tasty-space-md)", gap: 2,
+      borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
+      <span style={{ fontSize: 14, fontWeight: 700, color: "var(--tasty-text-primary)", letterSpacing: "var(--tasty-letter-spacing-ui)" }}>Settings</span>
+      <span style={{ width: 1, height: 20, background: "var(--tasty-separator)", margin: "0 var(--tasty-size-14) 0 var(--tasty-space-sm)", flex: "none" }} />
+      {L1_TABS.map((t) => (
+        <button key={t} onClick={() => pickL1(t)} style={{ border: 0, background: "transparent", cursor: "pointer",
+          height: "calc(var(--tasty-settings-l1-height) - var(--tasty-border-width))", padding: "0 var(--tasty-space-md)", fontFamily: "var(--tasty-font-ui)", fontSize: 13,
+          color: t === l1 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)", fontWeight: t === l1 ? 600 : 400,
+          borderBottom: t === l1 ? "var(--tasty-focus-ring-width) solid var(--tasty-accent-primary)" : "var(--tasty-focus-ring-width) solid transparent",
+          /* keyboard focus: the L1 tab fills its band at the top of the window, so a ring off its box would lose its
+             top edge to the window edge. Its 2px ring sits inside the tab, clear of the 2px active underline by the
+             1px ring offset, so on the selected tab the ring's bottom edge and the underline stay two lines. The same
+             inset on every tab, so focus never moves between selected and not. */
+          outlineOffset: "calc(-1 * (2 * var(--tasty-focus-ring-width) + var(--tasty-focus-ring-offset)))", borderRadius: "var(--tasty-radius-none)" }}>{L1_LABEL[t]}{mark && mark(t)}</button>
+      ))}
+    </div>
+  );
+}
+// L2 — growable left sidebar with filter.
+function SettingsL2Sidebar({ items, l1, l2, onPick, filter = "", onFilter = () => {}, plugins = false, isPluginSection = () => false, separated = [], mark }) {
+  return (
+    <div style={{ width: "var(--tasty-settings-sidebar-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
+      borderRight: "var(--tasty-border-width) solid var(--tasty-separator)", display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: 8, borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+        <Input block icon={ic.search}
+          placeholder={plugins ? "Filter plugins…" : "Filter sections…"}
+          value={filter} onChange={(e) => onFilter(e.target.value)} />
+      </div>
+      <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-space-sm)" }}>
+        {items.map((s) => (
+          <React.Fragment key={s}>
+            {separated.includes(s) && l1 === "Keybindings" && !filter && (
+              <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)",
+                margin: "var(--tasty-space-sm) var(--tasty-space-sm)" }} />
+            )}
+            {/* a keyboard stop, as in the app: Tab / Shift+Tab reach it, Space / Enter open the section */}
+            <div data-settings-l2="" tabIndex={0} onClick={() => onPick(s)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(s); } }}
+            style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
+            padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)", fontSize: 13, cursor: "pointer",
+            /* the control ring's gap, set here so a host page's own focus rule cannot widen it */
+            outlineOffset: "var(--tasty-focus-ring-offset)",
+            color: s === l2 ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)",
+            background: s === l2 ? "var(--tasty-surface-active)" : "transparent" }}>
+            {isPluginSection(s) && <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%",
+              background: "var(--tasty-accent-agent)", flex: "none" }} />}
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s}</span>
+            {mark && mark(s, s === l2)}
+          </div>
+          </React.Fragment>
+        ))}
+        {items.length === 0 && <div style={{ padding: "var(--tasty-space-md)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{filter ? "No matches" : "No sections"}</div>}
+      </div>
+    </div>
+  );
+}
+
 function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os }) {
   const IS_LINUX = os === "linux";
   const IS_WINDOWS = os === "windows";
@@ -991,10 +1071,11 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       if (l2 === "Display")
         return (
           <>
-            <Mono>Sidebar scale</Mono>
-            <Note>Scales the <b style={{ color: "var(--tasty-text-secondary)" }}>sidebar</b> only — its wordmark, workspace list, and footer. The title bar, tabs, panes, and dialogs are <b style={{ color: "var(--tasty-text-secondary)" }}>unaffected</b>; terminal glyph size is set separately under <span style={{ fontFamily: "var(--tasty-font-mono)" }}>Appearance › General › Font size</span>. UI scale has <b style={{ color: "var(--tasty-text-secondary)" }}>no keyboard shortcut</b> — change it here.</Note>
+            {/* 2026-12-09 (bay layout): the scale zooms what is inside every bar; a sidebar's width is its width step. */}
+            <Mono>UI scale</Mono>
+            <Note>{barsCopy("settings.appearance.ui_scale_note")}</Note>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--tasty-space-sm)", marginTop: 2 }}>
-              {[["sm", "Small", "0.8×"], ["md", "Medium", "1.0×"], ["lg", "Large", "1.2×"]].map(([key, label, mult]) => {
+              {[["sm", "Small", "0.85×"], ["md", "Medium", "1.0×"], ["lg", "Large", "1.2×"]].map(([key, label, mult]) => {
                 const on = uiScale === key;
                 return (
                   <button key={key} onClick={() => onUiScale(key)} style={{
@@ -1026,6 +1107,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Row label="Background opacity:"><SRange min="60" max="100" defaultValue="100" style={{ accentColor: "var(--tasty-accent-primary)", width: "var(--tasty-field-width-range)" }} /></Row>
           </>
         );
+      if (l2 === "Bars") return <BarsPane />;
+      if (l2 === "Toolbars") return <ToolbarsPane />;
       if (l2 === "Tasty")
         return (
           <>
@@ -1146,14 +1229,32 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     if (l1 === "Keybindings")
       return (
         <>
-          {l2 === "General" && <><KeyRow os={keyOs} action="New workspace" keys="Alt+N" /><KeyRow os={keyOs} action="Toggle settings" keys="Ctrl+," /><KeyRow os={keyOs} action="Command palette" keys="Ctrl+Shift+P" /></>}
-          {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" /></>}
+          {l2 === "General" && <><KeyRow os={keyOs} action="New workspace" keys="Alt+N" /><KeyRow os={keyOs} action="Toggle settings" keys="Ctrl+," /><KeyRow os={keyOs} action="Command palette" keys="Ctrl+Shift+P" />
+            {/* The bar and sidebar toggle commands (bar_commands_copy.js): Toggle left sidebar keeps the key of the app's former
+                toggle_sidebar, ctrl+shift+b (alt+shift+b in the macOS preset, drawn by bindingKeycap); the other three have no
+                default key, one None slot each. */}
+            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_top_bar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_bottom_bar_label")} keys="None" />
+            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_left_sidebar_label")} keys={keyOs === "macos" ? "alt+shift+b" : "ctrl+shift+b"} /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_right_sidebar_label")} keys="None" />
+            {/* 2026-12-10: the two display window commands (display_window_copy.js), no default key. */}
+            <KeyRow os={keyOs} action={dwCopy("display_window.new")} keys="None" /><KeyRow os={keyOs} action={dwCopy("display_window.list_title")} keys="None" /></>}
+          {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" />
+            {/* 2026-12-10: arm, move here and pop out the focused window's active workspace, no default key
+                (display_window_copy.js). Every keybinding command is a palette command too. */}
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_here_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.pop_out_workspace_label").replace(/[:：]$/, "")} keys="None" /></>}
           {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
           {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" keys="Ctrl+W" /></>}
           {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
           {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
-          {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" /></>}
+          {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" />
+            <KeyRow os={keyOs} action="Screenshot to clipboard" keys="Ctrl+Alt+S" />
+            {/* 2026-12-10 — after Screenshot to clipboard: start sequential capture and the two pastes from the screenshot queue
+                (capture_queue_copy.js), no default key. Every keybinding command is a palette command too. */}
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_start_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_one_label").replace(/[:：]$/, "")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_all_label").replace(/[:：]$/, "")} keys="None" /></>}
           {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" keys="Ctrl+0" /></>}
           {/* Checked against the app for reveal and open surface only: it has no reveal action to bind, so there is no
               reveal row, and Explorer: open surface is its action, unbound in its tasty preset. */}
@@ -1170,6 +1271,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <KbImportExportSubtab os={keyOs} onFlash={setToast} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
           {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={keyOs} />}
+          {/* 2026-12-10 — ten sub event slots (kb_sub_events_subtab.jsx). */}
+          {l2 === subEventCopy("settings.keybindings.subtab.sub_events") && <KbSubEventsSubtab os={keyOs} />}
         </>
       );
 
@@ -1211,6 +1314,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return <AnomalySubtab />;
       if (l2 === "Child graph")
         return <ChildGraphSettings />;
+      if (l2 === "Resource budget" && BudgetSubtab)
+        return <BudgetSubtab />;
       return null;
     }
 
@@ -1273,6 +1378,11 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         <Row label="Time format in Properties:" caption={<RowCaption>Used for Modified, Created and Target modified in Explorer Properties, in this computer's time zone. Example: <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>2026-10-21 12:12</span></RowCaption>}>
           <SSelect options={[{ value: "minutes", label: "Minutes" }, { value: "seconds", label: "Seconds" }, { value: "seconds_offset", label: "Seconds and UTC offset" }]} defaultValue="minutes" style={{ width: "var(--tasty-field-width-lg)" }} />
         </Row>
+        {/* 2026-12-10 — the screenshot queue's history size (capture_queue_copy.js): a whole-number settings number field,
+            0 to 100, default 10. Over 100: invalid edge + settings.number.range_between until commit, which saves 100. */}
+        <Row label={cq("settings.general.screenshot_history_label")} caption={<RowCaption>{cq("settings.general.screenshot_history_desc")}</RowCaption>}>
+          <SInput mono inputMode="numeric" defaultValue="10" style={{ width: "var(--tasty-field-width-xs)" }} inputStyle={{ textAlign: "right" }} />
+        </Row>
         {/* 2026-10-07 — [webhook] allow_external. On the row grid; the warning callout is the row's own and is ALWAYS shown. Save/Cancel flow. */}
         <Row label="Accept webhook calls from other computers:" caption={<WarnCallout>When on, the webhook listener takes every network interface, so anyone who can reach its port can call your registered webhooks. When off, only programs on this computer can. Applies from the next start.</WarnCallout>}><SSwitch /></Row>
       </>
@@ -1285,59 +1395,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         boxShadow: frame === "bare" ? "none" : "var(--tasty-shadow-modal)" }}>
         {/* Linux only — the client-drawn title bar: drag area + close, no title (the L1 label names the window) */}
         {IS_LINUX && <SettingsTitleBarLinux active={windowActive} closeState={closeState} tooltipOpen={closeTooltip} onClose={onClose} onDrag={onTitleBarDrag} />}
-        {/* L1 — small fixed set of top tabs. The band is mantle (bg-sidebar), so its bottom line is the separator
-            cell for mantle (RULES.md section 6); border-strong is the line for a raised ground only. */}
-        <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-settings-l1-height)", flex: "none", padding: "0 var(--tasty-space-md)", gap: 2,
-          borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--tasty-text-primary)", letterSpacing: "var(--tasty-letter-spacing-ui)" }}>Settings</span>
-          <span style={{ width: 1, height: 20, background: "var(--tasty-separator)", margin: "0 var(--tasty-size-14) 0 var(--tasty-space-sm)", flex: "none" }} />
-          {L1_TABS.map((t) => (
-            <button key={t} onClick={() => pickL1(t)} style={{ border: 0, background: "transparent", cursor: "pointer",
-              height: "calc(var(--tasty-settings-l1-height) - var(--tasty-border-width))", padding: "0 var(--tasty-space-md)", fontFamily: "var(--tasty-font-ui)", fontSize: 13,
-              color: t === l1 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)", fontWeight: t === l1 ? 600 : 400,
-              borderBottom: t === l1 ? "var(--tasty-focus-ring-width) solid var(--tasty-accent-primary)" : "var(--tasty-focus-ring-width) solid transparent",
-              /* keyboard focus: the L1 tab fills its band at the top of the window, so a ring off its box would lose its
-                 top edge to the window edge. Its 2px ring sits inside the tab, clear of the 2px active underline by the
-                 1px ring offset, so on the selected tab the ring's bottom edge and the underline stay two lines. The same
-                 inset on every tab, so focus never moves between selected and not. */
-              outlineOffset: "calc(-1 * (2 * var(--tasty-focus-ring-width) + var(--tasty-focus-ring-offset)))", borderRadius: "var(--tasty-radius-none)" }}>{L1_LABEL[t]}</button>
-          ))}
-        </div>
-
+        <SettingsL1Band l1={l1} onPick={pickL1} />
         <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-          {/* L2 — growable left sidebar with filter */}
-          <div style={{ width: "var(--tasty-settings-sidebar-width)", flex: "none", background: "var(--tasty-bg-sidebar)",
-            borderRight: "var(--tasty-border-width) solid var(--tasty-separator)", display: "flex", flexDirection: "column" }}>
-            <div style={{ padding: 8, borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-              <Input block icon={ic.search}
-                placeholder={isPlugins ? "Filter plugins…" : "Filter sections…"}
-                value={filter} onChange={(e) => setFilter(e.target.value)} />
-            </div>
-            <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-space-sm)" }}>
-              {shown.map((s) => (
-                <React.Fragment key={s}>
-                  {KB_L2_SEPARATED.includes(s) && l1 === "Keybindings" && !filter && (
-                    <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)",
-                      margin: "var(--tasty-space-sm) var(--tasty-space-sm)" }} />
-                  )}
-                  {/* a keyboard stop, as in the app: Tab / Shift+Tab reach it, Space / Enter open the section */}
-                  <div data-settings-l2="" tabIndex={0} onClick={() => setL2(s)}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setL2(s); } }}
-                  style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
-                  padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)", fontSize: 13, cursor: "pointer",
-                  /* the control ring's gap, set here so a host page's own focus rule cannot widen it */
-                  outlineOffset: "var(--tasty-focus-ring-offset)",
-                  color: s === l2 ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)",
-                  background: s === l2 ? "var(--tasty-surface-active)" : "transparent" }}>
-                  {isPluginSection(s) && <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%",
-                    background: "var(--tasty-accent-agent)", flex: "none" }} />}
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s}</span>
-                </div>
-                </React.Fragment>
-              ))}
-              {shown.length === 0 && <div style={{ padding: "var(--tasty-space-md)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{filter ? "No matches" : "No sections"}</div>}
-            </div>
-          </div>
+          <SettingsL2Sidebar items={shown} l1={l1} l2={l2} onPick={setL2} filter={filter} onFilter={setFilter} plugins={isPlugins} isPluginSection={isPluginSection} separated={KB_L2_SEPARATED} />
 
           {/* content */}
           <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -1381,4 +1441,4 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   return <Scrim onClose={onClose}>{drafted}</Scrim>;
 }
 
-export { SettingsWindow };
+export { SettingsWindow, SettingsL1Band, SettingsL2Sidebar };

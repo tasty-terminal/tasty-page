@@ -74,15 +74,30 @@ const kbpTitle = (s) => s.split("+").map((p) => p.charAt(0).toUpperCase() + p.sl
 // os: the platform the Settings window draws keycaps for (its keyOs). A recorded slot draws its combo by the window's keycap rule (bindingKeycap), as
 // the Keybindings rows and the import preview do; the keys as written stay the value, and a slot that does not parse
 // shows its text as it is.
-function KbpRecordSlots({ keys = "", recording = false, err, os }) {
+// disabled: another record waits (the Sub events subtab allows one record at a time): every slot draws the disabled
+// box and ink, as the app's kb_record_slot with enabled=false, and the + slot is left out.
+// labels: the empty slot's word and the recording prompt, in the host's language (settings.keybindings.hint_none and
+// hint_press_key); English by default, as the Plugins subtab draws them.
+const KBP_RECORD_LABELS = { none: "None", recording: "Press key combination..." };
+function KbpRecordSlots({ keys = "", recording = false, err, os, disabled = false, labels: labelsProp }) {
+  const labels = { ...KBP_RECORD_LABELS, ...labelsProp };
   const list = keys.split(",").map((s) => s.trim()).filter(Boolean);
-  const R = kbpS.rec;
+  const R = disabled ? { ...kbpS.rec, background: "var(--tasty-state-disabled-fill)", borderColor: "var(--tasty-state-disabled-border)", color: "var(--tasty-state-disabled-fg)" } : kbpS.rec;
+  const off = disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled", "aria-disabled": true } : {};
+  if (disabled) {
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
+        {list.length === 0 && <span {...off} style={{ ...R, minWidth: "var(--tasty-kb-record-width)", fontFamily: "var(--tasty-font-ui)" }}>{labels.none}</span>}
+        {list.map((key) => <span key={key} {...off} style={{ ...R, minWidth: "var(--tasty-kb-record-width)" }}>{bindingKeycap(kbpTitle(key), os)}</span>)}
+      </span>
+    );
+  }
   return (
     <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
-      {list.length === 0 && !recording && <span style={{ ...R, minWidth: "var(--tasty-kb-record-width)", color: "var(--tasty-kb-record-empty-fg)", fontFamily: "var(--tasty-font-ui)" }}>None</span>}
+      {list.length === 0 && !recording && <span style={{ ...R, minWidth: "var(--tasty-kb-record-width)", color: "var(--tasty-kb-record-empty-fg)", fontFamily: "var(--tasty-font-ui)" }}>{labels.none}</span>}
       {list.map((key) => <span key={key} title="Click, then press the shortcut" style={{ ...R, minWidth: "var(--tasty-kb-record-width)", ...(err === key ? { borderColor: "var(--tasty-kb-plugin-error-fg)" } : null) }}>{err === key ? key : bindingKeycap(kbpTitle(key), os)}</span>)}
       {recording
-        ? <span style={{ ...R, borderColor: "var(--tasty-border-focus)", color: "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-ui)" }}>Press key combination...</span>
+        ? <span style={{ ...R, borderColor: "var(--tasty-border-focus)", color: "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-ui)" }}>{labels.recording}</span>
         : list.length > 0 && <span title="Add shortcut" style={{ ...R, width: "var(--tasty-kb-record-add-width)", padding: 0, background: "transparent", color: "var(--tasty-text-muted)" }}><Icon name="plus" size="var(--tasty-icon-size-sm)" /></span>}
     </span>
   );
@@ -170,4 +185,4 @@ function KbPluginsSubtab({ plugins = KBP_PLUGINS, saved: saved0 = KBP_SAVED, see
   );
 }
 
-export { KbPluginsSubtab, KBP_PLUGINS, KBP_SAVED, useKbpDrafts, kbpLabel };
+export { KbPluginsSubtab, KbpRecordSlots, KBP_PLUGINS, KBP_SAVED, useKbpDrafts, kbpLabel };

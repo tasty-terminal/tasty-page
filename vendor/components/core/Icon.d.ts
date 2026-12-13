@@ -8,7 +8,7 @@ export type IconName =
   | "clipboard" | "textLeft" | "scriptFile" | "remote" | "port" | "gitBranch" | "gitTree"
   | "eye" | "eyeOff" | "lock" | "globe" | "globeOff"
   | "alertTriangle" | "alertCircle" | "helpCircle" | "shieldCheck" | "bell"
-  | "tools" | "settings" | "plug" | "rocket" | "command" | "theme" | "keyboard" | "mouse" | "sun" | "hash"
+  | "tools" | "settings" | "plug" | "unknownItem" | "rocket" | "command" | "theme" | "keyboard" | "mouse" | "sun" | "hash"
   | "cmdKey" | "optionKey" | "shiftKey"
   | "folderPlus" | "filePlus" | "info" | "link";
 

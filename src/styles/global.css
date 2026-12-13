@@ -489,6 +489,13 @@ a.visually-hidden:focus-visible {
   font-weight: 600;
   background: var(--tasty-tint-primary-bg);
 }
+/* The sidebar scrolls, so its overflow clips a ring drawn outside an item at its edge. The ring sits inside the item
+   instead, with square corners, over the item's own fill, as the landing window's scroll frames take it. The narrow
+   drawer is the same sidebar, so its links take the same ring. */
+.sidebar :focus-visible {
+  outline-offset: -2px; /* the ring's own width */
+  border-radius: var(--tasty-radius-none);
+}
 
 
 
@@ -779,6 +786,11 @@ pre.astro-code span[style*="#6A737D"] { color: var(--tasty-site-code-comment) !i
 .toc a:hover { color: var(--tasty-text-primary); text-decoration: none; }
 .toc a[data-active] { color: var(--tasty-accent-primary-raised); border-left-color: var(--tasty-accent-primary); }
 .toc .lvl-3 { padding-left: var(--sp-6); }
+/* The contents list scrolls the same way, so its links take the ring inside too, over the link's own bar. */
+.toc :focus-visible {
+  outline-offset: -2px; /* the ring's own width */
+  border-radius: var(--tasty-radius-none);
+}
 
 
 

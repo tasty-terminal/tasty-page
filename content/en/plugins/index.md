@@ -1,4 +1,4 @@
-<!-- source-hash: 4f433685b9ef -->
+<!-- source-hash: f1565b248981 -->
 # Plugins
 
 Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Codex integrations. Manage bundled plugins or install new ones.
@@ -30,6 +30,8 @@ When you enable or disable a plugin, Tasty confirms the save before applying the
 Plugin popups such as Clipboard Viewer and Git appear only in the window where you open them from the **Tools** menu, the command palette, or a keyboard shortcut. If you try to reopen a popup from another window, it stays in the window where it first opened. Closing that window closes the popup immediately. When Tasty hides the last window or minimizes it to the background, the popup stays open. See [**Close behavior**](../customize/settings.md#general) for details. When a plugin opens a popup in response to an event on a Surface, the popup appears in the window containing that Surface. Events unrelated to a Surface cannot open these popups. Plugin popups also collapse on narrow Surfaces as described in [Popups](../using/panes-tabs-splits.md#popups).
 
 How to use each Surface kind is in [Managing and viewing files](../using/files.md). There are also demo · experimental plugins that ship only in development builds; they are not included in the distribution.
+
+To use the pi coding agent, install the `com.tasty.pi` plugin separately. Run `tasty pi --help` to see how to start a child session and check its status.
 
 ### Settings added by plugins
 

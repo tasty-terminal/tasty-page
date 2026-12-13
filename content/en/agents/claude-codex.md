@@ -1,4 +1,4 @@
-<!-- source-hash: 6211ec710dc3 -->
+<!-- source-hash: 0e51e7e1bab8 -->
 # Working with Claude and Codex
 
 Run Claude Code and Codex CLI in Tasty terminals and follow their status. Install each CLI separately. To delegate work across agents, configure both the hooks and the parent’s result delivery path.
@@ -184,7 +184,7 @@ For a child waiting on a background shell or subagent, if all located task outpu
 
 Monitor produces output only when an event occurs. When the child finishes its response with only work the hooks recognize as Monitor still running, it becomes `idle` once the turn ends. With a Stop gate, the child stays `active` while it waits for the decision. If the gate blocks, the response continues without a `claude-idle` event. Once the turn end is confirmed, Tasty emits `claude-idle` and sends the parent one completion notification. `tasty claude children` shows the child as `idle` even if it stays quiet, so the state does not change to `stale`. A Monitor event briefly makes the child `active` before it returns to `idle`. The parent Surface’s completion log normally requires a new `spawn` or `tell` for another completion line. A `tell` sent to a working child or one waiting for input can produce up to two completion lines. If the message is handled in the turn already in progress, the second line can appear when a later turn the child starts on its own ends, including a turn triggered by a Monitor event. A Codex parent conversation receives a result for each turn through its separate result channel.
 
-When the child becomes `idle` after a confirmed turn end with only Monitor remaining, task graph (DAG) nodes waiting for `spawn` or `tell` also finish. The next node can start while Monitor is still running.
+When the child becomes `idle` after a confirmed turn end with only Monitor remaining, workflow graph nodes waiting for `spawn` or `tell` also finish. The next node can start while Monitor is still running.
 
 Tasty suppresses no-output notifications when a child is `idle` after finishing its turn with only Monitor remaining, or when it is waiting only on Monitor. The usual no-output rules apply during a new turn triggered by a Monitor event. If a background Bash task or subagent is still running alongside Monitor, the child waits in `active`. Tasty skips Monitor when checking individual tasks. It uses the other tasks’ output files if it finds them and falls back to screen output if it finds none. When Bash finishes and the child ends its turn with only Monitor remaining, the child becomes `idle` and the parent receives a completion notification.
 

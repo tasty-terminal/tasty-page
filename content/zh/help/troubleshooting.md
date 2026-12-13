@@ -1,4 +1,4 @@
-<!-- source-hash: 60d775d239eb -->
+<!-- source-hash: 6d030ca846d4 -->
 # 故障排除
 
 本页按症状列出 Tasty 安装、输入、显示、恢复和通知问题的原因及解决方法。如果 CLI 无法连接或响应缓慢，也可查看连接诊断。问题仍未解决时，可附上运行环境和日志报告问题。
@@ -68,6 +68,18 @@ HTML、Markdown 和远程 HTML 文件 Surface 的页面区域以标题显示原�
 未设置 `GDK_BACKEND` 或其允许 x11 时，GTK 初始化仍可能失败。此时同样无法使用托盘图标或查看 HTML、Markdown、远程 HTML 文件和网址，右键菜单也尚未显示。窗口使用 X11 运行，因此剪贴板正常工作。
 
 应用仅显示 GTK 初始化失败的说明，没有解决方法一行。此时 Tasty 无法确定原因。查看[日志和配置文件位置](#日志和配置文件位置)中的警告日志，并附上[报告问题](#报告问题)中列出的信息。
+
+<a id="linux-xwayland-scale"></a>
+
+## Linux 上的界面看起来模糊时
+
+在 Linux 上，如果已设置 `DISPLAY` 且能连接到对应的 X 服务器，Tasty 就会使用 X11 运行。在 Wayland 会话中，Tasty 通过 XWayland 运行。
+
+在 GNOME 中启用实验性功能 `scale-monitor-framebuffer` 后，如果选择分数显示缩放比例（例如 125% 或 150%）或逻辑显示缩放比例，合成器会放大 Tasty 界面，可能导致界面模糊。启用此功能时，即使选择 200% 也可能模糊。在未启用该实验性功能的 GNOME 默认设置中，使用整数显示缩放比例（100%、200%）时界面清晰。需要清晰显示时，请关闭实验性功能 `scale-monitor-framebuffer`，并使用整数显示缩放比例。
+
+这种显示模糊是已知限制。由于 [Linux 原生 Wayland 一节](#linux-native-wayland)介绍的功能限制，Tasty 默认不使用原生 Wayland。在原生 Wayland 上，如果合成器支持剪贴板，仍可与其他应用相互复制和粘贴文本。在原生 Wayland 上也可将文件拖入 Tasty。
+
+尚未在 KDE、Sway 或 Hyprland 上验证此现象。
 
 <a id="linux-tray-icon-missing"></a>
 

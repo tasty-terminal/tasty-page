@@ -1,4 +1,4 @@
-<!-- source-hash: 7c3f8607520f -->
+<!-- source-hash: ad5f1bbd45d9 -->
 # Settings
 
 Tasty’s shell, fonts, language, and other preferences can be configured in the settings window or by editing `~/.tasty/config.toml` directly. Keybindings and themes have their own guides.
@@ -128,9 +128,20 @@ These tables are stored not in `config.toml` but in `~/.tasty/file-handlers.toml
 ### Misc
 
 - **Scripts** — Register Lua scripts to run from a keybinding or an event ([Lua scripts](scripts.md)). Enter the file path (for example `~/.tasty/scripts/my-script.lua`) and a display name; attach the keybinding under **Keybindings** > **Run Scripts**. If the file changes after registration, a **changed** marker appears and you are asked to confirm on the next run.
-- **Task pipeline** — Size limits for the notes kept in a task graph's report. A note longer than the **Note size limit** is cut, and notes past the **Attempt report limit** are not stored, only counted. The first value must always be smaller than the second ([Task report](../agents/tasks.md)).
+- **Task pipeline** — Size limits for the notes in workflow run reports. A note longer than the **Note size limit** is cut, and notes past the **Attempt report limit** are not stored, only counted. The first value must always be smaller than the second ([Run reports](../agents/tasks.md#keeping-and-reading-a-run-report)).
 - **Child graph** — Turn on `show_full_tree` under `[child_graph]` to show the full tree when you open a new child graph. It is off by default. Changing the checkbox in an open graph affects only that graph.
 - **Anomaly detection** — Change notification switches and thresholds for memory growth, repeated calls and call bursts. These are heuristic signals that normal work can trigger. Repeated calls counts the same call, rather than response latency. Turning notifications off keeps detection, recording and numeric editing active. Saved values apply from the next check. Out-of-range numbers are clamped on Enter or when leaving the field; Cancel discards the draft.
+
+#### Resource budget
+
+The **Resource budget** page on the **Misc** tab sets the machine budget and the resource amounts per session.
+
+- In **Machine budget**, set the CPU and **Memory** limits separately. Enter CPU cores (`2`, `0.5`) or millicores (`1500m`). For memory, enter an integer with `Ki`, `Mi`, `Gi`, or `Ti`, or a byte count. Leave a field blank for no limit. When saved, the budget rounds down to millicores and MiB. If a budget is saved as 0, a warning indicates that tasks requesting that resource cannot start.
+- In **Per-session amounts**, set usage per **Claude session** and **Codex session**. The units are the same as for the machine budget, and a blank field counts as 0. Amounts round up to millicores and MiB. Saved values apply to sessions opened afterward.
+- **This machine:** shows the logical core count and total memory. **Measured average:** shows an average for running sessions of the same type, measured when you open the Settings window. It shows the memory usage of the sessions and their child processes and the average CPU usage since the sessions started. Use these measurements as a reference. If no sessions were measured, **No measurements yet** appears.
+- A warning appears if another Tasty instance running on the same machine for the same user has a resource budget set. Each instance calculates its budget independently, so the combined limits may exceed the machine's actual resources.
+
+See [Controlling concurrency with the machine budget](../agents/tasks.md#controlling-concurrency-with-the-machine-budget) for per-task requirements and CLI reservations.
 
 ### Plugins
 
@@ -266,6 +277,8 @@ the text that language ships with stays on screen, and you never get a blank spo
 ## The settings file `~/.tasty/config.toml`
 
 General settings are stored in this file. Handler tables, theme files, and other items described above use their separate paths. Missing keys are read as defaults, so you only need to write the ones you need.
+
+In `[agent]`, `budget_cpu_millicores` sets the CPU budget in millicores and `budget_memory_mib` sets the memory budget in MiB. Use integers and omit a key to leave that resource unlimited. Set the usage for one session in `cpu_millicores` and `memory_mib` under `[agent.budget_sessions.claude]` or `[agent.budget_sessions.codex]`. Unspecified amounts count as 0. Changes made in the file take effect when Tasty restarts.
 
 In `[performance]`, `output_redraw_fps` (**Output frame rate**) caps screen redraws caused by terminal output per second and defaults to 30. `input_redraw_fps` (**Input frame rate**) caps redraws caused by user input, such as keys and mouse actions, per second and defaults to 60. Echo output returned to the same terminal immediately after input also follows the input cap. The first input after the screen has been idle redraws immediately without waiting.
 

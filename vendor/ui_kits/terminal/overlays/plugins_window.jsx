@@ -11,6 +11,7 @@ import { Switch } from "../../../components/forms/Switch.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { Scrim, Spinner as TastyKit_Spinner, endChildEscape } from "./shared.jsx";
 import { attnEmpty, installedEmpty } from "./plugins_attention_copy.js";
+import { NeedsConfirm } from "./plugin_auth.jsx";
 
 // Tasty UI kit — Plugins window (lifecycle: install / enable / uninstall).
 // Mirrors tasty-terminal/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
@@ -879,9 +880,11 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                 <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
                   {sel.builtin ? "Built-in — it won't be installed again on the next launch." : "Its files are removed. Settings stay until you delete them."}
                 </span>
+                {/* 2026-12-10 — uninstalling asks the system to confirm (plugin_auth.jsx; gallery plugin-uninstall-os-auth) */}
+                <NeedsConfirm />
               </div>
               <Button variant="ghost" autoFocus onClick={() => { cancelBack(); setConfirmId(null); }}>Cancel</Button>
-              <Button variant="danger" onClick={() => uninstallConfirmed(sel)}>Uninstall</Button>
+              <Button variant="danger" leadingIcon={<DsIcon name="lock" />} onClick={() => uninstallConfirmed(sel)}>Uninstall</Button>
             </>
           )}
           {isInstalled && confirmId !== sel.id && (

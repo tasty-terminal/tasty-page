@@ -1,6 +1,8 @@
 /**
  * Runs scripts/check-contrast.mjs itself, without a real browser, to pin how the command ends: the gallery list checks that
- * exit 2 before the browser, and the timed out run that exits 3 with or without its partial --json report.
+ * exit 2 before the browser, the timed out run that exits 3 with or without its partial --json report, and, through a
+ * stand-in for playwright-core (contrast-cli.stand-in.mjs), a run that finishes its measuring and ends by its report's
+ * write, and a timeout path that throws.
  *
  * Needs a built dist (npm run build) and Linux: it reads /proc and makes a FIFO. CI runs it after the build step.
  *
@@ -21,9 +23,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { after, before, test } from "node:test";
 import { DEFAULT_LANG, LANGS } from "../src/lib/langs.mjs";
+import { FAIL_ROW } from "./contrast-cli.stand-in.mjs";
 import { sitePages } from "./contrast-site.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -266,8 +269,9 @@ const CLEANUP_MS = 10000;
 
 // Runs the check once in a case folder and returns what it left: exit, stdout, stderr, the stand-in browser's pid file,
 // the report, the case folder's entries and which of the case's processes still ran when the check exited. Files named in
-// moves are moved aside in the copied dist meanwhile.
-async function runCase(name, args, { moves = [], fifo = false } = {}) {
+// moves are moved aside in the copied dist meanwhile. standIn names a mode of the playwright-core stand-in
+// (contrast-cli.stand-in.mjs), which then takes the place of the browser.
+async function runCase(name, args, { moves = [], fifo = false, standIn = null } = {}) {
   if (aborted !== null) assert.fail(`not started, an earlier case could not clean up: ${aborted}`);
   if (left() <= CLEANUP_MS) assert.fail(`not started, the ${BUDGET_MS / 1000}s budget is spent`);
   const dir = mkdtempSync(join(root, "cases", `${name}-`));
@@ -291,12 +295,14 @@ async function runCase(name, args, { moves = [], fifo = false } = {}) {
     fds.push(openSync(join(dir, "stderr.txt"), "w"));
     // Setup may have used the time the cleanup needs. The finally below closes the files.
     if (left() <= CLEANUP_MS) throw new Error(`the ${BUDGET_MS / 1000}s budget ran short before the check started`);
-    const child = spawn(process.execPath, [join(root, "scripts/check-contrast.mjs"), ...args], {
+    const register = `import { register } from "node:module"; register(${JSON.stringify(pathToFileURL(join(root, "scripts/contrast-cli.stand-in.mjs")).href)});`;
+    const hook = standIn === null ? [] : ["--import", `data:text/javascript,${encodeURIComponent(register)}`];
+    const child = spawn(process.execPath, [...hook, join(root, "scripts/check-contrast.mjs"), ...args], {
       cwd: dir,
       stdio: ["ignore", fds[0], fds[1]],
       env: {
         ...process.env, CHROMIUM_PATH: browser, CONTRAST_STALL_S: "1", CONTRAST_TIMEOUT_S: "5", TMPDIR: join(dir, "tmp"),
-        CONTRAST_CLI_TEST_CASE: marker, CONTRAST_CLI_TEST_PID_FILE: pidFile,
+        CONTRAST_CLI_TEST_CASE: marker, CONTRAST_CLI_TEST_PID_FILE: pidFile, ...(standIn === null ? {} : { CONTRAST_CLI_STAND_IN: standIn }),
       },
     });
     const ended = new Promise((done) => {
@@ -422,6 +428,51 @@ test("a timed out run without --json writes no report and exits 3", async () => 
   assert.equal(run.stdout, "");
   assert.doesNotMatch(run.stderr, /writing /);
   assert.deepEqual(run.added, ["browser.pid", "stderr.txt", "stdout.txt"], "no report anywhere in the case folder, tmp/ included");
+});
+
+// A run that finishes its measuring, through the stand-in browser: the report's write decides the exit (reportExit() in
+// contrast-report.mjs, whose own tests are in contrast-report.test.mjs). These pin that the command ends as it says.
+test("a finished run whose report is written prints the verdict and exits 0", async () => {
+  const run = await runCase("done", [...PAGE, "--json", "out.json"], { standIn: "finish" });
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(run.started, false, "no browser was started");
+  assert.ok(run.stdout.split("\n").includes("check-contrast: passed"), run.stdout);
+  assert.ok(run.stdout.includes("mocha: cells 1, rows 1 (ok 1,"), run.stdout);
+  const report = JSON.parse(run.report);
+  assert.equal(report.complete, undefined);
+  assert.deepEqual(Object.keys(report.themes), ["mocha", "latte"]);
+});
+
+test("a finished run with a failed row writes its report, prints FAILED and exits 1", async () => {
+  const run = await runCase("done-fail", [...PAGE, "--json", "out.json"], { standIn: "finish-fail" });
+  assert.equal(run.code, 1, run.stderr);
+  assert.ok(run.stdout.split("\n").includes("check-contrast: FAILED"), run.stdout);
+  assert.ok(run.stdout.includes("mocha: cells 1, rows 1 (ok 0, unlocated 0, mismatch 1,"), run.stdout);
+  const report = JSON.parse(run.report);
+  for (const theme of ["mocha", "latte"]) assert.deepEqual(report.themes[theme].mismatch, [{ ...FAIL_ROW, page: "icons" }], theme);
+});
+
+test("a finished run whose report cannot be written says why, prints no verdict and exits 1", async () => {
+  const run = await runCase("done-missdir", [...PAGE, "--json", "missing/out.json"], { standIn: "finish" });
+  assert.equal(run.code, 1, run.stderr);
+  assert.ok(run.lines.some((l) => l.startsWith("writing missing/out.json failed: ENOENT")), run.stderr);
+  assert.doesNotMatch(run.stdout, VERDICT);
+});
+
+test("a finished run whose report write runs late says so, prints no verdict and exits 3", async () => {
+  const run = await runCase("done-fifo", [...PAGE, "--json", "fifo"], { fifo: true, standIn: "finish" });
+  assert.equal(run.code, 3, run.stderr);
+  assert.ok(run.lines.includes("writing fifo did not finish within 10s"), run.stderr);
+  assert.doesNotMatch(run.stdout, VERDICT);
+  assert.equal(run.fifoKept, true, "the report path is still the FIFO");
+  assert.deepEqual(run.atExit.filter((p) => p.cmd.includes("--input-type=commonjs")), [], "the writer was gone when the check exited");
+});
+
+test("a timed out run exits 3 when its timeout path throws", async () => {
+  const run = await runCase("throws", [...PAGE, "--json", "out.json"], { standIn: "stall-close-throws" });
+  assert.equal(run.code, 3, run.stderr);
+  assert.doesNotMatch(run.stdout, VERDICT);
+  assert.equal(run.report, null, "the throw comes before the partial report");
 });
 
 test("a missing required page is refused before a wrong page key, and before the browser", async () => {

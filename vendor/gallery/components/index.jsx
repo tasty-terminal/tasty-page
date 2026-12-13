@@ -9,6 +9,7 @@ import { GalleryScrollbar } from "./scrollbar.jsx";
 import { GallerySearchableSelect } from "./searchable-select.jsx";
 import { Section, Spec, Stage, Cluster, Meta, Note, Do, Dont, GIcon, Views, View } from "../parts/specimen.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
+import { KeyRecorderSpec } from "./key-recorder.jsx";
 
 // Text caret specimen: the shared Input, focused, with the steady caret drawn over it. A native <input> draws its own
 // caret only under real focus, blinking, at the font's height, so the field hides it and the specimen paints a
@@ -220,9 +221,9 @@ const ic = {
 // AutoComplete specimen candidate lists (path-shaped — recent dirs / files).
 const AC_DIRS = ["~/Downloads", "~/work/tasty", "~/work/tasty-ui/src", "~/work/tasty/crates/tasty-ui-widgets", "~/.config/tasty"];
 const AC_FILES = ["~/work/tasty/README.md", "~/work/tasty/docs/architecture.md", "~/work/tasty/docs/design/systems/theme.md", "~/work/tasty/CHANGELOG.md"];
-const AC_MANY = ["~/work/tasty", "~/work/tasty-ui/src", "~/work/tasty/crates/tasty-core", "~/work/tasty/crates/tasty-ui-widgets", "~/work/tasty/crates/tasty-gallery", "~/work/tasty/docs/adr", "~/work/tasty/docs/design/policies", "~/.config/tasty", "~/.local/share/tasty", "~/Downloads/exports"];
+const AC_MANY = ["~/work/tasty", "~/work/tasty-ui/src", "~/work/tasty/crates/tasty-core", "~/work/tasty/crates/tasty-ui-widgets", "~/work/tasty/crates/tasty-gallery", "~/work/tasty/docs/features", "~/work/tasty/docs/design/policies", "~/.config/tasty", "~/.local/share/tasty", "~/Downloads/exports"];
 
-// MultiSelect specimen data — the DAG list status filter (first consumer).
+// MultiSelect specimen data — the workflow list status filter (first consumer).
 const MS_STATES = [
   { value: "waiting", label: "Waiting" }, { value: "ready", label: "Ready" },
   { value: "running", label: "Running" }, { value: "done", label: "Done" },
@@ -365,7 +366,7 @@ function Components() {
         </Spec>
 
         <Spec id="iconbutton" title="IconButton"
-          when={<>Square, icon-only — toolbars, tab close, sidebar rails. Same heights as Button. <b>ghost</b> by default; <b>active</b> shows the persistent accent selection (e.g. an engaged rail tool).</>}>
+          when={<>Square, icon-only — toolbars, tab close, sidebar headers. Same heights as Button. <b>ghost</b> by default; <b>active</b> shows the persistent accent selection (e.g. an engaged toolbar tool).</>}>
           <Stage>
             <Cluster label="ghost · solid · active">
               <IconButton aria-label="Split">{ic.split}</IconButton>
@@ -383,7 +384,7 @@ function Components() {
       {/* CHIPS */}
       <Section id="chips" title="Badge · Tag · Kbd">
         <Spec id="badge" title="Badge"
-          when={<>Compact count or status pill. <b>danger</b> by default for unread counts (<code>99+</code>); use <code>dot</code> for a bare presence indicator on a rail icon. Every variant is a <b>bg/fg token pair</b> (<span className="tok">--tasty-badge-&lt;variant&gt;-bg/-fg</span>) — a badge never reaches into an accent role directly. <b>primary</b> (blue) = Completion attention, <b>warning</b> (yellow) = NeedsInput attention; when a row shows both, wrap them in <code>BadgeGroup</code> — NeedsInput leads, Completion trails.</>}>
+          when={<>Compact count or status pill. <b>danger</b> by default for unread counts (<code>99+</code>); use <code>dot</code> for a bare presence indicator on an icon. Every variant is a <b>bg/fg token pair</b> (<span className="tok">--tasty-badge-&lt;variant&gt;-bg/-fg</span>) — a badge never reaches into an accent role directly. <b>primary</b> (blue) = Completion attention, <b>warning</b> (yellow) = NeedsInput attention; when a row shows both, wrap them in <code>BadgeGroup</code> — NeedsInput leads, Completion trails.</>}>
           <Stage>
             <Cluster label="counts"><Badge>3</Badge><Badge>99+</Badge><Badge variant="primary">12</Badge><Badge variant="warning">2</Badge><Badge variant="agent">new</Badge><Badge variant="success">ok</Badge></Cluster>
             <Cluster label="attention kinds"><BadgeGroup><Badge variant="warning">2</Badge><Badge variant="primary">5</Badge></BadgeGroup><BadgeGroup><Badge variant="warning">99+</Badge><Badge variant="primary">99+</Badge></BadgeGroup></Cluster>
@@ -586,7 +587,7 @@ function Components() {
               { tok: "--tasty-checkbox-bg-checked", use: "checked box", color: "var(--tasty-checkbox-bg-checked)" },
               { tok: "--tasty-multiselect-all-fg", use: "bulk select/clear", color: "var(--tasty-multiselect-all-fg)" },
             ]} />
-          <Note><b>Decisions (implementation spec).</b> <b>Sibling, not a <code>Select</code> variant</b> — the open surface is a different thing (checkbox menu, non-native, stays open), so it earns its own catalog entry; <code>Select</code> is untouched. <b>Open = focus treatment + flipped chevron</b>, no third visual state. <b>Bulk toggle exists but is opt-in</b> (<span className="tok">allToggle</span>): one accent action row that reads "Select all" and becomes "Clear all" once everything is on — a checkbox there would need an indeterminate state this system doesn't have. <b>Menu may outgrow the trigger</b> up to 320, because the trigger holds a short summary while the rows hold real labels. <b>Per-option disabled is supported</b> (a status with no runs, a permission-gated option) — row keeps <span className="tok">--tasty-state-disabled-opacity</span> and is not togglable. <b>Count is plain text</b>, not a <code>Badge</code>: badges live on tabs and rails, not inside form controls. <b>Zero selected is allowed</b> — for a filter, nothing checked should mean <i>no filter</i> (show all) rather than an empty view; forcing a minimum is consumer policy, not a control rule. Row labels are <span className="tok">--tasty-text-primary</span> (never muted) so Latte stays ≥4.5:1 on <span className="tok">--tasty-surface-raised</span>. First consumer: the DAG list status filter (<code>ui_kits/terminal/overlays/dag_view.jsx</code>) — 6 statuses, <span className="tok">allToggle</span> off.</Note>
+          <Note><b>Decisions (implementation spec).</b> <b>Sibling, not a <code>Select</code> variant</b> — the open surface is a different thing (checkbox menu, non-native, stays open), so it earns its own catalog entry; <code>Select</code> is untouched. <b>Open = focus treatment + flipped chevron</b>, no third visual state. <b>Bulk toggle exists but is opt-in</b> (<span className="tok">allToggle</span>): one accent action row that reads "Select all" and becomes "Clear all" once everything is on — a checkbox there would need an indeterminate state this system doesn't have. <b>Menu may outgrow the trigger</b> up to 320, because the trigger holds a short summary while the rows hold real labels. <b>Per-option disabled is supported</b> (a status with no runs, a permission-gated option) — row keeps <span className="tok">--tasty-state-disabled-opacity</span> and is not togglable. <b>Count is plain text</b>, not a <code>Badge</code>: badges live on tabs and sidebar rows, not inside form controls. <b>Zero selected is allowed</b> — for a filter, nothing checked should mean <i>no filter</i> (show all) rather than an empty view; forcing a minimum is consumer policy, not a control rule. Row labels are <span className="tok">--tasty-text-primary</span> (never muted) so Latte stays ≥4.5:1 on <span className="tok">--tasty-surface-raised</span>. First consumer: the workflow list status filter (<code>ui_kits/terminal/overlays/workflow_view.jsx</code>) — 6 statuses, <span className="tok">allToggle</span> off.</Note>
         </Spec>
 
         {GallerySearchableSelect && <GallerySearchableSelect />}
@@ -635,6 +636,7 @@ function Components() {
             specs={[["blink", "off · egui text_cursor.blink = false"], ["width", "1 · text-primary ink"], ["height", <>default Input uses the proportional UI font (Ubuntu-Light first) · egui caret extension 1.5 pt above and below the row · at 13 pt font size, row / drawn segment / visible after field clipping = 15 pt / 18 pt / 17 pt at 1.0 and 2.0 ppp, 14.40625 pt / 17.40625 pt / 16.40625 pt at 1.25 ppp · 17 pt = 34 device pixels at 2.0 ppp · web specimen visible height <span className="tok">--tasty-caret-specimen-height</span> = 1.3077 × <span className="tok">--tasty-input-font-size</span> = 17 CSS px at 13 CSS px</>], ["shown", "field focused AND window focused"], ["cost", "no idle repaint while a field is focused"]]}
             tokens={[{ tok: "--tasty-border-focus", use: "focus edge", color: "var(--tasty-border-focus)" }, { tok: "--tasty-text-primary", use: "caret ink", color: "var(--tasty-text-primary)" }, { tok: "--tasty-caret-specimen-height", use: "caret height" }]} />
         </Spec>
+        <KeyRecorderSpec />
       </Section>
 
       {/* NAV */}
@@ -894,7 +896,7 @@ function Components() {
             tokens={[{ tok: "--tasty-space-sm", use: "stack gap" }, { tok: "--tasty-surface-raised", use: "each card", color: "var(--tasty-surface-raised)" }]} />
           <Dont><b>Don’t</b> let the stack grow unbounded, and don’t fold the tail into a “+N more” row either. Hold the cap by dropping the oldest card — a wall of toasts buries the newest signal, and an overflow counter is one more thing to read instead of the notice itself.</Dont>
         <Spec id="the-dot-family-8-generic-6-in-dense-chrome-and-the-attached-ring" title="The dot family — 8 generic, 6 in dense chrome, and the attached ring"
-          when={<>Dots come in <b>one role</b> and <b>two footprints</b>. The generic status dot is <b>8</b> (badges, tags, list rows). Inside <b>24px-tall chrome</b> — the pane tab strip, the workspace status bar, the collapsed sidebar rail — it is <b>6</b> (<span className="tok">--tasty-status-dot-size-compact</span>): 8 crowds a 24px row the moment a ring or a label sits beside it. That settles three drifting numbers at once — the tab busy dot keeps its 6 (it is <b>not</b> an alias of the generic 8 any more), the status bar's <b>7 becomes 6</b>, and the rail's 6 is now named rather than hard-coded. The <b>active tab marker</b> stays <b>4</b>: a different role (position, not state) and untouched. The <b>attached ring</b> adopts the token pair <b>2 / 2</b> — offset measured from the <b>dot's outer edge to the ring's inner edge</b> — replacing the 1.5 / 1.5 the product drew; in 24px chrome the whole mark is 6 + 2×(2+2) = <b>14</b> (11.9 / 14 / 16.8). <b>Corrected 2026-09-28:</b> the one place a ring actually ships is the expanded-sidebar <b>workspace row</b>, a list row on the generic 8 — its mark is 8 + 2×(2+2) = <b>16</b> (13.6 / 16 / 19.2) and it sits in a reserved 16px slot (next spec). The 14 figure applies to no shipping surface today.</>}>
+          when={<>Dots come in <b>one role</b> and <b>two footprints</b>. The generic status dot is <b>8</b> (badges, tags, list rows). Inside <b>24px-tall chrome</b> — the pane tab strip, the workspace status bar — it is <b>6</b> (<span className="tok">--tasty-status-dot-size-compact</span>): 8 crowds a 24px row the moment a ring or a label sits beside it. That settles two drifting numbers at once — the tab busy dot keeps its 6 (it is <b>not</b> an alias of the generic 8 any more), and the status bar's <b>7 becomes 6</b>. The <b>active tab marker</b> stays <b>4</b>: a different role (position, not state) and untouched. The <b>attached ring</b> adopts the token pair <b>2 / 2</b> — offset measured from the <b>dot's outer edge to the ring's inner edge</b> — replacing the 1.5 / 1.5 the product drew; in 24px chrome the whole mark is 6 + 2×(2+2) = <b>14</b> (11.9 / 14 / 16.8). <b>Corrected 2026-09-28:</b> the one place a ring actually ships is the expanded-sidebar <b>workspace row</b>, a list row on the generic 8 — its mark is 8 + 2×(2+2) = <b>16</b> (13.6 / 16 / 19.2) and it sits in a reserved 16px slot (next spec). The 14 figure applies to no shipping surface today.</>}>
           <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 18, alignItems: "flex-start" }}>
             <div style={{ display: "flex", gap: 28, alignItems: "flex-end", flexWrap: "wrap" }}>
               {/* the tab marker is the Dot active tab indicator, so it reads tab-indicator, not a status colour */}
@@ -934,8 +936,8 @@ function Components() {
             </div>
           </Stage>
           <Meta
-            specs={[["generic dot", <>8 — <span className="tok">--tasty-status-dot-size</span> (unchanged)</>], ["dense chrome", <>6 — <span className="tok">--tasty-status-dot-size-compact</span> (new)</>], ["tab busy dot", "6 — keeps its value, now its own role"], ["status bar dot", "7 → 6 (visible change)"], ["sidebar rail dot", "6 — unchanged, now tokenised"], ["active tab marker", "4 — different role, untouched"], ["attached ring", "width 2 / offset 2 (1.5 → 2, visible change)"], ["attached bbox", "compact 6 → 14 · generic 8 → 16 (workspace row, the only ring in product)"], ["offset measured", "dot outer edge → ring inner edge"], ["toast gap", "6 → 8 (visible change, 4px grid)"], ["badge / tag dots", "unchanged at 8"]]}
-            tokens={[{ tok: "--tasty-status-dot-size-compact", use: "tab · status bar · rail" }, { tok: "--tasty-tab-dot-size", use: "→ compact" }, { tok: "--tasty-statusbar-dot-size", use: "→ compact" }, { tok: "--tasty-status-dot-attached-ring-width", use: "2" }, { tok: "--tasty-status-dot-attached-ring-offset", use: "2" }, { tok: "--tasty-toast-gap", use: "8, unchanged token" }]} />
+            specs={[["generic dot", <>8 — <span className="tok">--tasty-status-dot-size</span> (unchanged)</>], ["dense chrome", <>6 — <span className="tok">--tasty-status-dot-size-compact</span> (new)</>], ["tab busy dot", "6 — keeps its value, now its own role"], ["status bar dot", "7 → 6 (visible change)"], ["active tab marker", "4 — different role, untouched"], ["attached ring", "width 2 / offset 2 (1.5 → 2, visible change)"], ["attached bbox", "compact 6 → 14 · generic 8 → 16 (workspace row, the only ring in product)"], ["offset measured", "dot outer edge → ring inner edge"], ["toast gap", "6 → 8 (visible change, 4px grid)"], ["badge / tag dots", "unchanged at 8"]]}
+            tokens={[{ tok: "--tasty-status-dot-size-compact", use: "tab · status bar" }, { tok: "--tasty-tab-dot-size", use: "→ compact" }, { tok: "--tasty-statusbar-dot-size", use: "→ compact" }, { tok: "--tasty-status-dot-attached-ring-width", use: "2" }, { tok: "--tasty-status-dot-attached-ring-offset", use: "2" }, { tok: "--tasty-toast-gap", use: "8, unchanged token" }]} />
           <Dont><b>Don't</b> push the whole family to one number. A dot in a 24px strip and a dot on a 36px list row are the same <i>meaning</i> at two <i>densities</i>; collapsing them either crowds the strip or shrinks every badge.</Dont>
           <Note><b>Unchanged by this decision:</b> every badge, tag and status consumer of the generic 8; the 4px active marker; the dot colours and their meanings (idle / busy / attached / needs-input / completion).</Note>
         </Spec>
@@ -975,7 +977,7 @@ function Components() {
             </div>
           </Stage>
           <Meta
-            specs={[["dot", <>8 — <span className="tok">--tasty-status-dot-size</span> (unchanged)</>], ["attached bbox", "8 + 2×(2+2) = 16 → 13.6 / 16 / 19.2"], ["row inset", "product 4 → 8"], ["dot slot", "product 8 → 16, reserved on every row"], ["slot → running count", "2"], ["running count → body", "4"], ["body x", "product 12 → 40 (title · pill · subtitle)"], ["clearance", "card 8 · accent bar 6 · running count 2"], ["ui_scale 0.85", "inset 7 · slot 15 (derived) · gap 2 · column 9 · dot-gap 3 → ring 7..22, body x 36 · clear card 7 · bar 5 · running count 2"], ["ui_scale 1.2", "inset 10 · slot 18 · gap 2 · column 12 · dot-gap 5 → body x 47 · row height unchanged"], ["collapsed rail", "unchanged — avatar square border, no ring"]]}
+            specs={[["dot", <>8 — <span className="tok">--tasty-status-dot-size</span> (unchanged)</>], ["attached bbox", "8 + 2×(2+2) = 16 → 13.6 / 16 / 19.2"], ["row inset", "product 4 → 8"], ["dot slot", "product 8 → 16, reserved on every row"], ["slot → running count", "2"], ["running count → body", "4"], ["body x", "product 12 → 40 (title · pill · subtitle)"], ["clearance", "card 8 · accent bar 6 · running count 2"], ["ui_scale 0.85", "inset 7 · slot 15 (derived) · gap 2 · column 9 · dot-gap 3 → ring 7..22, body x 36 · clear card 7 · bar 5 · running count 2"], ["ui_scale 1.2", "inset 10 · slot 18 · gap 2 · column 12 · dot-gap 5 → body x 47 · row height unchanged"]]}
             tokens={[{ tok: "--tasty-workspace-row-padding-x", use: "→ space-sm 8" }, { tok: "--tasty-workspace-dot-slot", use: "→ size-16" }, { tok: "--tasty-workspace-dot-gap", use: "→ space-xs 4" }, { tok: "--tasty-workspace-row-active-bar-width", use: "→ selection-edge-width 2 (hairline)" }, { tok: "--tasty-status-dot-attached-ring", use: "lavender", color: "var(--tasty-status-dot-attached-ring)" }]} />
           <Dont><b>Don't</b> size the slot to the dot and let the outline overflow into padding and gap. The kit's 8 / 8 held the label clear, but the ring still reached the active accent bar. Reserve the whole mark.</Dont>
         </Spec>
@@ -1104,7 +1106,9 @@ function Components() {
               ["border", <>1px <span className="tok">--tasty-tooltip-border</span></>],
               ["radius", <span className="tok">--tasty-tooltip-radius</span>],
               ["max-width", <>240 <span className="tok">--tasty-tooltip-max-width</span></>],
-              ["placement", "top / bottom / left / right"],
+              ["placement", "top / bottom / left / right · align center or end (end edge on the anchor's end edge)"],
+              ["layer", "hover / focus: drawn above every surface, never clipped by a frame; shown only while the anchor is on screen · open: drawn in place, next to the anchor"],
+              ["window edge", "hover / focus on a web page: top → bottom when top does not fit · then clamped to the window edges. The top → bottom order for every top anchor is the web's own choice; the app keeps the placement each call asks for"],
               ["over native content", "tab strip · pane head: top → bottom → inside the strip (1px border-width tolerance) · none clears → inside the strip — Layouts › Pane tab strip. No anchor cell (outside a strip): top clamped, 4 from the window edge"],
               ["delay", <>150ms <span className="tok">--tasty-tooltip-delay</span></>],
             ]}

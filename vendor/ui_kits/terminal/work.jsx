@@ -222,9 +222,12 @@ function MarkdownSurface({ focused, path = "~/work/tasty/README.md", remote = fa
 // every platform, macOS included: the kit app passes it, and the landing, which takes the same key, passes it as the
 // keys array ["Ctrl", "Shift", "P"] on every platform.
 // It is a Kbd keys value: a chord string, or an array of keys.
+// leadInset: a CSS length the first cell shown starts at, in place of its own space-sm, while the bottom bar's reopen tab
+// stands on the bar's left end (bar_reopen.jsx): the tab's end and space-xs, so the first cell shows whole. Not given,
+// the first cell keeps its own padding.
 const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
-function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Ctrl+Shift+P" }) {
+function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys = "Ctrl+Shift+P", leadInset }) {
   const cell = { display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)", height: "100%",
     fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
   const btn = { ...cell, flex: "none", whiteSpace: "nowrap", border: 0, background: "transparent", cursor: "pointer" };
@@ -260,7 +263,7 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
     const ro = new ResizeObserver(fit);
     ro.observe(bar);
     return () => ro.disconnect();
-  }, [drop, surfaceId, theme, paletteKeys]);
+  }, [drop, surfaceId, theme, paletteKeys, leadInset]);
   // The palette chip opens a popup that hands the focus back to it, so it clicks only on a new press (fresh-press.js).
   const palettePress = useFreshPress({ onClick: onPalette });
   // A pointer press on the chip or the theme toggle runs it and moves no focus, so key focus stays on the surface that
@@ -271,7 +274,7 @@ function StatusBar({ surfaceId, theme = "Mocha", onTheme, onPalette, paletteKeys
   return (
     <div ref={barRef} style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tab)", flex: "none", minWidth: 0,
       background: "var(--tasty-bg-app)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      <div style={{ ...fixed, color: "var(--tasty-accent-success-raised)" }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
+      <div data-status-first="" style={{ ...fixed, color: "var(--tasty-accent-success-raised)", padding: leadInset ? `0 var(--tasty-space-sm) 0 ${leadInset}` : cell.padding }}><span style={{ flex: "none", width: "var(--tasty-size-8)", height: "var(--tasty-size-8)",
         borderRadius: "var(--tasty-radius-pill)", background: "currentColor" }} />{!out("branch") && <span data-drop="branch">main</span>}</div>
       {!out("surface") && <div data-drop="surface" style={fixed}>{surfaceId}</div>}
       {!out("shell") && <div data-drop="shell" style={fixed}>bash · 80×24</div>}

@@ -34,15 +34,15 @@ Exceptions exist only in the `exceptions` list of the file and in [section 12](#
 
 | ID | Token | Mocha | Latte | Used for |
 |---|---|---|---|---|
-| `crust` | `bg-app` | #11111b | #dce0e8 | Window chrome, title bar, sidebar category band, recessed progress track, DAG log. |
-| `mantle` | `bg-sidebar` | #181825 | #e6e9ef | Sidebar, unfocused pane’s tab strip, address bars, table header, DAG chrome and detail, code gutter, notice path box. |
+| `crust` | `bg-app` | #11111b | #dce0e8 | Window chrome, title bar, sidebar category band, recessed progress track, workflow log. |
+| `mantle` | `bg-sidebar` | #181825 | #e6e9ef | Sidebar, unfocused pane’s tab strip, address bars, table header, workflow chrome and detail, code gutter, notice path box. |
 | `base` | `bg-panel` | #1e1e2e | #eff1f5 | Panels, active tab with the Fill indicator, dialogs, popups, windows, modifier hint. |
-| `raised` | `surface-raised` | #313244 | #ccd0da | Menus, tooltips, toasts, banners, cards, keycaps, Tags, DAG nodes, code blocks, focused pane’s tab strip. |
+| `raised` | `surface-raised` | #313244 | #ccd0da | Menus, tooltips, toasts, banners, cards, keycaps, Tags, workflow nodes, code blocks, focused pane’s tab strip. |
 | `on-raised` | `surface-on-raised` | #45475a | #eff1f5 | A control fill on a raised shell (banner Secondary). |
 | `field` | `surface-field` | #313244 | #eff1f5 | Fill of an enterable control: Input, Select, Checkbox box. |
 | `solid-hover` | `surface-hover` | #45475a | #bcc0cc | Opaque step above raised. Read only by on-raised in Mocha. |
 | `active` | `surface-active` | #585b70 | #acb0be | Selected and keyboard-active rows, special-role row in the modifier hint, neutral Badge. |
-| `term` | `surface-terminal-focused-bg` | #000000 | #ffffff | Focused bed: terminal, markdown, empty, explorer file area, DAG canvas, image canvas. |
+| `term` | `surface-terminal-focused-bg` | #000000 | #ffffff | Focused bed: terminal, markdown, empty, explorer file area, workflow canvas, image canvas. |
 | `term-unfocused` | `surface-bed-unfocused` | #1e1e2e | #dce0e8 | Unfocused bed of the same surfaces. |
 | `tab-hover` | `tab-bg-hover` | #1c1c2a | #ebeef3 | Pointer over an inactive tab. |
 
@@ -62,14 +62,14 @@ Exceptions exist only in the `exceptions` list of the file and in [section 12](#
 | ID | Token | Hue | Mocha | Latte |
 |---|---|---|---|---|
 | `tint-avatar` | `plugin-avatar-bg` | primary | #414965 | #adbddf |
-| `dag-running` | `dag-status-running-bg` | primary | #3f4761 | #b0bfde |
-| `dag-failed` | `dag-status-failed-bg` | danger | #483d50 | #cdb9c7 |
-| `dag-unknown` | `dag-status-unknown-bg` | warning | #45444f | #cec9c7 |
-| `dag-partial` | `dag-status-partially-failed-bg` | attention | #49414c | #d2c3c1 |
-| `dag-awaiting` | `dag-phase-awaiting-bg` | warning | #494751 | #cec8c3 |
-| `dag-stalled` | `dag-runner-stalled-bg` | warning | #45444f | #cec9c7 |
-| `dag-crashed` | `dag-runner-crashed-bg` | danger | #483d50 | #cdb9c7 |
-| `dag-cycle` | `dag-cycle-bg` | warning | #3d3940 | #ede3d7 |
+| `workflow-running` | `workflow-status-running-bg` | primary | #3f4761 | #b0bfde |
+| `workflow-failed` | `workflow-status-failed-bg` | danger | #483d50 | #cdb9c7 |
+| `workflow-unknown` | `workflow-status-unknown-bg` | warning | #45444f | #cec9c7 |
+| `workflow-partial` | `workflow-status-partially-failed-bg` | attention | #49414c | #d2c3c1 |
+| `workflow-awaiting` | `workflow-phase-awaiting-bg` | warning | #494751 | #cec8c3 |
+| `workflow-stalled` | `workflow-runner-stalled-bg` | warning | #45444f | #cec9c7 |
+| `workflow-crashed` | `workflow-runner-crashed-bg` | danger | #483d50 | #cdb9c7 |
+| `workflow-cycle` | `workflow-cycle-bg` | warning | #3d3940 | #ede3d7 |
 | `approval` | `approval-danger-bg` | danger | #382b3d | #ecd6de |
 | `track` | `border-control` | - | #6c7086 | #75788d |
 | `track-raised` | `border-control-raised` | - | #7f849c | #63667c |
@@ -96,7 +96,7 @@ Translucent layers are measured over each parent they can sit on. Each result is
 | Tint box | `tint-<hue>@<parent>` | Parent is `mantle`, `base` or `raised`. The info, success and danger tints also sit on `crust` in the git diff. |
 | Surface focus | `term`, unfocused `term-unfocused` | See [section 4](#4-location-map). Html and plugin surfaces keep their ground and show the focus edge. |
 | Unfocused terminal | `term-unfocused` | Default ink `surface-terminal-unfocused-fg`. |
-| Dimmed item | the parent | `state-dim-opacity` over an item that is inert and comes back. No target, see section 12. An item the user still reads or selects is not dimmed: a pending cut reads `cut-pending-fg`, a disabled plugin row reads `text-muted`, a route not taken reads `dag-edge-dim`. |
+| Dimmed item | the parent | `state-dim-opacity` over an item that is inert and comes back. No target, see section 12. An item the user still reads or selects is not dimmed: a pending cut reads `cut-pending-fg`, a disabled plugin row reads `text-muted`, a route not taken reads `workflow-edge-dim`. |
 | Under a scrim | `scrim@<parent>` | Inert. Every cell is forbidden. Only the modal frame sits on it. |
 
 **A drop target tint paints under the row.** The order is parent, `explorer-drop-target-bg`, row fill, ink, then the `explorer-drop-target-border` ring. Every `drop-target@*` cell is an ink on the composited ground with no tint over it, and this order is what makes that true. A tint painted over the ink would change the token, so section 2 would not hold. A row with an opaque fill hides the tint and keeps its own cells, and the ring still shows.
@@ -192,8 +192,8 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Location | Ground | Depth | Children | Notes |
 |---|---|---|---|---|
 | Title bar | `crust` | 1 | `crust+hover`, `crust+press`, `fill-close`, `mantle` | Inactive window: mantle. |
-| Collapsed rail | `mantle` | 2 | `mantle+hover`, `mantle+press`, `active`, `raised`, filled controls | Avatar fill, count Badge, mirror chip. |
-| Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. |
+| Sidebar | `mantle` | 2 | `crust`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `track`, filled controls, tint boxes over `mantle` | Category band is crust. Selected workspace row is active. The top and bottom bars are this location too. |
+| Bar reopen button | `raised` | 1 | `raised+hover`, `raised+press` | Stands on the work area’s edge where a collapsed bar was. One glyph, and no count, dot or badge. |
 | Workspace status bar | `crust` | 1 | `crust+hover`, `crust+press` | Glyphs and text only. |
 | Tab bar | `mantle` | 1 | `tab-hover`, `base`, `mantle+hover`, `mantle+press`, `raised` | Unfocused pane’s strip. See Focused tab bar for the focused pane. Active tab with Fill is base. Scroll arrow cell is raised. |
 | Focused tab bar | `raised` | 1 | `tab-hover`, `base`, `raised+hover`, `raised+press`, `base+press` | The focused pane’s strip is raised. Tabs are raised by default. The active tab with Fill is base. On hover, the close button draws the active overlay over the tab’s own fill. Close hover is raised+press on inactive tabs and on tabs with Underline or Dot. It is base+press on the active tab with Fill. |
@@ -205,13 +205,13 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Markdown surface, unfocused | `term-unfocused` | 2 | `base`, `mantle`, `raised`, `fill-warning`, `fill-primary`, `file-drop@term-unfocused` | Table row and zebra swap fills, so neither is the bed in both themes at once. Address band stays mantle. A callout is its hue at tint-fill-alpha over the bed: title accent-<hue>-raised, body text-primary. A find hit is opaque. |
 | HTML surface | `mantle` | 2 | `field`, `raised` | The page is web content, outside these rules. Focus shows on the focus edge above the address band. |
 | Image surface | `base` | 1 | `raised`, `term`, `term-unfocused` | The control bar is base. The canvas takes the bed for the focus state, and its empty and load-failed state screens sit on that bed. |
-| Empty surface, focused | `term` | 1 | `raised` | Nothing but the bed. Banner and toast float on raised. |
-| Empty surface, unfocused | `term-unfocused` | 1 | `raised` | Nothing but the bed. Banner and toast float on raised. |
+| Empty surface, focused | `term` | 1 | `raised` | The bed and the Surface Type button at its centre. A surface that turned empty for a reason carries the reason above the button in text-secondary. Banner and toast float on raised. |
+| Empty surface, unfocused | `term-unfocused` | 1 | `raised` | The bed and the Surface Type button at its centre. A surface that turned empty for a reason carries the reason above the button in text-secondary. Banner and toast float on raised. |
 | Explorer, focused | `term` | 2 | `mantle`, `term+hover`, `term+press`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `drop-target@term`, `drop-target@mantle`, `marquee@term`, `marquee@mantle`, `file-drop@term`, `file-drop@mantle`, `drop-target@raised`, `track`, `track-raised`, filled controls, tint boxes over `mantle` | The file area takes the bed. Tabs, toolbar, sidebar, header and status line stay as they are. Selected row is active. Drag chip is raised. A drop target tint paints under the row, as section 3 says. |
 | Explorer, unfocused | `term-unfocused` | 2 | `mantle`, `term-unfocused+hover`, `term-unfocused+press`, `mantle+hover`, `mantle+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, `drop-target@term-unfocused`, `drop-target@mantle`, `marquee@term-unfocused`, `marquee@mantle`, `file-drop@term-unfocused`, `file-drop@mantle`, `drop-target@raised`, `track`, `track-raised`, filled controls, tint boxes over `mantle` | The file area takes the bed. Selected row is active. Drag chip is raised. A drop target tint paints under the row, as section 3 says. |
 | Modal dialog | `base` | 2 | `raised`, `field`, `mantle`, `crust`, `active`, `approval`, `base+hover`, `base+press`, `track`, `track-raised`, filled controls, tint boxes over `base`, `raised` | Sits on scrim. Depth counts from the dialog. |
 | Scrim | `scrim@base` | 1 | `base` | Only a modal frame sits on it. |
-| Popup | `base` | 2 | `raised`, `field`, `mantle`, `crust`, `tint-info@crust`, `tint-success@crust`, `tint-danger@crust`, `active`, `base+hover`, `base+press`, `track`, `track-raised`, filled controls, tint boxes over `raised` | Port popup, file picker, DAG popup and git viewer share this. The git viewer diff body is crust, see Git diff. |
+| Popup | `base` | 2 | `raised`, `field`, `mantle`, `crust`, `tint-info@crust`, `tint-success@crust`, `tint-danger@crust`, `active`, `base+hover`, `base+press`, `track`, `track-raised`, filled controls, tint boxes over `raised` | Port popup, file picker, workflow popup and git viewer share this. The git viewer diff body is crust, see Git diff. |
 | Menu | `raised` | 1 | `raised+hover`, `raised+press`, `active`, `active+hover`, `active+press`, `base` | Search field in the menu is base. |
 | Tooltip | `raised` | 0 | none | Text only. |
 | Toast | `raised` | 1 | `raised+hover`, `raised+press`, filled controls |  |
@@ -223,8 +223,8 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Remote connections | `base` | 2 | `mantle`, `base+hover`, `base+press`, `active`, `active+hover`, `active+press`, `raised`, `field`, filled controls, tint boxes over `base`, `raised` |  |
 | Preset editor | `base` | 2 | `mantle`, `crust`, `raised`, `field`, `active`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`, `track`, filled controls |  |
 | Capture region select | `crust` | 2 | `mantle`, `raised` | The bed is crust. The band is mantle and its keycap is raised. The picture is not a ground: no ink sits on it, only the dim and the edge. See below. |
-| Task DAG, focused | `term` | 2 | `raised`, `raised+hover`, `raised+press`, `mantle`, `crust`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `base`, filled controls | Canvas takes the bed. Chrome and detail are mantle. Log is crust. In a workspace popup the canvas stays base. |
-| Task DAG, unfocused | `term-unfocused` | 2 | `raised`, `raised+hover`, `raised+press`, `mantle`, `crust`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `base`, filled controls | Canvas takes the bed. Chrome and detail are mantle. Log is crust. |
+| Workflows, focused | `term` | 2 | `raised`, `raised+hover`, `raised+press`, `mantle`, `crust`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `base`, filled controls | Canvas takes the bed. Chrome and detail are mantle. Log is crust. In a workspace popup the canvas stays base. |
+| Workflows, unfocused | `term-unfocused` | 2 | `raised`, `raised+hover`, `raised+press`, `mantle`, `crust`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `base`, filled controls | Canvas takes the bed. Chrome and detail are mantle. Log is crust. |
 | Plugin surface chrome | `base` | 2 | `mantle`, `raised`, `field`, `active`, `active+hover`, `active+press`, `base+hover`, `base+press`, `tint-avatar`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised`, `tint-agent@raised`, `track`, filled controls | What the host draws, the focus edge included. |
 | Plugin UI through host widgets | `base` | 2 | `mantle`, `raised`, `field`, `active`, `base+hover`, `base+press`, `track`, filled controls, tint boxes over `raised` | Same as any panel. Widgets read by role. |
 | Startup and boot error | `crust` | 1 | `base`, `raised` |  |
@@ -283,7 +283,7 @@ The bed shows focus, as the terminal's always has: **`term` focused, `term-unfoc
 | `markdown` | Document bed, table row and zebra | Address band, code fill, table header and grid, body and link ink | No |
 | `empty` | The whole surface | - | No |
 | `explorer` | File area | Inner tab bar, toolbar, sidebar, header, status line, preview panel | No |
-| `dag_graph` | Canvas | Header, nodes, detail panel | No |
+| `workflow_graph` | Canvas | Header, nodes, detail panel | No |
 | `image` | Canvas, with its empty and load-failed state screens | Control bar, popups, the image, state screen ink | No |
 | `html` | None. The page paints itself | Address band, banners, chrome tiles | Yes |
 | Plugin, webview | None the host can promise | The plugin's page | Yes |
@@ -298,7 +298,11 @@ The bed shows focus, as the terminal's always has: **`term` focused, `term-unfoc
 
 **Image state screens.** Empty and load-failed are the canvas with no picture on it, so they take the same bed and no mark of their own. Sub and reason are `text-muted`. Empty has a `text-muted` glyph and a `text-secondary` title. Missing and decode use `image-error-fg` for glyph and title, and permission uses `accent-warning-raised` for both. Too large has an `image-too-large-fg` glyph and a `text-primary` title. Each ink holds on both beds in both themes.
 
-**Task DAG empty state.** A tab with no DAG is the canvas with nothing on it, so it takes the bed. The workspace popup draws the same widget on `base`. The glyph is `glyph-dim` on all three grounds, because `text-disabled` is 2.99 on the Latte unfocused bed and the glyph has a job: its shape tells a filter from a search from no DAG at all. The widget takes one ink, so nothing changes but the bed on a focus change, and a caller passes no value. Title is `text-secondary` and hint is `text-muted`.
+**Empty surface reason.** A surface whose plugin was disabled, uninstalled or stopped responding turns empty and says why in one sentence above its Surface Type button. The sentence reads `empty-surface-reason-fg`, as `text-secondary`, on both beds, so nothing but the bed changes on a focus change. It takes no glyph and no mark of its own. With no reason there is no area, and the button stands alone at the centre.
+
+**Surface state screens.** Local rendering paused, connection lost, turned off and could not create replace a surface's content with the explorer and image state screen, and a Loading with nothing to show yet does the same with a spinner for its glyph. On a bed kind the screen takes the bed for the focus state; on `html`, a plugin webview or a plugin mesh it takes `base` under the focus edge, as the webview chrome tiles do. The glyph, body and summary are `text-muted` and the title `text-secondary` on all three grounds, so only the bed changes on a focus change. Could not create reads `surface-state-error-fg`, as `accent-danger-raised`, for its glyph and title. A Loading over content that is already there dims it with `surface-state-dim-bg` and puts its ink on a `raised` card, `surface-state-card-fg` as `text-primary`, because the dimmed content under it is no ground ink can be measured on.
+
+**Workflow empty state.** A tab with no workflow is the canvas with nothing on it, so it takes the bed. The workspace popup draws the same widget on `base`. The glyph is `glyph-dim` on all three grounds, because `text-disabled` is 2.99 on the Latte unfocused bed and the glyph has a job: its shape tells a filter from a search from no workflow at all. The widget takes one ink, so nothing changes but the bed on a focus change, and a caller passes no value. Title is `text-secondary` and hint is `text-muted`.
 
 **Explorer rows.** A kind glyph on the file area reads the role `glyph`, so `text-secondary` on the bed and on its hover and press grounds. The name beside it reads the same token at rest, and the kind is told by shape, as [section 7](#7-meaning) says. An image row reads `glyph-info`, as `accent-info-raised`, and under a drop target tint it reads `glyph`, because `glyph-info` is forbidden on `drop-target@*`. The shape still tells the kind. A match run reads the `text-match` cell, as `accent-primary-raised` on these grounds, because its hue is all that tells it from the name at rest. `explorer-match-fg` reads that role on the bed and on its hover and press grounds. It does not read `accent-primary-strong`: in Mocha that sits ΔE 0.058 from `text-secondary`, under the 0.08 of [section 7](#7-meaning), and `accent-primary-raised` sits 0.088 from it.
 
@@ -525,8 +529,8 @@ Read as: this role, on these grounds, is this token. The lowest ratio is across 
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `text-primary` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `on-raised+hover`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`, `match@term`, `match@base`, `match@term-unfocused` | 4.75 · 4.51 |
-| `text-on-active` | `solid-hover`, `active`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-crashed`, `term-selection`, `raised+hover`, `raised+press`, `tint-danger@raised`, `tint-agent@raised` | 4.62 · 5.40 |
+| `text-primary` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `on-raised+hover`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`, `match@term`, `match@base`, `match@term-unfocused` | 4.75 · 4.51 |
+| `text-on-active` | `solid-hover`, `active`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-crashed`, `term-selection`, `raised+hover`, `raised+press`, `tint-danger@raised`, `tint-agent@raised` | 4.62 · 5.40 |
 | `text-on-accent` | `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press` | 8.10 · 4.91 |
 | `notify-warning-fg` | `fill-warning` | 14.76 · 5.03 |
 | `text-on-window-close` | `fill-close` | 5.66 · 5.66 |
@@ -545,9 +549,9 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `text-secondary` | `crust`, `mantle`, `base`, `term-unfocused`, `on-raised`, `field`, `term`, `tab-hover`, `dag-cycle`, `approval`, `tint-primary@base`, `tint-info@mantle`, `tint-info@base`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@base`, `tint-agent@base`, `drop-target@base`, `drop-target@term`, `file-drop@base`, `file-drop@term`, `marquee@base`, `marquee@term` | 5.15 · 4.54 |
-| `text-secondary-raised` | `raised`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-agent@mantle`, `drop-target@mantle`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `marquee@mantle`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`, `drop-target@term-unfocused`, `marquee@term-unfocused`, `file-drop@term-unfocused`, `tint-info@crust`, `tint-success@crust` | 5.15 · 4.51 |
-| `text-on-active` | `solid-hover`, `active`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-crashed`, `raised+hover`, `raised+press`, `tint-danger@raised`, `tint-agent@raised` | 4.62 · 5.40 |
+| `text-secondary` | `crust`, `mantle`, `base`, `term-unfocused`, `on-raised`, `field`, `term`, `tab-hover`, `workflow-cycle`, `approval`, `tint-primary@base`, `tint-info@mantle`, `tint-info@base`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@base`, `tint-agent@base`, `drop-target@base`, `drop-target@term`, `file-drop@base`, `file-drop@term`, `marquee@base`, `marquee@term` | 5.15 · 4.54 |
+| `text-secondary-raised` | `raised`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-agent@mantle`, `drop-target@mantle`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `marquee@mantle`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`, `drop-target@term-unfocused`, `marquee@term-unfocused`, `file-drop@term-unfocused`, `tint-info@crust`, `tint-success@crust` | 5.15 · 4.51 |
+| `text-on-active` | `solid-hover`, `active`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-crashed`, `raised+hover`, `raised+press`, `tint-danger@raised`, `tint-agent@raised` | 4.62 · 5.40 |
 | `text-on-accent` | `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press` | 8.10 · 4.91 |
 | `notify-warning-fg` | `fill-warning` | 14.76 · 5.03 |
 | `text-on-window-close` | `fill-close` | 5.66 · 5.66 |
@@ -565,14 +569,14 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `text-muted` | `crust`, `mantle`, `base`, `term-unfocused`, `field`, `term`, `tab-hover`, `dag-cycle`, `approval`, `base+hover`, `term+hover`, `tint-primary@base`, `tint-info@mantle`, `tint-info@base`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@base`, `tint-agent@base`, `drop-target@base`, `drop-target@term`, `file-drop@base`, `file-drop@term`, `marquee@base`, `marquee@term` | 5.08 · 4.54 |
+| `text-muted` | `crust`, `mantle`, `base`, `term-unfocused`, `field`, `term`, `tab-hover`, `workflow-cycle`, `approval`, `base+hover`, `term+hover`, `tint-primary@base`, `tint-info@mantle`, `tint-info@base`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@base`, `tint-agent@base`, `drop-target@base`, `drop-target@term`, `file-drop@base`, `file-drop@term`, `marquee@base`, `marquee@term` | 5.08 · 4.54 |
 | `text-muted-raised` | `raised`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-danger@crust`, `tint-danger@mantle`, `tint-agent@mantle`, `drop-target@mantle`, `file-drop@crust`, `file-drop@mantle`, `marquee@mantle`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`, `term-unfocused+hover`, `drop-target@term-unfocused`, `marquee@term-unfocused`, `file-drop@term-unfocused`, `tint-info@crust`, `tint-success@crust` | 4.67 · 4.59 |
 | `text-secondary` | `on-raised` | 5.15 · 5.53 |
-| `text-on-active` | `solid-hover`, `active`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-crashed`, `raised+hover`, `raised+press`, `tint-danger@raised`, `tint-agent@raised` | 4.62 · 5.40 |
+| `text-on-active` | `solid-hover`, `active`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-crashed`, `raised+hover`, `raised+press`, `tint-danger@raised`, `tint-agent@raised` | 4.62 · 5.40 |
 | `text-on-accent` | `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press` | 8.10 · 4.91 |
 | `notify-warning-fg` | `fill-warning` | 14.76 · 5.03 |
 | `text-on-window-close` | `fill-close` | 5.66 · 5.66 |
-| `text-primary` | `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `on-raised+hover`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `drop-target@raised` | 5.00 · 4.51 |
+| `text-primary` | `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `on-raised+hover`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `drop-target@raised` | 5.00 · 4.51 |
 | `text-on-active-hover` | `on-raised+press`, `active+hover`, `active+press` | 4.97 · 4.74 |
 
 Forbidden:
@@ -590,7 +594,7 @@ Forbidden:
 
 Forbidden:
 
-- `crust`, `mantle`, `raised`, `on-raised`, `solid-hover`, `active`, `term`, `tab-hover`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A placeholder sits only in a field.
+- `crust`, `mantle`, `raised`, `on-raised`, `solid-hover`, `active`, `term`, `tab-hover`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A placeholder sits only in a field.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
@@ -605,7 +609,7 @@ Forbidden:
 
 Forbidden:
 
-- `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Disabled drops the fill first, then the ink. Disabled ink never sits on an accent or a tint.
+- `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Disabled drops the fill first, then the ink. Disabled ink never sits on an accent or a tint.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`. A disabled item takes no hover or press.
@@ -616,8 +620,8 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `accent-primary-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `field`, `term`, `tab-hover`, `dag-unknown`, `dag-partial`, `dag-stalled`, `dag-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base` | 4.55 · 4.52 |
-| `accent-primary-strong` | `on-raised`, `solid-hover`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-awaiting`, `dag-crashed`, `raised+press`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised` | 4.60 · 4.54 |
+| `accent-primary-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `field`, `term`, `tab-hover`, `workflow-unknown`, `workflow-partial`, `workflow-stalled`, `workflow-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base` | 4.55 · 4.52 |
+| `accent-primary-strong` | `on-raised`, `solid-hover`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-awaiting`, `workflow-crashed`, `raised+press`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised` | 4.60 · 4.54 |
 | `text-on-active` | `active` | 4.62 · 5.40 |
 | `text-on-active-hover` | `active+hover`, `active+press` | 4.97 · 4.74 |
 | `text-on-active` + underline | `active` | 4.62 · 5.40 |
@@ -637,13 +641,13 @@ Forbidden:
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
 | `accent-primary-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `field`, `term`, `tab-hover`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base` | 4.68 · 4.52 |
-| `accent-primary-strong` | `on-raised`, `solid-hover`, `tint-avatar`, `dag-running`, `raised+press` | 4.60 · 4.54 |
+| `accent-primary-strong` | `on-raised`, `solid-hover`, `tint-avatar`, `workflow-running`, `raised+press` | 4.60 · 4.54 |
 
 Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+hover`, `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -661,7 +665,7 @@ Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -679,7 +683,7 @@ Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -690,14 +694,14 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `accent-warning-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `dag-unknown`, `dag-awaiting`, `dag-stalled`, `dag-cycle`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `on-raised+hover`, `on-raised+press`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised` | 5.11 · 4.68 |
+| `accent-warning-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `workflow-unknown`, `workflow-awaiting`, `workflow-stalled`, `workflow-cycle`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `on-raised+hover`, `on-raised+press`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised` | 5.11 · 4.68 |
 | `accent-warning-strong` | `solid-hover`, `raised+hover`, `raised+press` | 6.76 · 4.59 |
 
 Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-partial`, `dag-crashed`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-partial`, `workflow-crashed`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -707,14 +711,14 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `accent-attention-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `dag-partial`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press` | 5.15 · 4.56 |
+| `accent-attention-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `workflow-partial`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press` | 5.15 · 4.56 |
 | `accent-attention-strong` | `solid-hover`, `raised+hover`, `raised+press` | 4.85 · 5.00 |
 
 Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+hover`, `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -726,13 +730,13 @@ Forbidden:
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
 | `accent-danger-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `field`, `term`, `tab-hover`, `approval`, `crust+hover`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term+press`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base` | 4.90 · 4.63 |
-| `accent-danger-strong` | `on-raised`, `solid-hover`, `dag-failed`, `dag-crashed`, `crust+press`, `raised+hover`, `raised+press`, `tint-danger@raised`, `term-unfocused+press` | 4.61 · 4.52 |
+| `accent-danger-strong` | `on-raised`, `solid-hover`, `workflow-failed`, `workflow-crashed`, `crust+press`, `raised+hover`, `raised+press`, `tint-danger@raised`, `term-unfocused+press` | 4.61 · 4.52 |
 
 Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-cycle`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-cycle`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+hover`, `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -750,7 +754,7 @@ Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+hover`, `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -768,7 +772,7 @@ Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -786,7 +790,7 @@ Forbidden:
 
 - `active`, `active+hover`, `active+press`. No hue reaches 4.5:1 on this fill and still differs from the row ink. Use the row ink, with a hue glyph beside it.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `on-raised+hover`, `on-raised+press`. No token holds the grade here in both themes, and no component needs this pair.
@@ -797,7 +801,7 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `text-secondary` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `solid-hover`, `term`, `tab-hover`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base` | 3.67 · 3.12 |
+| `text-secondary` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `solid-hover`, `term`, `tab-hover`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base` | 3.67 · 3.12 |
 | `text-on-active` | `active`, `active+hover`, `active+press` | 3.43 · 4.21 |
 | `text-on-accent` | `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press` | 3.31 · 4.91 |
 | `notify-warning-fg` | `fill-warning` | 14.76 · 5.03 |
@@ -815,8 +819,8 @@ Forbidden:
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
 | `glyph-dim` | `crust`, `mantle`, `base`, `term-unfocused`, `term`, `tab-hover`, `crust+hover`, `file-drop@crust`, `file-drop@term` | 3.12 · 3.57 |
-| `glyph-dim-raised` | `raised`, `field`, `dag-cycle`, `approval`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle` | 3.05 · 3.25 |
-| `text-muted-raised` | `on-raised`, `solid-hover`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `raised+hover`, `raised+press`, `on-raised+hover`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised`, `tint-agent@raised`, `drop-target@raised`, `split-zone@base` | 3.25 · 3.98 |
+| `glyph-dim-raised` | `raised`, `field`, `workflow-cycle`, `approval`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle` | 3.05 · 3.25 |
+| `text-muted-raised` | `on-raised`, `solid-hover`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `raised+hover`, `raised+press`, `on-raised+hover`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised`, `tint-agent@raised`, `drop-target@raised`, `split-zone@base` | 3.25 · 3.98 |
 | `text-on-active` | `active`, `on-raised+press`, `active+hover`, `active+press` | 3.43 · 4.21 |
 
 Forbidden:
@@ -835,7 +839,7 @@ Forbidden:
 
 Forbidden:
 
-- `active`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. An ornament stays on a resting neutral ground.
+- `active`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. An ornament stays on a resting neutral ground.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
@@ -847,13 +851,13 @@ Forbidden:
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
 | `accent-primary` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `crust+hover`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term+press`, `on-raised+hover`, `on-raised+press`, `tint-primary@mantle`, `tint-primary@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@mantle`, `split-zone@base` | 3.08 · 3.04 |
-| `accent-primary-raised` | `solid-hover`, `tint-avatar`, `dag-running`, `crust+press`, `raised+hover`, `raised+press`, `tint-primary@raised`, `drop-target@raised`, `split-zone@crust`, `term-unfocused+press`, `term-selection` | 3.17 · 3.84 |
+| `accent-primary-raised` | `solid-hover`, `tint-avatar`, `workflow-running`, `crust+press`, `raised+hover`, `raised+press`, `tint-primary@raised`, `drop-target@raised`, `split-zone@crust`, `term-unfocused+press`, `term-selection` | 3.17 · 3.84 |
 | `accent-primary-on-active` | `active`, `active+hover`, `active+press` | 3.10 · 3.27 |
 
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -869,7 +873,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -886,7 +890,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -896,14 +900,14 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `accent-warning-glyph` | `crust`, `mantle`, `base`, `term-unfocused`, `on-raised`, `field`, `term`, `tab-hover`, `dag-cycle`, `mantle+hover`, `base+hover`, `term+hover`, `base+press`, `term+press`, `on-raised+hover`, `on-raised+press`, `tint-warning@mantle`, `tint-warning@base` | 5.11 · 3.04 |
-| `accent-warning-raised` | `raised`, `solid-hover`, `dag-unknown`, `dag-awaiting`, `dag-stalled`, `crust+hover`, `crust+press`, `mantle+press`, `raised+hover`, `raised+press`, `tint-warning@raised`, `term-unfocused+hover`, `term-unfocused+press` | 6.76 · 4.03 |
+| `accent-warning-glyph` | `crust`, `mantle`, `base`, `term-unfocused`, `on-raised`, `field`, `term`, `tab-hover`, `workflow-cycle`, `mantle+hover`, `base+hover`, `term+hover`, `base+press`, `term+press`, `on-raised+hover`, `on-raised+press`, `tint-warning@mantle`, `tint-warning@base` | 5.11 · 3.04 |
+| `accent-warning-raised` | `raised`, `solid-hover`, `workflow-unknown`, `workflow-awaiting`, `workflow-stalled`, `crust+hover`, `crust+press`, `mantle+press`, `raised+hover`, `raised+press`, `tint-warning@raised`, `term-unfocused+hover`, `term-unfocused+press` | 6.76 · 4.03 |
 | `accent-warning-on-active` | `active`, `active+hover`, `active+press` | 3.91 · 3.32 |
 
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-partial`, `dag-crashed`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-partial`, `workflow-crashed`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -913,13 +917,13 @@ Forbidden:
 
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
-| `accent-attention-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `solid-hover`, `term`, `tab-hover`, `dag-partial`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press` | 3.67 · 3.93 |
+| `accent-attention-raised` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `solid-hover`, `term`, `tab-hover`, `workflow-partial`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press` | 3.67 · 3.93 |
 | `accent-attention-on-active` | `active`, `active+hover`, `active+press` | 3.06 · 3.20 |
 
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -930,14 +934,14 @@ Forbidden:
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
 | `accent-danger` | `crust`, `mantle`, `base`, `term-unfocused`, `raised`, `on-raised`, `field`, `term`, `tab-hover`, `approval`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `on-raised+hover`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base` | 3.12 · 3.14 |
-| `accent-danger-raised` | `solid-hover`, `dag-failed`, `dag-crashed`, `raised+hover`, `raised+press`, `tint-danger@raised` | 3.71 · 3.69 |
+| `accent-danger-raised` | `solid-hover`, `workflow-failed`, `workflow-crashed`, `raised+hover`, `raised+press`, `tint-danger@raised` | 3.71 · 3.69 |
 | `accent-danger-on-active` | `active`, `active+hover`, `active+press` | 3.03 · 3.26 |
 | `accent-danger-strong` | `on-raised+press` | 3.48 · 6.10 |
 
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-cycle`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-cycle`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -954,7 +958,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -970,7 +974,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -987,7 +991,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1003,7 +1007,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1017,9 +1021,9 @@ Forbidden:
 
 Forbidden:
 
-- `crust`, `mantle`, `raised`, `on-raised`, `field`, `solid-hover`, `active`, `tab-hover`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`. A data edge lives on the DAG canvas only.
+- `crust`, `mantle`, `raised`, `on-raised`, `field`, `solid-hover`, `active`, `tab-hover`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`. A data edge lives on the workflow canvas only.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1036,7 +1040,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. A tint carries its own hue and neutrals. A second hue reads as a conflict.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1047,8 +1051,8 @@ Forbidden:
 | Token | Grounds | Lowest, Mocha · Latte |
 |---|---|---|
 | `status-idle` | `crust`, `mantle`, `base`, `term-unfocused`, `term`, `tab-hover`, `crust+hover`, `file-drop@crust`, `file-drop@term` | 3.12 · 3.57 |
-| `glyph-dim-raised` | `raised`, `field`, `dag-cycle`, `approval`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle` | 3.05 · 3.25 |
-| `text-muted-raised` | `on-raised`, `solid-hover`, `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `raised+hover`, `raised+press`, `on-raised+hover`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised`, `tint-agent@raised`, `drop-target@raised`, `split-zone@base` | 3.25 · 3.98 |
+| `glyph-dim-raised` | `raised`, `field`, `workflow-cycle`, `approval`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `tint-primary@mantle`, `tint-primary@base`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-warning@mantle`, `tint-warning@base`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-agent@mantle`, `tint-agent@base`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle` | 3.05 · 3.25 |
+| `text-muted-raised` | `on-raised`, `solid-hover`, `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `raised+hover`, `raised+press`, `on-raised+hover`, `tint-primary@raised`, `tint-info@raised`, `tint-success@raised`, `tint-warning@raised`, `tint-danger@raised`, `tint-agent@raised`, `drop-target@raised`, `split-zone@base` | 3.25 · 3.98 |
 | `text-on-active` | `active`, `on-raised+press`, `active+hover`, `active+press` | 3.43 · 4.21 |
 
 Forbidden:
@@ -1071,7 +1075,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1088,7 +1092,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1105,7 +1109,7 @@ Component tokens that read this role: `popup-border-focused` and `popup-border-u
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`. A frame edge is drawn between resting neutral grounds only.
@@ -1122,7 +1126,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1139,7 +1143,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1156,7 +1160,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`. A progress or selection mark takes no hover state of its own.
@@ -1175,7 +1179,7 @@ Forbidden:
 
 - `active`, `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`. A row does not own a scrollbar.
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `match@term`, `match@base`, `match@term-unfocused`, `match-active@term`, `match-active@base`, `match-active@term-unfocused`, `match@term-selection`, `match-active@term-selection`. Only the terminal cell ink sits in a search match.
@@ -1191,7 +1195,7 @@ Forbidden:
 Forbidden:
 
 - `fill-primary`, `fill-agent`, `fill-danger`, `fill-success`, `fill-warning`, `fill-close`, `fill-primary+hover`, `fill-primary+press`, `fill-agent+hover`, `fill-agent+press`, `fill-danger+hover`, `fill-danger+press`. A filled control carries one ink pair. Hue or neutral steps on it would read as a second state.
-- `tint-avatar`, `dag-running`, `dag-failed`, `dag-unknown`, `dag-partial`, `dag-awaiting`, `dag-stalled`, `dag-crashed`, `dag-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
+- `tint-avatar`, `workflow-running`, `workflow-failed`, `workflow-unknown`, `workflow-partial`, `workflow-awaiting`, `workflow-stalled`, `workflow-crashed`, `workflow-cycle`, `approval`, `tint-primary@mantle`, `tint-primary@base`, `tint-primary@raised`, `tint-info@crust`, `tint-info@mantle`, `tint-info@base`, `tint-info@raised`, `tint-success@crust`, `tint-success@mantle`, `tint-success@base`, `tint-success@raised`, `tint-warning@mantle`, `tint-warning@base`, `tint-warning@raised`, `tint-danger@crust`, `tint-danger@mantle`, `tint-danger@base`, `tint-danger@raised`, `tint-agent@mantle`, `tint-agent@base`, `tint-agent@raised`, `drop-target@mantle`, `drop-target@base`, `drop-target@term-unfocused`, `drop-target@term`, `drop-target@raised`, `file-drop@crust`, `file-drop@mantle`, `file-drop@base`, `file-drop@term-unfocused`, `file-drop@term`, `marquee@mantle`, `marquee@base`, `marquee@term-unfocused`, `marquee@term`, `split-zone@crust`, `split-zone@mantle`, `split-zone@base`. Controls do not sit on a tint. Put them on a neutral ground beside it.
 - `track`, `track-raised`. A track holds its thumb and nothing else.
 - `term-selection`, `term-cursor`. A terminal layer holds the cell ink only.
 - `crust+hover`, `crust+press`, `mantle+hover`, `mantle+press`, `base+hover`, `term-unfocused+hover`, `term+hover`, `base+press`, `term-unfocused+press`, `term+press`, `raised+hover`, `raised+press`, `on-raised+hover`, `on-raised+press`, `active+hover`, `active+press`. A progress or selection mark takes no hover state of its own.
@@ -1220,10 +1224,10 @@ Forbidden:
 | status dots on a selected row | latte | `status-dot-agent-active`, `status-dot-completion-active` | 0.111 | not needed |
 | Tag text | mocha | `tag-info-fg`, `tag-attached-fg` | 0.101 | not needed |
 | Tag text | latte | `tag-warning-fg`, `tag-attention-fg` | 0.063 | Every Tag carries a word. |
-| DAG states | mocha | `dag-status-ready`, `dag-status-succeeded` | 0.110 | not needed |
-| DAG states | latte | `dag-status-unknown`, `dag-status-partially-failed` | 0.063 | Every state carries a glyph and a word. |
-| DAG edges | mocha | `dag-edge-reduce`, `dag-edge-binding` | 0.041 | Every relation has its own dash pattern (dag-edge-dash-*). |
-| DAG edges | latte | `dag-edge-reduce`, `dag-edge-transition` | 0.070 | Every relation has its own dash pattern (dag-edge-dash-*). |
+| Workflow states | mocha | `workflow-status-ready`, `workflow-status-succeeded` | 0.110 | not needed |
+| Workflow states | latte | `workflow-status-unknown`, `workflow-status-partially-failed` | 0.063 | Every state carries a glyph and a word. |
+| Workflow edges | mocha | `workflow-edge-reduce`, `workflow-edge-binding` | 0.041 | Every relation has its own dash pattern (workflow-edge-dash-*). |
+| Workflow edges | latte | `workflow-edge-reduce`, `workflow-edge-transition` | 0.070 | Every relation has its own dash pattern (workflow-edge-dash-*). |
 | surface bed | mocha | `surface-bed-focused`, `surface-bed-unfocused` | 0.245 | not needed |
 | surface bed | latte | `surface-bed-focused`, `surface-bed-unfocused` | 0.095 | not needed |
 | surface focus edge | mocha | `surface-focus-edge-focused`, `surface-focus-edge-unfocused` | 0.602 | not needed |
@@ -1583,6 +1587,7 @@ Sits on: `raised`
 | label.chosen | `menu-item-selected-fg` | rest | `raised` | 8.69 · 7.57 |
 | label.chosen | `menu-item-fg-hover` | hover, press | `raised+hover` | 6.82 · 6.36 |
 | label.chosen | `menu-item-fg-hover` | keyboard-active | `active` | 4.62 · 5.40 |
+| fill, fill.danger, fill.chosen | none (no paint, no role) | rest | `raised` | no target |
 | fill, fill.danger, fill.chosen | `surface-active` (state ground `active`, no role) | keyboard-active | `raised` | ΔE 0.153 · 0.099 ([section 7](#7-meaning)) |
 | label | `text-disabled` | disabled | `raised` | no target |
 | icon | `text-disabled` | disabled | `raised` | no target |
@@ -1590,7 +1595,7 @@ Sits on: `raised`
 | check | `text-disabled` | disabled | `raised` | no target |
 | label.chosen | `text-disabled` | disabled | `raised` | no target |
 
-The roleless state-ground checks `fill`, `fill.danger` and `fill.chosen` match only the `surface-active` token for the `active` state ground (section 3, State grounds) on the keyboard-active plain row, danger row and selected option, respectively, so substituting the hover tint fails as a wrong fill. These fills are state grounds held to the state ground pass mark in [section 7](#7-meaning), and the contrast grades in [section 5](#5-roles-and-grades) apply only to the inks drawn on them. Against `raised`, the fills measure 1.88 / 1.40 in contrast and 0.153 / 0.099 in OKLab ΔE, Mocha then Latte. A keyboard-active danger row uses the row ink `menu-item-part-fg-active` for its label and icon because no danger hue reaches 4.5:1 on `surface-active`.
+The roleless state-ground checks `fill`, `fill.danger` and `fill.chosen` match only the `surface-active` token for the `active` state ground (section 3, State grounds) on the keyboard-active plain row, danger row and selected option, respectively, so substituting the hover tint fails as a wrong fill. These fills are state grounds held to the state ground pass mark in [section 7](#7-meaning), and the contrast grades in [section 5](#5-roles-and-grades) apply only to the inks drawn on them. Against `raised`, the fills measure 1.88 / 1.40 in contrast and 0.153 / 0.099 in OKLab ΔE, Mocha then Latte. A keyboard-active danger row uses the row ink `menu-item-part-fg-active` for its label and icon because no danger hue reaches 4.5:1 on `surface-active`. At rest the same three parts paint nothing: their rows carry no token, and the held row of the fallback menu, a row under a still pointer while the keys hold the highlight, is checked against them, so a hold that lets the hover tint through fails as a fill where none belongs.
 
 ### AutoComplete row
 
@@ -2078,6 +2083,66 @@ Sits on: `mantle`
 | label | `text-on-active-hover` | selected+hover, selected+press | `active+hover`, `active+press` | 4.97 · 4.74 |
 | mirror | `accent-remote-on-active` | selected+hover, selected+press | `active+hover`, `active+press` | 3.19 · 3.04 |
 
+### Bar reopen button
+
+Sits on: `crust`, `mantle`, `base`, `raised`, `term`, `term-unfocused`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| glyph | `bar-reopen-fg` | rest, hover, press | `raised`, `raised+hover`, `raised+press` | 4.85 · 3.12 |
+| edge | `bar-reopen-border` | rest, hover, press | `raised`, `raised+hover`, `raised+press` | no target |
+
+The tab a collapsed bar leaves on the work area's edge. It has its own fill, `bar-reopen-bg`, so its glyph reads that fill in every state, whatever the work area draws under it: a tab strip, a surface or the status bar. Hover and press wash the fill with `bar-reopen-bg-hover` and `bar-reopen-bg-press`. The edge runs on the three sides off the window edge. It casts no shadow. The app gives it no keyboard stop, so the contract has no focus row.
+
+### Plugin widget (stopped)
+
+Sits on: `mantle`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| glyph | `accent-warning-raised` | rest | `mantle` | 13.81 · 6.65 |
+| name | `text-secondary` | rest | `mantle` | 9.91 · 5.14 |
+| label | `accent-warning-raised` | rest | `mantle` | 13.81 · 6.65 |
+
+The form Tasty draws in a plugin's widget when the plugin stops, on the bar's ground: the warning glyph and the plugin's name, then Runtime error. It has no press of its own, so the contract has no hover or focus row.
+
+### Bars picture edge
+
+Sits on: `mantle`, `crust`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| chip | `text-secondary-raised` | rest, selected, focus | `raised` | 7.1 · 5.17 |
+| line | `accent-primary` | selected | `mantle`, `crust` | 8.34 · 3.71 |
+| ring | `border-focus` | focus | `mantle`, `crust` | 8.34 · 3.71 |
+| slot | `border-control` | rest, focus, selected | `crust` | 3.84 · 3.29 |
+| plus | `text-muted` | rest, focus, selected | `crust` | 8.42 · 4.73 |
+
+An edge of the window picture in Settings › Appearance › Bars. A bar that is on is drawn on `mantle` with its widgets as chips on `raised`; an edge with no bar is a dashed slot on the picture's `crust`. The chosen edge, a bar or a slot, takes an inset accent line; keyboard focus draws the control ring inside the edge's border and that line with a gap of at least 1px.
+
+### Bars widget row
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| index | `text-muted` | rest | `base` | 7.37 · 5.53 |
+| name | `text-secondary` | rest | `base` | 9.26 · 5.53 |
+| index, name | `state-disabled-fg` | disabled | `base` | no target |
+| separator | `separator` | rest, disabled | `base` | no target |
+
+A widget's row under the chosen bar. The rows of a bar that is off stay and draw disabled. Its Select, length field and buttons keep their own contracts.
+
+### Toolbar preview
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| frame | `border-default` | rest | `base` | no target |
+
+The chosen toolbar drawn as its bar draws it, in Settings › Appearance › Toolbars. Its frame is a partition outline (`border-partition`), not one of the `border-frame` places. Its items keep the toolbar item contracts (Button.ghost).
+
 ### Status bar
 
 Sits on: `crust`, `mantle`
@@ -2118,99 +2183,99 @@ Sits on: `base`
 | text | `modhint-role-text-fg` | rest | `active` | 4.62 · 5.40 |
 | glyph | `modhint-role-fg` | rest | `active` | 4.17 · 4.20 |
 
-### DAG node
+### Workflow node
 
 Sits on: `base`
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
-| title | `dag-node-fg` | rest | `raised` | 8.69 · 5.17 |
-| meta | `dag-node-meta-fg` | rest | `raised` | 5.65 · 5.17 |
-| edge | `dag-node-border` | rest | `raised` | no target |
+| title | `workflow-node-fg` | rest | `raised` | 8.69 · 5.17 |
+| meta | `workflow-node-meta-fg` | rest | `raised` | 5.65 · 5.17 |
+| edge | `workflow-node-border` | rest | `raised` | no target |
 | title | `text-on-active` | hover | `raised+hover` | 6.82 · 6.36 |
 | meta | `text-on-active` | hover | `raised+hover` | 6.82 · 6.36 |
 | edge | `border-strong` | hover | `raised+hover` | no target |
 
-### DAG node.running
+### Workflow node.running
 
 Sits on: `base`
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
-| title | `text-on-active` | rest | `dag-running` | 6.35 · 6.32 |
-| meta | `dag-node-meta-status-fg` | rest | `dag-running` | 6.35 · 6.32 |
-| status | `dag-status-running-label` | rest | `dag-running` | 4.92 · 4.92 |
-| glyph | `dag-status-running` | rest | `dag-running` | 4.36 · 4.49 |
+| title | `text-on-active` | rest | `workflow-running` | 6.35 · 6.32 |
+| meta | `workflow-node-meta-status-fg` | rest | `workflow-running` | 6.35 · 6.32 |
+| status | `workflow-status-running-label` | rest | `workflow-running` | 4.92 · 4.92 |
+| glyph | `workflow-status-running` | rest | `workflow-running` | 4.36 · 4.49 |
 
-### DAG node.failed
-
-Sits on: `base`
-
-| Part | Token | States | Ground | Lowest, Mocha · Latte |
-|---|---|---|---|---|
-| title | `text-on-active` | rest | `dag-failed` | 7.05 · 6.32 |
-| meta | `dag-node-meta-status-fg` | rest | `dag-failed` | 7.05 · 6.32 |
-| status | `dag-status-failed-label` | rest | `dag-failed` | 5.47 · 4.90 |
-| glyph | `dag-status-failed` | rest | `dag-failed` | 4.41 · 4.01 |
-
-### DAG node.unknown
+### Workflow node.failed
 
 Sits on: `base`
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
-| title | `text-primary` | rest | `dag-unknown` | 6.62 · 4.87 |
-| meta | `dag-node-meta-status-fg` | rest | `dag-unknown` | 6.62 · 7.13 |
-| status | `dag-status-unknown-label` | rest | `dag-unknown` | 7.54 · 5.61 |
-| glyph | `dag-status-unknown` | rest | `dag-unknown` | 7.54 · 4.93 |
+| title | `text-on-active` | rest | `workflow-failed` | 7.05 · 6.32 |
+| meta | `workflow-node-meta-status-fg` | rest | `workflow-failed` | 7.05 · 6.32 |
+| status | `workflow-status-failed-label` | rest | `workflow-failed` | 5.47 · 4.90 |
+| glyph | `workflow-status-failed` | rest | `workflow-failed` | 4.41 · 4.01 |
 
-### DAG node.partially-failed
-
-Sits on: `base`
-
-| Part | Token | States | Ground | Lowest, Mocha · Latte |
-|---|---|---|---|---|
-| title | `text-primary` | rest | `dag-partial` | 6.77 · 4.68 |
-| meta | `dag-node-meta-status-fg` | rest | `dag-partial` | 6.77 · 6.85 |
-| status | `dag-status-partially-failed-label` | rest | `dag-partial` | 5.53 · 5.88 |
-| glyph | `dag-status-partially-failed` | rest | `dag-partial` | 5.53 · 4.62 |
-
-### DAG node.awaiting
+### Workflow node.unknown
 
 Sits on: `base`
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
-| title | `text-primary` | rest | `dag-awaiting` | 6.30 · 4.82 |
-| meta | `dag-node-meta-status-fg` | rest | `dag-awaiting` | 6.30 · 7.05 |
-| status | `dag-phase-awaiting-label` | rest | `dag-awaiting` | 7.17 · 5.56 |
-| glyph | `dag-phase-awaiting` | rest | `dag-awaiting` | 7.17 · 5.56 |
+| title | `text-primary` | rest | `workflow-unknown` | 6.62 · 4.87 |
+| meta | `workflow-node-meta-status-fg` | rest | `workflow-unknown` | 6.62 · 7.13 |
+| status | `workflow-status-unknown-label` | rest | `workflow-unknown` | 7.54 · 5.61 |
+| glyph | `workflow-status-unknown` | rest | `workflow-unknown` | 7.54 · 4.93 |
 
-### DAG runner badge.stalled
-
-Sits on: `base`
-
-| Part | Token | States | Ground | Lowest, Mocha · Latte |
-|---|---|---|---|---|
-| label | `dag-runner-stalled-fg` | rest | `dag-stalled` | 7.54 · 5.61 |
-
-### DAG runner badge.crashed
+### Workflow node.partially-failed
 
 Sits on: `base`
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
-| label | `dag-runner-crashed-fg` | rest | `dag-crashed` | 5.47 · 4.90 |
+| title | `text-primary` | rest | `workflow-partial` | 6.77 · 4.68 |
+| meta | `workflow-node-meta-status-fg` | rest | `workflow-partial` | 6.77 · 6.85 |
+| status | `workflow-status-partially-failed-label` | rest | `workflow-partial` | 5.53 · 5.88 |
+| glyph | `workflow-status-partially-failed` | rest | `workflow-partial` | 5.53 · 4.62 |
 
-### DAG cycle notice
+### Workflow node.awaiting
 
 Sits on: `base`
 
 | Part | Token | States | Ground | Lowest, Mocha · Latte |
 |---|---|---|---|---|
-| label | `dag-cycle-fg` | rest | `dag-cycle` | 8.90 · 7.26 |
+| title | `text-primary` | rest | `workflow-awaiting` | 6.30 · 4.82 |
+| meta | `workflow-node-meta-status-fg` | rest | `workflow-awaiting` | 6.30 · 7.05 |
+| status | `workflow-phase-awaiting-label` | rest | `workflow-awaiting` | 7.17 · 5.56 |
+| glyph | `workflow-phase-awaiting` | rest | `workflow-awaiting` | 7.17 · 5.56 |
 
-### DAG empty state
+### Workflow runner badge.stalled
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| label | `workflow-runner-stalled-fg` | rest | `workflow-stalled` | 7.54 · 5.61 |
+
+### Workflow runner badge.crashed
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| label | `workflow-runner-crashed-fg` | rest | `workflow-crashed` | 5.47 · 4.90 |
+
+### Workflow cycle notice
+
+Sits on: `base`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| label | `workflow-cycle-fg` | rest | `workflow-cycle` | 8.90 · 7.26 |
+
+### Workflow empty state
 
 Sits on: `term`, `term-unfocused`, `base`
 
@@ -2382,6 +2447,7 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | Sidebar tree row | `tree-row-height` 22px | `workspace-row-padding-x` 8px | `icon-size-sm` 14px | Body | Left | Ellipsis |
 | Sidebar category band | `tree-row-height` 22px | `sidebar-category-header-pad-x` 8px | `icon-size-xs` 12px | Caption, 600 | Left, count right | Ellipsis |
 | Status bar | `status-bar-height` 24px | `space-sm` 8px | `statusbar-glyph-size` 12px | Caption | Left and right groups | Items drop by the collapse order |
+| Bar reopen button | `bar-reopen-length` 24px along the edge, `bar-reopen-depth` 16px out of it | `bar-reopen-edge-inset` 4px, `bar-reopen-corner-inset` 20px | `bar-reopen-icon-size` 12px | - | Flush to the work area’s edge | - |
 | Surface focus edge | `surface-focus-edge-width` 2px | - | - | - | Full leaf width, top of the leaf | - |
 | Address bar | `html-address-bar-height` 40px | `html-address-bar-padding-x` 8px | `icon-size-sm` 14px | Body in a 28 field | Center | Middle of path, then Forward drops |
 | In-surface toolbar | `toolbar-height` 32px | `space-sm` 8px | `icon-size-md` 16px | Body | Center | Items fold into More |
@@ -2400,7 +2466,7 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | Modifier hint row | `modhint-row-min-height` 24px | `space-sm` 8px | `icon-size-sm` 14px | Caption | Left | Ellipsis |
 | Notification item | - | `notification-item-pad-x` 12px | `notification-item-glyph-size` 14px | Body title, caption body, micro meta | Top left | Clamps to notification-item-body-lines |
 | File picker row | `tree-row-height` 22px | `fp-inset-start` 12px | `icon-size-md` 16px | Body, mono micro meta | Left, size and date right | Ellipsis |
-| DAG row | `dag-row-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, caption | Left | Ellipsis |
+| Workflow row | `workflow-row-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, caption | Left | Ellipsis |
 | Keycap, Tag, Badge | `kbd-size` 16px | `tag-padding-x` 8px | - | Micro | Center | No wrap, no ellipsis in keycaps |
 
 **Density.** One density. The UI scale multiplies it as a whole, except hairlines and fixed host chrome, which stay outside the scale.
@@ -2448,7 +2514,7 @@ The keys in the table are the color fields a theme file can set. `label` and `is
 
 - **Component backing.** For a `components` row, put the row's `host` under the ground's stack unless the stack already holds that `host`. This includes a `host` equal to the row's `ground`. It also includes a `host` at the root of the chain, such as `base` under `base+hover`. A `host` has no `parents`. For `Button.primary`, `fill-primary` has no `parents`. Its `#00000080` fill gives `#000000` on a black host and `#7f7f7f` on a white host.
 - **Matrix backing.** A `matrix` cell has no `host`. Measure the ground on its own stack. This also applies to a ground that sits elsewhere, such as `base` as a modal frame over a scrim. Each ground ID enters a stack once.
-- **Terminal layers.** `term-selection` and `term-cursor` have no `parents`. They always sit on a terminal bed. A `components` row with `term` or `term-unfocused` as its `host` uses that `host` as its only bed ID. Place the `host` by **Component backing**. Each ground ID enters the stack once. This includes a `host` equal to the `ground`. Measure the row once on that bed. Measure a stack rooted at `term-selection` or `term-cursor` twice only for a `matrix` cell with no `host`. Measure it once over each terminal bed. Each measurement adds a constraint row at the cell's grade. The stack's use determines which color the bed reads. Tasty uses only the row's stack and the ink name written in that row to decide whether it measures terminal cells. The ink name comes from `components[].token` or `matrix[].result`. A row measures terminal cells when its stack holds a terminal bed under `term-selection`, `term-cursor` or a match ground. A row also measures terminal cells when its own ink name is a `surfaces.terminal` ink token, as in a default cell ink row. A joined alias pool receives each row's constraint as resolved by this rule. In the current file, these are exactly the `Terminal` and `Terminal (unfocused)` contract rows and the `matrix` cells over a terminal layer. A stack that measures terminal cells reads the step 3 bed value from `surfaces.terminal`. Otherwise, a `Markdown document` contract row reads the step 3 bed value from `surfaces.markdown`. Use the original `components` row before alias pooling. Its `component` is `Markdown document` and its `host` is `term` or `term-unfocused`. In the current file, body, quote, find hit and find current each have a row on both beds. In either lookup, `term` reads `focused_bg` and `term-unfocused` reads `unfocused_bg`. Every other stack reads the ground's own `token` for `term` or `term-unfocused`, whether the ID appears as the `host` or as the ground. The `token` for `term` is `surface-terminal-focused-bg`. The `token` for `term-unfocused` is `surface-bed-unfocused`. Markdown, explorer and the DAG canvas share the `term` and `term-unfocused` ground IDs. The `Markdown table` and `Markdown table header` rows carry `md-` inks and use those same IDs, reading the ground's own `token` for the bed color just as explorer and the DAG empty state glyph do. Only `Markdown document` rows read `surfaces.markdown` for the bed color, regardless of the `md-` prefix. A `Markdown document` find row composites its own ground over its bed. `match@base` and `match-active@base` sit on `base` without a terminal bed. Composite grounds in the paint order of [section 4](#4-location-map). A cursor fill replaces the selection on the same cell. `term-cursor` composites over the bed. A match fill composites over the selection or the cursor. The bed under `term-selection` or `term-cursor` stays out of the ink measurement only while that fill is opaque, as it is in Mocha and Latte. An overlap with no row of its own in `matrix` or `components` adds no constraint. The vi cursor under the active match is one such overlap. Its contrast in a user theme is outside the guarantee. Cell grounds the running program picks are also outside the guarantee.
+- **Terminal layers.** `term-selection` and `term-cursor` have no `parents`. They always sit on a terminal bed. A `components` row with `term` or `term-unfocused` as its `host` uses that `host` as its only bed ID. Place the `host` by **Component backing**. Each ground ID enters the stack once. This includes a `host` equal to the `ground`. Measure the row once on that bed. Measure a stack rooted at `term-selection` or `term-cursor` twice only for a `matrix` cell with no `host`. Measure it once over each terminal bed. Each measurement adds a constraint row at the cell's grade. The stack's use determines which color the bed reads. Tasty uses only the row's stack and the ink name written in that row to decide whether it measures terminal cells. The ink name comes from `components[].token` or `matrix[].result`. A row measures terminal cells when its stack holds a terminal bed under `term-selection`, `term-cursor` or a match ground. A row also measures terminal cells when its own ink name is a `surfaces.terminal` ink token, as in a default cell ink row. A joined alias pool receives each row's constraint as resolved by this rule. In the current file, these are exactly the `Terminal` and `Terminal (unfocused)` contract rows and the `matrix` cells over a terminal layer. A stack that measures terminal cells reads the step 3 bed value from `surfaces.terminal`. Otherwise, a `Markdown document` contract row reads the step 3 bed value from `surfaces.markdown`. Use the original `components` row before alias pooling. Its `component` is `Markdown document` and its `host` is `term` or `term-unfocused`. In the current file, body, quote, find hit and find current each have a row on both beds. In either lookup, `term` reads `focused_bg` and `term-unfocused` reads `unfocused_bg`. Every other stack reads the ground's own `token` for `term` or `term-unfocused`, whether the ID appears as the `host` or as the ground. The `token` for `term` is `surface-terminal-focused-bg`. The `token` for `term-unfocused` is `surface-bed-unfocused`. Markdown, explorer and the workflow canvas share the `term` and `term-unfocused` ground IDs. The `Markdown table` and `Markdown table header` rows carry `md-` inks and use those same IDs, reading the ground's own `token` for the bed color just as explorer and the workflow empty state glyph do. Only `Markdown document` rows read `surfaces.markdown` for the bed color, regardless of the `md-` prefix. A `Markdown document` find row composites its own ground over its bed. `match@base` and `match-active@base` sit on `base` without a terminal bed. Composite grounds in the paint order of [section 4](#4-location-map). A cursor fill replaces the selection on the same cell. `term-cursor` composites over the bed. A match fill composites over the selection or the cursor. The bed under `term-selection` or `term-cursor` stays out of the ink measurement only while that fill is opaque, as it is in Mocha and Latte. An overlap with no row of its own in `matrix` or `components` adds no constraint. The vi cursor under the active match is one such overlap. Its contrast in a user theme is outside the guarantee. Cell grounds the running program picks are also outside the guarantee.
 - **Bottom layer.** After building the stack, treat a translucent bottom layer as opaque for the reference color. Use its RGB at full alpha. This covers a translucent `host` and a translucent `matrix` root that sits on more than one surface. This covers a `#RRGGBBAA` root in a user's TOML and window background opacity. The contrast on screen in those cases is outside the guarantee. No other rule adds a backing.
 
 **Unset active match ink.** Step 3 of **Resolution order** uses this derivation for an unset `search_match_active_fg`. Use the 8-bit rule at the top of this page. Settle the step 3 values of `search-match-active-bg`, `base` and `text` before the first composite. Use those values for the reference color and both candidates. Composite the current `search-match-active-bg` over `base`. If `base` is translucent, apply the bottom layer rule under **Resolve the ground.** The composite is the reference color. Composite each candidate, `base` and `text`, over the reference color. Use each candidate's alpha as its token gives it. Measure each composite against the reference color. Choose the candidate with the larger contrast. On a tie, choose `base`. Keep the chosen candidate with its alpha. The chosen candidate is the canonical value before fitting for `search-match-active-fg`.
@@ -2460,7 +2526,7 @@ Keep `v` if all its constraints pass or it has none. Otherwise move its lightnes
 1. Try each integer `t` from 1 to 100. Mix each sRGB channel of `v` with the pole channel at `t` percent and keep `v`'s alpha. For opaque ink this is the existing `color-mix`. Composite translucent ink over the resolved ground before measuring. Use the 8-bit rule at the top of this page and take the smallest `t` that passes every row at its own grade.
 2. If no candidate passes, repeat from `v` toward the opposite pole. If that search also fails, keep `v`.
 
-**Order.** Grounds and other token formulas read canonical values. In a user theme, these are the step 3 values under **Resolution order**. The DAG success block fill mixes the canonical `accent-success-raised`. An off switch paints `switch-track-bg` from canonical `border-control`. It judges `control-thumb` on that track. `switch-track-raised-bg` and `border-control-raised` work the same way. Once step 3 values are settled, grounds stay fixed and the order of R1 fitting makes no difference. R1 adds no constant or token.
+**Order.** Grounds and other token formulas read canonical values. In a user theme, these are the step 3 values under **Resolution order**. The workflow success block fill mixes the canonical `accent-success-raised`. An off switch paints `switch-track-bg` from canonical `border-control`. It judges `control-thumb` on that track. `switch-track-raised-bg` and `border-control-raised` work the same way. Once step 3 values are settled, grounds stay fixed and the order of R1 fitting makes no difference. R1 adds no constant or token.
 
 **Limits.** One fitted ink value serves all its allowed grounds. The hardest ground can move the ink further than the others need. This is over-fitting. If `text-on-accent` has no value that passes on all its user fills, R1 keeps its canonical value. Tints made with opacity at the place of use and outside composite surfaces are outside R1.
 
@@ -2502,7 +2568,7 @@ The measurement rule for text a user reads to act belongs to the built-in checks
 | `titlebar-traffic-*, accent-macos-*` | `os-window-controls` | OS window controls keep OS colors. |
 | `state-dim-opacity, banner-recessed-opacity` | `dimmed` | A list behind an open editor or a banner behind another banner is inert and comes back. Anything a user still reads or selects takes an ink with a grade, not opacity. |
 | `content under scrim` | `under-scrim` | Inert while the modal is open. |
-| `dag-canvas-dot` | `decorative-grid` | Decorative grid. The canvas reads without it. |
+| `workflow-canvas-dot` | `decorative-grid` | Decorative grid. The canvas reads without it. |
 | `titlebar-csd-radius` | not contrast | Window corner follows the OS window shape, 8px. |
 | `font-size-brand-*, font-size-prose-h1, font-size-term*` | not contrast | Brand, rendered content and terminal cell are outside the 14px UI cap. |
 | `control-height-tree 22` | not contrast | The tree row is the one off-grid height. It is the system constant. |
@@ -2518,7 +2584,7 @@ Before an exception or a no-grade mark goes on anything, ask: is this inert, dec
 When a new UI needs a cell that is forbidden or missing:
 
 1. Do not pick a value in the widget. Ask for the change with a design request.
-2. The designer adds the ground, role or cell. New values are new tokens. A token is never renamed or removed.
+2. The designer adds the ground, role or cell. New values are new tokens. A token is never renamed or removed, except in work that the request names a token refactor (a naming cleanup or a merge of tokens): that commit moves every use in the repository (token CSS, `tasty.tokens.json`, `ground-ink-rules.json`, the gallery, the UI kits, the check scripts and the docs), keeps no alias for an old name, lists every old name with its new name in the commit message, and the implementing side updates its vendor copy in tasty from that commit.
 3. The designer updates `ground-ink-rules.json` in the same commit as the tokens. Every new token gets a class. Run `scripts/design-tokens/verify_ground_ink_tokens.py` to check the rules' token list against the token CSS.
 4. Recompute every cell in both themes. Below grade or unclassified means it is not finished.
 5. Add the case to `gallery/rules/index.jsx` if it is a new ground, and to `gallery/rules-map/index.jsx` if it is a new nesting.
@@ -2530,7 +2596,7 @@ A new exception follows the same path and needs a reason a reader can check. "It
 
 The gallery is the canon the app follows, and the check reads it rendered, in Mocha and in Latte, as `gallery/README.md` lays out.
 
-- **A frozen state cell** identifies its contract with `data-contract`, `data-state` and `data-host`. It can use `data-parts` to cover selected parts. The gallery check verifies row coverage and measures each selected part against its token and grade. See `measureGallery()` in [`scripts/contrast-gallery.mjs`](../scripts/contrast-gallery.mjs), `run()` in [`scripts/check-contrast.mjs`](../scripts/check-contrast.mjs) and `selectParts()`, `validateParts()` and `expectedTheme()` in [`scripts/contrast-page.mjs`](../scripts/contrast-page.mjs).
+- **A frozen state cell** identifies its contract with `data-contract`, `data-state` and `data-host`. It can use `data-parts` to cover selected parts. The gallery check verifies row coverage and measures each selected part against its token and grade. A row with no token says the part paints nothing in that state, and the check expects no paint there. See `measureGallery()` in [`scripts/contrast-gallery.mjs`](../scripts/contrast-gallery.mjs), `run()` in [`scripts/check-contrast.mjs`](../scripts/check-contrast.mjs) and `selectParts()`, `validateParts()` and `expectedTheme()` in [`scripts/contrast-page.mjs`](../scripts/contrast-page.mjs).
 - **Everything else on a gallery page** is measured too: text at 4.5, glyphs at 3. Opacity is composited into the ink. It never excludes anything. Individual below-grade and wrong-ink records for site rows in the shared UI also fail the gallery check (see `chromeFailures()` in [`scripts/contrast-site.mjs`](../scripts/contrast-site.mjs) and its tests in [`scripts/contrast-page.test.mjs`](../scripts/contrast-page.test.mjs)).
 - **Ground scope.** A specimen names a role, such as `text-muted`, and sits on a ground. `gallery/parts/specimen.css` re-points the role tokens inside a `surface-raised`, `surface-active`, `surface-hover` or hover-wash fill to the [matrix](#6-matrix) cell for that ground. It mirrors the matrix, it does not widen it. The app has no scope: it reads the cell directly. Frozen state cells are outside the scope, they read the row token.
 - **Tier 1 specimens.** `gallery/foundations` and `gallery/tokens` paint primitive color tokens where the primitives themselves are the subject, in a chip with no ink on it. This documents the tier and does not widen it: UI reads no primitive. Text beside a chip is measured as usual.
@@ -2570,7 +2636,7 @@ The site's landing, guide and design pages use the same grounds, roles and table
 
 **Tables.** Every table in a guide page sits in `.table-wrap`: the 1px frame, the `mantle` head and the sideways scroll on a narrow screen. Inline code in a table wraps only where its own text allows, such as at a space or a hyphen, and a token wider than the room scrolls the table instead of splitting. File names, plugin IDs and environment variables follow the same rule. Japanese and Chinese cells keep a `10em` floor, because their prose can break after any character and the column would otherwise collapse. Inline code outside a table may still split inside a token, so a long one cannot push the page wider.
 
-**Scroll frames.** On the site's own pages, `.table-wrap`, `.anat-window`, `.anat-settings` and `pre.astro-code` take focus with Tab (`tabindex="0"`). This lets keyboard readers scroll sideways when the content is wider than the frame. They get the same 2px solid `border-focus` outline as links and buttons, 2px outside the frame on `base`.
+**Scroll frames.** On the site's own pages, `.table-wrap`, `.anat-window`, `.anat-settings` and `pre.astro-code` take focus with Tab (`tabindex="0"`). This lets keyboard readers scroll sideways when the content is wider than the frame. They get the same 2px solid `border-focus` outline as links and buttons, 2px outside the frame on `base`. In the landing page's app window, a pane's scroll box (`.tasty-scroll`) takes Tab when its content overflows, as the browser makes it, and the active tab takes Tab too. The pane and the tab row clip what is drawn outside them, so both rings sit inside, over the box's own edge: the scroll box's ring on the pane's bed, `term`, and the tab's ring on the tab's `raised` fill. The window clips its status bar the same way at its bottom edge, so the bar's palette chip and theme toggle (`.shell__status button`) take their rings inside too, on the bar's `crust`. The pane's rounded corner, 3px of radius inside its 1px border, clips further in where the scroll box reaches the pane's bottom, so the scroll box's ring stands one border width further in, its outer edge 1px inside the box, where its square corner clears the curve. The guide and design sidebar (`.sidebar`), the narrow menu drawer, which is the same sidebar, and the contents list (`.toc`) scroll as well, and their overflow clips a ring drawn outside an item at their edge. Their links and section heads take the ring inside, 2px in with square corners, on the item's own fill: `base` or `mantle`, `raised` under the pointer, and the current link's `tint-primary` over `base` in the sidebar and over `mantle` in the drawer.
 
 ### Site grounds
 
@@ -2645,7 +2711,7 @@ Contrast is the lowest across the row's grounds.
 | Contents list | `.toc__title, .toc a` | `base` | `text-muted` | `text-muted` | 7.37 · 5.53 |
 | Contents list, current | `.toc a[data-active]` | `base` | `text-primary` | `accent-primary-raised` | 7.79 · 7.34 |
 | Contents list bar, current | `.toc a[data-active]` | `base` | `selection-bar` | `accent-primary` | 7.79 · 4.34 |
-| Focus ring | `a, button, input, summary, .table-wrap, .anat-window, .anat-settings, pre.astro-code` | `base`, `mantle`, `raised` | `focus-ring` | `border-focus` | 5.97 · 3.18 |
+| Focus ring | `a, button, input, summary, .table-wrap, .anat-window, .anat-settings, pre.astro-code, .window .tasty-scroll, .window .shell__tabs .tasty-tab, .window .shell__status button, .sidebar a, .sidebar summary, .toc a` | `crust`, `base`, `mantle`, `raised`, `term`, `tint-primary@base`, `tint-primary@mantle` | `focus-ring` | `border-focus` | 5.97 · 3.18 |
 | Footer text | `.site-footer h4, .site-footer a, .site-footer__blurb, .site-footer__legal` | `mantle` | `text-muted` | `text-muted` | 7.89 · 5.14 |
 | Footer link, pointer over | `.site-footer a:hover` | `mantle` | `text-body` | `text-primary` | 12.14 · 6.57 |
 | Hero release word | `.hero__eyebrow` | `base` | `text-muted` | `text-muted` | 7.37 · 5.53 |

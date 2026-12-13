@@ -9,6 +9,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { launchBrowser } from "../../scripts/lib/browser-launch.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Han and kana take the regional forms of their language, so ja and zh-Hans have their own region of the family.
@@ -21,11 +22,11 @@ const FONTS = {
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || chromium.executablePath() });
-const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
-const cdp = await page.context().newCDPSession(page);
+const browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || chromium.executablePath() });
 
 try {
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
+  const cdp = await page.context().newCDPSession(page);
   for (const [lang, FONT] of Object.entries(FONTS)) {
     await page.goto(pathToFileURL(join(here, `tasty-share-${lang}.html`)).href, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);

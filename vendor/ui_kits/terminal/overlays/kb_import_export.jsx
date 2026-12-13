@@ -10,13 +10,17 @@ import { Icon } from "../chrome.jsx";
 import { useDraft } from "./settings_draft.jsx";
 import { bindingKeycap, endChildEscape } from "./shared.jsx";
 import { useKbpDrafts, kbpLabel, KBP_PLUGINS } from "./kb_plugins_subtab.jsx";
+import { SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx";
+import { subEventCopy } from "./sub_event_copy.js";
 
 // Tasty UI kit — Settings › Keybindings › Import / Export.
 // Borrows the Preset
 // drill-down skeleton (list-position entry → detail with a back bar whose RIGHT
 // slot holds Apply, over a diff grid) and adds three things Preset does not have:
-//   • GROUP HEADERS in the diff grid (4 groups: general combos / quick-switch /
-//     script bindings / plugin overrides) — a NEW axis on that table.
+//   • GROUP HEADERS in the diff grid (5 groups: general combos / quick-switch /
+//     script bindings / plugin overrides / sub events) — a NEW axis on that table.
+//     Sub events (2026-12-10): one row per slot, its value the whole slot (shortcut, action, key to send) on two
+//     lines; Apply writes the slot into the Sub events subtab's draft ("keybindings.sub_events").
 //   • A per-row SELECT column (partial apply — user decision §6-2).
 //   (The OPTION MIGRATION card was removed 2026-10-10 b12: Win / Super now record as `option`, so an
 //    option binding matches on every OS and nothing needs migrating.)
@@ -33,6 +37,9 @@ import { useKbpDrafts, kbpLabel, KBP_PLUGINS } from "./kb_plugins_subtab.jsx";
 
 
 const IE_FILE = "tasty-keybindings-2026-09-09.toml";
+
+// The imported file's sub event slots that differ from the subtab's sample (slot index → slot).
+const IE_SUB_EVENTS_IMPORTED = { 0: { keys: "ctrl+alt+1", action: "send_key", send: "q" }, 1: { keys: "ctrl+alt+pagedown", action: "next_tab" } };
 
 const IE_GROUPS = [
   { id: "general", label: "General bindings", rows: [
@@ -63,7 +70,21 @@ const IE_GROUPS = [
     { action: "Open clipboard viewer", plugin: "clipboard-viewer", cmd: "open", ov: { mode: "custom", keys: "ctrl+shift+y" } },
     { action: "Paste last entry as plain text", plugin: "clipboard-viewer", cmd: "paste-plain", ov: { mode: "inherit", source: "clipboard.paste" } },
   ] },
+  // One row per slot, all ten. sub: the slot's index; next: the imported slot. Current is the draft's slot (the Sub
+  // events subtab's sample). Slots 1 and 2 change, the other eight are the same.
+  { id: "subevents", label: subEventCopy("settings.keybindings.ie_group_sub_events"),
+    rows: SUB_EVENTS_SAMPLE.map((slot, i) => ({
+      action: subEventCopy("settings.keybindings.sub_event.slot_label", "en", i + 1).replace(/[:：]$/, ""), sub: i,
+      next: IE_SUB_EVENTS_IMPORTED[i] || slot,
+    })) },
 ];
+IE_GROUPS[4].rows.forEach((r) => { r.cur = SUB_EVENTS_SAMPLE[r.sub]; });
+
+// Two sub event slots as values: the same shortcut, action and key to send. The key counts for every action: a draft
+// keeps it when the action changes, and Apply writes the whole imported slot, so a differing key is a change to show.
+const ieSameSlot = (a, b) => !!a && !!b && ieKeys(a.keys) === ieKeys(b.keys) && a.action === b.action
+  && (a.send || "") === (b.send || "");
+const SUB_ACTION_KEY = { send_key: "action_send_key", next_tab: "action_next_tab", prev_tab: "action_prev_tab" };
 
 // Quick-switch modifier combos (non-macOS now includes option = Win / Super: 15 combos).
 const MODIFIER_COMBOS = ["Ctrl", "Alt", "Shift", "Ctrl+Alt", "Ctrl+Shift", "Alt+Shift", "Ctrl+Alt+Shift"];
@@ -91,8 +112,17 @@ const microCaps = { fontFamily: "var(--tasty-font-label)", fontSize: 10, textTra
 // keycap: how a combo is drawn, the window's platform rule (bindingKeycap), so Current and Imported read the same as
 // the Keybindings rows. A plugin row's line (kbpLabel) is drawn combo by combo the same way; its @source and None stay
 // as they are. It changes only the drawing: the rows compare and apply their values as written.
-function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur, isChanged = (g, r) => cur(g, r) !== r.next, keycap = (v) => v }) {
+function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel, cur = (g, r) => r.cur,
+  isChanged = (g, r) => (r.sub != null ? !ieSameSlot(cur(g, r), r.next) : cur(g, r) !== r.next), keycap = (v) => v }) {
   const lineKeycap = (line) => (line === "None" || line.startsWith("@") ? line : line.split(", ").map(keycap).join(", "));
+  // A sub event slot: its shortcut, then the action and (Send a key) the key to send under it.
+  const slotLine = (v) => (
+    <span style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-label-detail-gap)" }}>
+      <span>{v.keys ? lineKeycap(v.keys.split(",").map((k) => k.trim()).join(", ")) : "None"}</span>
+      <span style={{ fontSize: "var(--tasty-font-size-micro)" }}>{subEventCopy("settings.keybindings.sub_event." + SUB_ACTION_KEY[v.action])}{v.action === "send_key" ? " · " + (v.send ? keycap(v.send) : "None") : v.send ? " · " + keycap(v.send) : ""}</span>
+    </span>
+  );
+  const value = (r, v) => (r.sub != null ? slotLine(v) : r.plugin ? lineKeycap(v) : keycap(v));
   const head = { ...microCaps, color: "var(--tasty-text-muted)",
     padding: "0 var(--tasty-space-md) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" };
   const cell = { padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
@@ -146,9 +176,9 @@ function IeDiffTable({ groups, changedOnly, collapsed, onToggleGroup, sel, onSel
                     )}
                     {r.note && <span style={{ fontSize: 10, color: "var(--tasty-text-muted)" }}>{r.note}</span>}
                   </div>
-                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(cur(g, r)) : keycap(cur(g, r))}</div>
+                  <div style={{ ...cell, ...mono, color: "var(--tasty-text-muted)" }}>{value(r, cur(g, r))}</div>
                   <div style={{ ...cell, ...mono,
-                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{r.plugin ? lineKeycap(r.next) : keycap(r.next)}</div>
+                    color: r.blocked ? "var(--tasty-accent-warning-raised)" : changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{value(r, r.next)}</div>
                 </React.Fragment>
               );
             })}
@@ -310,8 +340,11 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
   const [bindings, setBindings] = useDraft("keybindings.bindings", seedBindings || {});
   // The Plugins subtab's draft, with its Save step, so Save keeps an applied plugin row without that subtab opened.
   const [, pluginDrafts, setPluginDrafts] = useKbpDrafts();
+  // The Sub events subtab's draft, so an applied slot shows there and Save keeps it.
+  const [subSlots, setSubSlots] = useDraft("keybindings.sub_events", SUB_EVENTS_SAMPLE);
   const pluginKey = (r) => r.plugin + "/" + r.cmd;
   const cur = (g, r) => {
+    if (r.sub != null) return subSlots[r.sub];
     if (!r.plugin) return bindings[r.action] ?? r.cur;
     // The override in effect: the draft's (which starts from the saved one), else the manifest default.
     return kbpLabel(pluginDrafts[pluginKey(r)] ?? ieManifest(r));
@@ -324,14 +357,17 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
 
   const total = IE_GROUPS.reduce((n, g) => n + g.rows.length, 0);
   // A plugin row compares override values, not lines: the draft's override (none when absent) against the imported one.
-  const isChanged = (g, r) => (r.plugin ? !ieSameOverride(pluginDrafts[pluginKey(r)], r.ov) : cur(g, r) !== r.next);
+  const isChanged = (g, r) => (r.sub != null ? !ieSameSlot(cur(g, r), r.next)
+    : r.plugin ? !ieSameOverride(pluginDrafts[pluginKey(r)], r.ov) : cur(g, r) !== r.next);
   const changed = IE_GROUPS.reduce((n, g) => n + g.rows.filter((r) => isChanged(g, r)).length, 0);
   const picked = IE_GROUPS.reduce((n, g) => n + g.rows.filter((r) => sel[g.id + r.action] !== false).length, 0);
   // Apply writes every selected row: a general row's imported combo, a plugin row's imported override as it is, so a
   // plugin row with no override gains one even when its keys are the manifest's.
   const toApply = IE_GROUPS.flatMap((g) => g.rows.filter((r) => sel[g.id + r.action] !== false));
   const apply = () => {
-    setBindings((b) => ({ ...b, ...Object.fromEntries(toApply.filter((r) => !r.plugin).map((r) => [r.action, r.next])) }));
+    setBindings((b) => ({ ...b, ...Object.fromEntries(toApply.filter((r) => !r.plugin && r.sub == null).map((r) => [r.action, r.next])) }));
+    const slots = toApply.filter((r) => r.sub != null);
+    if (slots.length) setSubSlots((list) => list.map((x, i) => (slots.find((r) => r.sub === i) || { next: x }).next));
     setPluginDrafts((d) => ({ ...d, ...Object.fromEntries(toApply.filter((r) => r.plugin)
       .map((r) => [pluginKey(r), r.ov])) }));
     onFlash && onFlash("Applied to draft — press Save to commit");
@@ -402,7 +438,7 @@ function KbImportExportSubtab({ variant = "ready", onFlash, failLine = 1, failCa
             you see what changes first.
           </p>
           <IeActionRow glyph="download" title="Export"
-            desc="Writes every binding — general, quick switch, script bindings and plugin overrides — to one file."
+            desc={subEventCopy("settings.keybindings.ie_export_desc")}
             action={<Button variant="secondary" size="sm" data-ie-action="export" disabled={!!exportError} onClick={() => setPicker("export")}>Export…</Button>}
             notice={exportError && (<>
               <div style={{ borderRadius: "var(--tasty-radius)", padding: "var(--tasty-kb-ie-notice-inset)",

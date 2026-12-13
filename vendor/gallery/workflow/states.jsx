@@ -1,21 +1,21 @@
 // Which contracts of tokens/ground-ink-rules.json this page owns, by specimen. See gallery/coverage.md.
 export const STATES = {
   "task-node-every-execution-state": [
-    "DAG node",
-    "DAG node.running",
-    "DAG node.failed",
-    "DAG node.partially-failed"
+    "Workflow node",
+    "Workflow node.running",
+    "Workflow node.failed",
+    "Workflow node.partially-failed"
   ],
   "running-phase-only-awaiting-input-gets-its-own-look": [
-    "DAG node.unknown",
-    "DAG node.awaiting"
+    "Workflow node.unknown",
+    "Workflow node.awaiting"
   ],
   "host-runner-state": [
-    "DAG runner badge.stalled",
-    "DAG runner badge.crashed"
+    "Workflow runner badge.stalled",
+    "Workflow runner badge.crashed"
   ],
   "empty-states-and-the-cycle-warning": [
-    "DAG cycle notice",
-    "DAG empty state"
+    "Workflow cycle notice",
+    "Workflow empty state"
   ]
 };

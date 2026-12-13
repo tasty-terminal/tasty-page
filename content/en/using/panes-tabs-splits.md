@@ -1,4 +1,4 @@
-<!-- source-hash: f1b0f3148fc0 -->
+<!-- source-hash: a0e863f30995 -->
 # Panes, tabs, and splits
 
 Tasty’s pane splits create areas with independent tab switching, while surface splits divide views that stay together within one tab. Choose either level to build the layout you need.
@@ -113,7 +113,7 @@ The mark goes away when the move is done, when you cut something else, or when t
 
 ## Changing the kind
 
-Press `Alt+'` and the **Surface Type** popup appears. It changes the current Surface, in place, to **Terminal** · **Explorer** · **Markdown** · **HTML...** · **Image** · **DAG**. Choose with the arrow keys and `Enter`, or with the letter shown at the right end of the row. A row without a letter is chosen with the arrow keys or a click. The current kind is not in the list. The button in the middle of an empty Surface is the same popup. Each surface can open its own popup, including in different tabs or splits.
+Press `Alt+'` and the **Surface Type** popup appears. It changes the current Surface, in place, to **Terminal** · **Explorer** · **Markdown** · **HTML...** · **Image** · **Workflow**. Choose with the arrow keys and `Enter`, or with the letter shown at the right end of the row. A row without a letter is chosen with the arrow keys or a click. The current kind is not in the list. The button in the middle of an empty Surface is the same popup. Each surface can open its own popup, including in different tabs or splits.
 
 - Changing to Explorer opens the terminal's current directory as the root.
 - Changing to Terminal carries over the Surface’s working directory from before the conversion.
@@ -195,6 +195,7 @@ Open **Tools** > **Presets** in the sidebar and the **Layout Presets** window ap
 - A cell's kind · working directory · startup command are changed on the **Surface settings** screen. Press the gear handle of the selected cell, or double-click the cell, and the whole right-hand area becomes that cell's settings screen. Every field is visible however small the cell is.
   - Once you change a value, **unsaved** appears at the top, and nothing is saved until you press **OK** at the bottom. **Cancel** or `Esc` discards the changes. Pressing `Enter` in a field also confirms.
   - While the settings screen is open, the list on the left and the tabs at the top are dimmed and cannot be clicked. After OK or Cancel you are back on the preview, with that cell still selected.
+- For a workflow Surface, enter the ID from the list in **Workflow ID** to display that workflow. Leave the field blank to follow the Workspace’s active workflow.
 - **New preset** creates an empty preset with a single terminal.
 
 ### Applying

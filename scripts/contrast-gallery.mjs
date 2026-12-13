@@ -61,11 +61,31 @@ export function measureGallery({ rows, tokens, grades, partMap, exemptIds, noGra
         } else if (el.tagName.toLowerCase() === "svg" || el.querySelector("svg")) prop = "svg";
         else prop = "color";
       }
-      if (r.part === "ring" && prop === "outlineColor" && cs.outlineStyle === "none") { out.rows.push({ ...base, status: "mismatch", got: "none", expect: want }); return; }
       const shadow = () => { const m = /(rgba?\([^)]+\)|color\([^)]+\))/.exec(cs.boxShadow); return m ? parse(m[1]) : null; };
       // An edge, a ring or a filled part stands on what is under it, not on itself.
       const ownFill = /^(border|outline|shadow|backgroundColor)/.test(prop);
       const ground = groundOf(ownFill ? el.parentElement : el).color;
+      // A row with no token says the part paints nothing in this state (contrast-page.test.mjs, "a contract row without
+      // a token"). A value parse() cannot read is a read failure, not nothing. A shadow is nothing only when the
+      // computed value is none: any layer list, transparent or not, is reported as it stands.
+      if (r.token === null) {
+        if (prop === "svg") {
+          out.rows.push({ ...base, ...window.__contrast.judgeNoSvgPaint(el, map.paint, ground, () => { out.paintServer += 1; }) });
+          return;
+        }
+        if (prop === "shadow") {
+          const none = cs.boxShadow === "none";
+          out.rows.push({ ...base, status: none ? "ok" : "mismatch", got: none ? "none" : String(cs.boxShadow), expect: "none", ground: hex(ground) });
+          return;
+        }
+        const nothing = prop === "outlineColor" && (cs.outlineStyle === "none" || parseFloat(cs.outlineWidth) === 0);
+        const raw = nothing ? null : parse(cs[prop]);
+        const none = nothing || (raw !== null && raw[3] === 0);
+        const got = none ? "none" : raw ? hex(inkOn(raw, el, ground)) : `unread ${String(cs[prop]).slice(0, 40)}`;
+        out.rows.push({ ...base, status: none ? "ok" : "mismatch", got, expect: "none", ground: hex(ground) });
+        return;
+      }
+      if (r.part === "ring" && prop === "outlineColor" && cs.outlineStyle === "none") { out.rows.push({ ...base, status: "mismatch", got: "none", expect: want }); return; }
       let row;
       if (prop === "svg") {
         // Every paint the part draws is judged: the svg's own shapes, the shape the row picks, or every svg inside
