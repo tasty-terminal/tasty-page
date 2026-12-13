@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Toast } from "../../vendor/components/feedback/Toast.jsx";
 import { TitleBar, Sidebar, showInScroll, focusRingPad } from "../../vendor/ui_kits/terminal/chrome.jsx";
 import { SidebarDrawer, SidebarDrawerToggle } from "../../vendor/ui_kits/terminal/sidebar_drawer.jsx";
+import { BarReopenButton } from "../../vendor/ui_kits/terminal/bar_reopen.jsx";
 import { CommandPalette, PALETTE_COMMANDS } from "../../vendor/ui_kits/terminal/overlays/command_palette.jsx";
 import { PluginsWindow, pluginAttentionCount } from "../../vendor/ui_kits/terminal/overlays/plugins_window.jsx";
 import { PortsWindow } from "../../vendor/ui_kits/terminal/overlays/port_scanner.jsx";
@@ -941,7 +942,9 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
       const going = next ? bodyRef.current?.querySelector(".shell__side")
         : bodyRef.current?.querySelector(".tasty-sidebar-drawer");
       const inMenu = !!(toolsNow.current && at?.closest?.(".tasty-toolsmenu"));
-      widthMove.current = inMenu || !!going?.contains(at) || (!next && !!toggleButton()?.contains(at));
+      // The bar reopen button sits in the work area, not in .shell__side, and goes at 700px and below too.
+      const reopen = next && !!bodyRef.current?.querySelector(".shell__work > [data-bar-reopen]")?.contains(at);
+      widthMove.current = inMenu || reopen || !!going?.contains(at) || (!next && !!toggleButton()?.contains(at));
       if (toolsNow.current) {
         trigger.current = next ? TOGGLE : null;
         setToolsAnchor(null);
@@ -953,6 +956,17 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     mq.addEventListener("change", read);
     return () => mq.removeEventListener("change", read);
   }, []);
+  // Collapse and the bar reopen button each go the moment they are pressed, so the focus moves to the other one: the
+  // reopen button after a collapse, the sidebar's Collapse button after a reopen.
+  const collapseMove = React.useRef(false);
+  const collapseTo = (next) => { collapseMove.current = true; setCollapsed(next); };
+  React.useEffect(() => {
+    if (!collapseMove.current) return;
+    collapseMove.current = false;
+    const body = bodyRef.current;
+    focusIf(collapsed ? body?.querySelector(".shell__work > [data-bar-reopen]")
+      : body?.querySelector('.shell__side button[aria-label="Collapse"]'), true);
+  }, [collapsed]);
   // The agent's terminal comes and goes at 1000px (AGENT_HIDDEN). When the page hides it, a search bar open on it closes,
   // and the DOM focus moves to the surface that stands in for it only when the focus is in the agent's terminal or its
   // search field as the width changes, so the keys never stay on a surface the reader cannot see. The browser may take
@@ -1092,13 +1106,17 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
             style beats any class rule the page could write to drop it. */}
         <div className="shell__side">
           <Sidebar workspaces={workspaces} activeWs={activeWs} workspacesHeading={heading}
-            collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)}
+            collapsed={collapsed} onToggle={() => collapseTo(true)}
             pluginAlert={pluginAttentionCount || 0}
             onWs={setActiveWs} onSettings={(e) => openWindow("settings", e)}
             onPlugins={(e) => openWindow("plugins", e)}
             onTools={(rect, button) => { noteTrigger(button); setToolsAnchor((a) => (a ? null : rect)); }} />
         </div>
-        <div className="shell__work">
+        {/* Positioned inline so the kit's bar reopen button sits on the work area's edge. A collapsed sidebar is gone
+            and leaves only that tab, at the height of the Collapse button it answers. At 700px and below the drawer
+            holds the sidebar, so the tab is not drawn. */}
+        <div className="shell__work" style={{ position: "relative" }}>
+          {collapsed && !narrow && <BarReopenButton side="left" at="var(--tasty-space-md)" onClick={() => collapseTo(false)} />}
           {/* The row keeps one DOM at every width; only the drawer toggle comes and goes before the strip. */}
           <div className="shell__tabrow">
             {narrow && <SidebarDrawerToggle open={drawer} label={sidebarLabel} controls={DRAWER_ID} focused={paneKeys}
@@ -1154,7 +1172,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
         {narrow && (
           <SidebarDrawer open={drawer} id={DRAWER_ID} label={sidebarLabel}>
             <Sidebar workspaces={workspaces} activeWs={activeWs} workspacesHeading={heading}
-              collapsible={false} collapsed={false} pluginAlert={pluginAttentionCount || 0}
+              collapsible={false} pluginAlert={pluginAttentionCount || 0}
               onWs={(id) => { setActiveWs(id); closeDrawer(); }}
               onSettings={(e) => openWindow("settings", e)} onPlugins={(e) => openWindow("plugins", e)}
               onTools={(rect, button) => { noteTrigger(button); setToolsAnchor((a) => (a ? null : rect)); }} />

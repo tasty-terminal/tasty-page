@@ -129,7 +129,7 @@ These families always go through a semantic role, with no part-only exception:
 
 A component token may read another component token in two cases:
 
-- **Same component.** A state or variant reads its base part (`--tasty-menu-item-selected-fg` reads `--tasty-menu-item-fg-hover`, the DAG status fills read `--tasty-dag-node-bg`). A part can also be derived from another part (`--tasty-titlebar-window-glyph-size` is `calc(0.44 * var(--tasty-titlebar-window-button-size))`), or two parts of one component can line up (`--tasty-kb-record-height` reads `--tasty-kb-ie-slot-height`). A component is one name prefix, or a family that its comment in `components.css` declares as one component: the `graph-*` tokens extend the shared `dag-*` graph.
+- **Same component.** A state or variant reads its base part (`--tasty-menu-item-selected-fg` reads `--tasty-menu-item-fg-hover`, the workflow status fills read `--tasty-workflow-node-bg`). A part can also be derived from another part (`--tasty-titlebar-window-glyph-size` is `calc(0.44 * var(--tasty-titlebar-window-button-size))`), or two parts of one component can line up (`--tasty-kb-record-height` reads `--tasty-kb-ie-slot-height`). A component is one name prefix, or a family that its comment in `components.css` declares as one component: the `graph-*` tokens extend the shared `workflow-*` graph.
 - **Composition.** The part is drawn as the other component, belongs to its family, or fills its slot, so it must change when that component changes. The MultiSelect trigger reads the Select tokens, the AutoComplete dropdown reads the menu tokens, the Select search field reads the Input tokens, the switch overlay keycap reads the Kbd tokens, the tab dot reads the compact StatusDot size, the loading overlay on a tab reads the tab icon slot, and the graph toolbar reads the drill-down back bar height so a push never moves the canvas.
 
 Not allowed:
@@ -149,7 +149,7 @@ Review each new component literal in the commit that adds it to `LITERALS` in [`
 |------|---------|-------------------|
 | Count or clamp: a unitless integer | `--tasty-notification-item-body-lines` (2) | A number of items or lines, not a measure. |
 | Coefficient: a unitless factor in the part's own layout formula | `--tasty-explorer-favorites-pin-ratio` (0.4) | It scales a measure the part computes at run time. Opacity is not a coefficient: it goes through its role. |
-| Dash pattern: an SVG `stroke-dasharray` list | `--tasty-dag-edge-dash-binding` (`8 2 2 2`) | A list. The size scale holds single values. |
+| Dash pattern: an SVG `stroke-dasharray` list | `--tasty-workflow-edge-dash-binding` (`8 2 2 2`) | A list. The size scale holds single values. |
 | Keyword | `--tasty-cut-pending-font-style` (`italic`) | A keyword is not on any scale. |
 | Window frame shadow | `--tasty-titlebar-csd-shadow` | OS window-frame chrome, outside the two UI shadows in `semantic.css`. It is the only component shadow. |
 

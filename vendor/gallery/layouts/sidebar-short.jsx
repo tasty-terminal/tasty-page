@@ -7,7 +7,7 @@ import { Sidebar } from "../../ui_kits/terminal/chrome.jsx";
 // content is 463 and this specimen's 455, both measured with the 8px end space an overflowing part takes. The app keeps the head
 // and the summary and footer pinned and scrolls the part between them (heading, rows, New Workspace); the kit Sidebar
 // does the same. A change of active workspace scrolls the part just enough to show the new row, as the app does; the
-// first render does not scroll, and a workspace picked on the rail counts as a change when the full sidebar returns.
+// first render does not scroll, and a workspace picked while the sidebar is collapsed counts as a change when it opens again.
 const WORKSPACES = [
   { id: "prod", name: "agents-prod", status: "running", notif: 0 },
   { id: "infra", name: "infra", subtitle: "mirror → prod-web", status: "idle", notif: 0, mirror: true, mirrorTarget: "prod-web" },

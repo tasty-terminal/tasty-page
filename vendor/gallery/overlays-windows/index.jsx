@@ -8,18 +8,26 @@ import { MacPermissionsPane } from "../../ui_kits/terminal/overlays/macos_permis
 import { Popup as GalleryNotifications_Popup } from "../parts/notifications.jsx";
 import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, PALETTE_APP_COMMANDS, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, FpRow, ScriptManagerFrame, ic } from "../parts/overlay-frames.jsx";
 import { AnomalySection as OverlaysWindowsAnomaly_AnomalySection } from "./settings-anomaly.jsx";
+import { BudgetSection as OverlaysWindowsBudget_BudgetSection } from "./settings-budget.jsx";
 import { KbPluginsRecordSpec as OverlaysWindowsB12_KbPluginsRecordSpec } from "./kb-plugin-records.jsx";
+import { SubEventsSpec } from "./sub-events.jsx";
 import { SettingsNarrowSection as OverlaysWindowsB12_SettingsNarrowSection } from "./settings-narrow.jsx";
 import { OptionKeySection as OverlaysWindowsB12_OptionKeySection } from "./option-key.jsx";
 import { AltKeySection as OverlaysWindowsR56_AltKeySection } from "./alt-key.jsx";
 import { FileHandlerSection as OverlaysWindowsFileHandlers_FileHandlerSection } from "./file-handlers.jsx";
 import { PerfSection as OverlaysWindowsPerf_PerfSection } from "./settings-performance.jsx";
 import { FrameRateSection as OverlaysWindowsFrameRate_FrameRateSection } from "./settings-frame-rate.jsx";
+import { IntegerFieldSpec as OverlaysWindowsIntegerField_IntegerFieldSpec } from "./settings-integer-field.jsx";
+import { SettingsRelationSpecs } from "./settings-relation.jsx";
+import { SettingsBarsSection } from "./settings-bars.jsx";
 import { FontOverrideG, FontFileRejectedSpec, FontToastSpec, FontFamilyRejectedSpec } from "./settings-font.jsx";
 import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
+import { PluginApprovalSpecs } from "./plugin-approval.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
+import { CaptureQueueSection } from "./capture-queue.jsx";
+import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
 import { WindowTabFocusSpec, PluginsTabHoverSpec } from "./window-tab-focus.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
@@ -240,6 +248,7 @@ const NAV = [
   { id: "filepicker", label: "File picker" },
   { id: "preseteditor", label: "Preset editor" },
   { id: "settings", label: "Settings window" },
+  { id: "settingsbars", label: "Appearance › Bars · Toolbars" },
   { id: "settingsnarrow", label: "Settings rows — narrow (b12)" },
   { id: "filehandlers", label: "Handler › File Detectors · Handlers" },
   { id: "perfapply", label: "Terminal › Performance — apply note" },
@@ -251,10 +260,13 @@ const NAV = [
   { id: "pluginswindow", label: "Plugins window · avatar · disabled sites" },
   { id: "scripts", label: "Misc · Scripts" },
   { id: "anomaly", label: "Misc · Anomaly detection" },
+  { id: "budget", label: "Misc · Resource budget" },
   { id: "gitviewer", label: "Git viewer" },
   { id: "clipboard", label: "Clipboard viewer" },
+  { id: "agentaccounts", label: "Claude Code and Codex accounts" },
   { id: "notifications", label: "Notifications" },
   { id: "captureregion", label: "Capture region select" },
+  { id: "capturequeue", label: "Sequential capture and the screenshot queue" },
   { id: "moveresize", label: "Move & resize" },
 ];
 
@@ -331,7 +343,7 @@ function IeEntry() {
   );
   return (
     <div style={{ width: "100%", maxWidth: IE_W, display: "flex", flexDirection: "column", gap: 12 }}>
-      {card("download", "Export", "Writes every binding — general, quick switch, script bindings and plugin overrides — to one file.",
+      {card("download", "Export", "Writes every binding — general, quick switch, script bindings, plugin overrides and sub events — to one file.",
         <Button variant="secondary" size="sm">Export…</Button>)}
       {card("file", "Import", "Reads a keybinding file and shows the changes against your current bindings before anything is written.",
         <Button variant="primary" size="sm">Import…</Button>)}
@@ -340,6 +352,9 @@ function IeEntry() {
 }
 
 // Diff grid — select column + group header axis.
+// A sub event slot's value: the shortcut over the action and key to send, as the kit's import preview draws it.
+const ieSlotStack = { display: "flex", flexDirection: "column", gap: "var(--tasty-label-detail-gap)" };
+const ieSlotDetail = { fontSize: "var(--tasty-font-size-micro)" };
 function IeGrid() {
   const head = { ...ieCaps, color: "var(--tasty-text-muted)", padding: "0 12px 8px", borderBottom: "1px solid var(--tasty-separator)" };
   const cell = { padding: "8px 12px", borderBottom: "1px solid var(--tasty-separator)", fontSize: 13, display: "flex", alignItems: "center" };
@@ -376,6 +391,9 @@ function IeGrid() {
           <span style={{ width: "var(--tasty-status-dot-size)", height: "var(--tasty-status-dot-size)", borderRadius: "50%",
             background: "var(--tasty-accent-agent)" }} />git-helper</span>)}
       {group("Script bindings", "1 changed · 2 total", false)}
+      {group("Sub events", "2 changed · 10 total")}
+      {row("Sub event 1", <span style={ieSlotStack}><span>Ctrl+Alt+1</span><span style={ieSlotDetail}>Send a key · Esc</span></span>,
+        <span style={ieSlotStack}><span>Ctrl+Alt+1</span><span style={ieSlotDetail}>Send a key · Q</span></span>)}
     </div>
   );
 }
@@ -473,7 +491,7 @@ function IeExportFailG({ reason = "readonly" }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, color: "var(--tasty-text-primary)" }}>Export</div>
           <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>
-            Writes every binding — general, quick switch, script bindings and plugin overrides — to one file.
+            Writes every binding — general, quick switch, script bindings, plugin overrides and sub events — to one file.
           </p>
         </div>
         <span style={{ flex: "none" }}><Button variant="secondary" size="sm" disabled>Export…</Button></span>
@@ -846,7 +864,7 @@ function Page() {
             </View>
           </Views>
           <Meta
-            specs={[["width", "--tasty-palette-width"], ["anchor", "top, ~40–90px"], ["header", <>Input + <span className="tok">--tasty-border-strong</span> line below</>], ["rows", <>28px MenuItem · empty query leaves rows unhighlighted, with hover tint under the pointer · query text highlights the selected row · each edit resets selection to the first match · ↑ and ↓ move selection</>], ["no results", "“No matching commands” · text-muted-raised · italic · inside the list’s space-sm padding · no padding of its own"], ["footer", <>↑↓ navigate, ↵ run, esc close · font-label (mono in English and Korean, UI face in Japanese and Simplified Chinese), caption (11px), text-muted-raised · palette-hint-gap (14px) · space-sm (8px) vertical and space-md (12px) horizontal padding · <span className="tok">--tasty-border-strong</span> line above</>], ["short screen", "palette clamped to screen \u00b7 search and footer keep height \u00b7 list scrolls in remaining space, min 1 row"], ["selected row in view", "each selection move scrolls the list just enough to show the whole selected row, empty query included · each query edit shows the list from its top"], ["wheel scrolling", "wheel scrolls rows and leaves the selection in place · selected row fully out of view → first Enter scrolls just enough to show the whole row and runs nothing · any part of the selected row in view → a new press of Enter runs it · repeats while holding Enter do nothing"], ["held keys", "the search field types only keys whose press it saw, by physical key, until release or blur · a key held across the opening (the Space that ran Tools › Command palette…) types nothing until it is released · a key pressed in the field repeats as usual, also after a modifier pressed with it is released (Ctrl+A, then A held → aaa)"], ["frame edge", <>1px <span className="tok">--tasty-border-frame</span> — the popup frame, on the raised shell as on a base one</>], ["from a menu", <>opened by the user (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) while the Tools menu or the collapsed rail's category popup is open → that menu closes first · opened by an agent or the system → the menu stays open under it · the notifications popup stays open and gives up the keys</>]]}
+            specs={[["width", "--tasty-palette-width"], ["anchor", "top, ~40–90px"], ["header", <>Input + <span className="tok">--tasty-border-strong</span> line below</>], ["rows", <>28px MenuItem · empty query leaves rows unhighlighted, with hover tint under the pointer · query text highlights the selected row · each edit resets selection to the first match · ↑ and ↓ move selection</>], ["no results", "“No matching commands” · text-muted-raised · italic · inside the list’s space-sm padding · no padding of its own"], ["footer", <>↑↓ navigate, ↵ run, esc close · font-label (mono in English and Korean, UI face in Japanese and Simplified Chinese), caption (11px), text-muted-raised · palette-hint-gap (14px) · space-sm (8px) vertical and space-md (12px) horizontal padding · <span className="tok">--tasty-border-strong</span> line above</>], ["short screen", "palette clamped to screen \u00b7 search and footer keep height \u00b7 list scrolls in remaining space, min 1 row"], ["selected row in view", "each selection move scrolls the list just enough to show the whole selected row, empty query included · each query edit shows the list from its top"], ["wheel scrolling", "wheel scrolls rows and leaves the selection in place · selected row fully out of view → first Enter scrolls just enough to show the whole row and runs nothing · any part of the selected row in view → a new press of Enter runs it · repeats while holding Enter do nothing"], ["held keys", "the search field types only keys whose press it saw, by physical key, until release or blur · a key held across the opening (the Space that ran Tools › Command palette…) types nothing until it is released · a key pressed in the field repeats as usual, also after a modifier pressed with it is released (Ctrl+A, then A held → aaa)"], ["frame edge", <>1px <span className="tok">--tasty-border-frame</span> — the popup frame, on the raised shell as on a base one</>], ["from a menu", <>opened by the user (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) while the Tools menu is open → that menu closes first · opened by an agent or the system → the menu stays open under it · the notifications popup stays open and gives up the keys</>]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "frame", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-frame", use: "frame edge", color: "var(--tasty-border-frame)" }, { tok: "--tasty-border-strong", use: "header and footer lines — a divider on raised", color: "var(--tasty-border-strong)" }, { tok: "--tasty-surface-active", use: "highlight", color: "var(--tasty-surface-active)" }, { tok: "--tasty-font-label", use: "hints" }, { tok: "--tasty-palette-hint-gap", use: "spacing between footer hints" }]} />
         </Spec>
         <Spec id="search-field-ground-normal-focused" title="Search field ground — normal · focused"
@@ -1473,6 +1491,7 @@ function Page() {
           <Note>Behaviour unchanged from the app: switching to Custom fills the previous Custom value or the manifest key; switching to Inherit fills the manifest source or the first of the four; typing writes the draft at once (commas = several keys, spaces ignored); Reset clears the override in the draft. The record-button alternative is a behaviour change and is shown for the user's decision only.</Note>
         </Spec>
         {<OverlaysWindowsB12_KbPluginsRecordSpec />}
+        <SubEventsSpec />
 
         <Spec id="general-overlay-toast-duration" title="General › Overlay — toast duration"
           when={<>The <b>General</b> L1 tab gains a fourth L2 section, <b>Overlay</b> (after General / Notifications / Accessibility) — the umbrella term for Toast / Banner / Modifier-hint / Marker overlays. It ships with <b>one row</b>: <b>Toast duration</b>, a mono number field (the <b>Numbers in settings</b> shape — DragValue retired 2026-10-07) that controls how long a toast stays before auto-dismissing (today hardcoded at 2000ms). Exposed in <b>seconds</b> (matches the user's mental model), stored as ms. Same Grid (label + control) and hint-text pattern as the other General sections — no new interaction invented.</>}>
@@ -1524,7 +1543,7 @@ function Page() {
           <Dont><b>Don't</b> name the 5 second signal or use the word heartbeat on screen, and don't add a stepper or slider. The caption says each Tasty uses its own value; it doesn't promise that the two sides agree.</Dont>
         </Spec>
         <Spec id="settings-misc-task-pipeline-report-limits" title="Settings · Misc › Task pipeline — Report limits"
-          when={<>A new Misc L2 subtab <b>Task pipeline</b> (after Scripts). The content column is one <b>mono micro uppercase</b> heading, <b>REPORT LIMITS</b>, then two settings rows in the row grid (label column = longest label clamped 150 … 240, gap 16), each a <b>mono numeric Input</b> (90) with the static unit <b>B</b>, its description caption directly under it (gap 4, measure-md), and a 1px separator between the rows. The two values are tied (note limit &lt; attempt limit): each field's range narrows to the other's current value, so a crossed pair can't be committed. The relation stays in the description copy; the range line appears <b>only when a value is out of range</b>, like every numeric field. Values are raw bytes with no grouping (they are typed, and match the config file); the unit stays <b>B</b>.</>}>
+          when={<>A new Misc L2 subtab <b>Task pipeline</b> (after Scripts). The content column is one <b>mono micro uppercase</b> heading, <b>REPORT LIMITS</b>, then two settings rows in the row grid (label column = longest label clamped 150 … 240, gap 16), each a <b>mono numeric Input</b> (90) with the static unit <b>B</b>, its description caption directly under it (gap 4, measure-md), and a 1px separator between the rows. The two values are tied (note limit &lt; attempt limit): each field's range narrows to the other's current value, so a crossed pair can't be committed. The relation stays in the description copy; the range line appears <b>only when a value is out of range</b>, like every numeric field but the Bars Fixed length (Numbers in settings). Values are raw bytes with no grouping (they are typed, and match the config file); the unit stays <b>B</b>.</>}>
           <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
             {[["Mocha", "mocha", false], ["Latte · out of range", "latte", true]].map(([label, th, bad]) => (
               <div key={label} data-theme={th || undefined} style={{ width: 460, display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
@@ -1549,12 +1568,12 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["L2 position", "Misc · after Scripts"], ["heading", "REPORT LIMITS · label micro uppercase · muted"], ["row grid", "label [150 … 240] · gap 16 (settings-label-gap — the request's 12 is superseded)"], ["field", "mono Input · field-width-xs 90 · right-aligned · unit B (static, muted, 8 after the field)"], ["caption", "under its row · gap 4 · caption 11 · muted · measure-md"], ["between rows", "1px separator · settings-row-gap 12"], ["ranges", "note 64 … min(65536, attempt − 1) · attempt max(128, note + 1) … 131072"], ["range line", "only when out of range (danger) · clamp on commit · directly UNDER THE INPUT, in the control column (label width + label gap) — b10, every numeric field"], ["numbers", "raw bytes, no grouping, no KiB"]]}
+            specs={[["L2 position", "Misc · after Scripts"], ["heading", "REPORT LIMITS · label micro uppercase · muted"], ["row grid", "label [150 … 240] · gap 16 (settings-label-gap — the request's 12 is superseded)"], ["field", "mono Input · field-width-xs 90 · right-aligned · unit B (static, muted, 8 after the field)"], ["caption", "under its row · gap 4 · caption 11 · muted · measure-md"], ["between rows", "1px separator · settings-row-gap 12"], ["ranges", "note 64 … min(65536, attempt − 1) · attempt max(128, note + 1) … 131072"], ["range line", "only when out of range (danger) · clamp on commit · directly UNDER THE INPUT, in the control column (label width + label gap) — b10, every numeric field but the Bars Fixed length (Numbers in settings)"], ["numbers", "raw bytes, no grouping, no KiB"]]}
             tokens={[{ tok: "--tasty-settings-row-gap", use: "→ space-md 12 (2026-10-09)" }, { tok: "--tasty-settings-row-caption-gap", use: "row → caption 4" }, { tok: "--tasty-field-width-xs", use: "90" }, { tok: "--tasty-accent-danger", use: "out of range", color: "var(--tasty-accent-danger-raised)" }]} />
           <Note>i18n (given): en “Note size limit” / “Attempt report limit” · ko “기록 한 건 상한” / “회차 report 상한” · ja “記録 1 件の上限” / “試行 report 上限” · heading “Report limits”. Gallery spec id: <code>settings-task-pipeline</code>.</Note>
         </Spec>
         <Spec id="numbers-in-settings-one-shape-mono-input-a-static-suffix" title="Numbers in settings — one shape: mono Input + a static suffix"
-          when={<>Three different numeric controls had appeared: a mono text Input with a static unit (remote transfer <b>Maximum size</b> · MiB), a <b>drag</b> number (plugin <b>Default zoom</b> · %), and a proposed stepper. The settled shape is the <b>first</b>, everywhere: a <b>mono text Input</b>, keyboard entry only, a <b>static muted suffix</b> outside the field, and <b>clamp on commit</b> (blur / <span className="ic">↵</span>) — not while typing, so you can type <code>150</code> in a 25–200 field without the second keystroke fighting you. Out of range shows the danger border + one inline line naming the range. A drag surface inside a scrolling settings pane steals the scroll and hides its own range; a stepper needs two more hit targets for a field people set once.</>}>
+          when={<>Three different numeric controls had appeared: a mono text Input with a static unit (remote transfer <b>Maximum size</b> · MiB), a <b>drag</b> number (plugin <b>Default zoom</b> · %), and a proposed stepper. The settled shape is the <b>first</b>, everywhere: a <b>mono text Input</b>, keyboard entry only, a <b>static muted suffix</b> outside the field, and <b>clamp on commit</b> (blur / <span className="ic">↵</span>) — not while typing, so you can type <code>150</code> in a 25–200 field without the second keystroke fighting you. Out of range shows the danger border + one inline line naming the range. One exception, by the user's decision: the <b>Fixed length</b> field of a bar widget (Appearance › Bars, 1 to 8192 px) puts an out-of-range number inside the range itself, with no edge and no line (see <code>settings-bars-length-range</code>). A drag surface inside a scrolling settings pane steals the scroll and hides its own range; a stepper needs two more hit targets for a field people set once.</>}>
           <Stage variant="solo" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 16, alignItems: "flex-start" }}>
             {[["default", "150", false], ["out of range — clamp on commit", "420", true], ["disabled", "100", false, true]].map(([label, val, bad, dis]) => (
               <div key={label} style={{ display: "flex", flexDirection: "column", gap: 6, width: 420 }}>
@@ -1572,11 +1591,13 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["control", "existing Input — no new component"], ["font", <span className="tok">--tasty-font-mono</span>], ["align", "right — digits line up down a settings column"], ["width", <>90 (<span className="tok">--tasty-field-width-xs</span>) — <b>88 is dropped</b></>], ["suffix", "static text outside the field, muted"], ["clamp", "on commit (blur / ↵), never mid-typing"], ["out of range", "danger border + one inline line with the range, under the input (control column), above the description caption (b10)"], ["scope", "every numeric field in Settings and in plugin settings"]]}
+            specs={[["control", "existing Input — no new component"], ["font", <span className="tok">--tasty-font-mono</span>], ["align", "right — digits line up down a settings column"], ["width", <>90 (<span className="tok">--tasty-field-width-xs</span>) — <b>88 is dropped</b></>], ["suffix", "static text outside the field, muted"], ["clamp", "on commit (blur / ↵), never mid-typing"], ["out of range", "danger border + one inline line with the range, under the input (control column), above the description caption (b10)"], ["scope", "every numeric field in Settings and in plugin settings"], ["exception", "Appearance › Bars, a widget's Fixed length (1 to 8192 px): the field puts the number inside the range, no danger edge, no range line"]]}
             tokens={[{ tok: "--tasty-field-width-xs", use: "numeric field width", }, { tok: "--tasty-accent-danger", use: "out-of-range edge + line", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-muted", use: "unit suffix", color: "var(--tasty-text-muted)" }]} />
           <Note><b>Maximum size keeps 90.</b> The 88 in the earlier mock was a drawing accident, not a role — the field-width set stays 90 / 110 / 160 / 180 / 200 with no new member. Two-pixel gain, one more name to maintain: not worth it.</Note>
           <Dont><b>Don't</b> put a drag-to-change number inside a scrollable settings pane. The gesture collides with the scroll and the range stays invisible until you overshoot it.</Dont>
         </Spec>
+        {<OverlaysWindowsIntegerField_IntegerFieldSpec />}
+        <SettingsRelationSpecs />
 
         <Spec id="settings-control-metrics-shortcut-rows-drag-flip-modifier-font-c" title="Settings · control metrics — shortcut rows · drag flip modifier · font combo · open Select"
           when={<>Values that were literals in the app become tokens. <b>Shortcut rows</b> (Keybindings General … Scripts): the record button is the Import / Export slot size — <span className="tok">--tasty-kb-record-width</span> 140 × <span className="tok">--tasty-kb-record-height</span> 24, mono, surface-raised — and the add button is <span className="tok">--tasty-kb-record-add-width</span> 32 × 24; buttons in a row sit 4 apart; rows sit <span className="tok">--tasty-kb-row-gap</span> <b>8</b> apart with no divider (a long, scanned list — denser than the 12 of settings rows). The <b>Explorer drag flip modifier</b> is the <b>last row of Keybindings › General</b>, alone after the shortcut rows behind space-sm · separator · space-xs (b11 — the app's placement; the category switch modifier stays in Workspace and carries <b>no caption</b>, nor do Tab / Workspace switch modifiers). Shape: label + modifier Select (field-width-md) + caption. A combination from config.toml that is not in the list is appended at the end of the list as written. Record button, add and None slot share <span className="tok">--tasty-kb-record-border</span> → <span className="tok">--tasty-kb-record-border-hover</span> on hover (fill unchanged; Mocha “Ctrl+W” shows hover). A row with <b>no binding</b> shows one <b>None</b> slot (record width, border only, muted) that starts recording on click — no + beside it. The font search combo is the shared <b>SearchableSelect</b> (2026-10-19 — Components › Form controls <code>#searchable-select</code>); the Tab / Workspace / Category switch modifier combos are a plain <b>Select</b>. The <b>font search combo</b> list caps at <span className="tok">--tasty-font-combo-list-max-height</span> 300 and its search field is the list width minus <span className="tok">--tasty-font-combo-search-inset</span> on each side. An <b>open Select</b> trigger takes the existing <span className="tok">--tasty-select-border-focus</span> (→ border-focus), as in the components “no value” panel. Appearance › General keeps the app's order: font rows, the preview right after them (space-lg before, caption heading “Preview”), then a separator and Ligatures / Opacity.</>}>
@@ -1753,11 +1774,13 @@ function Page() {
         </Spec>
       </Section>
 
+      <SettingsBarsSection />
       {<OverlaysWindowsB12_SettingsNarrowSection />}
       {<OverlaysWindowsFileHandlers_FileHandlerSection />}
       {<OverlaysWindowsPerf_PerfSection />}
       {<OverlaysWindowsFrameRate_FrameRateSection />}
       {<OverlaysWindowsAnomaly_AnomalySection />}
+      {<OverlaysWindowsBudget_BudgetSection />}
       <Section id="permissions" title="Settings › General › Permissions (macOS)">
         <Spec id="status-table-one-action-per-row-one-request-button" title="Status table, one action per row, one request button"
           when={<>macOS builds only, the last L2 under General. A three-column table: <b>permission</b> · <b>status</b> · <b>row action</b>. The four states are told apart by <b>glyph + word</b>, with colour as a third channel: <b>Granted</b> check / success, <b>Not granted</b> alertCircle / warning, <b>Unknown</b> helpCircle / muted, <b>Cannot check automatically</b> eyeOff / muted. Unknown (inference failed) and Cannot check (deliberately not looked at) share the muted ink but never the glyph, and neither can be misread as granted. The Full Disk Access shortcut moves <b>into its own row</b> as Secondary / Sm <b>[Open System Settings]</b>. What needs explaining per row now lives in HelpHints, so the two notes under the table are short. <b>[Request all permissions]</b> stays Primary / Md under the table. While requesting it is disabled and the line below becomes a spinner + <i>requesting</i> copy; the button carries no spinner. The debug-only Accessibility row carries a <b>debug</b> Tag.</>}>
@@ -1836,6 +1859,7 @@ function Page() {
             tokens={[{ tok: "--tasty-tint-fill-alpha", use: "box fill" }, { tok: "--tasty-tint-border-alpha", use: "box edge" }, { tok: "--tasty-accent-danger", use: "unverified", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-accent-success", use: "trusted", color: "var(--tasty-accent-success-raised)" }]} />
         </Spec>
         {<OverlaysWindowsPluginTrust_PluginTrustSpecs />}
+        <PluginApprovalSpecs />
         <Spec id="add-plugin-dashed-empty-hint-manifest-read-error" title="Add plugin — dashed empty hint · manifest read error"
           when={<>Before Verify the slot under the path field holds the <b>empty hint</b>: a <b>dashed</b> 1px border-default box. Renderers without CSS dashes draw it with <span className="tok">--tasty-border-dash</span> / <span className="tok">--tasty-border-dash-gap</span> (4 / 4) on the straight edges, centred so each edge starts and ends on a dash; the <b>corners stay solid</b> arcs. When Verify cannot read <code>tasty-plugin.toml</code> (missing, parse error) the <b>same box</b> takes the slot with a <b>solid accent-danger edge</b>: alertTriangle + “Can't read tasty-plugin.toml”, then the reader's reason as one mono caption line (untranslated). No fill, no action — the path field above is how to fix it.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -1944,7 +1968,7 @@ function Page() {
             ))}
           </Views>
           <Meta
-            specs={[["columns", "32px select · 1.6fr action · 1fr current · 1fr imported"], ["group header", "spans all columns, on surface-raised"], ["group content", "select-all · name (label 10 caps) · counts · chevron"], ["groups", "general · quick switch · scripts · plugin overrides"], ["default view", "changed only"], ["toggle", "“Show all {n}” in the back bar"], ["quick switch", "1 row per axis (3), slot count as sub-line"], ["plugin row", "command name + agent-dot plugin name, two lines"], ["changed cell", "accent-primary-raised, colour only (no bold)"]]}
+            specs={[["columns", "32px select · 1.6fr action · 1fr current · 1fr imported"], ["group header", "spans all columns, on surface-raised"], ["group content", "select-all · name (label 10 caps) · counts · chevron"], ["groups", "general · quick switch · scripts · plugin overrides · sub events (one row per slot: shortcut, then action · key to send)"], ["default view", "changed only"], ["toggle", "“Show all {n}” in the back bar"], ["quick switch", "1 row per axis (3), slot count as sub-line"], ["plugin row", "command name + agent-dot plugin name, two lines"], ["changed cell", "accent-primary-raised, colour only (no bold)"]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "group header bed", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-accent-primary-raised", use: "changed imported value", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-accent-agent", use: "plugin dot", color: "var(--tasty-accent-agent-raised)" }, { tok: "--tasty-separator", use: "cell rules" }, { tok: "--tasty-letter-spacing-caps", use: "header + group name tracking" }]} />
           <Note><b>Apply writes the draft, Save commits it</b> — the same two-stage contract as Preset, and the intro line says so. The two never share a row: Apply sits in the back bar, Save in the window footer.</Note>
         </Spec>
@@ -2067,11 +2091,14 @@ function Page() {
         </Spec>
       </Section>
 
+      <AgentAccountsSection />
+
       <Section id="notifications" title="Notifications — popup · fullscreen">
         {true ? <GalleryNotifications_Popup /> : null}
       </Section>
 
       <CaptureRegionSection />
+      <CaptureQueueSection />
       <Section id="moveresize" title="Move & resize — popup interaction spec">
         <Spec id="drag-handles-titlebar-region-none" title="Drag handles — TitleBar · Region · None"
           when={<>How a popup moves. A <b>titlebar</b> popup drags from the <b>whole bar</b> (the close button is excluded). A <b>headless</b> popup can declare a <b>Region</b> handle — a header band (currently the left half: icon + title) — while the header's own widgets (search, close) keep priority. <b>None</b> means the popup can't be moved. Affordance is the <b>cursor</b> only (grab → grabbing); no painted grip. Hover the bars below to feel the cursors.</>}>

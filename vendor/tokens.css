@@ -118,9 +118,12 @@
   --tasty-size-140: 140px;
   --tasty-size-160: 160px;
   --tasty-size-168: 168px;
+  --tasty-size-176: 176px;
   --tasty-size-180: 180px;
   --tasty-size-200: 200px;
   --tasty-size-220: 220px;
+  --tasty-size-212: 212px;
+  --tasty-size-256: 256px;
   --tasty-size-288: 288px;
   --tasty-size-300: 300px;
   --tasty-size-360: 360px;
@@ -174,6 +177,7 @@
   --tasty-opacity-tint-fill: 0.12;
   --tasty-opacity-tint-border: 0.36;
   --tasty-scale-80: 0.8;
+  --tasty-scale-85: 0.85;
   --tasty-scale-100: 1;
   --tasty-scale-120: 1.2;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;

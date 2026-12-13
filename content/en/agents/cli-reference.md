@@ -1,4 +1,4 @@
-<!-- source-hash: c533c43a7840 -->
+<!-- source-hash: 1e5a11404044 -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -154,6 +154,45 @@ tasty terminal children --parent-external review-bot --workspace build
 tasty terminal set-nickname --parent-external review-bot --workspace build --child 0 --clear
 tasty terminal release --parent-external review-bot --workspace build --child 0
 ```
+
+## Managing tasks and workflows
+
+Use `workflow-submit` to store multiple jobs as a single run. Find the ID for later queries with `workflow-list`. Use `workflow-get` to see job and task status and `workflow-report` to see run reports. Use `workflow-delete` to delete finished runs. Add `--dry-run` to preview what will be deleted.
+
+```sh
+tasty agent workflow-submit --workspace 2 review-run.json
+tasty agent workflow-list --workspace 2
+tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+tasty agent workflow-report "$RUN" --workspace 2
+tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+```
+
+Set `RUN` to the ID starting with `w:` from the submission response or the list. See [Submitting multiple jobs as a workflow run](tasks.md#submitting-multiple-jobs-as-a-workflow-run) for an example run definition.
+
+When a task is waiting for an answer, find the wait ID and answer command with `task-get`, then respond with `task-answer`. Use `task-await-input` from within a running task to start waiting for an answer. Replace `1.1` and `pass` below with the wait ID and choice key from the query.
+
+```sh
+tasty agent task-get --workspace 2 --id ask_review
+tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-await-input --prompt 'Select the review outcome.' --choice pass --choice revise --wait
+```
+
+Use `--wait` to wait for an answer in a `run` task. See [Waiting for a person's answer](tasks.md#waiting-for-a-persons-answer) for response options and time limits.
+
+## Managing the machine budget
+
+Set the CPU and memory budgets with `budget-set` and check usage and waiting or granted entries with `budget-list`. For work outside Tasty, use `budget-reserve` to reserve resources and `budget-get` to see the reservation's status and why it is waiting. Set `RESERVATION` to the ID from the reservation response. Release it with `budget-release` when the work finishes.
+
+```sh
+tasty agent budget-set --cpu 8 --memory 32Gi
+tasty agent budget-list
+tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
+tasty agent budget-get --id "$RESERVATION"
+# Release after the external work finishes
+tasty agent budget-release --id "$RESERVATION"
+```
+
+See [Machine budget](tasks.md#controlling-concurrency-with-the-machine-budget) for how to specify resource requirements and how requests wait for resources.
 
 ## Headless PTY
 

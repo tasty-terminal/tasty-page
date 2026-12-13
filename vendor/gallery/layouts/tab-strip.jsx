@@ -1,5 +1,5 @@
 import React from "react";
-import { Icon, StatusDot, Tooltip, tabLook, TabMark } from "../../components/index.js";
+import { Icon, IconButton, StatusDot, Tooltip, tabLook, TabMark } from "../../components/index.js";
 import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 
 // Tasty Gallery — Layouts › Pane tab strip: tab-cell status cluster, scroll arrows,
@@ -67,15 +67,22 @@ function Arrow({ dir, disabled, hover, move }) {
     </span>
   );
 }
+// A pane strip whose tabs overflow, as the pane tab strip spec lays it out: the arrows bracket the tab run, the + is the
+// run's last item and scrolls with the tabs, and the right slot (tab-strip-action-slot) stays empty at the right end.
+// at: "start", "mid" (the run moved half a tab left, so tabs are hidden past both arrows) or "end".
 function Strip({ focused = true, at = "start", hoverSide, moveSide, tabs }) {
   return (
     <div style={{ display: "flex", alignItems: "stretch", width: "var(--tasty-size-560)", maxWidth: "100%", overflow: "hidden",
       background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)" }}>
       <Arrow dir="left" disabled={at === "start"} hover={hoverSide === "left"} move={moveSide === "left"} />
-      <div style={{ flex: 1, minWidth: 0, display: "flex", overflow: "hidden" }}>
-        {(tabs || ["server", "dev", "vim", "logs", "tests"]).map((t, i) => <TabCellS key={t} label={t} active={i === 1} ground={focused ? "raised" : "mantle"} />)}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: at === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
+        <span style={{ flex: "none", display: "flex", marginLeft: at === "mid" ? "calc(var(--tasty-tab-width) / -2)" : undefined }}>
+          {(tabs || ["server", "dev", "vim", "logs", "tests"]).map((t, i) => <TabCellS key={t} label={t} active={i === 1} ground={focused ? "raised" : "mantle"} />)}
+          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab"><Icon name="plus" /></IconButton></span>
+        </span>
       </div>
       <Arrow dir="right" disabled={at === "end"} hover={hoverSide === "right"} move={moveSide === "right"} />
+      <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
     </div>
   );
 }

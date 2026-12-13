@@ -442,6 +442,64 @@ test("measureGallery: a contract row on an svg part fails on its second stroke o
   delete globalThis.NodeFilter;
 });
 
+// A gallery page of one contract cell, for measureGallery. part is the part element, inside a cell on #11111b.
+const oneCell = (part, row, partMap = {}) => {
+  const cell = el("div", { attrs: { "data-contract": row.component, "data-state": row.state, "data-host": row.host }, style: { backgroundColor: "rgb(17, 17, 27)" } }, [part]);
+  const scope = el("div", { attrs: { "data-gallery-page": "" } }, [cell]);
+  globalThis.document = {
+    documentElement: el("html", {}, [scope]),
+    querySelectorAll: (sel) => (sel === "[data-gallery-page] [data-contract]" ? [cell] : []),
+    querySelector: (sel) => (sel === "[data-gallery-page]" ? scope : null),
+    createTreeWalker: () => ({ nextNode: () => null }),
+  };
+  globalThis.window = { __contrast: lib };
+  globalThis.NodeFilter = { SHOW_TEXT: 4 };
+  try {
+    return measureGallery({ rows: [row], tokens: { fill: { mocha: "#313244" } }, grades: {}, partMap, exemptIds: [], noGradeTokens: [], theme: "mocha" }).rows[0];
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.NodeFilter;
+  }
+};
+const NONE_ROW = { component: "Menu", state: "rest", host: "raised", role: null, token: null };
+
+test("measureGallery: a contract row without a token passes on no paint and fails on any paint or a value it cannot read", () => {
+  const fillMap = { Menu: { fill: { sel: '[data-part="item"]', prop: "backgroundColor" } } };
+  const fill = (backgroundColor) => oneCell(el("div", { attrs: { "data-part": "item" }, style: { backgroundColor } }), { ...NONE_ROW, part: "fill" }, fillMap);
+  assert.deepEqual([fill("rgba(0, 0, 0, 0)").status, fill("rgba(0, 0, 0, 0)").got, fill("rgba(0, 0, 0, 0)").expect], ["ok", "none", "none"]);
+  // A hover tint at 1% is still a paint.
+  assert.deepEqual([fill("rgba(255, 255, 255, 0.01)").status, fill("rgba(255, 255, 255, 0.01)").got], ["mismatch", "#13131d"]);
+  assert.deepEqual([fill("oklab(0.5 0 0)").status, fill("oklab(0.5 0 0)").got], ["mismatch", "unread oklab(0.5 0 0)"]);
+  const ring = (style) => oneCell(el("button", { attrs: { "data-part": "ring" }, style }), { ...NONE_ROW, part: "ring" });
+  assert.equal(ring({ outlineStyle: "none", outlineWidth: "2px", outlineColor: "rgb(255, 255, 255)" }).status, "ok");
+  assert.equal(ring({ outlineStyle: "solid", outlineWidth: "0px", outlineColor: "rgb(255, 255, 255)" }).status, "ok");
+  assert.equal(ring({ outlineStyle: "solid", outlineWidth: "2px", outlineColor: "rgb(255, 255, 255)" }).status, "mismatch");
+  // A row with a token still fails on no paint.
+  const tokened = oneCell(el("div", { attrs: { "data-part": "item" } }), { ...NONE_ROW, part: "fill", token: "fill" }, fillMap);
+  assert.deepEqual([tokened.status, tokened.got], ["mismatch", "none"]);
+});
+
+test("measureGallery: a contract row without a token on a shadow passes only on a computed none", () => {
+  const shadowMap = { Menu: { shadow: { sel: '[data-part="item"]', prop: "shadow" } } };
+  const shadow = (boxShadow) => oneCell(el("div", { attrs: { "data-part": "item" }, style: { boxShadow } }), { ...NONE_ROW, part: "shadow" }, shadowMap);
+  assert.deepEqual([shadow("none").status, shadow("none").got], ["ok", "none"]);
+  // A transparent first layer does not hide an opaque one after it, and a layer that cannot be read is not nothing.
+  const layered = "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(0, 0, 0) 0px 2px 4px 0px";
+  assert.deepEqual([shadow(layered).status, shadow(layered).got], ["mismatch", layered]);
+  const unread = "oklab(0.5 0 0) 0px 2px 4px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px";
+  assert.deepEqual([shadow(unread).status, shadow(unread).got], ["mismatch", unread]);
+});
+
+test("measureGallery: a contract row without a token on an svg part passes only when every paint it reads is nothing", () => {
+  const glyph = (...shapes) => oneCell(el("span", { attrs: { "data-part": "icon" } }, [el("svg", {}, shapes)]), { ...NONE_ROW, part: "icon" });
+  assert.deepEqual([glyph(el("path", { style: { fill: "none" } })).status, glyph(el("path", { style: { fill: "none" } })).got], ["ok", "none"]);
+  assert.equal(glyph(el("path", stroke("rgb(255, 255, 255)", { strokeOpacity: "0" }))).status, "ok", "no alpha left after its stroke-opacity");
+  assert.deepEqual([glyph(el("path", stroke("rgb(255, 255, 255)"))).status, glyph(el("path", stroke("rgb(255, 255, 255)"))).inks], ["mismatch", 1]);
+  assert.deepEqual([glyph(el("path", stroke("url(#g)"))).status, glyph(el("path", stroke("url(#g)"))).got], ["mismatch", "unread a paint server"]);
+  assert.deepEqual([glyph(el("path", stroke("oklab(0.5 0 0)"))).status, glyph(el("path", stroke("oklab(0.5 0 0)"))).got], ["mismatch", "unread oklab(0.5 0 0)"]);
+});
+
 test("aim: a pointer row takes a line with a box in one direction as its candidate", () => {
   const line = el("line", { ...stroke("rgb(0, 0, 0)"), box: [24, 0] });
   page([el("svg", {}, [line])]);
@@ -607,7 +665,7 @@ const off = (frame) => ({ frame, at: `${frame} 1`, got: "none", ground: "none", 
 
 test("walkFocus: a frame reached with its ring off fails though the next frame of its kind passes, and an unreached frame is missing", async () => {
   const page = "guide/customize/settings/";
-  assert.deepEqual(FOCUS_FRAMES[page], [".anat-settings", ".table-wrap", "pre.astro-code"]);
+  assert.deepEqual(FOCUS_FRAMES.wide[page], [".anat-settings", ".table-wrap", "pre.astro-code"]);
   const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
   const t = emptySiteTally(rules);
   // 14 ordinary stops, then a control the walk skips, both frames of the first two kinds, and no code block.
@@ -616,7 +674,7 @@ test("walkFocus: a frame reached with its ring off fails though the next frame o
   const rec = t.rows.focus;
   assert.deepEqual([rec.found, rec.measured, rec.inkHits], [17, 17, 16]);
   assert.deepEqual(rec.mismatch.map((m) => [m.frame, m.got, m.page]), [[".table-wrap", "none", page]]);
-  assert.deepEqual(t.focusMissing, [{ page, selector: "pre.astro-code", stops: 120 }]);
+  assert.deepEqual(t.focusMissing, [{ page, viewport: "wide", selector: "pre.astro-code", stops: 120 }]);
   const lines = [];
   const log = console.log;
   console.log = (line) => lines.push(line);
@@ -625,7 +683,74 @@ test("walkFocus: a frame reached with its ring off fails though the next frame o
   } finally {
     console.log = log;
   }
-  assert.ok(lines.includes("  focus frame not measured on guide/customize/settings/: pre.astro-code within 120 Tab stops"));
+  assert.ok(lines.includes("  focus frame not measured on guide/customize/settings/ [wide]: pre.astro-code within 120 Tab stops"));
+});
+
+// Like tabOf, but a stop's frame counts only when the walk asks for it, as measureFocus answers: an unlisted frame is an
+// ordinary stop, and past the ordinary stops anything but a listed frame is skipped.
+const tabAt = (stops) => {
+  let i = -1;
+  return {
+    keyboard: { press: async () => { i += 1; } },
+    evaluate: async (fn, a) => {
+      if (!(a && a.row)) return undefined;
+      const stop = stops[i] ?? null;
+      if (!stop) return null;
+      const listed = stop.frame && a.frames.includes(stop.frame);
+      if (a.framesOnly && !listed) return null;
+      if (listed) return stop;
+      const { frame, ...plain } = stop;
+      return { ...plain, at: "a" };
+    },
+  };
+};
+
+test("walkFocus at 390px: the landing window's active tab, scroll box and both status bar buttons are each measured as a frame, and the records keep the width", async () => {
+  const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
+  // The selectors of the focus row for the four kinds, written here and not read from FOCUS_FRAMES, so a kind left out of
+  // the walk's list fails this test. The landing at 390px on the build machine: the active tab is the 13th stop, the
+  // Markdown scroll box the 18th, and the status bar's palette chip and theme toggle the 19th and 20th. The two buttons
+  // are two selectors: the walk drops a selector once it has measured one stop of it, so one selector for both would end
+  // the walk at the chip and leave the toggle, at the window's rounded corner, unmeasured.
+  const box = ".window .tasty-scroll";
+  const tab = ".window .shell__tabs .tasty-tab";
+  const chip = ".window .shell__status button:first-of-type";
+  const toggle = ".window .shell__status button:last-of-type";
+  const landing = (at, last = true) => {
+    const s = Array.from({ length: 130 }, () => ok());
+    s[12] = ok(tab);
+    if (at !== null) s[at] = ok(box);
+    s[18] = ok(chip);
+    if (last) s[19] = ok(toggle);
+    return s;
+  };
+  const t = emptySiteTally(rules);
+  await walkFocus(tabAt(landing(17)), t, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(t.focusFrames.map((f) => [f.page, f.viewport, f.frame, f.inkOk]),
+    [["", "narrow", tab, true], ["", "narrow", box, true], ["", "narrow", chip, true], ["", "narrow", toggle, true]]);
+  assert.deepEqual([t.rows.focus.measured, t.focusMissing.length], [17, 0]);
+  // A theme toggle never reached is missing on its own.
+  const noToggle = emptySiteTally(rules);
+  await walkFocus(tabAt(landing(17, false)), noToggle, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(noToggle.focusMissing, [{ page: "", viewport: "narrow", selector: toggle, stops: 120 }]);
+  // A scroll box never reached is missing at its width, and a frame with its ring off is a wrong ink record at its width.
+  const missing = emptySiteTally(rules);
+  await walkFocus(tabAt(landing(null)), missing, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(missing.focusMissing, [{ page: "", viewport: "narrow", selector: box, stops: 120 }]);
+  const ringOff = emptySiteTally(rules);
+  const stops = landing(null);
+  stops[17] = off(box);
+  await walkFocus(tabAt(stops), ringOff, rules, "mocha", "", {}, "narrow");
+  assert.deepEqual(ringOff.rows.focus.mismatch.map((m) => [m.frame, m.viewport]), [[box, "focus narrow"]]);
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => lines.push(line);
+  try {
+    summarize(missing, rules, "mocha", 1, {});
+  } finally {
+    console.log = log;
+  }
+  assert.ok(lines.includes("  focus frame not measured on / [narrow]: .window .tasty-scroll within 120 Tab stops"), lines.join("\n"));
 });
 
 test("walkFocus: a page with no frames stops after the ordinary stops, and one with every frame measured has nothing missing", async () => {
@@ -635,7 +760,10 @@ test("walkFocus: a page with no frames stops after the ordinary stops, and one w
   const counting = tabOf(Array.from({ length: 40 }, () => ok()));
   const press = counting.keyboard.press;
   counting.keyboard.press = async () => { presses += 1; await press(); };
-  await walkFocus(counting, landing, rules, "mocha", "");
+  // A page FOCUS_FRAMES does not list; the wide landing lists the status bar's two buttons.
+  assert.equal(FOCUS_FRAMES.wide["guide/"], undefined);
+  assert.deepEqual(FOCUS_FRAMES.wide[""], [".window .shell__status button:first-of-type", ".window .shell__status button:last-of-type"]);
+  await walkFocus(counting, landing, rules, "mocha", "guide/");
   assert.deepEqual([presses, landing.rows.focus.measured, landing.focusMissing.length], [14, 14, 0]);
   const look = emptySiteTally(rules);
   const stops = [...Array.from({ length: 14 }, () => ok()), ok(".anat-window"), ok(".table-wrap"), ok()];
@@ -647,7 +775,7 @@ test("walkFocus: a page with no frames stops after the ordinary stops, and one w
   console.log = () => {};
   try {
     assert.equal(summarize(look, rules, "mocha", 1, {}), true);
-    look.focusMissing.push({ page: "guide/getting-started/first-look/", selector: ".anat-window", stops: 120 });
+    look.focusMissing.push({ page: "guide/getting-started/first-look/", viewport: "wide", selector: ".anat-window", stops: 120 });
     assert.equal(summarize(look, rules, "mocha", 1, {}), false);
   } finally {
     console.log = log;
@@ -677,6 +805,166 @@ test("measureFocus: past the ordinary stops only a frame is judged", () => {
   delete globalThis.document;
 });
 
+// A rounded rectangle for ringClipLoss: its edges, and the same radius at every corner or none.
+const rr = (left, top, right, bottom, r = 0) => ({ left, top, right, bottom, radii: r ? Array.from({ length: 4 }, () => [r, r]) : null });
+// The band of a ring around a box: offset and width grown on every side, with the ring's radii.
+const ringAround = (box, offset, width, rIn = 0, rOut = 0) => ({
+  inner: rr(box.left - offset, box.top - offset, box.right + offset, box.bottom + offset, rIn),
+  outer: rr(box.left - offset - width, box.top - offset - width, box.right + offset + width, box.bottom + offset + width, rOut),
+});
+const both = [true, true];
+
+test("ringClipLoss: a ring drawn outside a box at a clip's edge loses its outer side, and one drawn inside loses nothing", () => {
+  const clip = [{ rect: rr(0, 0, 100, 50), axes: both }];
+  const box = rr(60, 20, 100, 50);
+  const outside = lib.ringClipLoss([ringAround(box, 2, 2)], clip);
+  // The outer edge is 48 by 38 around an inner 44 by 34: 328 band pixels. Inside the clip, the band is 44 by 34 less 42
+  // by 32, 152 pixels, so the other 176 are lost.
+  assert.deepEqual([outside.band, outside.lost], [328, 176]);
+  const inside = lib.ringClipLoss([ringAround(box, -2, 2)], clip);
+  assert.deepEqual([inside.band > 0, inside.lost], [true, 0]);
+});
+
+test("ringClipLoss: a rounded clip takes the corner of an inside ring in its corner, which a square clip would keep", () => {
+  for (const r of [8, 14]) {
+    // The window's radius less its 1px border.
+    const inner = r - 1;
+    const box = rr(60, 20, 100, 50);
+    const rounded = lib.ringClipLoss([ringAround(box, -2, 2)], [{ rect: rr(0, 0, 100, 50, inner), axes: both }]);
+    assert.ok(rounded.lost > 0, `radius ${r}`);
+    const square = lib.ringClipLoss([ringAround(box, -2, 2)], [{ rect: rr(0, 0, 100, 50), axes: both }]);
+    assert.equal(square.lost, 0, `radius ${r}`);
+    // The same box ending one radius short of the clip's edge, as the landing's status bar does, keeps its whole ring.
+    const clear = lib.ringClipLoss([ringAround(rr(60 - r, 20, 100 - r, 50), -2, 2)], [{ rect: rr(0, 0, 100, 50, inner), axes: both }]);
+    assert.equal(clear.lost, 0, `radius ${r}`);
+  }
+});
+
+test("ringClipLoss: a rounded ring fits a clip of its own shape, and a clip of one axis takes only past that axis", () => {
+  const box = rr(10, 10, 90, 40);
+  const ring = ringAround(box, 2, 2, 8, 10);
+  const fit = lib.ringClipLoss([ring], [{ rect: rr(6, 6, 94, 44, 10), axes: both }]);
+  assert.deepEqual([fit.band > 0, fit.lost], [true, 0]);
+  // Read with square outer corners, the ring would reach past the clip's rounded corners.
+  const squared = lib.ringClipLoss([{ inner: ring.inner, outer: { ...ring.outer, radii: null } }], [{ rect: rr(6, 6, 94, 44, 10), axes: both }]);
+  assert.ok(squared.lost > 0);
+  // Along x only: the band above and below the clip's y range stays, and only what lies past x 92 is lost.
+  const across = lib.ringClipLoss([ringAround(box, 2, 2)], [{ rect: rr(0, 20, 92, 30), axes: [true, false] }]);
+  assert.deepEqual([across.lost, across.per], [2 * 38, [2 * 38]]);
+  assert.equal(lib.ringClipLoss([ringAround(box, 2, 2)], [{ rect: rr(0, 20, 200, 30), axes: [true, false] }]).lost, 0);
+});
+
+test("ringClipLoss: a ring broken into two boxes counts the band of each, once where they meet", () => {
+  // Each box's band is 28 by 18 less 24 by 14, 168 pixels; the two share 8, so 328. Past x 21 the first band has 40 and
+  // the second 64, 4 of them the same pixels: 100. Read as one band, the second box's inner edge would hide part of the
+  // first band, and the first box's the second.
+  const bands = [ringAround(rr(0, 0, 20, 10), 2, 2), ringAround(rr(6, 10, 26, 20), 2, 2)];
+  const r = lib.ringClipLoss(bands, [{ rect: rr(-100, -100, 21, 100), axes: both }]);
+  assert.deepEqual([r.band, r.lost], [328, 100]);
+});
+
+// A box at 0 0 inside a parent that clips it; the fake DOM puts every box at 0 0, so an outline outside it is past the
+// parent's edge.
+const clippingParent = (child, style = {}) => el("div", { cls: ["clip"], style: { display: "block", overflowX: "hidden", overflowY: "hidden", ...style } }, [child]);
+
+test("measureFocus: an outline past its parent's overflow clip is clipped, and one with no paint, or an input's border, is not", () => {
+  const link = focusVisible(el("a", ring({ outlineOffset: "2px" })));
+  focusOn(clippingParent(link));
+  globalThis.document.activeElement = link;
+  const r = lib.measureFocus(focusRow, ringTokens, "mocha");
+  assert.deepEqual([r.got, r.inkOk, r.clipped?.by, r.clipped?.lost > 0, r.clipped?.lost === r.clipped?.band], ["#000000", true, "body > div.clip", true, true]);
+  // The same outline under an ancestor drawn at opacity 0 is read as before, its color composited onto the ground, and
+  // not judged for its clip, for nothing of it shows.
+  const faded = focusVisible(el("a", ring({ outlineOffset: "2px" })));
+  focusOn(clippingParent(faded, { opacity: "0" }));
+  globalThis.document.activeElement = faded;
+  const hidden = lib.measureFocus(focusRow, ringTokens, "mocha");
+  assert.deepEqual([hidden.got, hidden.ratio, hidden.inkOk, hidden.below, "clipped" in hidden], ["#ffffff", 1, false, true, false]);
+  // A transparent outline on a frame is the ring off record, with no clip.
+  const clear = focusVisible(el("div", { cls: ["table-wrap"], ...ring({ outlineColor: "rgba(0, 0, 0, 0)", outlineOffset: "2px" }) }));
+  focusOn(clippingParent(clear));
+  globalThis.document.activeElement = clear;
+  const off = lib.measureFocus(focusRow, ringTokens, "mocha", [".table-wrap"]);
+  assert.deepEqual([off.got, "clipped" in off], ["none", false]);
+  // An input shows focus by its border, which the clip check leaves to the row's reading.
+  const field = focusVisible(el("input", { style: { outlineStyle: "solid", outlineWidth: "2px", outlineOffset: "2px", outlineColor: "rgb(0, 0, 0)", borderTopColor: "rgb(0, 0, 0)" } }));
+  focusOn(clippingParent(field));
+  globalThis.document.activeElement = field;
+  assert.equal("clipped" in lib.measureFocus(focusRow, ringTokens, "mocha"), false);
+  delete globalThis.document;
+});
+
+test("measureFocus: a clip whose box is broken in two is not known, and a turned element with no clip around it is not judged", () => {
+  const link = focusVisible(el("a", ring({ outlineOffset: "2px" })));
+  const parent = clippingParent(link, { writingMode: "horizontal-tb" });
+  parent.getClientRects = () => [{ left: 0, top: 0, right: 10, bottom: 10, width: 10, height: 10 }, { left: 0, top: 20, right: 10, bottom: 30, width: 10, height: 10 }];
+  focusOn(parent);
+  globalThis.document.activeElement = link;
+  assert.match(lib.measureFocus(focusRow, ringTokens, "mocha").clipped.unknown, /broken into 2 boxes/);
+  const turned = focusVisible(el("a", ring({ outlineOffset: "2px", rotate: "45deg" })));
+  focusOn(el("div", { style: { display: "block" } }, [turned]));
+  globalThis.document.activeElement = turned;
+  const free = lib.measureFocus(focusRow, ringTokens, "mocha");
+  assert.deepEqual([free.got, "clipped" in free], ["#000000", false]);
+  // The same turned element in a clip is not known.
+  const inClip = focusVisible(el("a", ring({ outlineOffset: "2px", rotate: "45deg" })));
+  focusOn(clippingParent(inClip));
+  globalThis.document.activeElement = inClip;
+  assert.match(lib.measureFocus(focusRow, ringTokens, "mocha").clipped.unknown, /turned/);
+  delete globalThis.document;
+});
+
+test("walkFocus: a clipped ring is a focusClipped record, kept out of the row's ink records, and fails the site", async () => {
+  const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
+  const page = "guide/getting-started/first-look/";
+  const stops = Array.from({ length: 14 }, () => ok());
+  stops[11] = { ...ok(), at: "nav > summary", clipped: { lost: 76, band: 520, by: "div > aside.sidebar" } };
+  // Clipped, and below its grade with a wrong ink as well: the row's records keep only the ink fields.
+  stops[12] = { ...ok(), at: "li > a", got: "#808080", ratio: 2, inkOk: false, below: true, clipped: { lost: 30, band: 400, by: "div > aside.sidebar" } };
+  stops[13] = { ...ok(), at: "div > button", clipped: { unknown: "div.clip > div is broken into 2 boxes" } };
+  const t = emptySiteTally(rules);
+  await walkFocus(tabOf([...stops, ok(".table-wrap"), ok(".anat-window")]), t, rules, "mocha", page);
+  assert.deepEqual(t.focusClipped, [
+    { page, viewport: "wide", at: "nav > summary", frame: null, lost: 76, band: 520, by: "div > aside.sidebar" },
+    { page, viewport: "wide", at: "li > a", frame: null, lost: 30, band: 400, by: "div > aside.sidebar" },
+    { page, viewport: "wide", at: "div > button", frame: null, unknown: "div.clip > div is broken into 2 boxes" },
+  ]);
+  const rec = t.rows.focus;
+  assert.deepEqual([rec.measured, rec.inkHits, rec.mismatch.length, rec.below.length], [16, 15, 1, 1]);
+  assert.equal("clipped" in rec.mismatch[0] || "clipped" in rec.below[0], false);
+  t.text = 1;
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => lines.push(line);
+  try {
+    assert.equal(summarize(t, rules, "mocha", 1, {}), false);
+  } finally {
+    console.log = log;
+  }
+  assert.ok(lines.includes(`  focus ring clipped on ${page} [wide]: nav > summary 76/520 band pixels clipped, most by div > aside.sidebar`), lines.join("\n"));
+  assert.ok(lines.includes(`  focus ring clip not known on ${page} [wide]: div > button (div.clip > div is broken into 2 boxes)`), lines.join("\n"));
+  assert.equal(lines.some((l) => l.includes("undefined")), false);
+  // The same walk with no clipped readings passes.
+  const clean = emptySiteTally(rules);
+  await walkFocus(tabOf([...Array.from({ length: 14 }, () => ok()), ok(".table-wrap"), ok(".anat-window")]), clean, rules, "mocha", page);
+  clean.text = 1;
+  console.log = () => {};
+  try {
+    assert.equal(summarize(clean, rules, "mocha", 1, {}), true);
+  } finally {
+    console.log = log;
+  }
+  assert.deepEqual(clean.focusClipped, []);
+  // A clipped ring alone, with no other failure in the tally, fails the site.
+  clean.focusClipped.push({ page, viewport: "wide", at: "li > a", frame: null, lost: 1, band: 10, by: "div > aside.sidebar" });
+  console.log = () => {};
+  try {
+    assert.equal(summarize(clean, rules, "mocha", 1, {}), false);
+  } finally {
+    console.log = log;
+  }
+});
+
 test("walkFocus: a frame at the 120th stop is measured, one at the 121st is missing, and the walk stops once every kind is measured", async () => {
   const look = "guide/getting-started/first-look/";
   const rules = { rows: [focusRow], family: new Set(), tokens: ringTokens };
@@ -704,11 +992,11 @@ test("walkFocus: a frame at the 120th stop is measured, one at the 121st is miss
   } finally {
     console.log = log;
   }
-  assert.deepEqual(report.site.mocha.focusMissing, [{ page: look, selector: ".table-wrap", stops: 120 }]);
+  assert.deepEqual(report.site.mocha.focusMissing, [{ page: look, viewport: "wide", selector: ".table-wrap", stops: 120 }]);
 });
 
 test("walkFocus with the page library: past the ordinary stops the walk asks for frames only, and every focus page with frames is visited", async () => {
-  for (const page of Object.keys(FOCUS_FRAMES)) assert.ok(FOCUS_PAGES.includes(page), page);
+  for (const [viewport, pages] of Object.entries(FOCUS_FRAMES)) for (const page of Object.keys(pages)) assert.ok(FOCUS_PAGES[viewport].includes(page), `${viewport} ${page}`);
   // Tab moves focus through real stand-in nodes and the tab runs the page function against them.
   const link = () => focusVisible(el("a", ring()));
   const nodes = [...Array.from({ length: 14 }, link), link(), focusVisible(el("div", { cls: ["anat-window"], ...ring() })), focusVisible(el("div", { cls: ["table-wrap"], ...ring() }))];

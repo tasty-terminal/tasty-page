@@ -1,18 +1,20 @@
 import React from "react";
-import { Button, Icon as TIcon } from "../../components/index.js";
-import { Section, Spec, Stage, Meta, Note, Do } from "../parts/specimen.jsx";
+import { Button } from "../../components/index.js";
+import { Section, Spec, Stage, Meta, Note, Do, Views, View } from "../parts/specimen.jsx";
+import { TutorialPicker, RemoteBadgeShot, PICKER_TABS } from "./picker.jsx";
+import { PICKER_COPY } from "./picker-copy.js";
 
 // Tasty Gallery — Overlays · Tutorial (the 6th overlay family)
-// Marker overlay (floating geometric marker) + Callout bubble + Topic-list
-// popup. Opened from the Tools → Tutorial menu. Frame/shared bits stay inline
-// here (this family has no reuse elsewhere yet). See overlays-*.jsx for the rest.
+// Marker overlay (floating geometric marker) + Callout bubble + Topic picker
+// popup (picker.jsx). Opened from the Tools → Tutorial menu. See overlays-*.jsx for the rest.
 
 
 
 const NAV = [
   { id: "marker", label: "Marker overlay" },
   { id: "callout", label: "Callout bubble" },
-  { id: "topics", label: "Topic-list popup" },
+  { id: "topics", label: "Topic picker" },
+  { id: "remote-lesson", label: "Remote lesson" },
   { id: "composite", label: "Composite step" },
 ];
 
@@ -62,8 +64,10 @@ function Scrim() { return <div style={{ position: "absolute", inset: 0, backgrou
 // The ghost sits on the raised callout, so it takes ground="raised" (button-ghost-raised-fg). The app's callout.rs passes
 // no ground and gets the panel ink, button-ghost-fg, which is 4.05:1 on raised in Latte: the app should pass the raised ground.
 const CALLOUT_KO = { skip: "목록", back: "이전", next: "다음" };
+const CALLOUT_EN = { skip: "Topics", back: "Back", next: "Next" };
 
-function Callout({ tail = "up", step, total = 5, title, body, first, style }) {
+// media: an optional static picture between the title and the body (the remote lesson's cropped screenshot).
+function Callout({ tail = "up", step, total = 5, title, body, media, first, labels = CALLOUT_KO, style }) {
   const base = {
     position: "absolute", width: 244, background: "var(--tasty-surface-raised)",
     border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)",
@@ -81,6 +85,7 @@ function Callout({ tail = "up", step, total = 5, title, body, first, style }) {
       <div style={{ ...tailBase, ...tailPos }} />
       <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-accent-primary-raised)", fontWeight: 600 }}>{step} / {total}</div>
       <h4 style={{ margin: "4px 0 6px", fontSize: 13, color: "var(--tasty-text-primary)", fontWeight: 600 }}>{title}</h4>
+      {media && <div style={{ marginBottom: "var(--tasty-space-sm)" }}>{media}</div>}
       <p style={{ margin: "0 0 var(--tasty-space-md)", fontSize: 11, color: "var(--tasty-text-secondary-raised)", lineHeight: "var(--tasty-line-height-ui)" }}>{body}</p>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ display: "flex", gap: 4, marginRight: "auto" }}>
@@ -88,50 +93,20 @@ function Callout({ tail = "up", step, total = 5, title, body, first, style }) {
             <span key={i} style={{ width: 5, height: 5, borderRadius: "50%", background: i === step - 1 ? "var(--tasty-accent-primary)" : "var(--tasty-surface-active)" }} />
           ))}
         </div>
-        <Button size="sm" variant="ghost" ground="raised">{CALLOUT_KO.skip}</Button>
-        {!first && <Button size="sm">{CALLOUT_KO.back}</Button>}
-        <Button size="sm" variant="primary">{CALLOUT_KO.next}</Button>
+        <Button size="sm" variant="ghost" ground="raised">{labels.skip}</Button>
+        {!first && <Button size="sm">{labels.back}</Button>}
+        <Button size="sm" variant="primary">{labels.next}</Button>
       </div>
     </div>
   );
 }
 
-// ── Topic row ──
-function Topic({ n, title, desc, sel, done }) {
+// Each window is never narrower than its popup and a space-lg margin on each side (min-width: max-content), as the
+// scrim Backdrop is: in a narrower column the stage scrolls instead of the window cutting the popup.
+function PickerWindow({ children }) {
   return (
-    <div style={{ display: "flex", gap: 10, padding: "10px 10px", borderRadius: "var(--tasty-radius)", alignItems: "flex-start", cursor: "pointer",
-      border: "var(--tasty-border-width) solid " + (sel ? "var(--tasty-tutorial-topic-selected-border)" : "transparent"),
-      background: sel ? "var(--tasty-surface-active)" : "transparent" }}>
-      <div style={{ width: 20, height: 20, flex: "none", borderRadius: "var(--tasty-radius-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: 10, display: "grid", placeItems: "center", marginTop: 1,
-        background: sel ? "var(--tasty-accent-primary)" : "var(--tasty-surface-raised)", color: sel ? "var(--tasty-text-on-accent)" : "var(--tasty-text-muted)" }}>{n}</div>
-      <div style={{ minWidth: 0 }}>
-        <b style={{ display: "block", fontSize: 13, color: "var(--tasty-text-primary)", fontWeight: 500, marginBottom: 2 }}>{title}</b>
-        <span style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{desc}</span>
-      </div>
-      {done && <span style={{ marginLeft: "auto", display: "inline-flex", color: "var(--tasty-accent-success-raised)" }}><TIcon name="check" size="var(--tasty-icon-size-sm)" /></span>}
-    </div>
-  );
-}
-
-function TopicPopup({ scaled }) {
-  return (
-    <div style={{ position: "relative", zIndex: 2, width: 360, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <div style={{ padding: "var(--tasty-space-md) var(--tasty-space-lg)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", display: "flex", alignItems: "center" }}>
-        <b style={{ fontSize: 13, color: "var(--tasty-text-primary)", fontWeight: 600 }}>튜토리얼</b>
-        <div style={{ marginLeft: "auto", color: "var(--tasty-text-muted)", cursor: "pointer" }}>✕</div>
-      </div>
-      <div style={{ maxHeight: "var(--tasty-size-200)", overflowY: "auto", padding: "var(--tasty-space-sm)" }}>{/* screen-only cap (no DTCG token) — scales with ui_scale like the rows it bounds */}
-        <Topic n={1} sel title="워크스페이스 · 패인 · 탭 · 서피스" desc="화면 구조 4개 기본 개념." done={scaled} />
-        {scaled && <>
-          <Topic n={2} title="커맨드 팔레트 & 단축키" desc="모든 명령을 키보드로." />
-          <Topic n={3} title="포트 스캐너 · 리모트" desc="로컬 포트와 원격 세션 연결." />
-          <Topic n={4} title="프리셋 & 워크스페이스 레이아웃" desc="패인 배치를 저장·복원." />
-        </>}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "var(--tasty-space-md) var(--tasty-space-lg)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-        <span style={{ marginRight: "auto", fontSize: 10, color: "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-mono)" }}>Esc 닫기</span>
-        <Button size="sm" variant="primary">진행</Button>
-      </div>
+    <div style={{ position: "relative", minHeight: "var(--tasty-size-360)", minWidth: "max-content", padding: "var(--tasty-space-lg)", display: "grid", placeItems: "center", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)", overflow: "hidden", border: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <Scrim />{children}
     </div>
   );
 }
@@ -178,22 +153,54 @@ function Page() {
         </Spec>
       </Section>
 
-      <Section id="topics" title="Topic-list popup">
-        <Spec id="topic-list-centered-popup-scrollable-to-start" title="Topic list — centered popup, scrollable, '진행' to start"
-          when={<>The entry surface (CenteredFocused popup, standard scrim). Title + a scrollable list of topics (name + description, hover / selected / done states) + a primary <b>진행</b> button. v1 ships <b>one</b> topic; the list scrolls as topics grow.</>}>
+      <Section id="topics" title="Topic picker">
+        {/* The spec id stays: the app gallery points at it. */}
+        <Spec id="topic-list-centered-popup-scrollable-to-start" title="Topic picker — popup tabs, topic status, one action"
+          when={<>The entry surface (CenteredFocused popup, standard scrim). Under the title, the <b>popup tab strip</b> of the Remote connections window splits the topics into <b>Basic</b>, <b>Advanced</b>, <b>In-depth</b> and <b>Custom</b>; Custom lists the guides that plugins add. Each row carries its status as a <b>Tag</b> (Not started · In progress · Completed), and the footer holds the action for the selected topic: <b>Start</b>, <b>Resume</b> with <b>Restart</b>, or <b>Replay</b>. The list region has one height on every tab, so switching tabs never resizes the popup; a longer list scrolls inside it.</>}>
           <Stage variant="solo" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16, padding: 16, background: "var(--tasty-bg-app)" }}>
-            {/* Each window is never narrower than its popup and a space-lg margin on each side (min-width: max-content), as the
-                scrim Backdrop is: in a narrower column the stage scrolls instead of the window cutting the popup. */}
-            <div style={{ position: "relative", minHeight: 300, minWidth: "max-content", padding: "0 var(--tasty-space-lg)", display: "grid", placeItems: "center", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)", overflow: "hidden", border: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-              <Scrim /><TopicPopup />
-            </div>
-            <div style={{ position: "relative", minHeight: 300, minWidth: "max-content", padding: "0 var(--tasty-space-lg)", display: "grid", placeItems: "center", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)", overflow: "hidden", border: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-              <Scrim /><TopicPopup scaled />
+            <PickerWindow><TutorialPicker tab="basic" selected="split-layout" /></PickerWindow>
+            <PickerWindow><TutorialPicker tab="custom" selected="deploy" /></PickerWindow>
+          </Stage>
+          {/* Every tab as a frame: the check does not click a tab. Together they hold the three footer actions and the empty Custom tab. */}
+          <Views>
+            <View wide name="tutorial-picker-basic" label="Basic — Split a layout in progress: Restart · Resume"><PickerWindow><TutorialPicker tab="basic" selected="split-layout" /></PickerWindow></View>
+            <View wide name="tutorial-picker-advanced" label="Advanced — Explorer not started: Start"><PickerWindow><TutorialPicker tab="advanced" selected="explorer" /></PickerWindow></View>
+            <View wide name="tutorial-picker-in-depth" label="In-depth — Remote workspace setup completed: Replay"><PickerWindow><TutorialPicker tab="in-depth" selected="remote-setup" /></PickerWindow></View>
+            <View wide name="tutorial-picker-custom" label="Custom — plugin guides with their plugin id"><PickerWindow><TutorialPicker tab="custom" selected="deploy" /></PickerWindow></View>
+            <View wide name="tutorial-picker-custom-empty" label="Custom — no plugin guides: no action"><PickerWindow><TutorialPicker tab="custom" empty /></PickerWindow></View>
+          </Views>
+          <Meta
+            specs={[["type", "CenteredFocused popup + scrim"], ["width", "360px"], ["header", "title (heading 13 · 600) + close IconButton sm"],
+              ["tabs", "PopupTabBarG — the Remote connections tab strip: bg-sidebar band, 2px accent underline + weight 600 on the current tab"],
+              ["tab order", PICKER_TABS.map(([, l]) => l).join(" · ")],
+              ["list", "height 200px on every tab (the topic list cap) → internal scroll · row gap 4"],
+              ["row", "index cap 20 · title body 13 / 500 · description caption 11 · status Tag at the trailing edge · Custom: plugin id mono Tag under the description"],
+              ["row states", "selected = surface-active + tutorial-topic-selected-border + accent index cap; title ink text-on-active; Tags take ground active"],
+              ["status Tag", "Not started = default · In progress = accent · Completed = success (tutorial.status_new · status_progress · status_done)"],
+              ["footer", "Esc hint + the selected topic's action: Start (btn_start) · Restart secondary + Resume primary (btn_restart · btn_resume) · Replay (btn_replay) · nothing without a selection"],
+              ["Custom empty", "CenterState, glyph plug, in the same 200 region"]]}
+            tokens={[{ tok: "--tasty-bg-panel", use: "popup fill", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-bg-sidebar", use: "tab band", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-tab-indicator-width", use: "2px underline" }, { tok: "--tasty-scrim-bg", use: "dim behind", color: "var(--tasty-scrim-bg)" }, { tok: "--tasty-surface-active", use: "selected row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-tutorial-topic-selected-border", use: "selected row edge" }, { tok: "--tasty-size-200", use: "list height" }]} />
+          <Note><b>Topic counts.</b> Basic 3, Advanced 4, In-depth 4; Custom grows with installed plugins. The statuses in these frames are sample progress.</Note>
+        </Spec>
+        <Spec id="tutorial-picker-copy" title="Picker copy — new tutorial keys in four languages"
+          when={<>The new <code>tutorial.*</code> keys the picker and the remote lesson add. en is the source; ko, ja and zh-Hans are the Codex translations (zh-Hans by the glossary). Status, action, title and Esc labels reuse the app's existing tutorial keys.</>}>
+          <Meta specs={Object.keys(PICKER_COPY.en).map((k) => [k, ["en", "ko", "ja", "zh-Hans"].map((l) => PICKER_COPY[l][k]).join("  ·  ")])} />
+        </Spec>
+      </Section>
+
+      <Section id="remote-lesson" title="Remote lesson — a static picture in the callout">
+        <Spec id="tutorial-remote-lesson-badge-picture" title="Remote workspace setup — cropped picture of the Remote badge"
+          when={<>The In-depth <b>Remote workspace setup</b> lesson points at something that may not exist yet on this machine, so its callout carries a <b>static cropped picture</b> of a sidebar row of a remote workspace, with its <b>Remote</b> tag, between the title and the setup text. The picture is an image (role img, its alt text a copy key), not a live row: no hover, no pointer. It takes the callout's inner width (210) and a 56px crop, framed with <span className="tok">--tasty-border-frame</span> as the capture view frames a picture.</>}>
+          <Stage variant="solo" style={{ display: "grid", placeItems: "center", padding: 24, background: "var(--tasty-bg-app)" }}>
+            <div style={{ position: "relative", padding: "0 0 0 var(--tasty-space-md)" }}>
+              <Callout tail="left" step={1} total={3} first labels={CALLOUT_EN}
+                title={PICKER_COPY.en.step_remote_badge_title} media={<RemoteBadgeShot />} body={PICKER_COPY.en.step_remote_badge_body}
+                style={{ position: "relative" }} />
             </div>
           </Stage>
           <Meta
-            specs={[["type", "CenteredFocused popup + scrim"], ["width", "360px"], ["list", "max-height 200px → internal scroll"], ["row states", "hover = overlay-hover · selected = surface-active + accent index cap · done = accent-success ✓"], ["footer", "Esc hint + 진행 (primary)"]]}
-            tokens={[{ tok: "--tasty-bg-panel", use: "popup fill", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-scrim-bg", use: "dim behind", color: "var(--tasty-scrim-bg)" }, { tok: "--tasty-surface-active", use: "selected row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-success", use: "done ✓", color: "var(--tasty-accent-success-raised)" }]} />
+            specs={[["callout", "the tutorial Callout, 244 wide · media slot between title and body · space-sm below"], ["picture", "callout inner width 210 × 56 · bg-sidebar · 1px border-frame · radius 4 · overflow clipped"], ["content", "kit WorkspaceRow: remote workspace, connected, its Remote tag"], ["a11y", "role img · aria-label tutorial.remote_badge_image_alt"], ["copy", "tutorial.step_remote_badge_title · step_remote_badge_body"]]}
+            tokens={[{ tok: "--tasty-bg-sidebar", use: "picture ground", color: "var(--tasty-bg-sidebar)" }, { tok: "--tasty-border-frame", use: "picture frame", color: "var(--tasty-border-frame)" }, { tok: "--tasty-size-56", use: "crop height" }]} />
         </Spec>
       </Section>
 
@@ -225,7 +232,7 @@ export const page = {
   nav: NAV,
   head: {
   title: "Overlays · Tutorial",
-  intro: "Explore tutorial markers, callouts, and the topic list. See how these elements work together to guide someone through the parts of the app.",
+  intro: "Explore tutorial markers, callouts, and the topic picker. See how these elements work together to guide someone through the parts of the app.",
   
 },
   content: <Page />,

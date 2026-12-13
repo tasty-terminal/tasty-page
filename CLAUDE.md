@@ -4,7 +4,7 @@
 
 ## 역할
 
-- Tasty를 내려받아 쓰는 사람을 위한 정보를 제공한다. 소스 경로, ADR, IPC 메서드 이름처럼 개발자용 내용은 넣지 않는다.
+- Tasty를 내려받아 쓰는 사람을 위한 정보를 제공한다. 소스 경로, IPC 메서드 이름처럼 개발자용 내용은 넣지 않는다.
 - 공개 사이트는 사용자가 받을 수 있는 버전을 설명한다.
 
 사이트 구조와 빌드·집필 규칙은 [사이트 개발 문서](docs/dev/site.md)에 있다.
@@ -15,7 +15,7 @@
 
 - 게시용 페이지: 릴리스된 Tasty 버전을 설명하는 페이지 소스다. 공개 사이트에 배포하는 것은 이 페이지뿐이다.
 - 최신 페이지: 개발 중에 바뀐 사실을 바로 반영해 두는 페이지 소스다. 로컬에서만 확인하고 배포하지 않는다.
-- 기능 설명이나 버전이 바뀌는 변경은 최신 페이지에 쓰고, Tasty를 릴리스할 때 게시용 페이지로 옮겨 배포한다. 공개 사이트의 설명이 실제로 릴리스된 내용과 어긋나지 않게 하기 위해서다.
+- 기능 설명이나 버전이 바뀌는 변경은 최신 페이지에 쓰고, Tasty를 릴리스할 때 게시용 페이지로 옮겨 배포한다.
 - 그렇지 않은 변경은 아래 "게시용 수정"으로 바로 배포한다.
 - 게시용 페이지에는 그 릴리스와 같은 버전 태그를 붙인다. 태그 이름은 Tasty 레포의 릴리스 태그와 같게 쓴다.
 
@@ -44,7 +44,7 @@ Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 
 디자인 정본은 `vendor/`다. 구성과 기본 원칙은 [vendor/README.md](vendor/README.md), 대비와 바탕·잉크 규칙은 [vendor/RULES.md](vendor/RULES.md)에 있다. 디자인 변경 기록은 커밋 이력이 맡으므로 커밋 본문에 바꾼 것, 근거, 구현 쪽이 알아야 할 것을 적는다.
 
-- 토큰은 3계층이다(primitive → semantic → component, 모두 `--tasty-*`). UI에 literal이나 primitive를 직접 쓰지 않는다. 토큰은 추가만 하고 이름을 바꾸거나 지우지 않는다.
+- 토큰은 3계층이다(primitive → semantic → component, 모두 `--tasty-*`). UI에 literal이나 primitive를 직접 쓰지 않는다. 토큰은 추가만 하고 이름을 바꾸거나 지우지 않는다. 예외는 요청이 토큰 리팩토링(이름 체계 정리, 토큰 합치기)으로 정한 작업이다. 이때는 (1) 레포 안의 모든 사용처(토큰 CSS, `tasty.tokens.json`, `ground-ink-rules.json`, 갤러리, ui_kits, 검사 스크립트, 문서)를 같은 커밋에서 옮기고, (2) 옛 이름의 별칭을 남기지 않으며, (3) 커밋 본문에 옛 이름 → 새 이름 대응표를 적고, (4) tasty의 vendor 사본은 구현 쪽이 그 커밋을 받아 갱신한다.
 - 토큰 CSS를 바꾸면 같은 커밋에서 `vendor/tokens/tasty.tokens.json`을 `scripts/design-tokens/gen_tokens_json.py`로 다시 만들고 `scripts/design-tokens/verify_tokens_json.py`로 대조한다. 값을 손으로 옮겨 적지 않는다.
 - Catppuccin Mocha(기본)와 Latte, 4px 그리드, 1px 보더, 4px radius, 14px UI 폰트 상한, 터미널 콘텐츠 0ms를 지킨다. 페이지 안의 표면에는 shadow를 쓰지 않는다. 떠 있는 표면만 `--tasty-shadow-popover`, `--tasty-shadow-modal` 중 하나를 쓴다.
 - 이모지는 쓰지 않는다. 아이콘은 `vendor/icons/<name>.svg`와 `Icon` 컴포넌트로만 쓴다.

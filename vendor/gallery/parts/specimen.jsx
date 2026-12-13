@@ -184,7 +184,7 @@ export function Stage({ variant = "", grid = false, children, style, eager = fal
   ctx.current.on = on;
   const overlay = shown && (grid || annotated);
   return (
-    <div ref={ref} className={"stage " + variant} style={shown ? style : { ...style, minHeight }}>
+    <div ref={ref} className={"stage " + variant} data-tooltip-bounds="" style={shown ? style : { ...style, minHeight }}>
       {overlay && (
         <button type="button" className="stage-overlay-toggle" aria-pressed={on} onClick={() => setOn(!on)}>Grid</button>
       )}

@@ -8,13 +8,13 @@ Foundations and the token page own no contract beyond the tint box rows below. T
 
 ## Summary
 
-The 2026-11-27 column shows current counts from the rules file, and the three 2026-11-05 columns show the survey counts and how many were missing before and after the change.
+The 2026-12-10 column shows current counts from the rules file, and the three 2026-11-05 columns show the survey counts and how many were missing before and after the change.
 
-| Measure | Current count (2026-11-27) | Survey count (2026-11-05) | Missing before (2026-11-05) | Missing after (2026-11-05) |
+| Measure | Current count (2026-12-10) | Survey count (2026-11-05) | Missing before (2026-11-05) | Missing after (2026-11-05) |
 |---|---|---|---|---|
-| Contracts | 86 | 85 | 4 | 0 |
+| Contracts | 91 | 85 | 4 | 0 |
 | Locations | 44 | 41 | 5 | 0 |
-| Frozen cells (component, state, host) with `data-contract` | 433 | 428 | 414 | 0 |
+| Frozen cells (component, state, host) with `data-contract` | 461 | 428 | 414 | 0 |
 
 On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each gained one in that change. Each page's `states.jsx` names the contracts it owns, and `parts/contract-cells.jsx` draws their cells.
 
@@ -81,20 +81,25 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Window close button | `layouts#titlebar` | layouts-titlebar.jsx | 2 | rest | `crust`, `mantle` | demo and states |
 | Sidebar category band | `layouts#sidebar` | gallery part | 1 | rest | `mantle` | demo and states |
 | Workspace row | `layouts#sidebar` | gallery part | 6 | rest, hover, press, selected, selected+hover, selected+press | `mantle` | demo and states |
+| Bar reopen button | `layouts#barreopen` | kit bar_reopen | 6 | rest, hover, press | `crust`, `mantle`, `base`, `raised`, `term`, `term-unfocused` | demo, edges, open and states |
+| Plugin widget (stopped) | `layouts#bars` | kit bay PluginWidget | 1 | rest | `mantle` | demo, views and states |
+| Bars picture edge | `overlays-windows#settingsbars` | kit settings_bars PictureEdge | 6 | rest, focus, selected | `mantle`, `crust` | live, views and states |
+| Bars widget row | `overlays-windows#settingsbars` | kit settings_bars WidgetRow | 2 | rest, disabled | `base` | live, views and states |
+| Toolbar preview | `overlays-windows#settingsbars` | kit settings_bars ToolbarPreview | 1 | rest | `base` | live, views and states |
 | Status bar | `layouts#statusbar` | gallery part | 2 | rest | `crust`, `mantle` | demo and states |
 | Address bar | `plugins#markdown` | plugins-md-address.jsx, plugins html | 1 | rest | `mantle` | demo and states |
 | Modifier hint row | `overlays-popups#modhint` | overlays-shared | 1 | rest | `base` | demo and states |
 | Modifier hint role row | `overlays-popups#modhint` | overlays-shared | 1 | rest | `base` | demo and states |
-| DAG node | `dag#node` | dag part | 2 | rest, hover | `base` | demo and states |
-| DAG node.running | `dag#node` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.failed | `dag#node` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.unknown | `dag#phase` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.partially-failed | `dag#node` | dag part | 1 | rest | `base` | demo and states |
-| DAG node.awaiting | `dag#phase` | dag part | 1 | rest | `base` | demo and states |
-| DAG runner badge.stalled | `dag#runner` | dag part | 1 | rest | `base` | demo and states |
-| DAG runner badge.crashed | `dag#runner` | dag part | 1 | rest | `base` | demo and states |
-| DAG cycle notice | `dag#states` | dag part | 1 | rest | `base` | demo and states |
-| DAG empty state | `dag#states` | gallery part | 3 | rest | `term`, `term-unfocused`, `base` | demo and states |
+| Workflow node | `workflow#node` | workflow part | 2 | rest, hover | `base` | demo and states |
+| Workflow node.running | `workflow#node` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.failed | `workflow#node` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.unknown | `workflow#phase` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.partially-failed | `workflow#node` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow node.awaiting | `workflow#phase` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow runner badge.stalled | `workflow#runner` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow runner badge.crashed | `workflow#runner` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow cycle notice | `workflow#states` | workflow part | 1 | rest | `base` | demo and states |
+| Workflow empty state | `workflow#states` | gallery part | 3 | rest | `term`, `term-unfocused`, `base` | demo and states |
 | Approval danger box | `overlays-dialogs#approval` | overlays-shared | 1 | rest | `base` | demo and states |
 | Plugin avatar | `overlays-windows#pluginswindow` | gallery part | 2 | rest | `base`, `mantle` | demo and states |
 | Tint box.success | `foundations#rolegaps` | gallery part | 3 | rest | `mantle`, `base`, `raised` | demo and states |
@@ -114,8 +119,8 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Location | Ground | Owner | Specimen |
 |---|---|---|---|
 | Title bar | `crust` | `layouts#titlebar` | demo and states |
-| Collapsed rail | `mantle` | `layouts#sidebar` | exists |
 | Sidebar | `mantle` | `layouts#sidebar` | exists |
+| Bar reopen button | `raised` | `layouts#barreopen` | demo and states |
 | Workspace status bar | `crust` | `layouts#statusbar` | exists |
 | Tab bar | `mantle` | `layouts#tabbar` | exists |
 | Focused tab bar | `raised` | `components#tab` | demo and states |
@@ -127,8 +132,8 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Markdown surface, unfocused | `term-unfocused` | `plugins#markdown` | view |
 | HTML surface | `mantle` | `plugins#html` | exists |
 | Image surface | `base` | `plugins#image` | exists |
-| Empty surface, focused | `term` | `layouts#surfaces` | view |
-| Empty surface, unfocused | `term-unfocused` | `layouts#surfaces` | view |
+| Empty surface, focused | `term` | `layouts#empty-surface-reason` | view |
+| Empty surface, unfocused | `term-unfocused` | `layouts#empty-surface-reason` | view |
 | Explorer, focused | `term` | `plugins#explorer` | view |
 | Explorer, unfocused | `term-unfocused` | `plugins#explorer` | view |
 | Modal dialog | `base` | `overlays-dialogs#scrim` | exists |
@@ -145,8 +150,8 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Remote connections | `base` | `overlays-windows#remote` | exists |
 | Preset editor | `base` | `overlays-windows#preseteditor` | exists |
 | Capture region select | `crust` | `overlays-windows#captureregion` | view |
-| Task DAG, focused | `term` | `dag#surfaces` | view |
-| Task DAG, unfocused | `term-unfocused` | `dag#surfaces` | view |
+| Workflows, focused | `term` | `workflow#surfaces` | view |
+| Workflows, unfocused | `term-unfocused` | `workflow#surfaces` | view |
 | Plugin surface chrome | `base` | `plugins#explorer` | exists |
 | Plugin UI through host widgets | `base` | `plugins#explorer` | exists, through the bundled surfaces |
 | Startup and boot error | `crust` | `loading#default` | exists |

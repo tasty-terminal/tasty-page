@@ -1,4 +1,4 @@
-<!-- source-hash: ae03d8cbe184 -->
+<!-- source-hash: b2fe499d295c -->
 # A first look
 
 Tasty’s first screen has a sidebar for switching workspaces and a work area for terminals or documents. Each pane has a tab bar, and each tab contains surfaces for terminals or documents.
@@ -55,7 +55,7 @@ Three areas, top to bottom.
 
 - **Header** — The `tasty.` wordmark and the **Collapse** button. Collapsed, it becomes a narrow rail showing only icons.
 - **WORKSPACES** list — Click a card to switch, drag to reorder. Add with the **New workspace** button at the bottom. Right-click the button for **Create workspace from preset...** and **Add remote workspace**. There are two kinds of number badge on the right of a card: a yellow badge counts the Surfaces waiting for input, and a blue badge counts the Surfaces whose work finished or that received a notification. When both are shown, the yellow badge is on the left.
-- **Bottom buttons** — **Tools** (**Command palette…** · **Listening ports…** · **Remote connections…** · **Presets** · **Tutorial…** · **Task DAGs** · **Open File…** in that order, followed by items added by plugins below a separator), **Plugins** (the install · enable management window), **Settings** (the settings window).
+- **Bottom buttons** — **Tools** (**Command palette…** · **Listening ports…** · **Remote connections…** · **Presets** · **Tutorial…** · **Workflows** · **Open File…** in that order, followed by items added by plugins below a separator), **Plugins** (the install · enable management window), **Settings** (the settings window).
 
 When you have many Workspaces, turn on **Settings** > **General** > **Workspace categories (folders)** to group them like folders. Details in [Workspaces](../using/workspaces.md).
 

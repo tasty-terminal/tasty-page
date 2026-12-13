@@ -1,4 +1,4 @@
-<!-- source-hash: 60d775d239eb -->
+<!-- source-hash: 6d030ca846d4 -->
 # Troubleshooting
 
 Causes and remedies for Tasty installation, input, display, restoration, and notification issues are organized by symptom. For CLI connection failures or slow responses, also see connection diagnostics. If the problem remains, report it with your environment details and logs.
@@ -68,6 +68,18 @@ The page area shows the cause and remedy, with a heading that also says the tray
 GTK initialization can fail even when `GDK_BACKEND` is unset or allows x11. The tray icon, HTML and Markdown views, and remote HTML files and web addresses are unavailable in this case too, and right-click menus do not appear yet. The window runs on X11, so the clipboard works normally.
 
 The app shows only a GTK initialization failure notice, without a remedy line. Tasty cannot identify the cause in this case. Check the warning log under [Log and settings file locations](#log-and-settings-file-locations) and include the information listed in [Reporting a problem](#reporting-a-problem).
+
+<a id="linux-xwayland-scale"></a>
+
+## Tasty looks blurry on Linux
+
+On Linux, Tasty runs on X11 when `DISPLAY` is set and Tasty can connect to that X server. In a Wayland session, it runs through XWayland.
+
+If you enable the experimental GNOME feature `scale-monitor-framebuffer` and choose fractional scaling (for example, 125% or 150%) or logical scaling, the compositor scales up the Tasty window and it can look blurry. With the feature enabled, the window can look blurry even at 200%. The window looks sharp at integer scales (100% and 200%) in the default GNOME configuration, with the experimental feature off. If you need a sharp display, turn off the experimental `scale-monitor-framebuffer` feature and use an integer scale.
+
+This blurriness is a known limitation. Tasty prefers X11 by default because of the feature limitations described in the [Linux native Wayland section](#linux-native-wayland). On native Wayland, you can copy and paste text between Tasty and other apps if the compositor supports the clipboard. You can also drag files into Tasty on native Wayland.
+
+This behavior has not been tested on KDE, Sway, or Hyprland.
 
 <a id="linux-tray-icon-missing"></a>
 

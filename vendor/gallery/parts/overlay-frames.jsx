@@ -5,7 +5,7 @@ import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { AttachConnectionsSection } from "./settings-attach-section.jsx";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
 import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
-import { useBannerMoreMenu, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
+import { useBannerMoreMenu, useBannerAffordance, BannerDismiss, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
 import { PopupTitleBar } from "../../ui_kits/terminal/overlays/info_modal.jsx";
 import { WarnBadge, LocalSshSection as KitLocalSshSection } from "../../ui_kits/terminal/overlays/remote_tool.jsx";
 
@@ -112,7 +112,7 @@ const PALETTE_APP_COMMANDS = [
   { label: "Surface split horizontal", sc: "Alt+Shift+D", icon: "command" },
   { label: "Toggle settings", sc: "Ctrl+,", icon: "settings" },
   { label: "Toggle notifications", sc: "Ctrl+Shift+I", icon: "command" },
-  { label: "Toggle DAG list", sc: "Ctrl+Shift+G", icon: "command" },
+  { label: "Toggle workflow list", sc: "Ctrl+Shift+G", icon: "command" },
   { label: "Open port scanner", sc: "", icon: "command" },
 ];
 // The app's score (state/command_palette.rs match_score): a substring scores 1000 less its index, plus 500 at a word
@@ -472,7 +472,9 @@ function TransferProgressFrame({ name = "sprint-42-demo.mp4", pct = 27, done = "
 // reasonKind (2026-11-10): "machine" quotes the reported cause verbatim in mono (copyable);
 // "sentence" is a translated sentence per cause (download and run) and reads in the UI face,
 // so ko / ja / zh-Hans are not set in the mono stack. Same well, same danger ink.
-function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason = "capacity exceeded — transfers folder is at its 500 MiB limit", title = "Transfer failed", reasonKind = "machine" }) {
+// note: a closing sentence under the well, in the body's ink (the screenshot queue's upload failure passes
+// transfer.error.queue_kept there, and has no Retry).
+function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason = "capacity exceeded — transfers folder is at its 500 MiB limit", title = "Transfer failed", reasonKind = "machine", body = "could not be received.", note = null }) {
   const reasonFont = reasonKind === "sentence"
     ? { fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)" }
     : { fontFamily: "var(--tasty-font-mono)", fontSize: 12 };
@@ -485,10 +487,11 @@ function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason
       </div>
       <div style={{ padding: "var(--tasty-transfer-pad-x)", display: "flex", flexDirection: "column", gap: "var(--tasty-transfer-body-gap)" }}>
         <p style={{ margin: 0, fontSize: 13, color: "var(--tasty-text-secondary)", lineHeight: 1.5 }}>
-          <b style={{ color: "var(--tasty-text-primary)", fontFamily: "var(--tasty-font-mono)", fontWeight: 600 }}>{name}</b> could not be received.
+          <b style={{ color: "var(--tasty-text-primary)", fontFamily: "var(--tasty-font-mono)", fontWeight: 600 }}>{name}</b> {body}
         </p>
         <div style={{ background: "var(--tasty-bg-app)", border: "1px solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)",
           padding: "var(--tasty-transfer-well-pad-y) var(--tasty-transfer-well-pad-x)", ...reasonFont, color: "var(--tasty-accent-danger-raised)" }}>{reason}</div>
+        {note && <p data-transfer-note="" style={{ margin: 0, fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{note}</p>}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-footer-pad-y) var(--tasty-transfer-pad-x)", borderTop: "1px solid var(--tasty-separator)" }}>
         {retry ? <Button variant="ghost">Dismiss</Button> : null}
@@ -593,7 +596,7 @@ function DownloadRunLargeFrame({ name = "build-artifacts.tar.gz", size = "3.2 Mi
 // ── Tools menu — as wide as its longest row (160 to 240), on the top edge of the sidebar Tools button, no scrim ──
 // The menu's bottom sits on the button's top edge (gap 0) and its left on the button's left edge, as the kit places it.
 // builtin / active (2026-11-10): the graph page reuses this frame for the child graph entry.
-const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Task DAGs", "Open child graph", "Open File…"];
+const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Workflows", "Open child graph", "Open File…", "Display windows…", "Screenshot queue…"];
 function ToolsMenuFrame({ builtin = TOOLS_MENU_BUILTIN, active, height = 400 }) {
   const plugin = ["Clipboard Viewer", "Git"];
   return (
@@ -762,10 +765,17 @@ function RemoteChromeG({ tab }) {
         <div style={{ flex: 1 }} />
         <IconButton size="sm" aria-label="Close">{ic.x}</IconButton>
       </div>
-      <div style={{ display: "flex", gap: "var(--tasty-remote-tab-gap)", padding: "0 var(--tasty-space-sm)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
-        <RemoteTabBtnG on={tab === "profiles"}>Remote profiles</RemoteTabBtnG><RemoteTabBtnG on={tab === "attach"}>Attach</RemoteTabBtnG><RemoteTabBtnG on={tab === "passkeys"}>Passkeys</RemoteTabBtnG>
-      </div>
+      <PopupTabBarG on={tab} tabs={[["profiles", "Remote profiles"], ["attach", "Attach"], ["passkeys", "Passkeys"]]} />
     </>
+  );
+}
+// The popup tab strip under a window header: the Remote connections bar, also drawn by the tutorial picker.
+// tabs = [[id, label], …]; on = the current id.
+function PopupTabBarG({ tabs, on }) {
+  return (
+    <div style={{ display: "flex", gap: "var(--tasty-remote-tab-gap)", padding: "0 var(--tasty-space-sm)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
+      {tabs.map(([id, label]) => <RemoteTabBtnG key={id} on={id === on}>{label}</RemoteTabBtnG>)}
+    </div>
   );
 }
 
@@ -1342,7 +1352,7 @@ function FhRow({ h, sel, dim }) {
           <span style={{ flex: "none", color: plugin ? "var(--tasty-accent-agent-raised)" : "var(--tasty-text-muted)" }}>{FH_OWNER_WORD[h.owner]}</span>
           <span data-ink-grade="none" data-ink-why="ornament" style={{ flex: "none", color: "var(--tasty-text-disabled)" }}>·</span>
           <span style={{ fontFamily: "var(--tasty-font-mono)", overflow: "hidden", textOverflow: "ellipsis" }}>{idText}</span>
-          {h.when && <><span data-ink-grade="none" data-ink-why="ornament" style={{ flex: "none", color: "var(--tasty-text-disabled)" }}>·</span><span style={{ flex: "none", width: "var(--tasty-fh-when-width)" }}>{h.when}</span></>}
+          {h.when && <><span data-ink-grade="none" data-ink-why="ornament" style={{ flex: "none", color: "var(--tasty-text-disabled)" }}>·</span><span style={{ flex: "none", width: "var(--tasty-fh-when-width)", fontFamily: "var(--tasty-font-mono)" }}>{h.when}</span></>}
         </div>
       </div>
       {h.dflt && <Tag variant="accent">default</Tag>}
@@ -1700,34 +1710,10 @@ function SidebarMock({ held }) {
   );
 }
 
-function RailMock() {
-  const items = [
-    { n: "1", letter: "T", status: "running" },
-    { n: "2", letter: "A", status: "agent", active: true },
-    { n: "3", letter: "I", status: "idle" },
-    { letter: "D", status: "idle", noNum: true },
-  ];
-  return (
-    <div style={{ width: 44, flex: "none", background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)",
-      borderRadius: "var(--tasty-radius)", padding: "8px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      {items.map((it, i) => (
-        <div key={i} style={{ width: 28, height: 28, borderRadius: "var(--tasty-radius)", display: "flex", alignItems: "center", justifyContent: "center",
-          color: "var(--tasty-text-secondary)",
-          background: it.active ? "var(--tasty-surface-active)" : "transparent",
-          boxShadow: it.active ? "inset 0 0 0 1px var(--tasty-accent-primary)" : "none" }}>
-          {it.noNum
-            ? <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 13, fontWeight: 700 }}>{it.letter}</span>
-            : <NumCap n={it.n} active={it.active} />}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ── Category quick-switch — Ctrl+Shift held paints a keycap per CATEGORY ──
 // A second switch AXIS layered on the folders feature. The two switch
 // overlays are modifier-EXCLUSIVE, so they never paint at once:
-//   Alt        = workspaces  (row status-dot → keycap)   [SidebarMock/RailMock]
+//   Alt        = workspaces  (row status-dot → keycap)   [SidebarMock]
 //   Ctrl+Shift  = categories  (this overlay)
 // Full sidebar: the keycap is RIGHT-aligned on the category HEADER row — the
 // chevron is NOT replaced, because it is load-bearing for the auto-expand
@@ -1775,32 +1761,6 @@ function CatSwitchSidebarMock({ held }) {
   );
 }
 
-// Collapsed rail: categories are `---` boundary buttons. Ctrl+Shift held puts
-// the keycap centered ON the `---` slot (a collapsed/empty category still
-// shows its `---`, so it still gets a keycap).
-function CatSwitchRailMock({ held }) {
-  const boundary = (n, active) => (
-    <div style={{ height: 22, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      {held ? <NumCap n={n} active={active} /> : <div style={{ width: 24, height: 1, background: "var(--tasty-separator)" }} />}
-    </div>
-  );
-  const av = (ch, active) => (
-    <div style={{ width: 28, height: 28, borderRadius: "var(--tasty-radius)", display: "flex", alignItems: "center", justifyContent: "center",
-      fontFamily: "var(--tasty-font-mono)", fontSize: 13, fontWeight: 700, color: "var(--tasty-text-secondary)",
-      background: active ? "var(--tasty-surface-active)" : "transparent", boxShadow: active ? "inset 0 0 0 1px var(--tasty-accent-primary)" : "none" }}>{ch}</div>
-  );
-  return (
-    <div style={{ width: 44, flex: "none", background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)",
-      borderRadius: "var(--tasty-radius)", padding: "8px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      {boundary("1", true)}
-      {av("T", true)}{av("S")}
-      {boundary("2")}
-      {av("A")}{av("D")}
-      {boundary("3")}
-    </div>
-  );
-}
-
 // ── Banner — the 4th overlay family (floating, top-anchored, focus-less) ──
 // Shared shell; sits at the top of a scope's content area, never over the tab bar.
 function BannerShellG({ recessed, zIndex, children }) {
@@ -1819,22 +1779,28 @@ function BannerShellG({ recessed, zIndex, children }) {
 // lines: the terminal's lines; without them the scope shows vim, the program that captures the mouse. others: the
 // inactive tabs before the active one.
 const BANNER_SCOPE_LINES = [<><span data-audit-exempt="ansi-content" style={{ color: "var(--tasty-ansi-green)" }}>~/tasty</span> $ vim src/main.rs</>, "-- VISUAL --   1,1   Top"];
+// The terminal area under the tab bar is the surface ([data-banner-surface], as the kit's BannerHost): it fills the
+// rest of the scope and holds the banner zone, which stays positioned against the scope. The kit's ⋯ menu closes on a
+// press there and not on the tab bar.
 function BannerScope({ height = 240, tab = "vim", others = ["server", "dev"], bed = "focused", lines = BANNER_SCOPE_LINES, children }) {
   return (
     <div style={{ position: "relative", width: "100%", maxWidth: 600, height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
+      display: "flex", flexDirection: "column",
       border: "1px solid var(--tasty-border-default)", background: `var(--tasty-surface-terminal-${bed}-bg)` }}>
-      <div style={{ display: "flex", alignItems: "stretch", height: "var(--tasty-control-height)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
+      <div style={{ display: "flex", alignItems: "stretch", flex: "none", height: "var(--tasty-control-height)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid var(--tasty-separator)" }}>
         {[...others, tab].map((t, i, all) => (
           <div key={t} style={{ display: "flex", alignItems: "center", padding: "0 12px", fontSize: 13, borderRight: "1px solid var(--tasty-separator)",
             background: i === all.length - 1 ? "var(--tasty-bg-panel)" : "transparent", color: i === all.length - 1 ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
             boxShadow: i === all.length - 1 ? "inset 0 -2px 0 var(--tasty-accent-primary)" : "none" }}>{t}</div>
         ))}
       </div>
-      <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
-        {lines.map((l, i) => <div key={i}>{l}</div>)}
+      <div data-banner-surface="" style={{ flex: "1 1 auto", minHeight: 0 }}>
+        <div data-terminal-content="" style={{ padding: "12px 14px", fontFamily: "var(--tasty-font-mono)", fontSize: 12, lineHeight: 1.7, color: `var(--tasty-surface-terminal-${bed}-fg)` }}>
+          {lines.map((l, i) => <div key={i}>{l}</div>)}
+        </div>
+        <div style={{ position: "absolute", top: "calc(1 * var(--tasty-control-height) + 1 * var(--tasty-banner-margin))",
+          left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>{children}</div>
       </div>
-      <div style={{ position: "absolute", top: "calc(1 * var(--tasty-control-height) + 1 * var(--tasty-banner-margin))",
-        left: "var(--tasty-banner-margin)", right: "var(--tasty-banner-margin)" }}>{children}</div>
     </div>
   );
 }
@@ -1931,20 +1897,23 @@ function BannerMoreMenuG({ app = "vim", hovered = -1, danger = false, lang = "en
 }
 
 // the canonical mouse-capture banner — persistent (no TTL); ⋯ and × on hover.
+// With the menu open (open) the ⋯ stays drawn and lit, and the × shows only with the card hovered (forceHover, or the
+// pointer on the card box as the kit's useBannerAffordance tests it); the kit's BannerDismiss keeps its slot's width,
+// so the ⋯ does not move.
 // Fires once per tracking session, on a real user click while an app holds the
 // mouse. Content = title + shift-bypass hint; the two per-app opt-outs live
 // behind the ⋯ trigger, so the card body is never crowded by action buttons.
 // 2026-11-03 — ⋯ is ALWAYS drawn (also when app is null = name unknown → disabled menu form).
 function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "en", open = false, menuFocused = true, hovered = -1, danger = false, forceHover = false }) {
   const more = true;
-  const [hover, setHover] = React.useState(false);
+  const { hover, cardProps, dismissProps } = useBannerAffordance({ more, menuOpen: open });
   const shown = hover || forceHover || open;
   const defBody = (
     <>This app is capturing the mouse. Hold <Kbd keys="Shift" />+drag to select text, <Kbd keys="Shift" />+Right-click for the tasty menu.</>
   );
   return (
     <BannerShellG>
-      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      <div {...cardProps}
         style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
           padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
         {glyph && <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-banner-glyph-offset)", color: "var(--tasty-banner-icon-fg)" }}>{ic.mouse}</span>}
@@ -1967,30 +1936,36 @@ function MouseCaptureBannerG({ glyph = true, body, lines, app = "vim", lang = "e
               )}
             </span>
           )}
-          <IconButton size="sm" aria-label="Dismiss">{ic.x}</IconButton>
+          <BannerDismiss bannerHover={dismissProps.bannerHover || forceHover} />
         </span>
       </div>
     </BannerShellG>
   );
 }
 
-// interactive: click ⋯ to open, a press outside the menu box (the terminal included) or Esc closes, row click acts.
+// interactive: click ⋯ to open, a press on the surface outside the menu box (the terminal and the card included) or Esc
+// closes, row click acts. A press on the tab bar or outside the scope, and focus leaving the card, leave it open; such
+// a press takes the key focus away (unfocused border, terminal painted focused) until a press inside the menu.
 // Pressing ⋯ on the open menu closes it and releasing on ⋯ opens it again with focus, as in the app. Keys and focus follow the kit's useBannerMoreMenu, matched to the app (RULES.md "Popup focus"):
-// the open menu keeps the popup key focus while Tab moves widget focus to the trigger or Dismiss, and the terminal
+// the open menu keeps the popup key focus while Tab moves widget focus to the trigger or Dismiss (Dismiss only while the
+// pointer is on the card), and the terminal
 // under it paints unfocused. This demo has one surface; the menu left open while another surface takes key focus is a View.
+// The affordance column follows the kit's useBannerAffordance: ⋯ and × appear on card hover, the open menu keeps ⋯
+// drawn and lit, and the × shows only while the pointer is on the card.
 function BannerMoreDemoG() {
   const [open, setOpen] = React.useState(false);
   const [log, setLog] = React.useState(null);
-  const { anchor, kb, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount: 2,
+  const { hidden, cardProps, columnProps, dismissProps } = useBannerAffordance({ more: true, menuOpen: open });
+  const { anchor, kb, keys, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount: 2,
     onRun: (i) => { const which = i === 0 ? "notice" : "capture"; setLog(which); return which !== "notice"; } });
   const act = (which) => run(which === "notice" ? 0 : 1);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", maxWidth: 600 }}>
       <div>
-        <BannerScope height={230} bed={open ? "unfocused" : "focused"}>
-          {log !== "notice" ? (
+        <BannerScope height={230} bed={keys ? "unfocused" : "focused"}>
+          {log !== "notice" && log !== "dismissed" ? (
             <BannerShellG>
-              <div data-banner-card="" style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
+              <div data-banner-card="" {...cardProps} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-banner-gap)",
                 padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
                 <span style={{ display: "inline-flex", flex: "none", marginTop: 1, color: "var(--tasty-banner-icon-fg)" }}>{ic.mouse}</span>
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, paddingRight: "var(--tasty-banner-more-reserve)" }}>
@@ -1999,15 +1974,16 @@ function BannerMoreDemoG() {
                     This app is capturing the mouse. Hold <Kbd keys="Shift" />+drag to select text, <Kbd keys="Shift" />+Right-click for the tasty menu.
                   </div>
                 </div>
-                <span style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
-                  display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)" }}>
+                <span {...columnProps} style={{ position: "absolute", top: "var(--tasty-banner-padding-y)", right: "var(--tasty-space-sm)",
+                  display: "flex", alignItems: "center", gap: "var(--tasty-banner-more-column-gap)",
+                  opacity: hidden ? 0 : 1, transition: "opacity var(--tasty-banner-fade) var(--tasty-ease-ui)" }}>
                   <span ref={anchor} style={{ position: "relative", display: "inline-flex" }}>
-                    <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps}><Icon name="more" /></IconButton>
+                    <IconButton size="sm" aria-label="More options" aria-expanded={open} active={open} {...triggerProps} {...(hidden ? { tabIndex: -1 } : null)}><Icon name="more" /></IconButton>
                     {open && (
                       <div style={{ position: "absolute", top: "100%", marginTop: "var(--tasty-banner-more-menu-offset)", right: 0, zIndex: 2 }}>
-                        <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(true)} style={{ outline: "none",
+                        <div {...menuProps} role="menu" aria-label="Banner options" {...popupFocusAttr(keys)} style={{ outline: "none",
                           minWidth: "var(--tasty-banner-more-menu-min-width)", maxWidth: "var(--tasty-banner-more-menu-max-width)",
-                          background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(true)}`,
+                          background: "var(--tasty-banner-more-menu-bg)", border: `1px solid ${popupBorderColor(keys)}`,
                           borderRadius: "var(--tasty-banner-more-menu-radius)", padding: "var(--tasty-banner-more-menu-padding)",
                           boxShadow: "var(--tasty-banner-more-menu-shadow)" }}>
                           <MenuItem icon={<Icon name="bell" />} active={kb === 0} {...rowProps(0)} onClick={() => act("notice")}
@@ -2018,7 +1994,7 @@ function BannerMoreDemoG() {
                       </div>
                     )}
                   </span>
-                  <IconButton size="sm" aria-label="Dismiss" onClick={() => { setOpen(false); setLog("dismissed"); }}>{ic.x}</IconButton>
+                  <BannerDismiss {...dismissProps} onClose={() => { setOpen(false); setLog("dismissed"); }} />
                 </span>
               </div>
             </BannerShellG>
@@ -2029,7 +2005,7 @@ function BannerMoreDemoG() {
         {log === "notice" && <>Added <code>vim</code> to <code>mouse_capture_banner_blacklist</code> — banner closed with the action.</>}
         {log === "capture" && <>Added <code>vim</code> to <code>mouse_capture_blacklist</code> — capture released; the banner stays until dismissed.</>}
         {log === "dismissed" && <>Dismissed for this tracking session — nothing written to Settings.</>}
-        {!log && <>Click <b>⋯</b> to open · outside click or <span className="ic">Esc</span> closes.</>}
+        {!log && <>Hover the banner and click <b>⋯</b> to open · a press elsewhere on this surface or <span className="ic">Esc</span> closes · the tab bar and the page outside leave it open.</>}
       </div>
     </div>
   );
@@ -2670,7 +2646,7 @@ function ScriptManagerFrame({ empty }) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-//  Workspace categories (sidebar folders) — context menu, rail popup, dialogs
+//  Workspace categories (sidebar folders) — context menu, dialogs
 //  Static mirrors of ui_kits/terminal/{chrome.jsx, overlays/sidebar_context_menu.jsx}.
 // ════════════════════════════════════════════════════════════════════════
 const catIc = {
@@ -2696,7 +2672,7 @@ function CatMenu({ caption, children }) {
 }
 
 // Faux full sidebar with two category groups + one empty/collapsed category.
-function CategorySidebarFrame({ collapsedRail }) {
+function CategorySidebarFrame() {
   const Head = ({ label, collapsed, reserved }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", marginTop: 8, cursor: "pointer" }}>
       <span style={{ display: "inline-flex", width: 12, justifyContent: "center", color: "var(--tasty-text-muted)",
@@ -2725,41 +2701,6 @@ function CategorySidebarFrame({ collapsedRail }) {
       <Head label="Archived" collapsed />
       <div style={{ marginTop: "auto", padding: 8, borderTop: "1px solid var(--tasty-separator)" }}>
         <Button variant="ghost" size="sm" block leadingIcon={catIc.plus} style={{ justifyContent: "flex-start" }}>New Workspace</Button>
-      </div>
-    </div>
-  );
-}
-
-// Faux 52px rail: `---` category buttons + letter avatars, with the anchored popup.
-function RailCategoryFrame() {
-  const Sep = () => <div style={{ width: 24, height: 1, background: "var(--tasty-separator)", margin: "3px 0" }} />;
-  const Av = ({ ch, active, dot }) => (
-    <div style={{ position: "relative", width: 28, height: 28, borderRadius: "var(--tasty-radius)", display: "flex", alignItems: "center", justifyContent: "center",
-      color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-secondary)", background: active ? "var(--tasty-surface-active)" : "transparent",
-      boxShadow: active ? "inset 0 0 0 1px var(--tasty-accent-primary)" : "none", fontFamily: "var(--tasty-font-mono)", fontSize: 13, fontWeight: 700 }}>
-      {ch}{dot && <span style={{ position: "absolute", top: -1, right: -1, width: 6, height: 6, borderRadius: "50%", background: "var(--tasty-accent-primary)", boxShadow: "0 0 0 2px var(--tasty-bg-sidebar)" }} />}</div>
-  );
-  return (
-    <div style={{ position: "relative", height: 380, display: "flex" }}>
-      <div style={{ width: 52, flex: "none", background: "var(--tasty-bg-sidebar)", border: "1px solid var(--tasty-separator)", borderRadius: "var(--tasty-radius)",
-        padding: "10px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-        <div style={{ width: 24, height: 24, borderRadius: 6, background: "var(--tasty-brand-melon-flesh)", marginBottom: 4 }} />
-        <Sep /><Av ch="A" active /><Av ch="S" />
-        <div title="Services" style={{ padding: "2px 0", cursor: "pointer" }}><div style={{ width: 24, height: 1, background: "var(--tasty-text-muted)" }} /></div>
-        <Av ch="I" /><Av ch="A" dot /><Av ch="D" dot />
-        <Sep />{/* Archived — empty, header-only */}
-      </div>
-      {/* anchored popup to the right of the Services `---` button */}
-      <div role="menu" aria-label="Services" style={{ position: "absolute", left: 60, top: 118, ...catMenuPanel }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "4px 8px 8px", borderBottom: "1px solid var(--tasty-separator)", marginBottom: 4 }}>
-          <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--tasty-text-primary)" }}>Services</span>
-          <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)" }}>3</span>
-        </div>
-        <MenuItem label="Add workspace" icon={catIc.plus} />
-        <MenuItem label="Collapse" icon={catIc.chevD} />
-        <MenuItem separator />
-        <MenuItem label="Rename category" icon={catIc.edit} />
-        <MenuItem label="Delete category" icon={catIc.trash} danger />
       </div>
     </div>
   );
@@ -3534,4 +3475,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { FpRow, TOOLS_MENU_BUILTIN, ic, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, RailMock, CatSwitchSidebarMock, CatSwitchRailMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, RailCategoryFrame, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, TOOLS_MENU_BUILTIN, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };

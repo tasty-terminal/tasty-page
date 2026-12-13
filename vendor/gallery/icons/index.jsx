@@ -48,7 +48,7 @@ const GROUPS = [
   {
     id: "nav",
     title: "Navigation & disclosure",
-    when: <>Movement and open/closed state. Single chevrons are <b>tree-row disclosure</b> and menu affordances; the doubled chevrons <b>collapse / expand the sidebar rail</b>.</>,
+    when: <>Movement and open/closed state. Single chevrons are <b>tree-row disclosure</b> and menu affordances; the doubled chevrons <b>collapse the sidebar and open or close its drawer</b>.</>,
     icons: [
       { name: "chevronRight", role: "collapsed row · forward" },
       { name: "arrowRight", role: "Go — navigate to the typed address (Markdown address bar)" },
@@ -56,7 +56,7 @@ const GROUPS = [
       { name: "chevronUp", role: "collapsed row · previous / up" },
       { name: "chevronLeft", role: "back" },
       { name: "chevronsLeft", role: "collapse sidebar" },
-      { name: "chevronsRight", role: "expand sidebar rail" },
+      { name: "chevronsRight", role: "open sidebar drawer" },
       { name: "move", role: "move / reposition (4-way)" },
       { name: "fit", role: "fullscreen stage (popup title bar) · show a collapsed surface popup" },
       { name: "shrink", role: "collapse an expanded popup back to its show button (popup title bar)" },
@@ -68,7 +68,7 @@ const GROUPS = [
     when: <>The nouns of the workspace — what a <b>tab</b>, <b>tree row</b>, or new-surface button shows. <code>terminal</code> and <code>markdown</code> are the two core surface kinds.</>,
     icons: [
       { name: "terminal", role: "terminal surface / tab" },
-      { name: "agent", role: "agent turn — DAG agent task (Claude / Codex)" },
+      { name: "agent", role: "agent turn — workflow agent task (Claude / Codex)" },
       { name: "markdown", role: "markdown surface / tab" },
       { name: "html", role: "html / web surface (URL tab)" },
       { name: "split", role: "split a pane (vertical divider)" },
@@ -119,6 +119,7 @@ const GROUPS = [
       { name: "helpCircle", role: "help hint · (?) tooltip trigger" },
       { name: "shieldCheck", role: "trusted / signed" },
       { name: "bell", role: "notification" },
+      { name: "power", role: "surface turned off (state screen)" },
     ],
   },
   {
@@ -129,6 +130,7 @@ const GROUPS = [
       { name: "tools", role: "Tools menu" },
       { name: "settings", role: "Settings window" },
       { name: "plug", role: "Plugins" },
+      { name: "unknownItem", role: "a toolbar item the app does not know (an id written by hand) · shown only" },
       { name: "rocket", role: "getting started / launch" },
       { name: "command", role: "generic command / palette entry" },
       { name: "theme", role: "theme toggle (Mocha / Latte)" },

@@ -4,7 +4,10 @@
 import React from "react";
 import { Button, IconButton, Icon, Badge, Tag, Kbd, Input, Select, MenuItem, AutoComplete, MultiSelect, SearchableSelect, Checkbox, Switch, Tab, TreeRow, ListCtrl, Table, Toast, Tooltip, HelpHint, StatusDot, Spinner, NotificationBadge, NotificationItem, PendingIndicator, CenterState, CodeArea, DrillDown } from "../../components/index.js";
 import { NotificationSummary } from "../../ui_kits/terminal/notification_summary.jsx";
+import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { SurfaceFocusEdge } from "../../ui_kits/terminal/surface_focus.jsx";
+import { PluginWidget } from "../../ui_kits/terminal/bay.jsx";
+import { PictureEdge, PictureStyle, WidgetRow, ToolbarPreview, DEFAULT_BARS } from "../../ui_kits/terminal/overlays/settings_bars.jsx";
 import { tokenCell } from "./contract-parts.jsx";
 
 const groundOf = (host) => (host === "raised" ? "raised" : host === "active" ? "active" : "panel");
@@ -153,6 +156,24 @@ const CELLS = {
   "NotificationBadge.info": () => <NotificationBadge level="info" count={3} data-part="count" />,
   NotificationItem: notificationItem,
   NotificationSummary: (state) => <NotificationSummary counts={{ info: 1 }} latest={{ level: "info", title: "Title", time: "1m" }} hover={state !== "rest"} />,
+  "Bar reopen button": (state) => <BarReopenButton side="left" placed={false} state={state} />,
+  "Plugin widget (stopped)": () => <PluginWidget axis="horizontal" length={200} name="k8s-lens" stopped />,
+  // Settings › Bars: an edge of the window picture. On mantle the left sidebar with two chips; on crust the slot of an
+  // edge with no bar. selected draws the accent line; focus comes from the cell (data-force).
+  "Bars picture edge": (state, host) => (
+    <>
+      <PictureStyle />
+      {host === "crust"
+        ? <PictureEdge edge="left" bar={{ on: false, widgets: [] }} chosen={state === "selected"} style={{ width: "var(--tasty-bars-picture-off)", height: "var(--tasty-size-80)" }} />
+        : <PictureEdge edge="left" bar={DEFAULT_BARS.bars.left} chosen={state === "selected"} style={{ width: "var(--tasty-bars-picture-sidebar-medium)", height: "var(--tasty-size-120)" }} />}
+    </>
+  ),
+  "Bars widget row": (state) => (
+    <div style={{ width: "var(--tasty-size-480)" }}>
+      <WidgetRow w={{ kind: "notifications", length: 60 }} i={2} count={4} edge="left" layout={DEFAULT_BARS} lang="en" disabled={state === "disabled"} onChange={noop} onMove={noop} onMoveTo={noop} onRemove={noop} />
+    </div>
+  ),
+  "Toolbar preview": () => <ToolbarPreview side="top" items={[{ id: "tools", kind: "dropdown", icon: "tools", label: "Tools" }]} />,
   PendingIndicator: () => <PendingIndicator count={2} time="0:12" reducedMotion />,
   CenterState: () => (
     <>

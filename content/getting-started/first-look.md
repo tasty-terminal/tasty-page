@@ -54,7 +54,7 @@ Tasty 의 화면은 이 순서로 포함 관계를 이룹니다. 각 부분을 �
 
 - **헤더** — `tasty.` 워드마크와 **접기** <!-- en: Collapse --> 버튼. 접으면 아이콘만 남는 좁은 레일이 됩니다.
 - **워크스페이스** <!-- en: WORKSPACES --> 목록 — 카드를 클릭하면 전환, 드래그하면 순서 변경. 맨 아래 **새 워크스페이스** <!-- en: New workspace --> 버튼으로 추가합니다. 이 버튼을 우클릭하면 **프리셋으로 새 워크스페이스 생성...** <!-- en: Create workspace from preset... --> 과 **원격 워크스페이스 추가** <!-- en: Add remote workspace --> 가 나옵니다. 카드 우측의 숫자 배지는 두 종류입니다. 노란 배지는 입력을 기다리는 서피스 수, 파란 배지는 작업이 끝났거나 알림이 온 서피스 수입니다. 둘 다 있으면 노란 배지가 왼쪽에 옵니다.
-- **하단 버튼** — **도구** <!-- en: Tools --> (**명령 팔레트…** <!-- en: Command palette… --> · **연결 대기 중인 포트…** <!-- en: Listening ports… --> · **원격 접속…** <!-- en: Remote connections… --> · **프리셋** <!-- en: Presets --> · **튜토리얼…** <!-- en: Tutorial… --> · **작업 DAG** <!-- en: Task DAGs --> · **파일 열기…** <!-- en: Open File… --> 순서이고, 그 아래 구분선 뒤에 플러그인이 추가한 항목), **플러그인** <!-- en: Plugins --> (설치 · 활성화 관리 윈도우), **설정** <!-- en: Settings --> (설정 윈도우).
+- **하단 버튼** — **도구** <!-- en: Tools --> (**명령 팔레트…** <!-- en: Command palette… --> · **연결 대기 중인 포트…** <!-- en: Listening ports… --> · **원격 접속…** <!-- en: Remote connections… --> · **프리셋** <!-- en: Presets --> · **튜토리얼…** <!-- en: Tutorial… --> · **워크플로** <!-- en: Workflows --> · **파일 열기…** <!-- en: Open File… --> 순서이고, 그 아래 구분선 뒤에 플러그인이 추가한 항목), **플러그인** <!-- en: Plugins --> (설치 · 활성화 관리 윈도우), **설정** <!-- en: Settings --> (설정 윈도우).
 
 워크스페이스가 많아지면 **설정** > **일반** <!-- en: General --> > **워크스페이스 카테고리(폴더)** <!-- en: Workspace categories (folders) --> 를 켜서 폴더처럼 묶을 수 있습니다. 자세한 내용은 [워크스페이스](../using/workspaces.md).
 

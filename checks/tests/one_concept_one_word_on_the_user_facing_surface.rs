@@ -40,12 +40,6 @@ struct NotAWindow {
 
 const NOT_A_WINDOW: &[NotAWindow] = &[
     NotAWindow {
-        path: "content/agents/tasks.md",
-        phrase: "Task DAGs --> 창",
-        count: 1,
-        evidence: "DAG 목록 패널을 가리킨다. lang/ko.toml의 toggle_dag_list_label로 여닫으며 같은 문단의 DAG 탭과 구별된다.",
-    },
-    NotAWindow {
         path: "content/customize/scripts.md",
         phrase: "확인 창이 뜹니다",
         count: 1,

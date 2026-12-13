@@ -1,6 +1,7 @@
 /**
  * The site's own pages against site.places in tokens/ground-ink-rules.json (RULES.md section 15).
- * Every built page outside the gallery, in the given theme, wide and narrow, then pointer, press, focus and search passes.
+ * Every built page outside the gallery, in the given theme, wide and narrow, then pointer, press, contents, focus and search
+ * passes.
  *
  * A row fails when its selector finds nothing on any page, when it measures no element, when an element is below its
  * grade, or when an element shows an ink no matching row names. Text no row names is still measured at 4.5, or 3 at
@@ -38,17 +39,33 @@ const injectFixtures = (tab, page) => Promise.all(FIXTURES.filter((f) => f.page 
 // The landing window starts on its third tab. The other two hold the rest of the drawn lines.
 const LANDING_PAGES = LANGS.map((row) => row.landing);
 const LANDING_TABS = ["claude · release", "README.md"];
-export const FOCUS_PAGES = ["", "guide/getting-started/first-look/", "guide/customize/settings/"];
+// The focus pages of each width. At 390px the landing window's Markdown scroll box overflows and becomes a Tab stop.
+export const FOCUS_PAGES = { wide: ["", "guide/getting-started/first-look/", "guide/customize/settings/"], narrow: [""] };
 // The scroll frames each focus page must reach, by the focus row's selectors for them. After the first TAB_STOPS stops the
 // walk goes on, measuring frames only, until every one listed has been measured or FRAME_TAB_LIMIT stops have passed.
+// The landing window's status bar buttons sit past those stops at its clipped bottom edge. The walk drops a selector
+// once it has measured one stop of it, so the palette chip and the theme toggle each have their own.
+const STATUS_BUTTONS = [".window .shell__status button:first-of-type", ".window .shell__status button:last-of-type"];
 export const FOCUS_FRAMES = {
-  "guide/getting-started/first-look/": [".table-wrap", ".anat-window"],
-  "guide/customize/settings/": [".anat-settings", ".table-wrap", "pre.astro-code"],
+  wide: {
+    "": STATUS_BUTTONS,
+    "guide/getting-started/first-look/": [".table-wrap", ".anat-window"],
+    "guide/customize/settings/": [".anat-settings", ".table-wrap", "pre.astro-code"],
+  },
+  narrow: { "": [".window .tasty-scroll", ".window .shell__tabs .tasty-tab", ...STATUS_BUTTONS] },
 };
 const FRAME_TAB_LIMIT = 120;
 const SEARCH_PAGE = "guide/";
 const DRAWER_PAGES = ["", "guide/", "design/"];
 const TAB_STOPS = 14;
+// The contents list marks its current entry from an IntersectionObserver whose band sits under the header, so whether a
+// page shows one where it opens depends on where its first heading falls, which differs between Chromium builds. The
+// rows of that entry (TOC_CURRENT) are left out of every other pass and measured on TOC_PAGE, with a heading scrolled
+// into the band, as the pass "<page> [toc]" (measureToc()).
+const TOC_CURRENT = ".toc a[data-active]";
+export const TOC_PAGE = "guide/help/troubleshooting/";
+// Where the scrolled heading's top is put: under the 72px header margin of the observer band in site.js.
+const TOC_HEADING_TOP = 100;
 
 // Specimen pages outside design/gallery. They are measured like a gallery page and do not count as one.
 export const SPECIMEN_ROUTES = [{ key: "tokens", path: "design/tokens/" }];
@@ -68,14 +85,15 @@ const isFile = (path) => statOrNull(path)?.isFile() === true;
 
 // The built gallery pages: the foundations page first, then each folder under design/gallery with a built index.html in name
 // order, then the specimen routes. The foundations page and the specimen routes must be built, so any of them without an
-// index.html file is listed in missing. pages is null when design/gallery itself is not built.
-export function galleryPages(dist) {
+// index.html file is listed in missing. pages is null when design/gallery itself is not built. readdir lists a folder; the
+// tests give one that returns names out of order (contrast-site.test.mjs).
+export function galleryPages(dist, { readdir = readdirSync } = {}) {
   const dir = join(dist, "design/gallery");
   if (!statOrNull(dir)?.isDirectory()) return { pages: null, missing: [] };
   const required = [{ key: "foundations", path: "design/gallery/" }, ...SPECIMEN_ROUTES];
   const missing = required.filter((p) => !isFile(join(dist, p.path, "index.html"))).map((p) => p.path);
   const sub = [];
-  for (const name of readdirSync(dir).sort()) {
+  for (const name of readdir(dir).sort()) {
     const path = join(dir, name);
     if (statOrNull(path)?.isDirectory() && isFile(join(path, "index.html"))) sub.push({ key: name, path: `design/gallery/${name}/` });
   }
@@ -83,12 +101,13 @@ export function galleryPages(dist) {
 }
 
 // The built site pages, as paths under dist. A link back to a folder the walk is already inside (such as `loop -> .`) is
-// not entered, so the walk ends; a link to any other folder is walked under the link's own path too.
-export function sitePages(dist) {
+// not entered, so the walk ends; a link to any other folder is walked under the link's own path too. readdir as in
+// galleryPages().
+export function sitePages(dist, { readdir = readdirSync } = {}) {
   const pages = [];
   const idOf = (stat) => `${stat.dev}:${stat.ino}`;
   const walk = (dir, rel, above) => {
-    for (const name of readdirSync(dir).sort()) {
+    for (const name of readdir(dir).sort()) {
       const path = join(dir, name);
       const next = rel ? `${rel}/${name}` : name;
       const stat = statOrNull(path);
@@ -121,7 +140,7 @@ export function emptySiteTally(rules) {
   return {
     pages: 0, text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {},
     rows: Object.fromEntries(rules.rows.map((r) => [r.id, { found: 0, measured: 0, inkHits: 0, below: [], mismatch: [], notes: [] }])),
-    altsFound: {}, errors: [], passes: {}, focusMissing: [],
+    altsFound: {}, errors: [], passes: {}, focusMissing: [], focusFrames: [], focusClipped: [],
   };
 }
 
@@ -181,7 +200,10 @@ export function recordReading(t, row, r, page, viewport, raw = false) {
 }
 
 const needsScanArgs = (rules, theme) => ({ exemptIds: rules.exemptIds, noGradeInks: rules.noGrade(theme), grades: rules.grades });
-const restRows = (rules) => rules.rows.filter((r) => r.state === "rest" || r.state === "selected");
+const tocCurrent = (r) => r.selector.includes(TOC_CURRENT);
+// The rest and selected rows a page shows where it opens. The current contents entry is measured by measureToc() only.
+export const restRows = (rules) => rules.rows.filter((r) => (r.state === "rest" || r.state === "selected") && !tocCurrent(r));
+export const tocRows = (rules) => rules.rows.filter(tocCurrent);
 
 // Measures the rest state of what a loaded tab shows. A gallery page comes here too, for the chrome around its specimens.
 export async function measureRest(tab, t, rules, theme, page, viewport) {
@@ -198,6 +220,42 @@ export async function measureRest(tab, t, rules, theme, page, viewport) {
   m.rows.forEach((res) => mergeRow(t, rules, res, page, viewport));
   // Per pass, so two runs of one build can be compared in the --json report.
   t.passes[`${page} [${viewport}]`] = { text: m.scan.text, glyph: m.scan.glyph, inputs: m.scan.inputs, rows: m.rows.reduce((sum, res) => sum + res.measured, 0) };
+}
+
+// Scrolls the first heading the contents list links to into the observer band, waits for the list to mark an entry
+// current, then measures the contents rows of that entry. The other rows are still the rows a reading can belong to
+// (allRows), so the plain contents row keeps its exemption on the current entry's ink.
+export async function measureToc(tab, t, rules, theme, page) {
+  const rows = tocRows(rules);
+  if (rows.length === 0) return;
+  const placed = await tab.evaluate((top) => {
+    const link = [...document.querySelectorAll(".toc a")].find((a) => (a.getAttribute("href") || "").startsWith("#"));
+    const heading = link && document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
+    if (!heading) return false;
+    window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - top, behavior: "instant" });
+    return true;
+  }, TOC_HEADING_TOP);
+  if (!placed) { t.errors.push(`${page}: no heading the contents list links to`); return; }
+  await tab.waitForSelector(TOC_CURRENT, { timeout: 10000 });
+  await stylesSettled(tab);
+  await installPageLib(tab);
+  const m = await tab.evaluate(({ rows: list, allRows, family, tokens, theme: name }) => ({ rows: window.__contrast.measureRows(list, allRows, family, tokens, name) }),
+    { rows, allRows: rules.rows, family: [...rules.family], tokens: rules.tokens, theme });
+  m.rows.forEach((res) => mergeRow(t, rules, res, page, "toc"));
+  t.passes[`${page} [toc]`] = { text: 0, glyph: 0, inputs: 0, rows: m.rows.reduce((sum, res) => sum + res.measured, 0) };
+}
+
+async function tocPass(env, origin, t, rules, theme) {
+  if (tocRows(rules).length === 0) return;
+  await withTab(env, `toc ${placeOf(TOC_PAGE)}`, async (tab) => {
+    try {
+      await openPage(tab, origin, TOC_PAGE);
+      await measureToc(tab, t, rules, theme, TOC_PAGE);
+    } catch (e) {
+      t.errors.push(`${TOC_PAGE}: ${String(e).slice(0, 200)}`);
+    }
+    await tab.close();
+  });
 }
 
 async function settle(tab) {
@@ -354,12 +412,14 @@ async function pointerPass(env, origin, t, rules, theme) {
 }
 
 // Presses Tab on an open page: every stop of the first TAB_STOPS, then only the page's frames until each has been measured.
-// A frame never measured within FRAME_TAB_LIMIT stops is a focusMissing record.
-export async function walkFocus(tab, t, rules, theme, page, where = {}) {
+// A frame never measured within FRAME_TAB_LIMIT stops is a focusMissing record. Each frame reading is also kept in
+// focusFrames with its page, width and frame selector. A ring an ancestor's overflow cuts, or whose cut is not known, is
+// a focusClipped record; the row's ink records keep only the ink fields. viewport names the width the page is open at.
+export async function walkFocus(tab, t, rules, theme, page, where = {}, viewport = "wide") {
   const row = rules.rows.find((r) => r.state === "focus");
   if (!row) return;
   const rec = t.rows[row.id];
-  const frames = FOCUS_FRAMES[page] ?? [];
+  const frames = FOCUS_FRAMES[viewport]?.[page] ?? [];
   const left = new Set(frames);
   for (let i = 0; i < TAB_STOPS || (left.size > 0 && i < FRAME_TAB_LIMIT); i += 1) {
     where.at = `focus ${placeOf(page)} ${row.id} Tab ${i + 1}`;
@@ -368,20 +428,25 @@ export async function walkFocus(tab, t, rules, theme, page, where = {}) {
     const framesOnly = i >= TAB_STOPS;
     const r = await tab.evaluate(({ row: x, tokens, name, frames: f, framesOnly: only }) => window.__contrast.measureFocus(x, tokens, name, f, only), { row, tokens: rules.tokens, name: theme, frames, framesOnly });
     if (!r || (framesOnly && !r.frame)) continue;
-    if (r.frame) left.delete(r.frame);
+    const { clipped, ...reading } = r;
+    if (clipped) t.focusClipped.push({ page, viewport, at: r.at, frame: r.frame ?? null, ...clipped });
+    if (r.frame) {
+      left.delete(r.frame);
+      t.focusFrames.push({ page, viewport, frame: r.frame, at: r.at, inkOk: r.inkOk, below: r.below, ...(clipped ? { clipped } : {}) });
+    }
     rec.found += 1;
-    recordReading(t, row, r, page, "focus");
+    recordReading(t, row, reading, page, `focus ${viewport}`);
   }
-  left.forEach((selector) => t.focusMissing.push({ page, selector, stops: Math.max(TAB_STOPS, FRAME_TAB_LIMIT) }));
+  left.forEach((selector) => t.focusMissing.push({ page, viewport, selector, stops: Math.max(TAB_STOPS, FRAME_TAB_LIMIT) }));
 }
 
-async function focusPass(env, origin, t, rules, theme) {
+async function focusPass(env, origin, t, rules, theme, viewport) {
   if (!rules.rows.some((r) => r.state === "focus")) return;
-  for (const page of FOCUS_PAGES) {
+  for (const page of FOCUS_PAGES[viewport]) {
     const opened = await withTab(env, `focus ${placeOf(page)}`, async (tab, where) => {
       await openPage(tab, origin, page);
       await installPageLib(tab);
-      await walkFocus(tab, t, rules, theme, page, where);
+      await walkFocus(tab, t, rules, theme, page, where, viewport);
       await tab.close();
     });
     if (!opened) return;
@@ -525,11 +590,13 @@ export async function runSite({ browser, origin, dist, rules, theme, report, wat
     if (vp.name === "narrow") {
       await drawerPass(env, origin, t, rules, theme);
       await landingDrawerPass(env, origin, t, rules, theme);
+      await focusPass(env, origin, t, rules, theme, vp.name);
     }
     await restPass(env, origin, pages, t, rules, theme, vp.name);
     if (vp.name === "wide") {
       await pointerPass(env, origin, t, rules, theme);
-      await focusPass(env, origin, t, rules, theme);
+      await tocPass(env, origin, t, rules, theme);
+      await focusPass(env, origin, t, rules, theme, vp.name);
       await searchPass(env, origin, t, rules, theme);
       await langPass(env, origin, t, rules, theme);
     }
@@ -604,7 +671,7 @@ export function summarize(t, rules, theme, pageCount, report) {
     if (r.measured > 0 && r.inkHits === 0) mismatch.push(`${row.id}: no element shows ${row.token}`);
     r.notes.forEach((n) => notes.push(`${row.id}: ${n}`));
   }
-  const bad = unlocated.length + unmeasured.length + below.length + mismatch.length + t.below.length + t.picture.length + t.badExempt.length + t.errors.length + t.focusMissing.length;
+  const bad = unlocated.length + unmeasured.length + below.length + mismatch.length + t.below.length + t.picture.length + t.badExempt.length + t.errors.length + t.focusMissing.length + t.focusClipped.length;
   const measured = t.text + t.glyph + t.inputs;
   console.log(`${theme} site: pages ${t.pages} of ${pageCount} (each wide and narrow), rows ${rules.rows.length} (unlocated ${unlocated.length}, nothing measured ${unmeasured.length}, below ${below.length}, wrong ink ${mismatch.length}), text ${t.text} (generated ${t.pseudo}), shapes ${t.glyph} in ${t.svgs} svgs (${t.paintServer} gradient paints not measured), inputs ${t.inputs}, below on page ${t.below.length}, on a picture ${t.picture.length}, page errors ${t.errors.length}`);
   console.log(`  measured through a fixture, no built page has the markup: ${FIXTURE_ROWS.join(", ")}`);
@@ -612,7 +679,11 @@ export function summarize(t, rules, theme, pageCount, report) {
   console.log(`  no grade: ${Object.entries(t.gradeNone).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
   unlocated.forEach((id) => console.log(`  no element for row ${id}`));
   unmeasured.forEach((id) => console.log(`  nothing measured for row ${id}`));
-  t.focusMissing.forEach((m) => console.log(`  focus frame not measured on ${placeOf(m.page)}: ${m.selector} within ${m.stops} Tab stops`));
+  t.focusMissing.forEach((m) => console.log(`  focus frame not measured on ${placeOf(m.page)} [${m.viewport}]: ${m.selector} within ${m.stops} Tab stops`));
+  // lost counts the band pixels any clip takes; by is the ancestor that takes the most of them.
+  t.focusClipped.forEach((c) => console.log(c.unknown
+    ? `  focus ring clip not known on ${placeOf(c.page)} [${c.viewport}]: ${c.at} (${c.unknown})`
+    : `  focus ring clipped on ${placeOf(c.page)} [${c.viewport}]: ${c.at} ${c.lost}/${c.band} band pixels clipped, most by ${c.by}`));
   printPerRow(below, "below");
   printPerRow(mismatch, "wrong ink");
   const seen = new Set();

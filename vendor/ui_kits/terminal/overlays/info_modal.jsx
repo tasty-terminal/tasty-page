@@ -75,8 +75,8 @@ function PopupTitleBar({ title, id, fullscreen = false, edge = "var(--tasty-bord
   );
 }
 
-// scroll: "top" | "mid" | "bottom" | "fits" (no overflow)
-function InfoModalShell({ title, children, actions, scroll = "fits", id = "info-modal" }) {
+// scroll: "top" | "mid" | "bottom" | "fits" (no overflow) · onClose: the title bar's close button closes the popup
+function InfoModalShell({ title, children, actions, scroll = "fits", id = "info-modal", onClose }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
     const el = ref.current; if (!el) return;
@@ -89,7 +89,7 @@ function InfoModalShell({ title, children, actions, scroll = "fits", id = "info-
       minHeight: "var(--tasty-info-modal-min-height)", maxHeight: "var(--tasty-info-modal-max-height)",
       display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-      <PopupTitleBar title={title} id={id + "-title"} edge="var(--tasty-info-modal-title-edge)" />
+      <PopupTitleBar title={title} id={id + "-title"} edge="var(--tasty-info-modal-title-edge)" onClose={onClose} />
       <div ref={ref} className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--tasty-space-md) var(--tasty-space-lg)",
         display: "flex", flexDirection: "column", gap: "var(--tasty-info-modal-para-gap)",
         fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" }}>
@@ -140,7 +140,7 @@ function NotificationsPopupHead({ title = "Notifications", w = "var(--tasty-noti
 // hover / active). A row whose letter collides with an earlier row has no shortcut → no chip and no
 // reserved slot; the label runs to the row's end. Label ellipsises, the chip never shrinks.
 // kinds: [icon, label, key | null]
-const CONVERT_KINDS = [["markdown", "Markdown", "M"], ["image", "Image", "I"], ["gitTree", "DAG", "D"], ["html", "HTML", "H"], ["folder", "Explorer", "E"]];
+const CONVERT_KINDS = [["markdown", "Markdown", "M"], ["image", "Image", "I"], ["gitTree", "Workflow", "D"], ["html", "HTML", "H"], ["folder", "Explorer", "E"]];
 // opaque (2026-10-21): shell over an opaque-mode WebView page — square corner, no shadow, border-frame kept
 // focused: the popup holds key focus, so its frame draws popup-border-focused; unfocused, popup-border-unfocused (it is
 // scoped to its surface). showsFocus false: shown over the window, where its border does not show focus: border-frame in

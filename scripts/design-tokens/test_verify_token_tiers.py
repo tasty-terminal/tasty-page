@@ -30,10 +30,10 @@ LITERAL_DECLS = {
     "explorer-favorites-pin-ratio": "0.4; /* @kind other */",
     "cut-pending-font-style": "italic; /* @kind other */",
     "titlebar-csd-shadow": "0 18px 50px -8px rgba(0,0,0,.5);",
-    "dag-edge-dash-fallback": "6 3; /* @kind other */",
-    "dag-edge-dash-reduce": "2 3; /* @kind other */",
-    "dag-edge-dash-binding": "8 2 2 2;                    /* @kind other */ /* dash-dot */",
-    "dag-edge-dash-transition": "10 4; /* @kind other */",
+    "workflow-edge-dash-fallback": "6 3; /* @kind other */",
+    "workflow-edge-dash-reduce": "2 3; /* @kind other */",
+    "workflow-edge-dash-binding": "8 2 2 2;                    /* @kind other */ /* dash-dot */",
+    "workflow-edge-dash-transition": "10 4; /* @kind other */",
 }
 
 
@@ -383,7 +383,7 @@ class Literals(Base):
         self.assertNotIn("--tasty-notification-item-body-lines-wide (mocha)", out)
 
     def test_leading_zero_dash_and_exact_alpha_bound(self):
-        self.ok(files(comp={"dag-edge-dash-fallback": "02 3; /* @kind other */"}))
+        self.ok(files(comp={"workflow-edge-dash-fallback": "02 3; /* @kind other */"}))
         self.literal("titlebar-csd-shadow", "0 18px 50px -8px rgba(0,0,0,1.00000000000000001);",
                      "is not a window-shadow")
 
@@ -397,11 +397,11 @@ class Literals(Base):
             ("notification-item-body-lines", "٢"),
             ("explorer-favorites-pin-ratio", "٠.٤"),
             ("cut-pending-font-style", "normal"),
-            ("dag-edge-dash-fallback", "2,3"),
-            ("dag-edge-dash-fallback", "-2 3"),
-            ("dag-edge-dash-fallback", "2"),
-            ("dag-edge-dash-fallback", "0 3"),
-            ("dag-edge-dash-fallback", "٦ ٣"),
+            ("workflow-edge-dash-fallback", "2,3"),
+            ("workflow-edge-dash-fallback", "-2 3"),
+            ("workflow-edge-dash-fallback", "2"),
+            ("workflow-edge-dash-fallback", "0 3"),
+            ("workflow-edge-dash-fallback", "٦ ٣"),
         ]
         for name, v in cases:
             with self.subTest(name=name, value=v):

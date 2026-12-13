@@ -21,6 +21,7 @@ export * from "./forms/AutoComplete.jsx";
 export * from "./forms/Checkbox.jsx";
 export * from "./forms/CodeArea.jsx";
 export * from "./forms/Input.jsx";
+export * from "./forms/KeyRecorder.jsx";
 export * from "./forms/MultiSelect.jsx";
 export * from "./forms/SearchableSelect.jsx";
 export * from "./forms/Select.jsx";

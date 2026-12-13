@@ -32,10 +32,10 @@ const cap = (t) => <div style={{ fontFamily: "var(--tasty-font-mono)", fontSize:
 // The kind icon reads text-secondary whatever the label reads, as the app paints it (tab_bar/tab.rs). As the app's slot,
 // the cell pads tab-padding-x before the icon and space-xs after the close slot, and the right cluster runs close, then
 // the move glyph to its left. The close slot keeps its room while hidden and shows on the active tab or under the pointer.
-function TabCell({ label, active, hover, ring, cue, ground = "mantle" }) {
+function TabCell({ label, active, hover, ring, cue, ground = "mantle", onContextMenu }) {
   const look = tabLook({ active, hover, ground });
   return (
-    <div style={{ position: "relative", width: "var(--tasty-tab-width)", height: "var(--tasty-tab-height)", flex: "none", display: "flex",
+    <div onContextMenu={onContextMenu} style={{ position: "relative", width: "var(--tasty-tab-width)", height: "var(--tasty-tab-height)", flex: "none", display: "flex",
       alignItems: "center", padding: "0 var(--tasty-space-xs) 0 var(--tasty-tab-padding-x)", color: look.ink, background: look.fill,
       borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>
       <TabMark mark={look.mark} />
@@ -74,20 +74,22 @@ function Surface({ focused, ring, edge, cmd = "cargo test", id }) {
 // The pane that holds the focused surface holds key focus, and the app paints its strip raised (tab_bar/view.rs,
 // is_focused): surface-raised with raised cells. Every other strip is bg-sidebar with mantle cells. As the app's, no
 // strip draws a line under it: the strip's fill meets the pane body.
-function Pane({ tabs, ring, children }) {
+// onTabMenu(event, tab): a right click on a tab cell (a live frame opens its tab header menu there).
+function Pane({ tabs, ring, onTabMenu, children }) {
   const focused = React.Children.toArray(children).some((c) => c.props && c.props.focused);
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", flex: "none", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)",
         overflow: "hidden" }}>
-        {tabs.map((t) => <TabCell key={t.label} ground={focused ? "raised" : "mantle"} {...t} />)}
+        {tabs.map((t) => <TabCell key={t.label} ground={focused ? "raised" : "mantle"} {...t}
+          onContextMenu={onTabMenu ? (e) => onTabMenu(e, t) : undefined} />)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>{children}</div>
       {ring && <MoveRing />}
     </div>
   );
 }
-function WsRow({ name, active, cue, status = "idle" }) {
+function WsRow({ name, active, cue, ring, status = "idle" }) {
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "var(--tasty-workspace-dot-gap)", height: 28,
       padding: "0 var(--tasty-workspace-row-padding-x)", fontSize: 13,
@@ -98,6 +100,7 @@ function WsRow({ name, active, cue, status = "idle" }) {
       <WorkspaceRunningCount count={status === "idle" ? 0 : 1} state={active ? "selected" : "rest"} />
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
       {cue && <MoveGlyph />}
+      {ring && <MoveRing />}
     </div>
   );
 }
@@ -112,21 +115,6 @@ function Screen({ ws = [{ name: "tasty-core", active: true, status: "running" },
     </div>
   );
 }
-function RailAvatar({ ch, cue }) {
-  return (
-    <div style={{ position: "relative", width: "var(--tasty-size-28)", height: "var(--tasty-size-28)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-      borderRadius: "var(--tasty-radius)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: 13, color: "var(--tasty-text-secondary)" }}>
-      {ch}
-      {cue && (
-        <span aria-label="Move source inside" style={{ position: "absolute", bottom: -1, left: -1, pointerEvents: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
-          width: "var(--tasty-move-source-chip-size)", height: "var(--tasty-move-source-chip-size)", borderRadius: "var(--tasty-radius-pill)",
-          background: "var(--tasty-bg-sidebar)", color: "var(--tasty-move-source-glyph)" }}>
-          <Icon name="move" size="var(--tasty-move-source-chip-glyph-size)" />
-        </span>
-      )}
-    </div>
-  );
-}
 
 const TABS_L = (o = {}) => [{ label: "zsh", active: true, ...o.a }, { label: "build.log", ...o.b }];
 const TABS_R = (o = {}) => [{ label: "server.log", active: true, ...o.a }];
@@ -135,8 +123,8 @@ const stage = (children, theme) => <Stage variant="tight" grid><div {...(theme ?
 function GalleryMoveSource() {
   return (
     <>
-      <Spec id="the-mark-one-dashed-ring-three-scopes" title="The mark — one dashed ring, three scopes"
-        when={<>After <b>Move Surface / Move Tab / Move Pane</b>, the armed target carries a <b>dashed 2px ring</b> in <span className="tok">--tasty-accent-move</span> (pink) until the move runs, another target is armed, or the target closes. The ring is the same for all three kinds; only the <b>rect</b> changes — surface rect, tab cell rect, or the whole pane (tab strip + content). Dashed is the discriminator: every other edge in the product (notification, occupancy, focus, divider) is solid. Static, never animated, and it does not take input.</>}>
+      <Spec id="the-mark-one-dashed-ring-three-scopes" title="The mark — one dashed ring, four scopes"
+        when={<>After <b>Move Surface / Move Tab / Move Pane / Move workspace</b>, the armed target carries a <b>dashed 2px ring</b> in <span className="tok">--tasty-accent-move</span> (pink) until the move runs, another target is armed (in any window: one target is armed in the whole app), or the target closes. The ring is the same for all four kinds; only the <b>rect</b> changes — surface rect, tab cell rect, the whole pane (tab strip + content), or the workspace: its sidebar row, or the whole work area of a display window, which has no sidebar. Dashed is the discriminator: every other edge in the product (notification, occupancy, focus, divider) is solid. Static, never animated, and it does not take input.</>}>
         {stage(
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>{cap("1 · surface — right half of a split tab")}
@@ -159,6 +147,11 @@ function GalleryMoveSource() {
                 <Pane tabs={TABS_L()}><Surface focused /></Pane>
                 <Pane ring tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
               </Screen></div>
+            <div>{cap("4 · workspace — its sidebar row")}
+              <Screen ws={[{ name: "tasty-core", active: true, status: "running" }, { name: "data-etl", ring: true }, { name: "docs-site" }]}>
+                <Pane tabs={TABS_L()}><Surface focused /></Pane>
+                <Pane tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
+              </Screen></div>
           </div>
         )}
         {stage(
@@ -168,7 +161,7 @@ function GalleryMoveSource() {
               <Pane ring tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
             </Screen></div>, "latte")}
         <Meta
-          specs={[["shape", "dashed ring, 4 on / 4 off"], ["weight", <>2px <span className="tok">--tasty-focus-ring-width</span></>], ["placement", "INSIDE the rect — never on the shared divider"], ["surface", "surface rect"], ["tab", "tab cell rect (24 × tab width)"], ["pane", "pane rect = tab strip + content"], ["motion", "none — static"], ["input", "pass-through"]]}
+          specs={[["shape", "dashed ring, 4 on / 4 off"], ["weight", <>2px <span className="tok">--tasty-focus-ring-width</span></>], ["placement", "INSIDE the rect — never on the shared divider"], ["surface", "surface rect"], ["tab", "tab cell rect (24 × tab width)"], ["pane", "pane rect = tab strip + content"], ["workspace", "its sidebar row · in a display window, the whole work area (every pane)"], ["motion", "none — static"], ["input", "pass-through"]]}
           tokens={[{ tok: "--tasty-move-source-ring", use: "ring (→ accent-move → pink)", color: "var(--tasty-move-source-ring)" }, { tok: "--tasty-move-source-ring-width", use: "2px" }, { tok: "--tasty-move-source-dash", use: "dash 4" }, { tok: "--tasty-move-source-dash-gap", use: "gap 4" }]} />
         <Note><b>Same language, different rect.</b> A pane ring encloses the tab strip, a surface ring does not — that alone tells the three apart, and the menu already names the kind in the toast. <b>Why pink.</b> Blue, yellow, green, peach, mauve, lavender and sky already mean completion, needs-input, occupancy, agent, attach and remote; pink is the one Catppuccin hue with no state attached, and it stays far from all of them at a 2px edge. <b>Inside, not outside:</b> split surfaces share a 1px divider, so an outside ring would paint over the neighbour.</Note>
       </Spec>
@@ -191,7 +184,7 @@ function GalleryMoveSource() {
       </Spec>
 
       <Spec id="target-not-visible-move-glyph-on-the-nearest-visible-container" title="Target not visible — move glyph on the nearest visible container"
-        when={<>The target is often out of sight: the user arms a move, then goes to another workspace to pick the destination. The <b>nearest visible container</b> of the target shows the <b>move glyph</b> (12px, pink): the <b>workspace row</b> (and the <b>rail avatar</b> when collapsed) when the target lives in another workspace, or the <b>inactive tab cell</b> that holds a target surface in this workspace. <b>Ring = this is it; glyph = it is in here.</b> Only one cue is on screen at a time; once the target itself is visible, the glyph goes and the ring shows.</>}>
+        when={<>The target is often out of sight: the user arms a move, then goes to another workspace to pick the destination. The <b>nearest visible container</b> of the target shows the <b>move glyph</b> (12px, pink): the <b>workspace row</b> when the target lives in another workspace, or the <b>inactive tab cell</b> that holds a target surface in this workspace. <b>Ring = this is it; glyph = it is in here.</b> Only one cue is on screen at a time; once the target itself is visible, the glyph goes and the ring shows.</>}>
         {stage(
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>{cap("4a · target (any kind) is in workspace data-etl")}
@@ -204,16 +197,12 @@ function GalleryMoveSource() {
                 <Pane tabs={TABS_L({ b: { cue: true } })}><Surface focused /></Pane>
                 <Pane tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
               </Screen></div>
-            <div>{cap("4c · collapsed rail — corner chip, bottom-left")}
-              <div style={{ display: "flex", gap: 12, padding: 10, width: "max-content", background: "var(--tasty-bg-sidebar)" }}>
-                <RailAvatar ch="T" /><RailAvatar ch="D" cue /><RailAvatar ch="S" />
-              </div></div>
           </div>
         )}
         <Meta
-          specs={[["row", "trailing, before the badge group"], ["tab cell", "after the title (title truncates)"], ["rail", "12px chip bottom-left — top-right = attention dot, bottom-right = mirror chip"], ["text", "none — glyph only, no i18n length"]]}
-          tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }, { tok: "--tasty-move-source-chip-size", use: "→ avatar-chip-size 12 — rail chip" }, { tok: "--tasty-move-source-chip-glyph-size", use: "→ avatar-chip-glyph-size 8 — glyph in chip" }]} />
-        <Dont><b>Don't</b> ring a container. A ringed tab means "this tab moves"; a ringed workspace row would read as "this workspace moves", which is not an action.</Dont>
+          specs={[["row", "trailing, before the badge group"], ["tab cell", "after the title (title truncates)"], ["text", "none — glyph only, no i18n length"]]}
+          tokens={[{ tok: "--tasty-move-source-glyph", use: "glyph (→ accent-move)", color: "var(--tasty-move-source-glyph)" }, { tok: "--tasty-move-source-glyph-size", use: "12 — row · tab" }]} />
+        <Dont><b>Don't</b> ring a container for what is inside it. A ring means "this itself moves": a ringed tab is an armed tab and a ringed workspace row an armed workspace (Move workspace), so a target inside a workspace or a tab shows the glyph on it, never the ring.</Dont>
       </Spec>
 
       <Spec id="overlap-dashes-on-top-gaps-show-what-is-underneath" title="Overlap — dashes on top, gaps show what is underneath"
@@ -238,4 +227,4 @@ function GalleryMoveSource() {
   );
 }
 
-export { GalleryMoveSource };
+export { GalleryMoveSource, TabCell, Pane, Surface, Screen, WsRow, MoveRing, MoveGlyph };

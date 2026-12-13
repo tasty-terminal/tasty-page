@@ -55,11 +55,32 @@
   outline-offset: var(--tasty-focus-ring-offset);
   border-radius: var(--tasty-radius-sm);
 }
+/* A pane clips its scroll box the same way, and the browser makes the box a Tab stop when its content overflows, so
+   that ring sits inside too, on the pane's bed. The pane's rounded corner clips further in where the box reaches the
+   pane's bottom, 3px of radius inside its 1px border, so the ring stands one border width further in, where its square
+   corner clears that curve. */
+.window .tasty-scroll:focus-visible {
+  outline-offset: calc(-2px - var(--tasty-border-width)); /* the ring's own width and the pane's border */
+  border-radius: var(--tasty-radius-none);
+}
 .shell__pane { flex: 1; min-width: 0; display: flex; }
 /* The pane the search bar closes into takes key focus but is not a Tab stop, and draws no ring, as in the kit app. */
 .shell__pane[tabindex="-1"]:focus { outline: none; }
 .shell__side { display: flex; flex: none; }
 .shell__status { flex: none; }
+/* The window clips its status bar's buttons at its bottom edge the same way, so the palette chip's and the theme
+   toggle's rings sit inside too, on the bar's crust. The window's rounded corner clips further in at the bar's right
+   end, so the bar stops short of the window's edge by the corner's radius, and the theme toggle stands clear of the
+   curve. The wrapper draws the bar's top line across that room too, under the bar, so the line still meets the
+   window's edge. */
+.window .shell__status {
+  padding-inline-end: var(--radius-lg); /* the window's corner radius */
+  background: linear-gradient(var(--tasty-separator), var(--tasty-separator)) top / 100% var(--tasty-border-width) no-repeat var(--tasty-bg-app);
+}
+.window .shell__status button:focus-visible {
+  outline-offset: -2px; /* the ring's own width */
+  border-radius: var(--tasty-radius-none);
+}
 .shell__doc-title { font-family: var(--tasty-font-mono); }
 .shell__doc-title:lang(ja), .shell__doc-title:lang(zh) { font-family: var(--font-sans); }
 

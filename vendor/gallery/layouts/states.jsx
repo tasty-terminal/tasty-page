@@ -15,8 +15,11 @@ export const STATES = {
   "one-area-swapped-list-detail-back": [
     "DrillDown back bar"
   ],
-  "full-sidebar-collapsed-rail": [
+  "sidebar-open-and-collapsed": [
     "Workspace row"
+  ],
+  "bar-reopen-button-one-tab-on-each-edge": [
+    "Bar reopen button"
   ],
   "workspace-categories-sidebar-folders": [
     "Sidebar category band"
@@ -26,6 +29,9 @@ export const STATES = {
   ],
   "surface-focus-every-kind": [
     "Surface focus edge"
+  ],
+  "plugin-widget-when-its-plugin-stops": [
+    "Plugin widget (stopped)"
   ],
   "focused-unfocused-agent": [
     "Terminal",

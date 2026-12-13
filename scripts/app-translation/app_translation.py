@@ -54,7 +54,6 @@ PUBLIC_ZERO = {
     "secret": r"ghp_|sk-ant|AKIA|PRIVATE KEY",
     "email": r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}",
     "private ip": r"\b10\.\d+\.\d+\.\d+\b|\b192\.168\.\d+\.\d+\b",
-    "adr": r"\bADR\b",
 }
 GUIDE_DIR = re.compile(re.escape(rules.LOCAL_GUIDE_DIR))
 BACKTICK_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")

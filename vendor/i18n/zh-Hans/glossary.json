@@ -49,6 +49,24 @@
   },
   "terms": [
     {
+      "id": "account",
+      "en": "Account",
+      "ko": "계정",
+      "ja": "アカウント",
+      "zh_hans": "账号",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "账户",
+        "帐号"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "An account used to run Claude Code or Codex."
+    },
+    {
       "id": "agent",
       "en": "Agent",
       "ko": "에이전트",
@@ -81,6 +99,20 @@
       "note": ""
     },
     {
+      "id": "appearance",
+      "en": "Appearance",
+      "ko": "외관",
+      "ja": "外観",
+      "zh_hans": "外观",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The setup step and Settings category for theme, font and size."
+    },
+    {
       "id": "approval",
       "en": "Approval",
       "ko": "승인",
@@ -96,6 +128,20 @@
       "note": ""
     },
     {
+      "id": "approval-record",
+      "en": "Approval record",
+      "ko": "승인 기록",
+      "ja": "承認記録",
+      "zh_hans": "批准记录",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The stored record of a plugin's install approval."
+    },
+    {
       "id": "attach",
       "en": "Attach",
       "ko": "Attach",
@@ -109,6 +155,24 @@
         "site"
       ],
       "note": "附加 follows familiar debugger terminology for holding and mirroring an already running target without starting a shell, paired with 分离 for Detach."
+    },
+    {
+      "id": "attach-to-main-window",
+      "en": "Attach to main window",
+      "ko": "메인 윈도우에 붙이기",
+      "ja": "メインウィンドウに連結",
+      "zh_hans": "关联到主窗口",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "Attach",
+        "アタッチ",
+        "附加"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Links a display window to a main window so it receives the main window’s events."
     },
     {
       "id": "banner",
@@ -138,6 +202,78 @@
         "app"
       ],
       "note": "The named memory blackboard feature."
+    },
+    {
+      "id": "bottom-bar",
+      "en": "Bottom bar",
+      "ko": "하단바",
+      "ja": "下部バー",
+      "zh_hans": "底部栏",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The bar below the status bar in the main window."
+    },
+    {
+      "id": "budget",
+      "en": "Budget",
+      "ko": "리소스 한도",
+      "ja": "リソース上限",
+      "zh_hans": "资源预算",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The CPU and memory limits Tasty uses to decide how much work can run at once on a machine. Use Resource budget for the English settings tab label."
+    },
+    {
+      "id": "build-certificate",
+      "en": "Build certificate",
+      "ko": "빌드 인증서",
+      "ja": "ビルド証明書",
+      "zh_hans": "构建证书",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The certificate used to verify a plugin build and check its files."
+    },
+    {
+      "id": "bundled-plugin",
+      "en": "Bundled plugin",
+      "ko": "기본 제공 플러그인",
+      "ja": "同梱プラグイン",
+      "zh_hans": "随附插件",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "A plugin package that comes with Tasty."
+    },
+    {
+      "id": "certified",
+      "en": "Certified",
+      "ko": "인증됨",
+      "ja": "認証済み",
+      "zh_hans": "已认证",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Tag for a plugin package with a valid build certificate."
     },
     {
       "id": "child",
@@ -230,6 +366,20 @@
       "note": ""
     },
     {
+      "id": "command-line",
+      "en": "Command line",
+      "ko": "명령줄",
+      "ja": "コマンドライン",
+      "zh_hans": "命令行",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The setup step for making the tasty command available on PATH."
+    },
+    {
       "id": "command-palette",
       "en": "Command palette",
       "ko": "명령 팔레트",
@@ -305,21 +455,6 @@
       "note": "For an event-stream position rather than a text cursor, use 游标."
     },
     {
-      "id": "dag",
-      "en": "DAG",
-      "ko": "DAG",
-      "ja": "DAG",
-      "zh_hans": "DAG",
-      "kind": "feature",
-      "translate": false,
-      "avoid": [],
-      "scope": [
-        "app",
-        "site"
-      ],
-      "note": "A directed acyclic graph of task dependencies."
-    },
-    {
       "id": "debug-build",
       "en": "Debug build",
       "ko": "debug 빌드",
@@ -377,6 +512,24 @@
       "note": "The inverse of Attach; it does not mean terminating the running target."
     },
     {
+      "id": "detach-from-main-window",
+      "en": "Detach from main window",
+      "ko": "메인 윈도우에서 떼기",
+      "ja": "メインウィンドウとの連結を解除",
+      "zh_hans": "解除与主窗口的关联",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "끊기",
+        "切断",
+        "分离"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Removes a display window’s link to its main window."
+    },
+    {
       "id": "directory",
       "en": "Directory",
       "ko": "디렉터리",
@@ -390,6 +543,24 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "display-window",
+      "en": "Display window",
+      "ko": "디스플레이 윈도우",
+      "ja": "表示ウィンドウ",
+      "zh_hans": "显示窗口",
+      "kind": "structure",
+      "translate": true,
+      "avoid": [
+        "显示器窗口",
+        "弹窗",
+        "独立窗口"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "A sidebarless window with its own workspace that can stand alone or attach to a main window."
     },
     {
       "id": "exit-code",
@@ -435,6 +606,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "first-run-setup",
+      "en": "First-run setup",
+      "ko": "초기 설정",
+      "ja": "初回セットアップ",
+      "zh_hans": "初始设置",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The Settings row that lets you reopen the setup wizard."
     },
     {
       "id": "focus",
@@ -647,6 +832,35 @@
       "note": ""
     },
     {
+      "id": "human-input",
+      "en": "Human input",
+      "ko": "사람의 입력",
+      "ja": "手動入力",
+      "zh_hans": "人工输入",
+      "kind": "agent",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "A task kind that waits for a person's answer without starting a process or session."
+    },
+    {
+      "id": "install-approval",
+      "en": "Install approval",
+      "ko": "설치 승인",
+      "ja": "インストール承認",
+      "zh_hans": "安装批准",
+      "kind": "system",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Approval for the plugin files granted during installation or renewed by approving the current files."
+    },
+    {
       "id": "ipc",
       "en": "IPC",
       "ko": "IPC",
@@ -660,6 +874,23 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "job",
+      "en": "Job",
+      "ko": "잡",
+      "ja": "ジョブ",
+      "zh_hans": "作业",
+      "kind": "agent",
+      "translate": true,
+      "avoid": [
+        "任务"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "A workflow run contains jobs. Each job is one task graph."
     },
     {
       "id": "json",
@@ -722,6 +953,21 @@
       "note": ""
     },
     {
+      "id": "left-sidebar",
+      "en": "Left sidebar",
+      "ko": "왼쪽 사이드바",
+      "ja": "左サイドバー",
+      "zh_hans": "左侧边栏",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The sidebar along the left edge of the main window."
+    },
+    {
       "id": "linux",
       "en": "Linux",
       "ko": "Linux",
@@ -765,6 +1011,22 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "main-window",
+      "en": "Main window",
+      "ko": "메인 윈도우",
+      "ja": "メインウィンドウ",
+      "zh_hans": "主窗口",
+      "kind": "structure",
+      "translate": true,
+      "avoid": [
+        "主视窗"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "The standard Tasty window that holds workspaces; display windows can attach to it."
     },
     {
       "id": "markdown",
@@ -916,6 +1178,22 @@
       "note": ""
     },
     {
+      "id": "pin",
+      "en": "Pin",
+      "ko": "고정",
+      "ja": "ピン留め",
+      "zh_hans": "固定",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "置顶"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Maps a display-window tab to a main-window element so activating the element selects that tab."
+    },
+    {
       "id": "plugin",
       "en": "Plugin",
       "ko": "플러그인",
@@ -929,6 +1207,23 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "pop-out",
+      "en": "Pop out",
+      "ko": "꺼내기",
+      "ja": "切り出す",
+      "zh_hans": "移出到显示窗口",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "弹出",
+        "在新窗口中打开"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Moves an existing tab, pane, Surface or workspace into a new display window."
     },
     {
       "id": "popup",
@@ -1126,6 +1421,21 @@
       "note": "Keep the named process-recreation operation recognizable and distinct from Reboot."
     },
     {
+      "id": "right-sidebar",
+      "en": "Right sidebar",
+      "ko": "오른쪽 사이드바",
+      "ja": "右サイドバー",
+      "zh_hans": "右侧边栏",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The sidebar along the right edge of the main window."
+    },
+    {
       "id": "role",
       "en": "Role",
       "ko": "역할",
@@ -1246,6 +1556,20 @@
       "note": ""
     },
     {
+      "id": "setup-wizard",
+      "en": "Setup wizard",
+      "ko": "설정 마법사",
+      "ja": "セットアップウィザード",
+      "zh_hans": "设置向导",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The guided setup that opens on startup when there is no settings file and can be reopened from Tools or Settings."
+    },
+    {
       "id": "shell",
       "en": "Shell",
       "ko": "셸",
@@ -1259,6 +1583,20 @@
         "site"
       ],
       "note": "The command interpreter running in a terminal."
+    },
+    {
+      "id": "shell-integration",
+      "en": "Shell integration",
+      "ko": "셸 통합",
+      "ja": "シェル統合",
+      "zh_hans": "Shell 集成",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The integration required by hooks that wait for a command to finish."
     },
     {
       "id": "shortcut",
@@ -1289,6 +1627,40 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "sign-in",
+      "en": "Sign in",
+      "ko": "로그인",
+      "ja": "ログイン",
+      "zh_hans": "登录",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [
+        "登陆"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "Verb for the button or menu action that starts sign-in."
+    },
+    {
+      "id": "sign-in-noun",
+      "en": "Sign-in",
+      "ko": "로그인",
+      "ja": "ログイン",
+      "zh_hans": "登录",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "登陆"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "Use 登录 for the sign-in process and its status messages. Use 登录状态 when referring to a sign-in already present on the computer."
     },
     {
       "id": "spawn",
@@ -1365,6 +1737,22 @@
       "note": ""
     },
     {
+      "id": "sub-event",
+      "en": "Sub event",
+      "ko": "서브 이벤트",
+      "ja": "サブイベント",
+      "zh_hans": "子事件",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "次级事件"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "A shortcut triggered in a main window that runs its action in all display windows attached to it."
+    },
+    {
       "id": "surface",
       "en": "Surface",
       "ko": "서피스",
@@ -1380,6 +1768,38 @@
         "site"
       ],
       "note": "Keeping English clearly identifies the lowest typed container without confusing it with a panel, view or interface; color surfaces mean backgrounds."
+    },
+    {
+      "id": "system-authentication-prompt",
+      "en": "System authentication prompt",
+      "ko": "시스템 인증 프롬프트",
+      "ja": "システム認証プロンプト",
+      "zh_hans": "系统认证提示",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The operating system prompt shown once per batch for plugin installation, uninstallation or re-approval."
+    },
+    {
+      "id": "system-default",
+      "en": "System default",
+      "ko": "시스템 기본값",
+      "ja": "システムの既定",
+      "zh_hans": "系统默认",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [
+        "系统默认值",
+        "系统账号"
+      ],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "Label for the option that uses the product’s existing sign-in on the computer."
     },
     {
       "id": "tab",
@@ -1532,6 +1952,21 @@
       "note": ""
     },
     {
+      "id": "top-bar",
+      "en": "Top bar",
+      "ko": "상단바",
+      "ja": "上部バー",
+      "zh_hans": "顶部栏",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "The bar along the top edge of the main window."
+    },
+    {
       "id": "troubleshooting",
       "en": "Troubleshooting",
       "ko": "문제 해결",
@@ -1574,6 +2009,36 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "uncertified",
+      "en": "Uncertified",
+      "ko": "미인증",
+      "ja": "未認証",
+      "zh_hans": "未认证",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Tag for a plugin package with no build certificate. The package can still be installed."
+    },
+    {
+      "id": "unpin",
+      "en": "Unpin",
+      "ko": "고정 해제",
+      "ja": "ピン留めを解除",
+      "zh_hans": "取消固定",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [
+        "取消置顶"
+      ],
+      "scope": [
+        "app"
+      ],
+      "note": "Removes all pin mappings for the display-window tab."
     },
     {
       "id": "url",
@@ -1650,6 +2115,21 @@
         "site"
       ],
       "note": "The operating system name only; lowercase plural windows referring to app containers translates as 窗口."
+    },
+    {
+      "id": "workflow",
+      "en": "Workflow",
+      "ko": "워크플로",
+      "ja": "ワークフロー",
+      "zh_hans": "工作流",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app",
+        "site"
+      ],
+      "note": "A workflow consists of tasks linked by dependencies that form a directed acyclic graph (DAG). Reserve 工作流 for Tasty’s task workflow feature, and translate generic uses of “workflow” according to the activity described."
     },
     {
       "id": "working-directory",

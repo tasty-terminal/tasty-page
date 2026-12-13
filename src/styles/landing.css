@@ -297,5 +297,6 @@
 @media (max-width: 700px) {
   .card-grid { grid-template-columns: minmax(0, 1fr); }
   .window { border-radius: var(--radius); }
+  .window .shell__status { padding-inline-end: var(--radius); } /* the window's corner radius at this width */
   .cta-band { padding: var(--sp-10) var(--sp-5); }
 }

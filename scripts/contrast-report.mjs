@@ -99,6 +99,13 @@ export function reportExit({ failed, json, written, graceMs }) {
   return { code: 1, out: null, err: `writing ${shown(json)} failed: ${String(written.error).slice(0, 200)}` };
 }
 
+// The paints a failed gallery row read, for its line: how many, and how many are off the token when the row says so.
+// A row with no token has no token to be off from, so it gives only the count.
+export function paintsNote(b) {
+  if (b.inks === undefined) return "";
+  return typeof b.off === "number" ? ` (${b.inks} paints, ${b.off} off the token)` : ` (${b.inks} paints)`;
+}
+
 // The report line of a timed out run's partial report, or null when it was written or not asked for. The run ends with 3.
 export function timeoutWriteNote({ json, written, graceMs }) {
   if (json === null || !written || written.ok) return null;

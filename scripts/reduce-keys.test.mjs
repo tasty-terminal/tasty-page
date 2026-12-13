@@ -10,13 +10,13 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 
 // Each test has a node:test timeout of PAGE_MS, so a stuck page fails by name and the runner goes on to the next test.
-// A timeout neither stops the page nor ends the file's process: its steps may run on until the process ends, and when
-// Node's exit hook runs, Playwright tries to kill the browsers it launched, without waiting for them to go. The CI
-// step's own three minute limit is the hard bound on the whole file.
+// A timeout neither stops the page nor ends the file's process: its steps may run on until the process ends, and then
+// launchBrowser (lib/browser-launch.mjs) ends the browsers still running and removes their temp folder. The CI step's
+// own three minute limit is the hard bound on the whole file.
 const PAGE_MS = 17000;
 // How long the test waits, side by side, for the browser's and the server's close to answer before it goes on; a
 // close still running then is not stopped.
@@ -65,7 +65,7 @@ async function withPage(path, reducedMotion, run) {
   let browser = null;
   let failure = null;
   try {
-    browser = await chromium.launch({ executablePath: browserPath(), timeout: LIMIT_MS });
+    browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion, locale: "en-US" });
     const page = await context.newPage();
     page.setDefaultTimeout(LIMIT_MS);
