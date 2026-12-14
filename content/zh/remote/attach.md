@@ -1,4 +1,4 @@
-<!-- source-hash: 46b2b14af7db -->
+<!-- source-hash: 748954252d9e -->
 <a id="远程附加"></a>
 
 # 继续远程工作（attach）
@@ -113,17 +113,15 @@ tasty tool attach host-attach --workspace 3                # 镜像整个工作�
 tasty tool attach host-attach 57                           # 仅一个 Surface
 tasty tool attach host-attach 57 --raw                     # 将本地终端直连远程 Surface（退出 Ctrl+\）
 tasty remote attach --profile host-attach --workspace 3    # 与 tool attach 功能相同的长形式
-tasty remote attach --ssh me@10.0.0.5 --workspace 3        # 不使用配置档的一次性连接
 tasty remote new-workspace --profile host-attach --name build --cwd /home/me/proj   # 在远程端创建工作区
 ```
 
 ### 附加到正在运行的 Tasty 窗口
 
-正在运行的 Tasty 会自行打开 SSH 隧道，将远程工作区作为镜像附加到此窗口。不会移动焦点。要附加现有工作区，用 `--workspace` 指定远程 ID。`--profile` 接受 `tasty-attach` 配置档名称；若不使用配置档连接，则改用 `--ssh <目标>`。
+用 `--profile` 指定已保存的 `tasty-attach` 配置档名称，用 `--workspace` 指定现有远程工作区的 ID。正在运行的 Tasty 会打开 SSH 隧道，将工作区作为镜像添加到当前窗口，焦点保持不变。
 
 ```sh
 tasty remote attach --into-gui --workspace 3 --profile host-attach
-tasty remote attach --into-gui --workspace 3 --ssh me@10.0.0.5
 ```
 
 连接现有工作区的命令会以一行 JSON 输出受理响应，最多等待 90 秒获取连接结果，再以第二行 JSON 输出结果。连接失败或未在 90 秒内收到结果时，以退出码 1 结束。不要仅凭受理响应判断连接成功。
@@ -139,12 +137,6 @@ tasty list workspaces
 
 `tasty remote new-workspace` 用于创建远程工作区。若还需将其作为镜像附加到本地 GUI，使用 `tasty remote attach --into-gui --new-workspace`。`remote new-workspace` 帮助文本末尾也有此说明。
 
-仍可使用现有的 `--target-port` 形式，通过已打开的 SSH 隧道的本地端口附加。此时需自行准备隧道。
-
-```sh
-tasty remote attach --into-gui --target-port 5555 --workspace 3
-```
-
 如果同一配置档和远程工作区已有对应的已保存远程行，会连接该行而不是创建新镜像。`tasty remote attach --into-gui` 无法重新连接手动断开或因强制分离而受限的行。先运行 `tasty remote connect --workspace <本地 id>`，或在行菜单中选择连接。
 
 持有会话令牌的智能体也可使用 `tasty remote attach --into-gui`、`tasty remote connect`、`tasty remote disconnect` 和 `tasty remote refusals`，无需额外权限。但用于检查镜像的 `tasty list workspaces` 需要 `surface.read` 权限。
@@ -156,8 +148,6 @@ tasty remote attach --into-gui --target-port 5555 --workspace 3
 | `--send <输入>` | `tool attach`, `remote attach` | 附加后立即发送一次输入（解析 `\n` `\r` `\t` `\xNN` 转义） |
 | `--send-to <Surface>` | `tool attach`, `remote attach` | 工作区附加中接收 `--send` 的远程 Surface ID |
 | `--dump-after <ms>` | `tool attach`, `remote attach` | 在指定时间内收集输出，输出镜像画面后结束（用于无 GUI 检查） |
-| `--remote-tasty <路径>` | `remote attach·check·workspaces·new-workspace` | 不使用配置档时的远程 tasty 可执行文件路径（默认为 `tasty`）。指定 `--profile` 后使用配置档的值 |
-| `--remote-port-mode <模式>` | 同上 | 端口查找方式（`auto`、`subcommand`、`file-unix`、`file-windows`） |
 | `--json` | `remote workspaces`, `remote new-workspace` | 以 JSON 输出结果 |
 
 - 工作区附加会镜像其中的终端，保留拆分结构。
@@ -381,7 +371,7 @@ tasty settings set-remote-transfer --dir ~/Downloads/tasty --max-mb 2000
 | 未找到远程 tasty | 远程端是否正在运行 Tasty。通过 `tasty tool remote-profile detect --name <n>` 验证端口。不在 PATH 中时，指定可执行文件路径或使用 `--port-mode file-unix` |
 | 超时 | 检查是否能连接主机及防火墙设置。ssh 配置档 `--option ConnectTimeout=<秒>` |
 | SSH 连接失败 | 身份验证、主机密钥。先通过 `tasty tool ssh <ssh 配置档>` 检查能否连接 |
-| 提示或报错称目标为此 Tasty 自身 | 配置档的主机（包括主机名、LAN IP）和端口文件，或通过 `--into-gui --target-port` 指定的端口（包括自行打开的 SSH 隧道），指向当前使用的 Tasty。无法附加到自身。要附加到同一计算机上的另一个 Tasty，指定该实例的端口文件 |
+| 提示或报错称目标为此 Tasty 自身 | 配置档的主机和端口文件指向当前的 Tasty。要连接同一计算机上的另一个 Tasty，请在配置档中指定该实例的端口文件。 |
 | 报错称此构建不支持 `--into-gui` | 接收命令的本地 Tasty 是不显示窗口的[无界面构建](../getting-started/install.md#无界面构建)。没有可显示镜像的窗口，因此不接受请求。请发送给正在通过 GUI 运行的 Tasty |
 | 强制结束 Tasty 后仍有 `ssh` 进程残留 | macOS 仅在正常退出（通过菜单退出、关闭窗口）时清理远程附加隧道。强制退出或异常退出后，需手动结束残留的 `ssh -N -L` 进程。Linux、Windows 上会随 Tasty 一起结束 |
 | 工作区附加被拒绝 | 其中一个终端已被其他客户端占用。在远程端强制分离 |

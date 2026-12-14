@@ -1,4 +1,4 @@
-<!-- source-hash: 46b2b14af7db -->
+<!-- source-hash: 748954252d9e -->
 <a id="remote-attach"></a>
 
 # Working remotely (attach)
@@ -113,17 +113,15 @@ tasty tool attach host-attach --workspace 3                # mirror the whole Wo
 tasty tool attach host-attach 57                           # a single Surface only
 tasty tool attach host-attach 57 --raw                     # wire my terminal directly to the remote Surface (exit with Ctrl+\)
 tasty remote attach --profile host-attach --workspace 3    # long form of the same thing as tool attach
-tasty remote attach --ssh me@10.0.0.5 --workspace 3        # one-off, without a profile
 tasty remote new-workspace --profile host-attach --name build --cwd /home/me/proj   # create a Workspace on the remote
 ```
 
 ### Attach to a running Tasty window
 
-The running Tasty opens the SSH tunnel itself and adds the remote workspace to this window as a mirror, without moving focus. To attach an existing workspace, give its remote ID with `--workspace`. Use a `tasty-attach` profile name with `--profile`, or use `--ssh <target>` instead to connect without a profile.
+Pass the name of a saved `tasty-attach` profile with `--profile` and the remote workspace ID with `--workspace`. The running Tasty opens the SSH tunnel and adds the workspace as a mirror in this window without moving focus.
 
 ```sh
 tasty remote attach --into-gui --workspace 3 --profile host-attach
-tasty remote attach --into-gui --workspace 3 --ssh me@10.0.0.5
 ```
 
 When attaching an existing workspace, the command prints the acknowledgement as one JSON line, waits up to 90 seconds for the connection result, then prints that result as a second JSON line. It exits with code 1 if the connection fails or no result arrives within 90 seconds. An acknowledgement alone does not mean the connection succeeded.
@@ -139,12 +137,6 @@ tasty list workspaces
 
 `tasty remote new-workspace` creates a remote workspace. To also attach it as a mirror in the local GUI, use `tasty remote attach --into-gui --new-workspace`. The end of the `remote new-workspace` help text points to this command too.
 
-The existing `--target-port` form still attaches through a local port you have already forwarded. Prepare the tunnel yourself for this form.
-
-```sh
-tasty remote attach --into-gui --target-port 5555 --workspace 3
-```
-
 If the same profile and remote workspace already belong to a saved remote row, this connects that row instead of creating another mirror. If you disconnected the row yourself or a force detach is blocking it, `tasty remote attach --into-gui` cannot reconnect it. First run `tasty remote connect --workspace <local id>` or choose connect from the row menu.
 
 An agent using a session token can run `tasty remote attach --into-gui`, `tasty remote connect`, `tasty remote disconnect`, and `tasty remote refusals` without an additional permission. However, `tasty list workspaces`, used to check the mirror, requires `surface.read`.
@@ -156,8 +148,6 @@ Common options:
 | `--send <input>` | `tool attach`, `remote attach` | Sends input once right after attaching (escapes `\n` `\r` `\t` `\xNN` are decoded) |
 | `--send-to <surface>` | `tool attach`, `remote attach` | In a Workspace attach, the remote Surface ID that receives `--send` |
 | `--dump-after <ms>` | `tool attach`, `remote attach` | Collects output for the given time, prints the mirrored screen and exits (for checks without a GUI) |
-| `--remote-tasty <path>` | `remote attach·check·workspaces·new-workspace` | Path to the remote tasty binary when you don't use a profile (default `tasty`). With `--profile`, the profile's value is used |
-| `--remote-port-mode <mode>` | Same as above | Port discovery mode (`auto`, `subcommand`, `file-unix`, `file-windows`) |
 | `--json` | `remote workspaces`, `remote new-workspace` | Prints the result as JSON |
 
 - A Workspace attach mirrors the terminals inside it, including the split structure.
@@ -381,7 +371,7 @@ For ordinary input, a server that supports input acknowledgments confirms that p
 | Remote tasty not found | Is Tasty running on the remote? Verify the port with `tasty tool remote-profile detect --name <n>`. If it is not on PATH, specify the executable path or `--port-mode file-unix` |
 | Timeout | Check whether you can reach the host and whether the firewall permits the connection. ssh profile `--option ConnectTimeout=<seconds>` |
 | SSH connection failed | Authentication · host key. First check that `tasty tool ssh <ssh profile>` connects |
-| A notice or error that the profile points to this Tasty itself | The profile's host (including a host name or LAN IP) and port file, or the port given with `--into-gui --target-port` (including an SSH tunnel you opened yourself), point to the Tasty you are using. You cannot attach to itself. To attach to another Tasty on the same computer, give that instance's port file |
+| A notice or error that the profile points to this Tasty itself | The host and port file in the profile point to this instance. To attach to another Tasty on the same computer, specify that instance’s port file in the profile. |
 | An error that `--into-gui` is not supported in this build | The local Tasty that received the command is a windowless [headless build](../getting-started/install.md#headless-build). It has no window to show the mirror in, so it does not accept the request. Send it to a Tasty running with its GUI |
 | An `ssh` process remains after Tasty was force-quit | On macOS the remote attach tunnel is cleaned up only on a normal exit (Quit from the menu or closing the window). End a leftover `ssh -N -L` process yourself after a force quit or a crash. On Linux and Windows it ends together with Tasty |
 | Workspace attach refused | One of the terminals inside it is already occupied by another client. Force-detach on the remote |

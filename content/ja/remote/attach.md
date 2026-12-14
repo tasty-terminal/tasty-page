@@ -1,4 +1,4 @@
-<!-- source-hash: 46b2b14af7db -->
+<!-- source-hash: 748954252d9e -->
 <a id="リモート-attach"></a>
 
 # リモートの作業を続ける（attach）
@@ -113,17 +113,15 @@ tasty tool attach host-attach --workspace 3                # ワークスペー�
 tasty tool attach host-attach 57                           # サーフェス 1 つだけ
 tasty tool attach host-attach 57 --raw                     # 手元のターミナルをリモートサーフェスに直結（終了 Ctrl+\）
 tasty remote attach --profile host-attach --workspace 3    # tool attach と同じ処理の長い形式
-tasty remote attach --ssh me@10.0.0.5 --workspace 3        # プロファイルなしで一度だけ
 tasty remote new-workspace --profile host-attach --name build --cwd /home/me/proj   # リモートにワークスペースを作成
 ```
 
 ### 実行中の Tasty ウィンドウにアタッチする
 
-実行中の Tasty が SSH トンネルを直接開き、リモートワークスペースをこのウィンドウにミラーとしてアタッチします。フォーカスは移しません。既存のワークスペースをアタッチするには、リモート ID を `--workspace` で指定してください。`--profile` には `tasty-attach` プロファイル名を指定し、プロファイルなしで接続するには、代わりに `--ssh <接続先>` を使ってください。
+保存済みの `tasty-attach` プロファイル名を `--profile` で、既存のリモートワークスペースの ID を `--workspace` で指定します。起動中の Tasty が SSH トンネルを開き、フォーカスを移動せずに現在のウィンドウにミラーを追加します。
 
 ```sh
 tasty remote attach --into-gui --workspace 3 --profile host-attach
-tasty remote attach --into-gui --workspace 3 --ssh me@10.0.0.5
 ```
 
 既存のワークスペースに接続するコマンドは、受付応答を JSON 1 行で出力し、接続結果を最大 90 秒待ってから、結果を 2 行目の JSON で出力します。接続に失敗するか、90 秒以内に結果を受け取れなかった場合は、終了コード 1 で終了します。受付応答だけで接続に成功したと判断しないでください。
@@ -139,12 +137,6 @@ tasty list workspaces
 
 `tasty remote new-workspace` は、リモートワークスペースを作成するコマンドです。ローカル GUI にミラーとしてアタッチするところまで行うには、`tasty remote attach --into-gui --new-workspace` を使ってください。`remote new-workspace` のヘルプ末尾にもこの案内が表示されます。
 
-すでに開いてある SSH トンネルのローカルポートにアタッチする、従来の `--target-port` 形式もそのまま使えます。この場合、トンネルは手動で用意してください。
-
-```sh
-tasty remote attach --into-gui --target-port 5555 --workspace 3
-```
-
 同じプロファイルとリモートワークスペースを参照する保存済みの行があれば、新しいミラーを作らずにその行に接続します。手動で切断した行や、強制切断によって接続が制限されている行には、`tasty remote attach --into-gui` で再接続できません。先に `tasty remote connect --workspace <ローカル id>` を実行するか、行メニューから接続を選んでください。
 
 セッショントークンを持つエージェントも、追加の権限なしで `tasty remote attach --into-gui`、`tasty remote connect`、`tasty remote disconnect`、`tasty remote refusals` を使えます。ただし、ミラーの確認に使う `tasty list workspaces` には `surface.read` 権限が必要です。
@@ -156,8 +148,6 @@ tasty remote attach --into-gui --target-port 5555 --workspace 3
 | `--send <入力>` | `tool attach`, `remote attach` | アタッチ直後に入力を一度送信します（`\n` `\r` `\t` `\xNN` エスケープを解釈します） |
 | `--send-to <サーフェス>` | `tool attach`, `remote attach` | ワークスペースのアタッチで `--send` を受け取るリモートサーフェス ID |
 | `--dump-after <ms>` | `tool attach`, `remote attach` | 指定時間だけ出力を集め、ミラー画面を出力して終了します（GUI なしで確認する場合） |
-| `--remote-tasty <パス>` | `remote attach·check·workspaces·new-workspace` | プロファイルなしで使う場合のリモートの tasty 実行ファイルのパス（既定値は `tasty`）。`--profile` を指定するとプロファイルの値を使います |
-| `--remote-port-mode <モード>` | 同上 | ポート検出方式（`auto`・`subcommand`・`file-unix`・`file-windows`） |
 | `--json` | `remote workspaces`, `remote new-workspace` | 結果を JSON で出力します |
 
 - ワークスペースのアタッチは、その中のターミナルを分割構造ごとそのままミラー化します。
@@ -381,7 +371,7 @@ CLI アタッチの `--raw` 出力を別のコマンドに渡したとき、そ�
 | リモートの tasty が見つからない | リモートで Tasty が実行中か確認してください。`tasty tool remote-profile detect --name <n>` でポートを検証してください。PATH にない場合は実行ファイルのパスを指定するか、`--port-mode file-unix` を使ってください |
 | タイムアウト | ホストに接続できるかと、ファイアウォールの設定を確認してください。ssh プロファイルの `--option ConnectTimeout=<秒>` |
 | SSH 接続失敗 | 認証・ホストキー。まず `tasty tool ssh <ssh プロファイル>` で接続できるか確認してください |
-| この Tasty 自身を指しているという案内・エラー | プロファイルのホスト（ホスト名・LAN IP を含む）とポートファイル、または `--into-gui --target-port` で指定したポート（自分で開いた SSH トンネルを含む）が、現在使っているこの Tasty を指しています。自分自身にはアタッチできません。同じコンピューターの別の Tasty にアタッチするには、そのインスタンスのポートファイルを指定してください |
+| この Tasty 自身を指しているという案内・エラー | プロファイルのホストとポートファイルが現在の Tasty を指しています。同じコンピューターの別の Tasty に接続するには、そのインスタンスのポートファイルをプロファイルで指定してください。 |
 | `--into-gui` がこのビルドでは未対応というエラー | コマンドを受け取ったローカルの Tasty は、ウィンドウなしで実行される [ヘッドレスビルド](../getting-started/install.md#ヘッドレスビルド) です。ミラーを表示するウィンドウがないため、要求を受け付けません。GUI で実行中の Tasty に送信してください |
 | Tasty を強制終了した後に `ssh` プロセスが残る | macOS では正常終了（メニューからの終了・ウィンドウを閉じる操作）のときだけ、リモートアタッチトンネルを整理します。強制終了・異常終了後に残った `ssh -N -L` プロセスは手動で終了してください。Linux・Windows では Tasty が終了すると一緒に終了します |
 | ワークスペースのアタッチ拒否 | 中のターミナルの 1 つがすでに別のクライアントに占有されています。リモートで強制切断してください |
