@@ -259,7 +259,33 @@ test("the × shows only while the pointer is on the card, also with the menu ope
   });
 });
 
-test("the open menu closes on a press on its surface and stays open for a press elsewhere or focus leaving the card", { timeout: PAGE_MS }, async (t) => {
+test("focusout from a menu row to an outside control keeps the menu open", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    await moveTo(page, trigger, "card");
+    await trigger.click();
+    await waitExpanded(page, "true");
+    const row = trigger.locator("xpath=ancestor::*[@data-banner-card][1]").locator("[data-more-row]").first();
+    await row.focus();
+    assert.ok(await row.evaluate((el) => el === document.activeElement));
+    await trigger.evaluate((button) => {
+      const outside = document.createElement("button");
+      outside.id = "banner-more-outside";
+      outside.textContent = "outside";
+      button.closest("[data-banner-surface]").parentElement.after(outside);
+    });
+    const outside = page.locator("#banner-more-outside");
+    await outside.focus();
+    await settle(page);
+    assert.ok(await outside.evaluate((el) => el === document.activeElement));
+    assert.equal(await trigger.getAttribute("aria-expanded"), "true", "focus moved out of the menu");
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
+    await settle(page);
+    await settle(page);
+    assert.equal(await trigger.getAttribute("aria-expanded"), "true", "window focus with focus outside the card");
+  });
+});
+
+test("the open menu closes on a press on its surface and stays open for a press elsewhere", { timeout: PAGE_MS }, async (t) => {
   await withTrigger(t, async (page, trigger) => {
     const open = async () => {
       await moveTo(page, trigger, "card");
@@ -267,27 +293,14 @@ test("the open menu closes on a press on its surface and stays open for a press 
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       await waitExpanded(page, "true");
     };
-    // The centre of an element near the specimen, checked as the real hit target. "tabbar": the scope's tab bar, the
-    // sibling before the surface. "caption": the demo's caption under the scope, outside it.
-    const pointOn = (where) => trigger.evaluate((t, where) => {
-      const surface = t.closest("[data-banner-surface]");
-      if (!surface) return null;
-      const el = where === "tabbar" ? surface.previousElementSibling : surface.parentElement.parentElement.nextElementSibling;
-      if (!el) return { miss: "no element" };
-      el.scrollIntoView({ block: "nearest", behavior: "instant" });
-      const r = el.getBoundingClientRect();
-      const y = r.top + r.height / 2;
-      for (const x of [r.left + 4, r.left + 12, r.left + r.width / 2]) {
-        const hit = document.elementFromPoint(x, y);
-        if (hit && el.contains(hit) && !surface.contains(hit)) return { x, y };
-      }
-      const hit = document.elementFromPoint(r.left + 4, y);
-      return { miss: `${el.tagName} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} hit ${hit ? hit.tagName + "." + hit.className : "none"}` };
-    }, where);
+    // Let Playwright check the target after scrolling. Use a point just inside the left edge, away from controls.
+    const surface = trigger.locator("xpath=ancestor::*[@data-banner-surface][1]");
     const pressOn = async (where) => {
-      const p = await pointOn(where);
-      assert.ok(p && !p.miss, `no ${where} point next to the live specimen (${p && p.miss})`);
-      await page.mouse.click(p.x, p.y);
+      const target = surface.locator(where === "tabbar"
+        ? "xpath=preceding-sibling::*[1]"
+        : "xpath=../../following-sibling::*[1]");
+      const height = await target.evaluate((el) => el.clientHeight);
+      await target.click({ position: { x: 4, y: height / 2 } });
       await settle(page);
     };
     const expanded = () => trigger.getAttribute("aria-expanded");
@@ -342,21 +355,6 @@ test("the open menu closes on a press on its surface and stays open for a press 
     // A press outside the scope, on the caption under it: the menu stays open.
     await pressOn("caption");
     assert.equal(await expanded(), "true", "press outside the scope");
-
-    // Focus leaving the card for a control outside it, and the window's focus event after that: the menu stays open.
-    await trigger.evaluate((t) => {
-      const b = document.createElement("button");
-      b.id = "banner-more-outside";
-      b.textContent = "outside";
-      t.closest("[data-banner-surface]").parentElement.after(b);
-    });
-    await page.locator("#banner-more-outside").focus();
-    await settle(page);
-    assert.equal(await expanded(), "true", "focus moved out of the card");
-    await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")));
-    await page.waitForTimeout(50);
-    await settle(page);
-    assert.equal(await expanded(), "true", "window focus event with focus outside the card");
 
     // A press on the surface's terminal body, outside the card and the menu: the menu closes.
     await moveTo(page, trigger, "terminal");
