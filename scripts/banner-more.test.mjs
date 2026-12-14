@@ -357,7 +357,13 @@ test("the open menu closes on a press on its surface and stays open for a press 
     assert.equal(await expanded(), "true", "press outside the scope");
 
     // A press on the surface's terminal body, outside the card and the menu: the menu closes.
+    // The caption click can leave smooth scrolling in flight. Bring the specimen back
+    // into view before measuring the press and check where the pointer actually landed.
+    await surface.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await settle(page);
+    const terminal = surface.locator("[data-terminal-content]");
     await moveTo(page, trigger, "terminal");
+    assert.ok(await terminal.evaluate((el) => el.matches(":hover")), "pointer missed the terminal body");
     await page.mouse.down();
     await page.mouse.up();
     await waitExpanded(page, "false");
