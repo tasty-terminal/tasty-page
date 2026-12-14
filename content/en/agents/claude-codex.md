@@ -1,4 +1,4 @@
-<!-- source-hash: 0e51e7e1bab8 -->
+<!-- source-hash: b8debfb4c136 -->
 # Working with Claude and Codex
 
 Run Claude Code and Codex CLI in Tasty terminals and follow their status. Install each CLI separately. To delegate work across agents, configure both the hooks and the parent’s result delivery path.
@@ -321,7 +321,7 @@ When the children of one Codex conversation are in more than one workspace, pass
 
 ### Creating children in an attached remote workspace
 
-If you have not attached yet, use `tasty remote attach --into-gui --workspace <remote ID> --profile <name>` to add a mirror to the running Tasty. To create a remote workspace and attach it, replace `--workspace <remote ID>` with `--new-workspace`; optionally set its name and remote working directory with `--name` and `--cwd`. You can use `--ssh <target>` instead of a profile. Tasty opens the SSH tunnel itself without moving focus. Attaching an existing workspace prints two JSON lines, an acknowledgement and a result, and waits up to 90 seconds for the result. It exits with code 1 on failure or if no result arrives in time. The new-workspace form prints the creation result as one JSON line.
+If you have not attached yet, use `tasty remote attach --into-gui --workspace <remote ID> --profile <name>` to add a mirror to the running Tasty. To create a remote workspace and attach it, replace `--workspace <remote ID>` with `--new-workspace`; optionally set its name and remote working directory with `--name` and `--cwd`. Tasty opens the SSH tunnel itself without moving focus. Attaching an existing workspace prints two JSON lines, an acknowledgement and a result, and waits up to 90 seconds for the result. It exits with code 1 on failure or if no result arrives in time. The new-workspace form prints the creation result as one JSON line.
 
 In `tasty list workspaces`, find the local workspace ID in the row marked `[mirror]` and use it for `--workspace` in the spawn command below. Do not reuse the remote ID given to attach. Listing alone does not connect a saved row. Spawning in an unconnected saved row starts a connection and waits up to 35 seconds, then runs the request if connected or returns an error explaining why it could not connect. A row you disconnected yourself does not connect automatically; first use `tasty remote connect --workspace <local ID>`. With a session token, `tasty remote attach --into-gui`, `tasty remote connect`, `tasty remote disconnect`, and `tasty remote refusals` need no additional permission, but `tasty list workspaces` requires `surface.read`. Use `tasty remote disconnect --workspace <local ID>` to disconnect while keeping remote work running. Closing a mirror's last surface also closes the remote workspace. See [Working remotely](../remote/attach.md) for connection and close behavior.
 

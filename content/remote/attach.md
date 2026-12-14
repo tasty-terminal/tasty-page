@@ -112,17 +112,15 @@ tasty tool attach host-attach --workspace 3                # 워크스페이스�
 tasty tool attach host-attach 57                           # 서피스 하나만
 tasty tool attach host-attach 57 --raw                     # 내 터미널을 원격 서피스에 직결 (나가기 Ctrl+\)
 tasty remote attach --profile host-attach --workspace 3    # tool attach 와 같은 일의 긴 형태
-tasty remote attach --ssh me@10.0.0.5 --workspace 3        # 프로필 없이 1회성
 tasty remote new-workspace --profile host-attach --name build --cwd /home/me/proj   # 원격에 워크스페이스 생성
 ```
 
 ### 실행 중인 Tasty 윈도우에 붙이기
 
-실행 중인 Tasty가 SSH 터널을 직접 열어 원격 워크스페이스를 이 윈도우에 mirror로 붙입니다. 포커스는 옮기지 않습니다. 기존 워크스페이스를 붙이려면 원격 ID를 `--workspace`로 지정하세요. `--profile`에는 `tasty-attach` 프로필 이름을 주며, 프로필 없이 연결하려면 대신 `--ssh <대상>`을 사용합니다.
+저장한 `tasty-attach` 프로필 이름을 `--profile`로 지정하고 기존 원격 워크스페이스의 ID를 `--workspace`로 지정하세요. 실행 중인 Tasty가 SSH 터널을 열고 해당 워크스페이스를 현재 윈도우에 mirror로 추가합니다. 포커스는 그대로 유지됩니다.
 
 ```sh
 tasty remote attach --into-gui --workspace 3 --profile host-attach
-tasty remote attach --into-gui --workspace 3 --ssh me@10.0.0.5
 ```
 
 기존 워크스페이스에 연결하는 명령은 접수 응답을 JSON 한 줄로 출력하고, 연결 결과를 최대 90초 기다린 뒤 결과를 둘째 JSON 줄로 출력합니다. 연결에 실패하거나 90초 안에 결과를 받지 못하면 종료 코드 1로 끝납니다. 접수 응답만으로 연결 성공을 판단하지 마세요.
@@ -138,12 +136,6 @@ tasty list workspaces
 
 `tasty remote new-workspace`는 원격 워크스페이스를 만드는 명령입니다. 로컬 GUI에 mirror로 붙이는 단계까지 하려면 `tasty remote attach --into-gui --new-workspace`를 사용하세요. `remote new-workspace` 도움말 끝에도 이 안내가 나옵니다.
 
-이미 열어 둔 SSH 터널의 로컬 포트로 붙이는 기존 `--target-port` 형태도 그대로 사용할 수 있습니다. 이 경우 터널은 직접 준비합니다.
-
-```sh
-tasty remote attach --into-gui --target-port 5555 --workspace 3
-```
-
 같은 프로필·원격 워크스페이스가 저장된 원격 행에 있으면 새 mirror를 만들지 않고 그 행에 연결합니다. 직접 끊은 행이나 강제 끊기로 연결이 막힌 행은 `tasty remote attach --into-gui`로 다시 연결할 수 없습니다. 먼저 `tasty remote connect --workspace <로컬 id>`를 실행하거나 행 메뉴에서 연결을 선택하세요.
 
 세션 토큰을 가진 에이전트도 `tasty remote attach --into-gui`와 `tasty remote connect`·`tasty remote disconnect`·`tasty remote refusals`를 별도 권한 없이 사용할 수 있습니다. 다만 mirror 확인에 쓰는 `tasty list workspaces`에는 `surface.read` 권한이 필요합니다.
@@ -155,8 +147,6 @@ tasty remote attach --into-gui --target-port 5555 --workspace 3
 | `--send <입력>` | `tool attach`, `remote attach` | 붙은 직후 입력을 한 번 보냅니다(`\n` `\r` `\t` `\xNN` 이스케이프 해석) |
 | `--send-to <서피스>` | `tool attach`, `remote attach` | 워크스페이스 attach 에서 `--send` 를 받을 원격 서피스 ID |
 | `--dump-after <ms>` | `tool attach`, `remote attach` | 지정한 시간 동안 출력을 모아 mirror 화면을 출력하고 끝냅니다(GUI 없이 확인할 때) |
-| `--remote-tasty <경로>` | `remote attach·check·workspaces·new-workspace` | 프로필 없이 쓸 때 원격 tasty 실행 파일 경로(기본 `tasty`). `--profile` 을 주면 프로필 값을 씁니다 |
-| `--remote-port-mode <모드>` | 위와 같음 | 포트 찾기 방식(`auto`·`subcommand`·`file-unix`·`file-windows`) |
 | `--json` | `remote workspaces`, `remote new-workspace` | 결과를 JSON 으로 출력합니다 |
 
 - 워크스페이스 attach 는 그 안의 터미널을 분할 구조까지 그대로 mirror 합니다.
@@ -211,7 +201,7 @@ Tasty가 연결의 준비 상태를 확인할 때 원격에서 강제로 끊긴 
 
 `tasty list workspaces`, `tasty remote workspaces`, `tasty remote refusals`로 목록을 조회하는 것만으로는 연결하지 않습니다. `tasty list workspaces`의 일반 출력에는 `[mirror]` 표지가 있지만 연결 상태는 표시하지 않으므로, 저장 행의 연결 상태는 GUI의 팝업과 카드에서 보세요.
 
-다른 곳에서 원격 워크스페이스가 닫힌 행은 남아 있지만 다시 선택해도 연결하지 않으며 재연결 버튼도 꺼집니다. Tasty를 재시작하면 아직 연결하지 않은 행으로 돌아가 연결을 다시 요청할 수 있습니다.
+다른 곳에서 원격 워크스페이스를 닫으면 목록에 행이 남지만 선택해도 연결되지 않습니다. 행의 팝업에서 **로컬에서 닫기** <!-- en: Close locally -->를 누르면 이 Tasty에서 행을 지울 수 있습니다. Tasty를 재시작하면 아직 연결하지 않은 행으로 돌아가 연결을 다시 요청할 수 있습니다.
 
 ### 강제로 끊긴 행
 
@@ -380,7 +370,7 @@ mirror에서 새 탭이나 분할을 만들면 다음 화면부터 그 자리를
 | 원격 tasty 미발견 | 원격에 Tasty 가 실행 중인가. `tasty tool remote-profile detect --name <n>` 으로 포트 검증. PATH 에 없으면 실행 파일 경로 지정 또는 `--port-mode file-unix` |
 | 타임아웃 | 호스트에 접속할 수 있는지와 방화벽 설정을 확인합니다. ssh 프로필 `--option ConnectTimeout=<초>` |
 | SSH 연결 실패 | 인증·호스트 키. `tasty tool ssh <ssh 프로필>` 로 먼저 접속되는지 봅니다 |
-| 이 Tasty 자신을 가리킨다는 안내·오류 | 프로필의 호스트(호스트명·LAN IP 포함)와 포트 파일, 또는 `--into-gui --target-port` 로 준 포트(직접 연 SSH 터널 포함)가 지금 쓰고 있는 이 Tasty 를 가리킵니다. 자기 자신에는 붙을 수 없습니다. 같은 컴퓨터의 다른 Tasty 에 붙으려면 그 인스턴스의 포트 파일을 지정합니다 |
+| 이 Tasty 자신을 가리킨다는 안내·오류 | 프로필의 호스트와 포트 파일이 지금 사용하는 Tasty를 가리킵니다. 같은 컴퓨터에서 다른 Tasty에 연결하려면 프로필에 그 인스턴스의 포트 파일을 지정하세요. |
 | `--into-gui` 가 이 빌드에서 지원하지 않는다는 오류 | 명령을 받은 로컬 Tasty 가 윈도우 없이 실행되는 [headless 빌드](../getting-started/install.md#headless-빌드)입니다. mirror 를 띄울 윈도우가 없어 요청을 받아들이지 않습니다. GUI 로 실행 중인 Tasty 에 보냅니다 |
 | Tasty 를 강제로 끝낸 뒤 `ssh` 프로세스가 남음 | macOS 에서는 정상 종료(메뉴 종료·윈도우 닫기)일 때만 원격 attach 터널을 정리합니다. 강제 종료·비정상 종료 뒤 남은 `ssh -N -L` 프로세스는 직접 끝냅니다. Linux·Windows 는 Tasty 가 끝나면 함께 끝납니다 |
 | 워크스페이스 attach 거부 | 그 안의 터미널 하나가 이미 다른 client 에 점유돼 있습니다. 원격에서 강제 끊기 |
