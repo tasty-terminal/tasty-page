@@ -1,4 +1,4 @@
-//! 사용자 가이드의 CLI 입문·참조·진단 페이지에 실린 `tasty …` 예시를 실제 clap 트리로 파싱한다.
+//! 사용자 가이드의 CLI 입문·참조·진단·원격 연결 페이지에 실린 `tasty …` 예시를 실제 clap 트리로 파싱한다.
 //! 명령 경로·필수 인자·옵션 이름이 맞는지만 본다. 문장의 정확성과 실행 결과는 보장하지 않는다.
 //! plugin 명령, 자리 표시(`<ID>`·`…`), 셸 치환·파이프가 있는 줄은 이 검사가 판정하지 않고 건너뛴다.
 //! 명령 트리는 .tasty-src의 tasty-cli 크레이트를 컴파일해 얻는다. 이 레포의 checks.yml에서 실행된다.
@@ -12,6 +12,7 @@ const PAGES: &[&str] = &[
     "agents/cli.md",
     "agents/cli-reference.md",
     "help/cli-diagnostics.md",
+    "remote/attach.md",
 ];
 
 /// 번역이 들어오는 중이라 폴더가 아직 없을 수 있는 언어. 언어 행을 더할 때 비운다.
@@ -87,8 +88,22 @@ fn examples(rel: &str) -> Vec<String> {
     out
 }
 
+// 큰 CLI 명령 트리를 디버그 빌드로 파싱하면 기본 테스트 스레드 스택을 초과한다.
+fn with_cli_stack(check: fn()) {
+    std::thread::Builder::new()
+        .stack_size(8 * 1024 * 1024)
+        .spawn(check)
+        .expect("start CLI example check")
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+}
+
 #[test]
 fn guide_examples_parse_with_the_real_command_tree() {
+    with_cli_stack(check_examples);
+}
+
+fn check_examples() {
     let mut checked = 0;
     let mut failures = Vec::new();
     let mut trees = vec![String::new()];
@@ -126,11 +141,16 @@ fn guide_examples_parse_with_the_real_command_tree() {
 
 #[test]
 fn the_parser_rejects_paths_the_guides_must_not_use() {
+    with_cli_stack(check_rejected_examples);
+}
+
+fn check_rejected_examples() {
     for line in [
         "tasty surface list",
         "tasty close workspace",
         "tasty read since-mark --cursor 1 --stream",
         "tasty pty state",
+        "tasty remote attach --ssh me@host --workspace 3",
     ] {
         assert!(Cli::try_parse_from(words(line)).is_err(), "{line}");
     }
