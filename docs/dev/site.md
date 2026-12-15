@@ -13,18 +13,17 @@
   **배포는 `main` push와 `main`에서 수동 실행할 때만** 한다. 공개 사이트는 사용자가 받을 수 있는
   버전을 설명해야 하기 때문이다. `develop`은 최신 페이지, `release`는 릴리스 후보라 빌드와 검사만 한다. 표시 버전은 공개된 최신
   Tasty 릴리스(`release.json`)이고, 이 파일이 없는 로컬 빌드는 버전을 표시하지 않는다.
-- 승격: Tasty를 릴리스할 때 `develop`의 고른 시점을 `release`에 합쳐 검사를 통과시키고, `release`를 `main`에
-  merge 커밋으로 합친다. 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다.
-  `release`를 `main`에 합치는 단계는 pull request로 하지 않는다. `main` 쪽 검사는 태그로 Tasty 버전을 정하므로 태그가 붙기 전에는 직전 릴리스와 대조된다.
+- 승격: Tasty를 릴리스할 때 `release`를 `develop`의 고른 커밋으로 fast-forward해 검사를 통과시키고, `main`을
+  그 커밋으로 fast-forward한다. 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다.
+  이 단계는 pull request로 하지 않는다. `main` 쪽 검사는 태그로 Tasty 버전을 정하므로 태그가 붙기 전에는 직전 릴리스와 대조된다.
   기능 설명이나 버전이 바뀌는 변경은 이때 함께 공개한다.
-- 게시용 수정: 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경(문구, 메타데이터 등)은 묻지 않고
-  `main`에 커밋해 태그 없이 배포한 뒤 곧바로 `main`을 `release`와 `develop`에 합친다([CLAUDE.md](../../CLAUDE.md) "게시용 페이지와 최신 페이지").
-  배포 조건은 push된 커밋의 `pages.yml`이 정한다.
+- merge 커밋은 만들지 않는다. 모든 커밋은 `develop`에 먼저 들어가고 `release`와 `main`은 fast-forward로만 옮긴다(2026-12-15 결정).
+  그래서 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경(문구, 메타데이터 등)도 `develop`에 넣고 다음 승격 때 배포한다.
+  이런 변경만 먼저 배포하는 길은 없다([CLAUDE.md](../../CLAUDE.md) "게시용 페이지와 최신 페이지"). 배포 조건은 push된 커밋의 `pages.yml`이 정한다.
 - 다른 CI: `checks.yml`은 `checks/`의 Rust 시험으로 가이드를 Tasty 소스와 대조한다. Tasty 소스는
   `.tasty-src`에 받으며, `develop`과 그 밖의 브랜치에서는 Tasty `develop`, `release`에서는 Tasty `release`, `main`에서는 가장 가까운 태그와 같은 이름의 Tasty
   태그다. 릴리스 후보는 태그가 생기기 전에 검사하므로 Tasty의 릴리스 후보와 대조한다. 그래서 `release`는 Tasty `release`와 같은 시점을 담을 때만 통과를 기대한다.
-  승격 사이에 게시용 수정을 `release`에 역병합하면 앞서 나간 Tasty `release`와 어긋나 실패할 수 있다. 배포에는 영향이 없다.
-  Tasty hotfix 릴리스는 Tasty가 `main`을 `release`에 역병합한 뒤에 승격한다. 그 전에 승격하면 `release`가 hotfix가 빠진 Tasty `release`와 대조된다. 매일 한 번 `develop`으로도 실행한다. 세 브랜치 모두 `design.yml`이 `vendor/` 디자인 정본을 검사한다(아래 "vendor 검사").
+  매일 한 번 `develop`으로도 실행한다. 세 브랜치 모두 `design.yml`이 `vendor/` 디자인 정본을 검사한다(아래 "vendor 검사").
   `checks/Cargo.lock`은 추적하지 않는다. `checks/`의 의존성은 받은 Tasty 소스를 따라 움직이므로, CI는 실행할 때
   `.tasty-src/Cargo.lock`을 복사해 쓴다. 로컬에서 돌릴 때도 `cargo test` 전에 같은 복사를 한다.
   `checks/`는 따로 선 workspace라 Tasty의 `[patch.crates-io]`를 받지 못한다. 받은 Tasty 소스에 `vendor/vtparse`가 있으면

@@ -16,19 +16,19 @@
 - 게시용 페이지: 릴리스된 Tasty 버전을 설명하는 페이지 소스다. 공개 사이트에 배포하는 것은 이 페이지뿐이다.
 - 최신 페이지: 개발 중에 바뀐 사실을 바로 반영해 두는 페이지 소스다. 로컬에서만 확인하고 배포하지 않는다.
 - 기능 설명이나 버전이 바뀌는 변경은 최신 페이지에 쓰고, Tasty를 릴리스할 때 게시용 페이지로 옮겨 배포한다.
-- 그렇지 않은 변경은 아래 "게시용 수정"으로 바로 배포한다.
+- 그렇지 않은 변경(문구, 메타데이터 등)도 최신 페이지에 쓰고 다음 승격 때 함께 배포한다. 게시용 페이지에만 따로 넣는 길은 없다.
 - 게시용 페이지에는 그 릴리스와 같은 버전 태그를 붙인다. 태그 이름은 Tasty 레포의 릴리스 태그와 같게 쓴다.
 
 ### 브랜치
 
 Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 
-- `develop`: 최신 페이지다. 게시용 수정을 뺀 기획서, 문구, 갤러리 디자인 작업은 모두 `develop`에서 한다. 작업 브랜치는 `develop`에서 갈라 `develop`에 합친다. push하면 빌드와 검사만 하고 배포하지 않는다.
-- `release`: 릴리스 후보다. Tasty를 릴리스할 때 `develop`의 한 시점을 골라 합친다. 여기서는 실행 확인, 버전 표기, 릴리스 문제 수정만 한다. push하면 빌드와 검사만 하고 배포하지 않는다.
-- `main`: 게시용 페이지다. 배포는 `main`에 push하거나 `main`에서 Pages 워크플로를 수동으로 실행할 때만 한다.
-- 승격: Tasty 릴리스 때 `develop`의 고른 시점을 `release`에 합치고 검사를 통과시킨다. 그다음 `release`를 `main`에 merge 커밋으로 합치고, 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다. `release`를 `main`에 합치는 단계는 pull request를 쓰지 않는다. `main` 쪽 검사는 도달할 수 있는 태그로 Tasty 버전을 정하므로 태그를 붙이기 전에는 직전 릴리스와 대조된다. 승격 뒤 `release`에서 고친 것이 있으면 `release`를 `develop`에 합친다.
-- 게시용 수정: 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경(문구, 메타데이터 등)은 묻지 않고 `main`에 커밋해 태그 없이 배포한다. 그 직후 `main`을 `release`와 `develop`에 합친다. 배포 조건은 push한 커밋의 `pages.yml`이 정한다([사이트 개발 문서](docs/dev/site.md) "게시용 수정").
-- merge 커밋은 승격과 이 역병합에만 쓴다. 작업 브랜치는 `develop` 위로 rebase해 fast-forward로 합친다.
+- `develop`: 최신 페이지다. 기획서, 문구, 갤러리 디자인 작업을 포함해 모든 커밋은 `develop`에 먼저 들어간다. 작업 브랜치는 `develop`에서 갈라 `develop` 위로 rebase해 fast-forward로 합친다. push하면 빌드와 검사만 하고 배포하지 않는다.
+- `release`: 릴리스 후보다. Tasty를 릴리스할 때 `develop`의 한 시점을 골라 fast-forward로 옮긴다. 여기에 직접 커밋하지 않는다. 릴리스 문제는 `develop`에 고쳐 넣고 `release`를 다시 fast-forward한다. push하면 빌드와 검사만 하고 배포하지 않는다.
+- `main`: 게시용 페이지다. `release`의 커밋으로 fast-forward로만 옮기고 직접 커밋하지 않는다. 배포는 `main`에 push하거나 `main`에서 Pages 워크플로를 수동으로 실행할 때만 한다.
+- 승격: Tasty 릴리스 때 `release`를 `develop`의 고른 커밋으로 fast-forward해 push하고 검사를 통과시킨다. 그다음 `main`을 그 커밋으로 fast-forward하고, 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다. 이 단계에 pull request를 쓰지 않는다. `main` 쪽 검사는 도달할 수 있는 태그로 Tasty 버전을 정하므로 태그를 붙이기 전에는 직전 릴리스와 대조된다.
+- 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경도 `develop`에 넣는다. 이런 변경만 먼저 배포할 수는 없다. `main`은 `develop`의 커밋으로만 옮기므로, 배포하려면 그 커밋까지의 `develop`을 승격한다.
+- merge 커밋은 만들지 않는다. `develop`·`release`·`main`은 fast-forward로만 옮기고 역병합 단계는 없다(2026-12-15 결정). 그 전의 승격이 만든 merge 커밋은 이력에 남아 있다.
 
 ## 갤러리
 
