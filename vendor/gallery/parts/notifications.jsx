@@ -1,8 +1,9 @@
 import React from "react";
 import * as DS from "../../components/index.js";
 import { NotificationSummary as Kit_NotificationSummary, notificationSummaryLabel as Kit_notificationSummaryLabel } from "../../ui_kits/terminal/notification_summary.jsx";
-import { useNotifications as Kit_useNotifications, NotificationsPopup as Kit_NotificationsPopup, NOTIFICATION_SAMPLES as Kit_NOTIFICATION_SAMPLES } from "../../ui_kits/terminal/overlays/notifications.jsx";
-import { Spec, Stage, Meta, Note, Dont } from "./specimen.jsx";
+import { useNotifications as Kit_useNotifications, NotificationsPopup as Kit_NotificationsPopup, NOTIFICATION_SAMPLES as Kit_NOTIFICATION_SAMPLES, NOTIFICATION_SOURCE_SAMPLES } from "../../ui_kits/terminal/overlays/notifications.jsx";
+import { NOTIFICATION_LANGS, notificationItemLabels } from "../../ui_kits/terminal/overlays/notification_copy.js";
+import { Spec, Stage, Meta, Note, Dont, Views, View } from "./specimen.jsx";
 
 // Tasty Gallery — Notifications (2026-10-17).
 // Two mounts: GalleryNotifications_Lnb (Layouts › "Notifications summary") and
@@ -101,6 +102,72 @@ function Lnb() {
   );
 }
 
+// ── Sources ────────────────────────────────────────────────────────
+const LONG_ID = "com.example.enterprise.observability.structured-log-viewer";
+const NARROW = "var(--tasty-size-240)";
+// The list's own ground without the popup's clip, so a forced tooltip shows whole.
+const Rows = ({ width = "var(--tasty-notifications-popup-width)", children }) => (
+  <div role="list" style={{ width, maxWidth: "100%", boxSizing: "border-box", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>{children}</div>
+);
+const SRC = {
+  surface: { level: "info", sourceKind: "surface", source: "api-gateway › #513", title: "Build finished", body: "2m 31s, no warnings.", time: "2m" },
+  closed: { level: "info", sourceKind: "surface", source: "scratch › #88", sourceClosed: true, title: "Tests completed", body: "212 passed, 0 failed.", time: "1h" },
+  plugin: { level: "warning", sourceKind: "plugin", source: LONG_ID, title: "Log viewer stopped", body: "The plugin ended before it answered.", time: "9m" },
+  host: { level: "warning", sourceKind: "host", title: "Headless PTY stopped", body: "The idle timeout passed.", time: "14m" },
+  none: { level: "info", sourceKind: "none", title: "Deploy finished", body: "4 services updated.", time: "21m" },
+};
+
+function Sources() {
+  const { NotificationsPopup } = K();
+  const NI = DS.NotificationItem;
+  const kinds = ["surface", "closed", "plugin", "host", "none"];
+  return (
+    <Spec id="notification-sources" title="Notification sources and Jump"
+      when={<>Five kinds of source share one list. A <b>surface</b> reads <code>workspace › #id</code> and a <b>workspace</b> reads its name; both are places to go, so both have <b>Jump</b>. A <b>plugin</b> reads <code>Plugin</code> and its ID, Tasty itself reads <b>Tasty</b>, and a record that names nothing reads <b>No source</b>; these three have no Jump and never borrow the window's workspace name. All five use the same muted ink, because color in this list means the level.</>}>
+      {stage(THEMES.map(([label, attr]) => (
+        <Themed key={label} attr={attr}>
+          <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+          <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div><Cap>352 · every source, unread</Cap><NotificationsPopup items={NOTIFICATION_SOURCE_SAMPLES} height="var(--tasty-size-560)" /></div>
+            <div><Cap>240 · the same list, narrow</Cap><NotificationsPopup items={NOTIFICATION_SOURCE_SAMPLES} width={NARROW} height="var(--tasty-size-560)" /></div>
+          </div>
+        </Themed>
+      )))}
+      <Views>
+        <View wide name="notification-source-read" label="Unread and read · ✓ stays in one column, a read row without Jump gives its whole line to the source">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+            <Rows>{kinds.map((k) => <NI key={k} {...SRC[k]} unread />)}</Rows>
+            <Rows>{kinds.map((k) => <NI key={k} {...SRC[k]} />)}</Rows>
+          </div>
+        </View>
+        <View name="notification-source-closed-tip" label="Closed source · pointer on the disabled Jump">
+          <div style={{ paddingTop: "var(--tasty-size-40)" }}><Rows><NI {...SRC.closed} unread tipOpen="jump" /></Rows></div>
+        </View>
+        <View name="notification-source-id-tip" label="Long plugin ID · cut at its front, the tooltip holds all of it">
+          <div style={{ paddingTop: "var(--tasty-size-64)" }}><Rows><NI {...SRC.plugin} unread tipOpen="source" /></Rows></div>
+        </View>
+        <View name="notification-source-id-expanded" label="Long plugin ID · expanded row, the source wraps and shows in full">
+          <Rows><NI {...SRC.plugin} expanded /></Rows>
+        </View>
+        {NOTIFICATION_LANGS.map((lang) => (
+          <View wide key={lang} name={"notification-source-" + lang} label={lang + " · 352 and 240"}>
+            <div lang={lang} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+              {[undefined, NARROW].map((w) => <Rows key={w || "wide"} width={w}>{kinds.map((k) => <NI key={k} {...SRC[k]} unread labels={notificationItemLabels(lang)} />)}</Rows>)}
+            </div>
+          </View>
+        ))}
+      </Views>
+      <Meta
+        specs={[["surface", "workspace › #id · Jump"], ["workspace", "workspace name · Jump"], ["plugin", "Plugin + ID · no Jump"], ["host", "Tasty in every language · no Jump"], ["none", "No source · no Jump"],
+          ["closed", "surface and workspace only · “· closed” after the source · Jump disabled, tooltip Source closed"], ["Jump's place", "kept empty on an unread row without Jump, so ✓ holds its column · not kept on a read row"],
+          ["plugin ID, long", "cut at its front, “Plugin” whole · other sources cut at the end"], ["full source", "tooltip of the source line · whole and wrapped in an expanded row"], ["✓ · More", "work for every source"],
+          ["l10n", "notification_panel.source_host is now Tasty in en, ko, ja, zh-Hans · the other keys keep their values"]]}
+        tokens={[{ tok: "--tasty-notification-item-meta-fg", use: "every source line → text-muted", color: "var(--tasty-notification-item-meta-fg)" }, { tok: "--tasty-notification-item-closed-fg", use: "“· closed” → text-placeholder", color: "var(--tasty-notification-item-closed-fg)" }, { tok: "--tasty-icon-button-size-sm", use: "source line height" }]} />
+      <Dont><b>Don't</b> color a source or give it a glyph, and don't show a disabled Jump on a plugin, host or none record: disabled means the place existed and closed.</Dont>
+    </Spec>
+  );
+}
+
 // ── Popup / fullscreen ─────────────────────────────────────────────
 function Popup() {
   const { NotificationsPopup, NOTIFICATION_SAMPLES } = K();
@@ -125,9 +192,11 @@ function Popup() {
           </Themed>
         )))}
         <Meta
-          specs={[["frame", "352 × 400 · title 28 · toolbar 28 · list scrolls"], ["scrim", "none · the window under it stays clickable"], ["keys", "a popup that takes keys · opened from the sidebar it takes key focus · the shortcut opens it without focus (the app today)"], ["shadow", <span className="tok">--tasty-shadow-popover</span>], ["order", "newest first"], ["item", "pad 12 / 8 · glyph 14 · title 13 · body 12 · meta mono 10 · 1px rule"], ["unread", "title semibold text-primary · blue dot (badge-dot-size)"], ["read", "title text-secondary · body text-muted · no dot"], ["long body", "clamp 2 · More / Less (only when cut) · row click toggles · expanded = full, wraps, selectable"], ["source closed", "· closed tag · Jump disabled, tooltip Source closed"], ["empty", "No notifications. · No unread · Mark all read disabled"]]}
+          specs={[["frame", "352 × 400 · title 28 · toolbar 28 · list scrolls"], ["scrim", "none · the window under it stays clickable"], ["keys", "a popup that takes keys · opened from the sidebar it takes key focus · the shortcut opens it without focus (the app today)"], ["shadow", <span className="tok">--tasty-shadow-popover</span>], ["order", "newest first"], ["item", "pad 12 / 8 · glyph 14 · title 13 · body 12 · meta mono 10 · 1px rule"], ["unread", "title semibold text-primary · blue dot (badge-dot-size)"], ["read", "title text-secondary · body text-muted · no dot"], ["long body", "clamp 2 · More / Less (only when cut) · row click toggles · expanded = full, wraps, selectable"], ["source closed", "· closed tag · Jump disabled, tooltip Source closed"], ["empty", "No notifications · No unread · Mark all read disabled"]]}
           tokens={[{ tok: "--tasty-notifications-popup-height", use: "→ size-400" }, { tok: "--tasty-shadow-popover", use: "lift with no scrim" }, { tok: "--tasty-notifications-toolbar-height", use: "→ control-height 28" }, { tok: "--tasty-notification-item-title-fg", use: "→ text-primary (unread)", color: "var(--tasty-notification-item-title-fg)" }, { tok: "--tasty-notification-item-title-fg-read", use: "→ text-secondary", color: "var(--tasty-notification-item-title-fg-read)" }, { tok: "--tasty-notification-item-body-fg-read", use: "→ text-muted", color: "var(--tasty-notification-item-body-fg-read)" }, { tok: "--tasty-notification-item-unread-dot", use: "→ notify-unread → accent-primary", color: "var(--tasty-notification-item-unread-dot)" }, { tok: "--tasty-notification-item-closed-fg", use: "→ text-placeholder", color: "var(--tasty-notification-item-closed-fg)" }, { tok: "--tasty-notification-item-more-fg", use: "→ accent-primary", color: "var(--tasty-notification-item-more-fg)" }, { tok: "--tasty-notification-item-body-lines", use: "2" }]} />
       </Spec>
+
+      <Sources />
 
       <Spec id="fullscreen-stage-same-list-wide" title="Fullscreen stage — same list, wide"
         when={<>The fit button moves the same list onto the fullscreen stage. Content, order, actions and read rules are identical; only the body clamp grows to <b>3 lines</b> and titles get the width.</>}>
@@ -171,7 +240,7 @@ function Popup() {
 
       <Spec id="read-rules-and-arrival" title="Read rules and arrival">
         {stage(<span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)", maxWidth: 720, textWrap: "pretty" }}>Opening or closing the popup marks nothing read. An item becomes read by its <b>✓</b> or by <b>expanding</b> it. <b>Mark all read</b> covers this window's list only. When the last unread item of a source surface is read, the existing attention-clear rule runs; hard occupancy protection is unchanged. A new notification updates the pills and the LNB line 2 only: it is inserted at the top of the list without moving selection, scroll offset (when scrolled down) or keyboard focus, and never opens the popup.</span>, { minHeight: 0 })}
-        <Meta specs={[["open / close", "no read change"], ["per item", "✓ · expand"], ["Mark all read", "this window's list"], ["attention", "existing clear rule after the source's last unread is read"], ["Jump", "explicit only · disabled when source closed"], ["arrival", "no auto-open · no focus / selection / scroll change"]]} />
+        <Meta specs={[["open / close", "no read change"], ["per item", "✓ · expand"], ["Mark all read", "this window's list"], ["attention", "existing clear rule after the source's last unread is read"], ["Jump", "explicit only · surface and workspace sources · disabled when closed"], ["arrival", "no auto-open · no focus / selection / scroll change"]]} />
       </Spec>
     </>
   );
