@@ -1,6 +1,8 @@
 import React from "react";
 import { Button, IconButton, Select, Input, Icon } from "../../components/index.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
+import { mirrorPseudoStates } from "../parts/state-grid.jsx";
+import { PRESET_KINDS, presetKind } from "./preset-kinds.js";
 
 // Tasty Gallery — Preset editor (the PresetView window).
 // Lives in its own file because the demo-layout PREVIEW is a real
@@ -38,18 +40,10 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
     html: <Icon name="html" />,
   };
 
-  // ── surface-kind registry (display_name + accent) ─────────
-  const KINDS = {
-    terminal: { label: "Terminal", icon: I.term, accent: "var(--tasty-accent-success-raised)" },
-    markdown: { label: "Markdown", icon: I.md, accent: "var(--tasty-accent-primary-raised)" },
-    editor: { label: "Editor", icon: I.editor, accent: "var(--tasty-accent-agent-raised)" },
-    log: { label: "Log", icon: I.log, accent: "var(--tasty-accent-warning-raised)" },
-    image: { label: "Image", icon: I.image, accent: "var(--tasty-accent-info-raised)" },
-    html: { label: "HTML", icon: I.html, accent: "var(--tasty-accent-attached)" },
-    "plugin:portscan": { label: "Port scanner", icon: I.port, accent: "var(--tasty-accent-attention-raised)" }, // a plugin kind — N fields, labels from the plugin
-  };
-  const KIND_KEYS = Object.keys(KINDS);
-  const kindOf = (k) => KINDS[k] || KINDS.terminal;
+  // ── surface kinds: name, icon and icon ink come from preset-kinds.js ──
+  const LangCtx = React.createContext("en"); // the language a frame names its kinds in
+  const KIND_KEYS = Object.keys(PRESET_KINDS);
+  const kindOf = (k, lang) => { const v = presetKind(k, lang); return { ...v, icon: <Icon name={v.icon} /> }; };
 
   // ── leaf value-summary fields (mirrors KindCatalog::fields()) ──
   // [key, label, pathLike] — pathLike fields (cwd / file) truncate at the FRONT
@@ -57,11 +51,12 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
   // / url fields truncate at the end. Unknown/plugin kinds fall back to cwd.
   const FIELDS = {
     terminal: [["cwd", "cwd", true], ["startup", "startup", false]],
-    editor:   [["cwd", "cwd", true]],
-    log:      [["cwd", "cwd", true]],
+    explorer: [["cwd", "cwd", true]],
     markdown: [["file", "file", true]],
     image:    [["file", "file", true]],
     html:     [["url", "url", false]],
+    "plugin:logview": [["file", "file", true]],
+    "plugin:csv": [["file", "file", true]],
     "plugin:portscan": [["host", "host", false], ["range", "range", false]],
   };
 
@@ -75,11 +70,12 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
       { key: "cwd", label: "Working directory", type: "dir", placeholder: "~" },
       { key: "startup", label: "Startup command", type: "text", placeholder: "(none)" },
     ],
-    editor: [{ key: "cwd", label: "Working directory", type: "dir", placeholder: "~" }],
-    log: [{ key: "cwd", label: "Working directory", type: "dir", placeholder: "~" }],
+    explorer: [{ key: "cwd", label: "Working directory", type: "dir", placeholder: "~" }],
     markdown: [{ key: "file", label: "File", type: "file", placeholder: "README.md" }],
     image: [{ key: "file", label: "File", type: "file", placeholder: "image.png" }],
     html: [{ key: "url", label: "URL", type: "text", placeholder: "http://localhost:3000" }],
+    "plugin:logview": [{ key: "file", label: "Log file", type: "file", placeholder: "app.log" }],
+    "plugin:csv": [{ key: "file", label: "File", type: "file", placeholder: "table.csv" }],
     "plugin:portscan": [
       { key: "host", label: "Host", type: "text", placeholder: "127.0.0.1" },
       { key: "range", label: "Port range", type: "text", placeholder: "1-65535" },
@@ -98,7 +94,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
     return o;
   };
   const isDirty = (draft, orig) => JSON.stringify(normalize(draft)) !== JSON.stringify(normalize(orig));
-  // kind switch inside the draft: keep keys the new kind also declares (cwd survives terminal→editor), blank the rest.
+  // kind switch inside the draft: keep keys the new kind also declares (cwd survives terminal→explorer), blank the rest.
   const switchKind = (draft, kind) => {
     const next = { kind };
     for (const f of formFields(kind)) next[f.key] = draft[f.key] != null ? draft[f.key] : "";
@@ -221,12 +217,12 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
   // open the screen (decision A1).
   const SPLIT_ZONE_EDGE = 0.3;   // outer 30% of each side is a split band
   const SPLIT_ZONE_MIN = 46;     // below this px on an axis, that axis degrades (no band)
-  function SurfaceBox({ node, edit, sel, dispatch, setSel }) {
-    const k = kindOf(node.surface.kind);
+  function SurfaceBox({ node, edit, sel, dispatch, setSel, band }) {
+    const k = kindOf(node.surface.kind, React.useContext(LangCtx));
     const selected = edit && sel === node.id;
     const { openCfg } = React.useContext(EditCtx);
     const ref = React.useRef(null);
-    const [zone, setZone] = useState(null); // 'left'|'right'|'top'|'bottom'|null
+    const [zone, setZone] = useState(band || null); // band: a fixed frame's hovered edge. 'left'|'right'|'top'|'bottom'|null
     const [box, setBox] = useState({ w: 0, h: 0 });
     React.useEffect(() => {
       const el = ref.current;
@@ -241,7 +237,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
     const shortAxis = Math.min(box.w, box.h);
     const showLabel = shortAxis === 0 || shortAxis >= SPLIT_ZONE_MIN;
     const showSummary = box.w >= 96 && box.h >= 72;
-    const rows = showSummary ? summaryRows(node) : [];
+    const rows = showSummary && !k.missing ? summaryRows(node) : [];
 
     const pickZone = (e) => {
       if (!edit || selected || !ref.current) return setZone(null);
@@ -276,6 +272,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
     return (
       <div
         ref={ref}
+        title={k.missing ? k.label + " · " + k.missing : k.label}
         onClick={edit ? onClick : undefined}
         onDoubleClick={edit && openCfg ? (e) => { e.stopPropagation(); setSel(node.id); openCfg(node.id); } : undefined}
         onMouseMove={edit && !selected ? pickZone : undefined}
@@ -293,6 +290,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
         {showLabel && (
           <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-secondary)", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", maxWidth: "100%" }}>{k.label}</span>
         )}
+        {showSummary && k.missing && <span style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap" }}>{k.missing}</span>}
         {rows.length > 0 && <LeafSummary rows={rows} />}
         {/* split-zone preview overlay (hover, unselected) */}
         {zone && !selected && (
@@ -350,7 +348,8 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
   // NOT KeybindingSettings entries. Structure shortcuts
   // (split / close / new tab) are inert while this is open — the preview is hidden.
   function SurfaceSettings({ draft, orig, path = [], onChange, onConfirm, onCancel, bodyRef, autoFocus = false }) {
-    const k = kindOf(draft.kind);
+    const lang = React.useContext(LangCtx);
+    const k = kindOf(draft.kind, lang);
     const dirty = isDirty(draft, orig);
     const fields = formFields(draft.kind);
     const set = (key, value) => onChange({ ...draft, [key]: value });
@@ -364,9 +363,10 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
         {/* header */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, height: "var(--tasty-preset-cfg-header-height)", flex: "none", padding: "0 12px", minWidth: 0, borderBottom: "1px solid var(--tasty-separator)" }}>
           <span style={{ display: "inline-flex", flex: "none", color: k.accent }}>{k.icon}</span>
-          <span style={{ fontSize: 14, fontWeight: 600, flex: "none" }}>{k.label}</span>
+          <span title={k.label} style={{ fontSize: 14, fontWeight: 600, flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k.label}</span>
+          {k.missing && <span style={{ flex: "none", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", whiteSpace: "nowrap" }}>{k.missing}</span>}
           {path.length > 0 && (
-            <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", minWidth: 0, overflow: "hidden", fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)", whiteSpace: "nowrap" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", flex: "1 1 0", minWidth: 0, overflow: "hidden", fontFamily: "var(--tasty-font-mono)", fontSize: 11, color: "var(--tasty-text-muted)", whiteSpace: "nowrap" }}>
               {path.map((seg, i) => (
                 <React.Fragment key={i}>
                   {i > 0 && <span style={{ flex: "none" }}>›</span>}
@@ -375,7 +375,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
               ))}
             </span>
           )}
-          <div style={{ flex: 1 }} />
+          {path.length === 0 && <div style={{ flex: 1 }} />}
           {dirty && (
             <span title="Draft — applied on OK" style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)", flex: "none", fontSize: 11, color: "var(--tasty-text-muted)" }}>
               <span style={{ width: 6, height: 6, borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-preset-cfg-draft-fg)" }} />unsaved
@@ -387,7 +387,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
           <div style={{ maxWidth: "var(--tasty-preset-cfg-form-max-width)", display: "flex", flexDirection: "column", gap: "var(--tasty-preset-cfg-field-gap)" }}>
             <Field label="Kind">
               <Select block autoFocus={autoFocus} value={draft.kind} onChange={(e) => onChange(switchKind(draft, e.target.value))}
-                options={KIND_KEYS.map((kk) => ({ value: kk, label: kindOf(kk).label }))} />
+                options={(PRESET_KINDS[draft.kind] ? KIND_KEYS : [...KIND_KEYS, draft.kind]).map((kk) => ({ value: kk, label: kindOf(kk, lang).label }))} />
             </Field>
             {fields.map((f) => (
               <Field key={draft.kind + ":" + f.key} label={f.label}>
@@ -454,6 +454,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
 
   // ── one pane = mini tab strip + active tab's surface layout ──
   function Pane({ node, edit, sel, dispatch, setSel }) {
+    const lang = React.useContext(LangCtx);
     const p = node.pane;
     const active = p.tabs[p.active] || p.tabs[0];
     const [hoverTab, setHoverTab] = useState(null);
@@ -475,7 +476,7 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
                   background: on ? "var(--tasty-bg-panel)" : "transparent",
                   color: on ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
                   boxShadow: on ? "inset 0 -2px 0 var(--tasty-accent-primary)" : "none" }}>
-                <span style={{ display: "inline-flex", flex: "none", color: on ? kindOf(activeKind(t)).accent : "var(--tasty-text-muted)", transform: "scale(.8)" }}>{kindOf(activeKind(t)).icon}</span>
+                <span style={{ display: "inline-flex", flex: "none", color: on ? kindOf(activeKind(t), lang).accent : "var(--tasty-text-muted)", transform: "scale(.8)" }}>{kindOf(activeKind(t), lang).icon}</span>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{t.name}</span>
                 {showX && (
                   <span role="button" aria-label={"Close " + t.name} title="Close tab"
@@ -578,46 +579,46 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
   const buildWorkspace = () =>
     split("row", 0.6,
       pane([
-        tab("edit", split("col", 0.64, surf("editor", { cwd: "~/tasty/src" }), surf("terminal", { startup: "cargo watch" }))),
-        tab("agent", surf("editor", { cwd: "~/tasty" })),
+        tab("files", split("col", 0.64, surf("explorer", { cwd: "~/tasty/src" }), surf("terminal", { startup: "cargo watch" }))),
+        tab("root", surf("explorer", { cwd: "~/tasty" })),
       ], 0),
       pane([
         tab("preview", surf("markdown", { cwd: "~/tasty/docs", file: "docs/architecture.md" })),
-        tab("logs", split("row", 0.5, surf("log"), surf("terminal", { startup: "tail -f" }))),
+        tab("logs", split("row", 0.5, surf("plugin:logview", { file: "logs/app.log" }), surf("terminal", { startup: "tail -f" }))),
       ], 0),
     );
   const buildTab = () =>
-    split("row", 0.5, surf("editor", { cwd: "~/tasty/src" }), split("col", 0.5, surf("terminal", { startup: "cargo build" }), surf("log")));
+    split("row", 0.5, surf("explorer", { cwd: "~/tasty/src" }), split("col", 0.5, surf("terminal", { startup: "cargo build" }), surf("plugin:logview", { file: "logs/app.log" })));
   const buildPane = () =>
     pane([
       tab("server", surf("terminal", { startup: "npm start" })),
-      tab("dev", split("col", 0.5, surf("terminal", { startup: "vite" }), surf("log"))),
+      tab("dev", split("col", 0.5, surf("terminal", { startup: "vite" }), surf("plugin:logview", { file: "logs/app.log" }))),
       tab("notes", surf("markdown", { file: "NOTES.md" })),
     ], 0);
 
   // for the WYSIWYG spec: a roomy leaf so the handles + summary read at a glance
   const buildEditDemo = () =>
     pane([
-      tab("dev", split("row", 0.46, surf("terminal", { cwd: "~/tasty", startup: "cargo watch -x run" }), surf("log"))),
+      tab("dev", split("row", 0.46, surf("terminal", { cwd: "~/tasty", startup: "cargo watch -x run" }), surf("plugin:logview", { file: "logs/app.log" }))),
       tab("docs", surf("markdown", { file: "README.md" })),
     ], 0);
   // the six-surface workspace from the bug report — cells too small for any in-cell form
   const buildSix = () =>
     split("row", 0.5,
-      pane([tab("code", split("col", 0.5, surf("editor", { cwd: "~/tasty/src" }), split("row", 0.5, surf("terminal", { startup: "cargo watch" }), surf("terminal", { startup: "cargo test" }))))]),
-      pane([tab("ops", split("col", 0.5, split("row", 0.5, surf("log"), surf("plugin:portscan", { host: "127.0.0.1", range: "3000-3999", protocol: "tcp", interval: "1000", timeout: "200", output: "", notify: "new port" })), surf("markdown", { file: "docs/runbook.md" })))]),
+      pane([tab("code", split("col", 0.5, surf("explorer", { cwd: "~/tasty/src" }), split("row", 0.5, surf("terminal", { startup: "cargo watch" }), surf("terminal", { startup: "cargo test" }))))]),
+      pane([tab("ops", split("col", 0.5, split("row", 0.5, surf("plugin:logview", { file: "logs/app.log" }), surf("plugin:portscan", { host: "127.0.0.1", range: "3000-3999", protocol: "tcp", interval: "1000", timeout: "200", output: "", notify: "new port" })), surf("markdown", { file: "docs/runbook.md" })))]),
     );
 
   // ── the full window (list + toolbar + preview, with Edit toggle) ──
   const PRESETS = {
     workspace: [
-      { name: "claude", subtitle: "editor · agent · logs", build: buildWorkspace },
+      { name: "claude", subtitle: "files · docs · logs", build: buildWorkspace },
       { name: "six", subtitle: "6 surfaces · code + ops", build: buildSix },
-      { name: "dev", subtitle: "2 panes · shell + watch", build: () => split("row", 0.5, pane([tab("shell", surf("terminal"))]), pane([tab("logs", surf("log"))])) },
-      { name: "review", subtitle: "diff + terminal", build: () => split("col", 0.55, pane([tab("diff", surf("editor"))]), pane([tab("run", surf("terminal"))])) },
+      { name: "dev", subtitle: "2 panes · shell + watch", build: () => split("row", 0.5, pane([tab("shell", surf("terminal"))]), pane([tab("logs", surf("plugin:logview", { file: "logs/app.log" }))])) },
+      { name: "review", subtitle: "files + terminal", build: () => split("col", 0.55, pane([tab("files", surf("explorer"))]), pane([tab("run", surf("terminal"))])) },
     ],
     tab: [
-      { name: "split-shell", subtitle: "editor + run + log", build: buildTab },
+      { name: "split-shell", subtitle: "files + run + log", build: buildTab },
       { name: "single", subtitle: "1 surface · terminal", build: () => surf("terminal") },
     ],
     pane: [
@@ -768,6 +769,118 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
     );
   }
 
+  // ── one kind in its three places, and its states ────────────────
+  const KIND_ROWS = [
+    ["terminal", "built in", { cwd: "~/tasty", startup: "cargo watch" }],
+    ["explorer", "built in", { cwd: "~/tasty/src" }],
+    ["markdown", "official plugin", { file: "docs/runbook.md" }],
+    ["image", "official plugin", { file: "shots/login.png" }],
+    ["html", "official plugin", { url: "http://localhost:3000" }],
+    ["plugin:logview", "added plugin", { file: "logs/app.log" }],
+    ["plugin:csv", "added plugin, no icon declared", { file: "data/users.csv" }],
+    ["blueprint", "no longer registered", {}],
+  ];
+  const none = () => {};
+  const still = { pointerEvents: "none" };
+  const THEME_PAIR = [["Mocha", "mocha"], ["Latte", "latte"]];
+  const cap = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" };
+  const leafNode = (kind, x) => ({ id: "leaf", surface: { kind, ...x } });
+  function LeafFrame({ kind, x, w = 152, h = 112, selected, band }) {
+    return (
+      <div inert="" style={{ ...still, width: w, height: h, flex: "none", display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-bg-app)" }}>
+        <EditCtx.Provider value={{ openCfg: none }}><SurfaceBox node={leafNode(kind, x)} edit={!!(selected || band)} sel={selected ? "leaf" : null} band={band} dispatch={none} setSel={none} /></EditCtx.Provider>
+      </div>
+    );
+  }
+  // The mini tab strip with the kind's tab active, then inactive beside another active tab.
+  function TabsFrame({ kind, x }) {
+    const leaf = { id: "a", surface: { kind, ...x } };
+    const node = (active) => ({ id: "p", pane: { active, tabs: [{ id: "t1", name: "work", layout: leaf }, { id: "t2", name: "shell", layout: { id: "b", surface: { kind: "terminal" } } }] } });
+    return (
+      <div inert="" style={{ ...still, width: 152, flex: "none", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+        {[0, 1].map((i) => <div key={i} style={{ height: 52, display: "flex" }}><Pane node={node(i)} edit={false} sel={null} dispatch={none} setSel={none} /></div>)}
+      </div>
+    );
+  }
+  function CfgFrame({ kind, x, w = 280, h = 112, path = ["six", "pane 2", "work", "surface 1"], focusKind }) {
+    const ref = React.useRef(null);
+    React.useEffect(() => {
+      if (!focusKind) return;
+      mirrorPseudoStates();
+      const el = ref.current && ref.current.querySelector("select");
+      if (el) el.setAttribute("data-force", "focus");
+    });
+    const draft = { kind, ...x };
+    return (
+      <div ref={ref} inert="" style={{ ...still, width: w, maxWidth: "100%", height: h, flex: "none", display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+        <SurfaceSettings draft={draft} orig={draft} path={path} onChange={none} onConfirm={none} onCancel={none} />
+      </div>
+    );
+  }
+  function KindSpec() {
+    return (
+      <Spec id="preset-kind-icons" title="Kind icon: one rule for every plugin"
+        when={<>A kind shows its icon in three places: the preview leaf, the mini tab of a pane, and the header of the settings screen. All three read the same rule. The two built-in kinds keep their hue. <b>Every plugin kind takes the same neutral ink</b>, official or added by the user, and the <b>icon shape and name</b> tell kinds apart, as file kinds do elsewhere. A saved kind that no plugin declares any more keeps its place and its saved values, and reads <b>Not registered</b>.</>}>
+        <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
+          {THEME_PAIR.map(([label, theme]) => (
+            <div key={theme} data-theme={theme} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
+              <span className="g-cap" style={cap}>{label} · preview leaf · mini tab, active then inactive · settings header</span>
+              {KIND_ROWS.map(([kind, what, x]) => (
+                <div key={kind} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                  <span className="g-cap" style={cap}>{what}</span>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
+                    <LeafFrame kind={kind} x={x} /><TabsFrame kind={kind} x={x} /><CfgFrame kind={kind} x={x} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </Stage>
+        <Views>
+          <View wide name="preset-kind-states" label="Rest · edge hovered · selected. The icon keeps its ink; the ground and the ring show the state">
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+              {["terminal", "markdown", "plugin:logview", "blueprint"].map((kind) => {
+                const x = KIND_ROWS.find((r) => r[0] === kind)[2];
+                return <div key={kind} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}><LeafFrame kind={kind} x={x} /><LeafFrame kind={kind} x={x} band="left" /><LeafFrame kind={kind} x={x} selected /></div>;
+              })}
+            </div>
+          </View>
+          <View wide name="preset-kind-narrow" label="Cells getting smaller · the fields go first, then the name, and the icon stays">
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+              {[[152, 112], [88, 64], [40, 40]].map(([w, h]) => (
+                <div key={w} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>{KIND_ROWS.map(([kind, , x]) => <LeafFrame key={kind} kind={kind} x={x} w={w} h={h} />)}</div>
+              ))}
+            </div>
+          </View>
+          <View wide name="preset-kind-focus" label="Keyboard focus on Kind · a declared plugin kind, and one no longer registered">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>
+              <CfgFrame kind="plugin:logview" x={{ file: "logs/app.log" }} h={240} focusKind /><CfgFrame kind="blueprint" x={{ cwd: "" }} h={240} focusKind />
+            </div>
+          </View>
+          {["en", "ko", "ja", "zh-Hans"].map((lang) => (
+            <View wide key={lang} name={"preset-kind-" + lang} label={lang + " · a long declared name and a kind no longer registered"}>
+              <LangCtx.Provider value={lang}>
+                <div lang={lang} style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)", alignItems: "flex-start" }}>
+                  {[["explorer", { cwd: "~/tasty/src" }], ["markdown", { file: "docs/runbook.md" }], ["plugin:logview", { file: "logs/app.log" }], ["blueprint", {}]].map(([kind, x]) => (
+                    <div key={kind} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}><LeafFrame kind={kind} x={x} w={280} /><CfgFrame kind={kind} x={x} w={280} path={["work", "surface 1"]} /></div>
+                  ))}
+                </div>
+              </LangCtx.Provider>
+            </View>
+          ))}
+        </Views>
+        <Meta
+          specs={[["same in", "preview leaf · mini tab (the tab's first surface) · settings header"], ["built in", "terminal, explorer · their own hue"], ["plugin", "official or added · one neutral ink · the declared icon and name"], ["no icon declared", "file icon"],
+            ["not registered", "plugin off, removed or disconnected · unknownItem icon, muted · saved name + Not registered"], ["inactive tab", "text-muted for every kind"], ["hover · selected · focus", "icon ink unchanged · band, ring and control edge show it"],
+            ["small leaf", "under 96 × 72 no fields and no Not registered · under 46 icon only, the name is the tooltip"], ["settings header", "the location gives way first, then the name · the icon never shrinks"],
+            ["Kind list", "the kinds declared now, and the saved kind while the surface still has it"], ["l10n", "kind names come from the plugin · Not registered is plugins.attn_not_registered"]]}
+          tokens={[{ tok: "--tasty-accent-success-raised", use: "terminal", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-accent-agent-raised", use: "explorer", color: "var(--tasty-accent-agent-raised)" }, { tok: "--tasty-text-secondary", use: "every plugin kind", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-text-muted", use: "not registered · inactive tab", color: "var(--tasty-text-muted)" }]} />
+        <Note>A plugin declares no color. Each accent already says something here: primary is the selected leaf and the active tab, info is a notice, attached is a workspace another client holds. A hue picked by a plugin would borrow one of those meanings, and its contrast could not be held in both themes.</Note>
+        <Dont><b>Don't</b> compare a kind's name to choose its color, and don't swap an unregistered kind for another one. It stays until the user picks a kind.</Dont>
+      </Spec>
+    );
+  }
+
   // ── the section ───────────────────────────────────────────
   function PresetEditorSection() {
     return (
@@ -805,6 +918,8 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
           <Dont><b>Don't</b> render surface <i>contents</i> (a program's live output). A leaf shows only its <b>kind</b> + its <b>configured fields</b> (cwd / startup / file / url) — the preview is about <i>structure &amp; config</i>, not runtime data. Empty fields hide their row; below ~96×72px the summary drops, below 46px the label drops too. And never draw a <b>form</b> inside a leaf — parameters are edited on the settings screen.</Dont>
         </Spec>
 
+        <KindSpec />
+
         <Spec id="wysiwyg-edit-mode-direct-manipulation-of-structure" title="WYSIWYG edit mode — direct manipulation of STRUCTURE"
           when={<>The <b>Edit</b> button turns the same preview editable in place with the manipulation grammar of a real tasty pane — for <b>structure</b>. <b>Split by edge:</b> hover a surface's <b>~30% edge band</b> (left / right / top / bottom) to preview a split there, then click to add a new surface on that side. <b>Click the center</b> of a surface to <b>select</b> it — a <b>2px accent outline</b> plus two handles: <b>settings</b> (gear) and <b>remove</b>. The gear, or a <b>double-click</b>, opens the <b>surface settings screen</b> (next spec) for that leaf's parameters; the selection stays the target of the structure shortcuts, which is why a single click never leaves the preview (decision A1). <b>Tabs:</b> the mini strip gets a trailing <code>+</code> add-tab and a hover/active <b>close ×</b> per tab (hidden on the last remaining tab). Structure changes <b>save automatically</b>. Try it below — edge-split, tab add/close, delete, and the gear all work.</>}>
           <Stage variant="solo" style={{ padding: 18, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 14, alignItems: "stretch" }}>
@@ -835,8 +950,8 @@ import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../part
                 surface={{ kind: "markdown", file: "docs/runbook.md" }} />
               <SettingsDemo label="3 · plugin kind — 7 fields, body scrolls (header + footer stay)" width={280} height={300} scrollTo={120} path={["six", "pane 2", "ops", "surface 2"]}
                 surface={{ kind: "plugin:portscan", host: "127.0.0.1", range: "3000-3999", protocol: "tcp", interval: "1000", timeout: "200", output: "", notify: "new port" }} />
-                          <SettingsDemo label="4 · kind changed → unsaved dot, OK enabled" width={280} height={300} path={["claude", "pane 1", "edit", "surface 1"]}
-                orig={{ kind: "editor", cwd: "~/tasty/src" }} surface={{ kind: "terminal", cwd: "~/tasty/src", startup: "" }} />
+                          <SettingsDemo label="4 · kind changed → unsaved dot, OK enabled" width={280} height={300} path={["claude", "pane 1", "files", "surface 1"]}
+                orig={{ kind: "explorer", cwd: "~/tasty/src" }} surface={{ kind: "terminal", cwd: "~/tasty/src", startup: "" }} />
               <SettingsDemo label="5 · narrow detail (220px) — breadcrumb ellipsizes, Browse stays" width={220} height={300} path={["claude", "pane 2", "preview", "surface 1"]}
                 surface={{ kind: "markdown", file: "docs/architecture.md" }} />
             </div>

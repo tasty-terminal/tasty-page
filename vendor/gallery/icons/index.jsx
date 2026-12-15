@@ -130,7 +130,7 @@ const GROUPS = [
       { name: "tools", role: "Tools menu" },
       { name: "settings", role: "Settings window" },
       { name: "plug", role: "Plugins" },
-      { name: "unknownItem", role: "a toolbar item the app does not know (an id written by hand) · shown only" },
+      { name: "unknownItem", role: "a toolbar item the app does not know (an id written by hand) · a preset surface kind that is no longer registered · shown only" },
       { name: "rocket", role: "getting started / launch" },
       { name: "command", role: "generic command / palette entry" },
       { name: "theme", role: "theme toggle (Mocha / Latte)" },
