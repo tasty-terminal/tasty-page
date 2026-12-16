@@ -1,7 +1,7 @@
 // App strings of the Android remote screens: the one source the Android app copies into its string resources. A key is
 // the resource name, lower case with underscores. %1$s and %1$d are the resource's own argument marks. en is set here by
-// the design. Each entry can take ja, ko and zh-Hans beside en when they are written; until then the app's i18n work
-// writes them, with the desktop's terms. A plural is an object of quantities, as Android's plurals resource has.
+// the design. An entry that has ja, ko and zh-Hans beside en has its words set here in all four languages, written by
+// Codex; for the others the app's i18n work writes them, with the desktop's terms. A plural is an object of quantities, as Android's plurals resource has.
 // The specimens on this page draw from these entries, so a specimen and the app read the same words.
 //
 // Words that are values, not copy, are not here and are never translated: the shell values auto, posix, powershell and
@@ -14,8 +14,11 @@
 export const STRINGS = {
   // The Tasty menu and the Remote page (S1)
   menu_remote: { en: "Remote" },
+  menu_exit: { en: "Quit", ja: "終了", ko: "종료", "zh-Hans": "退出", note: "The last row of the Tasty menu: ends the app at once. The desktop catalog's word for leaving the app; Exit is a shell's or a command's" },
+  menu_exit_hint: { en: "Go back again to quit", ja: "もう一度戻ると終了します", ko: "한 번 더 뒤로 가면 종료됩니다", "zh-Hans": "再返回一次即可退出", note: "Under the title of the Tasty menu that the system back opened: going back once more ends the app. Says go back, not press, as Back can be a gesture. One line on a 320 dp screen" },
   remote_title: { en: "Remote" },
   page_back: { en: "Back", note: "Content description of the back button" },
+  popup_close: { en: "Close", ja: "閉じる", ko: "닫기", "zh-Hans": "关闭", note: "Content description of the close button that starts the title row of the Git popup" },
   page_more: { en: "More", note: "Content description of the more button" },
   remote_add_host: { en: "Add host" },
   remote_edit_config: { en: "Edit SSH config" },
@@ -420,6 +423,7 @@ export const STRINGS = {
   doc_link_open_explorer: { en: "Open in Explorer", note: "A row of the link list: opens Explorer at the folder the link names" },
   doc_link_copy: { en: "Copy link", note: "A row of the link list: copies the link as the document gives it" },
   doc_link_copy_path: { en: "Copy path", note: "A row of the link list: copies the whole path of the file or folder on the remote" },
+  doc_link_lost_body: { en: "Reconnecting clears this document from the screen and receives it again.", ja: "再接続すると、このドキュメントを画面から消して再受信します。", ko: "다시 연결하면 이 문서를 화면에서 지우고 다시 받습니다.", "zh-Hans": "重新连接时，会清除屏幕上显示的此文档并重新接收。", note: "In the band over a document when a link could not be followed because the document's connection is gone, above the Reconnect button" },
   doc_link_copied: { en: "Link copied" },
   doc_path_copied: { en: "Path copied" },
   doc_image_failed: { en: "Failed to load image", note: "Drawn inside the document, in place of an image that did not load. The desktop Markdown viewer's words" },
@@ -504,10 +508,11 @@ export function s(key, ...args) {
   return fill(pick(entry.en, args[0]), args);
 }
 
-// The same string in another language from a table of the same shape, for the length frames. Falls back to en.
+// The same string in another language: the words set here when the entry has them, else the draft in a table of the
+// same shape, for the length frames. Falls back to en.
 export function sIn(table, lang, key, ...args) {
   const row = table[key];
-  const value = lang === "en" || !row || !row[lang] ? STRINGS[key].en : row[lang];
+  const value = STRINGS[key][lang] || (row && row[lang]) || STRINGS[key].en;
   return fill(pick(value, args[0]), args);
 }
 

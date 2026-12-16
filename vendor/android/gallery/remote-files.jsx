@@ -6,13 +6,14 @@ import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { ListRow, RowValue } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
-import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
+import { TitleButton } from "../parts/page-frame.jsx";
 import { ProgressBar, ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
-import { HostPage } from "./remote-host.jsx";
+import { ConfirmActions, OverPage, PHONE, Phone, STDERR, Surface, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { Bar } from "../parts/tab-bar.jsx";
+import { Terminal } from "./tab-bar.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
@@ -91,13 +92,16 @@ export function EntryRow({ e, rule, pressed, t = s }) {
     chevron={opens} disabled={Boolean(reason)} reason={reason} rule={rule} pressed={pressed === e.name} />;
 }
 
-// The Explorer page. git: the key of the reason the way to Git is off, or null. root: the folder is /, so Up is not
+// The name a path's tab takes: its last part, or the path itself at a root or before the first folder is known.
+const tabOf = (path) => (path ? path.replace(/\/$/, "").split("/").pop() || path : "Explorer");
+
+// An Explorer surface. focused: it has focus. git: the key of the reason the way to Git is off, or null. root: the folder is /, so Up is not
 // available. off: there is no listing to act on (opening, closed), so Up and Reload are not available. busy: the
 // folder is being read again under its listing. empty: the folder was read and holds nothing; this takes the entries'
 // place under the Git row. children: what takes the whole listing's place, the Git row too.
-export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENTRIES, bands = null, git = null, root = false, off = false, busy = false, pressed, empty, children, t = s }) {
+export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENTRIES, bands = null, git = null, root = false, off = false, busy = false, pressed, empty, focused, children, t = s }) {
   return (
-    <PageFrame title={alias} sub={path} path pressed={pressed} busy={busy ? <ProgressBar /> : null}
+    <Surface tab={tabOf(path)} alias={alias} path={path} focused={focused} pressed={pressed} busy={busy ? <ProgressBar /> : null}
       actions={<>
         <TitleButton icon="chevronUp" label={t("explorer_up")} disabled={root || off} pressed={pressed === "up"} />
         <TitleButton icon="refresh" label={t("explorer_reload")} disabled={off} pressed={pressed === "reload"} />
@@ -109,7 +113,7 @@ export function ExplorerPage({ alias = "build-box", path = FOLDER, entries = ENT
           {empty || entries.map((e, i) => <EntryRow key={e.name} e={e} rule={i === 0} pressed={pressed} t={t} />)}
         </>
       )}
-    </PageFrame>
+    </Surface>
   );
 }
 
@@ -121,7 +125,7 @@ const details = (line) => <RemoteText label={s("text_details")} lines={[line]} /
 // kind: "progress" a ProgressBlock, "replace" a Replace, "band" a band over the listing. Under a progress block or a
 // Replace there is no connection to act on, so Up and Reload are not available.
 const CONNECTION = [
-  ["explorer-opening", "Opening: before the first folder is known, the title row has no path", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }, { path: null }],
+  ["explorer-opening", "Opening: before the first folder is known, the head has no path", "progress", { title: s("conn_opening", "build-box"), actions: <FrameButton block label={s("btn_cancel")} /> }, { path: null }],
   ["explorer-queued", "Waiting in line behind another screen", "progress",
     { title: s("conn_queued_title"), body: s("conn_queued_body", s("conn_owner_check"), "nas"), actions: <><FrameButton block label={s("btn_cancel")} /><FrameButton block label={s("btn_cancel_other")} /></> }, { path: null }],
   ["explorer-background", "Closed in the background: reopens once on return, no button", "replace", { tone: "info", title: s("conn_reopenable_title"), body: s("conn_background_body") }],
@@ -153,7 +157,7 @@ const FILE_FAILURES = [
   ["explorer-file-ended", "SSH ended before SFTP", { title: s("file_ended"), body: s("file_ended_body", "1"), detail: remote(["This account is not available."]) }, { path: null, off: true }],
   ["explorer-file-unknown-target", "Host not registered", { title: s("file_unknown_target") }, { path: null, off: true }],
   ["explorer-file-no-setup", "SSH not set up", { title: s("file_no_setup") }, { path: null, off: true }],
-  ["explorer-file-permission", "Folder: permission denied. Up and Back lead out", { title: s("file_permission_denied") }, { path: "/root" }],
+  ["explorer-file-permission", "Folder: permission denied. Up leads out", { title: s("file_permission_denied") }, { path: "/root" }],
   ["explorer-file-not-found", "Folder: not found, such as one deleted since it was listed", { title: s("file_not_found") }, { path: `${FOLDER}/target` }],
   ["explorer-file-lost", "SFTP connection lost: Reconnect reads this folder again", { title: s("file_lost"), actions: one(s("btn_reconnect")) }, { off: true }],
   ["explorer-file-timeout", "Folder: no answer in time", { title: s("file_timeout", 10), actions: one(s("btn_try_again")) }],
@@ -174,7 +178,7 @@ const connectionFrame = ([name, label, kind, props, page = {}]) => (
 // A stand-in for the picture, which the gallery does not have. It marks the rectangle the image takes. checker: the
 // image has transparent parts, so the checker shows through them and the stand-in covers only the opaque part.
 const CHECKER = "repeating-conic-gradient(var(--tasty-bg-sidebar) 0 25%, var(--tasty-surface-raised) 0 50%) 0 0 / calc(2 * var(--tasty-space-sm)) calc(2 * var(--tasty-space-sm))";
-function Picture({ style, checker, label }) {
+export function Picture({ style, checker, label }) {
   const solid = { boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", background: "var(--tasty-bg-sidebar)",
     border: "var(--tasty-border-width) dashed var(--tasty-border-control)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
   return checker
@@ -182,7 +186,7 @@ function Picture({ style, checker, label }) {
     : <div style={{ flex: "none", ...solid, ...style }}>{label}</div>;
 }
 
-// The image area: the page ground around the image, the image in its middle. zoom: null when fitted, or the percent.
+// The image area: the surface's bed around the image, the image in its middle. zoom: null when fitted, or the percent.
 // A zoomed image is larger than the area and is cut by it; two fingers move it. The zoomed rectangle is drawn 2.5 times
 // the fitted width; its percent is worked out from that by the Zoom rule in the table.
 function ImageArea({ zoom, picture }) {
@@ -195,17 +199,17 @@ function ImageArea({ zoom, picture }) {
   );
 }
 
-// The image viewer page. zoom: null when fitted, or the percent. info: the row under the image, [dimensions, size];
+// An image viewer surface. zoom: null when fitted, or the percent. info: the row under the image, [dimensions, size];
 // null while there is no image to describe. bands: over the image's place. children: what takes the image's place.
-export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, "2.4 MiB"], picture, pressed, bands = null, children, t = s }) {
+export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, "2.4 MiB"], picture, pressed, bands = null, focused, children, t = s }) {
   const shown = !children;
   return (
-    <PageFrame title={name} sub={`${FOLDER}/${name}`} path pressed={pressed}
+    <Surface tab={name} alias="build-box" path={`${FOLDER}/${name}`} focused={focused} pressed={pressed}
       actions={<TitleButton icon="fit" label={t("image_fit")} disabled={!shown || !zoom} pressed={pressed === "fit"} />}
       bar={shown && info ? <ListRow rule name={[t("image_dimensions", info[0], info[1]), info[2]].filter(Boolean).join(" · ")} end={<RowValue>{zoom ? `${zoom}%` : t("image_zoom_fit")}</RowValue>} /> : null}>
       {bands}
       {children || <ImageArea zoom={zoom} picture={picture} />}
-    </PageFrame>
+    </Surface>
   );
 }
 
@@ -266,10 +270,10 @@ export function RemoteFilesSection() {
             <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><ExplorerPage /></Phone></Cluster>
           </Stage>
           <Views>
-            <View name="explorer-reading" label="Reading a folder: the title row already shows where">
+            <View name="explorer-reading" label="Reading a folder: the head already shows where">
               <Phone><ExplorerPage path={`${FOLDER}/crates`}><ProgressBlock title={s("explorer_reading")} /></ExplorerPage></Phone>
             </View>
-            <View name="explorer-rereading" label="Reading the folder again: the listing stays, the bar runs on the title row"><Phone><ExplorerPage busy pressed="reload" entries={ENTRIES.slice(0, 6)} /></Phone></View>
+            <View name="explorer-rereading" label="Reading the folder again: the listing stays, the bar runs on the head"><Phone><ExplorerPage busy pressed="reload" entries={ENTRIES.slice(0, 6)} /></Phone></View>
             <View name="explorer-empty" label="Empty folder: the Git row stays above it">
               <Phone><ExplorerPage path={`${FOLDER}/docs/drafts`} empty={<Replace tone="empty" glyph="folder" title={s("explorer_empty_title")} />} /></Phone>
             </View>
@@ -294,9 +298,9 @@ export function RemoteFilesSection() {
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Title row", `Back, the host's alias, and under it the folder's path in mono, cut at its start so the folder's own name stays. Two actions: ${s("explorer_up")} (chevronUp), not available at /, and ${s("explorer_reload")} (refresh). No More`],
+              ["Head", `The surface head, as the Remote surfaces section draws it: the host's alias, and under it the folder's path in mono, cut at its start so the folder's own name stays. The tab has that name too. No back button. Two actions: ${s("explorer_up")} (chevronUp), not available at /, and ${s("explorer_reload")} (refresh). No More`],
               ["Path", "As SFTP gives it: / between parts, a leading / for an absolute path, /C:/... from a Windows OpenSSH server. The page does not guess the remote system from it and does not rewrite it. No breadcrumb: the one line holds the path and Up walks it"],
-              ["Back and Up", "Decided 2026-12-04 (C14): Back, the button and the system's, goes to the folder shown before this one, and from the folder Explorer opened with it closes Explorer. Up goes to the parent folder, also above the folder Explorer opened with. Each folder shown, by a row or by Up, is one step for Back"],
+              ["Up and Back", "Decided 2026-12-15, in place of C14: Up goes to the parent folder, also above the folder Explorer opened with, and is the only way out of a folder. The system back does not go through the folders shown before: it opens the Tasty menu, as over any surface. Explorer closes as a terminal does, from the tab menu or the Tasty menu"],
               [s("explorer_open_git"), "The first row of every folder that was read, an empty one too, above the entries. On only when the shell is settled, Git is there, the path style is settled, and SFTP and Git reach the same destination, the final host and every hop on the way. When the way to Git is off it stays in place and its second line says why, one reason per condition, in the words the Git page uses for its worktrees: the shell is not known, Git was not found, the path style is not known, SFTP and Git reach different destinations, or not checked yet while the Git side has not been detected. A folder that could not be read has no listing, so no Git row either"],
               ["Entry row", "One row unit. A glyph for the kind, the name in the UI face cut at its end, and a second line. A row that opens something ends in a chevron: a folder, a link to a folder, a file with a viewer"],
               ["Mark", `One mark (P9) on the name line, after the name; the name gives way to it, so the second line keeps the row's whole width. ${s("explorer_mark_link")} (neutral) on a link, ${s("explorer_mark_broken")} (danger) on a link whose target is gone, ${s("explorer_mark_not_utf8")} (warning) on a name that was not UTF-8, ${s("explorer_size_unknown")} (neutral) on a file the server gave no size for. A row that cannot be opened keeps its mark at full ink; its name and glyph are disabled`],
@@ -306,8 +310,8 @@ export function RemoteFilesSection() {
               ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}`],
               ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
               ["Size before opening", `Over the size that asks (documents 1.0 MiB, images 10.0 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8.0 MiB, images 50.0 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
-              ["Receiving", "The viewer opens at once and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
-              ["Reading", `A folder being opened: ${s("explorer_reading")} in place of the listing, the title row already showing its path. The same folder read again by Reload: the listing stays and the bar runs on the title row's bottom edge`],
+              ["Receiving", "The viewer opens at once in a tab of its own and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
+              ["Reading", `A folder being opened: ${s("explorer_reading")} in place of the listing, the head already showing its path. The same folder read again by Reload: the listing stays and the bar runs on the head's bottom edge`],
               ["Empty folder", `${s("explorer_empty_title")} in place of the entries, under the Git row, with a folder glyph and no button`],
             ]} />
           <SpecTable head={["Value", "Form"]}
@@ -316,7 +320,7 @@ export function RemoteFilesSection() {
               ["Modified time", "Absolute, in the device's time zone, to the second, as the server gives it: 2026-11-30 14:02:17. The same form in every language. Not relative: a listing can stay on screen for a long time"],
               ["Permissions", "The nine characters ls -l prints after the kind: rwxr-xr-x, with s, S, t and T where they apply. The kind is the glyph, so its character is left out. No numeric form"],
               ["Link target", "The path the link holds, as it is, relative or absolute. Cut at the end of the line"],
-              ["Names", "A name is cut at its end. The row's second line and the viewer's title row show more of a long one"],
+              ["Names", "A name is cut at its end. The row's second line and the viewer's head show more of a long one, and its tab shows the start"],
             ]} />
           <Prose k="remoteExplorerNote" />
         </Spec>
@@ -324,8 +328,8 @@ export function RemoteFilesSection() {
         <Spec id="remote-explorer-states" title="Explorer: connection and SFTP states" when={COPY.remoteExplorerStatesWhen}>
           <Views>
             {CONNECTION.map(connectionFrame)}
-            <View name="explorer-cancelled" label="Cancelled while opening: Explorer closes and the screen that opened it shows as it was, here the host page, with no band (decided 2026-12-04, C11)">
-              <Phone><HostPage /></Phone>
+            <View name="explorer-cancelled" label="Cancelled while opening: Explorer's tab closes and the workspace shows, here its terminal, with no band">
+              <Phone><Bar pane={PHONE} tabs={["Terminal 1"]} logo /><Terminal focused lines={6} style={{ flex: 1 }} /></Phone>
             </View>
           </Views>
           <Views>
@@ -337,11 +341,11 @@ export function RemoteFilesSection() {
             rows={[
               ["Form", "Explorer holds one SFTP connection. A state that leaves no listing to show takes the listing's place, as a progress block or a Replace, with the button where the listing was. A state under which the listing is still good is a band over it: waiting for a network, and the hint that the connection may be lost. When there is no listing yet, while opening or reading a folder, waiting for a network is a band over the progress block, which stays"],
               ["Words and buttons", "The connection table's and the SFTP table's, as the host page shows them in bands: the same strings, the same button for each state. Only the form differs"],
-              ["Title row", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place"],
-              ["Cancelled", "Cancel while opening, waiting in line, or reopening on return closes Explorer and goes back to the screen that opened it, as it was, with no band: the host page, or the Git page for Explorer opened from a worktree row. It is not a failure, and the row that opened Explorer opens it again. Decided 2026-12-04 (C11)"],
-              ["Closed in the background", "No button: back in front, the page reopens once, drawn as Opening, and reads the folder it was showing"],
-              ["Reconnect", "Opens SFTP again and reads the folder the title row shows"],
-              ["A folder that cannot be read", "The SFTP failure's words in place of the listing. Permission denied, not found and a failure with a code have no button: Up and Back lead out, Reload reads again. No answer in time gives Try again; a lost connection and a failure with no code give Reconnect"],
+              ["Head", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place"],
+              ["Cancelled", "Cancel while opening, waiting in line, or reopening on return closes the surface, and its tab when nothing else is in it. The workspace shows, with no band. It is not a failure"],
+              ["Closed in the background", "No button: back in front, Explorer reopens once, drawn as Opening, and reads the folder it was showing"],
+              ["Reconnect", "Opens SFTP again and reads the folder the head shows"],
+              ["A folder that cannot be read", "The SFTP failure's words in place of the listing. Permission denied, not found and a failure with a code have no button: Up leads out, Reload reads again. No answer in time gives Try again; a lost connection and a failure with no code give Reconnect"],
               ["Text sent by the remote", "Under the words, in its labeled box, as on the host page"],
             ]} />
           <Prose k="remoteExplorerStatesNote" />
@@ -395,16 +399,16 @@ export function RemoteFilesSection() {
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Title row", `Back, the file's name cut at its end, and under it the file's whole path in mono cut at its start, so the two lines together show both ends of a long name. One action: ${s("image_fit")} (fit), not available while the image is already fitted and while there is no image`],
-              ["Image area", "Everything between the title row and the info row. The image sits in its middle on the page ground. No frame, no shadow, nothing drawn over the image"],
-              ["Transparent parts", "A checker of two canon grounds, bg-sidebar and surface-raised, in squares of space-sm, under the image's own rectangle only. The area around the image stays the page ground"],
+              ["Head", `The surface head: the host's alias, and under it the file's whole path in mono cut at its start, so the name stays. The tab has the name, cut at its end, so the two show both ends of a long one. No back button. One action: ${s("image_fit")} (fit), not available while the image is already fitted and while there is no image`],
+              ["Image area", "Everything between the head and the info row. The image sits in its middle on the surface's bed, which shows focus. No frame, no shadow, nothing drawn over the image"],
+              ["Transparent parts", "A checker of two canon grounds, bg-sidebar and surface-raised, in squares of space-sm, under the image's own rectangle only. The area around the image stays the bed"],
               ["Fitted", "How the image opens: the whole image in the area, its proportions kept. An image smaller than the area is shown at 100% and is not enlarged"],
               ["Zoom", `Two fingers zoom and move the image, from fitted up to 800%. 100% is one image pixel on one screen pixel. The image is cut by the area's edges. ${s("image_fit")} goes back to fitted. The percent is the image's width on screen in screen pixels over its width in image pixels, rounded; the frames draw one dp as one screen pixel, so on the 360 dp phone the fitted 1920 px image is 360 px wide (19%) and the zoomed frame, 2.5 times that at 900 px, is 47%`],
-              ["Info row", `One row unit under the image, over a rule: the dimensions and the file's size, and at the end ${s("image_zoom_fit")} or the zoom percent. Not a target. The size is left out when the server gave none. No row while there is no image`],
-              ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which does what Back does. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", "12.4 MiB")}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
+              ["Info row", `One row unit under the image, over a rule, on bg-panel with or without focus: the dimensions and the file's size, and at the end ${s("image_zoom_fit")} or the zoom percent. Not a target. The size is left out when the server gave none. No row while there is no image`],
+              ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which closes the surface. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", "12.4 MiB")}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
               ["The size confirmation", "Asked on Explorer, before the viewer opens, so Cancel leaves the listing as it was. The Explorer spec draws it"],
-              ["Failures", `In place of the image, each its own words. Past the limit while receiving: ${s("recv_over_title")}, with the limit. More pixels than Tasty shows: ${s("image_too_big_title")}, with the dimensions and the limit that was passed, one side or the total. Content that is damaged or does not match the extension: ${s("image_decode_failed_title")}. None of these has a button: trying again gives the same result, and Back returns to the folder. A file with no viewer never reaches this page`],
-              ["SFTP and connection states", "While receiving, the same words and buttons as Explorer. A state that stops the transfer takes the receiving block's place, as a progress block or a Replace. While waiting for a network, the receiving block keeps its last progress and its Cancel, and the band that says Tasty is waiting for a network sits over it. The hint that the connection may be lost takes the same form: the block stays, the hint band over it. When the wait ends and the connection closes for no network, the No network, closed row below takes over and replaces the block. Reconnect and Try again receive the file again. Once the image is on screen it stays: a connection lost after that changes nothing here, and Explorer shows its state when the user goes back"],
+              ["Failures", `In place of the image, each its own words. Past the limit while receiving: ${s("recv_over_title")}, with the limit. More pixels than Tasty shows: ${s("image_too_big_title")}, with the dimensions and the limit that was passed, one side or the total. Content that is damaged or does not match the extension: ${s("image_decode_failed_title")}. None of these has a button: trying again gives the same result. The surface stays until the user closes it. A file with no viewer never opens here`],
+              ["SFTP and connection states", "While receiving, the same words and buttons as Explorer. A state that stops the transfer takes the receiving block's place, as a progress block or a Replace. While waiting for a network, the receiving block keeps its last progress and its Cancel, and the band that says Tasty is waiting for a network sits over it. The hint that the connection may be lost takes the same form: the block stays, the hint band over it. When the wait ends and the connection closes for no network, the No network, closed row below takes over and replaces the block. Reconnect and Try again receive the file again. Once the image is on screen it stays: a connection lost after that changes nothing here, and Explorer, in its own tab, shows its own state"],
             ]} />
           <SpecTable head={["State while receiving", "Frame", "Words", "Buttons"]} mono={[1, 2]}
             rows={[
@@ -415,7 +419,7 @@ export function RemoteFilesSection() {
               ["No network, closed", "As explorer-no-network-closed, in place of the receiving block", "conn_no_network_title, conn_no_network_closed", "Reconnect, not available until a network is back"],
               ["Network back, network changed", "As explorer-network-back, explorer-network-changed", "conn_reopenable_title, conn_network_back_body, conn_network_changed_title", "Reconnect, available"],
               ["Host deleted", "As explorer-host-gone", "conn_profile_gone_title", "Go to Remote"],
-              ["Cancelled", "While receiving, Cancel does what Back does (decided 2026-12-04, C12). While reopening, Cancel closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it. No band (decided 2026-12-04, C11)", "None", "None: the viewer is closed"],
+              ["Cancelled", "Cancel, while receiving or while reopening, closes the surface, and its tab when nothing else is in it. No band", "None", "None: the surface is closed"],
               ["Session lost, SFTP connection lost", "image-conn-session-lost, image-sftp-lost", "conn_session_lost_title, file_lost", "Reconnect"],
               ["Channel refused, app state signal missing, the SSH causes", "As the Explorer frames of the same names", "conn_channel_failed_*, conn_no_signal_*, conn_auth_failed and the rest", "As Explorer"],
               ["SFTP: permission denied, not found, other with a code", "image-sftp-not-found, image-sftp-other", "file_permission_denied, file_not_found, file_other", "None"],
@@ -433,7 +437,7 @@ export function RemoteFilesSection() {
         <Spec id="remote-files-languages-rules" title="Explorer and image viewer: long words">
           <SpecTable head={["Spot", "Rule"]}
             rows={[
-              ["Title row with two actions", "The alias or the file name is one line cut at its end; the path under it is cut at its start. The buttons keep their place"],
+              ["Head with two actions", "The alias is one line cut at its end; the path under it is cut at its start. The buttons keep their place"],
               ["Git row and its reason", "One line each, cut at the end, as every list row"],
               ["Second line of an entry", "One line, cut at the end. The values in it (size, time, permissions, link target) are the same in every language, so only the words differ: Special file, the link words"],
               ["Mark after a name", "One or two words, kept whole. The name before it is cut first"],

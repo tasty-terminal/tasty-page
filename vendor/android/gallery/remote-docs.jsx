@@ -1,20 +1,21 @@
-// The document viewer (S9): one Markdown, HTML or SVG file from Explorer, drawn in a WebView under the page's title row.
+// The document viewer (S9): one Markdown, HTML or SVG file from Explorer, drawn in a WebView under the surface's head.
 // What a document may load, the limits and what each state lets the user do are the product's; this section draws them
 // with the parts the other remote pages use, and adds no part of its own. The Markdown style values (D15) are the desktop
 // Markdown viewer's, from its document CSS, with the Android changes the tables name.
-import React from "react";
+import React, { useContext } from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { Icon } from "../../components/index.js";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
-import { PageFrame } from "../parts/page-frame.jsx";
 import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { OverPage, Phone, STDERR, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { OverPage, Phone, STDERR, Surface, SurfaceFocus, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { LANGS } from "./remote-languages.jsx";
-import { ENTRIES, ExplorerPage, FOLDER } from "./remote-files.jsx";
+import { ENTRIES, FOLDER } from "./remote-files.jsx";
+import { Bar } from "../parts/tab-bar.jsx";
+import { Terminal } from "./tab-bar.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
 
@@ -35,7 +36,7 @@ const SUB_BYTES = "16.0 MiB";
 // The links the samples tap, one of each kind in the link table. The README sample holds the web address and the file.
 const WEB_LINK = "https://example.com/tasty/docs/build";
 const LONG_LINK = "https://example.com/tasty/docs/remote-hosts/ssh-config?section=proxy-jump&platform=android&ref=readme-2026-11-30#through-two-hosts-with-different-users";
-const FILE_LINK = "docs/remote-setup.md";
+export const FILE_LINK = "docs/remote-setup.md";
 const HEADING_LINK = "#settings";
 const MISSING_LINK = "#install";
 const TOP_LINK = "#";
@@ -104,12 +105,13 @@ function Quote({ children }) {
   return <div style={{ borderLeft: `${v("md-quote-bar-width")} solid ${v("md-quote-bar")}`, margin: "0.5em 0 1em", padding: `0.1em ${v("space-md")}`, color: v("md-quote-fg") }}>{children}</div>;
 }
 function Table({ head, rows, wide }) {
+  const unfocused = useContext(SurfaceFocus) ? "" : "-unfocused";
   const cell = { border: `${v("border-width")} solid ${v("md-table-border")}`, padding: `${v("md-table-cell-padding-y")} ${v("md-table-cell-padding-x")}`, textAlign: "left", whiteSpace: wide ? "nowrap" : undefined };
   return (
     <div style={{ margin: "0 0 1em", overflow: "hidden" }}>
-      <table style={{ borderCollapse: "collapse", background: v("md-table-row-bg"), fontSize: "1em", lineHeight: LEADING }}>
+      <table style={{ borderCollapse: "collapse", background: v(`md-table-row-bg${unfocused}`), fontSize: "1em", lineHeight: LEADING }}>
         <thead><tr>{head.map((h) => <th key={h} style={{ ...cell, background: v("md-table-header-bg"), color: v("md-table-header-fg"), fontWeight: v("font-weight-semibold") }}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} style={{ background: i % 2 ? v("md-table-row-bg-zebra") : undefined }}>{r.map((c, j) => <td key={j} style={{ ...cell, color: v("md-table-cell-fg"), ...(j === 0 ? mono : {}) }}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => <tr key={i} style={{ background: i % 2 ? v(`md-table-row-bg-zebra${unfocused}`) : undefined }}>{r.map((c, j) => <td key={j} style={{ ...cell, color: v("md-table-cell-fg"), ...(j === 0 ? mono : {}) }}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -157,19 +159,20 @@ function DocPlace({ style, children }) {
   return <div style={{ position: "relative", flex: "none", ...style }}><ImagePlaceholder />{children}</div>;
 }
 // Math and diagrams are drawn by the bundled KaTeX and mermaid, which the gallery does not run: a stand-in marks their box.
-function Stand({ label, style }) {
+export function DocStand({ label, style }) {
   return (
     <div style={{ boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: v("space-sm"), background: v("bg-sidebar"),
       border: `${v("border-width")} dashed ${v("border-control")}`, fontFamily: v("font-ui"), fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), color: v("text-secondary"), ...style }}>{label}</div>
   );
 }
 
-// The document's bed: the desktop document's focused bed, under the column. The column is at most 640 wide, in the
+// The document's bed: the desktop document's, focused or not as the surface is, under the column. The column is at most 640 wide, in the
 // middle of a wider screen. Its inset is space-sm above and below and the page's 16 at the sides, so the text starts
-// where the title row's text starts. Nothing in it scrolls sideways: a wide table or code block scrolls in its own box.
+// where the head's text starts. Nothing in it scrolls sideways: a wide table or code block scrolls in its own box.
 function Bed({ children, style }) {
+  const focused = useContext(SurfaceFocus);
   return (
-    <div style={{ flex: 1, background: v("md-doc-bg") }}>
+    <div style={{ flex: 1, background: v(focused ? "md-doc-bg" : "surface-markdown-unfocused-bg") }}>
       <div style={{ ...body, boxSizing: "border-box", maxWidth: v("size-640"), margin: "0 auto", padding: `${v("space-sm")} ${v("android-popup-padding-x")}`, ...style }}>{children}</div>
     </div>
   );
@@ -203,18 +206,19 @@ function Readme({ images = null, t = s }) {
 const failedImages = (list, t = s) => list.map(([src, kind]) => (RENDER_KINDS.includes(kind) ? <ImageFailed key={src} src={src} t={t} /> : <ImageCell key={src} />));
 const failedCells = (list) => list.map((src) => <ImageCell key={src} />);
 
-// The document viewer page. name and path: the file. bands: over the document. children: what takes the document's
-// place. The title row has no action: the request gives the viewer none.
-export function DocPage({ name = README.name, path, bands = null, children, t = s }) {
+// A document viewer surface. name and path: the file. tabs: the pane's other tabs. bands: over the document. children:
+// what takes the document's place. The head has no action: the request gives the viewer none. An HTML or SVG document
+// paints its own ground, so its surface shows focus on the edge over the head.
+export function DocPage({ name = README.name, path, tabs, focused, bands = null, children, t = s }) {
   return (
-    <PageFrame title={name} sub={path || `${FOLDER}/${name}`} path>
+    <Surface tab={name} tabs={tabs} alias="build-box" path={path || `${FOLDER}/${name}`} focused={focused} edge={/\.(html|svg)$/.test(name)}>
       {bands}
       {children || <Readme t={t} />}
-    </PageFrame>
+    </Surface>
   );
 }
 
-// The bands. kinds: the kinds observed, in the fixed order of ALL_KINDS. The bands sit under the title row, over the
+// The bands. kinds: the kinds observed, in the fixed order of ALL_KINDS. The bands sit under the head, over the
 // document, in this order: blocked, emptied, the result of a link. Each can be closed.
 function BlockedBand({ kinds, t = s }) {
   const lines = ALL_KINDS.filter((k) => kinds.includes(k));
@@ -228,7 +232,15 @@ const blockedKinds = BLOCKED.map(([, k]) => k);
 // The result of a link: copied, a success band; a path that could not be followed, an error band whose title is the
 // failure's words and whose text is the link as the document gives it, in mono, breaking anywhere.
 const copiedBand = (key, t = s) => <Band tone="success" text={t(key)} closable />;
-const linkFailedBand = (title, link) => <Band tone="error" title={title} text={<span style={{ ...mono, overflowWrap: "anywhere" }}>{link}</span>} closable />;
+const LinkText = ({ link }) => <span style={{ ...mono, overflowWrap: "anywhere" }}>{link}</span>;
+const linkFailedBand = (title, link) => <Band tone="error" title={title} text={<LinkText link={link} />} closable />;
+// The same when the document's connection is gone, whatever ended it: Reconnect, and before it what that does to the
+// document. network: there is one. Without one Reconnect stays in place, not available, as in every connection state.
+export const linkLostBand = (link, t = s, network = true) => (
+  <Band tone="error" title={t("file_lost")} text={<LinkText link={link} />} closable
+    detail={<span style={{ fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), color: v("text-secondary") }}>{t("doc_link_lost_body")}</span>}
+    actions={<FrameButton label={t("btn_reconnect")} disabled={!network} />} />
+);
 
 // The list a tapped link opens over the document (P2 list popup, unchanged): its title is the link as the document gives
 // it, one line cut at its end; its rows are the kind's, in order. off: rows that cannot run for this link, disabled in place.
@@ -294,7 +306,7 @@ function DocPages({ lang }) {
   return (
     <>
       <Phone lang={lang}>
-        <DocPage t={t} bands={<><BlockedBand kinds={ALL_KINDS} t={t} />{emptiedBand(t)}{copiedBand("doc_link_copied", t)}{copiedBand("doc_path_copied", t)}{linkFailedBand(t("file_not_found"), GONE_LINK)}</>}>
+        <DocPage t={t} bands={<><BlockedBand kinds={ALL_KINDS} t={t} />{emptiedBand(t)}{copiedBand("doc_link_copied", t)}{copiedBand("doc_path_copied", t)}{linkFailedBand(t("file_not_found"), GONE_LINK)}{linkLostBand(FILE_LINK, t)}</>}>
           <Readme t={t} images={failedImages(BLOCKED, t)} />
         </DocPage>
       </Phone>
@@ -320,8 +332,8 @@ function StyleSheet() {
       {[1, 2, 3, 4, 5, 6].map((n) => <H key={n} n={n} first={n === 1}>Heading {n}</H>)}
       <p style={para}>Body text at the body size. <strong style={{ color: v("text-primary"), fontWeight: v("font-weight-semibold") }}>Strong</strong>, <em>emphasis</em>, <Link>a link</Link> and <Code>inline code</Code>.</p>
       <Quote>A quote, one step down in ink.<Quote>A quote inside it.</Quote></Quote>
-      <Stand label="Math, drawn by KaTeX: inline at 1.21 em of the body, display math centred in its own line" style={{ margin: "0 0 1em", minHeight: v("size-48") }} />
-      <Stand label="A diagram, drawn by mermaid: its dark theme on Mocha, its default theme on Latte, at most the column's width" style={{ margin: "0 0 1em", minHeight: v("size-96") }} />
+      <DocStand label="Math, drawn by KaTeX: inline at 1.21 em of the body, display math centred in its own line" style={{ margin: "0 0 1em", minHeight: v("size-48") }} />
+      <DocStand label="A diagram, drawn by mermaid: its dark theme on Mocha, its default theme on Latte, at most the column's width" style={{ margin: "0 0 1em", minHeight: v("size-96") }} />
       <div style={{ height: 0, borderTop: `${v("border-width")} solid ${v("md-rule")}`, margin: `${v("space-md")} 0` }} />
       <p style={para}>Text after a rule.</p>
     </Bed>
@@ -364,10 +376,10 @@ export function RemoteDocsSection() {
           </Stage>
           <Views>
             <View name="doc-html" label="An HTML document: its own styles on the WebView's white ground">
-              <Phone><DocPage name={SITE.name}><Stand label="The page as its own styles draw it, on the WebView's white ground with the WebView's 8 margin, unless the document sets them. Tasty adds no style" style={{ flex: 1 }} /></DocPage></Phone>
+              <Phone><DocPage name={SITE.name}><DocStand label="The page as its own styles draw it, on the WebView's white ground with the WebView's 8 margin, unless the document sets them. Tasty adds no style" style={{ flex: 1 }} /></DocPage></Phone>
             </View>
             <View name="doc-svg" label="An SVG document: drawn without scripts on the same white ground">
-              <Phone><DocPage name={LOGO.name}><Stand label="The drawing at its own size from the top left, on the WebView's white ground. Tasty adds no style" style={{ flex: 1 }} /></DocPage></Phone>
+              <Phone><DocPage name={LOGO.name}><DocStand label="The drawing at its own size from the top left, on the WebView's white ground. Tasty adds no style" style={{ flex: 1 }} /></DocPage></Phone>
             </View>
             <View name="doc-link-web" label="Any link opens a list of what can be done with its kind (decided 2026-12-04, C20). A web link: Open in browser hands it to the device's browser">
               <LinkList link={WEB_LINK} kind="web" />
@@ -386,8 +398,8 @@ export function RemoteDocsSection() {
             <View name="doc-link-file-list" label="A file of the same remote with a viewer, found by one SFTP stat; nothing changes on the screen until it answers">
               <LinkList link={FILE_LINK} kind="file" />
             </View>
-            <View name="doc-link-file" label="Open on that file: it opens in its viewer, as from Explorer; Back returns to the document where it was">
-              <Phone><DocPage name="remote-setup.md" path={`${FOLDER}/${FILE_LINK}`}><Stand label={`${FILE_LINK}, drawn as any Markdown document`} style={{ flex: 1 }} /></DocPage></Phone>
+            <View name="doc-link-file" label="Open on that file: its viewer opens in a new tab, as from Explorer. The document stays in its own tab">
+              <Phone><DocPage name="remote-setup.md" tabs={["Terminal 1", README.name]} path={`${FOLDER}/${FILE_LINK}`}><DocStand label={`${FILE_LINK}, drawn as any Markdown document`} style={{ flex: 1 }} /></DocPage></Phone>
             </View>
             <View name="doc-link-file-no-viewer" label="A file with no viewer, or a special file such as a socket: Open stays in place, disabled">
               <LinkList link={NO_VIEWER_LINK} kind="file" off={["doc_link_open"]} />
@@ -399,19 +411,25 @@ export function RemoteDocsSection() {
             <View name="doc-link-not-found" label="A path that is not there: the list with Copy link and Copy path, and over the document an error band with the SFTP failure's words and the link. A path that cannot be read is the same, with Permission denied">
               <LinkList link={GONE_LINK} kind="failed" bands={linkFailedBand(s("file_not_found"), GONE_LINK)} />
             </View>
-            <View name="doc-link-conn-failed" label="Finding out what a path is ends in a connection failure: the same list and band, with that failure's words; the document stays">
-              <LinkList link={FILE_LINK} kind="failed" bands={linkFailedBand(s("file_lost"), FILE_LINK)} />
+            <View name="doc-link-conn-failed" label="The document's connection is gone: the same list, and a band that also has Reconnect; the document stays. The same band when the connection was lost and when Tasty had closed it, such as in the background">
+              <LinkList link={FILE_LINK} kind="failed" bands={linkLostBand(FILE_LINK)} />
+            </View>
+            <View name="doc-link-conn-failed-band" label="The list closed: the band stays over the document until it is closed, another link gives a result, or Reconnect is tapped">
+              <Phone><DocPage bands={linkLostBand(FILE_LINK)} /></Phone>
+            </View>
+            <View name="doc-link-conn-failed-no-network" label="The same with no network: Reconnect is not available until one is back, so a tap cannot clear a document that cannot be received">
+              <Phone><DocPage bands={linkLostBand(FILE_LINK, s, false)} /></Phone>
             </View>
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Title row", "Back, the file's name cut at its end, and under it the file's whole path in mono cut at its start, as on the image viewer. No action: the request gives the viewer none, so there is no reload, find or share"],
-              ["Document", "Everything under the title row and the bands, in a WebView that scrolls up and down. A Markdown document is drawn with Tasty's document style below; an HTML or SVG document with its own"],
-              ["Bands", "Under the title row, over the document, in this order: what was blocked, what was left empty, the result of a link (copied, or a path that could not be followed, which shows under that link's list and stays when the list closes). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23). A link's result is one band: the next result takes its place"],
+              ["Head", "The surface head, as on the image viewer: the host's alias, and under it the file's whole path in mono cut at its start, so the name stays. The tab has the name. No back button and no action: the request gives the viewer none, so there is no reload, find or share"],
+              ["Document", "Everything under the head and the bands, in a WebView that scrolls up and down. A Markdown document is drawn with Tasty's document style below; an HTML or SVG document with its own"],
+              ["Bands", "Under the head, over the document, in this order: what was blocked, what was left empty, the result of a link (copied, or a path that could not be followed, which shows under that link's list and stays when the list closes). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23). A link's result is one band: the next result takes its place"],
               ["Blocked", `${s("doc_blocked_title")}. The kinds the app observed, one line each, in a fixed order: ${ALL_KINDS.map((k) => s(k)).join("; ")}. No count, even of what was observed: a request the WebView refused on its own never reaches the app, so a count would read as all of them. A request the app did not observe adds nothing: with none observed, there is no band (doc-maybe-blocked)`],
               ["Left empty", `${s("doc_emptied_title")}, with both limits, ${SUB_FILES} files and ${SUB_BYTES}, whichever was passed. The document stays; every file it asks for after that gets an empty answer`],
               ["An image that did not load", `Inside a Markdown document, by when its failure is known. Known when the document is drawn, from the address alone (an address on the web, another kind of address, a file outside the folder, a file other than images, styles and fonts): the desktop's failed image box in the image's place, ${s("doc_image_failed")}, the image glyph and the address as the document gives it, written into the document as it is drawn. Known only once the image is asked for (a file Tasty could not confirm is in the folder, one that could not be read, one left empty, one lost with the connection): the failed image cell, which is Tasty's placeholder image below at one android-doc-placeholder-cell square when the document gives the image no size, and filling the size it gives otherwise; no words and no address, as it is an image and its words could neither wrap nor follow the font size setting. The bands say why, and a lost one has none. In an HTML or SVG document, an image lost with the connection (an img, an SVG image, a CSS background image) gets Tasty's placeholder image in the place the document gives it: the code ground, a dashed danger edge and the image glyph every android-doc-placeholder-cell cell, no words (doc-shown-lost-html). Any other missing image there shows what the WebView shows`],
-              ["Links", "Decided 2026-12-04 (C20): a tap on any link finds out its kind, then opens a list popup over the document with every action for that kind, as the link table below gives them. The popup is the menu list popup (P2) unchanged: its title is the link as the document gives it, one line cut at its end, so an address shows its scheme and host; a tap on a row runs it; the scrim or Back closes it and the document stays. A row that cannot run for this link stays in place, disabled. Links in an HTML or SVG document follow the same table. The WebView itself never leaves the document"],
+              ["Links", "Decided 2026-12-04 (C20): a tap on any link finds out its kind, then opens a list popup over the document with every action for that kind, as the link table below gives them. The popup is the menu list popup (P2) unchanged: its title is the link as the document gives it, one line cut at its end, so an address shows its scheme and host; a tap on a row runs it; the scrim or Back closes it and the document stays. Opening the link in the device's browser or app closes only the list. A row that cannot run for this link stays in place, disabled. Links in an HTML or SVG document follow the same table. The WebView itself never leaves the document"],
               ["Scripts", "HTML and SVG run none, and the page says nothing about it: there is no button to allow them. A Markdown document runs only Tasty's bundled scripts, for code, math and diagrams"],
               ["Zoom", "Decided 2026-12-04 (C21): no pinch zoom on a Markdown document, whose text follows the font size setting; an HTML or SVG document wider than the screen opens fitted to the width, and two fingers zoom it, as a phone browser does"],
             ]} />
@@ -428,16 +446,17 @@ export function RemoteDocsSection() {
               ["A path that is a file with no viewer, or a special file such as a socket or a device", `${s("doc_link_open")}, ${s("doc_link_show_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `${s("doc_link_open")} is disabled (doc-link-file-no-viewer)`],
               ["A path that is a folder", `${s("doc_link_open_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "All three run"],
               ["A path that is not there or cannot be read", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "The kind is not known, so the list holds the two copies, which need no kind. Over the document, an error band: the SFTP failure's words, as Explorer gives them, such as Not found or Permission denied, over the link as the document gives it (doc-link-not-found)"],
-              ["A path whose stat ends in a connection failure", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "The same list and band with that failure's words; the document stays (doc-link-conn-failed)"],
+              ["A path whose stat ends in a connection failure", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The same list, and the same band with that failure's words; the document stays. When the failure leaves the document with no connection, or Tasty had closed it, the band says ${s("file_lost")}, then ${s("doc_link_lost_body")}, and has ${s("btn_reconnect")} (doc-link-conn-failed, doc-link-conn-failed-band). When the connection still holds, such as no answer in time, it has no button: tapping the link asks again`],
             ]} />
           <SpecTable head={["Link rule", "Value"]}
             rows={[
               ["Finding out the kind", `The scheme, the #name and the path tell every kind but a path's. A path is first read from the document's folder: when it is this document's own path, it takes this document's rows with no stat, so ${s("doc_link_go_target")} and ${s("doc_link_go_top")} still run in a document kept after the connection is lost. Any other path is one SFTP stat on the connection the document holds; nothing on the screen changes until it answers, and then the list opens, with the failure band under it when the stat failed`],
               ["Paths", "Read from the document's folder, or from / when they start with it"],
-              [s("doc_link_open"), "As opening from Explorer: the size confirmation and the over the limit band show over the document, then the viewer receives the file. A #name after the path goes to that place once it is shown, by the rule of the first row, in the Markdown, HTML and SVG viewers; the image viewer ignores it. Back returns to the document where it was (doc-link-file)"],
-              [`${s("doc_link_show_explorer")}, ${s("doc_link_open_explorer")}`, "Explorer at the folder that holds the file, or at the folder. Back returns to the document"],
+              [s("doc_link_open"), "As opening from Explorer: the size confirmation and the over the limit band show over the document, then the viewer receives the file. A #name after the path goes to that place once it is shown, by the rule of the first row, in the Markdown, HTML and SVG viewers; the image viewer ignores it. The viewer opens in a new tab and the document stays in its own; nothing leads back to it but its tab (doc-link-file)"],
+              [`${s("doc_link_show_explorer")}, ${s("doc_link_open_explorer")}`, "Explorer at the folder that holds the file, or at the folder, in a new tab"],
               [`${s("doc_link_open_browser")}, ${s("doc_link_open_app")}`, "The link goes to the device, which opens the browser or the app for it; the viewer stays"],
               [`${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The link as the document gives it, with its relative path and #name, or the file's or folder's whole path on the remote. Then a band over the document: ${s("doc_link_copied")} or ${s("doc_path_copied")} (doc-link-copied)`],
+              [`${s("btn_reconnect")} on the band`, `The document's place turns into the receiving block and the whole document is received on a new connection; the band and every other band go with the document shown before. A failure takes the document's place, as in the states below. The link is not opened again. ${s("doc_link_lost_body")} says so before the tap, because a shown document otherwise stays whatever happens to its connection (decided 2026-12-04, C22). Closing the band keeps the document. Not available while there is no network (doc-link-conn-failed-no-network)`],
             ]} />
           <Prose k="remoteDocNote" />
         </Spec>
@@ -457,7 +476,7 @@ export function RemoteDocsSection() {
           </Views>
           <SpecTable head={["Element", "Android value", "From"]} mono={[1]}
             rows={[
-              ["Bed", "md-doc-bg: the focused document bed, Mocha black, Latte white. Tables take the focused row and zebra fills", "Desktop, focused: the viewer is the page in front, so its bed does not change"],
+              ["Bed", "md-doc-bg with focus: Mocha black, Latte white. surface-markdown-unfocused-bg without: Mocha base, Latte crust. Tables take the row and zebra fills of the same state. Inks and the code fill stay", "Desktop: the bed follows the surface's focus, here focused"],
               ["Column", "Inset space-sm above and below, android-popup-padding-x (16) at the sides; at most size-640 wide, in the middle", "Android: the desktop inset is space-sm and space-md, with no width limit"],
               ["Body", "font-size-max (14), leading 1.6, ink md-doc-fg, the system sans. A long word or address breaks anywhere rather than widen the page", "Android size: the desktop body is font-size-body (13). Leading and ink as desktop"],
               ["Font size setting", "The WebView's text zoom follows the system font size, so every size here scales as an sp does", "Android"],
@@ -508,7 +527,7 @@ export function RemoteDocsSection() {
               <Phone>
                 <DocPage name={SITE.name}>
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: v("space-sm"), padding: v("space-sm") }}>
-                    <Stand label="The page as its own styles draw it, on the WebView's white ground. Its banner image and a card's CSS background did not arrive before the connection was lost" />
+                    <DocStand label="The page as its own styles draw it, on the WebView's white ground. Its banner image and a card's CSS background did not arrive before the connection was lost" />
                     <DocPlace style={{ height: v("size-96") }} />
                     <DocPlace style={{ height: v("size-96"), width: "50%" }}>
                       <span style={{ position: "absolute", left: v("space-sm"), bottom: v("space-sm"), padding: `0 ${v("space-xs")}`, background: v("md-code-bg"),
@@ -521,25 +540,25 @@ export function RemoteDocsSection() {
           </Views>
           <Views>
             {RECEIVING_STATES.map(receivingFrame)}
-            <View name="doc-conn-cancelled" label="Reopening cancelled: closes the viewer and returns to the screen that opened it, with no band, here Explorer (decided 2026-12-04, C11)">
-              <Phone><ExplorerPage /></Phone>
+            <View name="doc-conn-cancelled" label="Reopening cancelled: the viewer's tab closes and the workspace shows, here its terminal, with no band">
+              <Phone><Bar pane={360} tabs={["Terminal 1"]} logo /><Terminal focused lines={6} style={{ flex: 1 }} /></Phone>
             </View>
           </Views>
           <SpecTable head={["State", "Frame", "Words", "Buttons"]} mono={[1, 2]}
             rows={[
-              ["Receiving", "doc-receiving, doc-receiving-unknown", "recv_title, recv_amount_known, recv_amount_unknown", `${s("btn_cancel")}, which does what Back does: as the image viewer (decided 2026-12-04, C12)`],
+              ["Receiving", "doc-receiving, doc-receiving-unknown", "recv_title, recv_amount_known, recv_amount_unknown", `${s("btn_cancel")}, which closes the surface, as the image viewer's does`],
               ["Size confirmation, over the limit, size unknown", `As S7: explorer-size-confirm-doc (over ${DOC_ASK}), explorer-over-limit-doc (over ${DOC_LIMIT}); no size: doc-receiving-unknown`, "size_confirm_title, size_confirm_body_doc, size_confirm_ok, size_over_title, size_over_body_doc", "Before receiving, in Explorer: Cancel and Open on the confirmation; Close on the over-the-limit band, as on every Explorer band. The viewer does not open"],
-              ["Past the limit while receiving", "doc-over-limit: a Replace in the viewer, in the receiving block's place", "recv_over_title, recv_over_body_doc", "None on the Replace: Back closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it"],
+              ["Past the limit while receiving", "doc-over-limit: a Replace in the viewer, in the receiving block's place", "recv_over_title, recv_over_body_doc", "None on the Replace: the surface stays until the user closes it"],
               ["Cannot be opened", "doc-failed", "doc_failed_title, doc_failed_body", "None"],
-              ["The viewer stopped (the WebView's renderer is gone)", "doc-renderer-gone: a Replace in the document's place, as doc-failed, whether the document was shown or still being drawn. The bands over it leave with the document, as what they said was about it. The WebView that draws diagrams stopping is not this state: those diagrams show their source (doc-diagram-error)", "doc_failed_title, doc_renderer_gone_body", "Try again, which receives the document again, as in the other states; Back closes the viewer"],
+              ["The viewer stopped (the WebView's renderer is gone)", "doc-renderer-gone: a Replace in the document's place, as doc-failed, whether the document was shown or still being drawn. The bands over it leave with the document, as what they said was about it. The WebView that draws diagrams stopping is not this state: those diagrams show their source (doc-diagram-error)", "doc_failed_title, doc_renderer_gone_body", "Try again, which receives the document again, as in the other states"],
               ["Blocked (observed)", "doc-blocked, doc-blocked-emptied", "doc_blocked_title, doc_blocked_body, doc_blocked_web and the five other kinds, doc_image_failed", "Close on the band"],
               ["Blocked where the app could not see", "doc-maybe-blocked", "None", "None"],
               ["Subresources past the limit", "doc-emptied, doc-blocked-emptied", "doc_emptied_title, doc_emptied_body; the cells have no words", "Close on the band"],
               ["A tapped link (decided 2026-12-04, C20)", "doc-link-web, doc-link-web-long, doc-link-target, doc-link-target-missing, doc-link-top, doc-link-self-path, doc-link-app, doc-link-other, doc-link-file-list, doc-link-file-no-viewer, doc-link-folder", "doc_link_open_browser, doc_link_open_app, doc_link_go_target, doc_link_go_top, doc_link_open, doc_link_show_explorer, doc_link_open_explorer, doc_link_copy, doc_link_copy_path", "The list's rows; the scrim and Back close it"],
-              ["Open on a file of the same remote", "doc-link-file: it opens in its viewer", "As opening from Explorer", "As opening from Explorer"],
-              ["A link's result", "doc-link-copied, doc-link-not-found, doc-link-conn-failed", "doc_link_copied, doc_path_copied; the SFTP and connection failure words", "Close on the band"],
+              ["Open on a file of the same remote", "doc-link-file: it opens in its viewer, in a new tab", "As opening from Explorer", "As opening from Explorer"],
+              ["A link's result", "doc-link-copied, doc-link-not-found, doc-link-conn-failed, doc-link-conn-failed-band, doc-link-conn-failed-no-network", "doc_link_copied, doc_path_copied; the SFTP and connection failure words; doc_link_lost_body", "Close on the band; Reconnect too when the document's connection is gone"],
               ["Opening, another connection in front", "doc-conn-opening, doc-conn-queued", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
-              ["Cancelled", "doc-conn-cancelled: Cancel while reopening closes the viewer and returns to the screen that opened it: Explorer, or the document when a link opened it. No band (decided 2026-12-04, C11)", "None", "None: the viewer is closed"],
+              ["Cancelled", "doc-conn-cancelled: Cancel closes the surface, and its tab when nothing else is in it. No band", "None", "None: the surface is closed"],
               ["Closed in the background", "doc-conn-background", "conn_reopenable_title, conn_background_body", "None: reopens once on return"],
               ["No network, waiting", "doc-receiving-no-network: a band over the receiving block", "conn_no_network_title, conn_no_network_wait", "None on the band; the block keeps Cancel"],
               ["May be lost (hint)", "doc-receiving-maybe-lost: the hint band over the receiving block", "conn_maybe_lost_band", "None on the band; the block keeps Cancel"],
@@ -553,12 +572,12 @@ export function RemoteDocsSection() {
               ["SFTP: no answer in time", "doc-sftp-timeout", "file_timeout", "Try again"],
               ["SFTP: other, no code", "doc-sftp-other-no-code", "file_other_no_code", "Reconnect"],
               ["SFTP: refused, ended before SFTP, host not registered, SSH not set up", "As explorer-file-subsystem, -ended, -unknown-target, -no-setup, in the document's place", "file_subsystem, file_ended, file_unknown_target, file_no_setup", "None"],
-              ["After the document is shown", "doc-shown-lost, doc-shown-lost-html: the document stays and no connection state replaces it or adds a band; each image it had still to load shows a loading error in its place: the failed image cell in Markdown, Tasty's placeholder image in HTML and SVG (decided 2026-12-04, C22)", "None: the cell and the placeholder image have no words", "None"],
+              ["After the document is shown", "doc-shown-lost, doc-shown-lost-html: the document stays and no connection state replaces it or adds a band, until a link to a file is tapped (doc-link-conn-failed); each image it had still to load shows a loading error in its place: the failed image cell in Markdown, Tasty's placeholder image in HTML and SVG (decided 2026-12-04, C22)", "None: the cell and the placeholder image have no words", "None"],
             ]} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Form", "As the image viewer: a state that stops the transfer takes the receiving block's place, as a progress block or a Replace; waiting for a network and the hint that the connection may be lost are bands over the receiving block, which stays. Reconnect and Try again receive the document again"],
-              ["Once shown", "Decided 2026-12-04 (C22): the document stays whatever happens to the connection. What it still loads, such as an image further down, goes through the same connection. When that connection is lost, each of them that has a place on the page shows a loading error there: in a Markdown document the failed image cell; in an HTML or SVG document, an img, an SVG image or a CSS background image gets Tasty's placeholder image in answer, so the WebView draws it in the place the document gives it and never leaves the place empty. The placeholder has no size or ratio of its own, so an img or SVG image, and a background with any size, cover or contain, stretch it to the place; its glyph repeats every android-doc-placeholder-cell cell from its top left, so a background that the document repeats, crops or moves still shows a whole glyph in any part at least one cell wide and high, and a smaller part shows the code ground and the dashed edge. A style sheet or a font has no place of its own: its loss shows nothing, and the document stays as the WebView draws it without it. The blocked band does not grow for any of them, as it names what Tasty refused; a read that fails while the connection holds is still a blocked kind, Files that could not be read, for an image, a style sheet or a font alike"],
+              ["Once shown", "Decided 2026-12-04 (C22): the document stays whatever happens to the connection; only Reconnect on a link's band, which says so, clears it. What it still loads, such as an image further down, goes through the same connection. When that connection is lost, each of them that has a place on the page shows a loading error there: in a Markdown document the failed image cell; in an HTML or SVG document, an img, an SVG image or a CSS background image gets Tasty's placeholder image in answer, so the WebView draws it in the place the document gives it and never leaves the place empty. The placeholder has no size or ratio of its own, so an img or SVG image, and a background with any size, cover or contain, stretch it to the place; its glyph repeats every android-doc-placeholder-cell cell from its top left, so a background that the document repeats, crops or moves still shows a whole glyph in any part at least one cell wide and high, and a smaller part shows the code ground and the dashed edge. A style sheet or a font has no place of its own: its loss shows nothing, and the document stays as the WebView draws it without it. The blocked band does not grow for any of them, as it names what Tasty refused; a read that fails while the connection holds is still a blocked kind, Files that could not be read, for an image, a style sheet or a font alike"],
             ]} />
           <Prose k="remoteDocStatesNote" />
         </Spec>
@@ -571,9 +590,9 @@ export function RemoteDocsSection() {
         <Spec id="remote-docs-languages-rules" title="Document viewer: long words">
           <SpecTable head={["Spot", "Rule"]}
             rows={[
-              ["Title row", "The file name is one line cut at its end; the path under it is cut at its start"],
+              ["Head", "The alias is one line cut at its end; the path under it is cut at its start. Both are values"],
               ["Bands", "Words wrap; each kind is its own line and wraps too. The close button keeps its place"],
-              ["Link list", "The list popup's rules, unchanged: the title is the link, a value, on one line cut at its end; each row is one line. No row is cut in any language here. The link in a failure band breaks anywhere and is never cut"],
+              ["Link list", "The list popup's rules, unchanged: the title is the link, a value, on one line cut at its end; each row is one line. No row is cut in any language here. The link in a failure band breaks anywhere and is never cut; under it the words about Reconnect wrap, and the button keeps its whole word"],
               ["Failed image box", "Known when the document is drawn (an address on the web, another kind of address, a file outside the folder, a file of another type): written into the document, so the words and the address wrap inside the box, which is never wider than the column"],
               ["Failed image cell", "Known only once the image is asked for (not confirmed in the folder, not read, left empty, lost with the connection): an image with no words, so nothing to wrap or cut in any language"],
               ["Replace and receiving block", "Title and body wrap, centred. Buttons are full width, words wrap inside"],

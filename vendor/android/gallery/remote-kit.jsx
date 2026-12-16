@@ -1,14 +1,15 @@
 // Pieces the remote sections share: the phone frame a page is drawn in, popups over a page, and sample data. The words
 // come from ../strings/remote.js, the same entries the app copies, so a frame shows the app's words.
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Reason } from "../parts/feedback.jsx";
 import { InputPopup, PopupButton } from "../parts/input-popup.jsx";
 import { ListPopup } from "../parts/list-popup.jsx";
 import { ListRow } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { ProgressRow } from "../parts/progress.jsx";
-import { TitleRow } from "../parts/page-frame.jsx";
+import { PagePopup, SurfaceFrame, TitleRow } from "../parts/page-frame.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
+import { Bar } from "../parts/tab-bar.jsx";
 import { s } from "../strings/remote.js";
 import { KEYBOARD_PORTRAIT } from "./popup-menu.jsx";
 
@@ -31,36 +32,58 @@ export function FontScale({ scale, children }) {
 }
 const caption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
 
+// The width of the screen a frame draws, for the tab bar a surface stands under, or null where the bar is drawn once for
+// several surfaces (a split). A surface in a frame draws the bar of its pane, so its free height is the app's.
+export const ScreenWidth = createContext(null);
+// Whether the surface has focus, for what is drawn inside it, such as a document's bed and table rows.
+export const SurfaceFocus = createContext(true);
+
+// An Explorer, document or image surface as a tab shows it: the pane's tab bar, then the surface. tab: the tab's name,
+// the folder's or the file's. tabs: the pane's other tabs, before it.
+export function Surface({ tab, tabs = ["Terminal 1"], focused = true, children, ...frame }) {
+  const width = useContext(ScreenWidth);
+  return (
+    <SurfaceFocus.Provider value={focused}>
+      {width && <Bar pane={width} tabs={[...tabs, tab]} selected={tabs.length} focused={focused} logo />}
+      <SurfaceFrame focused={focused} {...frame}>{children}</SurfaceFrame>
+    </SurfaceFocus.Provider>
+  );
+}
+
 // A page at a screen size. The frame shows the whole page: when the page is longer than the screen, the frame grows and
 // a line under it says that the app scrolls the page there. lang: the language the frame's words are in.
 // For a page frame it also says what the app shows first: the title row and the bar stay, and the line counts the parts
 // of the content (rows, group headings, bands, text blocks) that fit whole in the height between them, measured from the
-// drawn frame; the rest scrolls with the scroll lane at the right.
-export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, children }) {
+// drawn frame; the rest scrolls with the scroll lane at the right. A surface has its tab bar and head over the content,
+// and a page in a popup has the popup's margin around it; what is left between is measured the same way.
+// popup: the window under a PagePopup, whose page the children are.
+export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, popup = null, label, children }) {
   const inner = useRef(null);
   const [long, setLong] = useState(null);
   useLayoutEffect(() => {
     const el = inner.current;
     if (el.scrollHeight <= height + 1) { setLong(null); return; }
-    const page = el.firstElementChild;
-    const parts = page ? [...page.children] : [];
-    const title = parts.length >= 2 ? parts[0].offsetHeight : 0;
-    const bar = parts.length >= 3 ? parts[parts.length - 1].offsetHeight : 0;
-    const free = height - title - bar;
-    const content = parts.length >= 2 ? parts[1] : null;
-    const items = content ? [...content.children] : [];
-    const top = content ? content.getBoundingClientRect().top : 0;
-    const fit = items.findIndex((c) => c.getBoundingClientRect().bottom - top > free + 0.5);
-    setLong(title ? { bar: bar > 0, free: Math.round(free), whole: fit < 0 ? items.length : fit, count: items.length } : { whole: -1 });
+    // The frame's own content, not one that lies under a scrim.
+    const content = [...el.querySelectorAll("[data-page-content]")].find((c) => !c.closest("[data-audit-exempt]"));
+    if (!content) { setLong({ whole: -1 }); return; }
+    const box = el.getBoundingClientRect();
+    const at = content.getBoundingClientRect();
+    const free = height - (at.top - box.top) - (box.bottom - at.bottom);
+    const items = [...content.children];
+    const fit = items.findIndex((c) => c.getBoundingClientRect().bottom - at.top > free + 0.5);
+    setLong({ over: content.closest("[data-surface-focused]") ? "the tab bar and the surface's head" : "the title row", bar: Boolean(content.nextElementSibling), free: Math.round(free),
+      whole: fit < 0 ? items.length : fit, count: items.length });
   }, [height]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
       <div ref={inner} lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", boxSizing: "border-box",
-        outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>{children}</div>
+        outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+        <ScreenWidth.Provider value={width}>{popup ? <PagePopup under={popup} label={label}>{children}</PagePopup> : children}</ScreenWidth.Provider>
+      </div>
       {long && (
         <span style={caption}>
           Shown in full. In the app at {width} by {height}, the page scrolls
-          {long.whole >= 0 && <>: the title row{long.bar ? " and the bar stay" : " stays"}, and the {long.free} dp between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The rest scrolls under them with the scroll lane at the right, coming to rest with the top edge of a part at the top; the lane is the one the Popup menus section's Scrolling spec shows</>}.
+          {long.whole >= 0 && <>: {long.over}{long.bar ? " and the bar under it stay" : long.over === "the title row" ? " stays" : " stay"}, and the {long.free} dp between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The rest scrolls under them with the scroll lane at the right, coming to rest with the top edge of a part at the top; the lane is the one the Popup menus section's Scrolling spec shows</>}.
         </span>
       )}
     </div>
@@ -117,7 +140,7 @@ export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = 
 // actions the buttons.
 export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, actions, keyboard = 0, lang, children }) {
   const [real, setReal] = useState(null);
-  const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>{page}</div>;
+  const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}><ScreenWidth.Provider value={width}>{page}</ScreenWidth.Provider></div>;
   const tall = real && ((kind === "list" && real.rows < real.count) || (kind === "input" && !real.fits));
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>

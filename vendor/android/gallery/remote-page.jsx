@@ -2,7 +2,7 @@
 // product's; this section draws them.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
-import { ListPopupHeading, ListPopupRow } from "../parts/list-popup.jsx";
+import { ListPopupRow } from "../parts/list-popup.jsx";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { GroupHeading, ListRow } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
@@ -11,7 +11,7 @@ import { ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { Screen, TALL } from "./popup-menu.jsx";
+import { Screen, TALL, TastyMenu } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
 import { HOSTS, OverPage, PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { st } from "../strings/settings.js";
@@ -80,28 +80,11 @@ export function RemotePage({ hosts = HOSTS, pressed, sessions = {}, bands = null
   );
 }
 
-// The Tasty menu with its last group, the entries that open a page over the workspace: Remote, Settings, About.
+// The Tasty menu with two workspaces, for the Remote and Settings rows.
 // pressed: true or "remote" for the Remote row, "settings" for the Settings row. t, ts: the words functions of the
 // remote table and the settings table, for a frame in another language.
 export function TastyMenuWithRemote({ pressed, t = s, ts = st }) {
-  return (
-    <>
-      <ListPopupHeading label="Workspaces" />
-      <ListPopupRow label="Workspace 1" current />
-      <ListPopupRow label="tasty" />
-      <ListPopupRow label="New workspace" />
-      <ListPopupRow label="Split pane right" rule />
-      <ListPopupRow label="Split pane down" />
-      <ListPopupRow label="Close pane" />
-      <ListPopupRow label="Split surface right" rule />
-      <ListPopupRow label="Split surface down" />
-      <ListPopupRow label="Close surface" />
-      <ListPopupRow label="Close workspace" rule />
-      <ListPopupRow label={t("menu_remote")} rule pressed={pressed === true || pressed === "remote"} />
-      <ListPopupRow label={ts("menu_settings")} pressed={pressed === "settings"} />
-      <ListPopupRow label="About" />
-    </>
-  );
+  return <TastyMenu workspaces={2} pressed={pressed === true ? "remote" : pressed} t={t} ts={ts} />;
 }
 
 // The Remote page's content when it has no hosts: the two ways to add hosts.
@@ -118,13 +101,13 @@ export function RemotePageSection() {
       <div>
         <Spec id="remote-menu" title="Remote in the Tasty menu" when={COPY.remoteMenuWhen}>
           <Stage eager variant="column" style={column}>
-            <Cluster label="The Remote row, in the last group with Settings and About"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote /></Screen></Cluster>
+            <Cluster label="The Remote row, in the group with Settings and About"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote /></Screen></Cluster>
             <Cluster label="Remote pressed"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote pressed /></Screen></Cluster>
           </Stage>
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Label", s("menu_remote")],
-              ["Place", "First in the last group, above Settings and About: all three open a page that covers the workspace. The workspace, pane and surface groups act on what has focus, so the pages stay apart from them. Any other entry that opens a page covering the workspace joins this group, above About"],
+              ["Place", "First in the group above Quit, before Settings and About: all three open a page that covers the workspace. The workspace, pane and surface groups act on what has focus, so the pages stay apart from them. Any other entry that opens a page covering the workspace joins this group, above About"],
               ["Row", "A list popup action row, unchanged. Tapping it closes the menu and opens the Remote page"],
             ]} />
           <Prose k="remoteMenuNote" />

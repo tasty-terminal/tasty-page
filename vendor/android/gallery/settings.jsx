@@ -94,7 +94,7 @@ export function SettingsSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Label", st("menu_settings")],
-              ["Place", "In the Tasty menu's last group, after Remote and before About. The group holds the entries that open a page covering the workspace; Remote keeps its place and the group's rule"],
+              ["Place", "In the Tasty menu's group above Quit, after Remote and before About. The group holds the entries that open a page covering the workspace; Remote keeps its place and the group's rule"],
               ["Row", "A list popup action row, unchanged, with no glyph, as every row of this menu. Tapping it closes the menu and opens the Settings page"],
               ["Back", "The page's back button and the system back close the page and return to the workspace"],
             ]} />

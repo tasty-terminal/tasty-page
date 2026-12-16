@@ -78,19 +78,20 @@ export function Replace({ tone = "error", glyph, title, body, detail, actions })
 }
 
 // Band. title: an optional first line in semibold. closable: a past result the user can close. actions: FrameButtons.
-// detail: a RemoteText under the words.
+// detail: more text under the words, or a RemoteText. The close button stands beside the title and the words only: detail
+// and actions run under it to the band's inset, so in a narrow split they keep the width they need.
 export function Band({ tone = "info", title, text, detail, actions, closable, closePressed }) {
   const [name, ink, edge] = TONES[tone];
   return (
     <div role={tone === "error" || tone === "warning" ? "alert" : "status"}
       style={{ flex: "none", position: "relative", boxSizing: "border-box", minHeight: v("android-popup-row-height"), display: "flex", alignItems: "flex-start",
-        gap: v("space-md"), padding: `${v("space-md")} ${closable ? 0 : v("android-popup-padding-x")} ${v("space-md")} ${v("android-popup-padding-x")}`,
+        gap: v("space-md"), padding: `${v("space-md")} ${v("android-popup-padding-x")}`,
         background: v("bg-sidebar"), borderBottom: `${v("border-width")} solid ${v("separator")}`, borderLeft: `${v("tint-edge-width")} solid ${v(edge)}` }}>
       <span style={{ flex: "none", display: "inline-flex", alignItems: "center", height: `calc(${v("font-size-body")} * ${v("line-height-ui")})`, color: v(ink) }}>
         <Icon name={name} size={v("icon-size-md")} />
       </span>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: v("space-sm") }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flexDirection: "column", ...(closable ? { minHeight: `calc(${v("android-popup-row-height")} - ${v("space-md")} - ${detail || actions ? v("space-sm") : v("space-md")})`, marginRight: `calc(${v("android-popup-row-height")} + ${v("space-md")} - ${v("android-popup-padding-x")})` } : null) }}>
           {title && <span style={{ fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), fontWeight: v("font-weight-semibold"), color: v("text-primary") }}>{title}</span>}
           {text && <span style={{ fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), color: v(title ? "text-secondary" : "text-primary") }}>{text}</span>}
         </div>
@@ -98,7 +99,7 @@ export function Band({ tone = "info", title, text, detail, actions, closable, cl
         {actions && <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: v("space-sm") }}>{actions}</div>}
       </div>
       {closable && (
-        <span role="button" aria-label={s("btn_dismiss")} style={{ flex: "none", width: v("android-popup-row-height"), height: v("android-popup-row-height"), marginTop: `calc(-1 * ${v("space-md")})`,
+        <span role="button" aria-label={s("btn_dismiss")} style={{ position: "absolute", top: 0, right: 0, width: v("android-popup-row-height"), height: v("android-popup-row-height"),
           display: "inline-flex", alignItems: "center", justifyContent: "center", color: v("icon-button-fg"), background: closePressed ? v("overlay-active") : "transparent" }}>
           <Icon name="close" size={v("icon-size-md")} />
         </span>

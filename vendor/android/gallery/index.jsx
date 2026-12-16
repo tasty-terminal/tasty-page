@@ -15,6 +15,7 @@ import { RemoteKeysSection } from "./remote-keys.jsx";
 import { RemoteLanguagesSection } from "./remote-languages.jsx";
 import { RemotePageSection } from "./remote-page.jsx";
 import { RemotePartsSection } from "./remote-parts.jsx";
+import { RemoteSurfaceSection } from "./remote-surface.jsx";
 import { PartsSection } from "./parts.jsx";
 import { SettingsSection } from "./settings.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
@@ -39,6 +40,7 @@ const NAV = [
   { id: "remote-config", label: "SSH config and Add host" },
   { id: "remote-keys", label: "Keys" },
   { id: "remote-inspect", label: "Settings check" },
+  { id: "remote-surface", label: "Remote surfaces" },
   { id: "remote-files", label: "Explorer and image viewer" },
   { id: "remote-git", label: "Git" },
   { id: "remote-docs", label: "Document viewer" },
@@ -64,6 +66,7 @@ function AndroidGallery() {
       <RemoteConfigSection />
       <RemoteKeysSection />
       <RemoteInspectSection />
+      <RemoteSurfaceSection />
       <RemoteFilesSection />
       <RemoteGitSection />
       <RemoteDocsSection />

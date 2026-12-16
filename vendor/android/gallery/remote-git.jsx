@@ -13,11 +13,17 @@ import { RemoteText } from "../parts/remote-text.jsx";
 import { VIEW_SWITCH_TOKENS, ViewSwitch } from "../parts/view-switch.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
-import { PHONE, Phone, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { PHONE, Phone as Window, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { ENTRIES, ExplorerPage } from "./remote-files.jsx";
+import { InspectPage } from "./remote-inspect.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
+
+// Git is a popup (decided 2026-12-15): every frame is the window with the page in the popup's panel, over the Explorer
+// surface it was opened from, which has lost focus to it.
+const UNDER = <ExplorerPage focused={false} entries={ENTRIES.slice(0, 2)} />;
+const Phone = (props) => <Window popup={UNDER} label="Git" {...props} />;
 
 // Sample data. Paths, names, commits and versions are examples, not product values.
 const REPO = "/home/dev/work/tasty";
@@ -127,7 +133,7 @@ function HeadRow({ head = HEAD, t = s }) {
 // (2026-12-04, C17). bands: over the view's content. children: the view's content, or what takes the page's place.
 export function GitPage({ alias = "build-box", path = REPO, head = HEAD, view = "status", off = {}, reasons, dead = false, busy = false, bands = null, pressed, children, t = s }) {
   return (
-    <PageFrame title={alias} sub={path} path pressed={pressed} busy={busy ? <ProgressBar /> : null}
+    <PageFrame close title={alias} sub={path} path pressed={pressed} busy={busy ? <ProgressBar /> : null}
       actions={<>
         <TitleButton icon="refresh" label={t("git_reload")} disabled={dead || !view} pressed={pressed === "reload"} />
         <TitleButton icon="settings" label={t("git_check_command")} pressed={pressed === "check"} />
@@ -325,8 +331,8 @@ function GitPages({ lang }) {
       <Phone lang={lang}><GitPage t={t} view={null}><Replace title={t("git_safe_dir_title")} body={t("git_safe_dir_body")} /></GitPage></Phone>
       <Phone lang={lang}><DiffPage t={t} title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 9) }]} head={t("git_diff_uncommitted")}
         bands={<Band tone="warning" text={t("git_cut_band")} />} /></Phone>
-      <Phone lang={lang}><ExplorerPage t={t} git="cross_shell_unknown" entries={ENTRIES.slice(0, 2)} /></Phone>
-      <Phone lang={lang}><ExplorerPage t={t} git="cross_no_git" entries={ENTRIES.slice(0, 2)} /></Phone>
+      <Window lang={lang}><ExplorerPage t={t} git="cross_shell_unknown" entries={ENTRIES.slice(0, 2)} /></Window>
+      <Window lang={lang}><ExplorerPage t={t} git="cross_no_git" entries={ENTRIES.slice(0, 2)} /></Window>
     </>
   );
 }
@@ -363,20 +369,23 @@ export function RemoteGitSection() {
             <View name="git-worktrees-no-z" label="Git 2.31 or later but under 2.36: worktrees read without -z, under a band, with their locked and prunable marks"><Phone><GitPage head={OLD} view="worktrees" bands={<Band tone="info" text={s("git_wt_no_z_band")} />}><WorktreesView worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
             <View name="git-worktrees-explorer-off" label="A path typed in directly, the path style not known: the views open; Open in Explorer is off for every row, one reason over them"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_path_style_unknown" worktrees={WORKTREES.slice(0, 4)} /></GitPage></Phone></View>
             <View name="git-worktrees-unchecked" label="Not checked yet: the shared conditions are not known"><Phone><GitPage view="worktrees"><WorktreesView shared="cross_not_checked" worktrees={WORKTREES.slice(0, 3)} /></GitPage></Phone></View>
-            <View name="git-worktrees-pressed" label="A worktree row pressed: it opens Explorer at that path"><Phone><GitPage view="worktrees"><WorktreesView pressed="/home/dev/work/tasty-image-zoom" /></GitPage></Phone></View>
+            <View name="git-worktrees-pressed" label="A worktree row pressed: the popup closes and Explorer opens at that path in a new tab"><Phone><GitPage view="worktrees"><WorktreesView pressed="/home/dev/work/tasty-image-zoom" /></GitPage></Phone></View>
             <View name="git-rerunning" label="Run again: the view stays, the bar runs on the title row (decided 2026-12-04, C17)"><Phone><GitPage busy pressed="reload"><StatusView entries={STATUS.slice(0, 5)} /></GitPage></Phone></View>
+            <View name="git-check" label="Check SSH settings for Git: Settings check in the same panel. Back returns to the view"><Phone><InspectPage hop={false} /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Title row", `Back, the host's alias, and under it the remote path in mono, cut at its start. Two actions: ${s("git_reload")} (refresh; decided 2026-12-04, C17), not available while there is no connection or no view is selected, and ${s("git_check_command")} (settings), which opens Settings check with the Git command in its Check a command field. No More`],
+              ["Popup", "Decided 2026-12-15: Git is a popup over the workspace or over the Remote page, not a surface and not a page that covers the workspace. The panel takes the window's free area less android-popup-margin on every side, on a phone and on a tablet, with border-frame, radius and shadow-modal over the scrim. Above an open on-screen keyboard it takes the area that is left. It never fits itself to its content: the views, their progress and the diff differ in length, and the panel would jump at each change"],
+              ["Closing", `The close button, the system back and a tap on the scrim. From the diff or Settings check, the back button and the system back go to the Git view first; a tap on the scrim closes the popup from anywhere`],
+              ["Title row", `${s("popup_close")} (close) in the place a page has its back button, since there is no page before it to go back to; the host's alias, and under it the remote path in mono, cut at its start. Two actions: ${s("git_reload")} (refresh; decided 2026-12-04, C17), not available while there is no connection or no view is selected, and ${s("git_check_command")} (settings), which opens Settings check inside the same panel (git-check), with the Git command in its Check a command field. No More`],
               ["Head", `One row under the title row: the shell in effect in mono, how it was settled (${s("git_shell_detected")} or ${s("host_shell_set_sub")}), and at the end the Git version. Shown once detection has settled them; before that there is no head`],
               ["View switch (P7)", `${s("git_view_status")}, ${s("git_view_log")} and ${s("git_view_worktrees")}, each a third of the width. A view that is off stays in place in the disabled ink and gives its reason on a line under the strip. The page opens on Status, or on Log when Status is off (decided 2026-12-04, C18)`],
-              ["Diff", "Not a view: a page of its own, opened from a status row (that file's uncommitted changes) or a log row (that commit's changes). Back returns to the view it came from"],
+              ["Diff", "Not a view: a page of its own in the same panel, opened from a status row (that file's uncommitted changes) or a log row (that commit's changes). The panel keeps its size and place and only its page changes, with no motion. The close button gives its place to the back button, which returns to the view it came from, as the system back does"],
               ["Status", `First the branch row: the branch in mono, or ${s("git_detached", "the short id")}, and under it the upstream with how far ahead and behind, or ${s("git_no_upstream")}. Then a row per entry: the path in mono cut at its start, a mark for the change, and under it whether the change is staged; a rename adds where it came from (decided 2026-12-04, C16: it needs the old path in the app's model). Every entry row opens its uncommitted diff: an Untracked row shows the whole file as added lines (decided 2026-12-04, C15), and a Conflict row the ordinary uncommitted diff`],
               ["Status marks", `${s("git_st_modified")}, ${s("git_st_added")} (success), ${s("git_st_deleted")} (danger), ${s("git_st_renamed")}, ${s("git_st_copied")}, ${s("git_st_type")}, ${s("git_st_untracked")}, ${s("git_st_conflict")} (warning, with its glyph). The word carries the meaning; the hue only repeats it`],
               ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff, whose head lists every ref"],
               ["Worktrees", `Over the rows, ${s("git_wt_count", WORKTREES.length)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), and the app's stat of the path: ${s("git_wt_missing")} (not found), ${s("git_wt_not_folder")} (there, but a file, a link or anything else), ${s("git_wt_denied")} (permission denied), ${s("git_wt_unchecked")} (not checked yet, or the stat timed out or lost its connection); a folder has no mark. With marks on the name line the path is still cut at its start, so its last folder stays; the marks are kept whole`],
-              ["Open in Explorer", `A worktree row opens Explorer at its path, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")}, ${s("git_wt_not_folder")}, ${s("git_wt_denied")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
+              ["Open in Explorer", `A worktree row closes the popup and opens Explorer at its path in a new tab, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")}, ${s("git_wt_not_folder")}, ${s("git_wt_denied")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
               ["Bands", `Over the view's content, no close: ${s("git_old_band", OLD.version)} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
               ["Empty", `${s("git_status_empty")} under the branch row, ${s("git_log_empty")}, and ${s("git_diff_empty")} on the diff page. Worktrees always lists the main worktree`],
               ["Run again", "Decided 2026-12-04 (C17): runs the selected view's command again, the view stays and the bar runs on the title row's bottom edge. Off while no view is selected"],
@@ -399,11 +408,11 @@ export function RemoteGitSection() {
             rows={[
               ["Connection states", "Each as the connection table below says: a state that stops the views takes the page's place; waiting for a network and the may-be-lost hint are bands over the view, which stays", "See the connection table", "conn_*", "See the connection table"],
               ["Detecting", "Page: progress block, no button", "git-detecting", "git_detecting", "None"],
-              ["Shell not detected", "Page: Replace. A shell the user set is never replaced. Explorer's Git row says the same as its reason (explorer-git-shell)", "git-shell-unknown", "git_shell_unknown_*", "Set shell"],
+              ["Shell not detected", "Page: Replace. A shell the user set is never replaced. Explorer's Git row says the same as its reason (explorer-git-shell)", "git-shell-unknown", "git_shell_unknown_*", "Set shell: the popup closes and the host's page opens, where the shell is set"],
               ["Different destinations per command", "Page: Replace. Detection's exec and the Git command's exec reached different destinations, hops included. Not the SFTP and Git comparison, which only turns off the way to Explorer", "git-target-differs", "git_target_differs_*", "Set shell"],
               ["No git", "Page: Replace, the head without a version. Settled by detection's Git mark, not by an exit status. Explorer's Git row says it as its reason (explorer-git-none)", "git-missing", "git_missing_title", "None: the shell is not asked again"],
               ["Git too old", "Page: Replace, under 2.15", "git-too-old", "git_too_old_*", "None"],
-              ["Path not reached, not a repository, safe.directory", "Page: Replace with what Git wrote, under the head. safe.directory has its own words", "git-path-failed, git-not-repo, git-safe-dir", "git_path_failed_title, git_not_repo_title, git_safe_dir_*", `None. Back leads out, and opening the Git page again tries again. ${s("git_reload")} is off here, as no view is selected (Run again decided 2026-12-04, C17)`],
+              ["Path not reached, not a repository, safe.directory", "Page: Replace with what Git wrote, under the head. safe.directory has its own words", "git-path-failed, git-not-repo, git-safe-dir", "git_path_failed_title, git_not_repo_title, git_safe_dir_*", `None. Close leads out, and opening Git again tries again. ${s("git_reload")} is off here, as no view is selected (Run again decided 2026-12-04, C17)`],
               ["Characters this shell cannot take", "Page: Replace, before anything runs", "git-path-chars", "git_path_chars_*", "None"],
               ["View not supported by this shell, no working tree, worktrees not listable", "View: off in the switch, its reason under it. Which views a shell cannot carry comes from the shell table once detection has settled the shell; in the measures so far no view is off for any detected kind, posix, powershell or cmd (bash, dash and PowerShell 5.1 over a real sshd, pwsh, cmd and Git Bash approximated). This state is only the place kept for when the shell table turns a view off: git-view-shell and the language frames draw it for a shell not yet measured, a POSIX shell on a NAS. Worktrees is off when the worktree list still gives an option error after it is read again without -z; no version from 2.15 does this by its version alone, so the frame's head shows an ordinary version. Under 2.15 the whole page is Git too old", "git-view-shell, git-bare, git-worktrees-old", "git_off_*", "None"],
               ["Worktrees without -z, old Git, cut short", "View: a band over it. Without -z and old Git are both a Git of 2.15 or later under 2.36; the head shows that version", "git-worktrees-no-z, git-status-old, git-status-cut, git-log-cut", "git_wt_no_z_band, git_old_band, git_cut_band", "None"],
@@ -419,7 +428,7 @@ export function RemoteGitSection() {
             rows={[
               ["Opening", "git-opening", "conn_opening", "Cancel", "Nothing yet: no head, no views", "Then detection, then the first view"],
               ["Another connection in front", "git-queued", "conn_queued_title, conn_queued_body", "Cancel, Cancel other", "Nothing yet", "As opening"],
-              ["Cancelled while opening", "As explorer-cancelled: the Git page closes and the host page shows as it was, with no band (decided 2026-12-04, C11)", "None", "None: the page is closed", "Nothing", "From the host page's Git row"],
+              ["Cancelled while opening", "The popup closes and what was under it shows as it was, with no band", "None", "None: the popup is closed", "Nothing", "From the row that opened it: Explorer's or the host page's"],
               ["Closed in the background", "explorer-background, the same on the Git page", "conn_reopenable_title, conn_background_body", "None", "The path and the selected view", "Once, on return: drawn as opening (explorer-background-back), then the selected view runs again"],
               ["No network, waiting", "git-no-network-wait", "conn_no_network_title, conn_no_network_wait", "None", "The head, the switch and the view, under the band", "Nothing to open: the view never left"],
               ["No network, closed", "explorer-no-network-closed, the same on the Git page", "conn_no_network_title, conn_no_network_closed", "Reconnect, off until a network is back", "The path and the selected view", "After Reconnect: the selected view"],
@@ -430,7 +439,7 @@ export function RemoteGitSection() {
               ["Channel refused while opening", "git-channel-opening", "conn_channel_failed_title, conn_channel_failed_body", "Try again", "The session; no head or view yet", "Detection, then the first view"],
               ["Channel refused for a view's command", "git-view-channel", "conn_channel_failed_title, conn_channel_failed_body", "Try again", "The session, the head and the switch", "That view"],
               ["App state signal missing", "explorer-no-signal, the same on the Git page", "conn_no_signal_title, conn_no_signal_body", "Try again", "Nothing", "As opening"],
-              ["Host deleted while opening", "git-host-gone", "conn_profile_gone_title", "Go to Remote", "Nothing", "None"],
+              ["Host deleted while opening", "git-host-gone", "conn_profile_gone_title", "Go to Remote: the popup closes", "Nothing", "None"],
               ["Authentication, host key, no user name, SSH config, local network, could not connect, internal error", "explorer-auth, explorer-host-key-unknown, explorer-host-key-rejected, explorer-user-missing, explorer-config, explorer-local-denied-ask, explorer-local-denied-settings, explorer-local-blocked-granted, explorer-failed, explorer-app-error; each the same on the Git page", "conn_* of those frames", "As each Explorer frame", "Nothing: these come while opening", "As opening"],
             ]} />
           <Prose k="remoteGitStatesNote" />
@@ -450,7 +459,7 @@ export function RemoteGitSection() {
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Title row", "From a status row: the file's name, and its path in mono under it. From a log row: the summary, and the short id, author and time under it. No actions"],
+              ["Title row", "Back, then: from a status row, the file's name, and its path in mono under it; from a log row, the summary, and the short id, author and time under it. No actions"],
               ["Refs", "From a log row whose commit has refs: every ref, as marks in Git's order, wrapping under the title row over a menu-separator rule. A log row shows only the first and a count; here none is left out"],
               ["File head", `One row per file: a file glyph and the path in mono cut at its start; from a status row the second line says ${s("git_diff_uncommitted")}`],
               ["Lines", "The diff lines part (P8) below, file after file. The page scrolls; nothing scrolls sideways"],

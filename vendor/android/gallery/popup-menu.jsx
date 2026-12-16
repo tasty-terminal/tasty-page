@@ -1,5 +1,5 @@
 // Popup menus. On Android every menu is a list popup in the middle of the window: the tab menu a long press opens, and
-// the Tasty menu the logo opens. An open on-screen keyboard stays open; the popup sits in the area above it. The parts
+// the Tasty menu the logo or Back opens. An open on-screen keyboard stays open; the popup sits in the area above it. The parts
 // are ../parts/list-popup.jsx and ../parts/tab-bar.jsx. The rows and what they do are the product's; this section
 // draws them.
 import React from "react";
@@ -9,6 +9,9 @@ import { Bar } from "../parts/tab-bar.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { PORTRAIT, Terminal, titles } from "./tab-bar.jsx";
+import { sIn, s } from "../strings/remote.js";
+import { SAMPLES } from "../strings/length-samples.js";
+import { st, stIn } from "../strings/settings.js";
 
 // Screen sizes for the frames: a 360 by 640 portrait window and the same class of phone turned, 800 by 360. The keyboard
 // heights are chosen for the specimen, not measured on a device.
@@ -24,6 +27,7 @@ const COLORS = [
   ["Popup edge", "border-frame", ""],
   ["Popup lift", "shadow-modal", ""],
   ["Title", "", "text-primary, semibold"],
+  ["Title's second line", "", "text-secondary, caption"],
   ["Group heading", "", "text-secondary, caption, semibold"],
   ["Title rule, group rule", "menu-separator", ""],
   ["Scroll lane", "surface-raised", ""],
@@ -50,8 +54,11 @@ export function TabMenu({ index, count, pressed }) {
 
 const WORKSPACES = ["Workspace 1", "tasty", "build server", "notes", "Workspace 5", "Workspace 6", "Workspace 7", "Workspace 8"];
 
-// The Tasty menu, in the app's order. The pane and surface groups show when a pane and a surface have focus, as now.
-function TastyMenu({ workspaces = 3, current = 0, pane = true, surface = true }) {
+// The Tasty menu, in the app's order: the workspaces, the groups that act on the focused pane and surface, which show
+// when a pane and a surface have focus, Close workspace, the entries that open a page over the workspace, and Quit in a
+// group of its own, last. The rows are the same whatever opened the menu. pressed: "remote", "settings" or "exit". t, ts:
+// the words functions of the remote table and the settings table, for a frame in another language.
+export function TastyMenu({ workspaces = 3, current = 0, pane = true, surface = true, pressed, t = s, ts = st }) {
   return (
     <>
       <ListPopupHeading label="Workspaces" />
@@ -72,15 +79,20 @@ function TastyMenu({ workspaces = 3, current = 0, pane = true, surface = true })
         </>
       )}
       <ListPopupRow label="Close workspace" rule />
+      <ListPopupRow label={t("menu_remote")} rule pressed={pressed === "remote"} />
+      <ListPopupRow label={ts("menu_settings")} pressed={pressed === "settings"} />
+      <ListPopupRow label="About" />
+      <ListPopupRow label={t("menu_exit")} rule pressed={pressed === "exit"} />
     </>
   );
 }
 
 // A window: the pane's bar and its terminal under the popup, and the keyboard below when it is open.
-// held: the tab held by a long press, or "logo" when the logo was tapped.
+// held: the tab held by a long press, "logo" when the logo was tapped, or null when Back opened the popup.
+// sub: the title's second line.
 // Outside the Scrolling spec a frame shows every row: the frame grows past the real window instead of scrolling, and a
 // line under it says what the app shows at the real size. scroll: draw the app's real behaviour, for the Scrolling spec.
-export function Screen({ width, height, keyboard = 0, tabs = 3, selected = 0, held = 1, title, scrollTo, scroll = false, children }) {
+export function Screen({ width, height, keyboard = 0, tabs = 3, selected = 0, held = 1, title, sub, scrollTo, scroll = false, children }) {
   const [real, setReal] = React.useState(null);
   const under = (
     <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "var(--tasty-surface-terminal-focused-bg)" }}>
@@ -91,7 +103,7 @@ export function Screen({ width, height, keyboard = 0, tabs = 3, selected = 0, he
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
       <div style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column" }}>
-        <ListPopup title={title || titles(tabs)[held]} under={under} keyboard={keyboard} scrollTo={scrollTo} expanded={!scroll} onFit={setReal}>{children}</ListPopup>
+        <ListPopup title={title || titles(tabs)[held]} sub={sub} under={under} keyboard={keyboard} scrollTo={scrollTo} expanded={!scroll} onFit={setReal}>{children}</ListPopup>
       </div>
       {!scroll && real && real.rows < real.count && (
         <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
@@ -101,6 +113,15 @@ export function Screen({ width, height, keyboard = 0, tabs = 3, selected = 0, he
     </div>
   );
 }
+
+// The Tasty menu as Back opens it over the workspace: the same rows, no pressed logo, and under the title what going back
+// once more does.
+const inLang = (lang) => ({ t: (key, ...args) => sIn(SAMPLES, lang, key, ...args), ts: (key, ...args) => stIn(SAMPLES, lang, key, ...args) });
+function BackMenu({ width = PORTRAIT, height = TALL, lang = "en", pressed, ...screen }) {
+  const { t, ts } = inLang(lang);
+  return <div lang={lang}><Screen width={width} height={height} held={null} title="Tasty" sub={t("menu_exit_hint")} {...screen}><TastyMenu workspaces={2} pressed={pressed} t={t} ts={ts} /></Screen></div>;
+}
+const MENU_LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
 
 // Scroll positions for the lane states, in px from the top of a list of 48 high rows: snapped, so whole rows.
 const SCROLL_STATES = [[0, "At the top: rows below"], [192, "In the middle: rows above and below"], [100000, "At the end: rows above"]];
@@ -131,6 +152,26 @@ export function PopupMenuSection() {
           </Stage>
           <Prose k="popupTastyMenuNote" />
         </Spec>
+        <Spec id="popup-back-menu" title="Tasty menu, from Back" when={COPY.popupBackMenuWhen}>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Back over the workspace: the same rows, and under the title what Back does next"><BackMenu /></Cluster>
+            <Cluster label="From the logo: no second line, as Back only closes this one"><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenu workspaces={2} /></Screen></Cluster>
+            <Cluster label={`${s("menu_exit")} pressed`}><BackMenu pressed="exit" /></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            {MENU_LANGS.map(([lang, name]) => <Cluster key={lang} label={`${name}, 320 dp wide`}><BackMenu width={320} lang={lang} /></Cluster>)}
+          </Stage>
+          <SpecTable head={["Rule", "Value"]}
+            rows={[
+              ["Opens", "Back over the workspace with nothing open on top, whatever surface has focus: a terminal, Explorer or a viewer. The logo does not take its pressed ground"],
+              ["Rows", "The same rows in the same order as from the logo"],
+              [s("menu_exit"), "Last, in a group of its own, so it never sits beside a row tapped often. An ordinary row: no glyph, no danger ink. It ends the app at once, with no question, from either menu"],
+              ["Second line", `${s("menu_exit_hint")}: caption, text-secondary, inside the title row's height. Only in the menu Back opened. It is in the title and not on the ${s("menu_exit")} row because the title stays while the rows scroll, and on a phone that row is often out of view`],
+              ["Back", `In the menu Back opened: ends the app, as the ${s("menu_exit")} row does. In the menu the logo opened: closes the menu`],
+              ["Closing it", "A tap on the scrim, in both"],
+            ]} />
+          <Prose k="popupBackMenuNote" />
+        </Spec>
         <Spec id="popup-keyboard" title="With the on-screen keyboard open" when={COPY.popupKeyboardWhen}>
           <Stage eager variant="column" style={column}>
             <Cluster label={`Portrait ${PORTRAIT} by ${TALL}, keyboard ${KEYBOARD_PORTRAIT}: tab menu`}><Screen width={PORTRAIT} height={TALL} keyboard={KEYBOARD_PORTRAIT}><TabMenu index={1} count={3} /></Screen></Cluster>
@@ -157,8 +198,8 @@ export function PopupMenuSection() {
           <SpecTable head={["Part", "Ground", "Ink"]} mono={[1, 2]} rows={COLORS} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
-              ["Which menus", "Every menu on Android: a long press on a tab, and the logo"],
-              ["Opens", "Long press: when the long press is reached, with one haptic tick. The pressed target keeps its pressed ground while the popup is open. Logo: on tap"],
+              ["Which menus", "Every menu on Android: a long press on a tab, the logo, and Back over the workspace"],
+              ["Opens", "Long press: when the long press is reached, with one haptic tick. The pressed target keeps its pressed ground while the popup is open. Logo: on tap. Back: at once, with no pressed target"],
               ["Where", "Middle of the app window area that is free, over a scrim. Never at the finger"],
               ["On-screen keyboard", "Stays open and is not pushed away. The scrim stops at the keyboard, and the popup centres in the area above it"],
               ["Width", "android-popup-max-width, or the free width less two margins when that is narrower"],
@@ -166,12 +207,12 @@ export function PopupMenuSection() {
               ["Whole rows", "Every list item is one row unit, the Workspaces heading included. A group rule sits on the top edge of its first row and adds no height. Scrolling comes to rest on row edges, so no row is ever shown in part"],
               ["Rows out of view", "A scroll lane at the right of the list, android-popup-lane-width wide: a chevron at each end, lit in text-secondary when rows lie that way and text-disabled at that end, and a thumb between them. Shown the whole time the list can scroll. The rows give up the lane width; nothing covers a row"],
               ["Short area", "The same rules at every size, at least one whole row. Nothing special for a cramped screen: the keyboard, the window and the font scale are the user's, and the user changes them if the popup is too tight"],
-              ["Title", "What was pressed: the tab title, or Tasty for the logo. One line, ellipsis at the end. No close button"],
+              ["Title", "What was pressed: the tab title, or Tasty for the logo and for Back. One line, ellipsis at the end. No close button. A second line in caption size only in the Tasty menu Back opened"],
               ["Rows", "Full popup width, one line each, ellipsis at the end. A rule separates groups. A heading names a group when its rows are names, such as Workspaces"],
               ["Row not available", "Shown in place in text-disabled and not tappable. Never hidden, so rows keep their place"],
               ["Row in effect", "Semibold label and a check at the end, such as the workspace on screen"],
               ["Choosing", "A tap on a row runs it and closes the popup. Lifting the finger from the long press chooses nothing"],
-              ["Closing without a choice", "A tap on the scrim, or the system back"],
+              ["Closing without a choice", "A tap on the scrim, or the system back. In the Tasty menu that Back opened, Back ends the app instead, and the title's second line says so"],
               ["Under the scrim", "Inert while the popup is open"],
             ]} />
           <Prose k="popupValuesNote" />

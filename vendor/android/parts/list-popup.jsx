@@ -99,8 +99,9 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // an open on-screen keyboard in px, or 0: the keyboard stays where it is, outside the scrim, and the popup centres in
 // what is left above it. scrollTo puts the list at a scroll position, for specimens that show a scrolled list.
 // expanded: for the gallery, show every row and let the frame grow instead of scrolling. onFit reports what the app
-// would show in the frame's real free height: { count, rows }.
-export function ListPopup({ title, children, under, keyboard = 0, scrollTo = 0, expanded = false, onFit }) {
+// would show in the frame's real free height: { count, rows }. sub: a second line in the title row, inside its height,
+// for words that must stay in view while the rows scroll: what Back does in the Tasty menu that Back opened.
+export function ListPopup({ title, sub, children, under, keyboard = 0, scrollTo = 0, expanded = false, onFit }) {
   const area = useRef(null);
   const body = useRef(null);
   const [fit, setFit] = useState(null);
@@ -140,9 +141,10 @@ export function ListPopup({ title, children, under, keyboard = 0, scrollTo = 0, 
           <div role="menu" aria-label={title} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden", visibility: fit ? "visible" : "hidden" }}>
-            <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", alignItems: "center", padding: "0 var(--tasty-android-popup-padding-x)",
-              fontSize: "var(--tasty-android-popup-font-size)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
+            <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 var(--tasty-android-popup-padding-x)",
+              fontSize: "var(--tasty-android-popup-font-size)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+              {sub && <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-secondary)" }}>{sub}</span>}
             </div>
             <div style={{ display: "flex", flex: "none" }}>
               <div ref={body} onScroll={onScroll} data-popup-list="" style={{ flex: 1, minWidth: 0, height: fit ? `calc(${fit.rows} * var(--tasty-android-popup-row-height))` : undefined, overflowY: "auto",

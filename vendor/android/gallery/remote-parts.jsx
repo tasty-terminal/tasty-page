@@ -34,12 +34,16 @@ export function RemotePartsSection() {
             <Cluster label="Path line, cut at its start"><Strip><TitleRow title="Explorer" sub="/home/dev/projects/website/src/components/navigation/header" path actions={<TitleButton icon="refresh" label="Reload" />} more /></Strip></Cluster>
             <Cluster label="Long title, cut at its end"><Strip><TitleRow title="lab-gateway.internal.example.com" more /></Strip></Cluster>
             <Cluster label="Loading: the bar on the title row's edge"><Strip><TitleRow title={s("config_title")} actions={<TitleButton icon="check" label={s("config_save")} disabled />} busy={<ProgressBar />} /></Strip></Cluster>
+            <Cluster label="The first page of a page popup: Close in the back button's place"><Strip><TitleRow close title="build-box" sub="/home/dev/work/tasty" path actions={<TitleButton icon="refresh" label={s("git_reload")} />} /></Strip></Cluster>
             <Cluster label="Back pressed, Save not available"><Strip><TitleRow title={s("config_title")} pressed="back" actions={<TitleButton icon="check" label={s("config_save")} disabled />} /></Strip></Cluster>
           </Stage>
           <SpecTable head={TOKEN_HEAD} mono={[0, 1, 2]} rows={tokenRows(PAGE_FRAME_TOKENS)} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Back", "Every page under Remote has a back button at the start of the title row. It does what the system back does: one step back, and from Remote back to the workspace"],
+              ["Close", "Only on the first page of a page popup, which is Git: the close glyph in the back button's place, since no page comes before it. It does what the system back does there, and closes the popup. A page opened inside the popup has the back button"],
+              ["Page popup", "A page frame in a panel over a scrim: the window's free area less android-popup-margin on every side, at every size, with border-frame, radius and shadow-modal. It does not fit itself to its content"],
+              ["Surface", "Explorer and the viewers are not pages: their head is the same row with no button at its start, on bg-sidebar. The Remote surfaces section draws it"],
               ["Title", "One line, cut at its end. The page's name, or the host's alias on a host page"],
               ["Second line", "Optional, caption size, text-secondary. An alias is cut at its end; a path is drawn in the mono face and cut at its start, so its last folder stays in view"],
               ["Actions", "At most two glyph buttons, then More. A page with three or more actions keeps the most used one or two and puts the rest in the More list popup. Words never stand in the title row, so a longer language never pushes the title out"],
