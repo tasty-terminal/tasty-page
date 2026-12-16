@@ -423,7 +423,7 @@ export const STRINGS = {
   doc_link_open_explorer: { en: "Open in Explorer", note: "A row of the link list: opens Explorer at the folder the link names" },
   doc_link_copy: { en: "Copy link", note: "A row of the link list: copies the link as the document gives it" },
   doc_link_copy_path: { en: "Copy path", note: "A row of the link list: copies the whole path of the file or folder on the remote" },
-  doc_link_lost_body: { en: "Reconnecting clears this document from the screen and receives it again.", ja: "再接続すると、このドキュメントを画面から消して再受信します。", ko: "다시 연결하면 이 문서를 화면에서 지우고 다시 받습니다.", "zh-Hans": "重新连接时，会清除屏幕上显示的此文档并重新接收。", note: "In the band over a document when a link could not be followed because the document's connection is gone, above the Reconnect button" },
+  doc_link_reconnected: { en: "Reconnected. Tap the link again.", ja: "再接続しました。リンクをもう一度タップしてください。", ko: "재연결했습니다. 링크를 다시 탭하세요.", "zh-Hans": "已重新连接。再次点按链接。", note: "In a band over a document, after Reconnect opened its connection again. The link whose tap found the connection gone is not opened by itself" },
   doc_link_copied: { en: "Link copied" },
   doc_path_copied: { en: "Path copied" },
   doc_image_failed: { en: "Failed to load image", note: "Drawn inside the document, in place of an image that did not load. The desktop Markdown viewer's words" },

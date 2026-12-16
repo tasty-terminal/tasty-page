@@ -195,7 +195,7 @@ export function RemotePartsSection() {
               ["Which form", "Replace when the content cannot be shown. Band when the content stays. Reason inside a row or under a field"],
               ["Tone", "info, success, warning, error. The words say it; the glyph and hue repeat it"],
               ["Buttons", "None, one or two. Replace: stacked, full block width, the main one first and filled. Band: under the words, right-aligned, the main one last, wrapping to a new line when they do not fit. A button word is never cut"],
-              ["Closing a band", "A band for a past result (saved, copied, renamed, a sync that failed) has a close button. A band for a condition that still holds has none and goes when the condition goes. Closing changes nothing else"],
+              ["Closing a band", "A band for a past result (saved, copied, renamed, a sync that failed) has a close button. A band for a condition that still holds has none and goes when the condition goes. The band over a document whose connection is gone has one, as the document reads on without it. Closing changes nothing else"],
               ["Several bands", "Stack in the order they came, newest at the bottom, above the content"],
               ["Short feedback", "Saved, copied and the like are a success band, not a toast: the app has no toast, and a band stays until it is closed or the page is left"],
               ["Text sent by others", "Under the words, as a RemoteText"],
@@ -240,7 +240,7 @@ export function RemotePartsSection() {
             rows={[
               ["Labels", `${s("text_from_remote")}: what the remote sent. ${s("text_from_config")}: what was read from a config file. ${s("text_details")}: the reason text that comes with a failure inside the app`],
               ["Wrapping", "Long lines wrap; nothing scrolls sideways and no part of a line is hidden. The specimen breaks a line at any character. The app breaks where the system's text layout does: at a word boundary first, and inside a word longer than the row. It adds no character to make a break, so what is copied is what was sent"],
-              ["Length", "Eight lines show. More lines fold behind Show all, which opens the whole text in place; the block itself never scrolls"],
+              ["Length", "Eight lines show, or two in a band over a document. More lines fold behind Show all, which opens the whole text in place; the block itself never scrolls"],
               ["Selecting", "The text can be selected and copied with the system's long press"],
               ["Keeping", "Only while the screen is open"],
             ]} />

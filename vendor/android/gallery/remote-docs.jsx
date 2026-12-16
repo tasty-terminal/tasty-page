@@ -5,13 +5,13 @@
 import React, { useContext } from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { Icon } from "../../components/index.js";
-import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
+import { Band, FrameButton, Reason, Replace } from "../parts/feedback.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
-import { ProgressBlock } from "../parts/progress.jsx";
+import { ProgressBar, ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { OverPage, Phone, STDERR, Surface, SurfaceFocus, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { LONG_STDERR, OverPage, Phone, STDERR, Surface, SurfaceFocus, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { ENTRIES, FOLDER } from "./remote-files.jsx";
 import { Bar } from "../parts/tab-bar.jsx";
@@ -219,7 +219,8 @@ export function DocPage({ name = README.name, path, tabs, focused, bands = null,
 }
 
 // The bands. kinds: the kinds observed, in the fixed order of ALL_KINDS. The bands sit under the head, over the
-// document, in this order: blocked, emptied, the result of a link. Each can be closed.
+// document, in this order: blocked, emptied, the connection, the result of a link. Each can be closed, except a
+// connection band while the connection opens.
 function BlockedBand({ kinds, t = s }) {
   const lines = ALL_KINDS.filter((k) => kinds.includes(k));
   return (
@@ -234,20 +235,57 @@ const blockedKinds = BLOCKED.map(([, k]) => k);
 const copiedBand = (key, t = s) => <Band tone="success" text={t(key)} closable />;
 const LinkText = ({ link }) => <span style={{ ...mono, overflowWrap: "anywhere" }}>{link}</span>;
 const linkFailedBand = (title, link) => <Band tone="error" title={title} text={<LinkText link={link} />} closable />;
-// The same when the document's connection is gone, whatever ended it: Reconnect, and before it what that does to the
-// document. network: there is one. Without one Reconnect stays in place, not available, as in every connection state.
+// The connection band: the document's connection is gone, and a tapped link needed it. Reconnect opens the connection
+// again and the document stays, so every later state is this same band, in the same place, with other words. network:
+// there is one. Without one Reconnect stays in place, not available, and a reason says why.
 export const linkLostBand = (link, t = s, network = true) => (
   <Band tone="error" title={t("file_lost")} text={<LinkText link={link} />} closable
-    detail={<span style={{ fontSize: v("font-size-body"), lineHeight: v("line-height-ui"), color: v("text-secondary") }}>{t("doc_link_lost_body")}</span>}
+    detail={!network && <Reason tone="warning">{t("conn_no_network_title")}</Reason>}
     actions={<FrameButton label={t("btn_reconnect")} disabled={!network} />} />
 );
+const bandButton = (t, key, props) => <FrameButton label={t(key)} {...props} />;
+const bandText = (t, key, lines, open) => <RemoteText label={t(key)} lines={lines} fold={2} open={open} showAll={(n) => t("text_show_all", n)} showLess={t("text_show_less")} />;
+// The states after Reconnect. Under way: the bar on the band's edge and Cancel last, no close. Ended: a close, and the
+// button the same failure has on a Replace.
+const RECONNECT = {
+  opening: (t) => ({ tone: "info", title: t("conn_opening", "build-box"), busy: true, actions: bandButton(t, "btn_cancel") }),
+  queued: (t) => ({ tone: "info", title: t("conn_queued_title"), text: t("conn_queued_body", t("conn_owner_git"), "nas"), busy: true, actions: <>{bandButton(t, "btn_cancel_other")}{bandButton(t, "btn_cancel")}</> }),
+  wait: (t) => ({ tone: "warning", title: t("conn_no_network_title"), text: t("conn_no_network_wait"), busy: true, actions: bandButton(t, "btn_cancel") }),
+  done: (t) => ({ tone: "success", text: t("doc_link_reconnected"), closable: true }),
+  noNetwork: (t) => ({ tone: "warning", title: t("conn_no_network_title"), text: t("conn_no_network_closed"), closable: true, actions: bandButton(t, "btn_reconnect", { disabled: true }) }),
+  networkBack: (t) => ({ tone: "info", title: t("conn_reopenable_title"), text: t("conn_network_back_body"), closable: true, actions: bandButton(t, "btn_reconnect") }),
+  networkChanged: (t) => ({ tone: "warning", title: t("conn_network_changed_title"), closable: true, actions: bandButton(t, "btn_reconnect") }),
+  failed: (t) => ({ tone: "error", title: t("conn_auth_failed"), detail: bandText(t, "text_from_remote", LONG_STDERR), closable: true, actions: bandButton(t, "btn_try_again") }),
+  failedOpen: (t) => ({ tone: "error", title: t("conn_auth_failed"), detail: bandText(t, "text_from_remote", LONG_STDERR, true), closable: true, actions: bandButton(t, "btn_try_again") }),
+  hostKey: (t) => ({ tone: "error", title: t("conn_host_key_unknown"), text: t("conn_host_key_unknown_body"), closable: true, actions: bandButton(t, "btn_try_again") }),
+  refused: (t) => ({ tone: "error", title: t("file_subsystem"), text: t("file_subsystem_body"), closable: true }),
+};
+export function ReconnectBand({ state, t = s }) {
+  const { busy, ...props } = RECONNECT[state](t);
+  return <Band {...props} busy={busy && <ProgressBar />} />;
+}
+// [frame, label, state]. The document under each is the one shown before Reconnect, at the same scroll.
+const RECONNECT_FRAMES = [
+  ["doc-reconnect-opening", "After Reconnect: opening. The document stays, scrolls and takes taps", "opening"],
+  ["doc-reconnect-queued", "In line behind another screen: its name and host, and both cancels", "queued"],
+  ["doc-reconnect-no-network-wait", "No network while opening: waiting for one", "wait"],
+  ["doc-reconnect-done", "Connected: the band says so until it is closed or a link's list opens. The link is not opened by itself", "done"],
+  ["doc-reconnect-failed", "Authentication failed: two lines of what the remote sent, the rest behind Show all", "failed"],
+  ["doc-reconnect-failed-open", "Show all opened. In the app the bands take at most half of the height under the head and scroll there", "failedOpen"],
+  ["doc-reconnect-host-key", "A failure with a body and no text from others, here a host key that was not accepted", "hostKey"],
+  ["doc-reconnect-no-button", "A failure another try does not mend, here an SFTP request refused: no button, only the close", "refused"],
+  ["doc-reconnect-no-network", "Ended with no network: Reconnect waits for one", "noNetwork"],
+  ["doc-reconnect-network-back", "A network is back, the band still there", "networkBack"],
+  ["doc-reconnect-network-changed", "Ended by a change of network", "networkChanged"],
+];
 
 // The list a tapped link opens over the document (P2 list popup, unchanged): its title is the link as the document gives
 // it, one line cut at its end; its rows are the kind's, in order. off: rows that cannot run for this link, disabled in place.
-// bands: over the document under the list, such as the failure band of a path that could not be followed.
-export function LinkList({ link, kind, off = [], bands = null, lang, t = s }) {
+// bands: over the document under the list, such as the failure band of a path that could not be followed. sub: a second
+// title line, for a link that needs the connection while it opens.
+export function LinkList({ link, kind, off = [], bands = null, sub, lang, t = s }) {
   return (
-    <OverPage kind="list" lang={lang} title={link} page={<DocPage t={t} bands={bands} />}>
+    <OverPage kind="list" lang={lang} title={link} sub={sub} page={<DocPage t={t} bands={bands} />}>
       {LINK_ROWS[kind].map((k) => <ListPopupRow key={k} label={t(k)} disabled={off.includes(k)} />)}
     </OverPage>
   );
@@ -306,10 +344,12 @@ function DocPages({ lang }) {
   return (
     <>
       <Phone lang={lang}>
-        <DocPage t={t} bands={<><BlockedBand kinds={ALL_KINDS} t={t} />{emptiedBand(t)}{copiedBand("doc_link_copied", t)}{copiedBand("doc_path_copied", t)}{linkFailedBand(t("file_not_found"), GONE_LINK)}{linkLostBand(FILE_LINK, t)}</>}>
+        <DocPage t={t} bands={<><BlockedBand kinds={ALL_KINDS} t={t} />{emptiedBand(t)}{copiedBand("doc_link_copied", t)}{copiedBand("doc_path_copied", t)}{linkFailedBand(t("file_not_found"), GONE_LINK)}{linkLostBand(FILE_LINK, t, false)}</>}>
           <Readme t={t} images={failedImages(BLOCKED, t)} />
         </DocPage>
       </Phone>
+      {["opening", "queued", "wait", "done", "failed"].map((state) => <Phone key={state} lang={lang}><DocPage t={t} bands={<ReconnectBand state={state} t={t} />}><DocStand label={README.name} /></DocPage></Phone>)}
+      <LinkList lang={lang} t={t} link={GONE_LINK} sub={t("conn_queued_title")} kind="failed" bands={<ReconnectBand state="queued" t={t} />} />
       <LinkList lang={lang} t={t} link={LONG_LINK} kind="web" />
       <LinkList lang={lang} t={t} link={HEADING_LINK} kind="target" />
       <LinkList lang={lang} t={t} link={TOP_LINK} kind="top" />
@@ -414,10 +454,10 @@ export function RemoteDocsSection() {
             <View name="doc-link-conn-failed" label="The document's connection is gone: the same list, and a band that also has Reconnect; the document stays. The same band when the connection was lost and when Tasty had closed it, such as in the background">
               <LinkList link={FILE_LINK} kind="failed" bands={linkLostBand(FILE_LINK)} />
             </View>
-            <View name="doc-link-conn-failed-band" label="The list closed: the band stays over the document until it is closed, another link gives a result, or Reconnect is tapped">
+            <View name="doc-link-conn-failed-band" label="The list closed: the band stays over the document until it is closed or Reconnect is tapped. Reconnect opens the connection alone: the document and its scroll stay">
               <Phone><DocPage bands={linkLostBand(FILE_LINK)} /></Phone>
             </View>
-            <View name="doc-link-conn-failed-no-network" label="The same with no network: Reconnect is not available until one is back, so a tap cannot clear a document that cannot be received">
+            <View name="doc-link-conn-failed-no-network" label="The same with no network: Reconnect is not available until one is back, and the reason stands over it">
               <Phone><DocPage bands={linkLostBand(FILE_LINK, s, false)} /></Phone>
             </View>
           </Views>
@@ -425,7 +465,7 @@ export function RemoteDocsSection() {
             rows={[
               ["Head", "The surface head, as on the image viewer: the host's alias, and under it the file's whole path in mono cut at its start, so the name stays. The tab has the name. No back button and no action: the request gives the viewer none, so there is no reload, find or share"],
               ["Document", "Everything under the head and the bands, in a WebView that scrolls up and down. A Markdown document is drawn with Tasty's document style below; an HTML or SVG document with its own"],
-              ["Bands", "Under the head, over the document, in this order: what was blocked, what was left empty, the result of a link (copied, or a path that could not be followed, which shows under that link's list and stays when the list closes). They push the document down and do not cover it; the document keeps its scroll. Each can be closed. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23). A link's result is one band: the next result takes its place"],
+              ["Bands", "Under the head, over the document, in this order: what was blocked, what was left empty, the connection (gone when a link needed it, opening again, and how that ended: the Reconnect section below), the result of a link (copied, or a path that could not be followed, which shows under that link's list and stays when the list closes). They push the document down and do not cover it; the document keeps its scroll. Together they take at most half of the height under the head; past that they scroll there, so half of the document is always in view. Each can be closed, except the connection's while it opens. A closed band shows again only when a new kind is added to it (decided 2026-12-04, C23). A link's result is one band: the next result takes its place. The connection is one band of its own, so Link copied does not take Reconnect away"],
               ["Blocked", `${s("doc_blocked_title")}. The kinds the app observed, one line each, in a fixed order: ${ALL_KINDS.map((k) => s(k)).join("; ")}. No count, even of what was observed: a request the WebView refused on its own never reaches the app, so a count would read as all of them. A request the app did not observe adds nothing: with none observed, there is no band (doc-maybe-blocked)`],
               ["Left empty", `${s("doc_emptied_title")}, with both limits, ${SUB_FILES} files and ${SUB_BYTES}, whichever was passed. The document stays; every file it asks for after that gets an empty answer`],
               ["An image that did not load", `Inside a Markdown document, by when its failure is known. Known when the document is drawn, from the address alone (an address on the web, another kind of address, a file outside the folder, a file other than images, styles and fonts): the desktop's failed image box in the image's place, ${s("doc_image_failed")}, the image glyph and the address as the document gives it, written into the document as it is drawn. Known only once the image is asked for (a file Tasty could not confirm is in the folder, one that could not be read, one left empty, one lost with the connection): the failed image cell, which is Tasty's placeholder image below at one android-doc-placeholder-cell square when the document gives the image no size, and filling the size it gives otherwise; no words and no address, as it is an image and its words could neither wrap nor follow the font size setting. The bands say why, and a lost one has none. In an HTML or SVG document, an image lost with the connection (an img, an SVG image, a CSS background image) gets Tasty's placeholder image in the place the document gives it: the code ground, a dashed danger edge and the image glyph every android-doc-placeholder-cell cell, no words (doc-shown-lost-html). Any other missing image there shows what the WebView shows`],
@@ -446,7 +486,7 @@ export function RemoteDocsSection() {
               ["A path that is a file with no viewer, or a special file such as a socket or a device", `${s("doc_link_open")}, ${s("doc_link_show_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `${s("doc_link_open")} is disabled (doc-link-file-no-viewer)`],
               ["A path that is a folder", `${s("doc_link_open_explorer")}, ${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "All three run"],
               ["A path that is not there or cannot be read", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, "The kind is not known, so the list holds the two copies, which need no kind. Over the document, an error band: the SFTP failure's words, as Explorer gives them, such as Not found or Permission denied, over the link as the document gives it (doc-link-not-found)"],
-              ["A path whose stat ends in a connection failure", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The same list, and the same band with that failure's words; the document stays. When the failure leaves the document with no connection, or Tasty had closed it, the band says ${s("file_lost")}, then ${s("doc_link_lost_body")}, and has ${s("btn_reconnect")} (doc-link-conn-failed, doc-link-conn-failed-band). When the connection still holds, such as no answer in time, it has no button: tapping the link asks again`],
+              ["A path whose stat ends in a connection failure", `${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The same list, and the same band with that failure's words; the document stays. When the failure leaves the document with no connection, or Tasty had closed it, the band is the connection's: ${s("file_lost")} over the link, with ${s("btn_reconnect")} (doc-link-conn-failed, doc-link-conn-failed-band). When the connection still holds, such as no answer in time, it has no button: tapping the link asks again`],
             ]} />
           <SpecTable head={["Link rule", "Value"]}
             rows={[
@@ -456,9 +496,47 @@ export function RemoteDocsSection() {
               [`${s("doc_link_show_explorer")}, ${s("doc_link_open_explorer")}`, "Explorer at the folder that holds the file, or at the folder, in a new tab"],
               [`${s("doc_link_open_browser")}, ${s("doc_link_open_app")}`, "The link goes to the device, which opens the browser or the app for it; the viewer stays"],
               [`${s("doc_link_copy")}, ${s("doc_link_copy_path")}`, `The link as the document gives it, with its relative path and #name, or the file's or folder's whole path on the remote. Then a band over the document: ${s("doc_link_copied")} or ${s("doc_path_copied")} (doc-link-copied)`],
-              [`${s("btn_reconnect")} on the band`, `The document's place turns into the receiving block and the whole document is received on a new connection; the band and every other band go with the document shown before. A failure takes the document's place, as in the states below. The link is not opened again. ${s("doc_link_lost_body")} says so before the tap, because a shown document otherwise stays whatever happens to its connection (decided 2026-12-04, C22). Closing the band keeps the document. Not available while there is no network (doc-link-conn-failed-no-network)`],
+              [`${s("btn_reconnect")} on the band`, "Decided 2026-12-16: opens the document's connection again and nothing else. The document, its scroll and the other bands stay, nothing is received again, and the link is not opened by itself. The Reconnect section below gives the band for each state. Closing the band keeps the document, and the next link that needs the connection shows it again. Not available while there is no network (doc-link-conn-failed-no-network)"],
             ]} />
           <Prose k="remoteDocNote" />
+        </Spec>
+
+        <Spec id="remote-doc-reconnect" title="Document viewer: Reconnect" when={COPY.remoteDocReconnectWhen}>
+          <Views>
+            {RECONNECT_FRAMES.map(([name, label, state]) => <View key={name} name={name} label={label}><Phone><DocPage bands={<ReconnectBand state={state} />} /></Phone></View>)}
+            <View name="doc-reconnect-link" label="A link that needs the connection, tapped while it opens: its list with the two copies, and the title's second line says what is under way">
+              <LinkList link={GONE_LINK} sub={s("conn_opening", "build-box")} kind="failed" bands={<ReconnectBand state="opening" />} />
+            </View>
+            <View name="doc-reconnect-copied" label="Copy link from that list: its band comes under the connection's, which stays with Cancel">
+              <Phone><DocPage bands={<><ReconnectBand state="opening" />{copiedBand("doc_link_copied")}</>} /></Phone>
+            </View>
+          </Views>
+          <SpecTable head={["State", "Frame", "Band", "Words", "Buttons", "Close"]} mono={[1, 3]}
+            rows={[
+              ["Connection gone, found by a tapped link", "doc-link-conn-failed-band", "Error, with the link", "file_lost", "Reconnect", "Yes"],
+              ["The same, no network", "doc-link-conn-failed-no-network", "Error, with the link and a reason", "file_lost, conn_no_network_title", "Reconnect, not available until a network is back", "Yes"],
+              ["Opening", "doc-reconnect-opening", "Info, the bar on its bottom edge", "conn_opening", "Cancel", "No"],
+              ["In line behind another connection", "doc-reconnect-queued", "Info, the bar", "conn_queued_title, conn_queued_body, conn_owner_*", "Cancel other, Cancel", "No"],
+              ["No network, waiting", "doc-reconnect-no-network-wait", "Warning, the bar", "conn_no_network_title, conn_no_network_wait", "Cancel", "No"],
+              ["Connected", "doc-reconnect-done", "Success, one line", "doc_link_reconnected", "None", "Yes; it also goes when a link's list opens, and when the connection is lost again"],
+              ["Cancelled", "As before Reconnect: doc-link-conn-failed-band", "The first row's band comes back, with its link", "file_lost", "Reconnect", "Yes"],
+              ["Authentication failed, could not connect, and every other SSH or SFTP cause", "doc-reconnect-failed, doc-reconnect-host-key, doc-reconnect-no-button", "Error", "The cause's title and body, as Explorer's frames of the same causes", "The one the cause has there: Try again, Reconnect, Ask for permission, Open settings, Go to Remote, or none", "Yes"],
+              ["No network, closed", "doc-reconnect-no-network", "Warning", "conn_no_network_title, conn_no_network_closed", "Reconnect, not available until a network is back", "Yes"],
+              ["A network is back", "doc-reconnect-network-back", "Info, in place of the band above", "conn_reopenable_title, conn_network_back_body", "Reconnect", "Yes"],
+              ["The network changed", "doc-reconnect-network-changed", "Warning", "conn_network_changed_title", "Reconnect", "Yes"],
+            ]} />
+          <SpecTable head={["Rule", "Value"]}
+            rows={[
+              ["One band", "Every state is the connection's one band, in one place under the head. The next state takes the place of the last; nothing is stacked and no popup opens for it. The questions a connection asks, a password or a host key, are their own popups over the workspace"],
+              ["Progress", "The bar without a value: opening has no amount to count. It runs on the band's bottom edge, as on a title row"],
+              ["No close while opening", "A closed band would hide a connection that is still opening, and its Cancel. Cancel comes last, so it keeps its place when the line ends and opening starts"],
+              ["The link", "Only the band that says the connection is gone has it, as that tap's result. Opening and its failures are about the host, and the link there would read as about to open"],
+              ["A failure's words", "Title and body in full. Text from the remote, SSH config or Details shows two lines, and the rest folds behind Show all, not eight lines as on a Replace: the document is to stay in view"],
+              ["After a failure is closed", "The document stays with no band. The next link that needs the connection shows the band with Reconnect, also after a cause that has no button"],
+              ["Another link while opening", "A place in this document, the web and the copies work as ever. A link that needs the connection opens the list of a link that could not be followed, Copy link and Copy path, with a second line in the title: the words of the band's first line. The band does not change and no failure is added. When the connection opens, an open list stays as it is, and the next tap gives the whole list"],
+              ["The document", "It is not dimmed, and nothing on it says that it has no connection. A band that comes, grows or goes moves the document's top edge, not its scroll. Images that failed stay failed"],
+            ]} />
+          <Prose k="remoteDocReconnectNote" />
         </Spec>
 
         <Spec id="remote-doc-style" title="Document viewer: Markdown style" when={COPY.remoteDocStyleWhen}>
@@ -556,7 +634,8 @@ export function RemoteDocsSection() {
               ["Subresources past the limit", "doc-emptied, doc-blocked-emptied", "doc_emptied_title, doc_emptied_body; the cells have no words", "Close on the band"],
               ["A tapped link (decided 2026-12-04, C20)", "doc-link-web, doc-link-web-long, doc-link-target, doc-link-target-missing, doc-link-top, doc-link-self-path, doc-link-app, doc-link-other, doc-link-file-list, doc-link-file-no-viewer, doc-link-folder", "doc_link_open_browser, doc_link_open_app, doc_link_go_target, doc_link_go_top, doc_link_open, doc_link_show_explorer, doc_link_open_explorer, doc_link_copy, doc_link_copy_path", "The list's rows; the scrim and Back close it"],
               ["Open on a file of the same remote", "doc-link-file: it opens in its viewer, in a new tab", "As opening from Explorer", "As opening from Explorer"],
-              ["A link's result", "doc-link-copied, doc-link-not-found, doc-link-conn-failed, doc-link-conn-failed-band, doc-link-conn-failed-no-network", "doc_link_copied, doc_path_copied; the SFTP and connection failure words; doc_link_lost_body", "Close on the band; Reconnect too when the document's connection is gone"],
+              ["A link's result", "doc-link-copied, doc-link-not-found", "doc_link_copied, doc_path_copied; the SFTP failure words", "Close on the band"],
+              ["The connection, when a link needs it", "doc-link-conn-failed, doc-link-conn-failed-band, doc-link-conn-failed-no-network, and the frames of the Reconnect section", "file_lost, the connection words, doc_link_reconnected", "As the Reconnect section's table"],
               ["Opening, another connection in front", "doc-conn-opening, doc-conn-queued", "conn_opening, conn_queued_title, conn_queued_body", "Cancel; Cancel other when in line"],
               ["Cancelled", "doc-conn-cancelled: Cancel closes the surface, and its tab when nothing else is in it. No band", "None", "None: the surface is closed"],
               ["Closed in the background", "doc-conn-background", "conn_reopenable_title, conn_background_body", "None: reopens once on return"],
@@ -576,8 +655,8 @@ export function RemoteDocsSection() {
             ]} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
-              ["Form", "As the image viewer: a state that stops the transfer takes the receiving block's place, as a progress block or a Replace; waiting for a network and the hint that the connection may be lost are bands over the receiving block, which stays. Reconnect and Try again receive the document again"],
-              ["Once shown", "Decided 2026-12-04 (C22): the document stays whatever happens to the connection; only Reconnect on a link's band, which says so, clears it. What it still loads, such as an image further down, goes through the same connection. When that connection is lost, each of them that has a place on the page shows a loading error there: in a Markdown document the failed image cell; in an HTML or SVG document, an img, an SVG image or a CSS background image gets Tasty's placeholder image in answer, so the WebView draws it in the place the document gives it and never leaves the place empty. The placeholder has no size or ratio of its own, so an img or SVG image, and a background with any size, cover or contain, stretch it to the place; its glyph repeats every android-doc-placeholder-cell cell from its top left, so a background that the document repeats, crops or moves still shows a whole glyph in any part at least one cell wide and high, and a smaller part shows the code ground and the dashed edge. A style sheet or a font has no place of its own: its loss shows nothing, and the document stays as the WebView draws it without it. The blocked band does not grow for any of them, as it names what Tasty refused; a read that fails while the connection holds is still a blocked kind, Files that could not be read, for an image, a style sheet or a font alike"],
+              ["Form", "As the image viewer: a state that stops the transfer takes the receiving block's place, as a progress block or a Replace; waiting for a network and the hint that the connection may be lost are bands over the receiving block, which stays. In these frames no document is shown yet, so Reconnect and Try again receive it; on a band over a shown document they open the connection alone"],
+              ["Once shown", "Decided 2026-12-04 (C22): the document stays whatever happens to the connection, and also while Reconnect opens it again and when that fails (decided 2026-12-16). What it still loads, such as an image further down, goes through the same connection. When that connection is lost, each of them that has a place on the page shows a loading error there: in a Markdown document the failed image cell; in an HTML or SVG document, an img, an SVG image or a CSS background image gets Tasty's placeholder image in answer, so the WebView draws it in the place the document gives it and never leaves the place empty. The placeholder has no size or ratio of its own, so an img or SVG image, and a background with any size, cover or contain, stretch it to the place; its glyph repeats every android-doc-placeholder-cell cell from its top left, so a background that the document repeats, crops or moves still shows a whole glyph in any part at least one cell wide and high, and a smaller part shows the code ground and the dashed edge. A style sheet or a font has no place of its own: its loss shows nothing, and the document stays as the WebView draws it without it. The blocked band does not grow for any of them, as it names what Tasty refused; a read that fails while the connection holds is still a blocked kind, Files that could not be read, for an image, a style sheet or a font alike"],
             ]} />
           <Prose k="remoteDocStatesNote" />
         </Spec>
@@ -591,8 +670,8 @@ export function RemoteDocsSection() {
           <SpecTable head={["Spot", "Rule"]}
             rows={[
               ["Head", "The alias is one line cut at its end; the path under it is cut at its start. Both are values"],
-              ["Bands", "Words wrap; each kind is its own line and wraps too. The close button keeps its place"],
-              ["Link list", "The list popup's rules, unchanged: the title is the link, a value, on one line cut at its end; each row is one line. No row is cut in any language here. The link in a failure band breaks anywhere and is never cut; under it the words about Reconnect wrap, and the button keeps its whole word"],
+              ["Bands", "Words wrap; each kind is its own line and wraps too. The close button keeps its place. The second title line of a link's list is one line, cut at its end"],
+              ["Link list", "The list popup's rules, unchanged: the title is the link, a value, on one line cut at its end; each row is one line. No row is cut in any language here. The link in a failure band breaks anywhere and is never cut; the words of the connection band wrap, and its buttons keep their whole words and take a second line when they do not fit"],
               ["Failed image box", "Known when the document is drawn (an address on the web, another kind of address, a file outside the folder, a file of another type): written into the document, so the words and the address wrap inside the box, which is never wider than the column"],
               ["Failed image cell", "Known only once the image is asked for (not confirmed in the folder, not read, left empty, lost with the connection): an image with no words, so nothing to wrap or cut in any language"],
               ["Replace and receiving block", "Title and body wrap, centred. Buttons are full width, words wrap inside"],

@@ -80,7 +80,8 @@ export function Replace({ tone = "error", glyph, title, body, detail, actions })
 // Band. title: an optional first line in semibold. closable: a past result the user can close. actions: FrameButtons.
 // detail: more text under the words, or a RemoteText. The close button stands beside the title and the words only: detail
 // and actions run under it to the band's inset, so in a narrow split they keep the width they need.
-export function Band({ tone = "info", title, text, detail, actions, closable, closePressed }) {
+// busy: a ProgressBar on the band's bottom edge, while what the band names is under way.
+export function Band({ tone = "info", title, text, detail, actions, closable, closePressed, busy = null }) {
   const [name, ink, edge] = TONES[tone];
   return (
     <div role={tone === "error" || tone === "warning" ? "alert" : "status"}
@@ -104,6 +105,7 @@ export function Band({ tone = "info", title, text, detail, actions, closable, cl
           <Icon name="close" size={v("icon-size-md")} />
         </span>
       )}
+      {busy && <div style={{ position: "absolute", left: 0, right: 0, bottom: `calc(-1 * ${v("border-width")})` }}>{busy}</div>}
     </div>
   );
 }

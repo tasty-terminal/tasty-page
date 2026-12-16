@@ -25,7 +25,8 @@ export const REMOTE_TEXT_TOKENS = [
 
 // label: where the text came from. lines: the text, one string per line. open: show every line. pressed: the Show all row.
 // showAll: the row's words for a count of shown lines; showLess: its words when open. In English unless given.
-export function RemoteText({ label, lines, open = false, pressed, showAll = (n) => s("text_show_all", n), showLess = s("text_show_less") }) {
+// fold: the lines shown while folded; two in a band over a document, which is to stay in view.
+export function RemoteText({ label, lines, fold = FOLDED_LINES, open = false, pressed, showAll = (n) => s("text_show_all", n), showLess = s("text_show_less") }) {
   const text = useRef(null);
   // Shown lines: the source line count until the page measures the wrapped rows.
   const [rows, setRows] = useState(lines.length);
@@ -34,14 +35,14 @@ export function RemoteText({ label, lines, open = false, pressed, showAll = (n) 
     const row = parseFloat(getComputedStyle(el).lineHeight);
     if (row > 0) setRows(Math.round(el.scrollHeight / row));
   }, [lines]);
-  const tall = rows > FOLDED_LINES;
+  const tall = rows > fold;
   const folded = !open && tall;
   const lineBox = `calc(${v("font-size-caption")} * ${v("line-height-ui")})`;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: v("space-xs") }}>
       <span style={{ fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), fontWeight: v("font-weight-semibold"), color: v("text-secondary") }}>{label}</span>
       <div style={{ boxSizing: "content-box", padding: v("space-sm"), background: v("bg-sidebar"), border: `${v("border-width")} solid ${v("border-default")}`, borderRadius: v("radius") }}>
-        <div ref={text} data-remote-text="" style={{ overflow: "hidden", maxHeight: folded ? `calc(${FOLDED_LINES} * ${lineBox})` : undefined,
+        <div ref={text} data-remote-text="" style={{ overflow: "hidden", maxHeight: folded ? `calc(${fold} * ${lineBox})` : undefined,
           fontFamily: v("font-mono"), fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), color: v("text-secondary"),
           whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "text" }}>
           {lines.map((l, i) => <div key={i}>{l || " "}</div>)}

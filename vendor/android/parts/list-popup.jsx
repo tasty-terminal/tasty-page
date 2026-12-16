@@ -100,7 +100,8 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // what is left above it. scrollTo puts the list at a scroll position, for specimens that show a scrolled list.
 // expanded: for the gallery, show every row and let the frame grow instead of scrolling. onFit reports what the app
 // would show in the frame's real free height: { count, rows }. sub: a second line in the title row, inside its height,
-// for words that must stay in view while the rows scroll: what Back does in the Tasty menu that Back opened.
+// for words that must stay in view while the rows scroll: what Back does in the Tasty menu that Back opened, or why a link's list
+// has no Open while the connection opens.
 export function ListPopup({ title, sub, children, under, keyboard = 0, scrollTo = 0, expanded = false, onFit }) {
   const area = useRef(null);
   const body = useRef(null);

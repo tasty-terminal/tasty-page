@@ -137,8 +137,8 @@ export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = 
 
 // A popup over a page. page: the page under the scrim. kind: "input" for an InputPopup (a field or a confirmation),
 // "list" for a ListPopup. For a list, children are its rows; for an input, children are the field or the body and
-// actions the buttons.
-export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, actions, keyboard = 0, lang, children }) {
+// actions the buttons. sub: a list's second title line.
+export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, sub, actions, keyboard = 0, lang, children }) {
   const [real, setReal] = useState(null);
   const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}><ScreenWidth.Provider value={width}>{page}</ScreenWidth.Provider></div>;
   const tall = real && ((kind === "list" && real.rows < real.count) || (kind === "input" && !real.fits));
@@ -146,7 +146,7 @@ export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "i
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
       <div lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         {kind === "list"
-          ? <ListPopup title={title} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
+          ? <ListPopup title={title} sub={sub} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
           : <InputPopup title={title} under={under} keyboard={keyboard} expanded onFit={setReal} actions={actions}>{children}</InputPopup>}
       </div>
       {tall && <span style={caption}>Shown in full. In the app at {width} by {height}, the popup is taller than the space, as the Popup menus and Rename tab sections show.</span>}

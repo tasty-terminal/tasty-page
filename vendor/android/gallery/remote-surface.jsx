@@ -11,7 +11,7 @@ import { Bar } from "../parts/tab-bar.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { PHONE, PHONE_HEIGHT, Phone, ScreenWidth, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
-import { DocPage, DocStand, FILE_LINK, linkLostBand } from "./remote-docs.jsx";
+import { DocPage, DocStand, FILE_LINK, ReconnectBand, linkLostBand } from "./remote-docs.jsx";
 import { ENTRIES, ExplorerPage, ImagePage, Picture } from "./remote-files.jsx";
 import { Terminal } from "./tab-bar.jsx";
 
@@ -49,6 +49,7 @@ const image = (focused) => <ImagePage focused={focused} />;
 // An image smaller than its area, so the bed around it shows.
 const small = (focused) => <ImagePage focused={focused} name="favicon.ico" info={[64, 64, "1.4 KiB"]} picture={<Picture style={{ width: `calc(4 * ${v("space-lg")})`, aspectRatio: "1 / 1" }} />} />;
 const docLost = (focused) => <DocPage focused={focused} bands={linkLostBand(FILE_LINK)} />;
+const docQueued = (focused) => <DocPage focused={focused} bands={<ReconnectBand state="queued" />} />;
 const receiving = (focused) => <DocPage focused={focused} name="trace.md"><ProgressBlock title={s("recv_title")} body={s("recv_amount_unknown", "2.6 MiB")} actions={<FrameButton block label={s("btn_cancel")} />} /></DocPage>;
 const lost = (focused) => <ExplorerPage focused={focused} off><Replace tone="error" title={s("file_lost")} actions={<FrameButton block primary label={s("btn_reconnect")} />} /></ExplorerPage>;
 
@@ -116,6 +117,7 @@ export function RemoteSurfaceSection() {
           <Views>
             <View name="surface-narrow-states" label="Receiving, and a lost connection, in half of a phone"><Split dir="row" focus={1} tab="tasty">{[receiving, lost]}</Split></View>
             <View name="surface-narrow-band" label="The band of a link whose connection is gone, in half of a phone"><Split dir="row" focus={0} tab="README.md">{[docLost, terminal]}</Split></View>
+            <View name="surface-narrow-reconnect" label="Reconnecting in line, in half of a phone: the two cancels take a line each"><Split dir="row" focus={0} tab="README.md">{[docQueued, terminal]}</Split></View>
           </Views>
           <SpecTable head={["Spot", "Rule"]}
             rows={[
@@ -123,7 +125,7 @@ export function RemoteSurfaceSection() {
               ["Rows", "The list row's rules, unchanged: one row unit, the name cut at its end, then the detail line"],
               ["Document", "The text takes the surface's width less the two insets. A wide table or code block scrolls in its own box, as at any width"],
               ["Image", "Fitted to the area that is left. In the info row the zoom keeps its whole width and the dimensions give way"],
-              ["Bands, Replace, receiving", "Words wrap and the block scrolls with the content. Buttons keep their whole word"],
+              ["Bands, Replace, receiving", "Words wrap. They scroll with the content, except bands over a document: those stand above it and take at most half of the height under the head, then scroll there. Buttons keep their whole word"],
               ["No smaller form", "Nothing is hidden or moved by width. A surface that is too narrow is the user's split, and the user moves the line"],
             ]} />
         </Spec>
