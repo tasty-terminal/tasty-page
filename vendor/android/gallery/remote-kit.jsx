@@ -35,7 +35,7 @@ const caption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tast
 // The width of the screen a frame draws, for the tab bar a surface stands under, or null where the bar is drawn once for
 // several surfaces (a split). A surface in a frame draws the bar of its pane, so its free height is the app's.
 export const ScreenWidth = createContext(null);
-// Whether the surface has focus, for what is drawn inside it, such as a document's bed and table rows.
+// Whether the surface has focus, for what is drawn inside it, such as a document's bed.
 export const SurfaceFocus = createContext(true);
 
 // An Explorer, document or image surface as a tab shows it: the pane's tab bar, then the surface. tab: the tab's name,

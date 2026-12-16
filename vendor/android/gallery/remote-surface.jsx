@@ -93,7 +93,7 @@ export function RemoteSurfaceSection() {
           <SpecTable head={["Kind", "With focus", "Without focus", "Stays the same"]} mono={[1, 2]}
             rows={[
               ["Explorer", "surface-bed-focused", "surface-bed-unfocused", "Head, bands, rows and their inks"],
-              ["Markdown document", "md-doc-bg, md-table-row-bg, md-table-row-bg-zebra", "surface-markdown-unfocused-bg, md-table-row-bg-unfocused, md-table-row-bg-zebra-unfocused", "Head, bands, code fill, inks"],
+              ["Markdown document", "md-doc-bg", "surface-markdown-unfocused-bg", "Head, bands, inks, and every fill the document draws: table header, rows and grid, code"],
               ["Image", "surface-bed-focused around the image", "surface-bed-unfocused", "Head, bands, the image and its checker, the info row"],
               ["HTML and SVG document", "surface-focus-edge-focused", "surface-focus-edge-unfocused", "Everything else. The edge keeps its 2 over the head in both states, so nothing moves"],
               ["Terminal", "surface-terminal-focused-bg", "surface-terminal-unfocused-bg", "As on the Pane tab bar section"],

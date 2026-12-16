@@ -104,14 +104,15 @@ function Pre({ lines }) {
 function Quote({ children }) {
   return <div style={{ borderLeft: `${v("md-quote-bar-width")} solid ${v("md-quote-bar")}`, margin: "0.5em 0 1em", padding: `0.1em ${v("space-md")}`, color: v("md-quote-fg") }}>{children}</div>;
 }
+// The row fills are the focused ones in both focus states. The document runs no script and is not loaded again on a
+// change of focus, so only the bed behind it changes; the desktop swaps the fills, the document here cannot.
 function Table({ head, rows, wide }) {
-  const unfocused = useContext(SurfaceFocus) ? "" : "-unfocused";
   const cell = { border: `${v("border-width")} solid ${v("md-table-border")}`, padding: `${v("md-table-cell-padding-y")} ${v("md-table-cell-padding-x")}`, textAlign: "left", whiteSpace: wide ? "nowrap" : undefined };
   return (
     <div style={{ margin: "0 0 1em", overflow: "hidden" }}>
-      <table style={{ borderCollapse: "collapse", background: v(`md-table-row-bg${unfocused}`), fontSize: "1em", lineHeight: LEADING }}>
+      <table style={{ borderCollapse: "collapse", background: v("md-table-row-bg"), fontSize: "1em", lineHeight: LEADING }}>
         <thead><tr>{head.map((h) => <th key={h} style={{ ...cell, background: v("md-table-header-bg"), color: v("md-table-header-fg"), fontWeight: v("font-weight-semibold") }}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} style={{ background: i % 2 ? v(`md-table-row-bg-zebra${unfocused}`) : undefined }}>{r.map((c, j) => <td key={j} style={{ ...cell, color: v("md-table-cell-fg"), ...(j === 0 ? mono : {}) }}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => <tr key={i} style={{ background: i % 2 ? v("md-table-row-bg-zebra") : undefined }}>{r.map((c, j) => <td key={j} style={{ ...cell, color: v("md-table-cell-fg"), ...(j === 0 ? mono : {}) }}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -470,7 +471,7 @@ export function RemoteDocsSection() {
               ["Left empty", `${s("doc_emptied_title")}, with both limits, ${SUB_FILES} files and ${SUB_BYTES}, whichever was passed. The document stays; every file it asks for after that gets an empty answer`],
               ["An image that did not load", `Inside a Markdown document, by when its failure is known. Known when the document is drawn, from the address alone (an address on the web, another kind of address, a file outside the folder, a file other than images, styles and fonts): the desktop's failed image box in the image's place, ${s("doc_image_failed")}, the image glyph and the address as the document gives it, written into the document as it is drawn. Known only once the image is asked for (a file Tasty could not confirm is in the folder, one that could not be read, one left empty, one lost with the connection): the failed image cell, which is Tasty's placeholder image below at one android-doc-placeholder-cell square when the document gives the image no size, and filling the size it gives otherwise; no words and no address, as it is an image and its words could neither wrap nor follow the font size setting. The bands say why, and a lost one has none. In an HTML or SVG document, an image lost with the connection (an img, an SVG image, a CSS background image) gets Tasty's placeholder image in the place the document gives it: the code ground, a dashed danger edge and the image glyph every android-doc-placeholder-cell cell, no words (doc-shown-lost-html). Any other missing image there shows what the WebView shows`],
               ["Links", "Decided 2026-12-04 (C20): a tap on any link finds out its kind, then opens a list popup over the document with every action for that kind, as the link table below gives them. The popup is the menu list popup (P2) unchanged: its title is the link as the document gives it, one line cut at its end, so an address shows its scheme and host; a tap on a row runs it; the scrim or Back closes it and the document stays. Opening the link in the device's browser or app closes only the list. A row that cannot run for this link stays in place, disabled. Links in an HTML or SVG document follow the same table. The WebView itself never leaves the document"],
-              ["Scripts", "HTML and SVG run none, and the page says nothing about it: there is no button to allow them. A Markdown document runs only Tasty's bundled scripts, for code, math and diagrams"],
+              ["Scripts", "HTML and SVG run none, and the page says nothing about it: there is no button to allow them. A Markdown document runs none either: its code colors, math and diagrams are in it when it is loaded, and the scripts that draw diagrams run apart from it"],
               ["Zoom", "Decided 2026-12-04 (C21): no pinch zoom on a Markdown document, whose text follows the font size setting; an HTML or SVG document wider than the screen opens fitted to the width, and two fingers zoom it, as a phone browser does"],
             ]} />
           <SpecTable head={["Link kind, read from the top: the first that matches applies", "Rows of the list, in order", "When a row cannot run, or the kind cannot be found"]}
@@ -554,7 +555,7 @@ export function RemoteDocsSection() {
           </Views>
           <SpecTable head={["Element", "Android value", "From"]} mono={[1]}
             rows={[
-              ["Bed", "md-doc-bg with focus: Mocha black, Latte white. surface-markdown-unfocused-bg without: Mocha base, Latte crust. Tables take the row and zebra fills of the same state. Inks and the code fill stay", "Desktop: the bed follows the surface's focus, here focused"],
+              ["Bed", "md-doc-bg with focus: Mocha black, Latte white. surface-markdown-unfocused-bg without: Mocha base, Latte crust. Only the bed changes: it is behind the document, which draws no ground of its own. Table fills, the code fill and inks stay", "Desktop: the bed follows the surface's focus, here focused. There the table's row fills change too"],
               ["Column", "Inset space-sm above and below, android-popup-padding-x (16) at the sides; at most size-640 wide, in the middle", "Android: the desktop inset is space-sm and space-md, with no width limit"],
               ["Body", "font-size-max (14), leading 1.6, ink md-doc-fg, the system sans. A long word or address breaks anywhere rather than widen the page", "Android size: the desktop body is font-size-body (13). Leading and ink as desktop"],
               ["Font size setting", "The WebView's text zoom follows the system font size, so every size here scales as an sp does", "Android"],
@@ -566,7 +567,7 @@ export function RemoteDocsSection() {
               ["Inline code", "Mono at the body size, md-code-bg, radius, padding 0.1 em and 0.35 em", "Desktop"],
               ["Code block", "Mono at the body size, md-code-bg, a 1 border of md-code-border, radius, padding space-sm, ink text-secondary-raised. Colours of the desktop's highlight map: keyword mauve, string green, title blue, number peach, type yellow, tag teal, variable lavender, built-in red, comment text-muted-raised in italic. A long line scrolls inside the block. No copy button", "Desktop, less the copy button, which the request does not give; the raised inks for the code ground in Latte are Android's"],
               ["Quote", "A 2 bar of md-quote-bar, margin 0.5 em above and below, padding 0.1 em and space-md, ink md-quote-fg. A quote inside a quote takes its own bar", "Desktop"],
-              ["Table", "Grid md-table-border, header md-table-header-bg and -fg, cells md-table-cell-fg, padding md-table-cell-padding-y and -x, every second row md-table-row-bg-zebra. Wider than the column: it scrolls sideways in its own box", "Desktop; the sideways scroll is Android's"],
+              ["Table", "Grid md-table-border, header md-table-header-bg and -fg, cells md-table-cell-fg, padding md-table-cell-padding-y and -x, rows md-table-row-bg, every second row md-table-row-bg-zebra, all opaque and the same with focus and without. Without focus in Mocha the first of the two is the bed's color, and the second, the header and the grid hold the table. Wider than the column: it scrolls sideways in its own box", "Desktop's with focus; the fills that stay without it, and the sideways scroll, are Android's"],
               ["Rule", "A 1 line of md-rule, space-md above and below", "Desktop"],
               ["Image", "At most the column's width. One that did not load, known when the document is drawn: the failed image box, its words in accent-danger-raised and its address in text-muted-raised. Known only once it is asked for: the failed image cell, one android-doc-placeholder-cell square of the placeholder image, with no words", "Desktop box; the raised inks for the code ground in Latte and the cell are Android's: the Markdown runs no script to write a box once the document is drawn"],
               ["Math", "KaTeX's own style and fonts, bundled; inline math at 1.21 em of the body, display math in its own line, scrolling sideways when wider than the column", "Desktop, with the sideways scroll"],
