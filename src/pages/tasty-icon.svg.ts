@@ -3,6 +3,6 @@ import { resolve } from "node:path";
 
 /** The logo is a copy of the Tasty repository's logo, kept in this repository's assets. */
 export const GET = () =>
-  new Response(readFileSync(resolve(process.cwd(), "assets/icons/tasty-melon.svg")), {
+  new Response(readFileSync(resolve(process.cwd(), "assets/icons/tasty-icon.svg")), {
     headers: { "Content-Type": "image/svg+xml" },
   });

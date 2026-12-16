@@ -21,7 +21,7 @@ Everything here is lifted from the product's own code, not guessed. Explore thes
   - `crates/tasty-type-appearance/src/theme.rs` — `SIZING` constants (spacing, radius, item heights, font caps) reproduced across `tokens.css` + `tokens/semantic.css`, plus `derive_overlays()` (hover/active/separator).
   - [`docs/design/systems/theme.md`](https://github.com/tasty-terminal/tasty/blob/develop/docs/design/systems/theme.md), [`CLAUDE.md`](https://github.com/tasty-terminal/tasty/blob/develop/CLAUDE.md) — the UI design rules (4px grid, 14px cap, 1px border, overlays, 0ms terminal motion).
   - `lang/en.toml` — UI copy, the source for the tone notes below.
-  - `assets/icons/` — the watermelon app icon.
+  - `assets/icons/` — the tangerine keycap app icon.
 - **Fonts:** `D2Coding` (ligature build) — the UI face the design sets, and the default terminal/code typeface. In Japanese and Simplified Chinese UI text the language's CJK font draws Han and kana instead. The font files are not kept in this folder (see "The form kept here").
 
 ---
@@ -50,7 +50,7 @@ How Tasty writes. Match this voice in any copy you produce.
 - **Imperatives for actions:** buttons and menu items are bare verbs or verb phrases — `Save`, `Add`, `Open folder`, `Move to Trash`, `Force detach`.
 - **Commands in backticks:** CLI is referenced inline in monospace — *"Tip: run `tasty config edit` to open your config in the editor."*
 - **Explain trade-offs plainly:** tooltips state the consequence, not marketing. *"Auto: adjusts font rendering to match monitor DPI. Fixed: more cells on high-DPI monitors, smaller text."*
-- **No emoji in chrome.** Status is carried by symbols (`✓ ✗ ⚠`), color dots, and short words (`enabled`, `running`, `disabled`). The watermelon logo is the one playful note. (Emoji like 🦀 may appear inside *terminal content* — that's the user's shell, not Tasty's UI.)
+- **No emoji in chrome.** Status is carried by symbols (`✓ ✗ ⚠`), color dots, and short words (`enabled`, `running`, `disabled`). The tangerine keycap logo is the one playful note. (Emoji like 🦀 may appear inside *terminal content* — that's the user's shell, not Tasty's UI.)
 - **IDs are first-class:** surfaces, tabs, panes are referenced by short IDs (`s_01HX`, `t_build`). Show them in monospace.
 - **i18n-aware:** strings ship in English, Korean, Japanese. Keep copy short and translation-friendly.
 
@@ -78,10 +78,10 @@ How Tasty writes. Match this voice in any copy you produce.
 ## Iconography
 
 - **Style:** thin, rectilinear **line icons, \~2px stroke, no fill** — consistent with egui's native UI feel. Square-ish, 14–16px in chrome.
-- **In the repo:** Tasty ships only a handful of raster/SVG marks (the watermelon app icon `assets/icons/icon_*.png`, plus `chevron-left/right.svg`). It does **not** bundle a large icon font; egui draws most affordances as simple vector paths.
+- **In the repo:** Tasty ships only a handful of raster/SVG marks (the tangerine keycap app icon `assets/icons/icon_*.png`, plus `chevron-left/right.svg`). It does **not** bundle a large icon font; egui draws most affordances as simple vector paths.
 - **In this system:** the canonical glyph set lives in **`icons/<name>.svg`** (one 24×24 viewBox, 2px stroke, round cap/join, `currentColor`), with `icons.json` as its manifest and `gallery/icons/index.jsx` as its catalog. UI renders a glyph **by name** through the `Icon` component (`components/core/Icon.jsx`) — never an inline `<svg>` or `<img src=".svg">`. **⚠ Substitution flagged** — the set is independent of the product's egui draw code. Of the 81 icons, 36 carry a Lucide attribution and 45 have no source entry. Eighteen have the same shape as icons in `lucide-static` 0.460.0. Another 18 carry the `Adapted from` label as a precaution based on shape comparisons with that release. The `source` fields in [`icons.json`](icons.json) name the corresponding Lucide icons. See the [Lucide ISC License](icons/LICENSE-lucide.txt) and the [MIT License for the Feather portions](icons/LICENSE-feather.txt).
 - **Unicode as glyphs:** Tasty uses bare unicode for some affordances — `❯` prompt, `◑` theme, `✓ ✗ ⚠` status, `+ −` toggles, `↑ ↓ ↵` palette hints. Reuse these rather than inventing icons for them.
-- **Logo:** a watermelon slice (coral-red flesh `#f25d6b`, deep-green rind `#1e7d4f`, dark seeds) — the single playful brand element. Pair with the lowercase monospace wordmark `tasty.` (the `.` in flesh red). Assets in [`assets/icons/`](https://github.com/tasty-terminal/tasty/tree/develop/assets/icons) of the Tasty repository.
+- **Logo:** a tangerine keycap with a `>_` prompt. Pair it with the lowercase monospace wordmark `tasty`. Assets in [`assets/icons/`](https://github.com/tasty-terminal/tasty/tree/develop/assets/icons) of the Tasty repository.
 - **No emoji as UI icons.**
 
 ---

@@ -38,7 +38,7 @@ function Lockup() {
       <img src={`${BASE}tasty-icon.png`} alt="tasty"
         style={{ width: 64, height: 64, imageRendering: "-webkit-optimize-contrast" }} />
       <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: "var(--tasty-loading-lockup-font-size)", letterSpacing: "var(--tasty-loading-lockup-tracking)", color: "var(--tasty-text-primary)" }}>
-        tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span>
+        tasty
       </span>
     </div>
   );
@@ -184,7 +184,7 @@ function Page() {
             specs={[
               ["surface", "client area = --tasty-bg-app solid (= GPU clear color)"],
               ["stack", "lockup → (space-xl 24) → spinner → (space-lg 16) → phase slot"],
-              ["lockup", "64px mark · space-sm 8 · tasty. mono 38px · melon dot (no overlap — 2026-10-07)"],
+              ["lockup", "64px mark · space-sm 8 · tasty mono 38px (no overlap — 2026-10-07)"],
               ["spinner", "32px · stroke 3 · accent-primary · track 0.22 · 900ms linear"],
               ["phase slot", "fixed --tasty-size-16 · font-size-body · text-muted"],
               ["window outline", "the mock's 1px outline reads --tasty-titlebar-csd-border, the crust-ground window outline in the rules · the app draws no such outline on the startup or boot error window today"],
@@ -192,7 +192,6 @@ function Page() {
             tokens={[
               { tok: "--tasty-bg-app", use: "full surface", color: "var(--tasty-bg-app)" },
               { tok: "--tasty-accent-primary", use: "spinner arc", color: "var(--tasty-accent-primary-raised)" },
-              { tok: "--tasty-brand-melon-flesh", use: "wordmark dot", color: "var(--tasty-brand-melon-flesh)" },
               { tok: "--tasty-loading-lockup-font-size", use: "the word: 38px, a branding size over the 14px cap" },
               { tok: "--tasty-spinner-duration", use: "900ms rotation" },
               { tok: "--tasty-space-xl / -lg", use: "stack gaps" },

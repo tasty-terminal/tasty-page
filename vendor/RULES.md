@@ -2564,7 +2564,7 @@ The measurement rule for text a user reads to act belongs to the built-in checks
 | `image surface content` | `image-content` | The file is the content. |
 | `capture picture, capture-dim-bg, capture-edge-*` | `capture-picture` | A copy of the user's screen. Tasty picks none of its colors and draws no text on it. The dim and the edge read on any picture, as section 4 computes. |
 | `markdown code highlight` | `code-highlight` | Content colors from the highlighter. The block fill stays in the rules. |
-| `brand-melon-*` | `brand` | Logo artwork. |
+| `brand-melon-*` | `brand` | Site brand accents. |
 | `titlebar-traffic-*, accent-macos-*` | `os-window-controls` | OS window controls keep OS colors. |
 | `state-dim-opacity, banner-recessed-opacity` | `dimmed` | A list behind an open editor or a banner behind another banner is inert and comes back. Anything a user still reads or selects takes an ink with a grade, not opacity. |
 | `content under scrim` | `under-scrim` | Inert while the modal is open. |
@@ -2615,7 +2615,7 @@ The site's landing, guide and design pages use the same grounds, roles and table
 
 **The brand on a page.**
 
-- The mark keeps its colors, through `brand-melon-*`. Exception id `brand`. The wordmark dot is the mark, not text: the word reads without it.
+- The keycap keeps its own colors in both themes. The wordmark reads tasty without punctuation.
 - `brand-ink` is the brand hue as text or a glyph. It is the flesh in Mocha and `color-melon-flesh-deep` in Latte: the same hue, deepened without going through black, so it reads as melon and not brick. It holds 4.5 on `crust`, `mantle` and `base`. On `raised` it holds 3, for a glyph only.
 - The call to action keeps the flesh as its ground in both themes, and its label is the seed: `brand-on-fill`, as in the mark. Hover and press are tints of the same flesh. Rind is not a hover ground, the label reads 3.66 on it.
 - A gradient paints its stops and every color between them. Measure the ink on each of those colors and take the lowest: a color between two stops can read lower than either stop. Without an interpolation method the browser mixes the stops in srgb when every stop is a legacy color and in oklab otherwise, and the check reads the colors between in the same space. The closing band's first stop computes as a `color(srgb …)` value, so the band mixes in oklab. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.

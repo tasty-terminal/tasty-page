@@ -1,7 +1,6 @@
-// Foundations: the brand. The mark, its three colors, and the product surface it stands for.
+// Foundations: the brand. The mark and the product surface it stands for.
 import React from "react";
 import { Section, Spec, Stage, Meta, Note } from "../parts/specimen.jsx";
-import { Hex } from "./swatch.jsx";
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 const MONO = "var(--tasty-font-mono)";
@@ -26,13 +25,11 @@ function LogoPlate({ theme }) {
       padding: "var(--tasty-space-xl)", background: "var(--tasty-surface-terminal-focused-bg)" }}>
       <Mark size="var(--tasty-size-64)" />
       <span style={{ fontFamily: MONO, fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-loading-lockup-font-size)", letterSpacing: "var(--tasty-loading-lockup-tracking)", color: "var(--tasty-surface-terminal-focused-fg)" }}>
-        tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span>
+        tasty
       </span>
     </div>
   );
 }
-
-const MELON = ["flesh", "rind", "seed"];
 
 function S({ ink, children }) {
   return <span style={{ color: INK[ink] }}>{children}</span>;
@@ -57,7 +54,7 @@ export function BrandSection() {
   return (
     <Section id="brand" title="Brand">
       <Spec id="logo-and-wordmark" title="Logo & wordmark"
-        when={<>Watermelon-slice mark and monospace wordmark on dark and light plates. Only the word changes ink. The mark and dot keep their colors on both.</>}>
+        when={<>Tangerine keycap mark and monospace wordmark on dark and light plates. Only the word changes ink. The mark keeps its colors on both.</>}>
         <Stage variant="tight" style={{ flexWrap: "wrap", gap: 0 }}>
           <LogoPlate theme="mocha" />
           <LogoPlate theme="latte" />
@@ -67,30 +64,11 @@ export function BrandSection() {
           tokens={[
             { tok: "--tasty-surface-terminal-focused-bg", use: "the plates: Mocha for dark, Latte for light" },
             { tok: "--tasty-surface-terminal-focused-fg", use: "word: #cdd6f4 on the dark plate, #4c4f69 on the light plate" },
-            { tok: "--tasty-brand-melon-flesh", use: "wordmark dot, the mark and not text", color: "var(--tasty-brand-melon-flesh)" },
             { tok: "--tasty-font-mono", use: "the word" },
             { tok: "--tasty-loading-lockup-font-size", use: "the word: 38px, a branding size over the 14px cap" },
             { tok: "--tasty-font-weight-bold", use: "the word" },
           ]} />
         <Note>The mark-to-word gap is the same as the sidebar's. The same lockup opens the boot screen (Startup).</Note>
-      </Spec>
-
-      <Spec id="watermelon-palette" title="Watermelon palette"
-        when={<>The three mark colors and their token names stay the same in both themes. Use them for the mark. For the brand as text or a glyph, use <span className="tok">--tasty-brand-ink</span> (Share image).</>}>
-        <Stage variant="solo" style={{ alignItems: "center", gap: "var(--tasty-space-lg)" }}>
-          <Mark size="var(--tasty-size-56)" />
-          {MELON.map((name) => (
-            <div key={name} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)" }}>
-              <span style={{ width: "var(--tasty-size-56)", height: "var(--tasty-size-56)", flex: "none", background: `var(--tasty-brand-melon-${name})`, border: "var(--tasty-border-width) solid var(--tasty-swatch-border)", borderRadius: "var(--tasty-radius)" }} />
-              <div>
-                <div style={{ fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{name}</div>
-                <div style={{ fontFamily: MONO, fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}><Hex name={`brand-melon-${name}`} theme="mocha" /></div>
-                <div style={{ fontFamily: MONO, fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>--tasty-brand-melon-{name}</div>
-              </div>
-            </div>
-          ))}
-        </Stage>
-        <Meta tokens={MELON.map((name) => ({ tok: `--tasty-brand-melon-${name}`, use: `${name}, one value for Mocha and Latte`, color: `var(--tasty-brand-melon-${name})` }))} />
       </Spec>
 
       <Spec id="terminal-specimen" title="Terminal specimen"

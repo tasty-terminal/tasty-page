@@ -68,7 +68,7 @@
   --tasty-alpha-black-12: rgba(0, 0, 0, 0.12);
   --tasty-alpha-black-50: rgba(0, 0, 0, 0.5);  /* modal scrim */
 
-  /* ── Brand (theme-invariant — the watermelon mark) ────────── */
+  /* ── Brand (theme-invariant site accents) ────────── */
   --tasty-color-melon-flesh: #f25d6b;
   --tasty-color-melon-rind:  #1e7d4f;
   --tasty-color-melon-seed:  #11111b;
@@ -203,10 +203,10 @@
   --tasty-font-size-13: 13px;
   --tasty-font-size-14: 14px;
   --tasty-font-size-16: 16px;
-  --tasty-font-size-17: 17px;  /* "tasty." brand wordmark (mono) — BRANDING exception to the 14px UI cap (see semantic font-size-brand-wordmark) */
+  --tasty-font-size-17: 17px;  /* "tasty" brand wordmark (mono) — BRANDING exception to the 14px UI cap (see semantic font-size-brand-wordmark) */
   --tasty-font-size-20: 20px;  /* markdown-surface H1 (rendered content, not UI chrome) */
   --tasty-font-size-30: 30px;  /* first-run brand display title — BRANDING exception to the 14px UI cap, same class as the wordmark (see semantic font-size-brand-display) */
-  --tasty-font-size-38: 38px;  /* "tasty." boot lockup (mono) — BRANDING exception to the 14px UI cap, same class as the wordmark (see semantic font-size-brand-lockup) */
+  --tasty-font-size-38: 38px;  /* "tasty" boot lockup (mono) — BRANDING exception to the 14px UI cap, same class as the wordmark (see semantic font-size-brand-lockup) */
 
   /* ── Weight scale ─────────────────────────────────────────── */
   --tasty-font-weight-400: 400;

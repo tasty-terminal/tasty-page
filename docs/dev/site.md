@@ -98,7 +98,7 @@
 |------|------|
 | 페이지 토큰 | `src/styles/tokens.css`. tier 순서로 `vendor/` 토큰을 `@import`한다. D2Coding의 `@font-face`는 `src/styles/d2coding.css`에 따로 있다 |
 | `/design/kit.css` | `src/lib/vendor-assets.ts`와 이를 읽는 엔드포인트 |
-| `/tasty-melon.svg` · `/tasty-icon.png` | `assets/icons/`의 `tasty-melon.svg` · `icon_256.png`(Tasty 레포의 로고·앱 아이콘과 같은 파일)를 읽는 엔드포인트 `src/pages/tasty-melon.svg.ts` · `tasty-icon.png.ts` |
+| `/tasty-icon.svg` · `/tasty-icon.png` | `assets/icons/`의 `tasty-icon.svg` · `icon_256.png`(Tasty 레포의 로고·앱 아이콘과 같은 파일)를 읽는 엔드포인트 `src/pages/tasty-icon.svg.ts` · `tasty-icon.png.ts` |
 | `/tasty-share-en.png` · `/tasty-share-ko.png` · `/tasty-share-ja.png` · `/tasty-share-zh-Hans.png` | `vendor/share/`의 `tasty-share-en.png` · `tasty-share-ko.png` · `tasty-share-ja.png` · `tasty-share-zh-Hans.png`를 읽는 엔드포인트 `src/pages/tasty-share-en.png.ts` · `tasty-share-ko.png.ts` · `tasty-share-ja.png.ts` · `tasty-share-zh-Hans.png.ts` |
 | `/robots.txt` · `/sitemap.xml` | 엔드포인트 `src/pages/robots.txt.ts` · `sitemap.xml.ts`. 주소는 `src/lib/site.ts`의 `absolute()`로 만든다 |
 
@@ -119,7 +119,7 @@
 
 사이트 스타일은 1단계 색을 직접 읽지 않고 앱과 같은 역할 토큰을 읽는다. 위치마다 쓸 토큰은 `vendor/tokens/ground-ink-rules.json`의 `site.places`가 정한다. 1단계 색을 읽으면 Mocha에서 통과한 값이 Latte에서 미달할 수 있기 때문이다.
 
-- 브랜드: 표식은 `brand-melon-*` 색을 유지한다. 브랜드 색 글자와 글리프는 `brand-ink`를 읽는다. 워드마크 점은 글자가 아니라 표식이므로 `data-audit-exempt="brand"`를 붙인다.
+- 브랜드: 귤색 키캡은 테마에 상관없이 같은 색을 쓴다. 워드마크는 마침표 없이 `tasty`로 쓴다. 브랜드 색 글자와 글리프는 `brand-ink`를 읽는다.
 - 주요 버튼: 바탕은 두 테마 모두 표식의 과육(`site-cta-bg`), 글자는 씨앗(`site-cta-fg`)이다. 포인터 올림과 누름도 과육의 색조다. 가이드 그림 라벨(`.anat::after`)도 같은 짝이다.
 - 링크: `accent-primary-raised`다. 본문 안 링크는 평소에도 밑줄을 긋는다. Latte에서 이 잉크는 밝기만으로 본문과 구분하기 어렵다. 메모 안 링크는 본문 잉크에 밑줄이다. 틴트 위에 두 번째 색상을 쓰지 않기 위해서다.
 - 머리글: 불투명한 `bg-sidebar`다. 뒤로 지나가는 내용이 잉크에 영향을 주지 않는다.
@@ -695,7 +695,7 @@ Plugins · Ports · Remote · 커맨드 팔레트를 연다. 페이지이기 때
 
 갤러리 검증은 HTTP 응답과 pageerror만으로 판정하지 않는다. 콘솔의 hydration 오류, React 아일랜드의 SSR 상태 해제, 첫 Stage의 실제 컨트롤 표시, 아래쪽 Stage의 스크롤 후 표시를 함께 확인한다. 개발 서버를 유지한 채 build한 뒤에도 새 브라우저에서 같은 검사를 수행한다.
 
-가이드 사이드바의 현재 페이지와 본문 목차의 현재 절은 디자인 시스템의 `--tasty-accent-primary`로 강조한다. 선택 배경도 같은 토큰에서 파생하며, 로고의 수박색인 `--brand`를 선택 상태에 사용하지 않는다.
+가이드 사이드바의 현재 페이지와 본문 목차의 현재 절은 디자인 시스템의 `--tasty-accent-primary`로 강조한다. 선택 배경도 같은 토큰에서 파생하며, 사이트 강조색인 `--brand`를 선택 상태에 사용하지 않는다.
 
 ## 랜딩의 혼합 서피스 예시
 

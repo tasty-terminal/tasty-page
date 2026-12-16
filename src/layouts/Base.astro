@@ -64,7 +64,7 @@ const LUCIDE_SOURCE = "https://lucide.dev";
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href={url("tasty-melon.svg")} type="image/svg+xml" />
+    <link rel="icon" href={url("tasty-icon.svg")} type="image/svg+xml" />
     {hasOtherLanguage && (
       <>
         {listed.map((row) => <link rel="alternate" hreflang={row.code} href={absolute(hrefs[row.code])} />)}
@@ -104,8 +104,8 @@ const LUCIDE_SOURCE = "https://lucide.dev";
         <Fragment set:html={icon.MENU} />
       </button>
       <a class="brand" href={landing}>
-        <img class="brand__mark" src={url("tasty-melon.svg")} alt="" width="24" height="24" />
-        <span>Tasty</span>
+        <img class="brand__mark" src={url("tasty-icon.svg")} alt="" width="24" height="24" />
+        <span>tasty</span>
         {version && <span class="brand__version">v{version}</span>}
       </a>
       <nav class="site-nav" aria-label={s.siteNav}>
@@ -157,8 +157,8 @@ const LUCIDE_SOURCE = "https://lucide.dev";
       <div class="site-footer__inner">
         <div>
           <a class="brand" href={landing}>
-            <img class="brand__mark" src={url("tasty-melon.svg")} alt="" width="24" height="24" />
-            <span>Tasty</span>
+            <img class="brand__mark" src={url("tasty-icon.svg")} alt="" width="24" height="24" />
+            <span>tasty</span>
           </a>
           <p class="site-footer__blurb">{s.footerBlurb}</p>
         </div>

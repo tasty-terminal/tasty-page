@@ -1386,10 +1386,10 @@
      the collapsed rail, which was dropped on 2026-12-09; a collapsed sidebar draws nothing. Like the titlebar / tab strip, these host-chrome dimensions sit
      OUTSIDE the UI zoom scale. Font roles map onto the existing UI type steps; the
      wordmark is the one sanctioned over-cap size (branding). */
-  --tasty-sidebar-logo-size:                  var(--tasty-size-22); /* full-sidebar header watermelon mark */
+  --tasty-sidebar-logo-size:                  var(--tasty-size-22); /* full-sidebar header tangerine keycap mark */
   --tasty-sidebar-logo-collapsed-size:        var(--tasty-size-24); /* collapsed-rail logo */
   --tasty-sidebar-wordmark-font:              var(--tasty-font-mono);
-  --tasty-sidebar-wordmark-font-size:         var(--tasty-font-size-brand-wordmark); /* 17 — "tasty." wordmark; BRANDING exception to the 14px UI cap */
+  --tasty-sidebar-wordmark-font-size:         var(--tasty-font-size-brand-wordmark); /* 17 — "tasty" wordmark; BRANDING exception to the 14px UI cap */
   --tasty-sidebar-section-heading-font-size:  var(--tasty-font-size-micro);       /* 10 — "WORKSPACES" caps section heading */
   --tasty-sidebar-section-heading-tracking:   var(--tasty-letter-spacing-caps-wide); /* 0.07em (was caps 0.04em) — 2026-10-06 */
   --tasty-sidebar-wordmark-tracking:          var(--tasty-letter-spacing-ui); /* 0 — 2026-10-06 */
@@ -1684,8 +1684,8 @@
   --tasty-preset-window-height:        var(--tasty-size-640);
   --tasty-preset-rename-text-width:    var(--tasty-size-150);  /* 2026-11-27 preset name field (edit toolbar name, view toolbar inline rename): the text width, the app's RENAME_W (egui desired_width is the inner width); the box adds the shared Input's padding on both sides */
   --tasty-toast-stack-offset-bottom:   var(--tasty-size-36);   /* MAIN window-scope stack: status bar 24 + 12. OFF-SCALE — the status bar and the toast structural dims are outside the UI zoom (2026-10-07) */
-  --tasty-loading-lockup-tracking:     var(--tasty-letter-spacing-brand-lockup); /* "tasty." 38px loading lockup */
-  --tasty-loading-lockup-font-size:    var(--tasty-font-size-brand-lockup); /* 38 — "tasty." loading lockup; BRANDING exception to the 14px UI cap */
+  --tasty-loading-lockup-tracking:     var(--tasty-letter-spacing-brand-lockup); /* "tasty" 38px loading lockup */
+  --tasty-loading-lockup-font-size:    var(--tasty-font-size-brand-lockup); /* 38 — "tasty" loading lockup; BRANDING exception to the 14px UI cap */
   --tasty-font-preview-min-width:      var(--tasty-field-width-lg); /* one preview box narrower than this → Focused / Unfocused stack */
   --tasty-font-preview-padding-y:      var(--tasty-space-sm);
   --tasty-font-preview-padding-x:      var(--tasty-space-md);
@@ -1959,7 +1959,7 @@
   --tasty-site-cta-bg-hover:   var(--tasty-brand-fill-hover);
   --tasty-site-cta-bg-press:   var(--tasty-brand-fill-press);
   --tasty-site-cta-fg:         var(--tasty-brand-on-fill);
-  --tasty-site-wordmark-dot:   var(--tasty-brand-melon-flesh); /* part of the mark, exception id brand */
+  --tasty-site-wordmark-dot:   var(--tasty-brand-melon-flesh); /* reserved for compatibility */
   --tasty-site-eyebrow-dot:    var(--tasty-brand-melon-flesh); /* a small piece of flesh beside the release word, exception id brand */
   --tasty-site-quote-bg:       var(--tasty-brand-wash);
   --tasty-site-tile-hover-bg:  var(--tasty-brand-wash);

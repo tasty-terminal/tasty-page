@@ -140,7 +140,7 @@ function FullSidebar({ onCollapse }) {
       <Dim style={{ top: -9, left: "50%", transform: "translateX(-50%)" }}>212px</Dim>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 12px 4px" }}>
         <img src={`${BASE}tasty-icon.png`} width="22" height="22" alt="" />
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: "var(--tasty-sidebar-wordmark-font-size)", letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
+        <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: "var(--tasty-sidebar-wordmark-font-size)", letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty</span>
         <span style={{ marginLeft: "auto" }}><IconButton size="sm" aria-label="Collapse" onClick={onCollapse}>{ic.chevrons}</IconButton></span>
       </div>
       {listHead("Workspaces")}
@@ -235,7 +235,7 @@ function CategoryFullSidebar({ held }) {
       <Dim style={{ top: -9, left: "50%", transform: "translateX(-50%)" }}>{held ? "Ctrl+Shift held" : "categories on"}</Dim>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 12px 4px" }}>
         <img src={`${BASE}tasty-icon.png`} width="22" height="22" alt="" />
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: "var(--tasty-sidebar-wordmark-font-size)", letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
+        <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: 700, fontSize: "var(--tasty-sidebar-wordmark-font-size)", letterSpacing: "var(--tasty-sidebar-wordmark-tracking)" }}>tasty</span>
         <span style={{ marginLeft: "auto" }}><IconButton size="sm" aria-label="Collapse">{ic.chevrons}</IconButton></span>
       </div>
       {catHeader("Workspaces", false, held && { n: "1", active: true }, 2)}

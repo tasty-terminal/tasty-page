@@ -89,7 +89,7 @@ function Widget({ axis = "vertical", length, children, style }) {
   );
 }
 
-// Logo: the watermelon mark and the wordmark, in a row in both bars. In a sidebar it is the head's row; in a top or
+// Logo: the tangerine keycap mark and the wordmark, in a row in both bars. In a sidebar it is the head's row; in a top or
 // bottom bar it is centred in the bar's height.
 function LogoWidget({ axis = "vertical", length }) {
   return (
@@ -98,7 +98,7 @@ function LogoWidget({ axis = "vertical", length }) {
         padding: axis === "vertical" ? "var(--tasty-space-md) var(--tasty-space-md) var(--tasty-space-xs)" : "0 var(--tasty-space-sm)" }}>
         <img src={`${BASE}tasty-icon.png`} width="22" height="22" alt="Tasty" style={{ flex: "none", width: "var(--tasty-sidebar-logo-size)", height: "var(--tasty-sidebar-logo-size)" }} />
         <span style={{ fontFamily: "var(--tasty-font-mono)", fontWeight: "var(--tasty-font-weight-bold)", fontSize: "var(--tasty-sidebar-wordmark-font-size)", color: "var(--tasty-text-primary)",
-          letterSpacing: "var(--tasty-sidebar-wordmark-tracking)", whiteSpace: "nowrap" }}>tasty<span data-audit-exempt="brand" style={{ color: "var(--tasty-brand-melon-flesh)" }}>.</span></span>
+          letterSpacing: "var(--tasty-sidebar-wordmark-tracking)", whiteSpace: "nowrap" }}>tasty</span>
       </div>
     </Widget>
   );
