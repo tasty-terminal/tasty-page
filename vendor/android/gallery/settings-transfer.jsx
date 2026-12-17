@@ -106,7 +106,8 @@ export function SettingsTransferSection() {
               ["Summary", "A text block: how many settings change, and that the rest stay"],
               ["Groups", `The Settings page's groups in its order: ${st("settings_general")}, ${st("settings_keys")}, ${st("settings_accessibility")}. A group with no change is left out`],
               ["A change", "The setting's name, what it is now on the detail line, and what the file sets at the end. A key reads as on the Keybindings pages"],
-              [st("a11y_buttons"), "One row for all of them: how many buttons there are now, and how many the file has. The file's buttons take the place of the buttons there now"],
+              [st("a11y_buttons"), "One row for all of them: how many buttons there are now, and how many the file has. The file's buttons take the place of all the buttons there now, with their menus and icons, as one change"],
+              ["Icons in the file", "The file carries the SVG files its buttons use, each with how it is drawn (the theme's color or its own colors). They come in with the buttons; a file no button uses any more after the import is deleted by the app"],
               ["Bar", `${EN.r("btn_cancel")}, then ${st("btn_apply")}, filled. Apply applies every change and returns to Import and export with a band. Cancel and Back change nothing`],
               ["Nothing changes", `A Replace: ${st("transfer_same_title")}, ${st("transfer_same_body")} ${st("btn_apply")} stays, not available`],
             ]} />

@@ -81,7 +81,7 @@ export function TastyMenu({ workspaces = 3, current = 0, pane = true, surface = 
       <ListPopupRow label="Close workspace" rule />
       <ListPopupRow label={t("menu_remote")} rule pressed={pressed === "remote"} />
       <ListPopupRow label={ts("menu_settings")} pressed={pressed === "settings"} />
-      <ListPopupRow label="About" />
+      <ListPopupRow label={ts("about")} pressed={pressed === "about"} />
       <ListPopupRow label={t("menu_exit")} rule pressed={pressed === "exit"} />
     </>
   );

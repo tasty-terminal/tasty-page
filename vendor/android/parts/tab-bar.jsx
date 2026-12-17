@@ -50,7 +50,9 @@ export function Tab({ label, width, selected, focused, pressed, targets }) {
 // One pane's bar. pane is its width. The tabs scroll; + follows the last tab and stays at the end when they overflow;
 // the logo, when this pane reaches the top right of the screen, sits at the far right. The selected tab is scrolled
 // fully into view, as the app does after a tab is selected or added. actions: the Easy controls button bar
-// (../parts/action-bar.jsx), drawn left of the logo; slots: how many buttons it shows, … included.
+// (../parts/action-bar.jsx), drawn left of the logo; slots: how many buttons it shows, … included. The buttons and the
+// logo keep their place at the right: in a pane too narrow for them and the tabs, the tabs and + give way and are cut,
+// and in a pane narrower than the buttons and the logo, those cover the whole bar.
 export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pressed = {}, targets = false, actions = null, slots = 0 }) {
   const scroller = useRef(null);
   useEffect(() => {
@@ -64,11 +66,12 @@ export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pr
   return (
     <div style={{ position: "relative", width: `${pane}px`, flex: "none", boxSizing: "border-box", height: "calc(var(--tasty-android-tab-height) + var(--tasty-border-width))", display: "flex", alignItems: "flex-start",
       background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-      <div ref={scroller} role="tablist" style={{ flex: "0 1 auto", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
-        {tabs.map((t, i) => <Tab key={t} label={t} width={width} selected={i === selected} focused={focused} pressed={pressed.tab === i} targets={targets} />)}
+      <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "flex-start", clipPath: "inset(0 0 calc(-1 * var(--tasty-android-tab-button-reach)) 0)" }}>
+        <div ref={scroller} role="tablist" style={{ flex: "0 1 auto", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
+          {tabs.map((t, i) => <Tab key={t} label={t} width={width} selected={i === selected} focused={focused} pressed={pressed.tab === i} targets={targets} />)}
+        </div>
+        <BarButton label="New tab" pressed={pressed.plus} targets={targets}><Icon name="plus" size="var(--tasty-icon-size-md)" /></BarButton>
       </div>
-      <BarButton label="New tab" pressed={pressed.plus} targets={targets}><Icon name="plus" size="var(--tasty-icon-size-md)" /></BarButton>
-      <span style={{ flex: 1 }} />
       {actions}
       {logo && (
         <BarButton label="Tasty menu" pressed={pressed.logo} targets={targets}>

@@ -22,6 +22,7 @@ import { KeybindingsSection } from "./keybindings.jsx";
 import { SettingsTransferSection } from "./settings-transfer.jsx";
 import { EasyControlsSection } from "./easy-controls.jsx";
 import { EasyButtonsSection } from "./easy-buttons.jsx";
+import { AboutSection } from "./about.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
 import { TerminalNoticeSection } from "./terminal-notice.jsx";
 import { TokensSection } from "./tokens.jsx";
@@ -54,6 +55,7 @@ const NAV = [
   { id: "settings-transfer", label: "Settings import and export" },
   { id: "easy-controls", label: "Easy controls" },
   { id: "easy-buttons", label: "Easy controls buttons" },
+  { id: "about", label: "About" },
 ];
 
 function AndroidGallery() {
@@ -84,6 +86,7 @@ function AndroidGallery() {
       <SettingsTransferSection />
       <EasyControlsSection />
       <EasyButtonsSection />
+      <AboutSection />
     </>
   );
 }

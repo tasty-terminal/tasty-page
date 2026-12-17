@@ -1,5 +1,5 @@
 // App strings of the Android Settings pages: the Settings page, General and its language setting, Keybindings,
-// Accessibility, and Import and export. The same form as remote.js: the
+// Accessibility, Import and export, and About. The same form as remote.js: the
 // one source the Android app copies into its string resources, English set here by the design, a key per resource
 // name, %1$s the resource's own argument mark. The entries from settings_general on have ja, ko and zh-Hans beside en,
 // written by Codex (zh-Hans with the glossary's terms); the Language entries before them have drafts in
@@ -76,7 +76,7 @@ export const SETTINGS_STRINGS = {
   keybind_remove: { en: "Remove key", ja: "キーを削除", ko: "단축키 삭제", "zh-Hans": "移除按键", note: "Content description of the button at the end of a key row" },
   keybind_record_hint: { en: "Press a key combination", ja: "キーの組み合わせを押してください", ko: "키 조합을 누르세요", "zh-Hans": "按下组合键", note: "In the recording field until a key is pressed" },
   keybind_record_cancel_hint: { en: "Esc or Back cancels.", ja: "Esc または「戻る」でキャンセルできます。", ko: "Esc를 누르거나 뒤로 가면 취소됩니다.", "zh-Hans": "按 Esc 或返回即可取消。", note: "Under the recording field" },
-  keybind_record_plain: { en: "This key goes to the terminal. Add Ctrl, Alt or Meta.", ja: "このキーはターミナルに送られます。Ctrl、Alt、Meta のいずれかと一緒に押してください。", ko: "이 키는 터미널로 전송됩니다. Ctrl, Alt 또는 Meta와 함께 누르세요.", "zh-Hans": "此键会发送到终端。与 Ctrl、Alt 或 Meta 一起按下。", note: "Under the recording field when the key pressed alone is a key the terminal takes" },
+  keybind_record_plain: { en: "Letters, digits, Space, - and = need Ctrl, Alt or Meta.", ja: "英字、数字、Space、-、= には Ctrl、Alt、Meta のいずれかが必要です。", ko: "영문자, 숫자, Space, -, = 키는 Ctrl, Alt 또는 Meta와 함께 누르세요.", "zh-Hans": "字母、数字、空格键、- 和 = 需配合 Ctrl、Alt 或 Meta 使用。", note: "Under the recording field while it keeps waiting after such a key pressed alone. Other keys (Enter, Tab, arrows, F1 to F12, Home, End) are taken alone" },
   keybind_record_lost: { en: "Keyboard disconnected. Connect it to go on.", ja: "キーボードが切断されました。続けるには再接続してください。", ko: "키보드 연결이 끊겼습니다. 계속하려면 다시 연결하세요.", "zh-Hans": "键盘已断开。请重新连接以继续。", note: "Under the recording field when the keyboard goes away while recording" },
   keybind_conflict_title: { en: "Key in use", ja: "使用中のキー", ko: "사용 중인 단축키", "zh-Hans": "按键已占用", note: "Title of the confirmation after recording a key another action has" },
   keybind_conflict_body: { en: "%1$s is set for %2$s. Use it for %3$s instead?", ja: "%1$s は「%2$s」に割り当てられています。「%3$s」に割り当て直しますか？", ko: "%1$s 키는 ‘%2$s’에 지정되어 있습니다. ‘%3$s’에 다시 지정할까요?", "zh-Hans": "%1$s 已分配给“%2$s”。要改为分配给“%3$s”吗？", note: "Body of the confirmation", args: ["key combination", "the action that has it", "the action being edited"] },
@@ -84,7 +84,19 @@ export const SETTINGS_STRINGS = {
   keybind_preset_title: { en: "%1$s preset", ja: "%1$s プリセット", ko: "%1$s 프리셋", "zh-Hans": "%1$s 预设", note: "Title of the page that compares a preset with the keybindings in effect", args: ["preset name"] },
   keybind_preview_summary: { en: { one: "%1$d action changes. The rest stay as they are.", other: "%1$d actions change. The rest stay as they are." }, ja: "%1$d件のアクションのキーが変わります。他は変わりません。", ko: "동작 %1$d개의 단축키가 바뀝니다. 나머지는 그대로 유지됩니다.", "zh-Hans": "将更改 %1$d 个操作的按键绑定，其余保持不变。", note: "Text at the top of a preset or import preview", args: ["actions that change"] },
   keybind_preset_same_title: { en: "Same as your keybindings", ja: "現在のキーバインドと同じです", ko: "현재 단축키와 동일", "zh-Hans": "与当前按键绑定相同", note: "In place of the comparison when the preset changes nothing" },
-  keybind_preset_applied: { en: "%1$s preset applied", ja: "%1$s プリセットを適用しました", ko: "%1$s 프리셋을 적용했습니다", "zh-Hans": "已应用 %1$s 预设", args: ["preset name"] },
+  keybind_preset_drafted: { en: "%1$s preset applied. Save to keep it.", ja: "%1$s プリセットを適用しました。変更を残すには保存してください。", ko: "%1$s 프리셋을 적용했습니다. 변경 사항을 유지하려면 저장하세요.", "zh-Hans": "已应用 %1$s 预设。请保存以保留更改。", note: "Band on Keybindings after Apply on a preset comparison: the preset is in the unsaved changes", args: ["preset name"] },
+
+  keybind_unsaved: { en: { one: "%1$d change not saved", other: "%1$d changes not saved" }, ja: { one: "未保存の変更 %1$d件", other: "未保存の変更 %1$d件" }, ko: { one: "변경 %1$d개 미저장", other: "변경 %1$d개 미저장" }, "zh-Hans": { one: "%1$d 项更改未保存", other: "%1$d 项更改未保存" }, note: "At the start of the bar at the bottom of the Keybindings pages while there are unsaved changes", args: ["actions whose keys changed"] },
+  keybind_saved: { en: "Keybindings saved", ja: "キーバインドを保存しました", ko: "단축키를 저장했습니다", "zh-Hans": "已保存按键绑定", note: "Band after Save" },
+  keybind_leave_title: { en: "Save keybindings?", ja: "キーバインドを保存しますか？", ko: "단축키를 저장할까요?", "zh-Hans": "要保存按键绑定吗？", note: "Title of the question when leaving Keybindings with unsaved changes" },
+  keybind_discard_title: { en: "Discard changes?", ja: "変更を破棄しますか？", ko: "변경 사항을 버릴까요?", "zh-Hans": "要放弃更改吗？", note: "Title of the question after Discard on the bar" },
+  keybind_unsaved_body: { en: { one: "%1$d change is not saved.", other: "%1$d changes are not saved." }, ja: { one: "%1$d件の変更が保存されていません。", other: "%1$d件の変更が保存されていません。" }, ko: { one: "변경 사항 %1$d개가 저장되지 않았습니다.", other: "변경 사항 %1$d개가 저장되지 않았습니다." }, "zh-Hans": { one: "有 %1$d 项更改尚未保存。", other: "有 %1$d 项更改尚未保存。" }, note: "Body of both questions", args: ["actions whose keys changed"] },
+  btn_discard: { en: "Discard", ja: "破棄", ko: "버리기", "zh-Hans": "放弃", note: "Drops the unsaved keybinding changes" },
+
+  // About
+  about: { en: "About", ja: "このアプリについて", ko: "정보", "zh-Hans": "关于", note: "Row of the Tasty menu and the title of the page it opens" },
+  about_version: { en: "Version %1$s", ja: "バージョン %1$s", ko: "버전 %1$s", "zh-Hans": "版本 %1$s", note: "Detail line under the app name on About", args: ["version name, such as 0.4.0"] },
+  open_source_licenses: { en: "Open source licenses", ja: "オープンソースライセンス", ko: "오픈소스 라이선스", "zh-Hans": "开源许可证", note: "Row on About and the title of the page it opens" },
 
   // Accessibility
   a11y_easy: { en: "Easy controls", ja: "かんたん操作", ko: "손쉬운 조작", "zh-Hans": "简易操作", note: "Switch row. The mode that shows a bar of buttons beside the logo" },

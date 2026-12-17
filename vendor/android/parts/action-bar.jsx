@@ -25,8 +25,9 @@ export const ACTION_BAR_TOKENS = [
   ["tab-separator", "", "The line on the bar's left edge, one border-width"],
 ];
 
-// How many buttons fit whole in 40% of the screen, at least one. screen and button in dp.
-export const slotsFor = (screen, button) => Math.max(1, Math.floor((screen * 0.4) / button));
+// How many buttons fit whole in 40% of the width of the pane at the top right, at least one: … or a single button,
+// beside the logo. pane and button in dp.
+export const slotsFor = (pane, button) => Math.max(1, Math.floor((pane * 0.4) / button));
 
 // What the bar shows: { more: the buttons under …, shown: the buttons in the bar }.
 export function arrange(buttons, slots) {
@@ -35,23 +36,25 @@ export function arrange(buttons, slots) {
   return { more: buttons.slice(0, buttons.length - keep), shown: keep ? buttons.slice(-keep) : [] };
 }
 
-// One button. icon: a name in vendor/icons; iconNode: an icon the user added. menu: it opens a menu. label: content
-// description, the button's name. disabled: the action it runs cannot run now (no pane to close); it stays in place.
-export function ActionButton({ icon, iconNode, menu, label, pressed, disabled, targets }) {
+// One button. icon: a name in vendor/icons; iconNode: an icon the user added. colored: iconNode is drawn in the file's
+// own colors, which no ink changes: pressed it keeps them on the pressed ground, and not available it is dimmed by
+// state-dim-opacity, as an item that keeps its own colors is. menu: it opens a menu. label: content description, the
+// button's name. disabled: the action it runs cannot run now (no pane to close); it stays in place.
+export function ActionButton({ icon, iconNode, colored, menu, label, pressed, disabled, targets }) {
   return (
     <button type="button" aria-label={label} aria-haspopup={menu ? "menu" : undefined} aria-disabled={disabled || undefined}
       {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ position: "relative", flex: "none", width: v("android-tab-button-width"), height: v("android-tab-height"), padding: 0, border: 0, display: "inline-flex",
         alignItems: "center", justifyContent: "center", color: disabled ? v("text-disabled") : v("icon-button-fg"),
         background: pressed && !disabled ? v("overlay-active") : "transparent", cursor: "pointer" }}>
-      {iconNode || <Icon name={icon} size={v("icon-size-md")} />}
+      {iconNode ? (colored && disabled ? <span style={{ display: "inline-flex", opacity: v("state-dim-opacity") }}>{iconNode}</span> : iconNode) : <Icon name={icon} size={v("icon-size-md")} />}
       {menu && <span aria-hidden="true" style={{ display: "inline-flex" }}><Icon name="chevronDown" size={v("icon-size-xs")} /></span>}
       {targets && <span aria-hidden="true" style={{ position: "absolute", zIndex: 1, top: 0, left: 0, right: 0, height: `calc(100% + ${v("border-width")} + ${v("android-tab-button-reach")})`, ...dashed }} />}
     </button>
   );
 }
 
-// The bar. buttons: [{ name, icon, menu, disabled }], left to right. slots: from slotsFor. pressed: the index of the
+// The bar. buttons: [{ name, icon, iconNode, colored, menu, disabled }], left to right. slots: from slotsFor. pressed: the index of the
 // pressed button in buttons, or "more". moreLabel: the … button's content description.
 export function ActionBar({ buttons, slots, pressed, moreLabel, targets }) {
   const { more, shown } = arrange(buttons, slots);
@@ -59,7 +62,7 @@ export function ActionBar({ buttons, slots, pressed, moreLabel, targets }) {
   return (
     <div role="toolbar" style={{ flex: "none", display: "flex", height: v("android-tab-height"), borderLeft: `${v("border-width")} solid ${v("tab-separator")}` }}>
       {more.length > 0 && <ActionButton icon="more" label={moreLabel} pressed={pressed === "more"} targets={targets} />}
-      {shown.map((b, i) => <ActionButton key={i} icon={b.icon} iconNode={b.iconNode} menu={b.menu} label={b.name} disabled={b.disabled} pressed={pressed === first + i} targets={targets} />)}
+      {shown.map((b, i) => <ActionButton key={i} icon={b.icon} iconNode={b.iconNode} colored={b.colored} menu={b.menu} label={b.name} disabled={b.disabled} pressed={pressed === first + i} targets={targets} />)}
     </div>
   );
 }

@@ -49,6 +49,21 @@ export const SAMPLE = [
 ];
 const asBar = (list) => list.map((b) => ({ ...b, menu: Boolean(b.menu) }));
 
+// A stand-in for a user's SVG drawn in the file's own colors: the app's own mark, as the page cannot hold a user's
+// file. size: a size token.
+const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+export function ColorIcon({ size = "icon-size-md" }) {
+  return <img src={`${BASE}tasty-icon.png`} alt="" width={64} height={64} style={{ display: "block", width: `var(--tasty-${size})`, height: `var(--tasty-${size})` }} />;
+}
+// The same stand-in drawn in the theme's color: its shape as a mask in the ink around it.
+export function MaskIcon({ size = "icon-size-md" }) {
+  const url = `url(${BASE}tasty-icon.png)`;
+  return <span aria-hidden="true" style={{ display: "block", width: `var(--tasty-${size})`, height: `var(--tasty-${size})`, background: "currentColor",
+    maskImage: url, WebkitMaskImage: url, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />;
+}
+// A run button whose icon the user added in the file's colors.
+export const COLORED = { name: actionName("tab.new"), iconNode: <ColorIcon />, colored: true, run: "tab.new" };
+
 // The tab bar button width, read from its token once the page is drawn.
 function useButton() {
   const [b, set] = useState(40);
@@ -56,11 +71,11 @@ function useButton() {
   return b;
 }
 
-// The pane at the top right with its bar. on: Easy controls. pane: the pane's width; screen: the screen's, which sets
-// the slots. byPane: take the slots from the pane's width instead, for the pending split frame.
-export function EasyBar({ screen = PORTRAIT, pane = screen, buttons = [firstButton()], on = true, tabs = 2, selected = 0, pressed = {}, targets, byPane = false }) {
+// The pane at the top right with its bar. on: Easy controls. pane: the pane's width, which sets the slots; screen: the
+// screen's, the pane's when it is not split.
+export function EasyBar({ screen = PORTRAIT, pane = screen, buttons = [firstButton()], on = true, tabs = 2, selected = 0, pressed = {}, targets }) {
   const button = useButton();
-  const slots = slotsFor(byPane ? pane : screen, button);
+  const slots = slotsFor(pane, button);
   const shown = Math.min(slots, buttons.length);
   return (
     <Bar pane={pane} tabs={titles(tabs)} selected={selected} logo pressed={pressed} targets={targets} slots={on ? shown : 0}
@@ -126,16 +141,17 @@ function BarScreen({ width = PORTRAIT, children }) {
   );
 }
 
-// Two panes side by side, each with its own bar; the bar of Easy controls is in the right one.
-function Split({ byPane }) {
+// Two panes side by side, each with its own bar; the bar of Easy controls is in the right one. right: its width.
+function Split({ right = HALF, buttons = SAMPLE.slice(0, 4) }) {
+  const left = PORTRAIT - right;
   return (
     <div style={{ width: `${PORTRAIT}px`, display: "flex", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)", background: "var(--tasty-surface-terminal-focused-bg)" }}>
-      <div style={{ width: `${HALF}px`, borderRight: "var(--tasty-border-width) solid var(--tasty-separator)", display: "flex", flexDirection: "column" }}>
-        <Bar pane={HALF} tabs={titles(1)} focused={false} />
+      <div style={{ width: `${left}px`, borderRight: "var(--tasty-border-width) solid var(--tasty-separator)", display: "flex", flexDirection: "column" }}>
+        <Bar pane={left} tabs={titles(1)} focused={false} />
         <Terminal lines={3} />
       </div>
-      <div style={{ width: `${HALF}px`, display: "flex", flexDirection: "column" }}>
-        <EasyBar screen={PORTRAIT} pane={HALF - 1} byPane={byPane} buttons={SAMPLE.slice(0, 4)} tabs={1} />
+      <div style={{ width: `${right}px`, display: "flex", flexDirection: "column" }}>
+        <EasyBar screen={PORTRAIT} pane={right - 1} buttons={buttons} tabs={1} />
         <Terminal focused lines={3} />
       </div>
     </div>
@@ -164,8 +180,12 @@ export function EasyControlsSection() {
             <View name="easy-bar-disabled" label="Close surface with one surface: not available, in place"><BarScreen><EasyBar buttons={[{ ...SAMPLE[4], disabled: true }, SAMPLE[1]]} /></BarScreen></View>
             <View name="easy-bar-targets" label="Targets: each reaches below the bar, as + and the logo do"><BarScreen><EasyBar buttons={SAMPLE} targets /></BarScreen></View>
             <View name="easy-bar-many-tabs" label="Many tabs: the tabs scroll, the bar and the logo stay"><BarScreen><EasyBar buttons={SAMPLE.slice(0, 2)} tabs={6} selected={5} /></BarScreen></View>
-            <View name="easy-bar-split-as-asked" label="Pending: a split, slots from the screen width (as asked). The tabs keep one cut tab"><Split /></View>
-            <View name="easy-bar-split-by-pane" label="Pending: the same split, slots from the pane width (asked as an alternative)"><Split byPane /></View>
+            <View name="easy-bar-colored" label="A button with an icon in the file's colors"><BarScreen><EasyBar buttons={[SAMPLE[1], COLORED]} /></BarScreen></View>
+            <View name="easy-bar-colored-pressed" label="That button pressed: the pressed ground, the icon unchanged"><BarScreen><EasyBar buttons={[SAMPLE[1], COLORED]} pressed={{ action: 1 }} /></BarScreen></View>
+            <View name="easy-bar-colored-disabled" label="That button not available: the icon dimmed"><BarScreen><EasyBar buttons={[SAMPLE[1], { ...COLORED, disabled: true }]} /></BarScreen></View>
+            <View name="easy-bar-split" label="A split in half: 40% of the 180 pane holds one slot, …"><Split /></View>
+            <View name="easy-bar-split-two" label="One button in that pane: it shows in the one slot, no …"><Split buttons={[SAMPLE[1]]} /></View>
+            <View name="easy-bar-narrow" label="A pane narrower than … and the logo with a tab: the tab and + are covered"><Split right={88} /></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
@@ -173,13 +193,13 @@ export function EasyControlsSection() {
               ["Button", "A tab bar button: the + and logo button's width and height, its target reaching below the bar the same way, one glyph in icon-button-fg. The buttons abut each other and the logo with no gap, as + and the logo do"],
               ["Edge", "A tab-separator line on the bar's left edge, so the buttons do not read as more tabs or as +"],
               ["Run and menu", "A button that opens a menu draws a small down chevron after its glyph. A button that runs an action has the glyph alone, so a tap that runs something, such as a close, is known before the tap"],
-              ["Slots", `The bar takes up to 40% of the screen width: the slots are the buttons that fit whole in it, ${slotsFor(PORTRAIT, 40)} on a 360 dp phone and ${slotsFor(TABLET, 40)} at 840 dp`],
+              ["Slots", `The bar takes up to 40% of the width of the pane at the top right: the slots are the buttons that fit whole in it, at least one. ${slotsFor(PORTRAIT, 40)} on a 360 dp phone with one pane, ${slotsFor(TABLET, 40)} at 840 dp, ${slotsFor(HALF, 40)} in half a phone`],
               ["Too many", `When there are more buttons than slots, the first slot is the … button and the last slots − 1 buttons keep their places next to the logo. Five buttons in three slots: … holds ${fiveAt360.more.length}, the bar shows ${fiveAt360.shown.length}`],
               ["…", `The more glyph and no chevron; its content description is ${qa("qa_more")}. It opens the merged menu`],
-              ["Tabs", "Take the room the buttons leave, between their least and most width, and scroll when they do not fit, as before"],
+              ["Tabs", "Take the room the buttons leave, between their least and most width, and scroll when they do not fit, as before. The buttons and the logo keep their place at the right; in a pane too narrow for one tab beside them, the tab and + are cut at the buttons' edge"],
               ["Pressed", "overlay-active, as + and the logo. A run button runs on release; a menu button opens its menu and keeps its pressed ground under the scrim"],
-              ["Not available", "An action that cannot run now, such as closing the last surface, keeps its button in place in text-disabled"],
-              ["Pending: a narrow pane", "At 40% of the screen, a pane split in half keeps room for one tab cut short. Taking 40% of the pane instead leaves only the … button. Drawn both ways, decided by the open question"],
+              ["Not available", "An action that cannot run now, such as closing the last surface, keeps its button in place in text-disabled. A button whose icon is in the file's colors keeps them, dimmed by state-dim-opacity; its down chevron takes text-disabled"],
+              ["A narrow pane", "The least the bar takes is one slot and the logo. In a pane narrower than that and a tab, … and the logo cover the tab bar: the tabs and + are under them, reached again when the pane is wider"],
             ]} />
           <Prose k="easyBarNote" />
         </Spec>
@@ -251,7 +271,8 @@ export function EasyControlsSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Set", "Ten glyphs already in vendor/icons, so no icon is added: plus, a cross, the two splits, layers, a terminal, a list, a star, a rocket and the command key. They cover the actions on offer (new, close, split, workspaces, tabs) and leave a few that mean nothing in particular, for menus"],
-              ["The user's SVG", "Drawn as one color: its shape is a mask in the button's ink, and the file's own colors are not used. So it follows Mocha and Latte, the pressed and disabled inks, and the contrast of every other glyph"],
+              ["The user's SVG", "Drawn one of two ways, picked when the file is added (Icon page). In the theme's color: its shape is a mask in the button's ink, as now, so it follows Mocha and Latte, the pressed and disabled inks, and the contrast of every other glyph. In the file's colors: drawn as it is, the same on Mocha and Latte, pressed and not available; the user picked those colors, so their contrast is the user's"],
+              ["In the file's colors", "Pressed: the pressed ground behind it, the icon unchanged. Not available: the icon dimmed by state-dim-opacity, the rule for an item that keeps its own colors (vendor/RULES.md section 12). The gallery draws the app's mark in its place"],
               ["Size", "icon-size-md in a button and in a row, scaled to fit with its aspect kept"],
             ]} />
         </Spec>
@@ -263,6 +284,7 @@ export function EasyControlsSection() {
               ["Button glyph and chevron", "", "icon-button-fg"],
               ["Button pressed", "overlay-active", ""],
               ["Button not available", "", "text-disabled"],
+              ["Icon in the file's colors, not available", "", "the file's colors at state-dim-opacity"],
               ["Bar edge", "tab-separator", ""],
               ["Menu description", "bg-panel", "text-primary"],
               ["Back row", "bg-panel", "text-primary, semibold; glyph icon-button-fg"],

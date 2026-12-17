@@ -70,7 +70,7 @@ export const QA_STRINGS = {
   qa_kind_title: { en: "Change to Run an action?", ja: "「アクションを実行」に変更しますか？", ko: "‘동작 실행’으로 변경할까요?", "zh-Hans": "要改为“执行操作”吗？", note: "Title of the confirmation when a button that opens a menu becomes one that runs an action" },
   qa_kind_body: { en: { one: "Its menu and %1$d item are removed.", other: "Its menu and %1$d items are removed." }, ja: "メニューとその中の%1$d項目が削除されます。", ko: "메뉴와 그 안의 항목 %1$d개가 삭제됩니다.", "zh-Hans": "将移除菜单及其中的 %1$d 项。", args: ["items, nested ones included"] },
   qa_kind_ok: { en: "Change", ja: "変更", ko: "변경", "zh-Hans": "更改" },
-  btn_save: { en: "Save", ja: "保存", ko: "저장", "zh-Hans": "保存", note: "Confirms the name or description input popup" },
+  btn_save: { en: "Save", ja: "保存", ko: "저장", "zh-Hans": "保存", note: "Confirms the name or description input popup; on the Keybindings pages, keeps the unsaved changes" },
 
   // A menu's page
   qa_level: { en: "Level %1$d of 5", ja: "第%1$d階層（最大5）", ko: "%1$d단계 (최대 5단계)", "zh-Hans": "第 %1$d 层（最多 5 层）", note: "Second line of a menu page's title: how deep the menu is", args: ["level"] },
@@ -84,6 +84,9 @@ export const QA_STRINGS = {
   qa_icons_tasty: { en: "Tasty icons", ja: "Tasty のアイコン", ko: "Tasty 아이콘", "zh-Hans": "Tasty 图标", note: "Group heading over the default icons" },
   qa_icons_yours: { en: "Your icons", ja: "追加したアイコン", ko: "내 아이콘", "zh-Hans": "我的图标", note: "Group heading over the SVG files the user added" },
   qa_add_svg: { en: "Add SVG file", ja: "SVG ファイルを追加", ko: "SVG 파일 추가", "zh-Hans": "添加 SVG 文件", note: "Row: opens the system file picker for an SVG file" },
+  qa_svg_color_sub: { en: "How should it be drawn?", ja: "どの色で表示しますか？", ko: "어떤 색으로 표시할까요?", "zh-Hans": "用什么颜色绘制？", note: "Second title line of the list that opens after an SVG file is picked; the title is the file name" },
+  qa_svg_color_theme: { en: "In the theme's color", ja: "テーマの色で表示", ko: "테마 색상으로 표시", "zh-Hans": "使用主题色", note: "Draw only the shape, in the button's ink, which follows the theme" },
+  qa_svg_color_file: { en: "In the file's colors", ja: "ファイルの色で表示", ko: "파일 색상으로 표시", "zh-Hans": "使用文件原色", note: "Draw the file as it is; its colors do not follow the theme" },
   qa_svg_failed: { en: "Couldn't add %1$s", ja: "%1$s を追加できませんでした", ko: "%1$s 추가 실패", "zh-Hans": "无法添加 %1$s", note: "Band title", args: ["file name"] },
   qa_svg_not_svg: { en: "This file isn't an SVG image.", ja: "このファイルは SVG 画像ではありません。", ko: "SVG 이미지 파일이 아닙니다.", "zh-Hans": "此文件不是 SVG 图像。" },
   qa_svg_unreadable: { en: "The file couldn't be read.", ja: "ファイルを読み込めませんでした。", ko: "파일을 읽을 수 없습니다.", "zh-Hans": "无法读取文件。" },

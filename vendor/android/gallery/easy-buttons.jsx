@@ -15,7 +15,7 @@ import { ACTIONS, DEFAULT_ICONS } from "../strings/quick-actions.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
-import { SAMPLE, firstButton, qwords } from "./easy-controls.jsx";
+import { ColorIcon, MaskIcon, SAMPLE, firstButton, qwords } from "./easy-controls.jsx";
 import { AccessibilityPage } from "./settings.jsx";
 import { words } from "./keybindings.jsx";
 
@@ -133,12 +133,13 @@ function Confirm({ title, body, ok, page, w = EN }) {
 }
 
 // One icon cell, a row unit square. selected: the button's icon, marked by a selection bar along the cell's bottom.
-function Cell({ name, selected, pressed, label }) {
+// node: an icon drawn in the file's colors, in place of the glyph.
+function Cell({ name, node, selected, pressed, label }) {
   return (
     <span role="radio" aria-checked={selected} aria-label={label}
       style={{ position: "relative", width: "var(--tasty-android-popup-row-height)", height: "var(--tasty-android-popup-row-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
         color: selected ? "var(--tasty-text-primary)" : "var(--tasty-icon-button-fg)", background: pressed ? "var(--tasty-overlay-active)" : "transparent" }}>
-      <Icon name={name} size="var(--tasty-icon-size-md)" />
+      {node || <Icon name={name} size="var(--tasty-icon-size-md)" />}
       {selected && <span aria-hidden="true" style={{ position: "absolute", left: "var(--tasty-space-sm)", right: "var(--tasty-space-sm)", bottom: "var(--tasty-space-xs)", height: "var(--tasty-selection-edge-width)", background: "var(--tasty-accent-primary)" }} />}
     </span>
   );
@@ -154,13 +155,25 @@ export function IconPage({ current = "split", yours = [], band = null, pressed, 
       <GroupHeading label={w.q("qa_icons_tasty")} />
       <div role="radiogroup" style={grid}>{DEFAULT_ICONS.map((n) => <Cell key={n} name={n} label={w.q(`qa_icon_${n}`)} selected={current === n} pressed={pressed === n} />)}</div>
       <GroupHeading label={w.q("qa_icons_yours")} rule />
-      {yours.length > 0 && <div role="radiogroup" style={grid}>{yours.map((y) => <Cell key={y.file} name={y.glyph} label={y.file} selected={current === y.glyph} />)}</div>}
+      {yours.length > 0 && <div role="radiogroup" style={grid}>{yours.map((y) => <Cell key={y.file} name={y.glyph} node={y.colored ? <ColorIcon /> : null} label={y.file} selected={current === y.file} pressed={pressed === y.file} />)}</div>}
       <ListRow icon="plus" name={w.q("qa_add_svg")} pressed={pressed === "add"} />
     </PageFrame>
   );
 }
 
 const YOURS = [{ file: "deploy.svg", glyph: "globe" }, { file: "db.svg", glyph: "hash" }];
+const WITH_COLORED = [...YOURS, { file: "melon.svg", colored: true }];
+
+// The question after an SVG file is picked: titled with the file's name, how to draw it. Each row leads with the file
+// drawn that way. A tap adds the file drawn so and selects it; a tap outside, or back, adds nothing.
+function ColorList({ file = "melon.svg", pressed, w = EN }) {
+  return (
+    <OverPage lang={w.lang} kind="list" title={file} sub={w.q("qa_svg_color_sub")} page={<IconPage current="split" yours={YOURS} pressed="add" w={w} />}>
+      <ListPopupRow label={w.q("qa_svg_color_theme")} iconNode={<MaskIcon />} pressed={pressed === "theme"} />
+      <ListPopupRow label={w.q("qa_svg_color_file")} iconNode={<ColorIcon />} pressed={pressed === "file"} />
+    </OverPage>
+  );
+}
 const failBand = (file, why, w = EN) => <Band tone="error" title={w.q("qa_svg_failed", file)} text={w.q(why)} closable />;
 const TEN = Array.from({ length: 10 }, (_, i) => ({ ...SAMPLE[i % SAMPLE.length], name: i < 5 ? SAMPLE[i].name : EN.q("qa_menu_default", i - 2) }));
 const first = firstButton();
@@ -177,6 +190,7 @@ function Frames({ lang }) {
       <Phone lang={lang}><ButtonPage b={b} w={w} /></Phone>
       <Phone lang={lang}><MenuPage menu={b.menu[0].menu[1]} level={3} w={w} /></Phone>
       <Phone lang={lang}><IconPage yours={YOURS} band={failBand("photo.png", "qa_svg_cant_draw", w)} w={w} /></Phone>
+      <ColorList w={w} />
       <KindList title={w.q("qa_add_item")} depthFull w={w} page={<MenuPage menu={fifth} level={5} w={w} />} />
     </>
   );
@@ -224,7 +238,7 @@ export function EasyButtonsSection() {
           <Views>
             <View name="easy-button-name-empty" label="Name emptied: the default name as a placeholder"><TextPopup title={w.q("qa_name")} value="" placeholder={w.a("pane.split_right")} w={w} page={<ButtonPage pressed="name" w={w} />} /></View>
             <View name="easy-button-remove" label="Remove a menu button"><Confirm title={w.q("qa_remove_title", first.name)} body={w.q("qa_remove_menu_body", deep(first.menu))} ok={w.q("qa_remove")} w={w} page={<ButtonPage b={first} pressed="remove" w={w} />} /></View>
-            <View name="easy-button-kind" label="Pending: a menu button changed to run"><Confirm title={w.q("qa_kind_title")} body={w.q("qa_kind_body", deep(first.menu))} ok={w.q("qa_kind_ok")} w={w} page={<ButtonPage b={first} pressed="kind" w={w} />} /></View>
+            <View name="easy-button-kind" label="A menu button changed to run: asks once"><Confirm title={w.q("qa_kind_title")} body={w.q("qa_kind_body", deep(first.menu))} ok={w.q("qa_kind_ok")} w={w} page={<ButtonPage b={first} pressed="kind" w={w} />} /></View>
           </Views>
           <SpecTable head={["Row", "Rule"]}
             rows={[
@@ -234,7 +248,7 @@ export function EasyButtonsSection() {
               [w.q("qa_action"), `For a run button: the action's name at the end. A tap opens the list of actions by group, the check on the one in effect, and ${w.q("qa_action_close_menu")} last in a group of its own`],
               [w.q("qa_menu_items"), "For a menu button: how many items, then a chevron. Opens the menu's page"],
               [w.q("qa_remove_button"), `Last, after a rule. A run button goes at once; a menu button asks first, ${w.q("qa_remove_title", "%1$s")}, with how many items go with it`],
-              ["Pending: changing kind", "Drawn as a confirmation that drops the menu. Whether the items are dropped or kept for a change back is an open question"],
+              ["Changing kind", `A menu button changed to ${w.q("qa_kind_run")} asks once, ${w.q("qa_kind_title")}, with how many items go. ${w.q("qa_kind_ok")} changes the kind and deletes the items; a change back starts an empty menu. A run button changed to ${w.q("qa_kind_menu")} changes at once, with an empty menu`],
             ]} />
         </Spec>
 
@@ -263,13 +277,16 @@ export function EasyButtonsSection() {
         <Spec id="easy-icon-page" title="Icon page">
           <Stage eager variant="column" style={column}>
             <Cluster label="The ten Tasty icons, no file of the user's yet"><Phone><IconPage w={w} /></Phone></Cluster>
-            <Cluster label="Two SVG files added, one selected"><Phone><IconPage current="globe" yours={YOURS} w={w} /></Phone></Cluster>
+            <Cluster label="Two SVG files added, one selected"><Phone><IconPage current="deploy.svg" yours={YOURS} w={w} /></Phone></Cluster>
+            <Cluster label="An SVG picked: how to draw it"><ColorList w={w} /></Cluster>
+            <Cluster label="Added in its own colors and selected"><Phone><IconPage current="melon.svg" yours={WITH_COLORED} w={w} /></Phone></Cluster>
             <Cluster label="A file that is not an SVG"><Phone><IconPage yours={YOURS} band={failBand("photo.png", "qa_svg_not_svg")} w={w} /></Phone></Cluster>
           </Stage>
           <Views>
             <View name="easy-icon-cant-draw" label="An SVG with nothing to draw"><Phone><IconPage yours={YOURS} band={failBand("gradient.svg", "qa_svg_cant_draw")} w={w} /></Phone></View>
             <View name="easy-icon-unreadable" label="A file that can't be read"><Phone><IconPage band={failBand("logo.svg", "qa_svg_unreadable")} w={w} /></Phone></View>
             <View name="easy-icon-pressed" label="A cell pressed"><Phone><IconPage pressed="rocket" w={w} /></Phone></View>
+            <View name="easy-icon-colored-pressed" label="A cell in the file's colors pressed"><Phone><IconPage current="deploy.svg" yours={WITH_COLORED} pressed="melon.svg" w={w} /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
@@ -277,15 +294,17 @@ export function EasyButtonsSection() {
               ["Selected", "A selection bar in accent-primary along the cell's bottom, and the glyph in primary ink. Read as a radio group"],
               [w.q("qa_icons_yours"), `The user's files after the Tasty icons, newest last, then ${w.q("qa_add_svg")}, which opens the system file picker. The file is copied into the app, and the new icon is selected`],
               ["A file that fails", `An error band over the page that names the file: ${w.q("qa_svg_not_svg")} ${w.q("qa_svg_unreadable")} ${w.q("qa_svg_cant_draw")} Nothing is added and the selection stays`],
-              ["Drawing", "A user file is drawn as a one-color shape in the cell's ink, as the Default icons spec says. The cells here use stand-in glyphs"],
-              ["Pending: removing a file", "No way to remove one is drawn. Whether a file no button uses goes by itself, or the page gets a way to remove it, is an open question"],
+              ["Drawing", "A file added in the theme's color is a one-color shape in the cell's ink; one added in its own colors is drawn as it is, and a pressed cell puts the pressed ground behind it. The cells here use stand-ins: glyphs for the first, the app's mark for the second"],
+              ["How to draw it", `After the file is picked and read, a list popup titled with the file's name, ${w.q("qa_svg_color_sub")} on the second line, and two rows, each leading with the file drawn that way: ${w.q("qa_svg_color_theme")}, then ${w.q("qa_svg_color_file")}. A tap adds the file drawn so and selects it. A tap outside or back adds nothing. A file that fails shows its band without asking`],
+              ["Changing it later", "Not drawn: the choice is made when the file is added. To change it, the file is added again"],
+              ["Removing a file", "The page has no way to remove one: the app deletes a file no button uses by itself, so a file leaves the list when the last button that used it takes another icon and the page is opened again"],
             ]} />
         </Spec>
 
         <Spec id="easy-languages" title="Easy controls words in each language">
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: Buttons, a button, a confirmation menu's page, Icon with a failure, Add item at level 5`}>
+              <Cluster key={lang} label={`${label}: Buttons, a button, a confirmation menu's page, Icon with a failure, how to draw an SVG, Add item at level 5`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}

@@ -17,7 +17,7 @@ import { PORTRAIT } from "./tab-bar.jsx";
 import { OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { TastyMenuWithRemote } from "./remote-page.jsx";
-import { ActionPage, ConflictPopup, GroupPage, KeysPage, PreviewPage, RecordPopup, words } from "./keybindings.jsx";
+import { ActionPage, ConflictPopup, GroupPage, KeysPage, LeavePopup, PreviewPage, RecordPopup, words } from "./keybindings.jsx";
 import { TransferPage, TransferPreview } from "./settings-transfer.jsx";
 
 const NAME = Object.fromEntries(LANGUAGE_NAMES);
@@ -103,6 +103,8 @@ function Frames({ lang }) {
       <Phone lang={lang}><ActionPage id="surface.split_down" chords={["Alt+Shift+D", "Ctrl+Alt+Shift+D"]} keyboard={false} w={w} /></Phone>
       <RecordPopup id="surface.split_down" state="plain" w={w} />
       <ConflictPopup id="surface.split_down" chord="Alt+Shift+E" other="pane.split_down" w={w} />
+      <Phone lang={lang}><KeysPage preset="custom" draft={2} w={w} /></Phone>
+      <LeavePopup w={w} />
       <Phone lang={lang}><PreviewPage title={w.t("keybind_preset_title", "Windows")} w={w} /></Phone>
       <Phone lang={lang}><TransferPage w={w} /></Phone>
       <Phone lang={lang}><TransferPreview w={w} /></Phone>
@@ -227,7 +229,7 @@ export function SettingsSection() {
         <Spec id="settings-languages" title="Settings words in each language" when={COPY.settingsLanguagesWhen}>
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: menu row, Settings, General and its list, Keybindings, a group, an action, recording, a conflict, a preset, Import and export, an import, Accessibility`}>
+              <Cluster key={lang} label={`${label}: menu row, Settings, General and its list, Keybindings, a group, an action, recording, a conflict, changes not saved, leaving, a preset, Import and export, an import, Accessibility`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}
