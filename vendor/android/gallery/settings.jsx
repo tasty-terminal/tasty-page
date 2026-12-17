@@ -105,7 +105,7 @@ function Frames({ lang }) {
       <ConflictPopup id="surface.split_down" chord="Alt+Shift+E" other="pane.split_down" w={w} />
       <Phone lang={lang}><KeysPage preset="custom" draft={2} w={w} /></Phone>
       <LeavePopup w={w} />
-      <Phone lang={lang}><PreviewPage title={w.t("keybind_preset_title", "Windows")} w={w} /></Phone>
+      <Phone lang={lang}><PreviewPage title={w.t("keybind_preset_title", "Windows/Linux")} w={w} /></Phone>
       <Phone lang={lang}><TransferPage w={w} /></Phone>
       <Phone lang={lang}><TransferPreview w={w} /></Phone>
       <Phone lang={lang}><AccessibilityPage w={w} buttons={10} /></Phone>

@@ -67,7 +67,7 @@ export const SETTINGS_STRINGS = {
   keybind_group_tab: { en: "Tab", ja: "タブ", ko: "탭", "zh-Hans": "标签页" },
   keybind_group_surface: { en: "Surface", ja: "サーフェス", ko: "서피스", "zh-Hans": "Surface" },
   keybind_all_heading: { en: "All keybindings", ja: "すべてのキーバインド", ko: "모든 단축키", "zh-Hans": "所有按键绑定", note: "Group heading over Preset: the row that sets every keybinding at once" },
-  keybind_preset: { en: "Preset", ja: "プリセット", ko: "프리셋", "zh-Hans": "预设", note: "Row and the title of its list. The preset names Tasty, Mac, Windows and Linux are names, the same in every language" },
+  keybind_preset: { en: "Preset", ja: "プリセット", ko: "프리셋", "zh-Hans": "预设", note: "Row and the title of its list. The preset names Tasty, Mac and Windows/Linux are names, the same in every language" },
   keybind_preset_custom: { en: "Custom", ja: "カスタム", ko: "사용자 지정", "zh-Hans": "自定义", note: "Value of the Preset row when the keybindings match no preset" },
   keybind_no_keyboard: { en: "Connect a keyboard to add keys. Removing a key works without one.", ja: "キーの追加にはキーボードを接続してください。削除は接続せずにできます。", ko: "단축키를 추가하려면 키보드를 연결하세요. 삭제는 키보드 없이도 가능합니다.", "zh-Hans": "添加按键需连接键盘。移除按键无需连接键盘。", note: "Band over the Keybindings pages while no hardware keyboard is connected" },
   keybind_more: { en: "+%1$d", ja: "+%1$d", ko: "+%1$d", "zh-Hans": "+%1$d", note: "After the first key on a row: how many more keys the action has", args: ["more keys"] },

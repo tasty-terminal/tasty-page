@@ -1,6 +1,6 @@
 // Keybindings: the pages under Settings › Keybindings. An action's keys are kept per action; a key combination that is
 // set runs its action and does not reach the terminal, and any other key goes to the terminal as before. Which actions
-// there are, their defaults (the desktop's Tasty preset) and the four presets are the product's; this section draws
+// there are, their defaults (the desktop's Tasty preset) and the three presets are the product's; this section draws
 // them. A key is recorded from a hardware keyboard only, so every page says so when none is connected.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
@@ -20,7 +20,8 @@ import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./r
 
 export const GROUPS = ["workspace", "pane", "tab", "surface"];
 export const groupKey = (g) => `keybind_group_${g}`;
-export const PRESETS = ["Tasty", "Mac", "Windows", "Linux"];
+// The desktop's Windows and Linux presets give these actions the same keys, so they are one preset here.
+export const PRESETS = ["Tasty", "Mac", "Windows/Linux"];
 
 // Sample keys of the other presets, for the comparison. The presets' contents are the desktop's; these are examples of
 // the page, not the presets' values.
@@ -313,7 +314,7 @@ export function KeybindingsSection() {
           </Views>
           <SpecTable head={["Step", "Rule"]}
             rows={[
-              ["List", `A list popup titled ${st("keybind_preset")}: ${PRESETS.join(", ")}. The check is on the preset in effect, and on none when the keys match no preset. A tap opens the comparison, also on the preset in effect`],
+              ["List", `A list popup titled ${st("keybind_preset")}: ${PRESETS.join(", ")}. The desktop's Windows and Linux presets give these actions the same keys, so they are one row, Windows/Linux. The check is on the preset in effect, and on none when the keys match no preset. A tap opens the comparison, also on the preset in effect`],
               ["Comparison", `A page titled with the preset. A text block says how many actions change, then the changed actions by group: the name, what it has now on the detail line, and what it gets at the end. Actions that stay the same are not listed`],
               ["Nothing changes", `A Replace in place of the rows: ${st("keybind_preset_same_title")}. ${st("btn_apply")} stays in place, not available`],
               ["Bar", `${sIn(SAMPLES, "en", "btn_cancel")} and ${st("btn_apply")}, at the bottom. Cancel and Back return to Keybindings and change nothing. The comparison is against the draft, so it shows what Apply changes from what is on the pages now`],
