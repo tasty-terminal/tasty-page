@@ -21,6 +21,7 @@ import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
 import { BudgetSubtab } from "./settings_budget.jsx";
 import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
+import { HubThemes, HubThemesDemo, swatchColors } from "./hub_themes.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
@@ -43,7 +44,8 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
       <div style={{ display: "flex", height: 38 }}>
         {colors.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}
       </div>
-      <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-sm)", background: "var(--tasty-bg-panel)", fontSize: 12, color: "var(--tasty-text-primary)" }}>{label}</div>
+      <div style={{ padding: "var(--tasty-space-sm) var(--tasty-space-sm)", background: "var(--tasty-bg-panel)", fontFamily: "var(--tasty-font-ui)", fontSize: 12, color: "var(--tasty-text-primary)",
+        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</div>
     </button>
   );
 }
@@ -769,6 +771,8 @@ function PresetSubtab({ os }) {
 // is the same on every OS. windowActive picks the active / inactive title bar, closeState freezes
 // the close button (closeTooltip holds its tooltip open), onSave(values) lets Save keep the draft while Cancel and close (onClose) drop it,
 // saved opens the window on values an earlier onSave handed out (settings_draft.jsx), onTitleBarDrag(dx, dy) reports a title bar drag (null when it ends), and frame="bare" drops the scrim and shadow so a gallery frame can crop the window.
+// installedThemes: the themes installed from Tasty Hub the window opens with. hub: nothing (the live area), an object (the
+// area held in that state, HubThemes props) or null (no hub address in the settings file, so no area).
 const DEFAULT_OS = "windows";
 // Plugin-contributed Appearance pages are dynamic — present only when a plugin registers
 // one, inserted after Terminal / before HTML (mirrors the source push order). Shown with
@@ -1017,7 +1021,7 @@ function SettingsL2Sidebar({ items, l1, l2, onPick, filter = "", onFilter = () =
   );
 }
 
-function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os }) {
+function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os, installedThemes = [], hub }) {
   const IS_LINUX = os === "linux";
   const IS_WINDOWS = os === "windows";
   const IS_MAC = os === "macos";
@@ -1034,6 +1038,11 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     const t = setTimeout(() => setToast(null), 2000);
     return () => clearTimeout(t);
   }, [toast]);
+  // Themes installed from Tasty Hub. Installing and removing happen at once, so they are not in the draft and Cancel keeps
+  // them. The kit has no colors to switch to for one, so picking its card only marks the card.
+  const [hubInstalled, setHubInstalled] = React.useState(installedThemes);
+  const [hubPick, setHubPick] = React.useState(null);
+  const pickBuiltIn = (id) => { setHubPick(null); onTheme(id); };
   const isPlugins = l1 === "Plugins";
   const isPluginSection = (s) => isPlugins || (l1 === "Appearance" && APPEARANCE_PLUGIN_PAGES.includes(s));
   // The Preset subtab is a self-contained DrillDown that owns its own padding
@@ -1057,13 +1066,24 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return (
           <>
             <Mono>Theme preset</Mono>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--tasty-space-sm)" }}>
-              <ThemeSwatch label="Catppuccin Mocha" active={theme === "mocha"} onClick={() => onTheme("mocha")}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--tasty-space-sm)" }}>
+              <ThemeSwatch label="Catppuccin Mocha" active={!hubPick && theme === "mocha"} onClick={() => pickBuiltIn("mocha")}
                 colors={["#11111b", "#1e1e2e", "#89b4fa", "#cba6f7", "#a6e3a1"]} />
-              <ThemeSwatch label="Catppuccin Latte" active={theme === "latte"} onClick={() => onTheme("latte")}
+              <ThemeSwatch label="Catppuccin Latte" active={!hubPick && theme === "latte"} onClick={() => pickBuiltIn("latte")}
                 colors={["#dce0e8", "#eff1f5", "#1e66f5", "#8839ef", "#40a02b"]} />
+              {/* 2026-12-17: themes installed from Tasty Hub follow the built-in ones, in install order */}
+              {hubInstalled.map((t) => <ThemeSwatch key={t.id} label={t.name} active={hubPick === t.id} onClick={() => setHubPick(t.id)} colors={swatchColors(t.colors)} />)}
             </div>
             <Note>Selecting a preset resets all custom colors. Fine-tune individual colors in the <b style={{ color: "var(--tasty-text-secondary)" }}>Colors</b> section — switching presets clears those overrides.</Note>
+            {/* 2026-12-17: find and install themes from Tasty Hub (hub_themes.jsx). Installing does not change the theme. */}
+            {hub !== null && <>
+              <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", margin: "var(--tasty-space-xs) 0" }} />
+              {hub
+                ? <HubThemes {...hub} />
+                : <HubThemesDemo installed={hubInstalled} inUse={hubPick}
+                    onInstalled={(t) => setHubInstalled((list) => [...list.filter((x) => x.id !== t.id), t])}
+                    onRemoved={(id) => setHubInstalled((list) => list.filter((x) => x.id !== id))} />}
+            </>}
           </>
         );
       if (l2 === "Colors")

@@ -14,6 +14,7 @@ import React from "react";
 import { Button, Icon, Input, Select, Checkbox, Switch, Tag, Spinner, Kbd } from "../../../components/index.js";
 import { st, stf, reused } from "./setup_wizard_copy.js";
 import { AuthStatus, StatusLine, TONE, NeedsConfirm } from "./plugin_auth.jsx";
+import { HubThemes, themeRoles } from "./hub_themes.jsx";
 import { Scrim } from "./shared.jsx";
 
 export const SETUP_STEPS = ["language", "appearance", "keybindings", "shell", "cli", "plugins", "finish"];
@@ -121,28 +122,35 @@ function LanguageBody({ lang }) {
 }
 
 // ── Step 2 · Appearance ────────────────────────────────────────────────────
-// Theme: two cards, each a sample of that theme (its own data-theme). Font family Select + size, then a terminal
-// preview in the chosen theme, font and size.
-function ThemeCard({ theme, on, label }) {
+// Theme: one card per theme, each a sample of that theme: Dark and Light (their own data-theme), then the themes installed
+// from Tasty Hub in install order, in the same card, two to a row. The step scrolls, the cards have no scroll of their own.
+// Font family Select + size, then a terminal preview in the chosen theme, font and size. Last, under a rule, the Tasty Hub
+// area (hub_themes.jsx): it opens downward and moves nothing above it. hub: its props, or null for no area.
+// theme: "dark" · "light" · the id of an installed theme.
+function ThemeCard({ theme, roles, on, label }) {
   return (
-    <div role="radio" aria-checked={on} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)",
+    <div role="radio" aria-checked={on} style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-xs)",
       borderRadius: "var(--tasty-radius)", border: "var(--tasty-border-width) solid " + (on ? "var(--tasty-accent-primary)" : "var(--tasty-border-default)") }}>
-      <div data-theme={theme} style={{ height: "var(--tasty-size-40)", borderRadius: "var(--tasty-radius-sm)", background: "var(--tasty-bg-app)", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)" }}>
+      <div data-theme={theme} style={{ ...roles, height: "var(--tasty-size-40)", borderRadius: "var(--tasty-radius-sm)", background: "var(--tasty-bg-app)", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", padding: "0 var(--tasty-space-sm)" }}>
         <span style={{ width: "var(--tasty-size-24)", height: "var(--tasty-size-16)", borderRadius: "var(--tasty-radius-sm)", background: "var(--tasty-surface-raised)" }} />
         <span style={{ ...MONO, color: "var(--tasty-text-primary)" }}>~ $</span>
       </div>
-      <span style={{ ...BODY, display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", color: "var(--tasty-text-secondary)" }}>
-        {on && <Icon name="check" size="var(--tasty-icon-size-sm)" />}{label}</span>
+      <span style={{ ...BODY, display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", color: "var(--tasty-text-secondary)", minWidth: 0 }}>
+        {on && <span style={{ display: "inline-flex", flex: "none" }}><Icon name="check" size="var(--tasty-icon-size-sm)" /></span>}
+        <span title={roles ? label : undefined} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span></span>
     </div>
   );
 }
-function AppearanceBody({ lang, theme = "dark", size = 14 }) {
+function AppearanceBody({ lang, theme = "dark", size = 14, installed = [], hub = {} }) {
+  const own = installed.find((t) => t.id === theme);
+  const mode = (c) => (c.dark ? "mocha" : "latte");
   return (
     <Col gap="var(--tasty-space-md)">
       <Col gap="var(--tasty-space-xs)"><span style={LABEL}>{st("theme_label", lang)}</span>
-        <div style={{ display: "flex", gap: "var(--tasty-setup-gap)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--tasty-setup-gap)" }}>
           <ThemeCard theme="mocha" on={theme === "dark"} label={reused("settings.appearance.theme.dark", lang)} />
           <ThemeCard theme="latte" on={theme === "light"} label={reused("settings.appearance.theme.light", lang)} />
+          {installed.map((t) => <ThemeCard key={t.id} theme={mode(t.colors)} roles={themeRoles(t.colors)} on={theme === t.id} label={t.name} />)}
         </div>
       </Col>
       <div style={{ display: "flex", gap: "var(--tasty-setup-gap)", alignItems: "flex-end" }}>
@@ -150,11 +158,12 @@ function AppearanceBody({ lang, theme = "dark", size = 14 }) {
         <Col gap="var(--tasty-space-xs)" style={{ width: "var(--tasty-size-88)" }}><span style={LABEL}>{st("size_label", lang)}</span><Input block mono defaultValue={String(size)} addon="pt" /></Col>
       </div>
       <Col gap="var(--tasty-space-xs)"><span style={LABEL}>{st("preview_label", lang)}</span>
-        <div data-theme={theme === "dark" ? "mocha" : "latte"} style={{ borderRadius: "var(--tasty-radius)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-surface-terminal-focused-bg)",
+        <div data-theme={own ? mode(own.colors) : theme === "dark" ? "mocha" : "latte"} style={{ ...(own ? themeRoles(own.colors) : {}), borderRadius: "var(--tasty-radius)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-surface-terminal-focused-bg)",
           padding: "var(--tasty-space-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: size, lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" }}>
           <div>~/project $ tasty list info</div><div style={{ color: "var(--tasty-text-secondary)" }}>window w_01 · 2 workspaces</div>
         </div>
       </Col>
+      {hub && <div style={{ borderTop: RULE, paddingTop: "var(--tasty-space-md)" }}><HubThemes {...hub} host="setup" lang={lang} /></div>}
     </Col>
   );
 }
@@ -417,15 +426,16 @@ function FinishBody({ lang, s = SUMMARY }) {
 
 // ── The wizard ─────────────────────────────────────────────────────────────
 // SetupWizard draws one step in one host. Each step's state lives in its own prop:
-//   shell, cli, plugins ({ phase, rows, unchecked, reason }), review ({ name, index, total, invalid }), finish ({ phase, reason, summary })
-export function SetupWizard({ host = "boot", lang = "en", step = "language", theme, size, preset, shell, cli, plugins = {}, review, finish = {} }) {
+//   shell, cli, plugins ({ phase, rows, unchecked, reason }), review ({ name, index, total, invalid }), finish ({ phase, reason, summary }) ·
+//   installedThemes (the cards after Dark and Light) · hub (the Tasty Hub area on the Appearance step, null for none)
+export function SetupWizard({ host = "boot", lang = "en", step = "language", theme, size, preset, shell, cli, plugins = {}, review, finish = {}, installedThemes, hub }) {
   const i = SETUP_STEPS.indexOf(step);
   const counter = `${i + 1} / ${SETUP_STEPS.length}`;
   const reopenNote = host === "window" ? <p style={MUTED}>{st("note_reopen", lang)}</p> : null;
   let title, sub, body, pinned = null, primary = { label: st("next", lang) }, primaryDisabled = false, skip = false, busy = false, note = reopenNote;
   switch (step) {
     case "language": title = st("language_title", lang); sub = st("language_sub", lang); body = <LanguageBody lang={lang} />; break;
-    case "appearance": title = st("appearance_title", lang); sub = st("appearance_sub", lang); body = <AppearanceBody lang={lang} theme={theme} size={size} />; break;
+    case "appearance": title = st("appearance_title", lang); sub = st("appearance_sub", lang); body = <AppearanceBody lang={lang} theme={theme} size={size} installed={installedThemes} hub={hub} />; break;
     case "keybindings": title = st("keybindings_title", lang); sub = st("keybindings_sub", lang); body = <KeybindingsBody lang={lang} preset={preset} />; break;
     case "shell": {
       const sh = shell || {};

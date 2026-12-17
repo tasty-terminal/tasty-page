@@ -6,6 +6,8 @@ import { MenuItem, Button } from "../../components/index.js";
 import { Section, Spec, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
 import { SetupWizard, BootWindow, ReopenWindow, BUNDLED, SUMMARY } from "../../ui_kits/terminal/overlays/setup_wizard.jsx";
+import { HUB_THEMES } from "../../ui_kits/terminal/overlays/hub_themes.jsx";
+import { ht } from "../../ui_kits/terminal/overlays/hub_themes_copy.js";
 import { st, SETUP_LANGS } from "../../ui_kits/terminal/overlays/setup_wizard_copy.js";
 
 const OTHER_LANGS = SETUP_LANGS.filter((l) => l !== "en");
@@ -72,7 +74,7 @@ function FrameSpec() {
 function SettingStepsSpec() {
   return (
     <Spec id="setup-wizard-setting-steps" title="Steps 1–4 — language, appearance, keybindings, shell"
-      when={<>The first four steps hold settings and save nothing until the last step. <b>Language</b> switches the wizard at once; each language is listed in its own name. <b>Appearance</b> shows the two themes as samples of themselves, the font and size, and a terminal preview in the choice. <b>Keybindings</b> lists the presets with three of each preset's shortcuts. <b>Shell</b> is the shell recovery form with every verdict it has (path, validation line, the Windows Git Bash notice with the path a default-location search found) and a line for shell integration under it; Next waits for a path that passes.</>}>
+      when={<>The first four steps hold settings and save nothing until the last step. <b>Language</b> switches the wizard at once; each language is listed in its own name. <b>Appearance</b> shows the themes as samples of themselves, the font and size, a terminal preview in the choice, and the Tasty Hub area (next specimen). <b>Keybindings</b> lists the presets with three of each preset's shortcuts. <b>Shell</b> is the shell recovery form with every verdict it has (path, validation line, the Windows Git Bash notice with the path a default-location search found) and a line for shell integration under it; Next waits for a path that passes.</>}>
       <Views>
         <View name="setup-appearance" label="Appearance — Dark selected, D2Coding 14" wide><Row><Boot step="appearance" /></Row></View>
         <View name="setup-appearance-light" label="Appearance — Light selected, the window and the preview in Latte" wide><Row><Boot step="appearance" hostTheme="latte" theme="light" /></Row></View>
@@ -108,7 +110,7 @@ function SettingStepsSpec() {
       <Meta
         specs={[
           ["language", "one radio row per language in its own name (the app's language select labels) · selected: surface-active + selection edge + check · the wizard switches at once, saved at the end"],
-          ["theme", "two cards, each a 40-high sample drawn in that theme · selected: 1px accent-primary edge and a check before the label · labels settings.appearance.theme.dark / light"],
+          ["theme", "one card per theme (Dark, Light, then the themes installed from Tasty Hub), each a 40-high sample drawn in that theme · selected: 1px accent-primary edge and a check before the label · labels settings.appearance.theme.dark / light"],
           ["font · size", "Select (families as in Settings) · Input mono with pt addon, the Settings number rule"],
           ["preview", "surface-terminal-focused-bg of the chosen theme · the chosen font size · two sample lines"],
           ["preset row", "name + check when selected · three samples: the Keybindings tab's action label + Kbd (ground active when selected)"],
@@ -117,6 +119,61 @@ function SettingStepsSpec() {
           ["Windows notice", "always on Windows, caption alertTriangle + accent-warning-raised between sub and Input · follows the default-location search, not the verdict · none found: boot.shell_setup.git_bash_missing · found: boot.shell_setup.git_bash_required, its one {} = the found path, last in the sentence"],
           ["found path", "mono, caption size, the same warning ink · separators shown as / · selectable to copy, no click action, fills nothing · whole on one line when it fits, broken inside only when longer than the line · the placeholder stays the fixed example"],
           ["integration line", "shown when the path passes · on (success) · pending — the files are made when the first terminal starts (info) · none — a shell Tasty does not integrate with (info)"],
+        ]} />
+    </Spec>
+  );
+}
+
+// The Appearance step at its whole content height, so what the panel scrolls is in view.
+const HUB_LIST = { view: "list", pages: 3, rows: HUB_THEMES.slice(0, 10) };
+const hubTheme = (id, more) => ({ ...HUB_THEMES.find((t) => t.id === id), ...more });
+const Tall = ({ frame, ...p }) => (
+  <div data-theme={frame} style={{ "--tasty-setup-wizard-height": "auto", background: "var(--tasty-bg-app)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
+    <SetupWizard host="boot" step="appearance" theme={frame === "latte" ? "light" : "dark"} {...p} />
+  </div>
+);
+const tallPair = (p) => <><Tall frame="mocha" {...p} /><Tall frame="latte" {...p} /></>;
+
+function HubStepSpec() {
+  const row = (t) => ({ view: "list", pages: 3, rows: [t, HUB_THEMES[6], hubTheme("long-name")] });
+  return (
+    <Spec id="setup-wizard-hub-themes" title="Step 2 — themes from Tasty Hub"
+      when={<>Dark and Light stay as they are. Themes installed from Tasty Hub follow them in the same card, two to a row. Last in the step, under a rule, is the <b>Tasty Hub area</b> that Settings › Appearance › Theme has; opening it moves nothing above it. Here <b>installing a theme selects it at once</b>: its card appears, is selected, the preview takes its colors, and its row reads In use. It is there for a first run with no theme installed yet, and it can be passed over.</>}>
+      <Views>
+        <View name="setup-hub-panel" label="In the window, as the step opens — the button of the Tasty Hub area is in view, its list opens below" wide>
+          <Row><Boot step="appearance" /><Boot step="appearance" hostTheme="latte" theme="light" /></Row>
+        </View>
+        <View name="setup-hub-closed" label="The whole step — closed, no theme installed" wide><Row>{tallPair({})}</Row></View>
+        <View name="setup-hub-list" label="The list open, nothing installed" wide><Row>{tallPair({ hub: HUB_LIST })}</Row></View>
+        <View name="setup-hub-installing" label="Installing — the other rows are disabled, Next is not" wide><Row>{tallPair({ hub: row(hubTheme("harbor-night", { busy: "installing" })) })}</Row></View>
+        <View name="setup-hub-installed" label="Installed — selected at once, the preview in its colors" wide>
+          <Row>{tallPair({ theme: "harbor-night", installedThemes: [hubTheme("harbor-night")], hub: row(hubTheme("harbor-night", { installed: "1.2.0", inUse: true })) })}</Row>
+        </View>
+        <View name="setup-hub-many" label="Seven themes installed, the list closed — the cards wrap, the step scrolls" wide>
+          <Row>{tallPair({ theme: "paper-desk", installedThemes: HUB_THEMES.slice(0, 7) })}</Row>
+        </View>
+        <View name="setup-hub-rows" label="Installed · newer version · install failed" wide>
+          <Row>{tallPair({ installedThemes: [hubTheme("paper-desk"), hubTheme("dawn-mist")], hub: { view: "list", rows: [hubTheme("paper-desk", { installed: "2.0.1" }), hubTheme("dawn-mist", { installed: "0.8.2" }),
+            hubTheme("long-name", { failed: { what: "install", reason: ht("reason_unreadable") } })] } })}</Row>
+        </View>
+        <View name="setup-hub-messages" label="Loading · no match · no themes · not loaded" wide>
+          <Row><Tall frame="mocha" hub={{ view: "loading" }} /><Tall frame="latte" hub={{ view: "noMatch", query: "solarized" }} />
+            <Tall frame="mocha" hub={{ view: "empty" }} /><Tall frame="latte" hub={{ view: "failed", reason: ht("reason_unreachable") }} /></Row>
+        </View>
+        <View name="setup-hub-languages" label="ko · ja · zh-Hans" wide>
+          <Row>{OTHER_LANGS.map((l, i) => <Tall key={l} frame={i % 2 ? "latte" : "mocha"} lang={l} installedThemes={[hubTheme("dawn-mist")]}
+            hub={{ view: "list", pages: 3, rows: [hubTheme("dawn-mist", { installed: "0.8.2" }), hubTheme("harbor-night", { failed: { what: "install", reason: ht("reason_mismatch", l) } }), hubTheme("ink-wash")] }} />)}</Row>
+        </View>
+        <View name="setup-hub-none" label="No hub address in the settings file — no area" wide><Row><Tall frame="mocha" hub={null} /></Row></View>
+      </Views>
+      <Meta
+        specs={[
+          ["cards", "two equal columns, gap setup-gap 8 · Dark, Light, then the installed themes in install order · the sample reads the theme's own background, raised surface and text · name on one line, ellipsis with the full name as tooltip"],
+          ["many cards", "they wrap and the step scrolls · no scroll of their own, no fold"],
+          ["place of the area", "last in the step, after the preview, its button in view before any scroll while no theme is installed · separator above, space-md 12 on both sides of it"],
+          ["area", "HubThemes, the Settings part · heading in the wizard's field label: caption 600 text-secondary · rows, buttons and messages as in Settings"],
+          ["after an install", "the theme is selected: card selected, preview in its colors, row In use · Next is never held by the list or a download"],
+          ["keys", "Enter in the search field searches and does not press Next"],
         ]} />
     </Spec>
   );
@@ -338,6 +395,7 @@ export function SetupWizardSection() {
     <Section id="setupwizard" title="First-run setup wizard">
       <FrameSpec />
       <SettingStepsSpec />
+      <HubStepSpec />
       <CliSpec />
       <PluginsSpec />
       <ReviewSpec />
