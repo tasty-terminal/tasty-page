@@ -12,6 +12,11 @@
 // at each end, lit when rows lie that way and dimmed when that end is reached, and a thumb between them for the share
 // in view and the place. It shows the whole time the list can scroll, not only during a scroll, and never covers a row.
 //
+// A menu the user made (Easy controls) has no title: it starts with its description when it has one, and with its rows
+// when it does not. A menu it opens takes its place in the same popup and starts with a back row that names the item
+// that opened it. Rows from different sources can be told apart by two rules: a group rule across the whole width, and
+// a thin rule inset at both sides between rows of one source.
+//
 // Drawn here, not taken from vendor/components, because its shape differs from the desktop menu. Colors and type are
 // canon tokens, and its sizes are the --tasty-android-popup-* tokens in tokens/components.css, listed below for the
 // gallery tables. Icons come from vendor/icons through Icon.
@@ -32,20 +37,56 @@ export const LIST_POPUP_TOKENS = [
 ];
 
 const ruleAbove = { borderTop: "var(--tasty-border-width) solid var(--tasty-menu-separator)" };
+const glyphSlot = { flex: "none", display: "inline-flex", width: "var(--tasty-icon-size-md)" };
 
-// A row. rule: this row starts a group. disabled: shown in place and not tappable, never hidden, so rows do not move
-// between openings. current: the one row already in effect, such as the workspace on screen.
-export function ListPopupRow({ label, pressed, disabled, current, rule }) {
+// A row. rule: this row starts a group, with a rule across the whole width. thin: this row follows a row of the same
+// source, with a thin rule inset at both sides (the merged menu of the … button). disabled: shown in place and not
+// tappable, never hidden, so rows do not move between openings. current: the one row already in effect, such as the
+// workspace on screen. icon: a leading glyph, the icon of the button the row stands for. indent: keep the glyph's room
+// empty, so the label lines up with rows that have one. chevron: the row opens another menu in its place.
+// quiet: the row runs nothing and only closes the menu, such as Cancel, so its label is in secondary ink.
+// label may be a React node; iconNode replaces the named glyph with one the user added.
+export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet }) {
+  const ink = disabled ? "var(--tasty-text-disabled)" : quiet ? "var(--tasty-text-secondary)" : "var(--tasty-text-primary)";
   return (
-    <div role="menuitem" aria-disabled={disabled || undefined} aria-current={current || undefined} data-popup-item=""
+    <div role="menuitem" aria-disabled={disabled || undefined} aria-current={current || undefined} aria-haspopup={chevron ? "menu" : undefined} data-popup-item=""
       {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
-      style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-row-height)", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
+      style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-row-height)", display: "flex", alignItems: "center", gap: icon || iconNode || indent ? "var(--tasty-space-md)" : "var(--tasty-space-sm)",
         padding: "0 var(--tasty-android-popup-padding-x)", fontSize: "var(--tasty-android-popup-font-size)", scrollSnapAlign: "start",
-        color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-text-primary)",
-        fontWeight: current ? "var(--tasty-font-weight-semibold)" : undefined,
+        color: ink, fontWeight: current ? "var(--tasty-font-weight-semibold)" : undefined,
         background: pressed && !disabled ? "var(--tasty-overlay-active)" : "transparent", ...(rule ? ruleAbove : null) }}>
+      {thin && !rule && <span aria-hidden="true" style={{ position: "absolute", top: 0, left: "var(--tasty-android-popup-padding-x)", right: "var(--tasty-android-popup-padding-x)", height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />}
+      {(icon || iconNode) && <span style={{ ...glyphSlot, color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-text-secondary)" }}>{iconNode || <Icon name={icon} size="var(--tasty-icon-size-md)" />}</span>}
+      {indent && !icon && !iconNode && <span aria-hidden="true" style={glyphSlot} />}
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
       {current && <span style={{ flex: "none", display: "inline-flex", color: "var(--tasty-accent-primary)" }}><Icon name="check" size="var(--tasty-icon-size-md)" /></span>}
+      {chevron && <span style={{ flex: "none", display: "inline-flex", color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-text-secondary)" }}><Icon name="chevronRight" size="var(--tasty-icon-size-md)" /></span>}
+    </div>
+  );
+}
+
+// The back row of a menu opened from an item of another: a back glyph and the opening item's name, on the title row's
+// ground and height. The whole row is the target and goes one menu back, as the system back does.
+function BackHead({ label, pressed, backLabel }) {
+  return (
+    <div role="button" aria-label={backLabel} style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", alignItems: "center",
+      paddingRight: "var(--tasty-android-popup-padding-x)", fontSize: "var(--tasty-android-popup-font-size)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)",
+      color: "var(--tasty-text-primary)", background: pressed ? "var(--tasty-overlay-active)" : "transparent", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
+      <span style={{ flex: "none", width: "var(--tasty-android-popup-row-height)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--tasty-icon-button-fg)" }}>
+        <Icon name="chevronLeft" size="var(--tasty-icon-size-md)" />
+      </span>
+      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+    </div>
+  );
+}
+
+// The description of a menu the user made: the words above its rows. Body size, primary ink, wrapping to three lines
+// at most and cut at the end of the third. It stays in view while the rows scroll, as a title does.
+export function MenuNote({ children }) {
+  return (
+    <div data-menu-note="" style={{ flex: "none", boxSizing: "border-box", padding: "var(--tasty-space-md) var(--tasty-android-popup-padding-x)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)",
+      fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" }}>
+      <span style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{children}</span>
     </div>
   );
 }
@@ -62,6 +103,7 @@ export function ListPopupHeading({ label, rule }) {
 // How many whole rows fit. free: the height of the area the popup sits in. One rule for every size: the margin stays,
 // and the list shows the whole rows that fit, at least one. A cramped screen gets no special handling. The keyboard,
 // the window and the font scale are the user's choice, and the user changes them if the popup is too tight.
+// title: the height of what stays above the rows, the title row or the back row and the description.
 export function fitRows({ free, count, row, title, margin, border }) {
   const rows = Math.floor((free - 2 * margin - 2 * border - title) / row);
   return { margin, rows: Math.max(1, Math.min(rows, count)) };
@@ -102,9 +144,12 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // would show in the frame's real free height: { count, rows }. sub: a second line in the title row, inside its height,
 // for words that must stay in view while the rows scroll: what Back does in the Tasty menu that Back opened, or why a link's list
 // has no Open while the connection opens.
-export function ListPopup({ title, sub, children, under, keyboard = 0, scrollTo = 0, expanded = false, onFit }) {
+// A menu the user made passes no title. back: { label, pressed } draws the back row of a menu opened from an item.
+// note: the menu's description. backLabel: the back row's content description.
+export function ListPopup({ title, sub, back, backLabel, note, children, under, keyboard = 0, scrollTo = 0, expanded = false, onFit }) {
   const area = useRef(null);
   const body = useRef(null);
+  const top = useRef(null);
   const [fit, setFit] = useState(null);
   const [grow, setGrow] = useState(0);
   const [pos, setPos] = useState({ top: 0, max: 0 });
@@ -112,7 +157,7 @@ export function ListPopup({ title, sub, children, under, keyboard = 0, scrollTo 
   useLayoutEffect(() => {
     const el = area.current;
     const count = body.current.querySelectorAll(":scope > [data-popup-item]").length;
-    const v = { row: px(el, "--tasty-android-popup-row-height"), title: px(el, "--tasty-android-popup-title-height"), margin: px(el, "--tasty-android-popup-margin"),
+    const v = { row: px(el, "--tasty-android-popup-row-height"), title: top.current ? top.current.offsetHeight : 0, margin: px(el, "--tasty-android-popup-margin"),
       border: px(el, "--tasty-border-width") };
     const real = fitRows({ free: el.clientHeight, count, ...v });
     if (onFit) onFit({ count, rows: real.rows });
@@ -121,7 +166,7 @@ export function ListPopup({ title, sub, children, under, keyboard = 0, scrollTo 
       setGrow(Math.max(el.clientHeight, need));
       setFit({ count, margin: v.margin, rows: count });
     } else setFit({ count, ...real });
-  }, [keyboard, expanded]);
+  }, [keyboard, expanded, note]);
 
   useLayoutEffect(() => {
     const el = body.current;
@@ -142,11 +187,19 @@ export function ListPopup({ title, sub, children, under, keyboard = 0, scrollTo 
           <div role="menu" aria-label={title} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden", visibility: fit ? "visible" : "hidden" }}>
-            <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 var(--tasty-android-popup-padding-x)",
-              fontSize: "var(--tasty-android-popup-font-size)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
-              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
-              {sub && <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-secondary)" }}>{sub}</span>}
-            </div>
+            {(title || back || note) && (
+              <div ref={top} style={{ flex: "none", display: "flex", flexDirection: "column" }}>
+                {title && (
+                  <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 var(--tasty-android-popup-padding-x)",
+                    fontSize: "var(--tasty-android-popup-font-size)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
+                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+                    {sub && <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", fontWeight: "var(--tasty-font-weight-normal)", color: "var(--tasty-text-secondary)" }}>{sub}</span>}
+                  </div>
+                )}
+                {back && <BackHead label={back.label} pressed={back.pressed} backLabel={backLabel} />}
+                {note && <MenuNote>{note}</MenuNote>}
+              </div>
+            )}
             <div style={{ display: "flex", flex: "none" }}>
               <div ref={body} onScroll={onScroll} data-popup-list="" style={{ flex: 1, minWidth: 0, height: fit ? `calc(${fit.rows} * var(--tasty-android-popup-row-height))` : undefined, overflowY: "auto",
                 scrollbarWidth: "none", scrollSnapType: "y mandatory", display: "flex", flexDirection: "column" }}>{children}</div>

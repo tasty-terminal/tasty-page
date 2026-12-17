@@ -19,8 +19,9 @@ export const TAB_BAR_TOKENS = [
 const dashed = { outline: "var(--tasty-border-width) dashed var(--tasty-border-control)", outlineOffset: "calc(-1 * var(--tasty-border-width))" };
 
 // Equal share of the room the buttons leave, between the min and max width. The app takes the pane width from layout.
-const tabWidth = (pane, logo, count) =>
-  `clamp(var(--tasty-android-tab-min-width), calc((${pane}px - var(--tasty-android-tab-button-width)${logo ? " - var(--tasty-android-tab-button-width)" : ""}) / ${count}), var(--tasty-android-tab-max-width))`;
+// slots: the Easy controls buttons beside the logo, which take their room before the tabs.
+const tabWidth = (pane, logo, count, slots = 0) =>
+  `clamp(var(--tasty-android-tab-min-width), calc((${pane}px - var(--tasty-android-tab-button-width)${logo ? " - var(--tasty-android-tab-button-width)" : ""}${slots ? ` - ${slots} * var(--tasty-android-tab-button-width)` : ""}) / ${count}), var(--tasty-android-tab-max-width))`;
 
 // The + and logo buttons. The drawn cell is the bar height; the target reaches android-tab-button-reach further down.
 export function BarButton({ label, pressed, targets, children }) {
@@ -48,8 +49,9 @@ export function Tab({ label, width, selected, focused, pressed, targets }) {
 
 // One pane's bar. pane is its width. The tabs scroll; + follows the last tab and stays at the end when they overflow;
 // the logo, when this pane reaches the top right of the screen, sits at the far right. The selected tab is scrolled
-// fully into view, as the app does after a tab is selected or added.
-export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pressed = {}, targets = false }) {
+// fully into view, as the app does after a tab is selected or added. actions: the Easy controls button bar
+// (../parts/action-bar.jsx), drawn left of the logo; slots: how many buttons it shows, … included.
+export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pressed = {}, targets = false, actions = null, slots = 0 }) {
   const scroller = useRef(null);
   useEffect(() => {
     const row = scroller.current;
@@ -58,7 +60,7 @@ export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pr
     const end = tab.getBoundingClientRect().right - row.getBoundingClientRect().left + row.scrollLeft;
     if (end > row.clientWidth) row.scrollLeft = end - row.clientWidth;
   }, [selected, tabs.length]);
-  const width = tabWidth(pane, logo, tabs.length);
+  const width = tabWidth(pane, logo, tabs.length, slots);
   return (
     <div style={{ position: "relative", width: `${pane}px`, flex: "none", boxSizing: "border-box", height: "calc(var(--tasty-android-tab-height) + var(--tasty-border-width))", display: "flex", alignItems: "flex-start",
       background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
@@ -67,6 +69,7 @@ export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pr
       </div>
       <BarButton label="New tab" pressed={pressed.plus} targets={targets}><Icon name="plus" size="var(--tasty-icon-size-md)" /></BarButton>
       <span style={{ flex: 1 }} />
+      {actions}
       {logo && (
         <BarButton label="Tasty menu" pressed={pressed.logo} targets={targets}>
           <img src={`${BASE}tasty-icon.png`} alt="" width={64} height={64} style={{ display: "block", width: "var(--tasty-android-tab-logo-size)", height: "var(--tasty-android-tab-logo-size)" }} />

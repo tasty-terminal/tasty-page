@@ -1,23 +1,27 @@
-// Settings: the page the Tasty menu's Settings row opens, and its first setting, the app language. Which languages
-// there are, what the default is and when a choice applies are the product's; this section draws them. The page is
-// the frame every later setting joins, so the last spec gives the rules a new setting follows.
+// Settings: the page the Tasty menu's Settings row opens, and the pages under it. Every step is a list; a row that
+// opens a page goes one step down, and Back goes one step up. General holds the app language; Keybindings and
+// Import and export have sections of their own; Accessibility holds Easy controls. Which settings there are, their
+// defaults and when a choice applies are the product's; this section draws them. The last specs give the rules a new
+// setting and a new page follow, and the words in each language.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
-import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
+import { ListRow, RowValue } from "../parts/list-row.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
-import { sIn } from "../strings/remote.js";
-import { LANGUAGE_NAMES, st, stIn } from "../strings/settings.js";
-import { SAMPLES } from "../strings/length-samples.js";
+import { RowSwitch, SWITCH_TOKENS } from "../parts/switch.jsx";
+import { LANGUAGE_NAMES, st } from "../strings/settings.js";
 import { COPY } from "./copy.js";
-import { Prose, SpecTable } from "./kit.jsx";
+import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { Screen, TALL } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
 import { OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 import { LANGS } from "./remote-languages.jsx";
 import { TastyMenuWithRemote } from "./remote-page.jsx";
+import { ActionPage, ConflictPopup, GroupPage, KeysPage, PreviewPage, RecordPopup, words } from "./keybindings.jsx";
+import { TransferPage, TransferPreview } from "./settings-transfer.jsx";
 
 const NAME = Object.fromEntries(LANGUAGE_NAMES);
+const EN = words();
 // A language's name is written in that language, so it carries its tag: the screen's own language must not pick the
 // letter shapes of another language's name.
 const name = (tag) => <span lang={tag}>{NAME[tag]}</span>;
@@ -25,15 +29,27 @@ const name = (tag) => <span lang={tag}>{NAME[tag]}</span>;
 // The stored choice as the row and the list show it. stored: "system", one of the four tags, or any other stored value.
 const shown = (stored, t) => (stored === "system" ? t("settings_language_system") : NAME[stored] ? name(stored) : t("settings_language_missing", stored));
 
-// The Settings page. stored: the stored choice. using: the tag of the language on screen, which the app works out.
-// The value at the row's end is always the stored choice. When that choice does not name the language on screen
-// (System default, or a value not in the list), the detail line names it. t: the words function.
-export function SettingsPage({ stored = "system", using = "en", pressed, t = st }) {
+// The Settings page: a row per page under it, then Import and export after a rule. pressed: a row's key.
+export function SettingsPage({ pressed, w = EN }) {
+  const row = (key, rule) => <ListRow key={key} name={w.t(key)} chevron rule={rule} pressed={pressed === key} />;
   return (
-    <PageFrame title={t("settings_title")}>
-      <GroupHeading label={t("settings_general_heading")} />
-      <ListRow name={t("settings_language")} detail={!NAME[stored] && t("settings_language_using", NAME[using])} pressed={pressed}
-        end={<RowValue pressed={pressed}>{shown(stored, t)}</RowValue>} />
+    <PageFrame title={w.t("settings_title")}>
+      {row("settings_general")}
+      {row("settings_keys")}
+      {row("settings_accessibility")}
+      {row("settings_transfer", true)}
+    </PageFrame>
+  );
+}
+
+// Settings › General. stored: the stored choice. using: the tag of the language on screen, which the app works out.
+// The value at the row's end is always the stored choice. When that choice does not name the language on screen
+// (System default, or a value not in the list), the detail line names it.
+export function GeneralPage({ stored = "system", using = "en", pressed, w = EN }) {
+  return (
+    <PageFrame title={w.t("settings_general")}>
+      <ListRow name={w.t("settings_language")} detail={!NAME[stored] && w.t("settings_language_using", NAME[using])} pressed={pressed}
+        end={<RowValue pressed={pressed}>{shown(stored, w.t)}</RowValue>} />
     </PageFrame>
   );
 }
@@ -50,33 +66,47 @@ export function LanguageRows({ stored = "system", pressed, t = st }) {
   );
 }
 
-// The Language list over the page. width, height: the screen.
-function LanguageList({ stored, using, pressed, t = st, lang, width, height }) {
+// The Language list over the General page. width, height: the screen.
+function LanguageList({ stored, using, pressed, w = EN, width, height }) {
   return (
-    <OverPage kind="list" lang={lang} width={width} height={height} title={t("settings_language_popup_title")} page={<SettingsPage stored={stored} using={using} pressed t={t} />}>
-      <LanguageRows stored={stored} pressed={pressed} t={t} />
+    <OverPage kind="list" lang={w.lang} width={width} height={height} title={w.t("settings_language_popup_title")} page={<GeneralPage stored={stored} using={using} pressed w={w} />}>
+      <LanguageRows stored={stored} pressed={pressed} t={w.t} />
     </OverPage>
+  );
+}
+
+// Settings › Accessibility. on: Easy controls is on. buttons: how many buttons there are. pressed: "easy" or "buttons".
+export function AccessibilityPage({ on = true, buttons = 1, pressed, w = EN }) {
+  return (
+    <PageFrame title={w.t("settings_accessibility")}>
+      <ListRow name={w.t("a11y_easy")} detail={w.t("a11y_easy_detail")} pressed={pressed === "easy"} end={<RowSwitch on={on} />} />
+      <ListRow name={w.t("a11y_buttons")} chevron pressed={pressed === "buttons"} end={<RowValue pressed={pressed === "buttons"}>{w.t("count_buttons", buttons)}</RowValue>} />
+    </PageFrame>
   );
 }
 
 const MISSING = "fr-CA";
 // A long stored value for the language frames: the value at the row's end has half the row at most.
 const LONG_MISSING = "zh-Hant-TW";
-const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
-const trs = (lang) => (key, ...args) => stIn(SAMPLES, lang, key, ...args);
 
-// The length-sensitive spots in one language: the menu row, the page title and the Language row with System default,
-// the list, the row with one language picked, and the row and the list with a long value that is not in the list.
+// The length-sensitive spots in one language, one frame each.
 function Frames({ lang }) {
-  const t = trs(lang);
+  const w = words(lang);
   return (
     <>
-      <div lang={lang}><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote t={tr(lang)} ts={t} pressed="settings" /></Screen></div>
-      <Phone lang={lang}><SettingsPage stored="system" using={lang} t={t} /></Phone>
-      <LanguageList lang={lang} stored="system" using={lang} t={t} />
-      <Phone lang={lang}><SettingsPage stored={lang} using={lang} t={t} /></Phone>
-      <Phone lang={lang}><SettingsPage stored={LONG_MISSING} using={lang} t={t} /></Phone>
-      <LanguageList lang={lang} stored={LONG_MISSING} using={lang} t={t} />
+      <div lang={lang}><Screen width={PORTRAIT} height={TALL} held="logo" title="Tasty"><TastyMenuWithRemote t={w.r} ts={w.t} pressed="settings" /></Screen></div>
+      <Phone lang={lang}><SettingsPage w={w} /></Phone>
+      <Phone lang={lang}><GeneralPage stored="system" using={lang} w={w} /></Phone>
+      <LanguageList w={w} stored={LONG_MISSING} using={lang} />
+      <Phone lang={lang}><KeysPage keyboard={false} w={w} /></Phone>
+      <Phone lang={lang}><GroupPage group="surface" w={w} /></Phone>
+      <Phone lang={lang}><ActionPage id="surface.split_down" chords={["Alt+Shift+D", "Ctrl+Alt+Shift+D"]} keyboard={false} w={w} /></Phone>
+      <RecordPopup id="surface.split_down" state="plain" w={w} />
+      <ConflictPopup id="surface.split_down" chord="Alt+Shift+E" other="pane.split_down" w={w} />
+      <Phone lang={lang}><PreviewPage title={w.t("keybind_preset_title", "Windows")} w={w} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} /></Phone>
+      <Phone lang={lang}><TransferPreview w={w} /></Phone>
+      <Phone lang={lang}><AccessibilityPage w={w} buttons={10} /></Phone>
     </>
   );
 }
@@ -96,36 +126,37 @@ export function SettingsSection() {
               ["Label", st("menu_settings")],
               ["Place", "In the Tasty menu's group above Quit, after Remote and before About. The group holds the entries that open a page covering the workspace; Remote keeps its place and the group's rule"],
               ["Row", "A list popup action row, unchanged, with no glyph, as every row of this menu. Tapping it closes the menu and opens the Settings page"],
-              ["Back", "The page's back button and the system back close the page and return to the workspace"],
+              ["About and licenses", "Stay in the Tasty menu only, not in the Settings list. Settings holds what the user changes, and About is one tap from the same menu that opens Settings"],
+              ["Back", "The Settings page's back button and the system back close it and return to the workspace"],
             ]} />
           <Prose k="settingsMenuNote" />
         </Spec>
 
-        <Spec id="settings-page" title="Settings page" when={COPY.settingsPageWhen}>
+        <Spec id="settings-page" title="Settings page">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Phone: one group, one setting"><Phone><SettingsPage /></Phone></Cluster>
+            <Cluster label="Phone: a row per page under Settings"><Phone><SettingsPage /></Phone></Cluster>
+            <Cluster label="A row pressed"><Phone><SettingsPage pressed="settings_keys" /></Phone></Cluster>
             <Cluster label="Tablet"><Phone width={TABLET} height={TABLET_HEIGHT}><SettingsPage /></Phone></Cluster>
           </Stage>
           <SpecTable head={["Part", "Shows", "Drawn with"]}
             rows={[
-              ["Title row", `Back and ${st("settings_title")}, on one line. No action buttons and no More: the page has nothing to save or add`, "Page frame, unchanged"],
-              ["Group heading", `${st("settings_general_heading")}, from the first setting on. Every setting sits in a group, and every group has a heading, so a setting added later does not move the ones already there`, "The list row part's group heading: one row unit, caption, semibold"],
-              ["Setting row", `${st("settings_language")}: the label at the start, the stored choice at the end, one row unit. No leading glyph and no chevron`, "The list row with an end value, unchanged"],
-              ["Page ground", "The page covers the workspace, which keeps running under it. The content starts under the title row and the rest of the page is empty ground", "Page frame"],
-              ["New sizes", "None. The page reads the tokens the page frame and the list row already read", ""],
+              ["Title row", `Back and ${st("settings_title")}, on one line. No action buttons and no More`, "Page frame, unchanged"],
+              ["Rows", `${st("settings_general")}, ${st("settings_keys")}, ${st("settings_accessibility")}, then ${st("settings_transfer")} after a rule: it acts on all the others, so it stands apart. Each row is a name and a chevron, one row unit, with no value and no glyph`, "List row with a chevron"],
+              ["No headings", "The rows are pages, not settings, so the page has no group heading. A rule parts the rows that act on all settings from the pages of settings", ""],
+              ["Tap", "Opens that page over Settings. Its back button and the system back return here", ""],
+              ["New sizes", "None", ""],
             ]} />
-          <Prose k="settingsPageNote" />
         </Spec>
 
-        <Spec id="settings-language" title="Language" when={COPY.settingsLanguageWhen}>
+        <Spec id="settings-language" title="General and Language" when={COPY.settingsLanguageWhen}>
           <Stage eager variant="column" style={column}>
-            <Cluster label="System default: the row says which language that is"><Phone><SettingsPage stored="system" using="en" /></Phone></Cluster>
-            <Cluster label="One language picked: its own name, no detail line"><Phone><SettingsPage stored="en" using="en" /></Phone></Cluster>
-            <Cluster label="A stored value not in the list"><Phone><SettingsPage stored={MISSING} using="en" /></Phone></Cluster>
+            <Cluster label="Settings › General: System default, the row says which language that is"><Phone><GeneralPage stored="system" using="en" /></Phone></Cluster>
+            <Cluster label="One language picked: its own name, no detail line"><Phone><GeneralPage stored="en" using="en" /></Phone></Cluster>
+            <Cluster label="A stored value not in the list"><Phone><GeneralPage stored={MISSING} using="en" /></Phone></Cluster>
             <Cluster label="The list open: the check on the stored choice"><LanguageList stored="system" using="en" /></Cluster>
           </Stage>
           <Views>
-            <View name="settings-language-pressed" label="The Language row pressed"><Phone><SettingsPage pressed /></Phone></View>
+            <View name="settings-language-pressed" label="The Language row pressed"><Phone><GeneralPage pressed /></Phone></View>
             <View name="settings-language-list-picked" label="The list with one language picked: the check on English"><LanguageList stored="en" using="en" /></View>
             <View name="settings-language-list-pressed" label="A row of the list pressed"><LanguageList stored="system" using="en" pressed="ko" /></View>
             <View name="settings-language-list-missing" label="The list with a stored value not in it: a last row in its own group, with the check">
@@ -133,11 +164,8 @@ export function SettingsSection() {
             </View>
           </Views>
           <Views>
-            <View name="settings-language-tablet-system" label="Tablet: System default" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SettingsPage stored="system" using="en" /></Phone></View>
-            <View name="settings-language-tablet-picked" label="Tablet: one language picked" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SettingsPage stored="en" using="en" /></Phone></View>
-            <View name="settings-language-tablet-missing" label="Tablet: a stored value not in the list" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SettingsPage stored={MISSING} using="en" /></Phone></View>
+            <View name="settings-language-tablet-system" label="Tablet: System default" wide><Phone width={TABLET} height={TABLET_HEIGHT}><GeneralPage stored="system" using="en" /></Phone></View>
             <View name="settings-language-tablet-list" label="Tablet: the list open" wide><LanguageList width={TABLET} height={TABLET_HEIGHT} stored="system" using="en" /></View>
-            <View name="settings-language-tablet-list-missing" label="Tablet: the list with a stored value not in it" wide><LanguageList width={TABLET} height={TABLET_HEIGHT} stored={MISSING} using="en" /></View>
           </Views>
           <SpecTable head={["State", "Row", "List"]}
             rows={[
@@ -148,26 +176,48 @@ export function SettingsSection() {
             ]} />
           <SpecTable head={["Rule", "Value"]}
             rows={[
+              ["Place", `The Language row moved, unchanged, from the Settings page to ${st("settings_general")}. The page's title names the group, so the row has no heading above it`],
               ["Picking", "A tap on a row applies that choice at once and closes the list; the page stays open and is drawn again in the new language. A tap on the row already in effect only closes the list. Nothing shows while the screen is drawn again"],
               ["Language names", "Each language is listed under its own name, the same on every screen language. A name carries its own language tag, so its letters take that language's shapes"],
               ["The check", "Always on the stored choice. The language on screen is said by the row's detail line, never by the check"],
               ["Long values", "The end value has half the row at most and is cut at its end, as every end value. The list shows the same words on a row of their own, with the popup's whole width"],
-              ["Words", `${st("settings_language_system")} is what Android's own app language screen calls the choice that follows the device. No colon after ${st("settings_language")}, and no line about a restart: the choice applies at once`],
             ]} />
           <Prose k="settingsLanguageNote" />
+        </Spec>
+
+        <Spec id="settings-accessibility" title="Accessibility">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Settings › Accessibility: Easy controls on, as on a new install"><Phone><AccessibilityPage /></Phone></Cluster>
+            <Cluster label="Easy controls off"><Phone><AccessibilityPage on={false} /></Phone></Cluster>
+            <Cluster label="The Easy controls row pressed"><Phone><AccessibilityPage pressed="easy" /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="settings-a11y-buttons-pressed" label="Buttons pressed"><Phone><AccessibilityPage buttons={4} pressed="buttons" /></Phone></View>
+            <View name="settings-a11y-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><AccessibilityPage /></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              [st("a11y_easy"), `A switch row: name, detail line ${st("a11y_easy_detail")}, the switch at the end. The row is the target and a tap turns it at once; the switch only shows the state. The bar appears or goes on the workspace when Settings closes`],
+              [st("a11y_buttons"), `How many buttons there are at the end, then a chevron. Opens the Buttons page, drawn in the Easy controls buttons section. Available while Easy controls is off too, so the buttons can be set before it is turned on`],
+              ["Notice", "None when Easy controls is turned on: the switch is the user's own act, and the bar is in view as soon as Settings closes"],
+            ]} />
+          <SpecTable head={["Token", "Value", "Sets"]} mono={[0, 1]} rows={SWITCH_TOKENS.map(([n, , use]) => [n, <TokenValue name={n} />, use])} />
         </Spec>
 
         <Spec id="settings-rows" title="Rows as settings are added" when={COPY.settingsRowsWhen}>
           <SpecTable head={["Rule", "Value"]}
             rows={[
-              ["Groups", "Every setting is in a group and every group has a heading, one row unit. A group after the first has a rule above its heading. A setting joins the group of its subject; a subject with no group yet starts a new group under the ones there"],
+              ["Pages", "Settings is a list of pages. A subject with many settings gets a page under Settings; a page under it gets a page of its own only when a row opens a list of things, as an action's keys do. Back always goes one step up"],
+              ["Groups", "On a page whose title names its one subject, the rows start with no heading. A page with two subjects gives each a group heading, one row unit, with a rule above every heading after the first"],
               ["Row", "One row unit. The label at the start, cut at its end; what the setting is now at the end. No leading glyph: a list of many settings has no glyph for each, and the labels are read"],
               ["Pick one of several", "The value at the end. A tap opens a list popup titled with the row's label, with the check on the row in effect. This is the Language row"],
-              ["On or off", "The state at the end of the row; the row is the target and a tap turns it. Android has no switch part yet: it is drawn in this gallery when the first such setting comes, before the app builds it"],
+              ["On or off", "A switch at the end of the row; the row is the target and a tap turns it. This is Easy controls"],
               ["A number or a text", "The value at the end, in the mono face when it is a value the user types as it is. A tap opens an input popup titled with the row's label"],
-              ["Opens a page", "A chevron at the end and no value. The page it opens is a page frame under Settings, and Back returns here"],
-              ["Detail line", "Only when the end value does not say what is in effect, as System default does not. It fits inside the row unit"],
+              ["Opens a page", "A chevron at the end. When one value sums up the page, such as an action's first key or how many buttons there are, it stands before the chevron; otherwise none"],
+              ["Opens the file picker", "No chevron and no value: the system picker is not a page. A detail line may say what the file holds"],
+              ["Detail line", "Only when the end value does not say what is in effect, as System default does not, or what a row does is not plain from its name. It fits inside the row unit"],
               ["Not available", "The row stays in place, disabled, and its reason takes the detail line"],
+              ["Results", "A band over the rows of the page where the act started: success can be closed; a condition such as no keyboard goes when it ends"],
               ["Scrolling", "The title row stays and the rows scroll under it. The list rules hold: whole rows, a heading is a row too, and the scroll lane stands at the right while any row is out of view"],
               ["Wide windows", "The same rows at the window's width. The label stays at the start and the value at the end"],
             ]} />
@@ -177,18 +227,18 @@ export function SettingsSection() {
         <Spec id="settings-languages" title="Settings words in each language" when={COPY.settingsLanguagesWhen}>
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: menu row, page, list, one language picked, a long value not in the list`}>
+              <Cluster key={lang} label={`${label}: menu row, Settings, General and its list, Keybindings, a group, an action, recording, a conflict, a preset, Import and export, an import, Accessibility`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}
           </Stage>
           <SpecTable head={["Spot", "Rule"]}
             rows={[
-              ["Menu row", "The list popup's row, unchanged: one line, cut at the end"],
-              ["Page title", "One line, cut at its end"],
-              ["Language row", "Label and detail line one line each, cut at the end. The end value keeps half the row at most and is cut at its end"],
-              ["Language list", "The list popup's rows, unchanged: one line, cut at the end. The language names read the same in every frame"],
-              ["Samples", "ja, ko and zh-Hans drafts written by Codex from the English with the desktop catalog's terms and the zh-Hans glossary. Not reviewed translations"],
+              ["Page titles", "One line, cut at its end. A second line, the group or the file name, the same"],
+              ["Rows", "Label and detail line one line each, cut at the end. The end value keeps half the row at most and is cut at its end"],
+              ["Popups", "The title one line; the body and the reason wrap"],
+              ["Action names", "The app's own words for its actions; the ja, ko and zh-Hans words here are drafts for length"],
+              ["Words", "Every new key has its ja, ko and zh-Hans words in strings/settings.js, written by Codex. The Language words before this change are drafts in strings/length-samples.js"],
             ]} />
           <Prose k="settingsLanguagesNote" />
         </Spec>

@@ -18,6 +18,10 @@ import { RemotePartsSection } from "./remote-parts.jsx";
 import { RemoteSurfaceSection } from "./remote-surface.jsx";
 import { PartsSection } from "./parts.jsx";
 import { SettingsSection } from "./settings.jsx";
+import { KeybindingsSection } from "./keybindings.jsx";
+import { SettingsTransferSection } from "./settings-transfer.jsx";
+import { EasyControlsSection } from "./easy-controls.jsx";
+import { EasyButtonsSection } from "./easy-buttons.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
 import { TerminalNoticeSection } from "./terminal-notice.jsx";
 import { TokensSection } from "./tokens.jsx";
@@ -46,6 +50,10 @@ const NAV = [
   { id: "remote-docs", label: "Document viewer" },
   { id: "remote-languages", label: "Remote words in each language" },
   { id: "settings", label: "Settings" },
+  { id: "keybindings", label: "Keybindings" },
+  { id: "settings-transfer", label: "Settings import and export" },
+  { id: "easy-controls", label: "Easy controls" },
+  { id: "easy-buttons", label: "Easy controls buttons" },
 ];
 
 function AndroidGallery() {
@@ -72,6 +80,10 @@ function AndroidGallery() {
       <RemoteDocsSection />
       <RemoteLanguagesSection />
       <SettingsSection />
+      <KeybindingsSection />
+      <SettingsTransferSection />
+      <EasyControlsSection />
+      <EasyButtonsSection />
     </>
   );
 }
