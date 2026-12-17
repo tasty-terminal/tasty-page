@@ -2,7 +2,7 @@
 // button each state gives, are the product's; this section draws them.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
-import { ListPopupRow } from "../parts/list-popup.jsx";
+import { ListPopupHeading, ListPopupRow } from "../parts/list-popup.jsx";
 import { PopupField } from "../parts/input-popup.jsx";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
 import { GroupHeading, ListRow, RowButton, RowValue } from "../parts/list-row.jsx";
@@ -39,6 +39,8 @@ export function HostPage({ h = HOSTS[0], bands = null, check, busy, pressed, key
           <GroupHeading label={s("host_connection_heading")} />
           <CheckRow check={check} busy={busy} />
           <GroupHeading label={s("host_open_heading")} rule />
+          <ListRow icon="terminal" name={s("host_open_terminal")} detail={busy ? undefined : s("host_open_terminal_sub")} chevron disabled={busy} reason={busy && s("host_busy")} />
+          <ListRow icon="remote" name={s("host_open_workspaces")} detail={busy ? undefined : s("host_open_workspaces_sub")} chevron disabled={busy} reason={busy && s("host_busy")} pressed={pressed === "workspaces"} />
           <ListRow icon="folder" name={s("host_open_explorer")} detail={busy ? undefined : s("host_open_explorer_sub")} chevron disabled={busy} reason={busy && s("host_busy")} />
           <ListRow icon="gitBranch" name={s("host_open_git")} detail={busy ? undefined : s("host_open_git_sub")} chevron disabled={busy} reason={busy && s("host_busy")} />
           <ListRow icon="settings" name={s("host_check_settings")} detail={s("host_check_settings_sub")} chevron />
@@ -200,6 +202,28 @@ export function RemoteHostSection() {
             </View>
           </Views>
           <Views>
+            <View name="host-workspaces" label="Tasty workspaces on build-box">
+              <OverPage kind="list" title={s("host_open_workspaces")} sub="build-box" page={<HostPage pressed="workspaces" />}>
+                <ListPopupHeading label="Release" />
+                <ListPopupRow label="Tests" pressed />
+                <ListPopupRow label="Shell" />
+                <ListPopupHeading label="Docs" rule />
+                <ListPopupRow label={s("remote_ws_held")} disabled />
+                <ListPopupHeading label="Lab" rule />
+                <ListPopupRow label={s("remote_ws_mirror")} disabled />
+                <ListPopupHeading label="Notes" rule />
+                <ListPopupRow label={s("remote_ws_no_terminal")} disabled />
+                <ListPopupRow label={s("remote_ws_refresh")} rule />
+              </OverPage>
+            </View>
+            {["conn_opening", "remote_ws_empty", "remote_ws_offline", "remote_ws_failed", "conn_auth_failed", "conn_host_key_rejected"].map((key) => (
+              <View key={key} name={`host-workspaces-${key}`} label={s(key, "build-box")}>
+                <OverPage kind="list" title={s("host_open_workspaces")} sub="build-box" page={<HostPage pressed="workspaces" />}>
+                  <ListPopupHeading label={s(key, "build-box")} />
+                  <ListPopupRow label={s("remote_ws_refresh")} rule disabled={key === "conn_opening"} />
+                </OverPage>
+              </View>
+            ))}
             <View name="host-more" label="More">
               <OverPage kind="list" title="build-box" page={<HostPage pressed="more" />}>
                 <ListPopupRow label={s("host_rename")} />
@@ -239,13 +263,17 @@ export function RemoteHostSection() {
               ["Title row", "Back, the alias, More (Rename, then Delete host after a rule)"],
               ["Bands", "On top: the host's problems, each with what to do, then results of the last save or check"],
               ["Connection", "Check connection, with the last result on its detail line: not checked, connected (success ink), failed (danger ink, the band says why), cancelled. While it runs the row turns into a progress row with Cancel"],
-              ["Open", "Explorer opens in a new tab and the pages over the workspace close. Git asks for a remote path first, then opens its popup over this page. Settings check opens its page"],
+              ["Open terminal", "A new SSH shell in a new tab named for the host. The pages close and the existing tabs stay open"],
+              ["Tasty workspaces", "A list popup over the host, its alias under the title. Each workspace heads a group of terminals. An unnamed terminal shows # and its id. A mirrored or occupied workspace, or one with no terminal, shows the reason on a disabled row. An occupied terminal alone disables just its own row"],
+              ["Choose a terminal", "The pages close and the selected terminal opens in a new tab. Its title joins host alias, workspace and terminal with a spaced middle dot. Back from the popup returns to the host"],
+              ["Refresh", "Last row, after a rule. Disabled while loading. During loading, on failure or when empty, one heading takes the place of the groups. Use the connection error title for authentication, host key and local network permission failures"],
+              ["Other destinations", "Explorer opens in a new tab and the pages over the workspace close. Git asks for a remote path first, then opens its popup over this page. Settings check opens its page"],
               ["Host", "Shell, with its value at the end: auto says it is detected on connect, any other value says you set it. Tapping opens the shell list popup"],
               ["Keys", "One row per key the host uses, each with a remove button. A key that no longer exists keeps its row with a Missing key mark. Add key opens the keys not on this host; one being deleted stays in place, not available. Add key has four other states, in this order. With 100 keys: not available, and says why. The saved keys can't be read: not available, and says so; the page reads them again when it opens again. No key is saved at all: available, its second line says so, and it opens the Keys page over this page, where the key is made or imported; Back returns here, and a key made there is not added to this host until Add key picks it. Keys are saved and this host uses each of them: not available, and says so"],
               ["Sessions", "This host's open and recently closed sessions. A closed session counts here by the Remote page's rule: only when this host alone answers to the session's host, port and user. The hint that this connection may be lost follows the same rule"],
               ["Save results", "Renaming the host, setting its shell or its keys. Saved: a success band; a rename gives its info band about SSH config instead. Not saved: an error band saying nothing changed, with the cause. Nothing changed (the profile already had these values): stays here with no band, the row shows the value. Saved, sync failed: a warning band"],
               ["Delete host results", "Deleted: back on Remote with a success band. Not deleted (failed before writing): back on Remote with the host still listed and an error band saying nothing changed. Nothing changed (already gone): back on Remote, no band. Deleted, sync failed: back on Remote with a warning band. When the host left the file but the app could not let go of what it had registered for it, the result is still one of these four and the page says nothing more: nothing is left for the user to do"],
-              ["Saving the host", "Check connection, Explorer and Git are not available and say Saving this host"],
+              ["Saving the host", "Check connection, Open terminal, Tasty workspaces, Explorer and Git are not available and say Saving this host"],
             ]} />
           <Prose k="remoteHostPageNote" />
         </Spec>

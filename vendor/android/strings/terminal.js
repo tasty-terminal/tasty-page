@@ -8,6 +8,8 @@
 import { fill } from "./remote.js";
 
 export const TERMINAL_STRINGS = {
+  remote_term_connecting: { en: "Connecting…", ko: "연결 중…", ja: "接続中…", "zh-Hans": "正在连接…" },
+  remote_term_ended: { en: "Disconnected. Tap to reconnect.", ko: "연결이 끊어졌습니다. 탭하여 다시 연결하세요.", ja: "切断されました。タップで再接続。", "zh-Hans": "连接已断开。点按以重新连接。" },
   terminal_exited: {
     en: "Shell exited. Tap to start a new one.",
     ja: "シェルが終了しました。タップで新規起動。",
