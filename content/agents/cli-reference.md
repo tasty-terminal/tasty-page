@@ -340,3 +340,12 @@ tasty file-handler detectors            # 파일 형식 판별 규칙이 지금 
 - [tasty CLI로 터미널 조작하기](cli.md) — 처음 쓰는 순서와 기본 패턴.
 - [CLI 응답 지연과 연결 진단](../help/cli-diagnostics.md) — `tasty list pressure` 읽는 법과 오류 코드별 조치.
 - [백그라운드 작업을 탭으로 가져오기](background-tasks.md) · [Claude·Codex와 함께 쓰기](claude-codex.md) · [작업 순서 관리](tasks.md) · [훅 · 알림 · 웹훅](hooks-notifications.md)
+
+## OMP · OpenCode
+
+OMP 또는 OpenCode 플러그인과 해당 CLI를 설치한 뒤 현재 폴더에서 작업을 시작하려면 다음 명령 중 하나를 실행하세요.
+
+```sh
+tasty omp launch --directory "$PWD" --task "Summarize this project"
+tasty opencode launch --directory "$PWD" --task "Summarize this project"
+```

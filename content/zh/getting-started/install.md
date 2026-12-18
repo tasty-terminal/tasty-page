@@ -1,4 +1,4 @@
-<!-- source-hash: 487f8dbf593c -->
+<!-- source-hash: acf306d5b942 -->
 # 安装
 
 Tasty 的 Windows、macOS 和 Linux 安装文件可在 GitHub 发布页面按架构下载。macOS 支持 Apple Silicon。
@@ -62,7 +62,6 @@ tar -xzf tasty-{ver}-linux-x64.tar.gz && ./tasty-linux-x64/tasty
 
 - `.deb` / `.rpm` 会将 `tasty` 命令加入 PATH，并在应用菜单中添加图标。包管理器会一并安装所需的库。
 - 存在 `libvulkan1` / `vulkan-loader` 时使用 GPU 加速（Vulkan）。没有这些库也能安装和运行，此时使用 OpenGL；如果 OpenGL 也不可用，则使用软件渲染。
-- `zenity` 是推荐安装的包。无法将再次启动的请求传递给已运行的 Tasty 时，用它显示提示框。未安装时改用桌面通知。
 - `.AppImage` 捆绑了部分运行所需的库，并使用系统安装的 glibc。应用菜单项需自行注册（使用 `appimaged`，或将 `.desktop` 文件放入 `~/.local/share/applications/`）。
 - `.tar.gz` 需要自行配置 PATH 和菜单项。缺少所需的系统库时，运行 `tasty` 会提示缺失的库并退出。
 - 许可证声明（Tasty 的 MIT 全文、捆绑字体和 Markdown 渲染引擎的许可证全文、第三方声明文档）随构建产物一同提供。`.deb` 中的位置是 `/usr/share/doc/tasty/`，`.rpm` 和 `.AppImage` 中是 `usr/share/licenses/tasty/`，`.tar.gz` 中是解压后目录的顶层。

@@ -1,4 +1,4 @@
-<!-- source-hash: 487f8dbf593c -->
+<!-- source-hash: acf306d5b942 -->
 # インストール
 
 Tasty の Windows・macOS・Linux 用インストールファイルは、GitHub リリースページからアーキテクチャ別にダウンロードできます。macOS は Apple Silicon をサポートしています。
@@ -62,7 +62,6 @@ tar -xzf tasty-{ver}-linux-x64.tar.gz && ./tasty-linux-x64/tasty
 
 - `.deb` / `.rpm` は `tasty` コマンドを PATH に登録し、アプリメニューにアイコンを追加します。パッケージマネージャーが必要なライブラリを一緒にインストールします。
 - GPU アクセラレーション（Vulkan）は `libvulkan1` / `vulkan-loader` がある場合に使用します。なくてもインストール・実行は可能で、OpenGL、それも使えない場合はソフトウェアレンダリングで動作します。
-- `zenity` は推奨パッケージです。すでに実行中の Tasty に新たな起動要求を渡せなかったときに、案内ダイアログを表示するために使います。ない場合はデスクトップ通知で代わりに知らせます。
 - `.AppImage` は実行に使うライブラリの一部を同梱し、glibc はシステムにインストールされているものを使います。アプリメニューへの登録は自分で行ってください（`appimaged` を使用するか、`.desktop` ファイルを `~/.local/share/applications/` に配置してください）。
 - `.tar.gz` は PATH 登録とメニュー登録を自分で行う必要があります。必要なシステムライブラリがない場合は、`tasty` の実行時に何が不足しているかを案内して終了します。
 - ライセンス表記（Tasty の MIT ライセンス本文・同梱するフォントと markdown レンダリングエンジンのライセンス本文・第三者に関する告知文書）は配布物内に同梱されています。配置場所は、`.deb` では `/usr/share/doc/tasty/`、`.rpm` と `.AppImage` では `usr/share/licenses/tasty/`、`.tar.gz` では解凍したディレクトリの最上位です。

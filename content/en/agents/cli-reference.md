@@ -1,4 +1,4 @@
-<!-- source-hash: d9fffb63e4dc -->
+<!-- source-hash: 09e3e0da66f6 -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -319,3 +319,12 @@ The workspace count and active index in `list info` describe the queried window.
 - [Driving terminals with the tasty CLI](cli.md) — The first-time order and the basic pattern.
 - [CLI response delays and connection diagnostics](../help/cli-diagnostics.md) — Reading `tasty list pressure` and what to do for each error code.
 - [Bringing background tasks into a tab](background-tasks.md) · [Claude · Codex](claude-codex.md) · [Task workflows](tasks.md) · [Hooks, notifications, and webhooks](hooks-notifications.md)
+
+## OMP · OpenCode
+
+After installing the OMP or OpenCode plugin and its CLI, run one of these commands to start a task in the current directory.
+
+```sh
+tasty omp launch --directory "$PWD" --task "Summarize this project"
+tasty opencode launch --directory "$PWD" --task "Summarize this project"
+```

@@ -22,6 +22,8 @@ const MAY_BE_ABSENT: &[&str] = &[];
 const PLUGIN_TOP: &[&str] = &[
     "claude",
     "codex",
+    "omp",
+    "opencode",
     "markdown",
     "html",
     "image",

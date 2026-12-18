@@ -1,4 +1,4 @@
-<!-- source-hash: d9fffb63e4dc -->
+<!-- source-hash: 09e3e0da66f6 -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -341,3 +341,12 @@ tasty file-handler detectors            # 查看当前文件格式检测规则�
 - [使用 tasty CLI 操作终端](cli.md)——首次使用顺序和基本模式。
 - [CLI 响应延迟与连接诊断](../help/cli-diagnostics.md)——`tasty list pressure` 的阅读方法及各错误码的处理方式。
 - [将后台任务移入标签页](background-tasks.md) · [配合 Claude·Codex 使用](claude-codex.md) · [管理任务顺序](tasks.md) · [钩子 · 通知 · Webhook](hooks-notifications.md)
+
+## OMP · OpenCode
+
+安装 OMP 或 OpenCode 插件及对应的 CLI 后，执行以下命令之一，在当前目录启动任务。
+
+```sh
+tasty omp launch --directory "$PWD" --task "Summarize this project"
+tasty opencode launch --directory "$PWD" --task "Summarize this project"
+```

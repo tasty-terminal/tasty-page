@@ -1,4 +1,4 @@
-<!-- source-hash: d9fffb63e4dc -->
+<!-- source-hash: 09e3e0da66f6 -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -341,3 +341,12 @@ tasty file-handler detectors            # ファイル形式の判別ルール�
 - [tasty CLI でターミナルを操作する](cli.md) — 初めて使うときの手順と基本パターン。
 - [CLI の応答遅延と接続の診断](../help/cli-diagnostics.md) — `tasty list pressure` の読み方とエラーコード別の対処。
 - [バックグラウンドタスクをタブに取り込む](background-tasks.md) · [Claude・Codex と一緒に使う](claude-codex.md) · [タスクの順序管理](tasks.md) · [フック · 通知 · Webhook](hooks-notifications.md)
+
+## OMP · OpenCode
+
+OMP または OpenCode のプラグインと対応する CLI をインストールし、次のいずれかのコマンドで現在のフォルダーからタスクを開始します。
+
+```sh
+tasty omp launch --directory "$PWD" --task "Summarize this project"
+tasty opencode launch --directory "$PWD" --task "Summarize this project"
+```

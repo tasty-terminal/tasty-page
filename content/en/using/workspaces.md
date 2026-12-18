@@ -1,7 +1,9 @@
-<!-- source-hash: e84b11f52c21 -->
+<!-- source-hash: 29b337ada737 -->
 # Workspaces
 
 Tasty’s workspaces group terminals and layouts by project or task, organized by name and category and switched from the sidebar.
+
+Right-click a workspace or surface and choose **Pop out to display window** to view it in a separate window. On a tab, choose **Pop tab out to display window** or **Pop pane out to display window**. To move a workspace, right-click it in the sidebar and choose **Move workspace**, then right-click the destination and choose **Move workspace here**.
 
 ## Creating
 
