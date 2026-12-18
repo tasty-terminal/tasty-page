@@ -1,4 +1,4 @@
-<!-- source-hash: 71c3f02b2792 -->
+<!-- source-hash: cd17a472b583 -->
 <a id="task-dag"></a>
 
 <a id="task-workflows-dag"></a>
@@ -478,6 +478,18 @@ Until a job opens, you cannot cancel or retry its tasks or change their status. 
 ```sh
 tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 ```
+
+### Call another workflow
+
+Use this `command` in a task to run the saved `check@1` in the same workspace. The caller passes its inputs to the child and receives the result document of the `verify` job. Find the child run IDs under `run.children` in `workflow-get --format json`.
+
+```json
+{"kind":"workflow","definition":"check@1","job":"verify"}
+```
+
+To repeat the call, set `until` and `max_iterations` in the command’s `repeat` field. If the condition is still false at the limit, the result includes `exhausted: true`. For a list, use `"foreach":{"field":"paths","item":"path","concurrency":2}` instead. Each child receives one element of `paths` as `path`. Up to two run at once. Results follow input order.
+
+To use a directory created by an earlier task, set `"input_mapping":{"cwd":"/dir"}` on a `run` task or a task that opens a new agent session. The input field `dir` supplies the working directory at execution time.
 
 ## Waiting for a person's answer
 

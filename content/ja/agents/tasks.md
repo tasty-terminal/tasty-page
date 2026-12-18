@@ -1,4 +1,4 @@
-<!-- source-hash: 71c3f02b2792 -->
+<!-- source-hash: cd17a472b583 -->
 <a id="タスク-dag"></a>
 
 <a id="タスクの順序管理dag"></a>
@@ -480,6 +480,18 @@ tasty agent workflow-get --workspace 2 --id "$RUN" --format json
 ```sh
 tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 ```
+
+### 別のワークフローを呼び出す
+
+タスクの `command` に次の値を指定すると、同じワークスペースで保存済みの `check@1` を実行します。タスクの入力をそのまま渡し、`verify` ジョブの結果文書を受け取ります。子の実行 ID は `workflow-get --format json` の `run.children` で確認できます。
+
+```json
+{"kind":"workflow","definition":"check@1","job":"verify"}
+```
+
+繰り返すには、コマンドの `repeat` に条件 `until` と上限 `max_iterations` を指定します。上限に達しても条件を満たさない場合、結果に `exhausted: true` が入ります。リストには代わりに `"foreach":{"field":"paths","item":"path","concurrency":2}` を指定します。`paths` の各要素を `path` として渡し、最大 2 件を同時に実行します。結果は入力順に返ります。
+
+先行タスクが作成したフォルダーを使うには、`run` タスクまたは新しいエージェントセッションを開くタスクに `"input_mapping":{"cwd":"/dir"}` を指定します。実行時に入力の `dir` を作業フォルダーとして使います。
 
 ## 人の応答を待つ
 

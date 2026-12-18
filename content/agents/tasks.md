@@ -480,6 +480,18 @@ tasty agent workflow-get --workspace 2 --id "$RUN" --format json
 tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 ```
 
+### 다른 워크플로 호출하기
+
+작업의 `command`에 아래 값을 쓰면 같은 워크스페이스에서 저장된 `check@1`을 실행합니다. 작업 입력을 그대로 넘기고 `verify` 잡의 결과 문서를 받습니다. `workflow-get --format json`의 `run.children`에서 하위 실행 ID를 찾을 수 있습니다.
+
+```json
+{"kind":"workflow","definition":"check@1","job":"verify"}
+```
+
+조건을 만족할 때까지 반복하려면 명령에 `repeat`로 `until` 조건과 `max_iterations`를 지정하세요. 횟수를 다 써도 조건이 거짓이면 결과에 `exhausted: true`가 담깁니다. 목록을 처리하려면 대신 `"foreach":{"field":"paths","item":"path","concurrency":2}`를 넣으세요. `paths`의 원소를 각각 `path`로 넘겨 한 번에 최대 두 개를 실행하고 결과를 입력 순서로 돌려줍니다.
+
+앞 작업이 만든 경로를 쓰려면 `run` 작업이나 새 에이전트 세션을 여는 작업에 `"input_mapping":{"cwd":"/dir"}`를 지정하세요. 실행할 때 입력의 `dir` 값을 작업 폴더로 사용합니다.
+
 ## 사람의 답 기다리기
 
 `human_input`은 타입을 정한 그래프나 워크플로 실행에 넣는 작업입니다. 위 예시의 `ask_review`처럼 질문을 띄우고 답을 기다립니다. 선택지가 있으면 답은 `choice`와 선택 사항인 `comment`로 기록됩니다. 이 값을 다음 작업에 넘기거나 `/choice`를 분기 조건에 쓸 수 있습니다. 선택지를 생략하면 답을 작업의 출력 타입에 맞춰 받습니다. 기본 출력 타입은 JSON입니다.

@@ -1,4 +1,4 @@
-<!-- source-hash: 09e3e0da66f6 -->
+<!-- source-hash: e05d80e88f20 -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -158,6 +158,8 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 ## Managing tasks and workflows
 
 Use `workflow-submit` to store multiple jobs as a single run. Find the ID for later queries with `workflow-list`. Use `workflow-get` to see job and task status and `workflow-report` to see run reports. Use `workflow-delete` to delete finished runs. Add `--dry-run` to preview what will be deleted.
+
+Add `--dry-run` to `workflow-submit` or `workflow-run` to check the definition and inputs without creating a run or executing commands.
 
 ```sh
 tasty agent workflow-submit --workspace 2 review-run.json

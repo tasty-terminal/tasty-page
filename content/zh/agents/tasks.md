@@ -1,4 +1,4 @@
-<!-- source-hash: 71c3f02b2792 -->
+<!-- source-hash: cd17a472b583 -->
 <a id="任务-dag"></a>
 
 <a id="任务顺序管理dag"></a>
@@ -480,6 +480,18 @@ tasty agent workflow-get --workspace 2 --id "$RUN" --format json
 ```sh
 tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 ```
+
+### 调用其他工作流
+
+将任务的 `command` 设为以下内容，即可在同一工作区运行已保存的 `check@1`。任务将输入传给子工作流，并接收 `verify` 作业的结果文档。可在 `workflow-get --format json` 输出的 `run.children` 中查看子工作流的运行 ID。
+
+```json
+{"kind":"workflow","definition":"check@1","job":"verify"}
+```
+
+如需重复调用，请在命令的 `repeat` 中设置条件 `until` 和次数上限 `max_iterations`。达到上限时若条件仍未满足，结果会包含 `exhausted: true`。处理列表时，改用 `"foreach":{"field":"paths","item":"path","concurrency":2}`。每次将 `paths` 中的一个元素作为 `path` 传入，最多同时运行两项，并按输入顺序返回结果。
+
+要使用前序任务创建的目录，请为 `run` 任务或打开新智能体会话的任务设置 `"input_mapping":{"cwd":"/dir"}`。执行时会使用输入中的 `dir` 作为工作目录。
 
 ## 等待人工回复
 

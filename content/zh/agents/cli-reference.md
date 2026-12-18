@@ -1,4 +1,4 @@
-<!-- source-hash: 09e3e0da66f6 -->
+<!-- source-hash: e05d80e88f20 -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -160,6 +160,8 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 ## 管理任务和工作流
 
 使用 `workflow-submit` 将多个作业保存为一次运行，并通过 `workflow-list` 查找用于查询的 ID。`workflow-get` 显示作业和任务的状态，`workflow-report` 显示运行报告。使用 `workflow-delete` 删除已结束的运行。加上 `--dry-run` 可预览删除对象。
+
+给 `workflow-submit` 或 `workflow-run` 加上 `--dry-run` 即可检查定义和输入。此操作不会创建运行记录或执行命令。
 
 ```sh
 tasty agent workflow-submit --workspace 2 review-run.json

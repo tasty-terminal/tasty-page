@@ -1,4 +1,4 @@
-<!-- source-hash: 09e3e0da66f6 -->
+<!-- source-hash: e05d80e88f20 -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -160,6 +160,8 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 ## タスクとワークフローを管理する
 
 `workflow-submit` で複数のジョブを 1 つの実行として保存し、`workflow-list` で照会に使う ID を確認します。`workflow-get` はジョブとタスクの状態を、`workflow-report` は実行記録を表示します。終了した実行は `workflow-delete` で削除します。`--dry-run` を付けると削除対象を確認できます。
+
+`workflow-submit` または `workflow-run` に `--dry-run` を付けると、実行を作成せず、コマンドも実行せずに定義と入力を検査できます。
 
 ```sh
 tasty agent workflow-submit --workspace 2 review-run.json

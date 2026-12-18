@@ -160,6 +160,8 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 `workflow-submit`으로 잡 여러 개를 실행 하나로 저장하고, `workflow-list`로 조회에 쓸 ID를 찾습니다. `workflow-get`은 잡과 작업의 상태를, `workflow-report`는 실행 기록을 보여 줍니다. 끝난 실행은 `workflow-delete`로 지우며, `--dry-run`을 붙이면 삭제 대상을 확인할 수 있습니다.
 
+실행 전에 정의와 입력을 검사하려면 `workflow-submit`이나 `workflow-run`에 `--dry-run`을 붙이세요. 실행을 만들거나 명령을 실행하지 않습니다.
+
 ```sh
 tasty agent workflow-submit --workspace 2 review-run.json
 tasty agent workflow-list --workspace 2
