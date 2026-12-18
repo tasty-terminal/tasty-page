@@ -1,4 +1,4 @@
-<!-- source-hash: b8debfb4c136 -->
+<!-- source-hash: 517f687f9e40 -->
 # Working with Claude and Codex
 
 Run Claude Code and Codex CLI in Tasty terminals and follow their status. Install each CLI separately. To delegate work across agents, configure both the hooks and the parent’s result delivery path.
@@ -48,7 +48,9 @@ When the installed hooks run successfully in the current session, Tasty receives
 - When you close and restore a Tab, or restart Tasty, the same session resumes (`claude -r` / `codex resume`).
 - Receiving a child’s state and results also requires [parent setup](#4-receiving-completion-notifications). Completion lands in the completion log as one line, and a supported Claude Code parent receives it through the notification mod.
 
-After `tasty codex install`, typing `codex` or `codex resume` in a Tasty Bash or zsh terminal
+In Tools → **Set up Codex**, choose the hooks file and **Override the codex command**. Closing before Apply leaves both unchanged. Omitting the CLI option preserves the current choice, initially off. Use `--shell-integration off` to remove the wrapper for every profile. This disables automatic restoration of directly typed commands. It leaves `tasty codex launch` unchanged. Existing functions and aliases take precedence. Start a new terminal and review hook permissions separately in Codex with `/hooks`.
+
+After `tasty codex install --shell-integration on`, typing `codex` or `codex resume` in a Tasty Bash or zsh terminal
 also records the conversation for restoration. The native resume picker stays available, and the selected
 conversation is recorded before you send another message. Approval, sandbox, and model options are preserved.
 Approval and sandbox options given at launch also apply to new conversations started in the same Codex (`/new`).

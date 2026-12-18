@@ -1,4 +1,4 @@
-<!-- source-hash: b8debfb4c136 -->
+<!-- source-hash: 517f687f9e40 -->
 # 配合 Claude 和 Codex 使用
 
 在 Tasty 终端中运行 Claude Code 和 Codex CLI 并查看状态。两个 CLI 需要单独安装。要将任务分配给多个智能体，请同时配置钩子和父智能体的结果接收路径。
@@ -48,7 +48,9 @@ tasty codex install --config-file /absolute/codex-home/work.config.toml
 - 关闭标签页后恢复，或重启 Tasty 时，会继续同一会话（`claude -r` / `codex resume`）。
 - 父智能体要接收子智能体的状态和结果，还需要[配置接收](#4-接收完成通知)。完成信息会逐行写入完成日志，受支持的父 Claude Code 通过完成通知 mod 接收。
 
-执行 `tasty codex install` 后，在 Tasty 的 Bash、zsh 终端中照常输入 `codex` 或 `codex resume`，
+在工具 → **设置 Codex 集成** 中选择钩子文件和 **覆盖 codex 命令**。应用前关闭不会更改设置。CLI 省略选项时保留当前选择，默认为关闭。使用 `--shell-integration off` 删除所有配置的包装函数后，直接输入的命令不再自动恢复。`tasty codex launch` 不受影响。已有函数和别名优先。请打开新终端，并在 Codex 中通过 `/hooks` 单独检查和批准钩子。
+
+执行 `tasty codex install --shell-integration on` 后，在 Tasty 的 Bash、zsh 终端中照常输入 `codex` 或 `codex resume`，
 也会保存恢复信息。仍可使用会话选择器，所选对话在发送新消息前
 就会记录为恢复对象。批准、沙箱和模型选项也会保留。
 启动时指定的批准和沙箱选项也适用于在同一 Codex 中启动的新对话（`/new`）。

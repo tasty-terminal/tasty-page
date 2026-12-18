@@ -1,4 +1,4 @@
-<!-- source-hash: 9f7e0f69d44e -->
+<!-- source-hash: ff8c3d357e24 -->
 # 管理和查看文件
 
 在文件浏览器中查找和管理文件，在终端旁查看 Markdown、图像和 HTML。通过 Git 视图查看更改。查看器和 Git 视图需要启用对应插件。
@@ -283,12 +283,12 @@ tasty markdown reload --surface 5
 - **另存为** 中的文件夹按钮会打开 Tasty 文件选择器。选择 PNG 文件或输入名称并确认后，会填入保存路径。已有文件名会显示覆盖警告。实际文件在图像的 **另存为** 中单击 **保存** 时才写入，取消浏览会保留已输入的路径。
 - 无法读取文件时，画布会显示原因：**未找到图像** <!-- en: Image not found -->（显示路径）、**权限被拒绝** <!-- en: Permission denied -->、**无法打开此图像** <!-- en: Can't open this image -->（损坏或不支持的格式，显示解码器消息）、**图像过大，无法打开** <!-- en: Image is too large to open -->（单边超过 16384px，或解码所需内存超过 512MiB 的图像不会打开，并显示实际尺寸）。除过大图像外，其他情况均可单击 **重试** <!-- en: Retry --> 重新读取。文件恢复或更改后，也会自动重新读取。
 - 在图像中按粘贴快捷键（默认 `Ctrl+V`），会将剪贴板图像粘贴为浮动选区。剪贴板中没有图像时，不执行操作。`tasty image paste --surface <ID>` 也相同。
-- `tasty image list` 会显示 **所有窗口中** 打开的全部图像。
+- `tasty surface list-files --kind image` 会显示 **所有窗口中** 打开的全部图像。
 - `tasty image reload --surface <ID>` 无需等待，会立即重新读取。
 
 ```sh
-tasty image list
-tasty image open --surface 5 shot.png
+tasty surface list-files --kind image
+tasty surface open-file --kind image --surface 5 shot.png
 tasty image export --surface 5 out.png
 ```
 
@@ -325,29 +325,29 @@ HTML 界面顶部有地址栏。从左到右为 **后退** <!-- en: Back --> · 
 
 ### 远程内容被阻止的文档
 
-关闭 **允许远程内容** 时，查看使用网络样式表、图像、字体等内容的本地文档，会在地址栏下方显示 **此文档中的远程内容已被阻止** <!-- en: Remote content in this document is blocked --> 说明。由于不加载远程内容，页面可能没有样式。与脚本说明一样，不会遮住页面，而是将页面向下推移相应高度。
+关闭 **允许远程内容** 时，查看使用网络样式表、图像、字体等内容的本地文档，会在地址栏下方显示 **此文档中的远程内容已被阻止** <!-- en: Remote content in this document is blocked --> 说明。由于不加载远程内容，页面可能没有样式。说明会覆盖页面顶部，页面位置保持不变。
 
 - **允许远程内容** <!-- en: Allow remote content -->：仅允许此文档加载远程内容，并重新加载一次。转到其他文档、文件内容更改或重新启动 Tasty 后，会再次阻止。与允许脚本相互独立。文档加载期间不能单击。
 - 通过 **×** 关闭说明或允许远程内容后，地址框最右侧会保留地球图标。被阻止的文档显示带斜线的地球，单击会重新显示说明（仅单击不会允许）。已允许的文档显示地球，悬停只会说明已允许。
-- 远程内容和脚本均被阻止时，两条说明会分别堆叠，顺序为远程内容 → 脚本。
+- 如果远程内容和脚本均被阻止，系统会先显示远程内容说明。允许远程内容或关闭说明后，脚本说明会显示在同一位置。两项权限分别授予。
 - 智能体打开的文档，会在人查看该标签页时显示说明。智能体可用 `tasty surface html-remote-allow` 允许已查询文档的远程内容。
 - 启用 **允许远程内容** 设置后，所有文档都会加载远程内容，不显示说明和图标。远程工作区的 HTML 标签页没有此说明。
 
 ### 脚本被阻止的文档
 
-启用 **在沙箱中运行脚本** 时，查看含脚本的文档，会在页面上方显示 **此文档中的脚本已被阻止** <!-- en: Scripts in this document are blocked --> 说明。说明不会遮住页面，而是将页面向下推移相应高度。说明文字会完整显示，不会截断；界面较窄、文字换行增多时，说明会增高，页面也随之继续下移。HTML 界面较窄时，按钮会移到描述下方一行。
+启用 **在沙箱中运行脚本** 时，查看含脚本的文档，会在页面上方显示 **此文档中的脚本已被阻止** <!-- en: Scripts in this document are blocked --> 说明。说明会悬浮在页面顶部。界面较窄时，文字会自动换行，按钮会移到描述下方。
 
 - **对此文档允许** <!-- en: Allow for this document -->：仅为此文档启用脚本，并重新加载一次。转到其他文档或重新启动 Tasty 后，会再次阻止。已允许文档的标签页会附有脚本文件图标。
-- 界面加载新文档期间，不能单击 **对此文档允许**。悬停按钮会显示 **文档加载完成后可用** <!-- en: Available when the document finishes loading -->。通过链接、后退或重新加载直接打开的文档若有脚本，按钮会重新启用；若没有脚本，说明会消失。智能体打开的文档，会在再次查看该标签页时显示说明。对于极大文件，即使界面已经打开，Tasty 检查整个文件期间，按钮仍可能暂时禁用。此检查不会暂停其他终端和界面。重新加载已允许脚本的文档时，检查结束后才显示新文档。
+- 界面加载新文档期间，不能单击 **对此文档允许**。说明下方会显示 **文档加载完成后可用** <!-- en: Available when the document finishes loading -->。通过链接、后退或重新加载直接打开的文档若有脚本，按钮会重新启用；若没有脚本，说明会消失。智能体打开的文档，会在再次查看该标签页时显示说明。对于极大文件，即使界面已经打开，Tasty 检查整个文件期间，按钮仍可能暂时禁用。此检查不会暂停其他终端和界面。重新加载已允许脚本的文档时，检查结束后才显示新文档。
 - 说明右上方的 **×**：只关闭说明，不允许脚本。标签页标题后会保留锁图标，单击锁会重新显示说明。单击锁不会切换标签页。
-- 智能体打开的文档，或通过会话恢复重新打开的文档，会在人查看该标签页时显示说明。智能体也可先查询状态，再用 `tasty surface html-script-allow` 允许该文档的脚本。若查询后文档已更改，或仍在加载，则不会允许。允许后，当前查看的标签页和焦点保持不变。
+- 智能体打开的文档，或通过会话恢复重新打开的文档，会在人查看该标签页时显示说明。智能体也可先查询状态，再用 `tasty surface script-gate-allow` 允许该文档的脚本。若查询后文档已更改，或仍在加载，则不会允许。允许后，当前查看的标签页和焦点保持不变。
 - 文档加载失败、显示 **加载失败** <!-- en: Failed to load --> 期间，说明以及标签页上的锁、脚本图标都会消失。重新加载的文档打开后，会根据该文档重新确定。
 
 ```sh
 tasty html open --surface 5 ./dist/index.html
 tasty new tab --pane 1 --type html --url http://localhost:3000
-tasty surface html-script --surface 5   # 查询脚本检测结果、允许状态及说明状态
-tasty surface html-script-allow --surface 5 --url <url> --fingerprint <hex>   # 允许已查询文档的脚本
+tasty surface script-gate --surface 5   # 查询脚本检测结果、允许状态及说明状态
+tasty surface script-gate-allow --surface 5 --url <url> --fingerprint <hex>   # 允许已查询文档的脚本
 tasty surface html-remote-allow --surface 5 --url <url> --fingerprint <hex>   # 允许已查询文档的远程内容
 ```
 

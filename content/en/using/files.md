@@ -1,4 +1,4 @@
-<!-- source-hash: 9f7e0f69d44e -->
+<!-- source-hash: ff8c3d357e24 -->
 # Managing and viewing files
 
 Find and manage files in the Explorer, and view Markdown, images, and HTML beside the terminal. Inspect changes in the Git viewer. The viewers and Git tools require their respective plugins to be enabled.
@@ -285,12 +285,12 @@ If Tasty is running without a window on the server (headless), you can view the 
 - The folder button in **Save As** opens the Tasty file picker. Choose a PNG or type a name and confirm to fill in the save path. An existing filename shows an overwrite warning. The file is written when you press **Save** in the image’s **Save As** form; cancelling Browse keeps the path you had entered.
 - When a file cannot be read, the canvas says why — **Image not found** (with the path), **Permission denied**, **Can't open this image** (damaged or unsupported, with the decoder message), or **Image is too large to open** (an image over 16384px on a side, or one that needs more than 512 MiB to decode, is not opened, and its real size is shown). Except for a too large image, **Retry** reads it again. The file is also re-read automatically when it comes back or changes.
 - Pressing the paste shortcut (`Ctrl+V` by default) on an image pastes the clipboard image as a floating selection. Nothing happens when the clipboard holds no image. `tasty image paste --surface <ID>` does the same.
-- `tasty image list` shows every open image **across all windows**.
+- `tasty surface list-files --kind image` shows every open image **across all windows**.
 - `tasty image reload --surface <ID>` re-reads the file right now instead of waiting.
 
 ```sh
-tasty image list
-tasty image open --surface 5 shot.png
+tasty surface list-files --kind image
+tasty surface open-file --kind image --surface 5 shot.png
 tasty image export --surface 5 out.png
 ```
 
@@ -327,29 +327,29 @@ The top of an HTML view has an address bar: the **Back** · **Forward** · **Rel
 
 ### Documents with blocked remote content
 
-With **Allow remote content** off, viewing a local document that uses stylesheets, images, fonts and the like from the network shows a **Remote content in this document is blocked** notice under the address bar. Remote content is not loaded, so the page may look unstyled. Like the script notice, it does not cover the page; it pushes the page down by its height.
+With **Allow remote content** off, viewing a local document that uses stylesheets, images, fonts and the like from the network shows a **Remote content in this document is blocked** notice under the address bar. Remote content is not loaded, so the page may look unstyled. The notice covers the top of the page. The page stays in place.
 
 - **Allow remote content** — reloads this document once with its remote content allowed. Navigating to another document, changing the file's contents, or restarting Tasty blocks it again. It is separate from allowing scripts. It can't be pressed while the document is loading.
 - When you close the notice with **×** or allow remote content, a globe icon stays at the right end of the address field. A blocked document shows a crossed-out globe; press it to show the notice again (pressing it does not allow anything). An allowed document shows a globe, and hovering it only says that remote content is allowed.
-- A document with both remote content and scripts blocked shows two separate notices, remote content first, then scripts.
+- If both remote content and scripts are blocked, the remote content notice appears first. Allow it or close the notice to see the script notice in the same place. Each permission is separate.
 - A document opened by an agent shows the notice when a person looks at that tab. An agent can allow the remote content of a queried document with `tasty surface html-remote-allow`.
 - With the **Allow remote content** setting on, every document loads remote content and there is no notice or icon. HTML tabs in a remote workspace have no such notice.
 
 ### Documents with blocked scripts
 
-With **Sandbox scripts** on, viewing a document that contains scripts shows a **Scripts in this document are blocked** notice above the page. The notice does not cover the page; it pushes the page down by its height. Its text is never cut off: when a narrow view wraps it onto more lines, the notice grows and the page moves down with it. When the HTML view is narrow, the button moves to the line below the description.
+With **Sandbox scripts** on, viewing a document that contains scripts shows a **Scripts in this document are blocked** notice above the page. The notice floats over the top of the page. In a narrow view, the description wraps and the button moves below it.
 
 - **Allow for this document** — turns scripts on for this document only and reloads it once. Navigating to another document or restarting Tasty blocks them again. The tab of an allowed document gets a script file icon.
-- While the view is loading a new document, **Allow for this document** can't be pressed. Hovering it shows **Available when the document finishes loading**. When a document you opened yourself (a link, going back, or reloading) has scripts, the button comes back; when it has none, the notice goes away. A document an agent opened shows the notice when you look at that tab again. For a very large file, the button can stay off for a moment after the page appears while Tasty checks the whole file. The check does not pause other terminals or the screen. When you reload a document you allowed scripts for, the new document appears after the check finishes.
+- While the view is loading a new document, **Allow for this document** can't be pressed. The message below the description reads **Available when the document finishes loading**. When a document you opened yourself (a link, going back, or reloading) has scripts, the button comes back; when it has none, the notice goes away. A document an agent opened shows the notice when you look at that tab again. For a very large file, the button can stay off for a moment after the page appears while Tasty checks the whole file. The check does not pause other terminals or the screen. When you reload a document you allowed scripts for, the new document appears after the check finishes.
 - **×** at the top right of the notice — closes the notice without allowing. A lock icon stays after the tab title; press the lock to show the notice again. Pressing the lock does not switch tabs.
-- A document opened by an agent, or reopened by session restore, shows the notice when a person looks at that tab. An agent can also query the state and then allow that document's scripts with `tasty surface html-script-allow`. It is refused when the document changed after the query or is still loading. Allowing keeps the tab you were looking at and the focus as they are.
+- A document opened by an agent, or reopened by session restore, shows the notice when a person looks at that tab. An agent can also query the state and then allow that document's scripts with `tasty surface script-gate-allow`. It is refused when the document changed after the query or is still loading. Allowing keeps the tab you were looking at and the focus as they are.
 - While **Failed to load** is shown because the document could not be loaded, the notice and the tab's lock or script icon are removed. When a reloaded document opens, they are decided again for that document.
 
 ```sh
 tasty html open --surface 5 ./dist/index.html
 tasty new tab --pane 1 --type html --url http://localhost:3000
-tasty surface html-script --surface 5   # script detection, allowance and notice state
-tasty surface html-script-allow --surface 5 --url <url> --fingerprint <hex>   # allow the scripts of the queried document
+tasty surface script-gate --surface 5   # script detection, allowance and notice state
+tasty surface script-gate-allow --surface 5 --url <url> --fingerprint <hex>   # allow the scripts of the queried document
 tasty surface html-remote-allow --surface 5 --url <url> --fingerprint <hex>   # allow the remote content of the queried document
 ```
 

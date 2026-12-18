@@ -1,4 +1,4 @@
-<!-- source-hash: ad5f1bbd45d9 -->
+<!-- source-hash: 559ddf31b53f -->
 # 設定
 
 Tasty のシェル、フォント、言語などは、設定ウィンドウで変更するか、`~/.tasty/config.toml` を直接編集して設定できます。キーバインドとテーマは、それぞれのガイドで詳しく説明します。
@@ -145,7 +145,7 @@ GUI サーバーに接続している場合、OSC 通知で音が鳴るにはサ
 
 ### プラグイン
 
-プラグインが追加した設定ページが集まります。デフォルトのインストール状態では **Claude Code** と **Codex** のページがあります — [プラグイン](../plugins/index.md)。
+インストールした[プラグイン](../plugins/index.md)が提供する設定ページがここに表示されます。たとえば **Claude Code** と **Codex** をインストールすると、それぞれの設定ページが追加されます。
 
 ## 言語を追加する（言語パック）
 
@@ -398,7 +398,7 @@ tasty settings set-remote-transfer --dir ~/incoming --max-mb 1000
 | `config.toml` | 上記の設定 |
 | `themes/` | テーマファイル — [テーマ](themes.md) |
 | `lang/` | 言語パックと言語の上書きファイル — [言語を追加する](#言語を追加する言語パック) |
-| `plugins/` · `plugins-logs/` | インストール済みのプラグインとログ — [プラグイン](../plugins/index.md) |
+| `plugins/` · `plugins-logs/` · `plugin-approvals/` | インストール済みのプラグイン、ログ、インストールの承認記録 — [プラグイン](../plugins/index.md) |
 | `file-handlers.toml` · `hook-handlers.toml` | ハンドラタブのユーザー項目 |
 | `remote-profiles.toml` | リモート接続プロファイル — [リモート作業を続ける](../remote/attach.md) |
 | `scripts/` | Lua スクリプトを置く慣例的な場所 — [Lua スクリプト](scripts.md) |

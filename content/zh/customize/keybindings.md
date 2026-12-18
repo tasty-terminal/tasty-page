@@ -1,4 +1,4 @@
-<!-- source-hash: 6a4137b74221 -->
+<!-- source-hash: 2e5dfe43261f -->
 # 按键绑定
 
 Tasty 的按键绑定可通过预设更改，也可为常用操作指定所需的组合键。按键绑定位于 **设置** <!-- en: Settings --> > **按键绑定** <!-- en: Keybindings -->。
@@ -127,12 +127,14 @@ Windows 保留的组合键，如 `Win+L` · `Win+D`，以及 GNOME · KDE 使用
 
 - **退出** <!-- en: Quit --> · **立即退出** <!-- en: Immediate quit --> · **最小化到后台** <!-- en: Minimize to background -->（Mac 预设包含 `Cmd+Q` · `Cmd+M`，Linux 预设包含 `Ctrl+Q`）
 - **下一个标签页** · **上一个标签页** 的自由组合（`Ctrl+Tab` 与操作系统冲突，因此留空——编号切换的 `Ctrl+L` · `Ctrl+H` 仍生效）
-- **打开 Markdown** · **打开文件浏览器** · **切换为 Markdown** · **切换为文件浏览器**
+- **打开文件浏览器** · **切换为文件浏览器**
 - 文件浏览器的 **预览面板** <!-- en: Preview panel --> 开关 · **属性** <!-- en: Properties -->
 - **应用工作区 · 标签页 · 窗格预设**、**折叠／展开所有分类**
 - **最小化窗口** · **最大化／缩放窗口** · **关闭窗口**——macOS 菜单栏的 **窗口** <!-- en: Window --> 菜单项会显示各操作的第一个组合键，并通过该组合执行。若操作留空，菜单项也没有快捷键。
 - 侧边栏 **工具** 菜单中的项目——**打开端口扫描器** <!-- en: Open port scanner --> · **打开远程工具** <!-- en: Open remote tools --> · **打开预设窗口** <!-- en: Open preset window --> · **打开教程** <!-- en: Open tutorial --> · **打开文件选择器** <!-- en: Open file picker -->
 - 打开 Git 查看器（插件）
+
+在 **设置** > **按键绑定** > **插件** 中选择 **Markdown Viewer**。**打开 Markdown** 会新建标签页，**切换为 Markdown** 会替换当前 Surface。请在此重新分配此前自定义的快捷键。
 
 ## 预设
 

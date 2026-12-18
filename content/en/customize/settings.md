@@ -1,4 +1,4 @@
-<!-- source-hash: ad5f1bbd45d9 -->
+<!-- source-hash: 559ddf31b53f -->
 # Settings
 
 Tasty’s shell, fonts, language, and other preferences can be configured in the settings window or by editing `~/.tasty/config.toml` directly. Keybindings and themes have their own guides.
@@ -145,7 +145,7 @@ See [Controlling concurrency with the machine budget](../agents/tasks.md#control
 
 ### Plugins
 
-Settings pages added by plugins are collected here. In a default install there are **Claude Code** and **Codex** pages — [Plugins](../plugins/index.md).
+Settings pages appear here for the [plugins](../plugins/index.md) you install. For example, installing **Claude Code** and **Codex** adds a page for each plugin.
 
 ## Adding a language (language packs)
 
@@ -407,7 +407,7 @@ If you set `TASTY_HOME`, the files below are in that folder instead. See [Crash 
 | `config.toml` | The settings above |
 | `themes/` | Theme files — [Themes](themes.md) |
 | `lang/` | Language packs and language overrides — [Adding a language](#adding-a-language-language-packs) |
-| `plugins/` · `plugins-logs/` | Installed plugins and their logs — [Plugins](../plugins/index.md) |
+| `plugins/` · `plugins-logs/` · `plugin-approvals/` | Installed plugins, logs and installation approval records — [Plugins](../plugins/index.md) |
 | `file-handlers.toml` · `hook-handlers.toml` | User entries from the Handler tab |
 | `remote-profiles.toml` | Remote connection profiles — [Working remotely](../remote/attach.md) |
 | `scripts/` | The conventional place for Lua scripts — [Lua scripts](scripts.md) |

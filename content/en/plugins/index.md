@@ -1,4 +1,4 @@
-<!-- source-hash: f1565b248981 -->
+<!-- source-hash: 52067b03c43b -->
 # Plugins
 
 Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Codex integrations. Manage bundled plugins or install new ones.
@@ -8,7 +8,10 @@ Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Co
 Features such as the Markdown viewer, the image viewer and the Claude Code integration are provided by **plugins**. A plugin runs as a separate process and declares what it adds (Surface kinds · tool menu items · `tasty` subcommands · settings pages · file handlers).
 
 - Plugins are installed in `~/.tasty/plugins/<id>/`, with logs in `~/.tasty/plugins-logs/<id>.log`.
-- The bundled plugins are installed automatically on first launch. After that they can be disabled or removed exactly like plugins you installed yourself. A bundled plugin you removed is not reinstalled on the next launch.
+- Tasty does not install or replace bundled plugins at startup. Installation, updates, and removal require approval through your operating system. Turning a plugin off or back on requires no new approval.
+- Choose bundled plugins during initial setup. You can skip this step without selecting any.
+- If an installation has no approval record or its files have changed, check the source and contents in **Attention**, then choose **Approve current files**. The plugin stays stopped until approved.
+- If Tasty cannot read the approval record or you do not trust the current files, choose **Reinstall**. If no bundled copy is available, select a separate folder containing the original files for the same plugin.
 - When a plugin is disabled, the Surface kinds · commands · menu items it added disappear with it. This takes effect right away when you disable or remove it while Tasty is running: opening a new Surface of such a kind fails with the reason that the plugin providing it is turned off or has not reconnected yet. Surfaces you already opened stay as they are and pick up again when you enable the plugin, but their scroll position and any unsaved content are lost.
 
 When you open a plugin screen as a tab from Tools, the command palette, or a plugin command shortcut, it opens in the pane containing the Surface targeted at the time of input. In the palette, pressing `Enter` determines the pane and the Surface that supplies the working directory. See [Resuming remote work](../remote/attach.md) for what happens while a mirror is creating a tab or split.
@@ -20,7 +23,7 @@ When you enable or disable a plugin, Tasty confirms the save before applying the
 | Plugin | id | What it does | Where you use it |
 |---------|-----|---------|---------|
 | **Markdown Viewer** | `com.tasty.markdown` | A Markdown Surface that renders `.md` files. Re-reads the file automatically when it changes | Right-click the tab strip > **New Markdown...**, open a `.md` in the explorer, `tasty markdown reload` · `recent` |
-| **Image** | `com.tasty.image` | An image viewer and simple paint tool. Steps to the next · previous image in the same folder and saves as PNG | **New Image**, opening an image file, `tasty image open` · `save` · `export` · `next` · `prev` · `paste` · `list` |
+| **Image** | `com.tasty.image` | An image viewer and simple paint tool. Steps to the next · previous image in the same folder and saves as PNG | **New Image**, opening an image file, `tasty surface open-file --kind image` · `tasty surface list-files --kind image` · `tasty image save` · `export` · `next` · `prev` · `paste` |
 | **HTML Viewer** | `com.tasty.html` | A Surface that shows HTML and SVG files and URLs in an embedded webview | **New HTML...**, opening an `.html` or `.svg`, `tasty html open` |
 | **Clipboard Viewer** | `com.tasty.clipboard-viewer` | A popup that shows what is currently on the clipboard, classified as text · file · image · HTML. Keeps no history | **Tools** > **Clipboard Viewer**, `Ctrl+Shift+H` |
 | **Git Viewer** | `com.tasty.git-viewer` | A read-only popup showing the status · log · diff of the repository in the current directory. With several worktrees, pick one on the left | **Tools** > **Git**, keybinding assigned by you |
@@ -63,7 +66,7 @@ The **Installed** tab. Pick one from the list on the left and the details appear
 - The bar under the details stays visible while you scroll the details.
   - The switch on the left — The label next to it shows **Enabled** / **Disabled**. Clicking the label also toggles it. Turning it off cleans up the process; turning it on starts it again.
   - **Configure** — Goes to the plugin's page in the settings window.
-  - **Uninstall** — The bar turns into a confirmation in place, with **Cancel** and **Uninstall** buttons. Pressing **Uninstall** deletes the install folder; the plugin's settings stay until you delete them. For a **built-in** plugin, the note says it won't be installed again on the next launch. When the confirmation appears, keyboard focus is on **Cancel**, so Enter cancels right away; Esc also cancels, even after you switch to another tab. Selecting another plugin cancels the confirmation and brings back the normal bar.
+  - **Uninstall** — The bar turns into a confirmation in place, with **Cancel** and **Uninstall** buttons. Press **Uninstall** to request approval from your operating system. Once you approve and removal succeeds, Tasty deletes the installation folder and approval record. The plugin's settings stay until you delete them. For a **built-in** plugin, the note says it won't be installed again on the next launch. When the confirmation appears, keyboard focus is on **Cancel**, so Enter cancels right away; Esc also cancels, even after you switch to another tab. Selecting another plugin cancels the confirmation and brings back the normal bar.
 
 ### Attention
 
@@ -72,7 +75,7 @@ The **Attention** tab. Plugins whose registration was rejected or that failed to
 | Shown | Meaning | What to do |
 |------|----|------|
 | **Signature not trusted** | Signed with a key not in the trust list | The details show an **Unverified plugin** warning. Confirm the source, then copy the fingerprint with the **Copy fingerprint** button in the Signature section and compare. If you trust it, press **Register anyway** |
-| **Signature invalid** | No signature, or verification failed. The detail shows the cause (such as a missing signature file) on one line | Getting a correct package from the distributor is safest. If you trust the source, you can use it with **Register anyway** |
+| **Signature invalid** | No signature, or verification failed. The detail shows the cause (such as a missing signature file) on one line | If the signature is absent, check the source before choosing **Register anyway**. If a signature or package proof fails verification, Tasty blocks installation and registration. Ask the publisher for a corrected package. |
 | **Runtime error** | Failed to start or run, or turned off automatically after consecutive failures | Check the **Log** |
 | **Not an official plugin** | Registration was rejected because its id uses the `com.tasty.` prefix, which is reserved for official Tasty plugins, and this is not one of them. You can only remove it. | Select the folder in **Plugins › Attention** and press **Remove** |
 
@@ -101,7 +104,7 @@ If a plugin requires a newer version of Tasty, the **Add plugin** tab shows the 
 
 1. In the **Plugin folder** field, enter a folder containing `tasty-plugin.toml`, or pick one with **Find folder…**. The Tasty folder picker confirms the selected subfolder, or the current folder when no row is selected. Double-click enters a folder; Enter confirms it. Cancelling keeps the field unchanged.
 2. Choosing a folder validates it immediately. If you typed a path, press **Verify**. The manifest card appears right under the field: name · version · id · authors · description · surface kinds · source path, plus the homepage when the plugin has one. An `http://` or `https://` address is an underlined link that opens in your browser (if the browser can't be started, a notice says it couldn't be opened); any other value is shown as plain text. With several authors, the first one is followed by `+N`; hover to see them all. Editing the path clears the card, so press **Verify** again. If the folder has no `tasty-plugin.toml` or the file can't be parsed, a **Can't read tasty-plugin.toml** box takes the card's place with the reader's error on the line below. If the file reads but breaks a manifest rule (for example, the listed binary is not in the folder), a **tasty-plugin.toml is not valid** box appears in the same place with what is wrong on the line below. A `com.tasty.*` id absent from the official list is also rejected with this box. The line below shows the original English reason, `plugin id '<id>' uses the reserved com.tasty. prefix but is not an official Tasty plugin`, and no preview or add button appears. Fix the path and press **Verify** again.
-3. The box under the card tells you how the signature was judged: **Signed by a trusted publisher** or **Unverified plugin**. For an unverified plugin the box gives the cause (a key not in the trust list, a missing public key file, no signature, or a failed signature check) and warns that the plugin runs with your account's access. When the judgment involves a key, the box shows the fingerprint, which you can copy with its button. A long fingerprint shows only its first and last 8 bytes with `…` in between; hovering or copying gives the full value.
+3. The box under the card tells you how the signature was judged: **Signed by a trusted publisher** or **Unverified plugin**. For an unverified plugin the box gives the cause (a key not in the trust list, a missing public key file, no signature) and warns that the plugin runs with your account's access. When the judgment involves a key, the box shows the fingerprint, which you can copy with its button. A long fingerprint shows only its first and last 8 bytes with `…` in between; hovering or copying gives the full value.
 4. Press **Add plugin**. For an unverified plugin the button reads **Add anyway** (**Trust key & add anyway** for a key not in the trust list), and **Cancel** has focus at first, so Enter or Esc goes back without installing. Press it only if you trust where the plugin came from. The choice is remembered until the manifest changes or the plugin is removed; once installed, the plugin has no other restriction beyond its mark in the list. While adding, the button reads **Adding…**.
 5. If the plugin is already installed, the button stays disabled and **Already installed** is shown on its left.
 

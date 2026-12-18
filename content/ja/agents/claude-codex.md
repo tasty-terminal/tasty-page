@@ -1,4 +1,4 @@
-<!-- source-hash: b8debfb4c136 -->
+<!-- source-hash: 517f687f9e40 -->
 # Claude・Codex と一緒に使う
 
 Claude Code と Codex CLI を Tasty のターミナルで実行し、状態を確認します。両方の CLI は別途インストールする必要があります。複数のエージェントにタスクを分担させるには、フックと親の結果受信経路をあわせて設定してください。
@@ -48,7 +48,9 @@ tasty codex install --config-file /absolute/codex-home/work.config.toml
 - タブを閉じてから復元したり、Tasty を再起動したりすると、同じセッションを再開します（`claude -r` / `codex resume`）。
 - 子の状態・結果を親が受け取るには、[受信設定](#4-完了通知を受け取る)も必要です。完了は完了ログに 1 行ずつ蓄積され、対応する親の Claude Code は完了通知 mod で受け取ります。
 
-`tasty codex install` 後は、Tasty の Bash・zsh ターミナルで、いつもどおり `codex` や `codex resume` を
+ツール → **Codex 連携設定** からフックの設定ファイルと **codex コマンドを上書き** を選べます。適用前に閉じると変更されません。CLI で省略すると現在の設定を維持し、初期値はオフです。`--shell-integration off` で全プロファイルのラッパーを削除すると、直接実行したセッションの自動復元は無効になります。`tasty codex launch` は影響を受けません。既存の関数と別名が優先されます。新しい端末を開き、Codex の `/hooks` でフックを別途確認して承認してください。
+
+`tasty codex install --shell-integration on` 後は、Tasty の Bash・zsh ターミナルで、いつもどおり `codex` や `codex resume` を
 入力しても復元情報が保存されます。セッション選択画面をそのまま使用でき、選択した会話は新しいメッセージを
 送信する前でも復元対象として記録されます。承認・サンドボックス・モデルのオプションも保持されます。
 起動時に指定した承認・サンドボックスのオプションは、同じ Codex 内で開始した新しい会話（`/new`）にも適用されます。

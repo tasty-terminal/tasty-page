@@ -1,4 +1,4 @@
-<!-- source-hash: 6a4137b74221 -->
+<!-- source-hash: 2e5dfe43261f -->
 # Keybindings
 
 Tasty’s keybindings can be changed with a preset or by assigning preferred key combinations to frequently used actions. Keybindings are available in **Settings** > **Keybindings**.
@@ -127,12 +127,14 @@ The following have no default combination, either to prevent accidents or becaus
 
 - **Quit** · **Immediate quit** · **Minimize to background** (the Mac preset includes `Cmd+Q` · `Cmd+M`, the Linux preset `Ctrl+Q`)
 - Free combinations for **Next tab** · **Previous tab** (left empty because `Ctrl+Tab` clashes with the OS — the numbered switching `Ctrl+L` · `Ctrl+H` works)
-- **Open Markdown** · **Open Explorer** · **Convert to Markdown** · **Convert to Explorer**
+- **Open Explorer** · **Convert to Explorer**
 - The Explorer's **Preview panel** toggle · **Properties**
 - **Apply workspace · tab · pane preset**, **Collapse/expand all categories**
 - **Minimize window** · **Maximize/Zoom window** · **Close window** — on macOS, the items in the menu bar's **Window** menu show the first combination of each action and run on it. If you leave an action empty, its menu item has no shortcut either.
 - The entries in the sidebar **Tools** menu — **Open port scanner** · **Open remote tools** · **Open preset window** · **Open tutorial** · **Open file picker**
 - Open Git Viewer (plugin)
+
+In **Settings** > **Keybindings** > **Plugins**, select **Markdown Viewer**. **Open Markdown** opens a new tab. **Convert to Markdown** replaces the current surface. Reassign any shortcuts you previously set for these commands here.
 
 ## Presets
 

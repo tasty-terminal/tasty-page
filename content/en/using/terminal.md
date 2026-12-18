@@ -1,4 +1,4 @@
-<!-- source-hash: 4645215a0939 -->
+<!-- source-hash: b11bc9c8179a -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
@@ -20,7 +20,7 @@ On Windows, Tasty checks each `PATH` folder for the name as typed, then tries ex
 
 On macOS and Linux, the terminal shell receives `SHELL` from Tasty’s startup environment when set. Otherwise it receives the account’s login shell. If the account cannot be found or the login shell path cannot be read as UTF-8 or executed, the value of `SHELL` is `/bin/sh`. On Windows, Git Bash starts with `bashrc.default` from the Tasty data folder. That file sets up shell integration and reads your `~/.bashrc` when present.
 
-bash (4.4 or later) and zsh get shell integration with no extra setup. The Tab name follows the current directory, the git branch appears in the status bar, and you can attach hooks to command completion ([Hooks · notifications](../agents/hooks-notifications.md)). Other shells such as fish need to be set up by hand, and until then the **Shell integration not detected** banner may appear. It does not appear on terminals you view by attaching to a remote Tasty. It closes on its own after 10 seconds, and waits while the pointer is over it.
+bash (4.4 or later) and zsh get shell integration with no extra setup. The Tab name follows the current directory, the git branch appears in the status bar, and you can attach hooks to command completion ([Hooks · notifications](../agents/hooks-notifications.md)). Other shells such as fish need to be set up by hand, and until then the **Shell integration not detected** banner may appear on local terminals you open yourself. It does not appear on terminals you view by attaching to a remote Tasty. It closes on its own after 10 seconds, and waits while the pointer is over it.
 
 When the program exits and the shell ends, that Surface closes automatically.
 
@@ -67,6 +67,14 @@ Press `Ctrl+Alt+S` and pick an area of the screen: the PNG file is saved under `
 - If you cancel the area selection with Esc, no other tool opens and the clipboard is left as is. The same applies when the tool ends without leaving a file.
 - The result appears as a notification in the window where you pressed the shortcut. Copying both the image and the path shows a success; copying only the path shows a warning; a missing or failing tool, or a failed save or copy, shows the reason. Cancelling with Esc shows nothing, and a tool that ends without a file (some tools end this way when cancelled) only says "No screenshot was taken." If you move to another window while picking the area, the notification still appears in the first window, and not at all if that window was closed.
 
+### Screenshot queue
+
+Assign keys for sequential capture, pasting one screenshot, and pasting all screenshots under **Settings → Keybindings → Clipboard**. These commands have no default keys. Drag outside the movable panel to select areas of the screen as it looked when capture started. The panel stays out of the saved images. Double-click a thumbnail to view it. Press Esc or choose End capture to finish. Start again to capture a changed screen. On macOS this uses the main display.
+
+Open **Tools → Screenshot queue** and drag thumbnails to reorder them. Click the terminal and paste one or all. Once the terminal accepts a PNG path, the screenshot moves to History. Drag it back to the queue to use it again. Lowering the history size under **Settings → General** removes the oldest items first. The default is 10. Quitting Tasty clears both lists.
+
+Remote terminals must support paste receipts. If the connection drops before confirmation, check the terminal. Retry with the single screenshot command only if the path is missing.
+
 ### Selecting
 
 Drag (characters) · double-click (word) · triple-click (line). Selection extends into the scrollback. The right-click menu starts with **Copy** and **Copy Without Line Breaks**. Both items are disabled when no text is selected. The menu also includes **Copy Terminal ID**. If the selected text is an actual file · folder path, **Open File** / **Open Folder** also appear.
@@ -102,7 +110,7 @@ For example, run `printf '\033[2J\033[HABCDE\n'` in a shell to leave `ABCDE` at 
 | `q<char>` … `q` / `@<char>` | Record / replay a macro |
 | `Esc` | Clear the selection. Leaves if there is no selection. With a selection, the first `Esc` clears it and the second leaves |
 
-Copy notices appear only after the clipboard accepts the write. If access is unavailable or a transfer fails, Tasty shows a notice and keeps your selection. With a selection, a failed Ctrl+C copy does not interrupt the program. A failed paste sends no input; an empty clipboard does nothing.
+Copy notices appear only after the clipboard accepts the write. If copying fails, Tasty keeps the selection and shows a notice. Ctrl+C then reaches the terminal and may interrupt the program. Ctrl+V also reaches the terminal if the clipboard is empty or cannot be read. Tasty discards a pending key if the window or target terminal changes.
 
 On Linux, terminal copy and paste use X11 when Tasty runs on X11. In a Wayland session with `DISPLAY` set and the X server reachable, they exchange content with other apps through XWayland. When Tasty runs on native Wayland because `DISPLAY` is unset or the X server cannot be reached, the terminal also supports copying and pasting text to and from other apps. If another app copied only an image without text, pasting saves it as a PNG file and inserts its path.
 

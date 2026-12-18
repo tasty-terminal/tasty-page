@@ -1,4 +1,4 @@
-<!-- source-hash: 1e5a11404044 -->
+<!-- source-hash: 54ca03dc8dca -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -286,8 +286,8 @@ tasty list theme                       # 現在適用されているテーマの
 tasty list recent --kind markdown      # その種類で最近開いたファイルの一覧
 tasty set cwd --surface 42 --path /tmp # リモートサーフェスが報告する作業ディレクトリを変更
 tasty set url --surface 42 --url URL   # webview サーフェスのアドレスを変更(--label 名前: ページが隠れているときに表示する名前)
-tasty surface html-script --surface 42 # HTML サーフェスのスクリプト・リモートコンテンツの検出・許可・案内の状態(照会のみ)
-tasty surface html-script-allow --surface 42 --url <url> --fingerprint <hex>  # 照会した文書のスクリプトを許可して再読み込み。文書が変わっていれば拒否。フォーカスはそのまま
+tasty surface script-gate --surface 42 # HTML サーフェスのスクリプト・リモートコンテンツの検出・許可・案内の状態(照会のみ)
+tasty surface script-gate-allow --surface 42 --url <url> --fingerprint <hex>  # 照会した文書のスクリプトを許可して再読み込み。文書が変わっていれば拒否。フォーカスはそのまま
 tasty surface html-remote-allow --surface 42 --url <url> --fingerprint <hex>  # 照会した文書にのみリモートコンテンツ(ネットワーク上のスタイルシート・画像・フォント・フレーム・スクリプト)を許可して再読み込み。スクリプトの許可とは別。フォーカスはそのまま
 tasty surface html-nav --surface 42    # HTML サーフェスが表示する文書のアドレスと、戻る・進む操作が可能か(照会のみ)
 tasty surface html-back --surface 42   # HTML サーフェスで戻る(html-forward: 進む、html-reload: 再読み込み)。フォーカスはそのままで、結果は html-nav で確認

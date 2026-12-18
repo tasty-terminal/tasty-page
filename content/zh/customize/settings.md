@@ -1,4 +1,4 @@
-<!-- source-hash: ad5f1bbd45d9 -->
+<!-- source-hash: 559ddf31b53f -->
 # 设置
 
 Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接编辑 `~/.tasty/config.toml` 进行配置。按键绑定和主题在各自的指南中详细说明。
@@ -145,7 +145,7 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 
 ### 插件
 
-这里汇集插件添加的设置页面。默认安装状态下有 **Claude Code** 和 **Codex** 页面——[插件](../plugins/index.md)。
+这里显示已安装的[插件](../plugins/index.md)提供的设置页面。例如，安装 **Claude Code** 和 **Codex** 后，这里会显示各自的设置页面。
 
 ## 添加语言（语言包）
 
@@ -397,7 +397,7 @@ tasty settings set-remote-transfer --dir ~/incoming --max-mb 1000
 | `config.toml` | 上述设置 |
 | `themes/` | 主题文件——[主题](themes.md) |
 | `lang/` | 语言包和语言覆盖文件——[添加语言](#添加语言语言包) |
-| `plugins/` · `plugins-logs/` | 已安装的插件和日志——[插件](../plugins/index.md) |
+| `plugins/` · `plugins-logs/` · `plugin-approvals/` | 已安装的插件、日志和安装批准记录 — [插件](../plugins/index.md) |
 | `file-handlers.toml` · `hook-handlers.toml` | 处理器标签页中的用户项 |
 | `remote-profiles.toml` | 远程连接配置档——[继续远程工作](../remote/attach.md) |
 | `scripts/` | 放置 Lua 脚本的惯例位置——[Lua 脚本](scripts.md) |

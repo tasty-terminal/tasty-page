@@ -144,7 +144,7 @@ GUI 서버에 붙었을 때는 서버의 `notification.enabled`가 켜져 있어
 
 ### 플러그인
 
-플러그인이 추가한 설정 페이지가 모입니다. 기본 설치 상태에서는 **Claude Code** 와 **Codex** 페이지가 있습니다 — [플러그인](../plugins/index.md).
+설치한 [플러그인](../plugins/index.md)이 제공하는 설정 페이지가 모입니다. 예를 들어 **Claude Code**와 **Codex**를 설치하면 각 플러그인의 설정 페이지가 표시됩니다.
 
 ## 언어 추가하기 (언어팩)
 
@@ -397,7 +397,7 @@ tasty settings set-remote-transfer --dir ~/incoming --max-mb 1000
 | `config.toml` | 위 설정 |
 | `themes/` | 테마 파일 — [테마](themes.md) |
 | `lang/` | 언어팩과 언어 덮어쓰기 파일 — [언어 추가하기](#언어-추가하기-언어팩) |
-| `plugins/` · `plugins-logs/` | 설치된 플러그인과 로그 — [플러그인](../plugins/index.md) |
+| `plugins/` · `plugins-logs/` · `plugin-approvals/` | 설치된 플러그인, 로그와 설치 승인 기록 — [플러그인](../plugins/index.md) |
 | `file-handlers.toml` · `hook-handlers.toml` | 핸들러 탭의 사용자 항목 |
 | `remote-profiles.toml` | 원격 연결 프로필 — [원격 작업 이어가기](../remote/attach.md) |
 | `scripts/` | Lua 스크립트를 두는 관례 위치 — [Lua 스크립트](scripts.md) |

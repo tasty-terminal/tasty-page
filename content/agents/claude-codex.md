@@ -47,7 +47,9 @@ tasty codex install --config-file /absolute/codex-home/work.config.toml
 - 탭을 닫았다가 복원하거나 Tasty 를 재시작하면 같은 세션으로 다시 이어집니다 (`claude -r` / `codex resume`).
 - 자식의 상태·결과를 부모가 받으려면 [수신 설정](#4-완료-알림-받기)도 필요합니다. 완료는 완료 로그에 한 줄로 쌓이고, 지원되는 부모 Claude Code는 완료 알림 mod로 그것을 받습니다.
 
-`tasty codex install` 후 Tasty의 Bash·zsh 터미널에서는 평소처럼 `codex`나 `codex resume`을
+도구 → **Codex 연동 설정**에서 훅을 저장할 파일을 지정하고 **codex 명령 덮어쓰기**를 선택할 수 있습니다. 적용 전 닫으면 바뀌지 않습니다. CLI에서 옵션을 생략하면 기존 선택을 유지하고 처음에는 꺼져 있습니다. 모든 프로필에 적용되는 래퍼를 제거하려면 `--shell-integration off`를 사용하세요. 직접 입력한 명령의 자동 복원은 꺼지지만 `tasty codex launch`에는 영향이 없습니다. 기존 함수와 별칭이 우선하며, 새 터미널에서 확인하세요. 훅은 Codex의 `/hooks`에서 별도로 검토하고 승인하세요.
+
+`tasty codex install --shell-integration on` 후 Tasty의 Bash·zsh 터미널에서는 평소처럼 `codex`나 `codex resume`을
 입력해도 복원 정보가 저장됩니다. 세션 선택기를 그대로 사용할 수 있고, 선택한 대화는 새 메시지를
 보내기 전에도 복원 대상으로 기록됩니다. 승인·샌드박스·모델 옵션도 유지됩니다.
 실행할 때 지정한 승인·샌드박스 옵션은 같은 Codex 안에서 시작한 새 대화(`/new`)에도 적용됩니다.
