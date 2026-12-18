@@ -1,4 +1,4 @@
-<!-- source-hash: 54ca03dc8dca -->
+<!-- source-hash: d9fffb63e4dc -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -265,8 +265,15 @@ tasty list recent --kind markdown      # files recently opened as that kind
 tasty set cwd --surface 42 --path /tmp # change the working directory a remote surface reports
 tasty set url --surface 42 --url URL   # change the address of a webview surface (--label NAME: the name shown while the page is hidden)
 tasty surface script-gate --surface 42 # script and remote content detection, allowance and notice state of an HTML surface (read only)
+
+# For a local file, use the URL and fingerprint returned by script-gate.
 tasty surface script-gate-allow --surface 42 --url <url> --fingerprint <hex>  # allow the scripts of the queried document and reload it; refused if the document changed; focus stays
 tasty surface html-remote-allow --surface 42 --url <url> --fingerprint <hex>  # allow remote content (network stylesheets, images, fonts, frames and scripts) for the queried document only and reload it; separate from the script allowance; focus stays
+
+# For an HTTP(S) page, use only the returned URL. Adding --fingerprint causes a document_changed error.
+tasty surface html-remote-allow --surface 42 --url https://example.com/
+tasty surface script-gate-allow --surface 42 --url https://example.com/
+
 tasty surface html-nav --surface 42    # the address of the document an HTML surface shows and whether it can go back or forward (read only)
 tasty surface html-back --surface 42   # go back in an HTML surface (html-forward: forward, html-reload: reload); focus stays; check the result with html-nav
 tasty hook-handler dispatch --id user/my-handler  # run a hook handler directly and wait for a result

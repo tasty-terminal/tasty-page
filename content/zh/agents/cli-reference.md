@@ -1,4 +1,4 @@
-<!-- source-hash: 54ca03dc8dca -->
+<!-- source-hash: d9fffb63e4dc -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -287,8 +287,15 @@ tasty list recent --kind markdown      # 最近以该种类打开的文件列表
 tasty set cwd --surface 42 --path /tmp # 更改远程 Surface 报告的工作目录
 tasty set url --surface 42 --url URL   # 更改 WebView Surface 的地址 (--label 名称：页面被遮挡时显示的名称)
 tasty surface script-gate --surface 42 # HTML Surface 的脚本、远程内容检测、允许及提示状态 (仅查询)
+
+# 对于本地文件，请使用 script-gate 返回的 URL 和指纹。
 tasty surface script-gate-allow --surface 42 --url <url> --fingerprint <hex>  # 允许所查询文档的脚本并重新加载。文档已更改则拒绝。焦点不变
 tasty surface html-remote-allow --surface 42 --url <url> --fingerprint <hex>  # 仅允许所查询文档的远程内容 (网络上的样式表、图片、字体、框架、脚本) 并重新加载。与脚本允许设置独立。焦点不变
+
+# 对于 HTTP(S) 页面，只需指定返回的 URL。添加 --fingerprint 会导致命令被拒绝并返回 document_changed。
+tasty surface html-remote-allow --surface 42 --url https://example.com/
+tasty surface script-gate-allow --surface 42 --url https://example.com/
+
 tasty surface html-nav --surface 42    # HTML Surface 显示的文档地址及能否后退、前进 (仅查询)
 tasty surface html-back --surface 42   # 使 HTML Surface 后退 (html-forward：前进，html-reload：刷新)。焦点不变，通过 html-nav 查看结果
 tasty hook-handler dispatch --id user/my-handler  # 直接执行钩子处理器并等待结果
