@@ -1,4 +1,4 @@
-<!-- source-hash: b11bc9c8179a -->
+<!-- source-hash: 17d42231963d -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
