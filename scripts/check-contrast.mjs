@@ -220,9 +220,14 @@ async function run() {
           let last = -1;
           for (let i = 0; i < 40; i += 1) {
             await tab.waitForTimeout(500);
-            const size = await tab.evaluate(() => document.querySelectorAll("[data-gallery-page] *").length);
-            if (size === last && !(await tab.evaluate(() => document.querySelector("astro-island[ssr]") !== null))) break;
-            last = size;
+            // React can commit the same placeholder tree twice before Stage effects run.
+            const { size, pending } = await tab.evaluate(() => ({
+              size: document.querySelectorAll("[data-gallery-page] *").length,
+              pending: document.querySelectorAll("astro-island[ssr], [data-gallery-page] [data-stage-pending]").length,
+            }));
+            if (!pending && size === last) break;
+            if (pending && i === 39) throw new Error(page.key + ": " + pending + " pending islands or stages");
+            last = pending ? -1 : size;
           }
           await stylesSettled(tab);
           await installPageLib(tab);
