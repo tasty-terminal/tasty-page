@@ -1907,6 +1907,13 @@
   --tasty-android-popup-lane-glyph:   var(--tasty-icon-size-md); /* Chevron at each end of the lane */
   --tasty-android-popup-thumb-width:  var(--tasty-space-xs); /* Thumb in the lane */
   --tasty-android-doc-placeholder-cell: var(--tasty-size-48); /* Repeat cell of the glyph in the document viewer's placeholder image for an image lost with the connection (C22) */
+  --tasty-android-pad-bg:                   color-mix(in srgb, var(--tasty-bg-panel) 60%, transparent); /* Floating keys: the pad, over whatever the terminal shows. 60% lets the output show in the gaps and the empty cells */
+  --tasty-android-pad-key-bg:               color-mix(in srgb, var(--tasty-bg-panel) 60%, transparent); /* Floating keys: a key, over the pad, so 84% stands under its glyph. text-primary on it holds 4.91 on any color under the pad, 3.80 pressed */
+  --tasty-android-pad-key-size:             var(--tasty-size-48); /* Floating keys: each cell, a square, which is the key's target */
+  --tasty-android-pad-gap:                  var(--tasty-space-xs); /* Floating keys: between cells, and between the cells and the pad's edge */
+  --tasty-android-pad-glyph-size:           var(--tasty-size-20); /* Floating keys: the glyph of a key with no modifier */
+  --tasty-android-pad-mark-size:            var(--tasty-icon-size-xs); /* Floating keys: each modifier mark over the glyph */
+  --tasty-android-pad-snap:                 var(--tasty-space-sm); /* Floating keys: how near an edge of the workspace the pad has to be to attach to it */
 }
 
 

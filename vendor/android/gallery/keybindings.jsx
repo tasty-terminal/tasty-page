@@ -15,6 +15,7 @@ import { sIn } from "../strings/remote.js";
 import { SAMPLES } from "../strings/length-samples.js";
 import { st, stIn } from "../strings/settings.js";
 import { ACTIONS, actionName, qa, qaIn } from "../strings/quick-actions.js";
+import { fkIn } from "../strings/floating-keys.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 
@@ -34,6 +35,7 @@ export const words = (lang = "en") => ({
   t: lang === "en" ? st : (key, ...args) => stIn(SAMPLES, lang, key, ...args),
   q: lang === "en" ? qa : (key, ...args) => qaIn(lang, key, ...args),
   r: (key, ...args) => sIn(SAMPLES, lang, key, ...args),
+  p: (key, ...args) => fkIn(lang, key, ...args),
   a: (id) => actionName(id, lang),
   lang,
 });

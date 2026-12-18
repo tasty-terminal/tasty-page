@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 8V2h6"></path>
+  <path d="m2 2 10 10"></path>
+  <path d="M12 2A10 10 0 1 1 2 12"></path>
+</svg>
+<!-- Same shape as Lucide "circle-arrow-out-up-left" (lucide-static 0.460.0), ISC License, with Feather portions under the MIT License. See LICENSE-lucide.txt and LICENSE-feather.txt in this folder. -->

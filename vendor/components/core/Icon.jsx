@@ -70,6 +70,12 @@ export const ICON_PATHS = {
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   // Adapted from Lucide "arrow-right" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
   arrowRight: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+  // Adapted from Lucide "arrow-up" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  arrowUp: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+  // Adapted from Lucide "arrow-down" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  arrowDown: '<path d="M12 5v14"/><path d="m18 13-6 6-6-6"/>',
+  // Adapted from Lucide "arrow-left" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  arrowLeft: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
   // Same shape as Lucide "chevron-down" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   // Same shape as Lucide "chevron-up" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
@@ -80,6 +86,14 @@ export const ICON_PATHS = {
   chevronsLeft: '<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>',
   // Same shape as Lucide "chevrons-right" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
   chevronsRight: '<path d="m13 17 5-5-5-5M6 17l5-5-5-5"/>',
+  // Same shape as Lucide "chevrons-up" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  chevronsUp: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
+  // Same shape as Lucide "chevrons-down" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  chevronsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
+  // Same shape as Lucide "chevron-first" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  chevronFirst: '<path d="m17 18-6-6 6-6"/><path d="M7 6v12"/>',
+  // Same shape as Lucide "chevron-last" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  chevronLast: '<path d="m7 18 6-6-6-6"/><path d="M17 6v12"/>',
   // Same shape as Lucide "move" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
   move: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',
   fit: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
@@ -152,6 +166,17 @@ export const ICON_PATHS = {
   cmdKey: '<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>',
   optionKey: '<path d="M3 18h5.5L16 6H21"/><path d="M3 6h5"/>',
   shiftKey: '<path d="M12 3 4 11h4v10h8V11h4z"/>',
+  ctrlKey: '<path d="m5 12 7-7 7 7"/>',
+  // Same shape as Lucide "circle-arrow-out-up-left" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  escKey: '<path d="M2 8V2h6"/><path d="m2 2 10 10"/><path d="M12 2A10 10 0 1 1 2 12"/>',
+  tabKey: '<path d="M4 4v6M20 7H8m3-3L8 7l3 3"/><path d="M20 14v6M4 17h12m-3-3 3 3-3 3"/>',
+  // Same shape as Lucide "corner-down-left" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  enterKey: '<path d="m9 10-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+  // Same shape as Lucide "delete" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  backspaceKey: '<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>',
+  // Adapted from Lucide "delete" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).
+  deleteKey: '<path d="M14 5a2 2 0 0 1 1.344.519l6.328 5.74a1 1 0 0 1 0 1.481l-6.328 5.741A2 2 0 0 1 14 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="m12 9-6 6"/><path d="m6 9 6 6"/>',
+  spaceKey: '<path d="M4 10v5h16v-5"/>',
   folderPlus: '<path d="M4 20h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-7l-2-2H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1z"/><path d="M12 10v6M9 13h6"/>',
   filePlus: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M12 11v6M9 14h6"/>',
   // Adapted from Lucide "info" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt).

@@ -7670,6 +7670,34 @@
     "android-doc-placeholder-cell": {
       "$type": "dimension",
       "$value": "{primitive.size-48}"
+    },
+    "android-pad-bg": {
+      "$type": "color",
+      "$value": "color-mix(in srgb, var(--tasty-bg-panel) 60%, transparent)"
+    },
+    "android-pad-key-bg": {
+      "$type": "color",
+      "$value": "color-mix(in srgb, var(--tasty-bg-panel) 60%, transparent)"
+    },
+    "android-pad-key-size": {
+      "$type": "dimension",
+      "$value": "{primitive.size-48}"
+    },
+    "android-pad-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-xs}"
+    },
+    "android-pad-glyph-size": {
+      "$type": "dimension",
+      "$value": "{primitive.size-20}"
+    },
+    "android-pad-mark-size": {
+      "$type": "dimension",
+      "$value": "{semantic.icon-size-xs}"
+    },
+    "android-pad-snap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-sm}"
     }
   }
 }

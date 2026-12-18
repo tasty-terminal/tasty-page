@@ -1,7 +1,7 @@
 {
   "_about": "Canonical Tasty icon set. SOURCE OF TRUTH = the individual files in icons/<name>.svg (one 24x24 currentColor glyph each). This JSON is the machine-readable manifest generated from those files; the DS Icon component (components/core/Icon.jsx) embeds the same registry so UI renders a glyph by name (<Icon name=\"close\"/>) with no inline SVG. Regenerate this file and Icon.jsx's ICON_PATHS whenever an icons/*.svg is added or changed. No color/size is baked into a glyph: color = currentColor from the wrapping control, size = the size prop / control CSS.",
   "_pathsFormat": "Each icon's `paths` is an array of raw SVG child element strings (mostly <path>, plus <circle>/<rect> where a glyph needs them). Reconstruct an icon by wrapping the joined children: <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{paths.join('')}</svg>. Names, groups, and roles mirror gallery/icons.jsx exactly.",
-  "_sourceFormat": "The optional `source` string gives the Lucide attribution for 35 icons. It begins with 'Same shape as' for 17 icons and 'Adapted from' for 18 icons credited as a precaution based on shape comparisons. It names the Lucide icon, package and version, and gives the Lucide ISC and Feather MIT licenses and their file paths. The other 44 icons have no `source` field.",
+  "_sourceFormat": "The optional `source` string gives the Lucide attribution for 46 icons. It begins with 'Same shape as' for 24 icons and 'Adapted from' for 22 icons credited as a precaution based on shape comparisons. It names the Lucide icon, package and version, and gives the Lucide ISC and Feather MIT licenses and their file paths. The other 47 icons have no `source` field.",
   "iconSystem": {
     "viewBox": "0 0 24 24",
     "stroke": 2,
@@ -215,6 +215,39 @@
       "fill": false
     },
     {
+      "name": "arrowUp",
+      "source": "Adapted from Lucide \"arrow-up\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "Up arrow key (Android floating keys)",
+      "paths": [
+        "<path d=\"M12 19V5\"/>",
+        "<path d=\"m6 11 6-6 6 6\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "arrowDown",
+      "source": "Adapted from Lucide \"arrow-down\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "Down arrow key (Android floating keys)",
+      "paths": [
+        "<path d=\"M12 5v14\"/>",
+        "<path d=\"m18 13-6 6-6-6\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "arrowLeft",
+      "source": "Adapted from Lucide \"arrow-left\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "Left arrow key (Android floating keys)",
+      "paths": [
+        "<path d=\"M19 12H5\"/>",
+        "<path d=\"m11 18-6-6 6-6\"/>"
+      ],
+      "fill": false
+    },
+    {
       "name": "chevronDown",
       "source": "Same shape as Lucide \"chevron-down\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
       "group": "navigation",
@@ -261,6 +294,50 @@
       "role": "expand sidebar rail",
       "paths": [
         "<path d=\"m13 17 5-5-5-5M6 17l5-5-5-5\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "chevronsUp",
+      "source": "Same shape as Lucide \"chevrons-up\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "PageUp key (Android floating keys)",
+      "paths": [
+        "<path d=\"m17 11-5-5-5 5\"/>",
+        "<path d=\"m17 18-5-5-5 5\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "chevronsDown",
+      "source": "Same shape as Lucide \"chevrons-down\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "PageDown key (Android floating keys)",
+      "paths": [
+        "<path d=\"m7 6 5 5 5-5\"/>",
+        "<path d=\"m7 13 5 5 5-5\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "chevronFirst",
+      "source": "Same shape as Lucide \"chevron-first\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "Home key (Android floating keys)",
+      "paths": [
+        "<path d=\"m17 18-6-6 6-6\"/>",
+        "<path d=\"M7 6v12\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "chevronLast",
+      "source": "Same shape as Lucide \"chevron-last\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "navigation",
+      "role": "End key (Android floating keys)",
+      "paths": [
+        "<path d=\"m7 18 6-6-6-6\"/>",
+        "<path d=\"M17 6v12\"/>"
       ],
       "fill": false
     },
@@ -771,6 +848,81 @@
       "role": "macOS Shift key symbol (⇧ keycap glyph)",
       "paths": [
         "<path d=\"M12 3 4 11h4v10h8V11h4z\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "ctrlKey",
+      "group": "keys",
+      "role": "Ctrl key symbol (⌃)",
+      "paths": [
+        "<path d=\"m5 12 7-7 7 7\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "escKey",
+      "source": "Same shape as Lucide \"circle-arrow-out-up-left\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "keys",
+      "role": "Esc key symbol (⎋)",
+      "paths": [
+        "<path d=\"M2 8V2h6\"/>",
+        "<path d=\"m2 2 10 10\"/>",
+        "<path d=\"M12 2A10 10 0 1 1 2 12\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "tabKey",
+      "group": "keys",
+      "role": "Tab key symbol, both arrows as on a keycap",
+      "paths": [
+        "<path d=\"M4 4v6M20 7H8m3-3L8 7l3 3\"/>",
+        "<path d=\"M20 14v6M4 17h12m-3-3 3 3-3 3\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "enterKey",
+      "source": "Same shape as Lucide \"corner-down-left\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "keys",
+      "role": "Enter key symbol (↵)",
+      "paths": [
+        "<path d=\"m9 10-5 5 5 5\"/>",
+        "<path d=\"M20 4v7a4 4 0 0 1-4 4H4\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "backspaceKey",
+      "source": "Same shape as Lucide \"delete\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "keys",
+      "role": "Backspace key symbol (⌫)",
+      "paths": [
+        "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\"/>",
+        "<path d=\"m12 9 6 6\"/>",
+        "<path d=\"m18 9-6 6\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "deleteKey",
+      "source": "Adapted from Lucide \"delete\" (lucide-static 0.460.0, ISC License, with Feather portions under the MIT License; icons/LICENSE-lucide.txt, icons/LICENSE-feather.txt)",
+      "group": "keys",
+      "role": "Delete key symbol (⌦), backspaceKey mirrored",
+      "paths": [
+        "<path d=\"M14 5a2 2 0 0 1 1.344.519l6.328 5.74a1 1 0 0 1 0 1.481l-6.328 5.741A2 2 0 0 1 14 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z\"/>",
+        "<path d=\"m12 9-6 6\"/>",
+        "<path d=\"m6 9 6 6\"/>"
+      ],
+      "fill": false
+    },
+    {
+      "name": "spaceKey",
+      "group": "keys",
+      "role": "Space key symbol (␣)",
+      "paths": [
+        "<path d=\"M4 10v5h16v-5\"/>"
       ],
       "fill": false
     },

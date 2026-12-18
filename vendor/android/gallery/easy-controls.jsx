@@ -10,6 +10,7 @@ import { ListPopup, ListPopupRow } from "../parts/list-popup.jsx";
 import { Bar } from "../parts/tab-bar.jsx";
 import { s } from "../strings/remote.js";
 import { DEFAULT_ICONS, actionName, qa, qaIn } from "../strings/quick-actions.js";
+import { fkIn } from "../strings/floating-keys.js";
 import { SAMPLES } from "../strings/length-samples.js";
 import { st, stIn } from "../strings/settings.js";
 import { Prose, SpecTable, TokenValue, lengthOf } from "./kit.jsx";
@@ -19,7 +20,7 @@ import { TALL } from "./popup-menu.jsx";
 
 // The words of a frame: Easy controls words and the app's action names.
 export const qwords = (lang = "en") => ({ q: lang === "en" ? qa : (key, ...args) => qaIn(lang, key, ...args), t: lang === "en" ? st : (key, ...args) => stIn(SAMPLES, lang, key, ...args),
-  a: (id) => actionName(id, lang), r: s, lang });
+  a: (id) => actionName(id, lang), p: (key, ...args) => fkIn(lang, key, ...args), r: s, lang });
 const EN = qwords();
 
 // A menu item: { run: action id, name } runs an action, { menu: [items], name, note } opens a menu, and { close: true,

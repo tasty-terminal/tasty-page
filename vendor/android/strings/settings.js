@@ -40,7 +40,7 @@ export const SETTINGS_STRINGS = {
 
   // Import and export of all settings
   transfer_export: { en: "Export settings", ja: "設定をエクスポート", ko: "설정 내보내기", "zh-Hans": "导出设置", note: "Row: opens the system file picker to save a file" },
-  transfer_export_detail: { en: "Language, keybindings and Easy controls", ja: "言語、キーバインド、かんたん操作", ko: "언어, 단축키, 손쉬운 조작", "zh-Hans": "语言、按键绑定和简易操作", note: "Detail line of Export settings and Import settings: what the file holds" },
+  transfer_export_detail: { en: "Language, keybindings, Easy controls, floating keys", ja: "言語、キーバインド、かんたん操作、フローティングキー", ko: "언어, 단축키, 손쉬운 조작, 키 리모컨", "zh-Hans": "语言、按键绑定、简易操作和悬浮按键", note: "Detail line of Export settings and Import settings: what the file holds" },
   transfer_import: { en: "Import settings", ja: "設定をインポート", ko: "설정 가져오기", "zh-Hans": "导入设置", note: "Row: opens the system file picker to pick a file" },
   transfer_import_detail: { en: "Shows what changes before applying", ja: "適用前に変更内容を表示", ko: "적용 전에 변경 사항 표시", "zh-Hans": "应用前显示更改内容", note: "Detail line of Import settings" },
   transfer_file_name: { en: "tasty-settings.json", ja: "tasty-settings.json", ko: "tasty-settings.json", "zh-Hans": "tasty-settings.json", note: "The name the save picker suggests. A file name, the same in every language" },

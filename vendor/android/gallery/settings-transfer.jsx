@@ -1,4 +1,4 @@
-// Import and export of all settings: language, keybindings, Easy controls and its buttons, to and from one file. The
+// Import and export of all settings: language, keybindings, Easy controls and its buttons, the floating keys, to and from one file. The
 // file is picked with the system file picker. An import shows what it changes and applies only on Apply. What the file
 // holds and how it is read are the product's; this section draws the pages.
 import React from "react";
@@ -37,7 +37,7 @@ function Change({ name, now, next, mono }) {
 export function TransferPreview({ file = "tasty-settings.json", same = false, pressed, w = EN }) {
   const keyNow = { ...TASTY, "tab.new": ["Alt+T", "Ctrl+Shift+T"] };
   const keyRows = ACTIONS.filter((a) => (keyNow[a.id] || []).join() !== (TASTY[a.id] || []).join());
-  const count = 3 + keyRows.length;
+  const count = 5 + keyRows.length;
   return (
     <PageFrame title={w.t("transfer_preview_title")} sub={file}
       bar={<FormBar><FrameButton label={w.r("btn_cancel")} pressed={pressed === "cancel"} /><FrameButton label={w.t("btn_apply")} primary disabled={same} pressed={pressed === "apply"} /></FormBar>}>
@@ -56,6 +56,8 @@ export function TransferPreview({ file = "tasty-settings.json", same = false, pr
             <GroupHeading label={w.t("settings_accessibility")} rule />
             <Change name={w.t("a11y_easy")} now={w.t("compare_now", w.t("value_off"))} next={w.t("value_on")} />
             <Change name={w.t("a11y_buttons")} now={w.t("compare_now", w.t("count_buttons", 1))} next={w.t("count_buttons", 4)} />
+            <Change name={w.p("pad_name")} now={w.t("compare_now", w.t("value_off"))} next={w.t("value_on")} />
+            <Change name={w.p("pad_layout")} now={w.t("compare_now", w.p("count_keys", 6))} next={w.p("count_keys", 11)} />
           </>
         )}
     </PageFrame>
@@ -93,7 +95,7 @@ export function SettingsTransferSection() {
 
         <Spec id="transfer-preview" title="What an import changes">
           <Stage eager variant="column" style={column}>
-            <Cluster label="A file that changes the language, one key, Easy controls and the buttons"><Phone><TransferPreview /></Phone></Cluster>
+            <Cluster label="A file that changes the language, one key, Easy controls, the buttons and the floating keys"><Phone><TransferPreview /></Phone></Cluster>
             <Cluster label="A file with the settings in effect"><Phone><TransferPreview same /></Phone></Cluster>
           </Stage>
           <Views>
@@ -107,7 +109,8 @@ export function SettingsTransferSection() {
               ["Groups", `The Settings page's groups in its order: ${st("settings_general")}, ${st("settings_keys")}, ${st("settings_accessibility")}. A group with no change is left out`],
               ["A change", "The setting's name, what it is now on the detail line, and what the file sets at the end. A key reads as on the Keybindings pages"],
               [st("a11y_buttons"), "One row for all of them: how many buttons there are now, and how many the file has. The file's buttons take the place of all the buttons there now, with their menus and icons, as one change"],
-              ["Icons in the file", "The file carries the SVG files its buttons use, each with how it is drawn (the theme's color or its own colors). They come in with the buttons; a file no button uses any more after the import is deleted by the app"],
+              [EN.p("pad_layout"), "One row for the pad: how many keys it has now, and how many the file's has. The file's size, keys and icons take the place of the whole pad, as one change. Where the pad stands is not in the file: it belongs to the screen it was placed on"],
+              ["Icons in the file", "The file carries the SVG files its buttons and floating keys use, each with how it is drawn (the theme's color or its own colors). They come in with them; a file no button and no floating key uses any more after the import is deleted by the app"],
               ["Bar", `${EN.r("btn_cancel")}, then ${st("btn_apply")}, filled. Apply applies every change and returns to Import and export with a band. Cancel and Back change nothing`],
               ["Nothing changes", `A Replace: ${st("transfer_same_title")}, ${st("transfer_same_body")} ${st("btn_apply")} stays, not available`],
             ]} />

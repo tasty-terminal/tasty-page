@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 5a2 2 0 0 1 1.344.519l6.328 5.74a1 1 0 0 1 0 1.481l-6.328 5.741A2 2 0 0 1 14 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"></path>
+  <path d="m12 9-6 6"></path>
+  <path d="m6 9 6 6"></path>
+</svg>
+<!-- Adapted from Lucide "delete" (lucide-static 0.460.0), ISC License, with Feather portions under the MIT License. See LICENSE-lucide.txt and LICENSE-feather.txt in this folder. -->

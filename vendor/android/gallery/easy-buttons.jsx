@@ -24,7 +24,9 @@ const GROUPS = ["workspace", "pane", "tab", "surface"];
 
 // How many items a menu holds, nested ones included.
 const deep = (items) => items.reduce((n, it) => n + 1 + (it.menu ? deep(it.menu) : 0), 0);
-const detail = (b, w) => (b.menu ? w.q("qa_detail_menu", b.menu.length) : b.close ? w.q("qa_detail_run", w.q("qa_action_close_menu")) : w.q("qa_detail_run", w.a(b.run)));
+// The name of what a button runs. pad: it shows or hides the floating keys.
+const runs = (b, w) => (b.close ? w.q("qa_action_close_menu") : b.pad ? w.p("pad_toggle") : w.a(b.run));
+const detail = (b, w) => (b.menu ? w.q("qa_detail_menu", b.menu.length) : w.q("qa_detail_run", runs(b, w)));
 
 // Settings › Accessibility › Buttons. buttons: left to right. screen: the width that sets which go under …. pressed: a
 // row index, "add", or "more-<i>" for a row's More button.
@@ -76,7 +78,7 @@ export function ButtonPage({ b = SAMPLE[0], item = false, named = false, level, 
       {!item && <ListRow name={w.q("qa_icon")} chevron pressed={pressed === "icon"} end={<span style={{ display: "inline-flex", color: "var(--tasty-icon-button-fg)" }}><Icon name={b.icon} size="var(--tasty-icon-size-md)" /></span>} />}
       {isMenu
         ? <ListRow name={w.q("qa_menu_items")} chevron pressed={pressed === "menu"} end={<RowValue>{w.q("qa_items_count", b.menu.length)}</RowValue>} />
-        : <ListRow name={w.q("qa_action")} pressed={pressed === "action"} end={<RowValue>{b.close ? w.q("qa_action_close_menu") : w.a(b.run)}</RowValue>} />}
+        : <ListRow name={w.q("qa_action")} pressed={pressed === "action"} end={<RowValue>{runs(b, w)}</RowValue>} />}
       <ListRow name={w.q(item ? "qa_remove_item" : "qa_remove_button")} rule pressed={pressed === "remove"} />
     </PageFrame>
   );
@@ -97,8 +99,8 @@ export function MenuPage({ menu = firstButton(), level = 1, pressed, w = EN }) {
   );
 }
 
-// The Action list over a run button's page: the actions by group, then Close menu. current: the action in effect.
-function ActionList({ b = SAMPLE[0], current = "pane.split_right", w = EN }) {
+// The Action list over a run button's page: the actions by group, the floating keys, then Close menu. current: the action in effect.
+export function ActionList({ b = SAMPLE[0], current = "pane.split_right", w = EN }) {
   return (
     <OverPage kind="list" lang={w.lang} title={w.q("qa_action")} page={<ButtonPage b={b} pressed="action" w={w} />}>
       {GROUPS.map((g, gi) => (
@@ -107,6 +109,8 @@ function ActionList({ b = SAMPLE[0], current = "pane.split_right", w = EN }) {
           {ACTIONS.filter((a) => a.group === g).map((a) => <ListPopupRow key={a.id} label={w.a(a.id)} current={current === a.id} />)}
         </React.Fragment>
       ))}
+      <ListPopupHeading label={w.p("pad_name")} rule />
+      <ListPopupRow label={w.p("pad_toggle")} current={current === "pad"} />
       <ListPopupHeading label={w.q("qa_menu_group")} rule />
       <ListPopupRow label={w.q("qa_action_close_menu")} current={current === "close"} />
     </OverPage>
@@ -148,11 +152,13 @@ const grid = { flex: "none", display: "flex", flexWrap: "wrap", padding: "0 var(
 
 // The Icon page. current: the selected icon. yours: the user's SVG files, shown here by stand-in glyphs. band: a result.
 // The user's files are drawn by stand-in glyphs of vendor/icons, as the page cannot hold a user's file.
-export function IconPage({ current = "split", yours = [], band = null, pressed, w = EN }) {
+// own: the picture a floating key draws from the key itself, the first choice of that key's Icon page; "own" selects it.
+export function IconPage({ current = "split", yours = [], band = null, own = null, pressed, w = EN }) {
   return (
     <PageFrame title={w.q("qa_icon")}>
       {band}
-      <GroupHeading label={w.q("qa_icons_tasty")} />
+      {own && <><GroupHeading label={w.p("pad_icon_own")} /><div role="radiogroup" style={grid}><Cell node={own} label={w.p("pad_icon_own")} selected={current === "own"} pressed={pressed === "own"} /></div></>}
+      <GroupHeading label={w.q("qa_icons_tasty")} rule={Boolean(own)} />
       <div role="radiogroup" style={grid}>{DEFAULT_ICONS.map((n) => <Cell key={n} name={n} label={w.q(`qa_icon_${n}`)} selected={current === n} pressed={pressed === n} />)}</div>
       <GroupHeading label={w.q("qa_icons_yours")} rule />
       {yours.length > 0 && <div role="radiogroup" style={grid}>{yours.map((y) => <Cell key={y.file} name={y.glyph} node={y.colored ? <ColorIcon /> : null} label={y.file} selected={current === y.file} pressed={pressed === y.file} />)}</div>}
@@ -245,7 +251,7 @@ export function EasyButtonsSection() {
               [w.q("qa_kind"), `${w.q("qa_kind_run")} or ${w.q("qa_kind_menu")}. A tap opens the list of the two, with the check on the one in effect`],
               [w.q("qa_name"), `The name at the end. While it is the default, the detail line says ${w.q("qa_name_default")}: the action's name for a run button, ${w.q("qa_menu_default", 1)} and the next free number for a menu. A tap opens the input popup; saving it empty goes back to the default`],
               [w.q("qa_icon"), "The icon at the end, then a chevron: opens the Icon page. Every button has one; a new one takes the list icon for a menu and the plus for a run button"],
-              [w.q("qa_action"), `For a run button: the action's name at the end. A tap opens the list of actions by group, the check on the one in effect, and ${w.q("qa_action_close_menu")} last in a group of its own`],
+              [w.q("qa_action"), `For a run button: the action's name at the end. A tap opens the list of actions by group, the check on the one in effect, then ${w.p("pad_toggle")}, and ${w.q("qa_action_close_menu")} last, each in a group of its own`],
               [w.q("qa_menu_items"), "For a menu button: how many items, then a chevron. Opens the menu's page"],
               [w.q("qa_remove_button"), `Last, after a rule. A run button goes at once; a menu button asks first, ${w.q("qa_remove_title", "%1$s")}, with how many items go with it`],
               ["Changing kind", `A menu button changed to ${w.q("qa_kind_run")} asks once, ${w.q("qa_kind_title")}, with how many items go. ${w.q("qa_kind_ok")} changes the kind and deletes the items; a change back starts an empty menu. A run button changed to ${w.q("qa_kind_menu")} changes at once, with an empty menu`],
@@ -297,7 +303,7 @@ export function EasyButtonsSection() {
               ["Drawing", "A file added in the theme's color is a one-color shape in the cell's ink; one added in its own colors is drawn as it is, and a pressed cell puts the pressed ground behind it. The cells here use stand-ins: glyphs for the first, the app's mark for the second"],
               ["How to draw it", `After the file is picked and read, a list popup titled with the file's name, ${w.q("qa_svg_color_sub")} on the second line, and two rows, each leading with the file drawn that way: ${w.q("qa_svg_color_theme")}, then ${w.q("qa_svg_color_file")}. A tap adds the file drawn so and selects it. A tap outside or back adds nothing. A file that fails shows its band without asking`],
               ["Changing it later", "Not drawn: the choice is made when the file is added. To change it, the file is added again"],
-              ["Removing a file", "The page has no way to remove one: the app deletes a file no button uses by itself, so a file leaves the list when the last button that used it takes another icon and the page is opened again"],
+              ["Removing a file", "The page has no way to remove one: the app deletes a file no button and no floating key uses by itself, so a file leaves the list when the last one that used it takes another icon and the page is opened again"],
             ]} />
         </Spec>
 
