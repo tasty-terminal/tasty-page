@@ -6,12 +6,14 @@ import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Tooltip } from "../../../components/feedback/Tooltip.jsx";
 import { tabLook, TabMark } from "../../../components/navigation/Tab.jsx";
 import { HtmlPageState } from "./html_page_state.jsx";
+import { hn } from "./html_notice_copy.js";
+import { HtmlNoticeArea, NoticeLoadingReason, noticeShell } from "./html_notice_area.jsx";
 
-// HTML surface — script-blocked notice (INSET banner) + tab-strip marker.
+// HTML surface — script-blocked notice (banner over the page) + tab-strip marker.
 // Designed 2026-09-28.
 //
-// Placement ⒜: tasty paints the banner; the surface's WebView rect shrinks by
-// banner height + --tasty-banner-inset-gap. The banner never overlaps the page.
+// Placement (2026-12-15): the banner floats over the top of the page and the WebView rect keeps its place and size
+// (html_notice_area.jsx). It shows one at a time with the size and remote notices, from the shared banner queue.
 // Box boundaries for the implementer: shell (BannerShell) > row [glyph | body | action]
 // + dismiss slot (absolute, top-right). Narrow: when the SURFACE width is below
 // --tasty-banner-narrow-below (440), the action wraps under the body, aligned to the
@@ -26,35 +28,26 @@ import { HtmlPageState } from "./html_page_state.jsx";
 
 
 
-const HS_COPY = {
-  title: "Scripts in this document are blocked",
-  body: "Buttons and menus that need JavaScript may not respond. Allowing applies to this document only, until Tasty restarts.",
-  // 2026-11-01: shown only while the remote-content notice is also up (remote scripts need both allows).
-  bodyRemote: "Buttons and menus that need JavaScript may not respond. Allowing applies to this document only, until Tasty restarts. Scripts inside it run; scripts from the network also need remote content allowed.",
-  action: "Allow for this document",
-  reloading: "Reloading with scripts allowed",
-  actionLoading: "Available when loading finishes",
-  markerBlocked: "Scripts blocked. Click to show the notice again.",
-  markerAllowed: "Scripts allowed for this document until Tasty restarts",
-  // 2026-11-10 — top-level http(s) page (`web`, see html_remote_banner.jsx). Same shell, glyph and states; copy only.
-  // Tasty does not read the page, so the notice cannot know whether scripts exist: the body says "may use scripts".
-  // Shown only after remote content is allowed, so it never needs bodyRemote. reloading, actionLoading, markerBlocked are shared.
-  titleWeb: "Scripts on this page are blocked",
-  bodyWeb: "This page may use scripts; buttons and menus that need JavaScript may not respond. Allowing applies only to this showing of the page; reloading asks again.",
-  actionWeb: "Allow scripts on this page",
-  markerAllowedWeb: "Scripts allowed for this showing of the page; reloading blocks them again",
-};
+const HS_KEYS = { title: "title", body: "body", action: "action", reloading: "reloading", actionLoading: "action_loading", markerBlocked: "marker_blocked", markerAllowed: "marker_allowed",
+  // While remote content is still blocked: scripts from the network need both allows.
+  bodyRemote: "body_remote",
+  // Top-level http(s) page (`web`, see html_remote_banner.jsx). Tasty does not read the page, so the body says "may use
+  // scripts". Shown only after remote content is allowed, so it never needs bodyRemote.
+  titleWeb: "title_web", bodyWeb: "body_web", actionWeb: "action_web", markerAllowedWeb: "marker_allowed_web" };
+const hsCopy = (lang) => Object.fromEntries(Object.entries(HS_KEYS).map(([k, v]) => [k, hn("banner.html_script." + v, lang)]));
+const HS_COPY = hsCopy("en");
 
 // state: "blocked" | "loading" | "reloading"
 //   loading (2026-09-29) = still blocked, but the surface is loading a new document (response
 //   received, not yet committed). Allow is bound to the COMMITTED document's URL + fingerprint,
 //   so it is disabled (standard disabled ink, no opacity) from load start until commit — no delay,
 //   no grace period: a delay would reopen the window it closes. The flip is an ink change only.
-//   Tooltip on the disabled button (top): HS_COPY.actionLoading. × stays available (hover).
+//   The reason, HS_COPY.actionLoading, stays on the card under the body. × stays available (hover).
 //   After commit: new document still has scripts → back to "blocked" (enabled); none → banner goes.
 //   web (2026-11-10): no fingerprint; the allow is bound to this showing of the page (see html_remote_banner.jsx).
-// web: http(s) page copy (titleWeb/bodyWeb/actionWeb). tipOpen: draws the loading tooltip open (gallery frames).
-function HtmlScriptBanner({ state = "blocked", remote = false, hover = false, narrow = false, web = false, tipOpen = false }) {
+// web: http(s) page copy (titleWeb/bodyWeb/actionWeb).
+function HtmlScriptBanner({ state = "blocked", remote = false, hover = false, narrow = false, web = false, opaque = false, lang = "en" }) {
+  const HS_COPY = hsCopy(lang);
   const [h, setH] = React.useState(false);
   const showX = (hover || h) && (state === "blocked" || state === "loading");
   const reloading = state === "reloading";
@@ -64,17 +57,13 @@ function HtmlScriptBanner({ state = "blocked", remote = false, hover = false, na
       <Spinner size="var(--tasty-icon-size-sm)" />{HS_COPY.reloading}
     </span>
   ) : state === "loading" ? (
-    <Tooltip placement="top" open={tipOpen} content={HS_COPY.actionLoading}>
-      <span style={{ display: "inline-flex" }}><Button size="sm" variant="secondary" disabled style={{ whiteSpace: "nowrap" }}>{actionLabel}</Button></span>
-    </Tooltip>
+    <Button size="sm" variant="secondary" disabled style={{ whiteSpace: "nowrap" }}>{actionLabel}</Button>
   ) : (
     <Button size="sm" variant="secondary" style={{ whiteSpace: "nowrap" }}>{actionLabel}</Button>
   );
   const body = web ? HS_COPY.bodyWeb : remote ? HS_COPY.bodyRemote : HS_COPY.body;
   return (
-    <div data-surface="banner" onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={{ position: "relative",
-      background: "var(--tasty-banner-bg)", color: "var(--tasty-banner-fg)", border: "var(--tasty-border-width) solid var(--tasty-banner-border)",
-      borderRadius: "var(--tasty-banner-radius)", boxShadow: "var(--tasty-banner-shadow)" }}>
+    <div data-surface="banner" onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={{ position: "relative", ...noticeShell(opaque) }}>
       <div style={{ display: "flex", flexWrap: narrow ? "wrap" : "nowrap", alignItems: narrow ? "flex-start" : "center", gap: "var(--tasty-banner-gap)",
         padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)",
         paddingRight: "calc(var(--tasty-icon-button-size-sm) + var(--tasty-space-sm) + var(--tasty-space-xs))" }}>
@@ -84,6 +73,7 @@ function HtmlScriptBanner({ state = "blocked", remote = false, hover = false, na
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-banner-text-gap)" }}>
           <div style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: "var(--tasty-font-weight-semibold)", lineHeight: "var(--tasty-line-height-ui)", textWrap: "pretty" }}>{web ? HS_COPY.titleWeb : HS_COPY.title}</div>
           <div style={{ fontSize: "var(--tasty-banner-body-font-size)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-banner-body-fg)", textWrap: "pretty" }}>{body}</div>
+          {state === "loading" && <NoticeLoadingReason>{HS_COPY.actionLoading}</NoticeLoadingReason>}
         </div>
         {/* Narrow: the action takes its own line at the body's left edge, as the app's ActionRow places it. The line
             box spans the content width and the indent is its left padding, so it ends at the content edge. */}
@@ -157,7 +147,7 @@ function HsPage({ label = "report.html" }) {
   );
 }
 
-// one HTML surface: tab strip → [inset banner] → WebView rect
+// one HTML surface: tab strip → WebView rect, the banner over its top
 // failed (2026-10-06): the document never committed (web process died / load error). The host chrome's
 // failure state replaces the page. DECISION: in this state there is NO script banner and NO tab lock / script
 // marker — both describe a document that is not there, and Allow would allow nothing. A reload that commits
@@ -172,12 +162,9 @@ function HtmlSurfaceG({ banner = "blocked", marker = null, remote = false, hover
       <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)" }}>
         <HsTab label={label} icon="html" active marker={marker} />
       </div>
-      {banner && (
-        <div style={{ flex: "none", padding: "var(--tasty-banner-margin) var(--tasty-banner-margin) var(--tasty-banner-inset-gap)" }}>
-          <HtmlScriptBanner state={banner} remote={remote} hover={hover} narrow={narrow} />
-        </div>
-      )}
-      {failed ? <HsFailed /> : <HsPage />}
+      <HtmlNoticeArea notices={[banner && <HtmlScriptBanner state={banner} remote={remote} hover={hover} narrow={narrow} />]}>
+        {failed ? <HsFailed /> : <HsPage />}
+      </HtmlNoticeArea>
     </div>
   );
 }

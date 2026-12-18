@@ -10,7 +10,6 @@ import { focusViews } from "../parts/surface-focus-views.jsx";
 import { SurfaceLeaf, surfaceBed } from "../../ui_kits/terminal/surface_focus.jsx";
 import { ic, PathField, SegToggle, SideHead, TreeNode, FavRow, DetailHeader, DetailRow, GridCell, ExpState, CtxMenu, ExplorerRenamePopup } from "../parts/explorer-kit.jsx";
 
-const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 
 // Tasty Gallery — Plugin surfaces. Surface kinds contributed by bundled plugins
 // that fill a work-area tile: the Explorer file manager and the content viewers
@@ -1130,7 +1129,7 @@ function Page() {
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {DB_CAUSES.map(([kind, cap]) => <Framed key={kind} cap={cap}><HtmlTile state={kind} /></Framed>)}
             <Framed cap="html surface with its band · cause 1"><HtmlAddressSurfaceG width="var(--tasty-size-460)" height={240} bar={{ kind: "local", address: "~/work/tasty/target/report.html" }} page="native-wayland" /></Framed>
-            <Framed cap="html mirror, remote web address · cause 2"><HtmlAddressSurfaceG width="var(--tasty-size-460)" height={240} label={`${BASE}design/gallery/`} bar={{ kind: "remote", address: "build-eu ↦ https://intranet.example/status" }} page="gdk-backend" /></Framed>
+            <Framed cap="html mirror, remote web address · cause 2"><HtmlAddressSurfaceG width="var(--tasty-size-460)" height={240} label="index.html" bar={{ kind: "remote", address: "build-eu ↦ https://intranet.example/status" }} page="gdk-backend" /></Framed>
             {DB_CAUSES.map(([kind, cap]) => <Framed key={"latte" + kind} theme="latte" cap={`Latte · ${cap}`}><HtmlTile state={kind} /></Framed>)}
           </Stage>
           <Views>
@@ -1176,7 +1175,7 @@ function Page() {
             tokens={[{ tok: "--tasty-surface-focus-edge-focused", use: "focused", color: "var(--tasty-surface-focus-edge-focused)" }, { tok: "--tasty-surface-focus-edge-unfocused", use: "unfocused", color: "var(--tasty-surface-focus-edge-unfocused)" }, { tok: "--tasty-input-border-focus", use: "field ring", color: "var(--tasty-input-border-focus)" }]} />
         </Spec>
         <Spec id="html-address-bar-band" title="HTML — address bar band"
-          when={<>The page is a native WebView that tasty cannot paint over, so the address bar is a <b>host band above it</b> and the WebView rect starts below the band (same inset idea as the script banner). Composition = the Explorer toolbar recipe: <b>Back · Forward · Reload</b> (IconButton sm) then the <b>PathField box</b> — without the Go button (Enter opens; the band already carries three buttons). Height 40 and <span className="tok">--tasty-bg-sidebar</span> + 1px separator match the markdown address bar. Local files show as a <b>path</b> (<code>file://</code> input is accepted and shown as the path after open); web pages show the full URL. Loading swaps Reload for a Spinner in the same 24 cell. Input errors stand in a 24px row <b>inside the band</b> (danger edge on the field, glyph + message below); they clear on the next keystroke, on Esc, or on a successful open — never on a timer. Stack order under the band: <b>size banner → script banner → page</b>, banner-margin 8 above the first, banner-inset-gap 8 between and below.</>}>
+          when={<>The page is a native WebView layered above tasty's own frame, so the address bar is a <b>host band above it</b> and the WebView rect starts below the band. Composition = the Explorer toolbar recipe: <b>Back · Forward · Reload</b> (IconButton sm) then the <b>PathField box</b> — without the Go button (Enter opens; the band already carries three buttons). Height 40 and <span className="tok">--tasty-bg-sidebar</span> + 1px separator match the markdown address bar. Local files show as a <b>path</b> (<code>file://</code> input is accepted and shown as the path after open); web pages show the full URL. Loading swaps Reload for a Spinner in the same 24 cell. Input errors stand in a 24px row <b>inside the band</b> (danger edge on the field, glyph + message below); they clear on the next keystroke, on Esc, or on a successful open — never on a timer. A notice floats over the top of the page, banner-margin 8 from the band and the sides, and the page does not move; several show one at a time, <b>size → remote content → script</b>.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[
               ["1 · empty tab — placeholder + hint", { kind: "empty", canBack: false }, "empty"],
@@ -1196,7 +1195,7 @@ function Page() {
               </div>
             ))}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>8 · with the script banner — band, then the inset banner, then the page</span>
+              <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>8 · with the script banner — over the top of the page, which keeps its place</span>
               <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
                 <HtmlAddressSurfaceG width="var(--tasty-size-560)" height={300} bar={{ kind: "local", address: "~/work/tasty/target/report.html" }} banners={["script"]} />
               </div>
@@ -1223,19 +1222,19 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["band", "40 · bg-sidebar · 1px separator below · padding-x 8"], ["nav", "Back · Forward · Reload — IconButton sm 24, gap 4 · disabled at history ends"], ["field", "PathField box (input tokens, 28, mono) · no Go · leading glyph file / link / html / remote"], ["address", "local = path (~ for home) · mirror = the remote absolute path as it is, no host prefix and no ~ · web = full URL · typed and shown the same"], ["loading", "Spinner in the Reload cell, not clickable"], ["error", "danger edge + 24 row in the band · clears on keystroke / Esc / successful open"], ["stack", "band → size banner → script banner → page · 8 / 8 / 8"], ["narrow", "< banner-narrow-below 440 → Forward hidden · field floor 96"], ["mirror", "read-only field + Reload only · band hidden while mirror HTML is a placeholder"], ["tooltips", "top — never down into the WebView"], ["empty", "keep glyph + 'No page loaded' · add hint + Alt+L / ⌘L"]]}
+            specs={[["band", "40 · bg-sidebar · 1px separator below · padding-x 8"], ["nav", "Back · Forward · Reload — IconButton sm 24, gap 4 · disabled at history ends"], ["field", "PathField box (input tokens, 28, mono) · no Go · leading glyph file / link / html / remote"], ["address", "local = path (~ for home) · mirror = the remote absolute path as it is, no host prefix and no ~ · web = full URL · typed and shown the same"], ["loading", "Spinner in the Reload cell, not clickable"], ["error", "danger edge + 24 row in the band · clears on keystroke / Esc / successful open"], ["notices", "over the top of the page · 8 from the band and the sides · one at a time"], ["narrow", "< banner-narrow-below 440 → Forward hidden · field floor 96"], ["mirror", "read-only field + Reload only · band hidden while mirror HTML is a placeholder"], ["tooltips", "top — never down into the WebView"], ["empty", "keep glyph + 'No page loaded' · add hint + Alt+L / ⌘L"]]}
             tokens={[{ tok: "--tasty-html-address-bar-height", use: "→ size-40" }, { tok: "--tasty-html-address-bar-bg", use: "→ bg-sidebar", color: "var(--tasty-html-address-bar-bg)" }, { tok: "--tasty-html-address-bar-border", use: "→ separator", color: "var(--tasty-html-address-bar-border)" }, { tok: "--tasty-html-address-bar-padding-x", use: "→ space-sm" }, { tok: "--tasty-html-address-bar-gap", use: "→ space-sm" }, { tok: "--tasty-html-address-bar-nav-gap", use: "→ space-xs" }, { tok: "--tasty-html-address-field-min-width", use: "→ size-96" }, { tok: "--tasty-html-address-error-height", use: "→ size-24" }, { tok: "--tasty-html-address-error-glyph", use: "→ accent-danger", color: "var(--tasty-html-address-error-glyph)" }, { tok: "--tasty-input-border-invalid", use: "field edge on error", color: "var(--tasty-input-border-invalid)" }]} />
           <Note>An agent changing the address while the user edits does not touch the typed text or focus, and gets no extra marker — Esc reverts to whatever the current address is by then.</Note>
         </Spec>
         {<PluginsHtmlContrast_HtmlAddressContrastSpec />}
         <Spec id="html-mirror-remote-size-banners-and-the-receiving-state" title="HTML mirror — remote size banners and the receiving state"
-          when={<>A mirror receives the entry document first, then each resource the page asks for. One file over 100 KB raises the <b>large-file banner</b> (name, size Tag, Decline / Allow); several waiting files are asked <b>one at a time</b>, with a “+N more waiting” count. Over 2 MB per entry document raises the <b>limit banner</b> (Stop / Continue) and auto receiving pauses. Both use the script banner's inset shell and button boxes, and sit <b>above</b> the script banner (they block rendering; the script banner is about the rendered document). Neither has × — each is a decision; neither takes keyboard focus. While a banner waits the page rect shows <b>Receiving remote files…</b> with a static glyph and “Paused”; while receiving runs it shows a Spinner with bytes · files received, so it reads differently from the local Loading state. Declined files leave a <b>“N skipped” Tag</b> in the read-only field (tooltip lists them) until Reload.</>}>
+          when={<>A mirror receives the entry document first, then each resource the page asks for. One file over 100 KB raises the <b>large-file banner</b> (name, size Tag, Decline / Allow); several waiting files are asked <b>one at a time</b>, with a “+N more waiting” count. Over 2 MB per entry document raises the <b>limit banner</b> (Stop / Continue) and auto receiving pauses. Both use the script banner's shell and button boxes, and show <b>before</b> the script banner, which waits (they block rendering; the script banner is about the rendered document). Neither has × — each is a decision; neither takes keyboard focus. While a banner waits the page rect shows <b>Receiving remote files…</b> with a static glyph and “Paused”; while receiving runs it shows a Spinner with bytes · files received, so it reads differently from the local Loading state. Declined files leave a <b>“N skipped” Tag</b> in the read-only field (tooltip lists them) until Reload.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>
             {[
               ["1 · receiving the entry document", { banners: [], page: "receiving", progress: "18 KB · 1 file" }],
               ["2 · large file waiting (+2 more)", { banners: ["size-more"], page: "paused" }],
               ["3 · cumulative limit reached", { banners: ["limit"], page: "paused" }],
-              ["4 · size banner + script banner", { banners: ["size", "script"], page: "paused", height: 360 }],
+              ["4 · size banner, script banner waiting (tab lock)", { banners: ["size", "script"], page: "paused", height: 360 }],
               ["5 · after declining — page shown, “2 skipped” in the field", { banners: [], page: "page", skipped: 2 }],
               ["6 · macOS 11–25, remote web address", { banners: [], page: "macos", address: "build-eu ↦ https://intranet.example/status" }],
               ["7 · disconnected before the page arrived", { banners: [], page: "disconnected", disconnected: true }],
@@ -1243,28 +1242,28 @@ function Page() {
               <div key={cap} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
                 <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
                 <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-                  <HtmlAddressSurfaceG width="var(--tasty-size-560)" height={o.height || 280} label={`${BASE}design/gallery/`} bar={{ kind: "remote", address: o.address || "/home/me/work/site/index.html", skipped: o.skipped, disconnected: o.disconnected }} banners={o.banners} page={o.page} progress={o.progress} />
+                  <HtmlAddressSurfaceG width="var(--tasty-size-560)" height={o.height || 280} label="index.html" bar={{ kind: "remote", address: o.address || "/home/me/work/site/index.html", skipped: o.skipped, disconnected: o.disconnected }} banners={o.banners} page={o.page} progress={o.progress} />
                 </div>
               </div>
             ))}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
               <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>8 · narrow (360) — actions wrap under the body</span>
               <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-                <HtmlAddressSurfaceG width="var(--tasty-size-360)" height={320} narrow label={`${BASE}design/gallery/`} bar={{ kind: "remote", address: "/home/me/work/site/index.html" }} banners={["size"]} page="paused" />
+                <HtmlAddressSurfaceG width="var(--tasty-size-360)" height={320} narrow label="index.html" bar={{ kind: "remote", address: "/home/me/work/site/index.html" }} banners={["size"]} page="paused" />
               </div>
             </div>
             {[["Latte · large file", ["size"]], ["Latte · limit", ["limit"]]].map(([cap, b]) => (
               <div key={cap} data-theme="latte" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-sm)", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)" }}>
                 <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
                 <div style={{ border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-                  <HtmlAddressSurfaceG width="var(--tasty-size-560)" height={260} label={`${BASE}design/gallery/`} bar={{ kind: "remote", address: "/home/me/work/site/index.html" }} banners={b} page="paused" />
+                  <HtmlAddressSurfaceG width="var(--tasty-size-560)" height={260} label="index.html" bar={{ kind: "remote", address: "/home/me/work/site/index.html" }} banners={b} page="paused" />
                 </div>
               </div>
             ))}
           </Stage>
           <Meta
-            specs={[["placement", "inset, same as the script banner · above it when both show"], ["large file", "download glyph (info) · title · path (left-ellipsis) + size Tag warning · Decline ghost / Allow secondary"], ["several files", "one at a time · '+N more waiting'"], ["limit", "alertTriangle (warning) · received total · Stop ghost / Continue secondary"], ["dismiss", "no × · no keyboard focus · click only"], ["receiving", "Spinner + bytes · files (mono)"], ["paused", "static download glyph + 'Paused — answer the notice above'"], ["declined", "'N skipped' Tag in the read-only field, tooltip lists names · cleared by Reload"], ["macOS 11–25", "info glyph + copy in the page rect · band stays"], ["disconnected", "Reload disabled (tooltip says why) · page rect notice if nothing arrived; a received page stays"]]}
-            tokens={[{ tok: "--tasty-html-size-banner-glyph", use: "→ accent-info", color: "var(--tasty-html-size-banner-glyph)" }, { tok: "--tasty-html-limit-banner-glyph", use: "→ accent-warning", color: "var(--tasty-html-limit-banner-glyph)" }, { tok: "--tasty-text-muted", use: "receiving / paused / notice copy", color: "var(--tasty-text-muted)" }, { tok: "--tasty-glyph-dim", use: "static glyph while paused · notices", color: "var(--tasty-glyph-dim)" }, { tok: "--tasty-banner-inset-gap", use: "between banners + below the last" }]} />
+            specs={[["placement", "over the page, same as the script banner · first when both are raised"], ["large file", "download glyph (info) · title · path (left-ellipsis) + size Tag warning · Decline ghost / Allow secondary"], ["several files", "one at a time · '+N more waiting'"], ["limit", "alertTriangle (warning) · received total · Stop ghost / Continue secondary"], ["dismiss", "no × · no keyboard focus · click only"], ["receiving", "Spinner + bytes · files (mono)"], ["paused", "static download glyph + 'Paused — answer the notice above'"], ["declined", "'N skipped' Tag in the read-only field, tooltip lists names · cleared by Reload"], ["macOS 11–25", "info glyph + copy in the page rect · band stays"], ["disconnected", "Reload disabled (tooltip says why) · page rect notice if nothing arrived; a received page stays"]]}
+            tokens={[{ tok: "--tasty-html-size-banner-glyph", use: "→ accent-info", color: "var(--tasty-html-size-banner-glyph)" }, { tok: "--tasty-html-limit-banner-glyph", use: "→ accent-warning", color: "var(--tasty-html-limit-banner-glyph)" }, { tok: "--tasty-text-muted", use: "receiving / paused / notice copy", color: "var(--tasty-text-muted)" }, { tok: "--tasty-glyph-dim", use: "static glyph while paused · notices", color: "var(--tasty-glyph-dim)" }]} />
         </Spec>
         <Spec id="html-settings-appearance-html-viewer" title="HTML — settings (Appearance › HTML viewer)">
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}>

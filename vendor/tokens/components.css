@@ -463,12 +463,12 @@
   --tasty-banner-countdown-fg:        var(--tasty-text-muted-raised); /* 2026-11-05 TTL seconds on banner-bg — Mocha 5.65 · Latte 5.17 (was text-muted: Latte 3.65) */
   --tasty-banner-recessed-opacity:    var(--tasty-state-recessed-opacity);  /* lower-scope banner dimmed behind a higher one (≈60% transparent) */
   --tasty-banner-fade:                var(--tasty-motion-ui);         /* 120ms alpha appear / dismiss — position never moves (non-terminal, so fade is allowed) */
-  /* INSET placement — for a scope whose content is a native layer tasty cannot
-     paint over (the HTML WebView). The banner keeps its shell but the content
-     area starts BELOW it: margin 8 on all four sides, the page is pushed down. */
+  /* INSET placement: was for the HTML WebView, where the page started below the
+     banner. No use since 2026-12-15: the HTML notices float over the page with
+     banner-margin, and the page keeps its place and size. */
   --tasty-banner-inset-gap:           var(--tasty-space-sm);          /* 8 — banner bottom → page top (inset only) */
 
-  /* HTML surface — script-blocked notice (inset banner) + tab marker */
+  /* HTML surface — script-blocked notice (banner over the page) + tab marker */
   --tasty-html-script-banner-glyph:   var(--tasty-accent-info-raised); /* 2026-11-05 ground-ink rules */
   --tasty-html-script-marker-fg-hover: var(--tasty-text-muted-raised); /* 2026-11-05 the marker on its hover wash */
   --tasty-html-script-marker-fg:      var(--tasty-glyph-dim);         /* tab-strip lock after dismiss (blocked, notice hidden) */
@@ -476,7 +476,7 @@
   --tasty-html-script-marker-size:    var(--tasty-icon-size-xs);      /* 12 — sits inside the 24px tab strip */
   --tasty-html-script-marker-hit:     var(--tasty-size-16);           /* 16 square cell around the 12 glyph — lock click / hover target */
   --tasty-html-script-marker-hover-bg: var(--tasty-overlay-hover);    /* lock only; scriptFile has no hover fill */
-  /* HTML surface — remote-content-blocked notice (inset banner) + address-field marker — 2026-11-01 */
+  /* HTML surface — remote-content-blocked notice (banner over the page) + address-field marker — 2026-11-01 */
   --tasty-html-surface-specimen-min-width: var(--tasty-size-288); /* 2026-11-26 gallery inset-placement specimen: the narrowest each of the two side-by-side surfaces is drawn, so the narrow banner's Allow button fits inside the shell; a narrower column scrolls the stage */
   --tasty-html-remote-banner-glyph:   var(--tasty-accent-info-raised); /* 2026-11-05 ground-ink rules */
   --tasty-html-remote-marker-fg-hover: var(--tasty-text-muted-raised); /* 2026-11-05 the marker on its hover wash */

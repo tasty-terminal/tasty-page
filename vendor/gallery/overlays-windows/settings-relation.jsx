@@ -3,6 +3,7 @@ import { Select, Switch, Button, Icon, Tag, NotificationItem } from "../../compo
 import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 import { relationCopy as rc } from "../../ui_kits/terminal/overlays/settings_relation_copy.js";
+import { notificationItemLabels } from "../../ui_kits/terminal/overlays/notification_copy.js";
 import { SettingsL1Band, SettingsL2Sidebar } from "../../ui_kits/terminal/overlays/settings_window.jsx";
 
 // Tasty Gallery — Overlays · Windows › Plugin settings rules. A plugin declares rules between the items of one
@@ -209,7 +210,7 @@ function NoticeList({ theme, label, lang = "en", rows }) {
     <div data-theme={theme} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, maxWidth: "100%", background: "var(--tasty-bg-app)" }}>
       <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-notifications-popup-width)" }}>{label}</span>
       <div inert="" lang={lang} style={{ pointerEvents: "none", width: "var(--tasty-notifications-popup-width)", maxWidth: "100%", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-        {rows.map((r, i) => <NotificationItem key={i} {...r} time="now" />)}
+        {rows.map((r, i) => <NotificationItem key={i} {...r} source={CODEX.id} sourceKind="plugin" labels={notificationItemLabels(lang)} time="now" />)}
       </div>
     </div>
   );

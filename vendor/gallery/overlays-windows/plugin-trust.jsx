@@ -2,6 +2,7 @@ import React from "react";
 import { Button, IconButton, Icon, Tag, Spinner, NotificationItem } from "../../components/index.js";
 import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 import { attnEmpty } from "../../ui_kits/terminal/overlays/plugins_attention_copy.js";
+import { notificationItemLabels } from "../../ui_kits/terminal/overlays/notification_copy.js";
 
 // Tasty Gallery — Overlays · Windows › Plugins window: unverified plugin warning + explicit add / register
 // choice (2026-10-19). Static specimens of
@@ -264,7 +265,7 @@ function ReservedNotice({ lang = "en", id = RESERVED_SAMPLE.id }) {
   const c = RESERVED[lang] || RESERVED.en;
   return (
     <div style={{ width: "var(--tasty-plugin-trust-specimen-width-sm)", flex: "none", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-      <NotificationItem level="warning" title={c.noticeTitle(id)} body={c.noticeBody} time="now" unread expanded />
+      <NotificationItem level="warning" title={c.noticeTitle(id)} body={c.noticeBody} source={id} sourceKind="plugin" labels={notificationItemLabels(lang)} time="now" unread expanded />
     </div>
   );
 }

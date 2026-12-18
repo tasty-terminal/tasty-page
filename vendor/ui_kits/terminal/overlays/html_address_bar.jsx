@@ -7,6 +7,8 @@ import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Tooltip } from "../../../components/feedback/Tooltip.jsx";
 import { HsTab, HsPage, HtmlScriptBanner } from "./html_script_banner.jsx";
 import { HtmlPageState, PS_COPY } from "./html_page_state.jsx";
+import { hn } from "./html_notice_copy.js";
+import { HtmlNoticeArea, noticeShell } from "./html_notice_area.jsx";
 
 // HTML surface — ADDRESS BAR band + remote-mirror size banners + receiving state.
 // Designed 2026-10-12.
@@ -18,9 +20,9 @@ import { HtmlPageState, PS_COPY } from "./html_page_state.jsx";
 //             padding-x 8. Field = the PathField box (input tokens, 28 tall, mono, leading kind glyph), NO Go button.
 //   ERROR ROW (only while an address-input error stands) html-address-error-height 24, same bg, part of the band —
 //             the band's 1px rule moves below it. Glyph alertCircle html-address-error-glyph + message text-primary.
-//   BANNERS   inset stack: padding banner-margin (8) on top/left/right, banners banner-inset-gap (8) apart,
-//             banner-inset-gap (8) below the last one. Order: size banner (mirror, blocks rendering) → remote-content
-//             banner (2026-11-01, html_remote_banner.jsx) → script banner.
+//   BANNER    one notice over the top of the page, banner-margin (8) from the band and the sides; the page rect does
+//             not move (html_notice_area.jsx, 2026-12-15). The rest wait in the shared banner queue. Order: size banner
+//             (mirror, blocks rendering) → remote-content banner (html_remote_banner.jsx) → script banner.
 //   PAGE      native WebView — or a host state painted in its place (empty · loading · failed · receiving · notice).
 //
 // Field states: idle (address, html-address-value-fg → text-secondary-raised; 2026-10-21 Latte 4.05 → 5.17) · editing (focus edge + caret, text-primary) · placeholder (empty tab)
@@ -45,11 +47,6 @@ const HA_COPY = {
   emptyHint: PS_COPY.emptyHint,
   notFound: "File not found: /tmp/x/missing.html",
   noBase: "Can't resolve a relative path — no document or working folder",
-  sizeTitle: "The remote wants to send a large file",
-  allow: "Allow", decline: "Decline",
-  limitTitle: "2.1 MB received from the remote. Continue?",
-  limitBody: "Automatic receiving pauses after 2 MB per document.",
-  cont: "Continue", stop: "Stop",
   receiving: PS_COPY.receiving,
   paused: PS_COPY.paused,
   macos: PS_COPY.macos,
@@ -126,35 +123,36 @@ function HtmlAddressBar({ kind = "local", address = "", state = "idle", canBack 
   );
 }
 
-// Remote size banners — same inset shell + button boxes as the script banner. No × : each is a decision.
+// Remote size banners — same shell + button boxes as the script banner. No × : each is a decision.
 // kind: file (one large file at a time; "+N more" waiting) · limit (cumulative 2 MB per entry document)
+// A long path is cut at its front, so the file name stays; its tooltip holds the whole path.
 // The title wraps and never clamps, like every other banner. title overrides the copy for the long-title specimen.
-function HtmlSizeBanner({ kind = "file", name = "assets/hero-video.mp4", size = "3.2 MB", more = 0, narrow = false, title }) {
+function HtmlSizeBanner({ kind = "file", name = "assets/hero-video.mp4", size = "3.2 MB", more = 0, narrow = false, title, opaque = false, lang = "en", pathTipOpen = false }) {
+  const c = (k, arg) => hn("html_remote." + k, lang, arg);
   const file = kind === "file";
   return (
-    <div data-surface="banner" style={{ background: "var(--tasty-banner-bg)", color: "var(--tasty-banner-fg)", border: "var(--tasty-border-width) solid var(--tasty-banner-border)",
-      borderRadius: "var(--tasty-banner-radius)", boxShadow: "var(--tasty-banner-shadow)" }}>
+    <div data-surface="banner" style={noticeShell(opaque)}>
       <div style={{ display: "flex", flexWrap: narrow ? "wrap" : "nowrap", alignItems: narrow ? "flex-start" : "center", gap: "var(--tasty-banner-gap)", padding: "var(--tasty-banner-padding-y) var(--tasty-banner-padding-x)" }}>
         <span style={{ display: "inline-flex", flex: "none", alignSelf: "flex-start", marginTop: "var(--tasty-banner-glyph-offset)", color: file ? "var(--tasty-html-size-banner-glyph)" : "var(--tasty-html-limit-banner-glyph)" }}>
           <HaIcon name={file ? "download" : "alertTriangle"} size="var(--tasty-icon-size-md)" />
         </span>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-banner-text-gap)" }}>
           <div style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: "var(--tasty-font-weight-semibold)", lineHeight: "var(--tasty-line-height-ui)" }}>
-            {title || (file ? HA_COPY.sizeTitle : HA_COPY.limitTitle)}
+            {title || (file ? c("size_title") : c("limit_title", "2.1 MB"))}
           </div>
           {file ? (
             <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
-              <span style={{ flex: "0 1 auto", minWidth: 0, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", direction: "rtl", textAlign: "left" }}><bdi>{name}</bdi></span>
+              <Tooltip open={pathTipOpen || undefined} placement="bottom" content={name} style={{ flex: "0 1 auto", minWidth: 0 }}><span style={{ minWidth: 0, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", direction: "rtl", textAlign: "left" }}><bdi>{name}</bdi></span></Tooltip>
               <span style={{ display: "inline-flex", flex: "none" }}><Tag variant="warning" mono>{size}</Tag></span>
-              {more > 0 && <span style={{ flex: "none", fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)", whiteSpace: "nowrap" }}>+{more} more waiting</span>}
+              {more > 0 && <span style={{ flex: "none", fontSize: "var(--tasty-banner-body-font-size)", color: "var(--tasty-banner-body-fg)", whiteSpace: "nowrap" }}>{c("waiting", more)}</span>}
             </div>
           ) : (
-            <div style={{ fontSize: "var(--tasty-banner-body-font-size)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-banner-body-fg)" }}>{HA_COPY.limitBody}</div>
+            <div style={{ fontSize: "var(--tasty-banner-body-font-size)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-banner-body-fg)" }}>{c("limit_body")}</div>
           )}
         </div>
         <span style={{ flex: "none", display: "flex", gap: "var(--tasty-space-sm)", marginLeft: narrow ? "calc(var(--tasty-icon-size-md) + var(--tasty-banner-gap))" : 0, width: narrow ? "calc(100% - var(--tasty-icon-size-md) - var(--tasty-banner-gap))" : "auto" }}>
-          <Button size="sm" variant="ghost" ground="raised" style={{ whiteSpace: "nowrap" }}>{file ? HA_COPY.decline : HA_COPY.stop}</Button>
-          <Button size="sm" variant="secondary" style={{ whiteSpace: "nowrap" }}>{file ? HA_COPY.allow : HA_COPY.cont}</Button>
+          <Button size="sm" variant="ghost" ground="raised" style={{ whiteSpace: "nowrap" }}>{file ? c("decline") : c("stop")}</Button>
+          <Button size="sm" variant="secondary" style={{ whiteSpace: "nowrap" }}>{file ? c("allow") : c("continue")}</Button>
         </span>
       </div>
     </div>
@@ -163,23 +161,21 @@ function HtmlSizeBanner({ kind = "file", name = "assets/hero-video.mp4", size = 
 
 // Host states painted in the page rect: HtmlPageState (html_page_state.jsx), the one webview page tile.
 
-// Whole surface: tab strip → band → inset banner stack → page. banners: ["size" | "size-more" | "limit" | "script"]
+// Whole surface: tab strip → band → page with the first of banners over it; a waiting script notice has its tab lock.
+// banners: ["size" | "size-more" | "limit" | "script"]
 function HtmlAddressSurfaceG({ width, height = 300, label = "report.html", bar = {}, banners = [], page = "page", pageLabel, progress, url, narrow = false, noBand = false }) {
   
   return (
     <div style={{ width, height, flex: width ? "none" : 1, minWidth: 0, display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", overflow: "hidden" }}>
       <div style={{ display: "flex", flex: "none", background: "var(--tasty-bg-sidebar)" }}>
-        <HsTab label={label} icon="html" active />
+        <HsTab label={label} icon="html" active marker={banners.indexOf("script") > 0 ? "blocked" : undefined} />
       </div>
       {!noBand && <HtmlAddressBar narrow={narrow} {...bar} />}
-      {banners.length > 0 && (
-        <div style={{ flex: "none", display: "flex", flexDirection: "column", gap: "var(--tasty-banner-inset-gap)", padding: "var(--tasty-banner-margin) var(--tasty-banner-margin) var(--tasty-banner-inset-gap)" }}>
-          {banners.map((b, i) => b === "script"
+      <HtmlNoticeArea notices={banners.map((b, i) => b === "script"
             ? <HtmlScriptBanner key={i} remote={bar.kind === "remote"} narrow={narrow} />
-            : <HtmlSizeBanner key={i} kind={b === "limit" ? "limit" : "file"} more={b === "size-more" ? 2 : 0} narrow={narrow} />)}
-        </div>
-      )}
+            : <HtmlSizeBanner key={i} kind={b === "limit" ? "limit" : "file"} more={b === "size-more" ? 2 : 0} narrow={narrow} />)}>
       {page === "page" ? <HsPage /> : <HtmlPageState kind={page} progress={progress} url={url} />}
+      </HtmlNoticeArea>
     </div>
   );
 }

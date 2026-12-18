@@ -1,6 +1,7 @@
 import React from "react";
 import { Input as FhInput, Select as FhSelect, Button as FhButton } from "../../components/index.js";
 import { FileDetectorsPane as Kit_FileDetectorsPane, FileHandlersPane as Kit_FileHandlersPane } from "../../ui_kits/terminal/overlays/file_handlers.jsx";
+import { PLACEMENTS, PLACEMENT_KEYS, PLACEMENT_LANGS, PLACEMENT_COPY } from "../../ui_kits/terminal/overlays/file_handler_placement_copy.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.jsx";
 
 // 2026-10-21 follow-up: several sources, user-only Remove, patch on existing id.
@@ -60,13 +61,13 @@ const NARROW_SPECS = [
   ["dropped pending Tag", "own line between line 1 and the summary, gap space-xs · neutral Tag · max-width 100%, ellipsis, tooltip = full text"],
   ["never shrink", "Switch + trailing slot (Remove / Undo / lock) · prio"],
 ];
-const ROW_SPECS = [["row", "2 lines · padding space-sm space-xs · gap space-xs · bottom 1px separator"], ["line 1", "min-height button-height-sm · gap space-sm · id mono body 13 semibold (ellipsis, full id in tooltip) · origin Tag · [prio N micro] · [pending Tag] · spacer · Switch · trailing slot"],
+const ROW_SPECS = [["row", "2 lines (an Open surface handler adds line 3, Open in — 2026-12-18) · padding space-sm space-xs · gap space-xs · bottom 1px separator"], ["line 1", "min-height button-height-sm · gap space-sm · id mono body 13 semibold (ellipsis, full id in tooltip) · origin Tag · [prio N micro] · [pending Tag] · spacer · Switch · trailing slot"],
   ["origin Tag(s)", "host / user neutral · plugin:<id> agent variant · detectors: one Tag per source, order host → plugin → user, gap space-sm; a rule-less user patch shows “user override” · collapse → one neutral “N sources” Tag (tooltip = full list) once the Tags would ellipsize the id"], ["trailing slot", "any user contribution → Remove (ghost sm) · pending → Undo (ghost sm), same slot · no user contribution → lock glyph icon-size-sm, glyph-dim, tooltip “Provided by host, plugin:logkit”"],
   ["line 2", "summary mono term-sm, one line, ellipsis, full value in tooltip · detectors: every source's rules in merge order “ext md, markdown · ext mdx” · handlers “<detector> → <action>”"],
   ["switched off", "id text-secondary · summary text-muted (still editable)"], ["sort", "detectors: registry order · handlers: run order — priority ↑ → owner user > plugin > host → id (2026-10-21)"]];
 const CARD_SPECS = [["card", "file-handler-form-bg · 1px file-handler-form-border · radius · padding file-handler-form-padding 12 · row gap file-handler-form-row-gap 8"],
   ["title", "mono micro caps, file-handler-form-label-fg"], ["field row", "label column settings-label-width 150 (wraps, body 13) · gap settings-label-gap 16 · control column flex ≥ field-width-lg; wraps under the label when the card is narrower"],
-  ["control column", "control (control-height 28) + one line under it, gap space-xs — priority error > info > caption"], ["info line", "info glyph icon-size-sm + caption 12, file-handler-form-info-fg, role status; same box as the error line; live while typing (not only after Add)"], ["widths", "text Inputs block (fill) · Detector Select file-handler-select-width 200 · Action Select file-handler-kind-width 160 · Priority Input file-handler-priority-width 90"],
+  ["control column", "control (control-height 28) + one line under it, gap space-xs — priority error > info > caption"], ["info line", "info glyph icon-size-sm + caption 12, file-handler-form-info-fg, role status; same box as the error line; live while typing (not only after Add)"], ["widths", "text Inputs block (fill) · Detector Select file-handler-select-width 200 · Action Select file-handler-kind-width 160 · Open in Select file-handler-select-width 200 · Priority Input file-handler-priority-width 90"],
   ["buttons", "right-aligned, gap space-sm: Cancel ghost sm · Add primary sm"], ["error", "alertCircle icon-size-sm + caption 12, file-handler-form-error-fg; replaces that field's caption; Input invalid. Cross-field error (no rule) sits above the button row"]];
 const TOKENS = [
   { tok: "--tasty-file-handler-form-bg", use: "→ surface-raised", color: "var(--tasty-file-handler-form-bg)" },
@@ -82,6 +83,34 @@ const TOKENS = [
   { tok: "--tasty-file-handler-empty-fg", use: "→ text-muted", color: "var(--tasty-file-handler-empty-fg)" },
     { tok: "--tasty-file-handler-form-info-fg", use: "new · → text-secondary-raised", color: "var(--tasty-file-handler-form-info-fg)" },
   { tok: "--tasty-file-handler-summary-removed-fg", use: "new · → text-muted", color: "var(--tasty-file-handler-summary-removed-fg)" },
+];
+
+// 2026-12-18 — Open in: every string in the four app languages, one column per language
+const PLACE_ROWS = ["field_placement", ...PLACEMENTS.map((v) => PLACEMENT_KEYS[v]), "placement_changed", "placement_remote"];
+function FhPlaceCopy() {
+  const cell = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", fontSize: "var(--tasty-font-size-caption)",
+    lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)", verticalAlign: "top", textAlign: "left" };
+  const key = { ...cell, fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)", whiteSpace: "nowrap" };
+  return (
+    <div style={{ overflowX: "auto", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
+      <table style={{ borderCollapse: "collapse", minWidth: "100%" }}>
+        <thead><tr><th style={key}>settings.file_handler.handlers.*</th>{PLACEMENT_LANGS.map((l) => <th key={l} style={key}>{l}</th>)}</tr></thead>
+        <tbody>{PLACE_ROWS.map((k) => (
+          <tr key={k}><td style={key}>{k}</td>{PLACEMENT_LANGS.map((l) => <td key={l} lang={l} style={cell}>{PLACEMENT_COPY[l][k]}</td>)}</tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+const PLACE_SPECS = [
+  ["where", "line 3 of an Open surface row, inside the row: above its bottom separator, same inset (padding space-sm space-xs), gap space-xs under line 2"],
+  ["line 3", "“Open in” caption 12 text-secondary · gap space-sm · Select (panel ground, control-height 28) file-handler-select-width 200, max 100% · wraps under the label when the column is narrower"],
+  ["options", "one list, this order: Default (new tab) · New tab · New workspace · Split surface above / below / left / right · Split pane above / below / left / right. Default = no user override; New tab = an explicit override that stays a new tab"],
+  ["New workspace", "one caption line under the Select (caption 12 text-secondary): remote files open in a new tab of the current remote workspace"],
+  ["not shown", "IPC and System rows (the action decides) · a row pending removal"],
+  ["before Save", "a value other than the saved one: neutral pending Tag “location changed on save” + Undo in the trailing slot (replaces the padlock or Remove). Undo puts back the saved value. Picking the saved value again clears the mark. On an added or replaced row the location is part of that change: its Tag stays"],
+  ["after Save", "no mark: origin Tag and padlock stay as they were (a location alone does not make a user handler); the Select shows the saved value. Default clears only the location; the Switch state and other user settings stay"],
+  ["add card", "Open surface only: “Open in” after Param key · Select raised, file-handler-select-width 200 · New workspace caption in the field's caption line"],
 ];
 
 function FileHandlerSection() {
@@ -109,10 +138,24 @@ function FileHandlerSection() {
       </Spec>
 
       <Spec id="handler-add-card-action-kinds" title="Handler add card — action kinds"
-        when={<>The Action Select swaps the rows below it. <b>Open surface</b>: Surface kind (required) + Param key (empty = <code>file</code>). <b>IPC</b>: Method (required). <b>System</b>: no rows; the Action caption says what it does.</>}>
+        when={<>The Action Select swaps the rows below it. <b>Open surface</b>: Surface kind (required) + Param key (empty = <code>file</code>) + Open in (default = a new tab). <b>IPC</b>: Method (required). <b>System</b>: no rows; the Action caption says what it does.</>}>
         <Stage variant="solo" style={st}><Pane k="hdl" adding draft={{ short: "notes-view", det: "markdown", kind: "surface", surface: "markdown_view" }} /></Stage>
         <Stage variant="solo" style={st}><Pane k="hdl" adding draft={{ short: "notes-ipc", det: "markdown", prio: "40", kind: "ipc", method: "com.example.notes.open" }} /></Stage>
         <Stage variant="solo" style={st}><Pane k="hdl" adding draft={{ short: "notes-os", det: "markdown", kind: "system" }} /></Stage>
+      </Spec>
+
+      <Spec id="handler-open-in" title="Handler — Open in (where an Open surface handler opens the file)"
+        when={<>Every <b>Open surface</b> row gets a third line inside the row: <b>Open in</b> and a Select with the default and ten places. IPC and System rows have none. Changing it is a draft like every other edit here: the row shows <b>location changed on save</b> and <b>Undo</b> until Save. Saved, the row looks as before: a plugin or host row keeps its origin Tag and padlock, and only the Select tells the location. Choosing <b>Default (new tab)</b> clears the location alone.</>}>
+        <Stage variant="solo" style={st}><Pane k="hdl" /></Stage>
+        <Stage variant="solo" style={st}><Pane k="hdl" placed="pending" /></Stage>
+        <Stage variant="solo" style={st}><Pane k="hdl" placed="saved" /></Stage>
+        <Stage variant="solo" style={st}><Pane k="hdl" adding draft={{ short: "notes-view", det: "markdown", kind: "surface", surface: "markdown_view", place: "new_workspace" }} /></Stage>
+        <Stage variant="solo" style={st}><Pane k="hdl" placed="pending" lang="de" narrow /></Stage>
+        <Stage variant="solo" style={st}><FhPlaceCopy /></Stage>
+        <Meta specs={PLACE_SPECS} tokens={[{ tok: "--tasty-file-handler-select-width", use: "→ field-width-lg 200 (row and card)" }]} />
+        <Note>Rows in the pending scene: <code>host/image-view</code> Default → New tab (an explicit new tab is a change) · <code>com.tasty.markdown/viewer</code> Default → Split surface right. Saved scene: the same plugin row with Split surface right and <code>host/log-view</code> with Split pane below, both with the padlock. Surface and pane use the app's existing split terms: ko 서피스 · 페인, ja サーフェス · ペイン, zh-Hans Surface · 窗格. The pending Tag follows the other “… on save” Tags. de only checks length.</Note>
+        <Do>Keep the Open in line inside its row, above the row's separator and at the row's inset, so it reads as part of that handler.</Do>
+        <Dont>Draw Open in under the row's separator or in the settings label column; it then reads as the start of the next row.</Dont>
       </Spec>
 
       <Spec id="several-sources-on-one-detector" title="Several sources on one detector"

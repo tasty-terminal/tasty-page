@@ -29,6 +29,7 @@ import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
 import { CaptureQueueSection } from "./capture-queue.jsx";
 import { AgentAccountsSection } from "./agent-accounts.jsx";
+import { PluginSetupSection } from "./plugin-setup.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
 import { WindowTabFocusSpec, PluginsTabHoverSpec } from "./window-tab-focus.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
@@ -265,6 +266,7 @@ const NAV = [
   { id: "gitviewer", label: "Git viewer" },
   { id: "clipboard", label: "Clipboard viewer" },
   { id: "agentaccounts", label: "Claude Code and Codex accounts" },
+  { id: "pluginsetup", label: "Integration setup a plugin offers" },
   { id: "notifications", label: "Notifications" },
   { id: "captureregion", label: "Capture region select" },
   { id: "capturequeue", label: "Sequential capture and the screenshot queue" },
@@ -2094,6 +2096,7 @@ function Page() {
       </Section>
 
       <AgentAccountsSection />
+      <PluginSetupSection />
 
       <Section id="notifications" title="Notifications — popup · fullscreen">
         {true ? <GalleryNotifications_Popup /> : null}

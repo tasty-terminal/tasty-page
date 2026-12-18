@@ -6,6 +6,7 @@ import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { useDraft } from "./settings_draft.jsx";
+import { pc, placementOptions } from "./file_handler_placement_copy.js";
 
 // Tasty UI kit — Settings › Handler › File Detectors · File Handlers (2026-10-20;
 // 2026-10-21 follow-up: unprefixed detector ids, char rules,
@@ -111,7 +112,7 @@ const DET_RE = /^[a-z0-9-]{1,64}$/, DET_RES_RE = /^\$[a-z0-9-]{1,64}$/, HDL_RE =
 const userRules = (d) => d.rules.filter((r) => r.src === "user");
 const hasUser = (d) => userRules(d).length > 0 || !!d.userMeta;
 const otherSrcs = (d) => [...new Set(d.rules.map((r) => r.src).filter((s) => s !== "user"))];
-const strip = (x) => { const { pending, prev, ...rest } = x; return rest; };
+const strip = (x) => { const { pending, prev, prevPlace, ...rest } = x; return rest; };
 // Save applies the pending marks: a removed row goes, an unpatched detector keeps only its non-user rules and
 // takes the state without the user contribution (baseOn, the state its pending row shows), and every other row
 // drops its mark (settings_draft.jsx). baseOn stays on the row: it belongs to the host and plugin contributions,
@@ -219,7 +220,7 @@ function useFit(multi, pend) {
 // registered row — line 1: id · origin Tag(s) · [prio] · [pending Tag] · spacer · Switch · trailing slot
 //                  line 2: summary (mono term-sm, one line, ellipsis + full value as tooltip)
 // origins: [{ label, plugin, struck }] · trailing: "lock" | "remove" | "undo"
-function FhRow({ L, id, origins, prio, pendingLabel, strikeId, on, switchOn, switchDisabled, trailing, lockedBy, summary, summaryTitle, onToggle, onRemove, onUndo }) {
+function FhRow({ L, id, origins, prio, pendingLabel, strikeId, on, switchOn, switchDisabled, trailing, lockedBy, summary, summaryTitle, onToggle, onRemove, onUndo, placement }) {
   const [lineRef, idRef, collapsed, dropped, idFull] = useFit(origins.length > 1, !!pendingLabel);
   const dim = !on || strikeId;
   const tags = collapsed
@@ -253,6 +254,7 @@ function FhRow({ L, id, origins, prio, pendingLabel, strikeId, on, switchOn, swi
       )}
       <span title={summaryTitle} style={{ ...fhEll, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)",
         color: dim ? "var(--tasty-text-muted)" : "var(--tasty-file-handler-summary-fg)" }}>{summary}</span>
+      {placement}
     </div>
   );
 }
@@ -261,6 +263,26 @@ function FhEmpty({ children }) {
     fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-file-handler-empty-fg)" }}>{children}</div>;
 }
 
+// 2026-12-18 — line 3 of an Open surface row: "Open in" + Select, inside the row above its separator, same inset.
+// IPC and System rows have no line 3 (the action decides where it opens); a row pending removal drops it.
+// New workspace adds one caption line: remote files open in a new tab of the current remote workspace.
+const fhPlaceCaption = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)", overflowWrap: "anywhere" };
+function FhPlaceLine({ lang, id, value, onChange }) {
+  const P = pc(lang);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
+      <label style={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "var(--tasty-space-sm)", rowGap: "var(--tasty-space-xs)", minWidth: 0 }}>
+        <span style={{ flex: "none", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{P.field_placement}</span>
+        <span style={{ display: "flex", width: "var(--tasty-file-handler-select-width)", maxWidth: "100%" }}>
+          <Select block options={placementOptions(lang)} value={value || ""} onChange={onChange} aria-label={P.field_placement + " — " + id} />
+        </span>
+      </label>
+      {value === "new_workspace" && <span style={fhPlaceCaption}>{P.placement_remote}</span>}
+    </div>
+  );
+}
+// a plugin Open surface handler: only the gallery's Open in scenes add it, so the other scenes keep their rows
+const PLUGIN_SURFACE_HDL = { id: "com.tasty.markdown/viewer", prio: 50, origin: "plugin:com.tasty.markdown", det: "markdown", act: "surface:markdown", on: true };
 const ruleParts = (r) => [r.ext && r.ext.length ? "ext " + r.ext.join(", ") : null, r.glob ? "path " + r.glob : null, r.text || null].filter(Boolean);
 function detSummary(d) {
   const segs = d.rules.flatMap((r) => ruleParts(r).map((t) => ({ t, user: r.src === "user" })));
@@ -359,13 +381,17 @@ function FileDetectorsPane({ lang = "en", empty = false, pending = false, unpatc
   );
 }
 
-function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = false, adding: adding0 = false, draft: draft0, attempted = false }) {
-  const L = FH_COPY[lang] || FH_COPY.en;
+// placed: "pending" (Open in changed, not saved) · "saved" (user Open in saved on a host and a plugin row)
+function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = false, placed, adding: adding0 = false, draft: draft0, attempted = false }) {
+  const L = FH_COPY[lang] || FH_COPY.en, P = pc(lang);
   const [xs, setXs] = useDraft("handler.fileHandlers", () => {
-    const base = empty ? [] : tie ? [...HDL_SEED, ...TIE_HDL] : HDL_SEED;
+    let base = empty ? [] : tie ? [...HDL_SEED, ...TIE_HDL] : HDL_SEED;
+    if (placed === "saved") base = [...base.map((x) => (x.id === "host/log-view" ? { ...x, place: "pane_down" } : x)), { ...PLUGIN_SURFACE_HDL, place: "surface_right" }];
+    if (placed === "pending") base = [...base.map((x) => (x.id === "host/image-view" ? { ...x, place: "new_tab", pending: "place", prevPlace: undefined } : x)),
+      { ...PLUGIN_SURFACE_HDL, place: "surface_right", pending: "place", prevPlace: undefined }];
     return pending ? [...base.map((x) => (x.origin === "user" ? { ...x, pending: "remove" } : x)), ...PENDING_HDL] : base;
   }, saveHandlers);
-  const blank = { short: "", det: "", prio: "", kind: "surface", surface: "", param: "", method: "" };
+  const blank = { short: "", det: "", prio: "", kind: "surface", surface: "", param: "", method: "", place: "" };
   const [adding, setAdding] = React.useState(adding0);
   const [d, setD] = React.useState({ ...blank, ...(draft0 || {}) });
   const [tried, setTried] = React.useState(attempted);
@@ -383,15 +409,24 @@ function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = f
     setTried(true);
     if (errShort || errPrio || errMethod) return;
     const act = d.kind === "surface" ? "surface:" + d.surface.trim() : d.kind === "ipc" ? "ipc:" + d.method.trim() : "system";
-    const next = { id: full, prio: d.prio.trim() ? parseInt(d.prio, 10) : 100, origin: "user", det: d.det, act, on: true };
+    const next = { id: full, prio: d.prio.trim() ? parseInt(d.prio, 10) : 100, origin: "user", det: d.det, act, on: true, place: d.kind === "surface" ? d.place || undefined : undefined };
     setXs((a) => exists
       ? a.map((x) => (x.id !== full ? x : x.pending === "add" ? { ...next, pending: "add" } : { ...next, pending: "replace", prev: x.pending ? x.prev || strip(x) : x }))
       : [...a, { ...next, pending: "add" }]);
     close();
   };
   const remove = (x) => setXs((a) => a.map((y) => (y.id === x.id ? { ...y, pending: "remove" } : y)));
-  const undo = (x) => setXs((a) => a.flatMap((y) => (y.id !== x.id ? [y] : y.pending === "add" ? [] : y.pending === "replace" ? [y.prev] : [strip(y)])));
+  const undo = (x) => setXs((a) => a.flatMap((y) => (y.id !== x.id ? [y] : y.pending === "add" ? [] : y.pending === "replace" ? [y.prev]
+    : y.pending === "place" ? [{ ...strip(y), place: y.prevPlace }] : [strip(y)])));
   const toggle = (x) => setXs((a) => a.map((y) => (y.id === x.id ? { ...y, on: !y.on } : y)));
+  // Open in on a row: an added or replaced row keeps its Tag (the location is part of that change);
+  // otherwise picking a value other than the saved one marks the row, picking the saved one again clears the mark.
+  const place = (x, v) => setXs((a) => a.map((y) => {
+    if (y.id !== x.id) return y;
+    if (y.pending === "add" || y.pending === "replace") return { ...y, place: v || undefined };
+    const saved = y.pending === "place" ? y.prevPlace : y.place;
+    return (v || "") === (saved || "") ? { ...strip(y), place: saved } : { ...strip(y), place: v || undefined, pending: "place", prevPlace: saved };
+  }));
   const list = sortHdl(xs);
   return (
     <>
@@ -424,6 +459,11 @@ function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = f
               <FhField label={L.param} caption={L.paramHint}>
                 <Input block mono ground="raised" placeholder="file" value={d.param} onChange={set("param")} />
               </FhField>
+              <FhField label={P.field_placement} caption={d.place === "new_workspace" ? P.placement_remote : null}>
+                <span style={{ display: "flex", width: "var(--tasty-file-handler-select-width)", maxWidth: "100%" }}>
+                  <Select block ground="raised" options={placementOptions(lang)} value={d.place} onChange={set("place")} />
+                </span>
+              </FhField>
             </>
           )}
           {d.kind === "ipc" && (
@@ -439,10 +479,11 @@ function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = f
           const rm = x.pending === "remove";
           return (
             <FhRow key={x.id} L={L} id={x.id} prio={x.prio} origins={[{ label: x.origin, plugin: x.origin.startsWith("plugin:") }]}
-              pendingLabel={x.pending === "add" ? L.added : rm ? L.removed : x.pending === "replace" ? L.replaced : null}
+              pendingLabel={x.pending === "add" ? L.added : rm ? L.removed : x.pending === "replace" ? L.replaced : x.pending === "place" ? P.placement_changed : null}
               strikeId={rm} on={x.on && !rm} switchOn={x.on} switchDisabled={rm}
-              trailing={x.origin !== "user" ? "lock" : x.pending ? "undo" : "remove"} lockedBy={x.origin}
-              summary={hdlSummary(x)} summaryTitle={hdlSummary(x)} onToggle={() => toggle(x)} onRemove={() => remove(x)} onUndo={() => undo(x)} />
+              trailing={x.pending === "place" ? "undo" : x.origin !== "user" ? "lock" : x.pending ? "undo" : "remove"} lockedBy={x.origin}
+              summary={hdlSummary(x)} summaryTitle={hdlSummary(x)} onToggle={() => toggle(x)} onRemove={() => remove(x)} onUndo={() => undo(x)}
+              placement={x.act.startsWith("surface:") && !rm ? <FhPlaceLine lang={lang} id={x.id} value={x.place} onChange={(e) => place(x, e.target.value)} /> : null} />
           );
         })}
       </div>

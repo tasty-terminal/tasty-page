@@ -143,7 +143,7 @@ function GalleryNoticeColumn() {
             <RN lang="ja" variant="halt" cause="write" />
             <span className="g-cap" style={cap}>Notifications › the error record (existing NotificationItem)</span>
             <div style={{ width: "var(--tasty-notifications-popup-width)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-              {NotificationItem && <NotificationItem level="error" title="Couldn't restore your last session" body={"Tasty doesn't have permission to read the saved layout.\n" + LONG} source="Tasty" time="1m" unread expanded />}
+              {NotificationItem && <NotificationItem level="error" title="Couldn't restore your last session" body={"Tasty doesn't have permission to read the saved layout.\n" + LONG} sourceKind="host" time="1m" unread expanded />}
             </div>
           </Themed>
         </Stage>
