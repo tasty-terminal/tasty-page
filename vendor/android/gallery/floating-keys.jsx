@@ -88,7 +88,7 @@ export function FloatingKeysSection() {
       <div>
         <Spec id="pad-states" title="The pad">
           <Stage eager variant="column" style={column}>
-            <Cluster label="First setup, 2 rows of 3, where it first shows: the right edge, halfway down"><Workspace y={248} /></Cluster>
+            <Cluster label="After a new install: on, the first setup of 2 rows of 3, at the right edge, halfway down"><Workspace y={248} /></Cluster>
             <Cluster label="Free, off every edge"><Workspace x={60} y={200} /></Cluster>
             <Cluster label="A pad the user made: combinations, letter keys, an icon, an empty cell"><Workspace pad={MIXED} x={60} y={200} /></Cluster>
           </Stage>

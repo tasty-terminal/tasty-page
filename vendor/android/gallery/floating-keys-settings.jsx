@@ -137,7 +137,7 @@ function Frames({ lang }) {
   const w = words(lang);
   return (
     <>
-      <Phone lang={lang}><AccessibilityPage pad keys={11} w={w} /></Phone>
+      <Phone lang={lang}><AccessibilityPage keys={11} w={w} /></Phone>
       <Phone lang={lang}><PadPage w={w} /></Phone>
       <Shrink w={w} />
       <Reset w={w} />
@@ -158,19 +158,19 @@ export function FloatingKeysSettingsSection() {
       <div>
         <Spec id="pad-switch" title="Turning it on">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Settings › Accessibility: the pad on"><Phone><AccessibilityPage pad /></Phone></Cluster>
-            <Cluster label="Pending: off after a new install"><Phone><AccessibilityPage /></Phone></Cluster>
+            <Cluster label="Settings › Accessibility after a new install: on, with the first six keys"><Phone><AccessibilityPage /></Phone></Cluster>
+            <Cluster label="Turned off"><Phone><AccessibilityPage pad={false} /></Phone></Cluster>
             <Cluster label="The action for an Easy controls button"><ActionList b={toggleButton(w)} current="pad" w={w} /></Cluster>
             <Cluster label="A button that runs it"><Phone><ButtonPage b={toggleButton(w)} w={w} /></Phone></Cluster>
           </Stage>
           <Views>
-            <View name="pad-switch-pressed" label="The switch row pressed"><Phone><AccessibilityPage pad pressed="pad" /></Phone></View>
-            <View name="pad-layout-pressed" label="Size and keys pressed"><Phone><AccessibilityPage pad pressed="layout" /></Phone></View>
+            <View name="pad-switch-pressed" label="The switch row pressed"><Phone><AccessibilityPage pressed="pad" /></Phone></View>
+            <View name="pad-layout-pressed" label="Size and keys pressed"><Phone><AccessibilityPage pressed="layout" /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
               ["Place", `Settings › ${w.t("settings_accessibility")}, after Easy controls and a rule: both put buttons on the workspace for a touch screen`],
-              [w.p("pad_name"), "A switch row. A tap turns it at once; the pad appears or goes on the workspace when Settings closes"],
+              [w.p("pad_name"), "A switch row, on after a new install. A tap turns it at once; the pad appears or goes on the workspace when Settings closes"],
               [w.p("pad_layout"), "How many keys the pad has, then a chevron. Available while the pad is off, so it can be set first"],
               [w.p("pad_toggle"), `An action for an Easy controls button or menu item, in a group of its own in the Action list. It turns the same switch, so Settings always says what is on screen. Not an action on the Keybindings pages`],
             ]} />

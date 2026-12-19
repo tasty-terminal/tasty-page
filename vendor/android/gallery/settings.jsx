@@ -77,7 +77,7 @@ function LanguageList({ stored, using, pressed, w = EN, width, height }) {
 
 // Settings › Accessibility. on: Easy controls is on. buttons: how many buttons there are. pad: the floating keys are on.
 // keys: how many keys the pad has. pressed: "easy", "buttons", "pad" or "layout".
-export function AccessibilityPage({ on = true, buttons = 1, pad = false, keys = 6, pressed, w = EN }) {
+export function AccessibilityPage({ on = true, buttons = 1, pad = true, keys = 6, pressed, w = EN }) {
   return (
     <PageFrame title={w.t("settings_accessibility")}>
       <ListRow name={w.t("a11y_easy")} detail={w.t("a11y_easy_detail")} pressed={pressed === "easy"} end={<RowSwitch on={on} />} />
@@ -192,7 +192,7 @@ export function SettingsSection() {
 
         <Spec id="settings-accessibility" title="Accessibility">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Settings › Accessibility: Easy controls on, as on a new install"><Phone><AccessibilityPage /></Phone></Cluster>
+            <Cluster label="Settings › Accessibility: Easy controls and Floating keys on, as on a new install"><Phone><AccessibilityPage /></Phone></Cluster>
             <Cluster label="Easy controls off"><Phone><AccessibilityPage on={false} /></Phone></Cluster>
             <Cluster label="The Easy controls row pressed"><Phone><AccessibilityPage pressed="easy" /></Phone></Cluster>
           </Stage>
@@ -204,7 +204,7 @@ export function SettingsSection() {
             rows={[
               [st("a11y_easy"), `A switch row: name, detail line ${st("a11y_easy_detail")}, the switch at the end. The row is the target and a tap turns it at once; the switch only shows the state. The bar appears or goes on the workspace when Settings closes`],
               [st("a11y_buttons"), `How many buttons there are at the end, then a chevron. Opens the Buttons page, drawn in the Easy controls buttons section. Available while Easy controls is off too, so the buttons can be set before it is turned on`],
-              [EN.p("pad_name"), `After a rule, the same pair again: a switch row with the detail line ${EN.p("pad_detail")}, then ${EN.p("pad_layout")} with how many keys the pad has. Drawn in the Floating keys settings section`],
+              [EN.p("pad_name"), `After a rule, the same pair again: a switch row with the detail line ${EN.p("pad_detail")}, then ${EN.p("pad_layout")} with how many keys the pad has. On after a new install. Drawn in the Floating keys settings section`],
               ["Notice", "None when Easy controls is turned on: the switch is the user's own act, and the bar is in view as soon as Settings closes"],
             ]} />
           <SpecTable head={["Token", "Value", "Sets"]} mono={[0, 1]} rows={SWITCH_TOKENS.map(([n, , use]) => [n, <TokenValue name={n} />, use])} />
