@@ -6,7 +6,7 @@
 
 export const PLUGIN_APPROVAL_COPY = {
   "attn_no_approval_label": {"en": "Not approved", "ko": "미승인", "ja": "未承認", "zh-Hans": "未批准"},
-  "attn_no_approval_blurb": {"en": "This plugin has no install approval, so it doesn't run. Plugins installed before install approvals were introduced also appear here.", "ko": "이 플러그인은 설치 승인이 없어 실행되지 않습니다. 설치 승인 기능이 도입되기 전에 설치한 플러그인도 여기에 표시됩니다.", "ja": "このプラグインはインストール承認がないため実行されません。インストール承認の導入前にインストールされたプラグインもここに表示されます。", "zh-Hans": "此插件缺少安装批准，因此不会运行。引入安装批准机制之前安装的插件也会显示在此处。"},
+  "attn_no_approval_blurb": {"en": "This plugin isn't approved.", "ko": "이 플러그인은 승인되지 않았습니다.", "ja": "このプラグインは承認されていません。", "zh-Hans": "此插件未获批准。"},
   "attn_files_changed_label": {"en": "Files changed", "ko": "파일 변경됨", "ja": "ファイル変更あり", "zh-Hans": "文件已更改"},
   "attn_files_changed_blurb": {"en": "This plugin's files differ from those approved at installation, so it doesn't run.", "ko": "현재 파일이 설치할 때 승인된 파일과 달라 이 플러그인은 실행되지 않습니다.", "ja": "現在のファイルがインストール時に承認されたファイルと異なるため、このプラグインは実行されません。", "zh-Hans": "当前文件与安装时批准的文件不同，因此此插件不会运行。"},
   "attn_record_damaged_label": {"en": "Approval unreadable", "ko": "승인 기록 읽기 실패", "ja": "承認記録の読み取り不可", "zh-Hans": "无法读取批准记录"},
