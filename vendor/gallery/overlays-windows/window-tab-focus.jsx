@@ -204,7 +204,7 @@ function PluginsTabHoverSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["rest", "unselected: no fill · label text-muted"], ["hover", <>unselected: <span className="tok">--tasty-overlay-hover</span> over the header mantle · radius 4 · label and count ink unchanged</>], ["selected", "surface-raised · 1px border-strong inside · label text-primary · no hover change"], ["badge", "Attention count stays the danger badge on hover"], ["narrow window", "web kit only (app minimum width 720) · close and Installed-only filter keep their size at the right · plug icon, title and tabs scroll sideways in the remaining width by scrollbar, wheel or moving focus with Tab · the focused tab’s ring stays visible at both ends"]]}
+        specs={[["rest", "unselected: no fill · label text-muted"], ["hover", <>unselected: <span className="tok">--tasty-overlay-hover</span> over the header mantle · radius 4 · label and count ink unchanged</>], ["selected", "surface-raised · 1px border-strong inside · label text-primary · no hover change"], ["badge", "Attention count stays the danger badge on hover"], ["narrow window", "web kit only (app minimum width 720) · the close button, where it shows, and the Installed-only filter keep their size at the right · plug icon, title and tabs scroll sideways in the remaining width by scrollbar, wheel or moving focus with Tab · the focused tab’s ring stays visible at both ends"]]}
         tokens={[{ tok: "--tasty-overlay-hover", use: "hover fill" }, { tok: "--tasty-surface-raised", use: "selected tab", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-text-muted", use: "unselected label", color: "var(--tasty-text-muted)" }]} />
     </Spec>
   );

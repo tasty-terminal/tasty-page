@@ -695,9 +695,11 @@ function PluginsSeg({ value, label, count, danger, on, hover, onPick, onPointer 
 // hoverTab: a frame pins the pointer hover on one header tab ("installed" | "attention" | "add").
 // lang: the language of the empty Attention tab and empty Installed list copy, the filter's no-match text included
 // (en, ko, ja, zh-Hans; plugins_attention_copy.js). Other copy is English.
+// osClose: the window has an OS title bar with a close button, so the header has none. The app's window is an OS window
+// and tells which; here the window is drawn in a page with no title bar, so the header's button shows by default.
 // initialTab, initialAdd: the tab a frame opens on, and what its Add plugin tab holds ({ path, manifest }).
 function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention, hoverTab = null, lang = "en",
-  initialTab = "installed", initialAdd = null }) {
+  osClose = false, initialTab = "installed", initialAdd = null }) {
   // 2026-11-08 — removed reserved-id folders. The app keeps this (so the sidebar badge drops too); a
   // standalone window falls back to its own state.
   const [ownRemoved, setOwnRemoved] = React.useState([]);
@@ -931,9 +933,11 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
           {/* the header ornament reads plugins-header-glyph (accent-decorative, no contrast target), as the app does */}
           {/* plug to title 12 and search to close 16: the header gap is the app's item spacing 8, and the app adds
-              hspace(spacing_xs) after the plug and hspace(spacing_sm) before the close button */}
+              hspace(spacing_xs) after the plug and hspace(spacing_sm) before the close button. With no close button
+              (osClose) that second space goes too, and the search ends where the button did, at the header's right
+              padding */}
           {/* as the app's header (plugins ui.rs): the left group (plug, title, tabs) comes first and the right cluster
-              (close, then the filter on Installed) sits at the right edge and keeps its size. The app's window is never
+              (close when it shows, then the filter on Installed) sits at the right edge and keeps its size. The app's window is never
               narrower than 720, so the two always fit there. A web window can be narrower: the left group then takes
               what is left and scrolls sideways (its scrollbar under the tabs, a wheel, or Tab moving focus), so every
               tab stays reachable. The group's box reaches past its place by the ring's reach on all four sides (padding
@@ -961,11 +965,13 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             {tab === "installed" && (
               <Input icon={ic.search} placeholder="Filter installed…"
-                value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", marginRight: "var(--tasty-space-sm)" }} />
+                value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", marginRight: osClose ? undefined : "var(--tasty-space-sm)" }} />
             )}
-            <IconButton aria-label="Close" onClick={onClose}>
-              <Icon name="close" />
-            </IconButton>
+            {!osClose && (
+              <IconButton aria-label="Close" onClick={onClose}>
+                <Icon name="close" />
+              </IconButton>
+            )}
           </div>
         </div>
 

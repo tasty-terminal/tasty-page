@@ -2,17 +2,18 @@ import React from "react";
 import { Spec, Stage, Meta, Note, Views, View } from "../parts/specimen.jsx";
 import { PluginsWindow as Kit_PluginsWindow, AddPluginBar, SAMPLE_MANIFEST } from "../../ui_kits/terminal/overlays/plugins_window.jsx";
 
-// When the plugins window shows its Add plugin tab's Cancel. Every frame is the kit's own window or bar. A frame is a picture, so what it holds is inert; the live stage takes the pointer and the keys.
+// When the plugins window shows its Add plugin tab's Cancel and its header's close button. Every frame is the kit's
+// own window or bar. A frame is a picture, so what it holds is inert; the live stage takes the pointer and the keys.
 
 const noop = () => {};
 const cap = { color: "var(--tasty-text-muted)" };
 const col = { display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", minWidth: 0, maxWidth: "100%" };
 const TRUSTED = { ...SAMPLE_MANIFEST, trust: "trusted" };
 
-// The kit window in a box of its own default size.
-function Win({ live, ...props }) {
+// The kit window in a box of its own default size, whole or cut below its header.
+function Win({ crop, live, ...props }) {
   return (
-    <div style={{ overflow: "hidden", flex: "none", width: "max-content" }}>
+    <div style={{ overflow: "hidden", height: crop ? "var(--tasty-size-120)" : undefined, flex: "none", width: "max-content" }}>
       <div {...(live ? { "data-plugins-add-live": "" } : { inert: "" })}
         style={{ position: "relative", width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", pointerEvents: live ? undefined : "none" }}>
         <Kit_PluginsWindow onClose={noop} onFlash={noop} onConfigure={noop} {...props} />
@@ -77,4 +78,35 @@ function AddCancelSpec() {
   );
 }
 
-export { AddCancelSpec };
+const TABS = [["installed", "Installed"], ["attention", "Attention"], ["add", "Add plugin"]];
+function HeaderCloseSpec() {
+  return (
+    <Spec id="plugins-header-close" title="Plugins window — header close button"
+      when={<>The app's plugins window is an OS window. Where its <b>OS title bar has a close button</b>, the header has none: two buttons would do the same thing. Where it has none, or that can't be told, the header keeps its <b>close button</b> at the right end. All three tabs follow the same rule. This site's windows are drawn in the page with no OS title bar, so there the button always shows.</>}>
+      <Views>
+        {TABS.map(([tab, label]) => (
+          <Frame key={tab} name={`plugins-header-os-close-${tab}`} label={`The OS title bar closes the window — ${label}: no close button in the header`} caption="plugins · header · OS close button">
+            <Win crop initialTab={tab} osClose />
+          </Frame>
+        ))}
+        {TABS.map(([tab, label]) => (
+          <Frame key={tab} name={`plugins-header-own-close-${tab}`} label={`No OS close button — ${label}: the header has its own`} caption="plugins · header · no OS close button">
+            <Win crop initialTab={tab} />
+          </Frame>
+        ))}
+      </Views>
+      <Meta
+        specs={[
+          ["no button", "the OS title bar has a close button: macOS, Windows, most Linux desktops"],
+          ["button", "no OS close button, or not known · IconButton 28, as before"],
+          ["right padding", <><span className="tok">--tasty-plugins-header-pad-right</span> 15 inside the 1px border in both: whatever ends the header, the button or the Installed filter, stands 16 from the window's outer edge</>],
+          ["filter to button", "16 (header gap 8 + space-sm 8) · with no button the extra 8 goes too"],
+          ["without the filter", "Attention and Add plugin end at the tabs; nothing takes the button's place"],
+          ["change while open", "when the title bar comes or goes, the button follows"],
+        ]}
+        tokens={[{ tok: "--tasty-plugins-header-pad-right", use: "15 — to the button or the filter" }, { tok: "--tasty-space-sm", use: "filter to button, with the header gap" }]} />
+    </Spec>
+  );
+}
+
+export { AddCancelSpec, HeaderCloseSpec };

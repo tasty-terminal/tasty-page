@@ -1,7 +1,7 @@
 // Browser tests for the plugins window (vendor/ui_kits/terminal/overlays/plugins_window.jsx): the Add plugin tab shows
-// Cancel only while there is something to cancel, Cancel empties the tab and gives focus to the path field, and the
-// action bar keeps one height. They drive the gallery's live window on Overlays > Windows and need the build (npm run
-// build) and Chromium (playwright-core's, or CHROMIUM_PATH).
+// Cancel only while there is something to cancel, Cancel empties the tab and gives focus to the path field, the action
+// bar keeps one height, and the header has its own close button only with no OS one. They drive the gallery's live
+// window on Overlays > Windows and need the build (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -98,5 +98,27 @@ test("while an add runs Cancel stays, disabled, even with the path deleted", { t
     await add.field.fill("", { timeout: 800 });
     const busy = await add.bar.evaluate((el) => ({ text: el.textContent, off: el.querySelector("button")?.disabled }));
     assert.deepEqual(busy, { text: "Adding…Cancel", off: true });
+  });
+});
+
+test("the header has its own close button only with no OS one, and what ends it stands 16 from the window's edge", { timeout: PAGE_MS }, async () => {
+  await withPage(async (page) => {
+    for (const [group, closes] of [["os", 0], ["own", 1]]) {
+      for (const tab of ["installed", "attention", "add"]) {
+        const view = page.locator(`[data-view="plugins-header-${group}-close-${tab}"]`);
+        await view.scrollIntoViewIfNeeded();
+        await view.locator("[data-plugins-window]").waitFor({ state: "attached" });
+        const at = await view.locator("[data-plugins-window]").evaluate((win) => {
+          const right = win.getBoundingClientRect().right;
+          const gap = (el) => el && right - el.getBoundingClientRect().right;
+          const close = win.querySelector('[aria-label="Close"]');
+          const filter = win.querySelector('input[placeholder^="Filter"]')?.closest(".tasty-input");
+          return { closes: win.querySelectorAll('[aria-label="Close"]').length, close: gap(close), filter: gap(filter) };
+        });
+        assert.equal(at.closes, closes, `${group} · ${tab}: close buttons`);
+        if (closes) assert.equal(at.close, 16, `${group} · ${tab}: the button's right gap`);
+        else if (tab === "installed") assert.equal(at.filter, 16, "the filter's right gap with no button");
+      }
+    }
   });
 });

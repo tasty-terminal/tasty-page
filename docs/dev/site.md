@@ -190,7 +190,7 @@
 - 다음 단계는 같은 조건과 3분 제한으로 [`scripts/reduce-keys.test.mjs`](../../scripts/reduce-keys.test.mjs)를 실행한다. 모션 감소 설정을 켠 상태와 기본 상태에서 Tools 메뉴를 열었을 때의 포커스와 첫 ↓ 입력, 갤러리 방 크기가 바뀔 때의 메뉴 크기 조정을 확인한다. 모션 감소 설정에서는 메뉴가 포커스를 받는 순간의 ↓ 입력과 Columns 선택기의 첫 Tab·Esc 동작도 확인한다. 세부 판정은 시험 파일에 있다.
   랜딩 검색의 포커스는 [`searchCloseFocus`](../../scripts/reduce-keys.test.mjs#L203)와 [`searchTabFocus`](../../scripts/reduce-keys.test.mjs#L263)에서 확인한다.
 - 다음 단계는 같은 조건과 3분 제한으로 [`scripts/menu-submenu.test.mjs`](../../scripts/menu-submenu.test.mjs)를 실행한다. 갤러리의 실제 메뉴에서 서브메뉴가 포인터·클릭·키로 열리고 접히는 동작과 창 가장자리에서의 위치를 확인한다. 세부 판정은 시험 파일에 있다.
-- 다음 단계는 같은 조건과 3분 제한으로 [`scripts/plugins-add.test.mjs`](../../scripts/plugins-add.test.mjs)를 실행한다. 갤러리의 플러그인 창에서 취소 버튼이 보이는 조건, 취소 뒤의 포커스, 액션 바 높이를 확인한다. 세부 판정은 시험 파일에 있다.
+- 다음 단계는 같은 조건과 3분 제한으로 [`scripts/plugins-add.test.mjs`](../../scripts/plugins-add.test.mjs)를 실행한다. 갤러리의 플러그인 창에서 취소 버튼이 보이는 조건, 취소 뒤의 포커스, 액션 바 높이, 헤더 닫기 버튼의 두 상태를 확인한다. 세부 판정은 시험 파일에 있다.
 - 마지막 단계는 같은 조건과 5분 제한으로 [`scripts/landing-drawer.test.mjs`](../../scripts/landing-drawer.test.mjs)를 실행한다. 700px 이하 랜딩 창의 사이드바 서랍을 확인한다. 세부 판정은 시험 파일에 있다.
   키 포커스를 가진 팝업 아래 랜딩 창의 그림은 [`popupKeyFocus`](../../scripts/landing-drawer.test.mjs#L1269)와 [`searchUnderWindow`](../../scripts/landing-drawer.test.mjs#L1303)에서, 검색 바와 그 터미널의 키 포커스 그림은 [`searchKeyFocus`](../../scripts/landing-drawer.test.mjs#L1340)에서 확인한다.
 - 다섯 브라우저 시험은 정적 서버와 Chromium 탐색에 [`scripts/lib/browser-test.mjs`](../../scripts/lib/browser-test.mjs)를 함께 쓴다.
