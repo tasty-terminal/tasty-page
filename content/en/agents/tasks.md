@@ -493,6 +493,8 @@ Use this `command` in a task to run the saved `check@1` in the same workspace. T
 
 To repeat the call, set `until` and `max_iterations` in the command’s `repeat` field. If the condition is still false at the limit, the result includes `exhausted: true`. For a list, use `"foreach":{"field":"paths","item":"path","concurrency":2}` instead. Each child receives one element of `paths` as `path`. Up to two run at once. Results follow input order.
 
+With the default `strict` setting, a failed item makes the call fail after the other items finish. Check `tasks[].child_results` in `workflow-report` for each run ID and its errors. To handle partial failure in the next task, set `"collect":"settled"` inside `foreach`. Each item includes `state`, `outputs`, `output_missing` and `errors` in input order. For large outputs use `"collect":"references"` to omit the output payload and read individual results with `tasty agent workflow-report w:<run_id>`. In both modes the next task decides whether the batch passed.
+
 To use a directory created by an earlier task, set `"input_mapping":{"cwd":"/dir"}` on a `run` task or a task that opens a new agent session. The input field `dir` supplies the working directory at execution time.
 
 ## Waiting for a person's answer

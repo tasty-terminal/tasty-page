@@ -495,6 +495,8 @@ tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 
 繰り返すには、コマンドの `repeat` に条件 `until` と上限 `max_iterations` を指定します。上限に達しても条件を満たさない場合、結果に `exhausted: true` が入ります。リストには代わりに `"foreach":{"field":"paths","item":"path","concurrency":2}` を指定します。`paths` の各要素を `path` として渡し、最大 2 件を同時に実行します。結果は入力順に返ります。
 
+既定の `strict` では、一つでも失敗すると残りを処理した後に呼び出しが失敗します。`workflow-report` の `tasks[].child_results` で実行 ID とエラーを確認できます。部分的な失敗を次のタスクで扱うには、`foreach` に `"collect":"settled"` を指定します。各項目の `state`、`outputs`、`output_missing`、`errors` を入力順に受け取ります。出力が大きい場合は `"collect":"references"` で出力本体を省き、`tasty agent workflow-report w:<run_id>` で必要な結果を取得します。どちらも次のタスクで成否を判断します。
+
 先行タスクが作成したフォルダーを使うには、`run` タスクまたは新しいエージェントセッションを開くタスクに `"input_mapping":{"cwd":"/dir"}` を指定します。実行時に入力の `dir` を作業フォルダーとして使います。
 
 ## 人の応答を待つ

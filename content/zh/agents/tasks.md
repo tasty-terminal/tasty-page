@@ -495,6 +495,8 @@ tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 
 如需重复调用，请在命令的 `repeat` 中设置条件 `until` 和次数上限 `max_iterations`。达到上限时若条件仍未满足，结果会包含 `exhausted: true`。处理列表时，改用 `"foreach":{"field":"paths","item":"path","concurrency":2}`。每次将 `paths` 中的一个元素作为 `path` 传入，最多同时运行两项，并按输入顺序返回结果。
 
+默认的 `strict` 模式下，如果有项目失败，调用会在其他项目处理完毕后失败。可在 `workflow-report` 的 `tasks[].child_results` 中查看运行 ID 和错误。若要在后续任务中处理部分失败，请在 `foreach` 中设置 `"collect":"settled"`，按输入顺序获取每项的 `state`、`outputs`、`output_missing` 和 `errors`。输出较大时，可用 `"collect":"references"` 省略输出正文，再用 `tasty agent workflow-report w:<run_id>` 查询所需结果。这两种模式都由后续任务判断是否成功。
+
 要使用前序任务创建的目录，请为 `run` 任务或打开新智能体会话的任务设置 `"input_mapping":{"cwd":"/dir"}`。执行时会使用输入中的 `dir` 作为工作目录。
 
 ## 等待人工回复

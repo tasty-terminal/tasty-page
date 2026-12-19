@@ -494,6 +494,8 @@ tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
 
 조건을 만족할 때까지 반복하려면 명령에 `repeat`로 `until` 조건과 `max_iterations`를 지정하세요. 횟수를 다 써도 조건이 거짓이면 결과에 `exhausted: true`가 담깁니다. 목록을 처리하려면 대신 `"foreach":{"field":"paths","item":"path","concurrency":2}`를 넣으세요. `paths`의 원소를 각각 `path`로 넘겨 한 번에 최대 두 개를 실행하고 결과를 입력 순서로 돌려줍니다.
 
+기본값인 `strict`에서는 항목 하나가 실패하면 나머지 항목까지 처리한 뒤 호출이 실패합니다. `workflow-report`의 `tasks[].child_results`에서 각 항목의 실행 ID와 오류를 확인하세요. 실패한 항목도 다음 작업에서 처리하려면 `foreach` 안에 `"collect":"settled"`를 넣으세요. 각 항목의 `state`, `outputs`, `output_missing`, `errors`가 입력 순서로 전달됩니다. 출력이 크면 `"collect":"references"`로 출력 본문을 빼고, 필요한 항목만 `tasty agent workflow-report w:<run_id>`로 조회하세요. 두 방식 모두 후속 작업에서 성공 여부를 판단합니다.
+
 앞 작업이 만든 경로를 쓰려면 `run` 작업이나 새 에이전트 세션을 여는 작업에 `"input_mapping":{"cwd":"/dir"}`를 지정하세요. 실행할 때 입력의 `dir` 값을 작업 폴더로 사용합니다.
 
 ## 사람의 답 기다리기
