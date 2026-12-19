@@ -1,4 +1,4 @@
-<!-- source-hash: cd17a472b583 -->
+<!-- source-hash: 99067a864910 -->
 <a id="タスク-dag"></a>
 
 <a id="タスクの順序管理dag"></a>
@@ -298,7 +298,7 @@ tasty agent workflow-report m:review-loop --include-raw         # 標準出力�
 
 ## 進行状況を見る
 
-一覧で **要対応** を選ぶと、入力待ち、結果不明、進行不能、フォールバックで復旧しなかった失敗が表示されます。`tasty agent workflow-list` の `attention` でタスク ID を確認できます。親の `workflow-report` には子の実行も含まれます。
+一覧で **要対応** <!-- en: Needs attention --> を選ぶと、入力待ち、結果不明、進行不能、フォールバックで復旧しなかった失敗が表示されます。`tasty agent workflow-list` の `attention` でタスク ID を確認できます。親の `workflow-report` には子の実行で対応が必要なタスクも表示されます。
 
 一覧とタスクの詳細には待機時間と実行時間が別々に表示されます。子の実行中、親タスクは待機します。並列実行が重なる時間は全体で一度だけ数えます。スクリプト内で報告されなかった待機は実行時間に含まれます。記録がない時間は未計測と表示されます。
 

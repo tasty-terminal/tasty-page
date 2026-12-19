@@ -1,4 +1,4 @@
-<!-- source-hash: cd17a472b583 -->
+<!-- source-hash: 99067a864910 -->
 <a id="任务-dag"></a>
 
 <a id="任务顺序管理dag"></a>
@@ -298,7 +298,7 @@ tasty agent workflow-report m:review-loop --include-raw         # 同时包含�
 
 ## 查看进度
 
-选择 **需要处理** 可查看等待输入、结果未知、无法继续和回退未能恢复的失败任务。可在 `tasty agent workflow-list` 的 `attention` 中找到任务 ID。父工作流的 `workflow-report` 也包含子工作流中需要处理的任务。
+选择 **需要处理** <!-- en: Needs attention --> 可查看等待输入、结果未知、无法继续和回退未能恢复的失败任务。可在 `tasty agent workflow-list` 的 `attention` 中找到任务 ID。父工作流的 `workflow-report` 也包含子工作流中需要处理的任务。
 
 运行列表和任务详情分别显示等待时间和执行时间。子工作流运行时，父任务处于等待状态。并行执行重叠的时间只计算一次。脚本内部未报告的等待计入执行时间。缺少记录的时段显示为未计时。
 

@@ -1,4 +1,4 @@
-<!-- source-hash: cd17a472b583 -->
+<!-- source-hash: 99067a864910 -->
 <a id="task-dag"></a>
 
 <a id="task-workflows-dag"></a>
@@ -298,7 +298,7 @@ Find the workflow ID with `tasty agent workflow-list`. Earlier runs that were re
 
 ## Watching progress
 
-Select **Needs attention** to find tasks waiting for input, unknown outcomes, blocked tasks and failures with no successful fallback. The `attention` list in `tasty agent workflow-list` gives their task IDs. A parent’s `workflow-report` includes items from child runs.
+Select **Needs attention** to find tasks waiting for input, unknown outcomes, blocked tasks and failures with no successful fallback. The `attention` list in `tasty agent workflow-list` gives their task IDs. The parent’s `workflow-report` also lists tasks in child runs that need attention.
 
 Run rows and task details show waiting and execution separately. A parent task waits while its child runs. The run counts overlapping execution once. Waiting inside a script counts as execution unless the script reports the wait. Missing timing data appears as unmeasured.
 
