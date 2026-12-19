@@ -3,6 +3,7 @@ import { MenuItem, Input, Select, Switch, Checkbox, Button, IconButton, Tag, Kbd
 import { Stage } from "./specimen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { AttachConnectionsSection } from "./settings-attach-section.jsx";
+import { ToolsMenu, toolsItems } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
 import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { useBannerMoreMenu, useBannerAffordance, BannerDismiss, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
@@ -593,28 +594,43 @@ function DownloadRunLargeFrame({ name = "build-artifacts.tar.gz", size = "3.2 Mi
   );
 }
 
-// ── Tools menu — as wide as its longest row (160 to 240), on the top edge of the sidebar Tools button, no scrim ──
+// ── Tools menu — the kit's own menu over a faux sidebar's Tools button, no scrim ──
 // The menu's bottom sits on the button's top edge (gap 0) and its left on the button's left edge, as the kit places it.
-// builtin / active (2026-11-10): the graph page reuses this frame for the child graph entry.
-const TOOLS_MENU_BUILTIN = ["Command palette…", "Listening ports…", "Remote connections…", "Presets", "Tutorial…", "Workflows", "Open child graph", "Open File…", "Display windows…", "Screenshot queue…"];
-function ToolsMenuFrame({ builtin = TOOLS_MENU_BUILTIN, active, height = 400 }) {
-  const plugin = ["Clipboard Viewer", "Git"];
+// active: the label of the marked row, in the menu or in its submenu. open: the marked row is a parent with its submenu
+// open and no row in it marked, as the pointer opens it. hostRuns as the kit's. height and width are the room both boxes take.
+function toolsPath(label, items = toolsItems()) {
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].label === label && !items[i].separator) return [i];
+    const inner = items[i].items ? toolsPath(label, items[i].items) : null;
+    if (inner) return [i, ...inner];
+  }
+  return null;
+}
+function ToolsMenuFrame({ active, open = false, hostRuns = null, side = "left", height = 440, width = "100%", theme }) {
+  const boxRef = React.useRef(null);
+  const btnRef = React.useRef(null);
+  const [anchor, setAnchor] = React.useState(null);
+  // The anchor and the room are in the box's inner coordinates, where the menu is placed.
+  React.useEffect(() => {
+    const el = boxRef.current, b = btnRef.current;
+    const box = el.getBoundingClientRect(), r = b.getBoundingClientRect();
+    const x0 = box.left + el.clientLeft, y0 = box.top + el.clientTop;
+    setAnchor({ top: r.top - y0, bottom: r.bottom - y0, left: r.left - x0, right: r.right - x0, width: r.width, height: r.height });
+  }, []);
+  const room = () => ({ top: 0, left: 0, right: boxRef.current.clientWidth, bottom: boxRef.current.clientHeight });
+  const path = (active && toolsPath(active)) || [];
   return (
-    <div style={{ position: "relative", width: "100%", height, borderRadius: "var(--tasty-radius)", overflow: "hidden",
+    <div ref={boxRef} inert="" {...(theme ? { "data-theme": theme } : {})} style={{ position: "relative", width, height, borderRadius: "var(--tasty-radius)", overflow: "hidden", pointerEvents: "none",
       border: "1px solid var(--tasty-border-default)", background: "var(--tasty-bg-app)" }}>
       {/* faux sidebar with a Tools button at the bottom */}
-      <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 150, background: "var(--tasty-bg-sidebar)",
-        borderRight: "1px solid var(--tasty-separator)", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "var(--tasty-space-sm)" }}>
-        <Button variant="ghost" size="sm" block ground="active" leadingIcon={ic.tools} style={{ justifyContent: "flex-start", background: "var(--tasty-surface-active)" }}>Tools</Button>
+      <div style={{ position: "absolute", top: 0, bottom: 0, [side]: 0, width: 150, background: "var(--tasty-bg-sidebar)",
+        [side === "left" ? "borderRight" : "borderLeft"]: "1px solid var(--tasty-separator)", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "var(--tasty-space-sm)" }}>
+        <div ref={btnRef}>
+          <Button variant="ghost" size="sm" block ground="active" leadingIcon={ic.tools} style={{ justifyContent: "flex-start", background: "var(--tasty-surface-active)" }}>Tools</Button>
+        </div>
       </div>
-      {/* the menu, anchored above the button */}
-      <div role="menu" aria-label="Tools" style={{ position: "absolute", left: "var(--tasty-space-sm)", bottom: "calc(var(--tasty-space-sm) + var(--tasty-button-height-sm))", width: "max-content", minWidth: "var(--tasty-tools-menu-min-width)", maxWidth: "var(--tasty-tools-menu-max-width)", boxSizing: "border-box", whiteSpace: "nowrap",
-        background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)",
-        borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-popup-content-margin)", boxShadow: "var(--tasty-shadow-popover)" }}>
-        {builtin.map((l) => <MenuItem key={l} label={l} active={l === active} />)}
-        <MenuItem separator />
-        {plugin.map((l) => <MenuItem key={l} label={l} />)}
-      </div>
+      {anchor && <ToolsMenu anchor={anchor} bounds={room} hostRuns={hostRuns} takeFocus={false} active={path} open={open ? path.length : Math.max(0, path.length - 1)}
+        onClose={() => {}} onAction={() => {}} />}
     </div>
   );
 }
@@ -3477,4 +3493,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { FpRow, TOOLS_MENU_BUILTIN, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };

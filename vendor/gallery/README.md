@@ -27,7 +27,7 @@ The 15 URLs do not change, so `/design/gallery/<key>/` keeps its current path. E
 | Components | Components | `components` | Buttons, Badge, Tag, Kbd, form controls, Tab, TreeRow, MenuItem, feedback, CenterState, HelpHint, Tooltip, hint text, Table, ListCtrl, Scrollbar |
 | Overlays | Dialogs | `overlays-dialogs` | Scrim and frame, scrim over each ground, approval, convert, file handler, preset, markdown open, rename, category, transfer, info modal, script confirm, delete permanently |
 | Overlays | Windows | `overlays-windows` | Palette, ports, remote, remote attach, file picker, settings, settings bars and toolbars, permissions, plugins window, settings file and save slots, scripts, git viewer, clipboard, notifications, capture region select, move and resize, preset editor |
-| Overlays | Popups and menus | `overlays-popups` | Tools menu, fallback context menu, search bar, switch overlays, modifier hints, categories, notice column, opaque mode over a page |
+| Overlays | Popups and menus | `overlays-popups` | Tools menu, menu body and submenus, fallback context menu, search bar, switch overlays, modifier hints, categories, notice column, opaque mode over a page |
 | Overlays | Banners | `overlays-banners` | Banner family and its instances |
 | Overlays | Tutorial | `overlays-tutorial` | Marker, callout, topic list, composite |
 | Shell | Layouts | `layouts` | Sidebar, the bar reopen button, the landing's sidebar drawer at 700px and below (site only), tab strip, list idioms, tiers, divider, surface focus on every kind, attention, move source, display window, loading, notification summary, status bar, title bar |

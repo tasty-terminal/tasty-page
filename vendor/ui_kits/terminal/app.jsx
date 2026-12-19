@@ -424,8 +424,9 @@ function App() {
 
   // Tools menu dispatch — mirrors tools_menu.rs: built-ins open their popup
   // (CenteredFocused); Presets opens a separate window; plugin tools fire events.
-  // TOOLS_RUNNABLE names the rows runTool answers; the kit has no Tutorial, Workflows, child graph or file picker
-  // window here, so those rows draw disabled (ToolsMenu hostRuns). Display windows… opens the Display windows popup. Screenshot
+  // TOOLS_RUNNABLE names the rows runTool answers; the kit has no Setup, Tutorial, Workflows, child graph or file picker
+  // window here, so those rows draw disabled (ToolsMenu hostRuns). Display windows… (in the Display windows submenu) opens the
+  // Display windows popup; New display window draws disabled, since the kit draws one window. Screenshot
   // queue… draws disabled too: the kit keeps no screenshot queue.
   const runTool = (id) => {
     setToolsAnchor(null);

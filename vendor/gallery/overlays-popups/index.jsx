@@ -7,10 +7,14 @@ import { ToolsMenu } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { GalleryNoticeColumn } from "./notice-column.jsx";
 import { GalleryWebviewOpaque } from "./opaque-over-page.jsx";
 import { GalleryToastOverPage } from "./toast-over-page.jsx";
-import { GroundThemes as PGroundThemes, GroundCap as PGroundCap, ToolsMenuFrame, SearchBarFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, ic, CatMenu, catIc, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS } from "../parts/overlay-frames.jsx";
+import { GroundThemes as PGroundThemes, GroundCap as PGroundCap, ToolsMenuFrame, SearchBarFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, ic, CatMenu, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS } from "../parts/overlay-frames.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
-import { RemoteRowMenuItems } from "../../ui_kits/terminal/overlays/remote_row.jsx";
+import { RemoteRowMenuItems, remoteRowMenu } from "../../ui_kits/terminal/overlays/remote_row.jsx";
 import { FallbackMenuSection } from "./fallback-menu.jsx";
+import { MenuBodySection } from "./menu-body.jsx";
+import { Sidebar } from "../../ui_kits/terminal/chrome.jsx";
+import { SidebarMenuFrame, sidebarMenu } from "../../ui_kits/terminal/overlays/sidebar_context_menu.jsx";
+import { MenuRows } from "../../ui_kits/terminal/overlays/menu_body.jsx";
 
 // Tasty Gallery — Overlays · Popups & menus (anchored, no scrim)
 // One of the five Overlays sub-pages (dialogs · windows · popups · banners · tutorial). Frame components are shared from
@@ -23,6 +27,7 @@ import { FallbackMenuSection } from "./fallback-menu.jsx";
 
 const NAV = [
   { id: "tools", label: "Tools menu" },
+  { id: "menu-body", label: "Menu body and submenu" },
   { id: "fallback", label: "Fallback context menu" },
   { id: "search", label: "Search bar" },
   { id: "switch", label: "Switch-number overlay" },
@@ -89,15 +94,38 @@ function ModHintHoldDemo() {
   );
 }
 
+// The kit's own sidebar with categories on: a right-click opens its menu at the pointer, over the page. The sidebar keeps
+// its focus while the menu takes the keys.
+const SIDE_WS = [{ id: "prod", name: "prod", status: "run", notif: 0 }, { id: "scratch", name: "scratch", status: "idle", notif: 0 }, { id: "api", name: "api", status: "idle", notif: 0 }];
+const SIDE_CATS = [
+  { id: "normal", reserved: true, collapsed: false, workspaces: SIDE_WS.slice(0, 2) },
+  { id: "services", name: "Services", collapsed: false, workspaces: SIDE_WS.slice(2) },
+  { id: "archived", name: "Archived", collapsed: true, workspaces: [] },
+];
+function SidebarMenuLiveDemo() {
+  const [ws, setWs] = React.useState("prod");
+  const nothing = () => {};
+  return (
+    <div data-sidebar-menu-live="" style={{ height: "var(--tasty-size-400)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+      <Sidebar workspaces={SIDE_WS} activeWs={ws} onWs={setWs} categories={SIDE_CATS} collapsible={false} onSettings={nothing} onPlugins={nothing} onTools={nothing} onNotifications={nothing} />
+    </div>
+  );
+}
+
+// Both themes side by side, each on its own ground.
+const BothThemes = ({ children }) => (
+  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>{["mocha", "latte"].map((t) => <React.Fragment key={t}>{children(t)}</React.Fragment>)}</div>
+);
+
 // The kit's own Tools menu in a room with fixed host chrome across its top, as the landing's site header: the button
 // sits just under the band, so the menu, opened above it at its own height, would start above the room. It is moved
 // down to the room's top edge (and over the button), as the app's clamp_to_screen moves it inside the window. The
 // band and the room are in this box's coordinates, which the menu takes as its anchor and bounds. A frame is a
 // picture, so it is inert: the menu takes no focus and no keys, and it mounts with takeFocus off so it calls no focus().
 // With hostRuns, the same room with no band and the button low in it: the menu opens above the button, and the rows
-// the host cannot run draw disabled (here the landing's list, which has no Tutorial, Workflows, child graph or file
-// picker window).
-const TM_ROOM = { w: 360, h: 420, band: 56, btnTop: 60, btnH: 24 };
+// the host cannot run draw disabled (here the landing's list, which has no display window, Setup, Tutorial, Workflows,
+// child graph or file picker window).
+const TM_ROOM = { w: 360, h: 448, band: 56, btnTop: 60, btnH: 24 };
 // With roomRight, the room the host passes ends left of the box's right edge, narrower than the menu: the menu is
 // drawn at the room's width, as the app draws a popup at the size clamp_to_screen leaves it.
 function ToolsMenuInRoomFrame({ band = TM_ROOM.band, btnTop = TM_ROOM.btnTop, hostRuns = null, roomRight = TM_ROOM.w }) {
@@ -162,7 +190,7 @@ function ToolsMenuLiveDemo() {
         </div>
         {anchor && <ToolsMenu anchor={anchor} bounds={room} onClose={close} onAction={close} />}
       </div>
-      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>case 1 · scroll the page until the demo is near the top of the screen · click Tools · ↓ ↑ Tab Shift+Tab mark rows · press Shift+Tab to mark the last row · make the browser window about 300px tall → menu scrolls as needed to keep the marked row in view · Enter or Space runs the marked row · case 2 · click Tools · press Shift+Tab to mark Git · wheel-scroll the menu until Git is fully out of view · press and hold Enter or Space → menu scrolls to show Git and nothing runs · keep holding the key → menu stays open and nothing runs · release the key and press Enter or Space again → menu closes and focus returns to the Tools button · keep holding the key, then release it → menu stays closed · case 3 · click Tools · press Space before marking a row → list stays put · Esc closes</span>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>case 0 · move the pointer onto Display windows → its submenu opens beside it · move across the rows below to the submenu → it stays open · Esc → only the submenu folds · Esc again → menu closes · case 1 · scroll the page until the demo is near the top of the screen · click Tools · ↓ ↑ Tab Shift+Tab mark rows · press Shift+Tab to mark the last row · make the browser window about 300px tall → menu scrolls as needed to keep the marked row in view · Enter or Space runs the marked row · case 2 · click Tools · press Shift+Tab to mark Git · wheel-scroll the menu until Git is fully out of view · press and hold Enter or Space → menu scrolls to show Git and nothing runs · keep holding the key → menu stays open and nothing runs · release the key and press Enter or Space again → menu closes and focus returns to the Tools button · keep holding the key, then release it → menu stays closed · case 3 · click Tools · press Space before marking a row → list stays put · Esc closes</span>
     </div>
   );
 }
@@ -201,34 +229,57 @@ function SearchBarLiveDemo() {
   );
 }
 
+// The categories the sidebar menu frames use: the reserved normal one and two of the user's. The row sits in Project A.
+const CATS = [{ id: "normal", name: "normal", reserved: true }, { id: "services", name: "Services" }, { id: "project-a", name: "Project A" }];
+const WS_LOCAL = { kind: "workspace", ws: {}, cat: CATS[2] };
+const REMOTE_MENU = remoteRowMenu({ state: "connected", categories: ["Workspaces", "Services"] });
+const REMOTE_MOVE = REMOTE_MENU.findIndex((it) => it.items);
+
 function Page() {
   return (
     <>
 <Section id="tools" title="Tools menu">
         <Spec id="tools-menu-anchored-no-scrim" title="Tools menu — anchored, no scrim"
-          when={<>A popup anchored <b>above</b> the sidebar Tools button (left-aligned to it). Unlike the modal layer this is a lightweight menu — <b>no scrim</b>, dismisses on outside click or <Kbd keys="Esc" />. Built-in entries first, in this fixed order — <b>Command palette… · Listening ports… · Remote connections… · Presets · Tutorial… · Workflows · Open child graph · Open File… · Display windows… · Screenshot queue…</b> — then a separator, then <b>plugin-contributed</b> tools in manifest <code>order</code> (Clipboard Viewer 100 · Git 130). Every label that opens a further window ends in the single ellipsis character <code>…</code>, never three periods. <b>Width (2026-10-07)</b>: the menu is as wide as its longest row (label + <span className="tok">--tasty-menu-item-padding-x</span> both sides + the 4 ring + border), never narrower than <b>160</b> and never wider than <b>240</b>; a label past 240 ellipsizes at its <b>end</b>. This covers translated labels without a per-locale width.</>}>
+          when={<>A popup anchored <b>above</b> the sidebar Tools button (left-aligned to it). Unlike the modal layer this is a lightweight menu — <b>no scrim</b>, dismisses on outside click or <Kbd keys="Esc" />. Built-in entries first, in this fixed order — <b>Command palette… · Display windows · Listening ports… · Remote connections… · Presets · Setup… · Tutorial… · Workflows · Open child graph · Open File… · Screenshot queue…</b> — then a separator, then <b>plugin-contributed</b> tools in manifest <code>order</code> (Clipboard Viewer 100 · Git 130). <b>Display windows</b> is a parent: <b>New display window</b> and <b>Display windows…</b> sit in its submenu, in that order, and only there. Every label that opens a further window ends in the single ellipsis character <code>…</code>, never three periods; a parent takes none, since it only opens its submenu. The rows, the submenu, the pointer and the keys are one <b>shared menu body</b> with the fallback context menu (see Menu body and submenu below). <b>Width (2026-10-07)</b>: the menu is as wide as its longest row (label + <span className="tok">--tasty-menu-item-padding-x</span> both sides + the 4 ring + border), never narrower than <b>160</b> and never wider than <b>240</b>; a label past 240 ellipsizes at its <b>end</b>. This covers translated labels without a per-locale width.</>}>
           <Stage variant="solo center"><ToolsMenuFrame /></Stage>
           <Stage variant="solo center"><ToolsMenuLiveDemo /></Stage>
           <Meta
-            specs={[["width", <>fit content · height capped → rows scroll, add occupied scrollbar width to fit before clamp · min 160 <span className="tok">--tasty-tools-menu-min-width</span> · max 240 <span className="tok">--tasty-tools-menu-max-width</span></>], ["overflow", "end ellipsis past max"], ["anchor", "above Tools button · left edges aligned · 0px gap"], ["kept in room", "as the app's clamp_to_screen · top in [room top, room bottom − height] · left in [room left, room right − width] · room narrower than the menu → room width, labels end in … · menu taller than the room → room height, rows scroll · room = window, or what host passes as bounds (the part its fixed chrome leaves)"], ["anchor and size", "anchor stays where the button was when the menu opened · window resize or host bounds change → refit the menu from its full size to the current room · menu grows back as the room grows · refit to a shorter room → menu scrolls just enough to show the row marked by a key, keeping its mark and focus and the page in place · no marked row → menu keeps its scroll position on refit"], ["key scrolling", "key marks a row → menu scrolls just enough to show the whole row · page stays put"], ["wheel scrolling", "wheel scrolls rows and leaves the mark in place · marked row fully out of view → first Enter or Space shows the whole row and runs nothing"], ["rows", "28px MenuItem, no icons"], ["built-in", "8 — fixed order"], ["inner ring", <>4 · <span className="tok">--tasty-popup-content-margin</span></>], ["scrim", "none"], ["dismiss", <>outside click · <span className="ic">Esc</span></>], ["palette opened", <>the user opens the palette with the menu open (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) → the menu closes first, then the palette opens · a palette an agent or the system opens leaves the menu open</>], ["open", "Menu takes keyboard input · no row marked"], ["Down · Tab", "Unmarked → first runnable row · then next runnable row · stop at last"], ["Up · Shift+Tab", "Unmarked → last runnable row · then previous runnable row · stop at first"], ["runnable rows", "Disabled plugin tools are never marked · a host (kit demo, landing) passes the rows it can run; the others draw disabled, as in the host-rows view"], ["keys", "Enter or Space → do nothing if no row is marked, show the whole row if fully out of view, or run it if any part is in view · only a new press acts, repeats while holding Enter or Space do nothing · Esc → close menu"], ["marked row", "MenuItem keyboard-active fill and inks · no focus ring · pointer tints others"]]}
+            specs={[["width", <>fit content · height capped → rows scroll, add occupied scrollbar width to fit before clamp · min 160 <span className="tok">--tasty-tools-menu-min-width</span> · max 240 <span className="tok">--tasty-tools-menu-max-width</span></>], ["overflow", "end ellipsis past max"], ["anchor", "above Tools button · left edges aligned · 0px gap"], ["kept in room", "as the app's clamp_to_screen · top in [room top, room bottom − height] · left in [room left, room right − width] · room narrower than the menu → room width, labels end in … · menu taller than the room → room height, rows scroll · room = window, or what host passes as bounds (the part its fixed chrome leaves)"], ["anchor and size", "anchor stays where the button was when the menu opened · window resize or host bounds change → refit the menu from its full size to the current room · menu grows back as the room grows · refit to a shorter room → menu scrolls just enough to show the row marked by a key, keeping its mark and focus and the page in place · no marked row → menu keeps its scroll position on refit"], ["key scrolling", "key marks a row → menu scrolls just enough to show the whole row · page stays put"], ["wheel scrolling", "wheel scrolls rows and leaves the mark in place · marked row fully out of view → first Enter or Space shows the whole row and runs nothing"], ["rows", "28px MenuItem, no icons"], ["built-in", "11 rows, fixed order · the 2nd is the parent Display windows, with 2 rows in its submenu"], ["submenu", "same width limits and end ellipsis as the menu · sized by its own rows alone, and the menu by its first-level rows alone"], ["inner ring", <>4 · <span className="tok">--tasty-popup-content-margin</span></>], ["scrim", "none"], ["dismiss", <>outside click · <span className="ic">Esc</span></>], ["palette opened", <>the user opens the palette with the menu open (<span className="ic">Ctrl+Shift+P</span>, <span className="ic">Alt+Shift+P</span> off macOS, <span className="ic">Cmd+Shift+P</span> on macOS) → the menu closes first, then the palette opens · a palette an agent or the system opens leaves the menu open</>], ["open", "Menu takes keyboard input · no row marked"], ["Down · Tab", "Unmarked → first runnable row · then next runnable row · from the last, back to the first"], ["Up · Shift+Tab", "Unmarked → last runnable row · then previous runnable row · from the first, on to the last"], ["runnable rows", "Disabled plugin tools are never marked · a host (kit demo, landing) passes the rows it can run; the others draw disabled, as in the host-rows view · a parent is off when no row in its submenu can run"], ["keys", "Enter or Space → do nothing if no row is marked, show the whole row if fully out of view, or run it if any part is in view · only a new press acts, repeats while holding Enter or Space do nothing · Esc → fold an open submenu, else close the menu"], ["marked row", "MenuItem keyboard-active fill and inks · no focus ring · follows the pointer and the keys, no other row is tinted but the parent of an open submenu"]]}
             tokens={[{ tok: "--tasty-menu-bg", use: "menu fill", color: "var(--tasty-menu-bg)" }, { tok: "--tasty-menu-border", use: "edge → border-strong", color: "var(--tasty-menu-border)" }, { tok: "--tasty-popup-content-margin", use: "→ space-xs 4" }, { tok: "--tasty-tools-menu-min-width", use: "→ size-160" }, { tok: "--tasty-tools-menu-max-width", use: "→ size-240" }, { tok: "--tasty-shadow-popover", use: "lift" }]} />
           <Views>
-            <View name="tools-menu-keyboard-row" label="Down twice from open → Listening ports… · keyboard-active">
+            <View name="tools-menu-keyboard-row" label="Down three times from open → Listening ports… · keyboard-active">
               <ToolsMenuFrame active="Listening ports…" />
+            </View>
+            <View name="tools-menu-submenu-parent" label="Pointer on Display windows → submenu open, no row in it marked" wide>
+              <BothThemes>{(t) => <ToolsMenuFrame theme={t} width={380} active="Display windows" open />}</BothThemes>
+            </View>
+            <View name="tools-menu-submenu-row" label="In the submenu → New display window marked, the parent keeps the hover tint" wide>
+              <BothThemes>{(t) => <ToolsMenuFrame theme={t} width={380} active="New display window" />}</BothThemes>
+            </View>
+            <View name="tools-menu-submenu-left" label="Right sidebar, no room on the right → submenu opens on the left">
+              <ToolsMenuFrame side="right" width={380} active="New display window" />
+            </View>
+            <View name="tools-menu-submenu-narrow" label="Room 260 wide, no room on either side → submenu moves inside the room, over the menu">
+              <ToolsMenuFrame width={260} active="New display window" />
+            </View>
+            <View name="tools-menu-submenu-host-rows" label="A host that runs only Display windows… of the two → parent on, New display window disabled">
+              <ToolsMenuFrame width={380} active="Display windows…" hostRuns={["palette", "ports", "remote", "presets", "clipboard", "git", "display_windows"]} />
             </View>
             <View name="tools-menu-kept-in-room" label="Button just under fixed host chrome → menu moved down to the room's top edge">
               <ToolsMenuInRoomFrame />
             </View>
             <View name="tools-menu-host-rows" label="A host without some tools' windows → those rows disabled, skipped by keys">
-              <ToolsMenuInRoomFrame band={0} btnTop={380} hostRuns={["palette", "ports", "remote", "presets", "clipboard", "git"]} />
+              <ToolsMenuInRoomFrame band={0} btnTop={412} hostRuns={["palette", "ports", "remote", "presets", "clipboard", "git"]} />
             </View>
             <View name="tools-menu-narrow-room" label="Room 120 wide → menu fills the width, labels end in …">
-              <ToolsMenuInRoomFrame band={0} btnTop={380} roomRight={120} />
+              <ToolsMenuInRoomFrame band={0} btnTop={412} roomRight={120} />
             </View>
           </Views>
           <Note>Plugins extend the list <b>below</b> the separator only — built-in order is fixed. This is a popover, not a dialog: it never dims the app.</Note>
         </Spec>
       </Section>
+
+<MenuBodySection />
 
 <FallbackMenuSection />
 
@@ -376,48 +427,38 @@ function Page() {
         <Spec id="sidebar-context-menu-target-resolves-under-the-cursor" title="Sidebar context menu — target resolves under the cursor"
           when={<>Right-clicking anywhere in the sidebar workspace area opens this menu (no dedicated buttons) — only when <b>Settings › General › Workspace categories (folders)</b> is on. Items resolve to the <b>target under the cursor</b>: empty <b>background</b>, a <b>category header</b>, or a <b>workspace row</b>. The reserved <b>normal</b> category (“Workspaces”) is additive-only — Rename category and Delete category are <b>left out</b>, not disabled: that category can never be renamed or deleted, so a disabled row would only promise a state that never comes. Same <span className="ic">MenuItem</span> + anchored-popup language as the Tools menu.</>}>
           <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 22, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <CatMenu caption="target: background (cwd)">
-              <MenuItem label="New category" icon={catIc.plus} />
-            </CatMenu>
-            <CatMenu caption="target: category header">
-              <MenuItem label="Add workspace" icon={catIc.plus} />
-              <MenuItem separator />
-              <MenuItem label="Rename category" icon={catIc.edit} />
-              <MenuItem label="Delete category" icon={catIc.trash} danger />
-              <MenuItem separator />
-              <MenuItem label="New category" icon={catIc.plus} />
-            </CatMenu>
-            <CatMenu caption="target: reserved (normal)">
-              <MenuItem label="Add workspace" icon={catIc.plus} />
-              <MenuItem separator />
-              <MenuItem label="New category" icon={catIc.plus} />
-            </CatMenu>
-            <CatMenu caption="target: local workspace row">
-              <MenuItem label="Move to category" icon={catIc.move} disabled />
-              <MenuItem label="Workspaces" />
-              <MenuItem label="Services" />
-              <MenuItem separator />
-              <MenuItem label="New category" icon={catIc.plus} />
-              <MenuItem separator />
-              <MenuItem label="Force detach" disabled />
-            </CatMenu>
-            <CatMenu caption="target: local workspace row · served to another client">
-              <MenuItem label="Move to category" icon={catIc.move} disabled />
-              <MenuItem label="Workspaces" />
-              <MenuItem label="Services" />
-              <MenuItem separator />
-              <MenuItem label="New category" icon={catIc.plus} />
-              <MenuItem separator />
-              <MenuItem label="Force detach" />
-            </CatMenu>
+            <CatMenu caption="target: background (cwd)"><MenuRows items={sidebarMenu({ kind: "background" }, CATS)} /></CatMenu>
+            <CatMenu caption="target: category header"><MenuRows items={sidebarMenu({ kind: "category", cat: CATS[1] }, CATS)} /></CatMenu>
+            <CatMenu caption="target: reserved (normal)"><MenuRows items={sidebarMenu({ kind: "category", cat: CATS[0] }, CATS)} /></CatMenu>
+            <CatMenu caption="target: local workspace row"><MenuRows items={sidebarMenu(WS_LOCAL, CATS)} /></CatMenu>
+            <CatMenu caption="target: local workspace row · served to another client"><MenuRows items={sidebarMenu({ ...WS_LOCAL, ws: { attached: true } }, CATS)} /></CatMenu>
+            <CatMenu caption="target: local workspace row · no other category"><MenuRows items={sidebarMenu({ kind: "workspace", ws: {}, cat: CATS[0] }, CATS.slice(0, 1))} /></CatMenu>
           </Stage>
+          <Stage variant="solo center" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+              <span className="g-cap" style={{ color: "var(--tasty-text-muted)" }}>live · right-click a row, a header or the empty part · ↑ ↓ → ← Enter Esc</span>
+              <SidebarMenuLiveDemo />
+            </div>
+          </Stage>
+          <Views>
+            <View name="sidebar-menu-move-to-category" label="Pointer on Move to category → submenu open beside it" wide>
+              <BothThemes>{(t) => (
+                <div data-theme={t} style={{ padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)" }}>
+                  <SidebarMenuFrame items={sidebarMenu(WS_LOCAL, CATS)} w={380} h={130} active={[0]} open={1} />
+                </div>
+              )}</BothThemes>
+            </View>
+            <View name="sidebar-menu-category-marked" label="In the submenu → Services marked, the parent keeps the hover tint">
+              <SidebarMenuFrame items={sidebarMenu(WS_LOCAL, CATS)} w={380} h={130} active={[0, 1]} open={1} />
+            </View>
+          </Views>
           <Meta
-            specs={[["trigger", "right-click, no dedicated button"], ["width", "176px min"], ["background", "New category"], ["category", "Add ws · Rename · Delete · New"], ["reserved", "Add ws · New (additive-only) · Rename / Delete left out, not disabled"], ["workspace", "Move to category (inert header) · targets · New | Force detach (enabled only while this Tasty serves the workspace to another client, otherwise disabled, no reason)"], ["Force detach", "local workspace menus only · not on a mirror (a saved remote row or an agent mirror): no other client can hold one, so the item and its separator are left out, not disabled"], ["targets", "every category except the current one · normal = “Workspaces”"]]}
+            specs={[["trigger", "right-click, no dedicated button"], ["width", "176px min"], ["background", "New category"], ["category", "Add ws · Rename · Delete · New"], ["reserved", "Add ws · New (additive-only) · Rename / Delete left out, not disabled"], ["workspace", "Move to category (parent, opens a submenu) | New | Force detach (enabled only while this Tasty serves the workspace to another client, otherwise disabled, no reason)"], ["Force detach", "local workspace menus only · not on a mirror (a saved remote row or an agent mirror): no other client can hold one, so the item and its separator are left out, not disabled"], ["submenu", "the target categories, and only there · opens on hover or click · drawn, placed and folded by the OS, as this is the OS menu · the frames here show the kit's menu body"], ["targets", "every category except the current one, in category order · normal = “Workspaces” · none → Move to category stays in its place, disabled, and does not open"]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "menu fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-strong", use: "edge", color: "var(--tasty-border-strong)" }, { tok: "--tasty-accent-danger", use: "delete row", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-shadow-popover", use: "lift" }]} />
-          <Note>“Move to category” is an <b>inert header</b> with the target categories listed <b>flat</b> beneath it (current category omitted) — no submenu, because the product draws this menu with the OS-native context menu (2026-10-07). Drag-and-drop reorder stays the primary path; this is the menu fallback. New strings: <code>workspace_category.add_workspace</code> · <code>collapse</code> · <code>expand</code>. Existing: <code>new_category</code> · <code>rename_category</code> · <code>delete_category</code> · <code>move_to_category</code>.</Note>
+          <Note>“Move to category” is a <b>parent row</b>: its submenu holds the target categories (current category omitted), so the menu keeps its length however many categories there are. Every OS menu Tasty opens has submenus (Windows, macOS, GTK). Drag-and-drop reorder stays the primary path; this is the menu fallback. New strings: <code>workspace_category.add_workspace</code> · <code>collapse</code> · <code>expand</code>. Existing: <code>new_category</code> · <code>rename_category</code> · <code>delete_category</code> · <code>move_to_category</code>.</Note>
         </Spec>
         <Spec id="remote-row-context-menu-by-connection-state" title="Saved remote workspace — the row menu by connection state"
-          when={<>A saved remote row's right-click menu is the workspace menu (the OS menu in the app: order, wording, separators and disabled items only) with one <b>connection group</b> and one <b>close group</b> at the end. The connection group is <b>Connect</b> (or <b>Reconnect</b> for a row that had a screen in this run, the popup's word) and <b>Disconnect</b>; each is <b>disabled, not hidden</b>, where it cannot act. When the remote workspace is <b>gone</b> (closed elsewhere in this run, or a connect found it missing: the popup's Remote workspace closed), Connect or Reconnect stays in its place, <b>disabled</b>: the workspace is gone, so it could only fail, and the row's tooltip and popup already give the reason, so the menu adds nothing. (The popup's one button there is Close locally, the same item as this menu's.) That is not kept across a restart: the row comes back not connected with Connect enabled, and a connect that finds the workspace still missing disables it again. The close group names <b>where</b> the closing happens: <b>Close locally</b> takes the row out of this Tasty and leaves the workspace running on the remote; <b>Close remote workspace…</b> ends it there and opens a confirmation, so it is last and carries the ellipsis. Nothing can reach the remote while the row is not connected, so that item is enabled only when connected. The menu opens with or without categories; the category block appears only with categories on. An agent mirror made from the CLI or IPC keeps today's menu.</>}>
+          when={<>A saved remote row's right-click menu is the workspace menu (the OS menu in the app: order, wording, separators and disabled items only) with one <b>connection group</b> and one <b>close group</b> at the end. The connection group is <b>Connect</b> (or <b>Reconnect</b> for a row that had a screen in this run, the popup's word) and <b>Disconnect</b>; each is <b>disabled, not hidden</b>, where it cannot act. When the remote workspace is <b>gone</b> (closed elsewhere in this run, or a connect found it missing: the popup's Remote workspace closed), Connect or Reconnect stays in its place, <b>disabled</b>: the workspace is gone, so it could only fail, and the row's tooltip and popup already give the reason, so the menu adds nothing. (The popup's one button there is Close locally, the same item as this menu's.) That is not kept across a restart: the row comes back not connected with Connect enabled, and a connect that finds the workspace still missing disables it again. The close group names <b>where</b> the closing happens: <b>Close locally</b> takes the row out of this Tasty and leaves the workspace running on the remote; <b>Close remote workspace…</b> ends it there and opens a confirmation, so it is last and carries the ellipsis. Nothing can reach the remote while the row is not connected, so that item is enabled only when connected. The menu opens with or without categories; the category block (the parent <b>Move to category</b> with the categories in its submenu, then New category) appears only with categories on. An agent mirror made from the CLI or IPC keeps today's menu.</>}>
           <Stage variant="solo center" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-xl)", flexWrap: "wrap", alignItems: "flex-start" }}>
             <CatMenu caption="connected · categories on"><RemoteRowMenuItems state="connected" categories={["Workspaces", "Services"]} /></CatMenu>
             <CatMenu caption="connecting"><RemoteRowMenuItems state="connecting" /></CatMenu>
@@ -428,10 +469,17 @@ function Page() {
             <CatMenu caption="remote workspace missing, no screen in this run (not connected) · Connect disabled"><RemoteRowMenuItems state="not_connected" closed /></CatMenu>
           </Stage>
           <Views>
+            <View name="remote-row-menu-move-to-category" label="Connected, categories on · pointer on Move to category → submenu open" wide>
+              <BothThemes>{(t) => (
+                <div data-theme={t} style={{ padding: "var(--tasty-space-md)", background: "var(--tasty-bg-app)" }}>
+                  <SidebarMenuFrame items={REMOTE_MENU} w={380} h={370} active={[REMOTE_MOVE]} open={1} />
+                </div>
+              )}</BothThemes>
+            </View>
             <View name="remote-row-menu-languages" label="ko, ja, zh-Hans — connected, disconnected and closed elsewhere">
               <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-xl)", alignItems: "flex-start" }}>
                 {["ko", "ja", "zh-Hans"].flatMap((lang) => [
-                  <CatMenu key={lang + "c"} caption={lang + " · connected"}><RemoteRowMenuItems state="connected" lang={lang} /></CatMenu>,
+                  <CatMenu key={lang + "c"} caption={lang + " · connected · categories on"}><RemoteRowMenuItems state="connected" lang={lang} categories={["Workspaces", "Services"]} /></CatMenu>,
                   <CatMenu key={lang + "d"} caption={lang + " · disconnected"}><RemoteRowMenuItems state="disconnected" lang={lang} /></CatMenu>,
                   <CatMenu key={lang + "x"} caption={lang + " · closed elsewhere"}><RemoteRowMenuItems state="disconnected" closed lang={lang} /></CatMenu>,
                 ])}
@@ -441,7 +489,7 @@ function Page() {
           <Meta
             specs={[["order", "Rename · Change Subtitle | Move Up · Move Down | Save as workspace preset | (categories) | Connect or Reconnect · Disconnect | Close locally · Close remote workspace…"], ["Connect / Reconnect", "enabled: disconnected, not connected · disabled: connected, connecting, reconnecting, and when the remote workspace is gone in this run (closed elsewhere, or a connect or Reconnect found it missing: the popup's Remote workspace closed) · Reconnect when the row had a screen in this run, Connect when it had none (row word not connected, or disconnected when the user or the remote Tasty ended its first attempt) · disabled keeps its place and its label, no reason line · not kept across a restart: the row is not connected and Connect is enabled, and a connect that finds the workspace still missing is Remote workspace closed again with Connect disabled · every other refused connect is Connection failed with Connect still enabled"], ["remote workspace closed", "two forms · the row had a screen in this run: disconnected, Reconnect disabled — the same as disconnected but for Reconnect · no screen in this run (after a restart too): not connected, Connect disabled — the same as not connected but for Connect · both: Disconnect disabled (not connected to anything) · Close locally enabled, removes the row · Close remote workspace… disabled"], ["Disconnect", "enabled: connected, connecting, reconnecting · disabled: disconnected, not connected · while connecting or reconnecting it cancels the attempt in progress and leaves the row disconnected by the user, the popup's user-disconnected form (decided, R-58 Q2; looked at again if L1 = b) · no automatic reconnect after it"], ["Close locally", "always · the remote workspace keeps running · no confirmation"], ["Close remote workspace…", "connected only · opens the confirmation (Dialogs › Close remote workspace)"], ["replaces", "Disconnect Workspace and Close Workspace on a saved remote row"], ["Force detach", "not on this menu · a saved remote row is a mirror and no other client can hold one, so the item and its separator are left out, not disabled (local workspace menus only)"], ["agent mirror", "today's menu, unchanged · no Force detach either"]]}
             tokens={[]} />
-          <Note>Copy: <code>remote.row.popup.connect</code> · <code>child_graph.reconnect</code> · <code>remote.row.menu.disconnect</code> · <code>remote.row.menu.close_local</code> · <code>remote.row.menu.close_remote</code>. The other items keep their current keys and English, shown here as the app has them.</Note>
+          <Note>Copy: <code>remote.row.popup.connect</code> · <code>child_graph.reconnect</code> · <code>remote.row.menu.disconnect</code> · <code>remote.row.menu.close_local</code> · <code>remote.row.menu.close_remote</code> · <code>workspace_category.move_to_category</code>. The other items keep their current keys and English, shown here as the app has them.</Note>
           <Dont><b>Don't</b> label the local one plain “Close”. On a remote row the word alone reads as closing the remote workspace, which is the other item.</Dont>
         </Spec>
       </Section>

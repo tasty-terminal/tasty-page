@@ -3,6 +3,8 @@
 // Written by Codex in four languages and checked by script (placeholders, line breaks, script mixing,
 // glossary avoid terms). status_bar.remote_reconnecting and attach.mirror_workspace are reused as they are.
 // attach.path_format_guessed is the status bar remote tooltip's last line (Layouts › Remote item); {} is POSIX or Windows.
+// workspace_category.move_to_category is the app's existing key with its existing values: the category parent on local
+// and saved remote rows.
 // child_graph.reconnect and child_graph.reconnecting are reused from graph_copy.js.
 // cli.attach.incompatible is the CLI error line of `tasty remote attach` for the same refusal as
 // remote.row.reason.incompatible, a new key for the [cli.attach] table of lang/*.toml. The app does not print it
@@ -61,6 +63,7 @@ export const REMOTE_ROW_COPY = {
   "cli.attach.incompatible": {"en": "the remote Tasty is incompatible with this Tasty, so it was not attached", "ko": "원격 Tasty가 현재 Tasty와 호환되지 않아 attach하지 않았습니다", "ja": "リモートの Tasty は実行中の Tasty と互換性がないため、attach しませんでした", "zh-Hans": "远程 Tasty 与当前 Tasty 不兼容，因此未附加"},
   "cli.help._root.port.arg.record.help": {"en": "Print the connection record (one JSON line with the port, token and instance ID) instead of just the port number", "ko": "포트 번호만 출력하는 대신 연결 레코드 출력(포트, 토큰, 인스턴스 ID가 담긴 JSON 한 줄)", "ja": "ポート番号だけを出力する代わりに、接続レコードを出力（ポート、トークン、インスタンスIDを含む1行のJSON）", "zh-Hans": "输出连接记录（单行 JSON，包含端口、令牌和实例 ID），替代仅含端口号的输出"},
   "cli.help._root.remote.attach.arg.record.help": {"en": "Connection record file of the remote tasty server for `--target-port`. If omitted, the record is looked up in the current user's known Tasty home directories", "ko": "`--target-port`용 원격 tasty 서버의 연결 레코드 파일. 생략하면 현재 사용자의 알려진 Tasty 홈 디렉토리에서 레코드를 찾습니다", "ja": "`--target-port` 用のリモートtastyサーバーの接続レコードファイル。省略時は、現在のユーザーの既知の Tasty のホームディレクトリからレコードを検索します", "zh-Hans": "供 `--target-port` 使用的远程 tasty 服务器连接记录文件。省略时，在当前用户的已知 Tasty 主目录中查找记录"},
+  "workspace_category.move_to_category": {"en": "Move to category", "ko": "카테고리로 이동", "ja": "カテゴリへ移動", "zh-Hans": "移至分类"},
   "child_graph.reconnect": GRAPH_COPY["child_graph.reconnect"],
   "child_graph.reconnecting": GRAPH_COPY["child_graph.reconnecting"],
 };

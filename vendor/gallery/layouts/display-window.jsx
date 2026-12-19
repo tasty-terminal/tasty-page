@@ -7,7 +7,7 @@ import { barCommandName } from "../../ui_kits/terminal/bar_commands_copy.js";
 import { tabHeaderMenu, surfaceMenu, workspaceRowMenu, remoteWorkspaceRowMenu } from "../../ui_kits/terminal/display_window_menus.js";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
 import { dwCopy } from "../../ui_kits/terminal/display_window_copy.js";
-import { PaletteFrame, ToolsMenuFrame, TOOLS_MENU_BUILTIN } from "../parts/overlay-frames.jsx";
+import { PaletteFrame, ToolsMenuFrame } from "../parts/overlay-frames.jsx";
 import { Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { Pane, Surface, Screen, MoveRing } from "./move-source.jsx";
 
@@ -170,15 +170,14 @@ export function DisplayWindowShapeSpec() {
 }
 
 export function DisplayWindowOpenSpec() {
-  const toolsRows = TOOLS_MENU_BUILTIN;
   return (
     <Spec id="display-window-open-and-open-again" title="Opening a display window, and opening a kept layout again"
-      when={<>Two commands open what a display window needs, from any window, with no key by default (Settings › Keybindings › General): <b>{dwCopy("display_window.new")}</b> and <b>{dwCopy("display_window.list_title")}</b>. Both are palette commands. The Tools menu carries <b>{dwCopy("display_window.list_menu_item")}</b>, a popup that lists every kept layout and has a button for a new window. A layout is kept when its display window is <b>closed</b> (its surfaces end, its panes and tabs stay); the list opens it again with new surfaces, started as a main window restores its layout. A layout whose window is open is listed too, marked open: <b>Show</b> brings that window to the front, since one layout has one window. A kept layout can be deleted without opening it, and the list asks first because it cannot come back. A display window closed by closing its last surface, tab, pane or workspace leaves no layout, so it is not listed.</>}>
+      when={<>Two commands open what a display window needs, from any window, with no key by default (Settings › Keybindings › General): <b>{dwCopy("display_window.new")}</b> and <b>{dwCopy("display_window.list_title")}</b>. Both are palette commands. The Tools menu carries both in the submenu of one row, <b>{dwCopy("display_window.list_title")}</b>, right after Command palette…: <b>{dwCopy("display_window.new")}</b> opens a window at once, and <b>{dwCopy("display_window.list_menu_item")}</b> opens a popup that lists every kept layout and has a button for a new window. A layout is kept when its display window is <b>closed</b> (its surfaces end, its panes and tabs stay); the list opens it again with new surfaces, started as a main window restores its layout. A layout whose window is open is listed too, marked open: <b>Show</b> brings that window to the front, since one layout has one window. A kept layout can be deleted without opening it, and the list asks first because it cannot come back. A display window closed by closing its last surface, tab, pane or workspace leaves no layout, so it is not listed.</>}>
       <Stage variant="tight" style={{ gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)" }}>
         <DisplayWindowsList layouts={LAYOUTS} />
       </Stage>
       <Views>
-        <View name="display-window-tools-menu" label="Tools menu · Display windows… after Open File…"><div style={{ width: 360 }}><ToolsMenuFrame builtin={toolsRows} active={dwCopy("display_window.list_menu_item")} /></div></View>
+        <View name="display-window-tools-menu" label="Tools menu · Display windows after Command palette…, its submenu open on Display windows…"><ToolsMenuFrame width={380} active={dwCopy("display_window.list_menu_item")} /></View>
         <View name="display-window-list" label="Display windows · two kept layouts, one open"><DisplayWindowsList layouts={LAYOUTS} /></View>
         <View name="display-window-list-delete-reason" label="Open row · its trash is off while the window is open, with the reason"><div style={{ paddingBottom: "var(--tasty-space-xl)" }}><DisplayWindowsList layouts={LAYOUTS} tip={0} /></div></View>
         <View name="display-window-list-empty" label="No kept layout"><DisplayWindowsList layouts={[]} /></View>
@@ -191,7 +190,7 @@ export function DisplayWindowOpenSpec() {
       <Meta
         specs={[
           ["commands", "display_window.new · display_window.list_title (opens the list) · palette and Settings › Keybindings › General, no default key · run from a main window or a display window"],
-          ["Tools menu", "display_window.list_menu_item, the last built-in row, after Open File…"],
+          ["Tools menu", "parent display_window.list_title, the second built-in row, after Command palette… · its submenu: display_window.new, then display_window.list_menu_item · neither is in the menu's first level · pressing the parent only opens the submenu"],
           ["list", "info modal shell 440 · title display_window.list_title · rows in the order the layouts were made · button row: New display window (secondary)"],
           ["row", "name (body, text-primary) over its subtitle (caption mono, text-muted) · space-sm padding, 1px separator under each"],
           ["closed row", "Open (secondary sm) · trash IconButton sm, tooltip display_window.list_delete"],
@@ -215,7 +214,7 @@ export function DisplayWindowAttachSpec() {
   const attached = tabHeaderMenu({ where: "display", attached: true, mains: ONE });
   return (
     <Spec id="display-window-attach-and-detach" title="Attaching a display window to a main window, and detaching it"
-      when={<>Only the user attaches or detaches, from the display window&apos;s <b>tab header menu</b> (the OS menu). A display window that stands alone has the attach row at the end of that menu; once attached, the row becomes <b>{dwCopy("display_window.detach")}</b>. That pair is the only sign of the relation: the window names no main window. With one main window open the row is <b>{dwCopy("display_window.attach_to_main")}</b>. With two or more, a disabled <b>{dwCopy("display_window.attach_to")}</b> heading leads one row per main window, flat because the OS menu has no submenu, as the category move rows are: each names the window by its number in open order (the number the child graph picker gives it) and its current workspace, so two windows never read the same. With no main window the row is off and says why. A main window can hold many display windows, and a display window is never a main window for another. Nothing attaches by itself: a new window, a popped out window and a window opened from the list start alone. The main window shows no list of what is attached, and it draws nothing new when a display window reacts.</>}>
+      when={<>Only the user attaches or detaches, from the display window&apos;s <b>tab header menu</b> (the OS menu). A display window that stands alone has the attach row at the end of that menu; once attached, the row becomes <b>{dwCopy("display_window.detach")}</b>. That pair is the only sign of the relation: the window names no main window. With one main window open the row is <b>{dwCopy("display_window.attach_to_main")}</b>. With two or more, a disabled <b>{dwCopy("display_window.attach_to")}</b> heading leads one row per main window. They stay flat, not in a submenu: main windows are few, and the choice is one press away: each names the window by its number in open order (the number the child graph picker gives it) and its current workspace, so two windows never read the same. With no main window the row is off and says why. A main window can hold many display windows, and a display window is never a main window for another. Nothing attaches by itself: a new window, a popped out window and a window opened from the list start alone. The main window shows no list of what is attached, and it draws nothing new when a display window reacts.</>}>
       <Stage variant="tight" style={{ gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)" }}>
         <div><Cap>alone · two main windows</Cap><MenuBox items={alone2} h={400} /></div>
         <div><Cap>attached</Cap><MenuBox items={attached} h={560} /></div>
@@ -237,7 +236,7 @@ export function DisplayWindowAttachSpec() {
           ["relation", "one main window holds any number of display windows · a display window is never a main window · move to another main window = detach, then attach"],
           ["auto attach", "none: new, popped out and reopened windows start alone"],
           ["main window side", "no list of attached windows, no detach row, nothing drawn when the display window reacts"],
-          ["submenu", "none · the OS menu model has no submenu, so the windows are flat rows under a disabled heading"],
+          ["submenu", "none · main windows are few, so they are flat rows under a disabled heading, one press away · a category has no such limit, so Move to category opens a submenu"],
         ]} />
       <Dont><b>Don&apos;t</b> name the main window in the display window&apos;s title or frame to show the relation: the attach and detach rows already tell it, and a name there would go stale when the main window&apos;s workspace changes.</Dont>
     </Spec>
@@ -299,7 +298,7 @@ export function DisplayWindowPinSpec() {
       </Views>
       <Meta
         specs={[
-          ["rows", "display_window.pin_workspace · pin_pane · pin_tab · pin_surface · unpin, flat, after the move rows and before display_window.detach, behind a separator · no submenu (the OS menu model has none)"],
+          ["rows", "display_window.pin_workspace · pin_pane · pin_tab · pin_surface · unpin, flat, after the move rows and before display_window.detach, behind a separator · no submenu: there are always these four and Unpin, and side by side each shows what it pins to"],
           ["shown", "only in an attached display window's tab header menu · none in a standalone display window or a main window"],
           ["pin", "what is current in the main window when the row is chosen, OS focus or not · the tab right-clicked"],
           ["Unpin", "removes every pin of the tab · off with display_window.unpin_disabled while the tab has none"],

@@ -1598,6 +1598,8 @@ Sits on: `raised`
 
 The roleless state-ground checks `fill`, `fill.danger` and `fill.chosen` match only the `surface-active` token for the `active` state ground (section 3, State grounds) on the keyboard-active plain row, danger row and selected option, respectively, so substituting the hover tint fails as a wrong fill. These fills are state grounds held to the state ground pass mark in [section 7](#7-meaning), and the contrast grades in [section 5](#5-roles-and-grades) apply only to the inks drawn on them. Against `raised`, the fills measure 1.88 / 1.40 in contrast and 0.153 / 0.099 in OKLab ΔE, Mocha then Latte. A keyboard-active danger row uses the row ink `menu-item-part-fg-active` for its label and icon because no danger hue reaches 4.5:1 on `surface-active`. At rest the same three parts paint nothing: their rows carry no token, and the held row of the fallback menu, a row under a still pointer while the keys hold the highlight, is checked against them, so a hold that lets the hover tint through fails as a fill where none belongs.
 
+A row that opens a submenu has a trailing chevron. It is the row's icon part: `text-secondary` at rest and `menu-item-part-fg-active` on the keyboard-active row, with the icon's targets. One row across a menu and its open submenus is keyboard-active. While that row is in a submenu, the parent row of each open submenu draws the hover pair, `menu-item-bg-hover` and `menu-item-fg-hover` on `raised+hover`, with no pointer on it and on a held row too.
+
 ### AutoComplete row
 
 Sits on: `raised`

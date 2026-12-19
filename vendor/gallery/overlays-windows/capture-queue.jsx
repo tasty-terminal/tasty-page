@@ -232,7 +232,7 @@ export function CaptureQueueSection() {
         )), true)}
         <Views>
           <View name="capq-tools-menu" label="Tools menu · Screenshot queue… last of the built-ins">
-            <div style={{ width: 360 }}><ToolsMenuFrame active={cq("screenshot_queue.menu_item")} height={440} /></div>
+            <div style={{ width: 360 }}><ToolsMenuFrame active={cq("screenshot_queue.menu_item")} /></div>
           </View>
           <View name="capq-queue-over-terminal" label="Open over a focused terminal · nothing outside the popup is covered" wide>
             {stage(<Framed label="Mocha"><OverTerminal /></Framed>)}

@@ -352,9 +352,9 @@ function EntrySpec() {
           <ThemePair render={() => (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
               <div style={{ width: "var(--tasty-size-200)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", padding: "var(--tasty-space-xs) 0", boxShadow: "var(--tasty-shadow-popover)" }}>
-                <MenuItem label="Tutorial…" />
+                <MenuItem label="Presets" />
                 <MenuItem label={st("tools_menu_item", "en")} active />
-                <MenuItem label="Workflows" />
+                <MenuItem label="Tutorial…" />
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)" }}>
                 <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{st("settings_label", "en")}</span>
@@ -364,7 +364,7 @@ function EntrySpec() {
           )} />
         </View>
       </Views>
-      <Meta specs={[["Tools menu", "built-in entry setup.tools_menu_item after Tutorial… · ends in the ellipsis, it opens a window"], ["Settings › General", "row label setup.settings_label · Button secondary sm setup.settings_button"], ["opens", "the modal host at step 1 with the saved values"]]} />
+      <Meta specs={[["Tools menu", "built-in entry setup.tools_menu_item after Presets, before Tutorial… · ends in the ellipsis, it opens a window"], ["Settings › General", "row label setup.settings_label · Button secondary sm setup.settings_button"], ["opens", "the modal host at step 1 with the saved values"]]} />
     </Spec>
   );
 }

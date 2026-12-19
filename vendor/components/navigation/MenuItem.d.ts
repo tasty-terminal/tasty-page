@@ -17,12 +17,16 @@ export interface MenuItemProps extends React.HTMLAttributes<HTMLDivElement> {
   wrap?: boolean;
   /** Disabled row. */
   disabled?: boolean;
+  /** The row opens a submenu: trailing chevron, aria-haspopup. */
+  submenu?: boolean;
+  /** Its submenu is open. Draws the hover tint unless the row is active. Only with submenu. */
+  open?: boolean;
   /** Render a thin separator instead of a row. */
   separator?: boolean;
 }
 
 /**
  * A 28px row for context menus, the command palette, and tools menus —
- * icon + label + trailing shortcut, with danger and separator variants.
+ * icon + label + trailing shortcut, with danger, submenu and separator variants.
  */
 export function MenuItem(props: MenuItemProps): JSX.Element;

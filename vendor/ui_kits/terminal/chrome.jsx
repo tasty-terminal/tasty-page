@@ -412,7 +412,7 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
         <Button variant="ghost" size="sm" block leadingIcon={ic.settings} onClick={onSettings}
           style={{ justifyContent: "flex-start" }}>Settings</Button>
       </div>
-      {menu && Menu && <Menu x={menu.x} y={menu.y} target={menu.target} onClose={() => setMenu(null)} />}
+      {menu && Menu && <Menu x={menu.x} y={menu.y} target={menu.target} categories={categories} onClose={() => setMenu(null)} />}
     </div>
   );
 }

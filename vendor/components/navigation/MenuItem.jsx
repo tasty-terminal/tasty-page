@@ -4,7 +4,7 @@ import { Icon } from "../core/Icon";
 /**
  * Tasty MenuItem — a row in a context menu, command palette, or tools
  * menu. 28px tall, icon + label + optional trailing shortcut. Supports
- * a danger treatment and a separator variant.
+ * a danger treatment, a separator variant and a row that opens a submenu.
  */
 
 const CSS = `
@@ -62,6 +62,13 @@ const CSS = `
 .tasty-menuitem--held.tasty-menuitem--danger:not(.tasty-menuitem--active):hover { color: var(--tasty-accent-danger-raised); }
 .tasty-menuitem--held:not(.tasty-menuitem--active):hover .tasty-menuitem__shortcut { color: var(--tasty-text-muted-raised); }
 .tasty-menuitem--held:not(.tasty-menuitem--active):hover .tasty-menuitem__check { color: var(--tasty-menu-item-check-fg); }
+/* submenu — the row opens a submenu beside the menu: a trailing chevronRight in the row icon's inks.
+   open — its submenu is open and the mark is on a row in it: the row keeps the hover tint and ink, pointer or not,
+   held or not, so the way back shows and surface-active stays on the one marked row */
+.tasty-menuitem__submenu { flex: none; display: inline-flex; color: var(--tasty-text-secondary); }
+.tasty-menuitem__submenu svg { width: var(--tasty-icon-size-sm); height: var(--tasty-icon-size-sm); display: block; }
+.tasty-menuitem--active .tasty-menuitem__submenu { color: var(--tasty-menu-item-part-fg-active); }
+.tasty-menuitem--open:not(.tasty-menuitem--active), .tasty-menuitem--open:not(.tasty-menuitem--active):hover { background: var(--tasty-menu-item-bg-hover); color: var(--tasty-menu-item-fg-hover); transition: none; }
 .tasty-menuitem[data-disabled="true"] { pointer-events: none; }
 .tasty-menuitem[data-disabled="true"], .tasty-menuitem[data-disabled="true"] * { color: var(--tasty-state-disabled-fg); }
 .tasty-menu-sep { height: var(--tasty-border-width); margin: var(--tasty-space-xs) 0; background: var(--tasty-menu-separator); }
@@ -90,6 +97,8 @@ export function MenuItem({
   wrap = false,
   held = false,
   disabled = false,
+  submenu = false,
+  open = false,
   separator = false,
   className = "",
   ...rest
@@ -119,14 +128,17 @@ export function MenuItem({
     selected ? "tasty-menuitem--selected" : "",
     wrap ? "tasty-menuitem--wrap" : "",
     held ? "tasty-menuitem--held" : "",
+    submenu && open ? "tasty-menuitem--open" : "",
     className,
   ].filter(Boolean).join(" ");
   return (
-    <div ref={rowRef} className={cls} data-disabled={disabled} aria-disabled={disabled || undefined} role={selected ? "menuitemradio" : "menuitem"} aria-checked={selected || undefined} {...rest}>
+    <div ref={rowRef} className={cls} data-disabled={disabled} aria-disabled={disabled || undefined} role={selected ? "menuitemradio" : "menuitem"} aria-checked={selected || undefined}
+      aria-haspopup={submenu ? "menu" : undefined} aria-expanded={submenu ? open : undefined} {...rest}>
       {icon && <span className="tasty-menuitem__icon">{icon}</span>}
       <span className="tasty-menuitem__label">{label}</span>
       {shortcut != null && <span className="tasty-menuitem__shortcut">{shortcut}</span>}
       {selected && <span className="tasty-menuitem__check"><Icon name="check" /></span>}
+      {submenu && <span className="tasty-menuitem__submenu"><Icon name="chevronRight" /></span>}
     </div>
   );
 }

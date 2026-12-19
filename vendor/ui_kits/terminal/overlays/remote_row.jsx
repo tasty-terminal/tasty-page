@@ -4,8 +4,8 @@ import { Tag } from "../../../components/core/Tag.jsx";
 import { Button } from "../../../components/core/Button.jsx";
 import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
-import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { Tab } from "../../../components/navigation/Tab.jsx";
+import { MenuRows } from "./menu_body.jsx";
 import { rt } from "./remote_row_copy.js";
 
 // Tasty UI kit — a saved remote workspace (a mirror added from the GUI, kept across restarts).
@@ -254,37 +254,34 @@ export function remoteMenuEnabled(state, closed = false) {
 export function isSavedRemoteRow(ws) {
   return !!(ws && ws.mirror && ws.remoteProfile);
 }
-// onAct: called by every enabled item (the menu closes). categories: names to move the row to, or null when off.
+// A saved remote row's menu as an item list (menu_body.jsx), in the app's order.
 // No Force detach: a saved remote row is a mirror, and no other client can hold a mirror, so the item and its
 // separator are left out, not disabled (local workspace menus only, sidebar_context_menu.jsx).
 // shape: the row had a screen in this run (as the popup's shape) · picks Reconnect over Connect; left out, the state word decides
-export function RemoteRowMenuItems({ state = "connected", closed = false, shape, lang = "en", categories = null, onAct }) {
+// categories: the names the row can move to (every category but its own), in order · null: categories are off, so the
+// block is left out · []: there is no other category, so Move to category is off.
+export function remoteRowMenu({ state = "connected", closed = false, shape, lang = "en", categories = null }) {
   const on = remoteMenuEnabled(state, closed);
   const hadScreen = shape === undefined ? !!HAS_SHAPE[state] : !!shape;
-  return (
-    <>
-      <MenuItem label="Rename" onClick={onAct} />
-      <MenuItem label="Change Subtitle" onClick={onAct} />
-      <MenuItem separator />
-      <MenuItem label="Move Up" onClick={onAct} />
-      <MenuItem label="Move Down" onClick={onAct} />
-      <MenuItem separator />
-      <MenuItem label="Save as workspace preset" onClick={onAct} />
-      {categories && (
-        <>
-          <MenuItem separator />
-          <MenuItem label="Move to category" disabled />
-          {categories.map((c) => <MenuItem key={c} label={c} onClick={onAct} />)}
-          <MenuItem separator />
-          <MenuItem label="New category" onClick={onAct} />
-        </>
-      )}
-      <MenuItem separator />
-      <MenuItem label={rt(hadScreen ? "child_graph.reconnect" : "remote.row.popup.connect", lang)} disabled={!on.connect} onClick={on.connect ? onAct : undefined} />
-      <MenuItem label={rt("remote.row.menu.disconnect", lang)} disabled={!on.disconnect} onClick={on.disconnect ? onAct : undefined} />
-      <MenuItem separator />
-      <MenuItem label={rt("remote.row.menu.close_local", lang)} onClick={onAct} />
-      <MenuItem label={rt("remote.row.menu.close_remote", lang)} disabled={!on.closeRemote} onClick={on.closeRemote ? onAct : undefined} />
-    </>
-  );
+  return [
+    { label: "Rename" }, { label: "Change Subtitle" }, { separator: true },
+    { label: "Move Up" }, { label: "Move Down" }, { separator: true },
+    { label: "Save as workspace preset" },
+    ...(categories ? [{ separator: true }, moveToCategory(categories, { lang }), { separator: true }, { label: "New category" }] : []),
+    { separator: true },
+    { label: rt(hadScreen ? "child_graph.reconnect" : "remote.row.popup.connect", lang), enabled: on.connect },
+    { label: rt("remote.row.menu.disconnect", lang), enabled: on.disconnect },
+    { separator: true },
+    { label: rt("remote.row.menu.close_local", lang) },
+    { label: rt("remote.row.menu.close_remote", lang), enabled: on.closeRemote },
+  ];
+}
+// The workspace menu's category parent, the same on a local row and a saved remote row: the categories sit in its
+// submenu and nowhere else. With no other category it stays in its place, off.
+export function moveToCategory(names, { icon, lang = "en" } = {}) {
+  return { label: rt("workspace_category.move_to_category", lang), icon, items: names.map((label) => ({ label })) };
+}
+// The menu's first level as rows, for a frame that draws its own box.
+export function RemoteRowMenuItems(props) {
+  return <MenuRows items={remoteRowMenu(props)} />;
 }

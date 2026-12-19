@@ -1,8 +1,7 @@
 import React from "react";
 import { Icon as TastyDesignSystem_41fd3f_Icon } from "../../../components/core/Icon.jsx";
-import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
-import { RemoteRowMenuItems, isSavedRemoteRow } from "./remote_row.jsx";
-import { isCloseEscape } from "./shared.jsx";
+import { MenuBody } from "./menu_body.jsx";
+import { isSavedRemoteRow, moveToCategory, remoteRowMenu } from "./remote_row.jsx";
 
 // Tasty UI kit — sidebar workspace-category context menu.
 // Used by chrome.jsx Sidebar (right-click → SidebarContextMenu). Mirrors the tools_menu anchored-popup
@@ -23,95 +22,70 @@ const cx = {
   plus: <Icon name="plus" />,
   edit: <Icon name="edit" />,
   trash: <Icon name="trash" />,
-  folder: <Icon name="folder" />,
   move: <Icon name="move" />,
-  chevR: <Icon name="chevronRight" size={14} />,
 };
 
-// every anchored menu popup: menu-* container tokens + popup-content-margin (4) on all sides (2026-10-07)
-const panelStyle = {
-  background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)",
-  borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-popup-content-margin)", boxShadow: "var(--tasty-shadow-popover)",
-  minWidth: 176,
-};
-
-function useDismiss(onClose) {
-  React.useEffect(() => {
-    const h = (e) => { if (isCloseEscape(e)) onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
+// The menu's rows as an item list (menu_body.jsx), resolved to the target under the cursor.
+// target: { kind: "background" | "category" | "workspace", cat?, ws? }
+// categories: every category, or null while categories are off (then only a saved remote row has this menu).
+// Move to category is a parent: the categories the row can move to (every one but its own, normal as "Workspaces") sit
+// in its submenu. With none it stays in its place, off.
+// A `normal`-reserved category shows only additive actions (no rename/delete).
+function sidebarMenu(target, categories = null) {
+  const t = target || { kind: "background" };
+  const newCategory = { label: "New category", icon: cx.plus };
+  const names = (categories || []).filter((c) => !(t.cat && c.id === t.cat.id)).map((c) => (c.reserved ? "Workspaces" : c.name));
+  if (t.kind === "workspace" && isSavedRemoteRow(t.ws)) {
+    return remoteRowMenu({ state: t.ws.remoteState || "connected", closed: !!t.ws.remoteClosed, shape: t.ws.remoteShape,
+      categories: categories && categories.length ? names : null });
+  }
+  if (t.kind === "workspace") {
+    return [
+      moveToCategory(names, { icon: cx.move }), { separator: true }, newCategory,
+      // local workspace menus: Force detach with its separator, enabled only while this Tasty serves the workspace
+      // to another client (ws.attached), otherwise disabled with no reason (2026-11-23). Not on a mirror (a saved
+      // remote row or an agent mirror): no other client can hold a mirror, so the item is left out with its
+      // separator, not disabled
+      ...(t.ws && t.ws.mirror ? [] : [{ separator: true }, { label: "Force detach", enabled: !!(t.ws && t.ws.attached) }]),
+    ];
+  }
+  if (t.kind === "category") {
+    return [
+      // Additive action first — create a workspace INTO this category. Shown for reserved `normal` too:
+      // additive-only means rename/delete are barred, not add.
+      { label: "Add workspace", icon: cx.plus }, { separator: true },
+      ...(t.cat && t.cat.reserved ? [] : [{ label: "Rename category", icon: cx.edit }, { label: "Delete category", icon: cx.trash, danger: true }, { separator: true }]),
+      newCategory,
+    ];
+  }
+  return [newCategory];
 }
 
-// ── Right-click context menu — items resolve to the target under the cursor ──
-// target: { kind: "background" | "category" | "workspace", cat?, ws? }
-// A `normal`-reserved category shows only additive actions (no rename/delete).
-function SidebarContextMenu({ x, y, target, onClose, categories = [] }) {
-  useDismiss(onClose);
-  const t = target || { kind: "background" };
-  const reserved = t.kind === "category" && t.cat && t.cat.reserved;
-  const saved = t.kind === "workspace" && isSavedRemoteRow(t.ws);
-  // clamp within viewport — by the menu's measured size, so a long menu (a saved remote row's) opened near
-  // the bottom or right edge keeps its last item on screen; before the first measure, a generous guess
-  const panelRef = React.useRef(null);
-  const [size, setSize] = React.useState({ w: 200, h: saved ? 420 : 200 });
-  React.useLayoutEffect(() => {
-    const el = panelRef.current;
-    if (el) { const r = el.getBoundingClientRect(); if (r.width !== size.w || r.height !== size.h) setSize({ w: r.width, h: r.height }); }
-  });
-  const left = Math.max(8, Math.min(x, window.innerWidth - size.w - 8)), top = Math.max(8, Math.min(y, window.innerHeight - size.h - 8));
-  const act = () => onClose();
-  const moveTargets = (categories || []).filter((c) => !t.ws || c.id !== (t.cat && t.cat.id));
+// The menu at the pointer. The app opens the OS menu here, which places, opens and folds its submenu the platform's
+// way; the kit draws the same rows with the shared menu body, kept 8 inside the viewport. As under an OS menu, the focus
+// stays where it was and the menu takes the keys.
+const MENU_MIN = 176, EDGE = 8;
+const noop = () => {};
+function SidebarContextMenu({ x, y, target, onClose, categories = null }) {
+  const room = () => ({ top: EDGE, left: EDGE, right: window.innerWidth - EDGE, bottom: window.innerHeight - EDGE });
+  const place = (size, r) => ({ left: Math.max(r.left, Math.min(x, r.right - size.w)), top: Math.max(r.top, Math.min(y, r.bottom - size.h)) });
   return (
-    <div onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}
-      style={{ position: "fixed", inset: 0, zIndex: 60 }}>
-      <div ref={panelRef} onClick={(e) => e.stopPropagation()} role="menu" aria-label="Workspace categories"
-        style={{ position: "fixed", left, top, ...panelStyle }}>
-        {/* 2026-10-07 — flat list, no submenu: the product draws this with the OS-native menu.
-            Inert "Move to category" header, then every OTHER category as a plain item. */}
-        {/* a saved remote row: its whole menu, in the app's order (remote_row.jsx RemoteRowMenuItems) */}
-        {saved && (
-          <RemoteRowMenuItems state={t.ws.remoteState || "connected"} closed={!!t.ws.remoteClosed} shape={t.ws.remoteShape} onAct={act}
-            categories={categories && categories.length ? moveTargets.filter((c) => !(t.cat && c.id === t.cat.id)).map((c) => (c.reserved ? "Workspaces" : c.name)) : null} />
-        )}
-        {t.kind === "workspace" && !saved && (
-          <>
-            <MenuItem label="Move to category" icon={cx.move} disabled />
-            {moveTargets.filter((c) => !(t.cat && c.id === t.cat.id)).map((c) => (
-              <MenuItem key={c.id} label={c.reserved ? "Workspaces" : c.name} onClick={act} />
-            ))}
-          </>
-        )}
-        {t.kind === "category" && (
-          <>
-            {/* Additive action first — create a workspace INTO this category. Shown for reserved
-                `normal` too: additive-only means rename/delete are barred, not add. */}
-            <MenuItem label="Add workspace" icon={cx.plus} onClick={act} />
-            <MenuItem separator />
-            {!reserved && (
-              <>
-                <MenuItem label="Rename category" icon={cx.edit} onClick={act} />
-                <MenuItem label="Delete category" icon={cx.trash} danger onClick={act} />
-                <MenuItem separator />
-              </>
-            )}
-          </>
-        )}
-        {t.kind === "workspace" && !saved && <MenuItem separator />}
-        {!saved && <MenuItem label="New category" icon={cx.plus} onClick={act} />}
-        {/* local workspace menus: Force detach with its separator, enabled only while this Tasty serves the workspace
-            to another client (ws.attached), otherwise disabled with no reason (2026-11-23). Not on a mirror (a saved
-            remote row or an agent mirror): no other client can hold a mirror, so the item is left out with its
-            separator, not disabled */}
-        {t.kind === "workspace" && !saved && !t.ws.mirror && (
-          <>
-            <MenuItem separator />
-            <MenuItem label="Force detach" disabled={!t.ws.attached} onClick={t.ws.attached ? act : undefined} />
-          </>
-        )}
-      </div>
+    <div onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 60 }}>
+      <MenuBody items={sidebarMenu(target, categories)} label="Workspace categories" place={place} room={room} minWidth={MENU_MIN} maxWidth={Infinity}
+        live takeFocus={false} onRun={onClose} onClose={onClose} />
     </div>
   );
 }
 
-export { SidebarContextMenu };
+// The same menu as a picture in a box of the caller's, at its top left corner: active and open freeze the mark and the
+// open submenus (menu_body.jsx). w, h: the box, which is the room both menus take.
+function SidebarMenuFrame({ items, w, h, at = { x: 0, y: 0 }, active, open }) {
+  return (
+    <div inert="" style={{ position: "relative", width: w, height: h, pointerEvents: "none" }}>
+      <MenuBody items={items} label="Workspace" room={() => ({ top: 0, left: 0, right: w, bottom: h })} minWidth={MENU_MIN} maxWidth={Infinity}
+        place={(size, r) => ({ left: Math.min(at.x, r.right - size.w), top: Math.min(at.y, r.bottom - size.h) })} active={active} open={open} onRun={noop} />
+    </div>
+  );
+}
+
+export { SidebarContextMenu, SidebarMenuFrame, sidebarMenu };

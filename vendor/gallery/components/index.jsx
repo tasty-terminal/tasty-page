@@ -741,14 +741,28 @@ function Components() {
         </Spec>
 
         <Spec id="menuitem" title="MenuItem"
-          when={<>A <b>28px</b> row for context menus, the command palette, and tools menus — icon + label + trailing shortcut. <b>active</b> = keyboard-highlighted; <b>danger</b> for destructive; <code>separator</code> draws a thin rule.</>}>
+          when={<>A <b>28px</b> row for context menus, the command palette, and tools menus — icon + label + trailing shortcut. <b>active</b> = keyboard-highlighted; <b>danger</b> for destructive; <b>submenu</b> for a row that opens one; <code>separator</code> draws a thin rule.</>}>
           <Stage variant="tight"><MenuItemKeyDemo /></Stage>
           <Meta
-            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["label · rest", <span className="tok">--tasty-menu-item-fg</span>], ["label · hover/active", <span className="tok">--tasty-menu-item-fg-hover</span>], ["row pitch", "28 — rows flush, no gap (every menu incl. the … menu)"], ["active", <span className="tok">--tasty-surface-active</span>], ["held", "a menu's keys hold the highlight: hover draws as rest (no tint, rest inks); active rows unchanged · drawn in the fallback menu's pointer-held view"], ["danger", <span className="tok">--tasty-accent-danger</span>]]}
+            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["label · rest", <span className="tok">--tasty-menu-item-fg</span>], ["label · hover/active", <span className="tok">--tasty-menu-item-fg-hover</span>], ["row pitch", "28 — rows flush, no gap (every menu incl. the … menu)"], ["active", <span className="tok">--tasty-surface-active</span>], ["held", "a menu's keys hold the highlight: hover draws as rest (no tint, rest inks); active rows unchanged · drawn in the fallback menu's pointer-held view"], ["danger", <span className="tok">--tasty-accent-danger</span>], ["submenu", "trailing chevronRight 14 in the row icon's inks · open with the mark in the submenu: hover tint and ink, held · marked: active"]]}
             tokens={[{ tok: "--tasty-menu-item-fg", use: "resting label → text-secondary-raised", color: "var(--tasty-menu-item-fg)" }, { tok: "--tasty-menu-item-fg-hover", use: "hover / active label → text-on-active", color: "var(--tasty-menu-item-fg-hover)" }, { tok: "--tasty-surface-active", use: "highlighted", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-danger", use: "destructive", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-muted", use: "shortcut", color: "var(--tasty-text-muted)" }]} />
           <Views>
             <View name="menuitem-keyboard-active-under-pointer" label="Pointer over plain, danger and selected rows · keyboard-active fill and inks stay">
               <MenuItemActiveUnderPointer />
+            </View>
+            <View name="menuitem-submenu" label="A row that opens a submenu · rest, marked, open with the mark in the submenu, disabled" wide>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)" }}>
+                {["mocha", "latte"].map((t) => (
+                  <div key={t} data-theme={t} inert="" style={{ pointerEvents: "none", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)" }}>
+                    <div role="menu" style={{ width: "var(--tasty-field-width-lg)", background: "var(--tasty-menu-bg)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)", padding: "var(--tasty-popup-content-margin)", boxShadow: "var(--tasty-shadow-popover)" }}>
+                      <MenuItem label="Rest" submenu />
+                      <MenuItem label="Marked" submenu open active />
+                      <MenuItem label="Open" submenu open />
+                      <MenuItem label="Disabled" submenu disabled />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </View>
           </Views>
           <Note><b>Label colour (2026-10-07).</b> The token is canonical: a resting row reads <code>--tasty-menu-item-fg</code> (text-secondary), hover and keyboard-active lift to <code>--tasty-menu-item-fg-hover</code> (text-primary) on top of the background change. The command palette is a list, not a menu, and keeps its own row colours.</Note>

@@ -106,6 +106,14 @@ jobs:
         timeout-minutes: 3
         run: node --test scripts/reduce-keys.test.mjs
 
+      # Drives the submenu of the menus Tasty draws itself, on the gallery's live menus, in Chromium
+      # (scripts/menu-submenu.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the menu submenus
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/menu-submenu.test.mjs
+
       # Drives the landing window's sidebar drawer at 700px and below, and how the window draws key focus under its
       # popups, in Chromium (scripts/landing-drawer.test.mjs).
       # It runs once the build and Chromium are in place, even after an earlier check failed.

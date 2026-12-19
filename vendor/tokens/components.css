@@ -1755,7 +1755,7 @@
   /* 2026-10-07 (batch 4) */
   --tasty-tools-menu-min-width:        var(--tasty-size-160);      /* Tools menu grows to its longest label; 160 is the floor */
   --tasty-tools-menu-max-width:        var(--tasty-size-240);      /* past this a label ellipsizes at the END */
-  /* 2026-11-11 — fallback context menu: the egui menu drawn only where the native menu cannot open (Linux: display backend causes 1, 1b, 2 or any other GTK init failure) */
+  /* 2026-11-11 — fallback context menu: the egui menu drawn where the native menu cannot open (Linux: display backend causes 1, 1b, 2 or any other GTK init failure) and, on every OS, on webview surfaces and plugin surfaces with menu items */
   --tasty-fallback-menu-min-width:     var(--tasty-size-160);      /* grows to its longest row; 160 is the floor */
   --tasty-fallback-menu-max-width:     var(--tasty-size-320);      /* past this a label wraps (fixed copy), never ellipsizes */
   --tasty-fallback-menu-edge-margin:   var(--tasty-space-sm);      /* 8 kept clear of every window edge; max height = window height - 2 x this, then the rows scroll */
