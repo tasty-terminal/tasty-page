@@ -10,6 +10,15 @@
 
 export const WORKFLOW_RUN_COPY = {
   "workflow.why.lead": {"en": "Why: {}", "ko": "이유: {}", "ja": "理由: {}", "zh-Hans": "原因：{}"},
+  "workflow_list.attention": {"en": "Needs attention", "ko": "조치 필요", "ja": "要対応", "zh-Hans": "需要处理"},
+  "workflow.detail.waiting": {"en": "Waiting", "ko": "대기 시간", "ja": "待機時間", "zh-Hans": "等待时间"},
+  "workflow.detail.executing": {"en": "Execution", "ko": "실행 시간", "ja": "実行時間", "zh-Hans": "执行时间"},
+  "workflow.detail.unmeasured": {"en": "Unmeasured", "ko": "미측정", "ja": "未計測", "zh-Hans": "未计时"},
+  "workflow.phase.child_wait": {"en": "Waiting for workflow", "ko": "하위 실행 대기", "ja": "子の実行待ち", "zh-Hans": "等待子工作流"},
+  "workflow.phase.barrier_wait": {"en": "Barrier wait", "ko": "배리어 대기", "ja": "バリア待ち", "zh-Hans": "等待屏障"},
+  "workflow.duration.ms": {"en": "{}ms", "ko": "{}ms", "ja": "{}ミリ秒", "zh-Hans": "{}毫秒"},
+  "workflow_list.times": {"en": "Wait {} · Run {}", "ko": "대기 {} · 실행 {}", "ja": "待機 {} · 実行 {}", "zh-Hans": "等待 {} · 执行 {}"},
+  "workflow.phase.postprocess_wait": {"en": "Waiting for processing", "ko": "후처리 대기", "ja": "後処理待ち", "zh-Hans": "等待后处理"},
   "workflow_list.awaiting": {"en": "{} need input", "ko": "{}개 입력 대기", "ja": "{} 件が入力待ち", "zh-Hans": "{} 个待输入"},
   "workflow_list.awaiting_one": {"en": "{} needs input"},
   "workflow.detail.open_session": {"en": "Open session", "ko": "세션 열기", "ja": "セッションを開く", "zh-Hans": "打开会话"},

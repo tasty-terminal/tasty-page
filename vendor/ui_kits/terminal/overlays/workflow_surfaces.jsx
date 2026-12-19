@@ -397,7 +397,8 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
       <DrawerRows>
         {job && <DetailRow k={wr("workflow.detail.job", lang)} v={job.name} />}
         <DetailRow k="Started" v={node.started || "—"} mono />
-        <DetailRow k="Duration" v={node.dur || "—"} mono />
+        <DetailRow k="Waiting" v={node.waited || "—"} mono />
+        <DetailRow k="Execution" v={node.executed || "—"} mono />
         <DetailRow k="Exit code" v={node.exit == null ? "—" : String(node.exit)} mono />
         <DetailRow k="Task id" v={node.id} mono />
       </DrawerRows>
@@ -544,7 +545,7 @@ function workflowRowItems(entries, lang = "en") {
     id: e.workflow.id,
     icon: <Icon name="gitTree" size="var(--tasty-icon-size-sm)" />,
     label: e.workflow.name,
-    description: `${e.workflow.workspace} \u00b7 ${e.workflow.updated}`,
+    description: `${e.timing ? `${e.timing} · ` : ""}${e.workflow.workspace} \u00b7 ${e.workflow.updated}`,
     trailing: (
       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-workflow-row-summary-gap)" }}>
         {e.workflow.kind && <Tag>{wr(`workflow_list.kind.${e.workflow.kind}`, lang)}</Tag>}
@@ -572,6 +573,7 @@ function workflowRowItems(entries, lang = "en") {
 function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", initialOpen = null, initialSelected = null, lang = "en" }) {
   const [q, setQ] = React.useState("");
   const [mine, setMine] = React.useState(false);
+  const [attention, setAttention] = React.useState(false);
   const [status, setStatus] = React.useState("all");
   const [openId, setOpenId] = React.useState(initialOpen);
   const [sel, setSel] = React.useState(initialSelected);
@@ -579,6 +581,7 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
   const [z, setZ] = React.useState(1); // detail-view zoom — lives in the back bar (S2)
 
   const rows = entries.filter((e) => {
+    if (attention && !e.awaiting && !e.attention && !["failed", "partially_failed"].includes(e.rollup)) return false;
     if (mine && e.workflow.workspace !== scope) return false;
     if (status !== "all" && e.rollup !== status) return false;
     const needle = q.trim().toLowerCase();
@@ -642,6 +645,7 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
               padding: "var(--tasty-space-xs) var(--tasty-space-md)",
               borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
               <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)} label="This workspace only" />
+              <Checkbox checked={attention} onChange={(e) => setAttention(e.target.checked)} label={wr("workflow_list.attention", lang)} />
             </div>
             <div className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
               {rows.length === 0

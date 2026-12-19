@@ -296,6 +296,10 @@ Find the workflow ID with `tasty agent workflow-list`. Earlier runs that were re
 
 ## Watching progress
 
+Select **Needs attention** to find tasks waiting for input, unknown outcomes, blocked tasks and failures with no successful fallback. The `attention` list in `tasty agent workflow-list` gives their task IDs. A parent’s `workflow-report` includes items from child runs.
+
+Run rows and task details show waiting and execution separately. A parent task waits while its child runs. The run counts overlapping execution once. Waiting inside a script counts as execution unless the script reports the wait. Missing timing data appears as unmeasured.
+
 The task graph is a view of progress. Create and change tasks through the CLI. Check each node’s execution state together with the result produced by the task.
 
 There are two screens for seeing how the work flows. Both look at the same data.
