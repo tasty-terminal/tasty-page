@@ -241,9 +241,36 @@ function addActionLabel(m) {
   if (kind === "trusted") return "Add plugin";
   return kind === "unknown-key" ? "Trust key & add anyway" : "Add anyway";
 }
-function AddPluginForm({ onAdded, onCancel }) {
-  const [path, setPath] = React.useState("");
-  const [manifest, setManifest] = React.useState(null);
+// The Add plugin tab's action bar. Cancel clears the tab, so it shows only while there is something to clear
+// (canCancel), and always, disabled, while an add runs (busy). With neither button the bar keeps its height and its top
+// rule, so nothing moves when the first character of a path brings Cancel in. In the app a read error and a reinstall
+// started from Attention count as something to clear too; the kit has neither.
+// 2026-10-19: wraps on narrow windows (buttons drop under the reason, right-aligned). Unverified verdict: initial
+// focus = Cancel (Enter on it cancels), Esc = Cancel, Tab → "Add anyway". No implicit default button.
+function AddPluginBar({ manifest = null, busy = false, canCancel = false, onKeyDown, onCancel, onAdd }) {
+  const unverified = !!manifest && !!TRUST_KIND[trustKindOf(manifest)].unverified;
+  return (
+    <div data-plugins-add-bar="" onKeyDown={onKeyDown} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
+      borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
+      {manifest && manifest.blocked ? (
+        <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
+          {ADD_BLOCKED[manifest.blocked]}
+        </span>
+      ) : <div style={{ flex: 1 }} />}
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", marginLeft: "auto", minHeight: "var(--tasty-control-height)" }}>
+        {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size="var(--tasty-icon-size-sm)" label="Adding" />Adding…</span>}
+        {(canCancel || busy) && <Button key={manifest ? manifest.path + trustKindOf(manifest) : "none"} variant="ghost" autoFocus={unverified} disabled={busy} onClick={onCancel}>Cancel</Button>}
+        {manifest && (manifest.blocked
+          ? <Button variant="primary" disabled>Add plugin</Button>
+          : <Button variant={unverified ? "danger" : "primary"} disabled={busy} aria-busy={busy || undefined} onClick={onAdd}>{addActionLabel(manifest)}</Button>)}
+      </div>
+    </div>
+  );
+}
+// initial: { path, manifest } a frame opens the tab with.
+function AddPluginForm({ onAdded, initial = null }) {
+  const [path, setPath] = React.useState(initial?.path || "");
+  const [manifest, setManifest] = React.useState(initial?.manifest || null);
   const [busy, setBusy] = React.useState(false);
   const setPathReset = (v) => { setPath(v); setManifest(null); }; // re-verify after any edit
   const verify = () => {
@@ -257,12 +284,16 @@ function AddPluginForm({ onAdded, onCancel }) {
   };
   // explicit choice → busy (no double add) → the existing result path (onAdded / toast)
   const add = () => { if (busy) return; setBusy(true); setTimeout(() => { setBusy(false); onAdded(manifest); }, 900); };
+  // Cancel empties the tab and stays in it, as the app's does. Its button goes with what it cleared, so the focus goes
+  // to the path field, where the next plugin starts (vendor/RULES.md section 4, Keyboard focus inside the popup).
+  const fieldRef = React.useRef(null);
+  const cancel = () => { setPathReset(""); fieldRef.current?.querySelector("input")?.focus({ preventScroll: true }); };
   // The bar ends every Esc that reaches it and an unmodified one cancels (endChildEscape). While the add runs it has
   // no cancel path, and its Cancel and Add are disabled, so the focus leaves the bar for the page body and no key
   // reaches the bar. For that time a window capture listener takes every Esc, as the Attention panel's Remove confirm
   // does, ends it and closes nothing, so no Esc, modified or not, reaches the window's Esc behind it and closes Plugins
   // mid-add. It goes when the add ends or the form goes.
-  const onBarKey = (e) => { endChildEscape(e, () => { if (!busy && onCancel) onCancel(); }); };
+  const onBarKey = (e) => { endChildEscape(e, () => { if (!busy) cancel(); }); };
   React.useEffect(() => {
     if (!busy) return undefined;
     const onKey = (e) => { endChildEscape(e, () => {}); };
@@ -284,8 +315,8 @@ function AddPluginForm({ onAdded, onCancel }) {
         {/* path picker */}
         <div style={{ maxWidth: "var(--tasty-measure-xl)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
           <Mono>Plugin folder</Mono>
-          <div style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
-            <Input mono icon={ic.folder} placeholder="~/dev/my-plugin"
+          <div ref={fieldRef} style={{ display: "flex", gap: "var(--tasty-space-sm)" }}>
+            <Input mono icon={ic.folder} placeholder="~/dev/my-plugin" aria-label="Plugin folder"
               value={path} onChange={(e) => setPathReset(e.target.value)} style={{ flex: 1 }} />
             <Button variant="secondary" leadingIcon={ic.folder} onClick={pick}>Find folder…</Button>
             <Button variant="primary" disabled={!path.trim() && !manifest} onClick={verify}>Verify</Button>
@@ -339,24 +370,7 @@ function AddPluginForm({ onAdded, onCancel }) {
         )}
       </div>
 
-      {/* action bar */}
-      {/* 2026-10-19: wraps on narrow windows (buttons drop under the reason, right-aligned). Unverified verdict:
-          initial focus = Cancel (Enter on it cancels), Esc = Cancel, Tab → "Add anyway". No implicit default button. */}
-      <div onKeyDown={onBarKey} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
-        borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
-        {manifest && manifest.blocked ? (
-          <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
-            {ADD_BLOCKED[manifest.blocked]}
-          </span>
-        ) : <div style={{ flex: 1 }} />}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", marginLeft: "auto" }}>
-          {busy && <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}><PwSpinner size="var(--tasty-icon-size-sm)" label="Adding" />Adding…</span>}
-          <Button key={manifest ? manifest.path + trustKindOf(manifest) : "none"} variant="ghost" autoFocus={!!manifest && TRUST_KIND[trustKindOf(manifest)].unverified} disabled={busy} onClick={onCancel}>Cancel</Button>
-          {manifest && (manifest.blocked
-            ? <Button variant="primary" disabled>Add plugin</Button>
-            : <Button variant={TRUST_KIND[trustKindOf(manifest)].unverified ? "danger" : "primary"} disabled={busy} aria-busy={busy || undefined} onClick={add}>{addActionLabel(manifest)}</Button>)}
-        </div>
-      </div>
+      <AddPluginBar manifest={manifest} busy={busy} canCancel={path !== "" || !!manifest} onKeyDown={onBarKey} onCancel={cancel} onAdd={add} />
     </div>
   );
 }
@@ -681,13 +695,15 @@ function PluginsSeg({ value, label, count, danger, on, hover, onPick, onPointer 
 // hoverTab: a frame pins the pointer hover on one header tab ("installed" | "attention" | "add").
 // lang: the language of the empty Attention tab and empty Installed list copy, the filter's no-match text included
 // (en, ko, ja, zh-Hans; plugins_attention_copy.js). Other copy is English.
-function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention, hoverTab = null, lang = "en" }) {
+// initialTab, initialAdd: the tab a frame opens on, and what its Add plugin tab holds ({ path, manifest }).
+function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention, hoverTab = null, lang = "en",
+  initialTab = "installed", initialAdd = null }) {
   // 2026-11-08 — removed reserved-id folders. The app keeps this (so the sidebar badge drops too); a
   // standalone window falls back to its own state.
   const [ownRemoved, setOwnRemoved] = React.useState([]);
   const removed = removedAttention || ownRemoved;
   const removeAttention = (it) => onRemoveAttention ? onRemoveAttention(it.id) : setOwnRemoved((r) => [...r, it.id]);
-  const [tab, setTab] = React.useState("installed"); // installed | attention | add
+  const [tab, setTab] = React.useState(initialTab); // installed | attention | add
   const [pointerTab, setPointerTab] = React.useState(null);
   const [q, setQ] = React.useState("");
   const [installed, setInstalled] = React.useState(() =>
@@ -956,8 +972,8 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
         <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
           {tab === "add" ? (
             <AddPluginForm
-              onAdded={(m) => { onFlash && onFlash("Added " + m.name); setTab("installed"); }}
-              onCancel={() => setTab("installed")} />
+              initial={initialAdd}
+              onAdded={(m) => { onFlash && onFlash("Added " + m.name); setTab("installed"); }} />
           ) : tab === "attention" ? (
             <AttentionPanel items={attention} onFlash={onFlash} onConfigure={onConfigure} onRemove={removeAttention} lang={lang} />
           ) : (
@@ -1016,4 +1032,4 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
 const pluginAttentionCount = ATTENTION_LIST.length + PLUGIN_LIST.filter((p) => p.installed && p.status === "error").length;
 
-export { PluginsWindow, TrustBox, ADD_BLOCKED, SAMPLE_MANIFEST, pluginAttentionCount };
+export { PluginsWindow, AddPluginBar, TrustBox, ADD_BLOCKED, SAMPLE_MANIFEST, pluginAttentionCount };

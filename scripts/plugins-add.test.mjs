@@ -1,0 +1,102 @@
+// Browser tests for the plugins window (vendor/ui_kits/terminal/overlays/plugins_window.jsx): the Add plugin tab shows
+// Cancel only while there is something to cancel, Cancel empties the tab and gives focus to the path field, and the
+// action bar keeps one height. They drive the gallery's live window on Overlays > Windows and need the build (npm run
+// build) and Chromium (playwright-core's, or CHROMIUM_PATH).
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { launchBrowser } from "./lib/browser-launch.mjs";
+import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
+
+const PAGE_MS = 17000;
+const LIMIT_MS = 5000;
+const WINDOWS = "/design/gallery/overlays-windows/";
+const LIVE = "[data-plugins-add-live]";
+
+async function withPage(run) {
+  assert.ok(existsSync(join(dist, WINDOWS, "index.html")), `No built ${WINDOWS}index.html. Run npm run build first.`);
+  const server = await serve();
+  let browser = null;
+  try {
+    browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+    const page = await context.newPage();
+    page.setDefaultTimeout(LIMIT_MS);
+    await page.goto(urlFor(server, WINDOWS), { waitUntil: "load", timeout: LIMIT_MS });
+    await run(page);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+// The live window on its Add plugin tab. A stage mounts its demo once it nears the viewport.
+async function openAdd(page) {
+  await page.locator("#plugins-add-cancel").scrollIntoViewIfNeeded();
+  const live = page.locator(LIVE);
+  await live.waitFor({ state: "visible" });
+  const bar = live.locator("[data-plugins-add-bar]");
+  await bar.waitFor({ state: "visible" });
+  return {
+    bar,
+    field: live.getByPlaceholder("~/dev/my-plugin"),
+    verify: live.getByRole("button", { name: "Verify", exact: true }),
+    cancel: bar.getByRole("button", { name: "Cancel", exact: true }),
+    height: async () => (await bar.boundingBox()).height,
+    // the tab is still Add plugin, its field empty and focused, and nothing is left to cancel
+    emptied: async (how) => {
+      await page.waitForFunction((sel) => !document.querySelector(`${sel} [data-plugins-add-bar] button`), LIVE, { timeout: LIMIT_MS });
+      assert.equal(await page.evaluate((sel) => {
+        const a = document.activeElement;
+        return a.closest(sel) && a.tagName === "INPUT" ? `input:${a.value}` : a.tagName;
+      }, LIVE), "input:", `${how}: the empty path field has focus`);
+    },
+  };
+}
+
+test("Cancel shows with the first character and leaves with what it cleared, and the bar keeps its height", { timeout: PAGE_MS }, async () => {
+  await withPage(async (page) => {
+    const add = await openAdd(page);
+    assert.equal(await add.cancel.count(), 0, "a tab just opened has nothing to cancel");
+    const empty = await add.height();
+    await add.field.fill(" ");
+    assert.equal(await add.cancel.count(), 1, "a space counts");
+    assert.equal(await add.height(), empty, "the bar does not grow for Cancel");
+    await add.cancel.click();
+    await add.emptied("a press");
+    await add.field.fill("~/dev/x");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    assert.equal(await add.cancel.count(), 0, "a path deleted by hand leaves nothing to cancel");
+    assert.equal(await add.height(), empty, "the empty bar is back at its height");
+  });
+});
+
+test("an unverified verdict focuses Cancel, and Enter and Esc both empty the tab", { timeout: PAGE_MS }, async () => {
+  await withPage(async (page) => {
+    const add = await openAdd(page);
+    for (const key of ["Enter", "Escape"]) {
+      await add.field.fill("~/dev/tasty-logwatch");
+      const pathOnly = await add.height();
+      await add.verify.click();
+      await page.waitForFunction((sel) => document.activeElement?.closest(sel)?.textContent.startsWith("Cancel"), `${LIVE} [data-plugins-add-bar] button`, { timeout: LIMIT_MS });
+      assert.equal(await add.height(), pathOnly, "the bar keeps its height with both buttons");
+      await page.keyboard.press(key);
+      await add.emptied(key);
+    }
+  });
+});
+
+test("while an add runs Cancel stays, disabled, even with the path deleted", { timeout: PAGE_MS }, async () => {
+  await withPage(async (page) => {
+    const add = await openAdd(page);
+    await add.field.fill("~/dev/tasty-logwatch");
+    await add.verify.click();
+    await add.bar.getByRole("button", { name: "Trust key & add anyway" }).click();
+    await add.field.fill("", { timeout: 800 });
+    const busy = await add.bar.evaluate((el) => ({ text: el.textContent, off: el.querySelector("button")?.disabled }));
+    assert.deepEqual(busy, { text: "Adding…Cancel", off: true });
+  });
+});

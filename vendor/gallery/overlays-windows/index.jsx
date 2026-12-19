@@ -32,6 +32,8 @@ import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { PluginSetupSection } from "./plugin-setup.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
 import { WindowTabFocusSpec, PluginsTabHoverSpec } from "./window-tab-focus.jsx";
+import { AddCancelSpec } from "./plugins-window-close-cancel.jsx";
+import { AddPluginBar, SAMPLE_MANIFEST } from "../../ui_kits/terminal/overlays/plugins_window.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { PaletteCard as Kit_PaletteCard } from "../../ui_kits/terminal/overlays/command_palette.jsx";
 import { pt as paletteCopy, PALETTE_COPY } from "../../ui_kits/terminal/overlays/command_palette_copy.js";
@@ -97,17 +99,10 @@ function FpLineG({ value }) {
     </div>
   );
 }
+// The kit's bar for a trusted, verified manifest. Untrusted verdicts and their danger "Add anyway" bar live in
+// plugin-trust.jsx (Unverified plugin spec), the states before Verify in plugins-window-close-cancel.jsx.
 function AddBarG({ blocked }) {
-  // 2026-11-17 (plugin permissions removed): the left holds only a blocked reason; otherwise it is empty.
-  // Untrusted verdicts and their danger "Add anyway" bar live in plugin-trust.jsx (Unverified plugin spec).
-  const why = { installed: "Already installed" }[blocked];
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-size-14)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-panel)" }}>
-      {why ? <span style={{ flex: "1 1 auto", minWidth: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{why}</span> : <div style={{ flex: 1 }} />}
-      <Button variant="ghost">Cancel</Button>
-      <Button variant="primary" disabled={!!blocked}>Add plugin</Button>
-    </div>
-  );
+  return <div style={{ background: "var(--tasty-bg-panel)" }}><AddPluginBar canCancel manifest={{ ...SAMPLE_MANIFEST, trust: "trusted", blocked }} /></div>;
 }
 // 2026-10-19: the trust box is one copy in plugin-trust.jsx (TrustBox2); this name stays for the specs below.
 function TrustBoxG({ kind }) {
@@ -1508,6 +1503,7 @@ function Page() {
 
       <Section id="pluginswindow" title="Plugins window · plugin avatar">
         <PluginsTabHoverSpec />
+        <AddCancelSpec />
         <Spec id="plugin-identity-mark-one-component-two-sizes" title="Plugin identity mark — one component, two sizes"
           when={<>A plugin manifest carries <b>no image</b>, so its identity in the Plugins window is a <b>square initial mark</b>: the first letter of the plugin name, mono, bold, in a tinted square at <span className="tok">--tasty-radius</span>. There are exactly <b>two sizes</b> — <b>sm (32)</b> on Installed / Attention list rows and <b>lg (46)</b> on a detail identity block and the <b>Add plugin</b> manifest preview (the old one-off 42px preview copy is gone; it was the same thing at different numbers). The tint is mixed into <span className="tok">--tasty-surface-raised</span>, a <b>fixed bed</b> — not the row background — so the mark is pixel-identical on a rest, hover and selected row. The initial's size is a <b>token per size</b>, not a ratio of the box: <b>13 at sm, 14 at lg</b> — inside the 14px UI cap, with no exception (2026-10-07; the earlier 16 is withdrawn). The two sizes differ by the box (32 / 46) and one type step. Weight is <b>regular</b>: no bold mono face ships, so colour and size carry the mark.</>}>
           <Stage variant="tight" grid>
@@ -1546,7 +1542,7 @@ function Page() {
             </ThemePair>
           </Stage>
           <Meta
-            specs={[["copy fingerprint", "IconButton sm copy · after the value · absent without a fingerprint"], ["attention bar", "no Details (2026-10-06) — the reason panel already shows the blurb + fingerprint"], ["add — blocked", "disabled Add plugin · reason on the left"], ["reasons", "Already installed (2026-10-19: missing .pub / signature error are addable now — Add anyway)"], ["add — not blocked (2026-11-17)", "left empty (no summary line) · Cancel ghost · Add plugin primary · bar height unchanged"], ["unverified", "danger Add anyway / Trust key & add anyway — see Unverified plugin below"]]}
+            specs={[["copy fingerprint", "IconButton sm copy · after the value · absent without a fingerprint"], ["attention bar", "no Details (2026-10-06) — the reason panel already shows the blurb + fingerprint"], ["add — blocked", "disabled Add plugin · reason on the left"], ["reasons", "Already installed (2026-10-19: missing .pub / signature error are addable now — Add anyway)"], ["add — not blocked (2026-11-17)", "left empty (no summary line) · Cancel ghost · Add plugin primary · bar height unchanged"], ["before Verify", "Cancel only when there is something to cancel — see Add plugin — Cancel above"], ["unverified", "danger Add anyway / Trust key & add anyway — see Unverified plugin below"]]}
             tokens={[{ tok: "--tasty-state-disabled-fg", use: "disabled ink", color: "var(--tasty-state-disabled-fg)" }, { tok: "--tasty-text-muted", use: "reason", color: "var(--tasty-text-muted)" }]} />
         </Spec>
         <Spec id="add-plugin-trust-judgment-six-kinds" title="Add plugin — trust judgment, five kinds"
