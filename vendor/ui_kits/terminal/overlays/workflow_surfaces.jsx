@@ -10,7 +10,7 @@ import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, nodeLook, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sLabel, WORKFLOW_LIST, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H, WORKFLOW_BUILD } from "./workflow_view.jsx";
-import { WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf, budgetWaiting } from "./workflow_view.jsx";
+import { WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf, budgetReasons, budgetWaiting } from "./workflow_view.jsx";
 import { wr } from "./workflow_run_copy.js";
 import { bc } from "./budget_copy.js";
 import { Scrim } from "./shared.jsx";
@@ -305,18 +305,20 @@ function JobDetailBody({ workflow, job, lang = "en", onSelect }) {
   );
 }
 
-// The budget wait of a Ready task (2026-12-10): caption "Reason for waiting", the reason sentence, and for
+// The budget wait of a Ready task (2026-12-10): caption "Reason for waiting", one sentence per reason, and for
 // protected_for the request the share is held for. A task of this workflow is a wrapping JumpRow to that task (name over
 // its id, both read whole), as Depends on;
 // any other request (a task elsewhere, a reservation from outside) is its id, mono, never cut.
 function BudgetWhy({ workflow, node, lang = "en", onSelect }) {
   const b = node.budget;
-  const held = b.reason === "protected_for" && b.held_for ? workflow.nodes.find((n) => n.id === b.held_for) : null;
+  const reasons = budgetReasons(node);
+  const share = reasons.includes("protected_for") && b.held_for;
+  const held = share ? workflow.nodes.find((n) => n.id === b.held_for) : null;
   return (
     <Group>
       <span style={capStyle}>{bc("workflow.budget.why_caption", lang)}</span>
-      <span style={bodyStyle}>{bc(`workflow.budget.why.${b.reason}`, lang)}</span>
-      {b.reason === "protected_for" && b.held_for && (
+      {reasons.map((r) => <span key={r} style={bodyStyle}>{bc(`workflow.budget.why.${r}`, lang)}</span>)}
+      {share && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, marginTop: "var(--tasty-space-xs)" }}>
           <span style={capStyle}>{bc("workflow.budget.held_for", lang)}</span>
           {held ? (

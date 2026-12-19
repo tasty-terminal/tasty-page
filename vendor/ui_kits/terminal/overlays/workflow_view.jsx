@@ -101,12 +101,14 @@ function phaseOf(node) {
   if (node.wait && node.wait.state !== "answered") return node.wait.deadline_passed ? "deadline_passed" : "awaiting_input";
   return node.phase || null;
 }
-// 2026-12-10 (resource budget) — a Ready task the budget gate deferred (node.budget = { reason, held_for? }). It is
+// 2026-12-10 (resource budget) — a Ready task the budget gate deferred (node.budget = { reasons, held_for? }). It is
 // still Ready, so it keeps the ready tone, glyph and tokens; only the label says why it has not started. No wait, no
 // label: a task without a budget wait (no budget set, or it requests nothing) reads plain Ready. The card draws
-// workflow.budget.label; the tooltip heads with workflow.budget.tooltip and adds the reason as its why-line.
+// workflow.budget.label; the tooltip heads with workflow.budget.tooltip and adds one why-line per
+// reason, in the order they come in.
 const BUDGET_WHY = ["insufficient_cpu", "insufficient_memory", "insufficient_both", "protected_for", "no_candidate", "memory_pressure", "blocked_by_direct"];
-const budgetWaiting = (node) => node.status === "ready" && !!node.budget && BUDGET_WHY.includes(node.budget.reason);
+const budgetReasons = (node) => (node.status === "ready" && node.budget ? node.budget.reasons.filter((r) => BUDGET_WHY.includes(r)) : []);
+const budgetWaiting = (node) => budgetReasons(node).length > 0;
 // The skip reasons whose card label is their own (the rest read SKIPPED).
 const SKIP_LABEL = { job_not_started: (lang) => wr("workflow.tooltip.job_not_started", lang) };
 // One look per node: status unless a phase overrides it.
@@ -150,7 +152,7 @@ function nodeTitle(node, lang = "en") {
   const phase = phaseOf(node);
   if (phase === "awaiting_input" || phase === "deadline_passed") lines.push(waitWhy(node, lang));
   if (node.waitClosed) lines.push(why(lang, wr(`workflow.input.closed.${node.waitClosed}`, lang)));
-  if (budgetWaiting(node)) lines.push(why(lang, bc(`workflow.budget.why.${node.budget.reason}`, lang)));
+  for (const r of budgetReasons(node)) lines.push(why(lang, bc(`workflow.budget.why.${r}`, lang)));
   return lines.join("\n");
 }
 const WORKFLOW_KIND = {
@@ -872,6 +874,6 @@ function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = f
   );
 }
 
-export { BUDGET_WHY, budgetWaiting };
+export { BUDGET_WHY, budgetReasons, budgetWaiting };
 export { WORKFLOW_JOB_STATUS, WORKFLOW_JOB_STATUS_ORDER, JOB_DEAD, jobLook, jobTitle, runLayout, withJobs, JobFrame, WORKFLOW_RUN, phaseOf, waitWhy, JOB_PAD, JOB_HEAD, WORKFLOW_RUN_CLOSED };
 export { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, WORKFLOW_PHASE, workflowRollup, nodeLook, nodeTitle, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_PARTIAL, WORKFLOW_LIST, ERR_TAIL, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H };
