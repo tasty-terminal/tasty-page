@@ -82,7 +82,9 @@ function AttnList7({ lang = "en", selected = 3 }) {
 //   downloading (Reinstall of a marketplace plugin fetching it again: the install progress line, every button
 //   disabled, then the same verdict and system prompt as installing) · download-failed (back at rest, nothing installed)
 // action: approve · reinstall — which one the OS prompt or its result belongs to
-function ApprovalDetail({ r = APPROVAL_REASONS[0], lang = "en", state = "rest", action = "approve", verdict = "uncertified", width = "var(--tasty-plugin-trust-specimen-width)" }) {
+// authenticated: the system already approved once in this window, so the recover note and its lock are gone; the line
+//   keeps its room, so the buttons keep their place, and they keep their locks
+function ApprovalDetail({ r = APPROVAL_REASONS[0], lang = "en", state = "rest", action = "approve", verdict = "uncertified", authenticated = false, width = "var(--tasty-plugin-trust-specimen-width)" }) {
   const busy = state === "waiting" || state === "working" || state === "downloading";
   const result = state === "canceled" || state === "failed" || state === "unavailable";
   const confirm = state === "confirm" || (busy && action === "approve");
@@ -118,7 +120,7 @@ function ApprovalDetail({ r = APPROVAL_REASONS[0], lang = "en", state = "rest", 
         {!confirm && <>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-size-2)", minWidth: 0 }}>
             <span style={{ fontSize: "var(--tasty-font-size-term-sm)", color: "var(--tasty-accent-danger-raised)", display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>{dot("var(--tasty-accent-danger)")}{pv("attn_not_started", lang)}</span>
-            <span style={{ ...CAPTION, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)", color: "var(--tasty-text-muted)" }}><Icon name="lock" size="var(--tasty-icon-size-sm)" />{pv("attn_recover_note", lang)}</span>
+            <span style={{ ...CAPTION, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)", color: "var(--tasty-text-muted)", visibility: authenticated ? "hidden" : undefined }}><Icon name="lock" size="var(--tasty-icon-size-sm)" />{pv("attn_recover_note", lang)}</span>
           </div>
           <div style={{ flex: 1 }} />
           <div style={{ display: "flex", gap: "var(--tasty-space-sm)", marginLeft: "auto" }}>
@@ -175,7 +177,7 @@ export function PluginApprovalSpecs() {
   return (
     <>
       <Spec id="plugin-attention-approval" title="Needs attention — not approved, files changed, approval unreadable"
-        when={<>Tasty checks a plugin's files against its install approval each time it starts it. When there is <b>no approval</b> (a plugin installed before approvals existed shows up here too), the <b>files changed</b> since the approval, or the approval <b>can't be read</b>, the plugin is <b>not started</b> and sits in Needs attention under one of three new reasons, all danger, after the three not-registered reasons and before runtime error. No new hash is ever taken without a person: the detail offers two ways back, both through the system prompt — <b>Approve current files</b> (the files now in the folder are checked, shown with their verdict, then approved) and <b>Reinstall</b>, from where the plugin came in: the copy inside Tasty for a plugin of the full package; the marketplace, downloaded again with nothing to pick, for any other official plugin and a certified plugin installed from the marketplace; and for a plugin added from a folder or package or an uncertified one from outside the marketplace, <b>Reinstall…</b> asks for the original package. A download or a picked package goes through the same verdict and system prompt as installing. If the current files don't match the plugin's certificate they can't be approved: the detail says so before any prompt and only Reinstall stays. While the system prompt is open every button is disabled; canceled, failed or no way to confirm changes nothing and leaves the plugin where it is.</>}>
+        when={<>Tasty checks a plugin's files against its install approval each time it starts it. When there is <b>no approval</b> (a plugin installed before approvals existed shows up here too), the <b>files changed</b> since the approval, or the approval <b>can't be read</b>, the plugin is <b>not started</b> and sits in Needs attention under one of three new reasons, all danger, after the three not-registered reasons and before runtime error. No new hash is ever taken without a person: the detail offers two ways back, both through the system prompt — <b>Approve current files</b> (the files now in the folder are checked, shown with their verdict, then approved) and <b>Reinstall</b>, from where the plugin came in: the copy inside Tasty for a plugin of the full package; the marketplace, downloaded again with nothing to pick, for any other official plugin and a certified plugin installed from the marketplace; and for a plugin added from a folder or package or an uncertified one from outside the marketplace, <b>Reinstall…</b> asks for the original package. A download or a picked package goes through the same verdict and system prompt as installing. If the current files don't match the plugin's certificate they can't be approved: the detail says so before any prompt and only Reinstall stays. While the system prompt is open every button is disabled; canceled, failed or no way to confirm changes nothing and leaves the plugin where it is. Once the system has approved in this window, it is not asked again until the window closes: the note that both actions need confirmation and its lock are gone, and nothing else in the bar changes.</>}>
         <Views>
           <View name="attention-approval-list" label="The list — seven reasons, not approved selected" wide>
             <ThemePair render={() => <AttnList7 />} />
@@ -184,6 +186,14 @@ export function PluginApprovalSpecs() {
             <ThemePair render={() => (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
                 {APPROVAL_REASONS.map((r) => <Frame key={r.key} label={r.key + " · " + SOURCE_LABEL[r.source]}><ApprovalDetail r={r} /></Frame>)}
+              </div>
+            )} />
+          </View>
+          <View name="attention-approval-authenticated" label="Authenticated window — the note and its lock are gone, the line keeps its height" wide>
+            <ThemePair render={() => (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+                <Frame label="before the system has approved in this window"><ApprovalDetail r={APPROVAL_REASONS[0]} /></Frame>
+                <Frame label="after it has"><ApprovalDetail r={APPROVAL_REASONS[0]} authenticated /></Frame>
               </div>
             )} />
           </View>
@@ -217,6 +227,7 @@ export function PluginApprovalSpecs() {
             ["row", "the four-reason recipe: avatar sm · name · reason label micro in accent-danger-raised · danger dot · selected: surface-active + danger edge"],
             ["detail", "avatar lg · name 14 + version Tag mono · id mono caption muted · danger tint box: alertCircle + label, blurb · bar"],
             ["bar · rest", "danger dot + Not started · lock + attn_recover_note caption muted under it · Approve current files and Reinstall (bundled and marketplace) or Reinstall… (from elsewhere), Button secondary with the lock glyph · neither is focused by selecting the row"],
+            ["authenticated window", "the system approved once since this window opened · attn_recover_note and its lock are not drawn · the line keeps its height, so the buttons do not move · Approve current files and Reinstall keep their locks · a new window starts with the note again"],
             ["approve", "Tasty hashes and judges the current files first · the bar becomes the question: title · id and version mono · Certified or Uncertified Tag · note · Cancel (ghost, focus) · Approve (primary, lock) · Esc or a new selection cancels"],
             ["refused", "files that don't match the certificate: StatusLine danger attn_approve_refused in the detail, no prompt, Approve current files gone, Reinstall stays, the plugin stays in the list"],
             ["reinstall source", "bundled: the copy inside Tasty · marketplace (an official plugin not in the package, a certified plugin from the marketplace): downloaded again through the marketplace, no picker · elsewhere: Reinstall… opens the package picker, then the add flow's verdict"],
