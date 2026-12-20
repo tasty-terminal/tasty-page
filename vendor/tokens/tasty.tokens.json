@@ -7635,6 +7635,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-320}"
     },
+    "android-popup-wide-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-480}"
+    },
     "android-popup-margin": {
       "$type": "dimension",
       "$value": "{semantic.space-lg}"

@@ -42,6 +42,9 @@ export function firstMenu(w = EN) {
 }
 export const firstButton = (w = EN) => ({ name: w.q("qa_menu_default", 1), icon: "list", menu: firstMenu(w) });
 
+// The workspace list button: the last in the bar. Its list is drawn in bars.jsx.
+export const listButton = (w = EN) => ({ name: w.z("bay_workspaces"), icon: "layers", menu: [], workspaces: true });
+
 // Sample buttons for the bar: the request's example, then two more.
 export const SAMPLE = [
   { name: actionName("pane.split_right"), icon: "split", run: "pane.split_right" },
@@ -76,13 +79,14 @@ function useButton() {
 
 // The pane at the top right with its bar. on: Easy controls. pane: the pane's width, which sets the slots; screen: the
 // screen's, the pane's when it is not split.
-export function EasyBar({ screen = PORTRAIT, pane = screen, buttons = [firstButton()], on = true, tabs = 2, selected = 0, pressed = {}, targets }) {
+export function EasyBar({ screen = PORTRAIT, pane = screen, buttons: own = [firstButton()], on = true, list = false, tabs = 2, selected = 0, pressed = {}, targets }) {
   const button = useButton();
+  const buttons = [...(on ? own : []), ...(list ? [listButton()] : [])];
   const slots = slotsFor(pane, button);
   const shown = Math.min(slots, buttons.length);
   return (
-    <Bar pane={pane} tabs={titles(tabs)} selected={selected} logo pressed={pressed} targets={targets} slots={on ? shown : 0}
-      actions={on ? <ActionBar buttons={asBar(buttons)} slots={slots} pressed={pressed.action} moreLabel={qa("qa_more")} targets={targets} /> : null} />
+    <Bar pane={pane} tabs={titles(tabs)} selected={selected} logo pressed={pressed} targets={targets} slots={shown}
+      actions={buttons.length ? <ActionBar buttons={asBar(buttons)} slots={slots} pressed={pressed.action} moreLabel={qa("qa_more")} targets={targets} /> : null} />
   );
 }
 
@@ -96,14 +100,15 @@ export function MenuRows({ items, pressed, w = EN }) {
 
 // The merged menu of the … button. buttons: the ones it stands for, in order. A button that runs an action is one row
 // with its icon; a menu button gives its menu's rows, with no icon. A rule across the width parts rows of different
-// buttons; a thin inset rule parts rows of one menu.
+// buttons; a thin inset rule parts rows of one menu. The workspace list button is one row that opens its list.
 export function MoreRows({ buttons, pressed, w = EN }) {
   const rows = [];
   buttons.forEach((b, bi) => {
-    const items = b.menu || [b];
+    const own = b.menu && !b.workspaces;
+    const items = own ? b.menu : [b];
     items.forEach((it, ii) => {
       const k = `${bi}-${ii}`;
-      rows.push(<ListPopupRow key={k} label={it.name || w.a(it.run)} icon={b.menu ? undefined : b.icon} indent={Boolean(b.menu)} chevron={Boolean(it.menu)} quiet={it.close}
+      rows.push(<ListPopupRow key={k} label={it.name || w.a(it.run)} icon={own ? undefined : b.icon} indent={Boolean(own)} chevron={Boolean(it.menu)} quiet={it.close}
         rule={bi > 0 && ii === 0} thin={ii > 0} pressed={pressed === k} />);
     });
   });
@@ -172,7 +177,8 @@ export function EasyControlsSection() {
         <Spec id="easy-bar" title="Button bar">
           <Stage eager variant="column" style={column}>
             <Cluster label="Easy controls off at this screen size: the bar as it was"><BarScreen><EasyBar on={false} /></BarScreen></Cluster>
-            <Cluster label="On, as after a new install: one menu button beside the logo"><BarScreen><EasyBar /></BarScreen></Cluster>
+            <Cluster label="On: one menu button, as after a new install in landscape"><BarScreen><EasyBar /></BarScreen></Cluster>
+            <Cluster label="As after a new install in portrait: the workspace list button between it and the logo"><BarScreen><EasyBar list /></BarScreen></Cluster>
             <Cluster label="Three buttons, all fit: run, menu, menu"><BarScreen><EasyBar buttons={SAMPLE.slice(0, 3)} /></BarScreen></Cluster>
             <Cluster label={`Five buttons, three slots: … then 4 and 5`}><BarScreen><EasyBar buttons={SAMPLE} /></BarScreen></Cluster>
             <Cluster label="Tablet, 840 wide: eight slots, all five fit"><BarScreen width={TABLET}><EasyBar screen={TABLET} buttons={SAMPLE} tabs={4} /></BarScreen></Cluster>
@@ -199,6 +205,7 @@ export function EasyControlsSection() {
               ["Run and menu", "A button that opens a menu draws a small down chevron after its glyph. A button that runs an action has the glyph alone, so a tap that runs something, such as a close, is known before the tap"],
               ["Slots", `The bar takes up to 40% of the width of the pane at the top right: the slots are the buttons that fit whole in it, at least one. ${slotsFor(PORTRAIT, 40)} on a 360 dp phone with one pane, ${slotsFor(TABLET, 40)} at 840 dp, ${slotsFor(HALF, 40)} in half a phone`],
               ["Too many", `When there are more buttons than slots, the first slot is the … button and the last slots − 1 buttons keep their places next to the logo. Five buttons in three slots: … holds ${fiveAt360.more.length}, the bar shows ${fiveAt360.shown.length}`],
+              ["With the workspace list button", "At a screen size that shows it, it is the last button, next to the logo, and takes one of the slots. It goes under … only where there is a single slot (Bars, The workspace list button)"],
               ["…", `The more glyph and no chevron; its content description is ${qa("qa_more")}. It opens the merged menu`],
               ["Tabs", "Take the room the buttons leave, between their least and most width, and scroll when they do not fit, as before. The buttons and the logo keep their place at the right; in a pane too narrow for one tab beside them, the tab and + are cut at the buttons' edge"],
               ["Pressed", "overlay-active, as + and the logo. A run button runs on release; a menu button opens its menu and keeps its pressed ground under the scrim"],

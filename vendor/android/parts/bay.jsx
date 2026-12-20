@@ -40,7 +40,8 @@ const isSide = (edge) => edge === "left" || edge === "right";
 const COLLAPSE = { left: "chevronsLeft", right: "chevronsRight", top: "chevronsUp", bottom: "chevronsDown" };
 const OPEN = { left: "chevronsRight", right: "chevronsLeft", top: "chevronsDown", bottom: "chevronsUp" };
 
-// What a size's setup puts on screen. setup: { bars: { left: { on, width, widgets, collapsed }, … }, easy, pad }.
+// What a size's setup puts on screen. setup: { bars: { left: { on, width, widgets, collapsed }, … }, easy, list, pad }.
+// list: the workspace list button in the tab bar.
 export const standing = (setup, edge) => Boolean(setup.bars[edge]?.on && !setup.bars[edge].collapsed);
 export const collapsedBars = (setup) => EDGES.filter((e) => setup.bars[e]?.on && setup.bars[e].collapsed);
 // The bar that is on and holds a widget, or null: then the widget is where it is without bars.
@@ -235,6 +236,7 @@ export function ScreenPicture({ screen, setup, buttons = 1, pad, label }) {
         <span style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
           <span style={{ flex: "none", boxSizing: "border-box", height: px(34), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: px(14), padding: `0 ${px(10)}`, background: v("surface-raised"), borderBottom: edge }}>
             {setup.easy && !barOf(setup, "buttons") && Array.from({ length: Math.min(buttons, 3) }, (_, i) => dot(i))}
+            {setup.list && <span style={{ flex: "none", width: px(22), height: px(12), background: v("accent-primary"), borderRadius: v("radius-sm") }} />}
             {!barOf(setup, "logo") && logo("l")}
           </span>
           {setup.pad && pad && <span style={{ position: "absolute", boxSizing: "border-box", width: px(pad.width), height: px(pad.height), right: pad.right ? 0 : undefined, left: pad.right ? undefined : px(pad.x || 0), top: `calc(50% - ${px(pad.height / 2)})`, border: edge, background: v("bg-panel") }} />}

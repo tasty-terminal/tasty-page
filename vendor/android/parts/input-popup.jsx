@@ -6,6 +6,7 @@
 // Drawn here, not taken from vendor/components, because its shape differs from the desktop Input and popup. Colors come
 // from canon roles (the input and button roles, selection-bg with text-on-active). Sizes are the
 // --tasty-android-popup-* tokens: the field is one row unit tall, and so is each button unless its label needs more.
+import { ScrollLane } from "./list-popup.jsx";
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 
 // Whether the buttons are stacked, and the system's text size as a factor, for the buttons inside PopupActions.
@@ -94,38 +95,83 @@ export function PopupActions({ children, textScale = 1, onStack }) {
   );
 }
 
+// Where a popup too tall for its area may end and rest, so that no line of text and no button is ever cut. room: the height
+// left for the words and the buttons. height: the most whole lines and buttons that fit in it. tail: the empty room under
+// the last button that lets the end of the scroll rest on the top of a line or a button.
+function wholeParts(inner, room, tailNow) {
+  const zero = inner.getBoundingClientRect().top - inner.scrollTop;
+  const parts = [...inner.querySelectorAll("[role=button]")].map((b) => b.getBoundingClientRect());
+  const walk = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n.parentElement.closest("[role=button]")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    parts.push(...range.getClientRects());
+  }
+  const bottoms = parts.map((r) => Math.round(r.bottom - zero)).filter((b) => b <= room);
+  const height = bottoms.length ? Math.max(...bottoms) : room;
+  const end = inner.scrollHeight - tailNow - height;
+  const tops = parts.map((r) => Math.round(r.top - zero)).filter((t) => t >= end);
+  return { height, tail: tops.length ? Math.min(...tops) - end : 0 };
+}
+
 const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
 
 // The popup over a window. under: the app window's content, inert under the scrim. keyboard: the height of an open
 // on-screen keyboard in px, or 0. children: the field. actions: the buttons, as PopupActions lays them out.
 // expanded: for the gallery, let the frame grow when the popup is taller than the free area. onFit reports whether
 // the popup fits the frame's real free height: { fits }.
-export function InputPopup({ title, children, actions, under, keyboard = 0, expanded = false, onFit }) {
+// wide: the popup may be android-popup-wide-width wide, for three buttons that should stand in a row where the window
+// has the width. scroll: in an area too short for the popup, the words and the buttons scroll under the title as one, with
+// the scroll lane, and no line and no button is cut where they rest; scrollTo is where they stand, in px.
+export function InputPopup({ title, children, actions, under, keyboard = 0, expanded = false, onFit, wide = false, scroll = false, scrollTo = 0 }) {
   const area = useRef(null);
   const frame = useRef(null);
   const [grow, setGrow] = useState(0);
   const [stacked, setStacked] = useState(false);
+  const content = useRef(null);
+  const [cut, setCut] = useState(null);
+  const [at, setAt] = useState({ top: 0, max: 0 });
   useLayoutEffect(() => {
-    const need = frame.current.offsetHeight + 2 * px(area.current, "--tasty-android-popup-margin");
+    if (!cut) return;
+    const el = content.current;
+    el.scrollTop = scrollTo;
+    setAt({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight });
+  }, [cut, scrollTo, stacked]);
+  useLayoutEffect(() => {
+    const inner = content.current;
+    const need = frame.current.offsetHeight - inner.clientHeight + inner.scrollHeight - (cut ? cut.tail : 0) + 2 * px(area.current, "--tasty-android-popup-margin");
     const free = area.current.clientHeight;
     if (onFit) onFit({ fits: need <= free });
     if (expanded && need > free) setGrow(need);
-  }, [keyboard, expanded, stacked]);
+    if (scroll) {
+      const tail = cut ? cut.tail : 0;
+      const next = need > free ? wholeParts(inner, inner.scrollHeight - tail - (need - free), tail) : null;
+      setCut(next);
+    }
+  // The lane narrows the words, so the popup is measured once more when the lane comes or goes, and not after that.
+  }, [keyboard, expanded, stacked, cut !== null]);
   return (
     <div style={{ position: "relative", flex: 1, height: grow ? undefined : "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div ref={area} style={{ position: "relative", flex: grow ? "none" : 1, minHeight: 0, height: grow ? `${grow}px` : undefined }}>
         <div data-audit-exempt="under-scrim" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>{under}</div>
         <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", display: "flex", alignItems: "center", justifyContent: "center",
           padding: "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
-          <div ref={frame} role="dialog" aria-label={title} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", flex: "none", display: "flex", flexDirection: "column",
+          <div ref={frame} role="dialog" aria-label={title} style={{ width: "100%", maxWidth: `var(--tasty-android-popup-${wide ? "wide" : "max"}-width)`, flex: "none", display: "flex", flexDirection: "column",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden" }}>
             <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", alignItems: "center", padding: "0 var(--tasty-android-popup-padding-x)",
               fontSize: "var(--tasty-android-popup-font-size)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
             </div>
-            <div style={{ padding: "var(--tasty-android-popup-padding-x) var(--tasty-android-popup-padding-x) 0" }}>{children}</div>
-            <div style={{ padding: "var(--tasty-android-popup-padding-x)" }}><PopupActions onStack={setStacked}>{actions}</PopupActions></div>
+            <div style={{ display: "flex", flex: "none" }}>
+              <div ref={content} style={{ flex: 1, minWidth: 0, height: cut ? `${cut.height}px` : undefined, overflowY: cut ? "auto" : undefined, scrollbarWidth: "none" }}>
+                <div style={{ padding: "var(--tasty-android-popup-padding-x) var(--tasty-android-popup-padding-x) 0" }}>{children}</div>
+                <div style={{ padding: "var(--tasty-android-popup-padding-x)" }}><PopupActions onStack={setStacked}>{actions}</PopupActions></div>
+                {cut && <div style={{ height: `${cut.tail}px` }} />}
+              </div>
+              {cut && <ScrollLane above={at.top > 1} below={at.top < at.max - 1} share={cut.height / (cut.height + at.max)} at={at.max ? at.top / at.max : 0} />}
+            </div>
           </div>
         </div>
       </div>

@@ -65,7 +65,7 @@ function ButtonsAlone({ window, textScale }) {
   return (
     <div style={{ boxSizing: "border-box", flex: "none", width: `calc(${window}px - 2 * var(--tasty-android-popup-margin))`, padding: "var(--tasty-android-popup-padding-x)",
       background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", fontFamily: "var(--tasty-font-ui)" }}>
-      <PopupActions textScale={textScale}><PopupButton label={w.z("size_new_same")} /><PopupButton label={w.z("size_new_own")} primary /></PopupActions>
+      <PopupActions textScale={textScale}><PopupButton label={w.z("size_new_same")} /><PopupButton label={w.z("size_new_own")} /><PopupButton label={w.z("size_new_default")} primary /></PopupActions>
     </div>
   );
 }
@@ -103,8 +103,8 @@ export function RenameSection() {
         </Spec>
         <Spec id="popup-buttons" title="Buttons that do not fit in a row">
           <Stage eager variant="column" style={column}>
-            <Cluster label={`A window ${SMALL} wide: the new size popup`}><NewSize z={{ name: "size_portrait_split", width: SMALL, height: 420 }} /></Cluster>
-            <Cluster label={`The same popup ${PORTRAIT} wide: in a row`}><NewSize z={{ name: "size_portrait_split", width: PORTRAIT, height: 420 }} /></Cluster>
+            <Cluster label={`A window ${SMALL} wide: the new size popup`}><NewSize z={{ name: "size_portrait_split", width: SMALL, height: 480 }} /></Cluster>
+            <Cluster label={`The same popup in a window ${LANDSCAPE} wide: all three fit in a row`}><NewSize /></Cluster>
             <Cluster label="Three buttons in a window 240 wide"><LeavePopup width={240} height={420} /></Cluster>
             <Cluster label={`The buttons alone, ${SMALL} wide, the system's text at 200%: a label on two lines`}><ButtonsAlone window={SMALL} textScale={2} /></Cluster>
           </Stage>
@@ -113,7 +113,7 @@ export function RenameSection() {
               ["Where it applies", "Every popup with buttons. It is the button part's own rule, not one popup's"],
               ["In a row", "While every label fits on one line with the buttons side by side: right-aligned, android-popup-padding-x inside each button and space-sm between them"],
               ["Stacked", "When they do not fit, all of them, never some. Each is as wide as the popup less its insets, its label in the middle, with space-sm between them"],
-              ["Order", "The row's, from the bottom up: the confirming button is on top and Cancel is under it. With three, Save, Cancel, Discard. Tab goes from the top down"],
+              ["Order", "The row's, from the bottom up: the confirming button is on top and Cancel is under it. With three, such as Save, Cancel, Discard. Tab goes from the top down"],
               ["What decides", "The measured width of the labels, in the app's language and at the system's text size. Not the window's width"],
               ["A label wider than the button", "Wraps between words, onto as many lines as it needs. The button grows, with space-sm over and under the text, and is never less than android-popup-row-height. A label is never cut and never ends in …"],
               ["The popup", "Its width and insets stay. It gets taller and stays in the middle of the free area"],

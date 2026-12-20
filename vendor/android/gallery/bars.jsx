@@ -11,7 +11,7 @@ import { InputPopup, PopupButton, PopupField } from "../parts/input-popup.jsx";
 import { ListPopup, ListPopupRow } from "../parts/list-popup.jsx";
 import { Bar, BarButton } from "../parts/tab-bar.jsx";
 import { SpecTable, TokenValue } from "./kit.jsx";
-import { SAMPLE, firstButton } from "./easy-controls.jsx";
+import { MoreRows, SAMPLE, firstButton, listButton } from "./easy-controls.jsx";
 import { FIRST, Output } from "./floating-keys.jsx";
 import { words } from "./keybindings.jsx";
 import { KEYBOARD_LANDSCAPE, KEYBOARD_PORTRAIT, LANDSCAPE, SHORT, TALL } from "./popup-menu.jsx";
@@ -25,14 +25,20 @@ const MANY = ["Workspace 1", "tasty", "build server", "notes", "Workspace 5", "W
 
 // A bar of a setup: its widgets in order, a sidebar's width, and whether it is collapsed or turned off.
 export const bar = (widgets = [], width = "narrow", more) => ({ on: true, width, widgets, ...more });
-export const setup = (bars = {}, more) => ({ bars, easy: true, pad: false, ...more });
+export const setup = (bars = {}, more) => ({ bars, easy: true, list: false, pad: false, ...more });
+
+// The layout each orientation starts with. Landscape: a left sidebar with the logo and the workspaces, as on the desktop.
+// Portrait: no bars, and the workspace list button beside the logo. A square counts as portrait.
+export const defaultsFor = ({ width, height }) => (width > height
+  ? setup({ left: bar(["logo", "workspaces"], width < 600 ? "narrow" : "medium") }, { pad: true })
+  : setup({}, { list: true, pad: true }));
 
 // The words a bar's parts carry, in the frame's language.
 export const bayWords = (w) => ({ logo: "Tasty", workspaces: w.z("bay_workspaces"), add: w.a("workspace.new"), more: w.q("qa_more"), collapse: w.z("bay_collapse"),
   ...Object.fromEntries(["left", "right", "top", "bottom"].map((e) => [e, w.z(`bay_${e}`)])) });
 
 // The whole window with its bars. setup: the size's. pressed: { left, right, top, bottom: what is pressed on that bar,
-// open: the button that brings bars back }. panes: 1, or 2 side by side. keyboard: the height of an open on-screen
+// open: the button that brings bars back, list: the workspace list button, more: the … button }. panes: 1, or 2 side by side. keyboard: the height of an open on-screen
 // keyboard. padAt: the pad's place in the workspace, as floating-keys.jsx gives it.
 export function BayScreen({ width = PORTRAIT, height = TALL, setup: s = setup(), keyboard = 0, names = NAMES, current = 0, from, buttons = [firstButton()], tabs = 2, panes = 1, pressed = {}, padAt = { x: "end", y: 200 }, w = EN }) {
   const widths = drawnWidths(s, width);
@@ -46,17 +52,17 @@ export function BayScreen({ width = PORTRAIT, height = TALL, setup: s = setup(),
   );
   const away = collapsedBars(s);
   const logo = !barOf(s, "logo");
-  const inBar = shown.length > 0 && !barOf(s, "buttons");
+  const strip = [...(barOf(s, "buttons") ? [] : shown), ...(s.list ? [listButton(w)] : [])];
   const paneWidth = Math.floor(work / panes);
   const pane = (i) => {
     const last = i === panes - 1;
     const own = last ? work - paneWidth * (panes - 1) : paneWidth;
     const slots = slotsFor(own, 40);
-    const count = last && inBar ? Math.min(slots, shown.length) : 0;
+    const count = last ? Math.min(slots, strip.length) : 0;
     return (
       <div key={i} style={{ flex: "none", width: `${own}px`, boxSizing: "border-box", overflow: "hidden", display: "flex", flexDirection: "column" }}>
         <Bar pane={own} tabs={titles(panes > 1 ? 1 : tabs)} focused={last} logo={last && logo} slots={count}
-          actions={count > 0 ? <ActionBar buttons={shown.map((b) => ({ ...b, menu: Boolean(b.menu) }))} slots={slots} moreLabel={w.q("qa_more")} /> : null}
+          actions={count > 0 ? <ActionBar buttons={strip.map((b) => ({ ...b, menu: Boolean(b.menu) }))} slots={slots} pressed={pressed.more ? "more" : pressed.list ? strip.length - 1 : undefined} moreLabel={w.q("qa_more")} /> : null}
           lead={i === 0 && away.length > 0 ? <BarButton label={away.length > 1 ? w.z("bay_open_many") : w.z("bay_open", w.z(`bay_${away[0]}`))} pressed={pressed.open}><Icon name={openGlyph(away)} size="var(--tasty-icon-size-md)" /></BarButton> : null} />
         <Output height={middle - TAB_BAR} focused={last} />
       </div>
@@ -88,13 +94,29 @@ export function BayScreen({ width = PORTRAIT, height = TALL, setup: s = setup(),
 }
 
 // A list popup over the window. The frame holds every row of the short lists here.
-export function OverBars({ width = PORTRAIT, height = TALL, title, sub, under, w = EN, children }) {
-  return <div lang={w.lang} style={{ flex: "none", width: `${width}px`, height: `${height}px`, display: "flex" }}><ListPopup title={title} sub={sub} under={under}>{children}</ListPopup></div>;
+export function OverBars({ width = PORTRAIT, height = TALL, under, w = EN, children, ...popup }) {
+  return <div lang={w.lang} style={{ flex: "none", width: `${width}px`, height: `${height}px`, display: "flex" }}><ListPopup under={under} backLabel={w.r("page_back")} {...popup}>{children}</ListPopup></div>;
 }
 
-export function WorkspaceMenu({ pressed, w = EN }) {
+// The rows of the workspace list, and the row under them that stays.
+const workspaceRows = (names, current, pressed) => names.map((n, i) => <ListPopupRow key={n} label={n} current={i === current} pressed={pressed === i} />);
+const newRow = (pressed, w) => <ListPopupRow label={w.a("workspace.new")} icon="plus" rule pressed={pressed === "new"} />;
+
+// The list dropped down from its button. pressed: a workspace's index or "new". scrollTo: in px.
+export function WorkspaceList({ width = PORTRAIT, height = TALL, setup: s = PORTRAIT_FIRST, names = NAMES, current = 0, pressed, scrollTo, keyboard = 0, w = EN, ...screen }) {
+  const side = drawnWidths(s, width).right;
   return (
-    <OverBars w={w} title={NAMES[1]} under={<BayScreen setup={NARROW_LEFT} pressed={{ left: "ws-1" }} w={w} />}>
+    <OverBars w={w} width={width} height={height} keyboard={keyboard} label={w.z("bay_workspaces")} scrollTo={scrollTo} foot={newRow(pressed, w)}
+      drop={{ top: (standing(s, "top") ? BAY.height + BAY.line : 0) + TAB_BAR, right: side ? BAY[side] + BAY.line : 0 }}
+      under={<BayScreen width={width} height={height - keyboard} setup={s} names={names} current={current} pressed={{ list: true }} w={w} {...screen} />}>
+      {workspaceRows(names, current, pressed)}
+    </OverBars>
+  );
+}
+
+export function WorkspaceMenu({ pressed, under, w = EN }) {
+  return (
+    <OverBars w={w} title={NAMES[1]} under={under || <BayScreen setup={NARROW_LEFT} pressed={{ left: "ws-1" }} w={w} />}>
       <ListPopupRow label={w.z("bay_rename_workspace")} pressed={pressed === "rename"} />
       <ListPopupRow label={w.a("workspace.close")} rule pressed={pressed === "close"} />
     </OverBars>
@@ -119,6 +141,8 @@ export function OpenList({ w = EN }) {
 }
 
 const ALL = ["logo", "workspaces", "buttons"];
+const PORTRAIT_FIRST = defaultsFor({ width: PORTRAIT, height: TALL });
+const LIST = setup({}, { list: true });
 export const NARROW_LEFT = setup({ left: bar(["logo", "workspaces"]) });
 const MEDIUM_LEFT = setup({ left: bar(ALL, "medium") });
 const TOP_BOTTOM = setup({ top: bar(["logo"]), bottom: bar(["buttons"]) });
@@ -218,8 +242,50 @@ export function BarsSection() {
               ["On and open", "On that bar only. The tab bar gives its room to the tabs"],
               ["On and collapsed", "With the bar. The button that brings the bar back is in the tab bar, so the Tasty menu is two taps away"],
               ["Off, or no bar holds it", "In the tab bar at the top right, as without bars"],
-              ["The workspaces", "Also in the Tasty menu, always, whether a bar holds them or not"],
+              ["The workspaces", "Also in the Tasty menu, always, whether a bar holds them or not. The workspace list button is a third way to them, and whether it shows does not depend on the bars"],
               ["So", "The logo is always on screen or behind one button that is. No setup can take the Tasty menu away, and the system back still opens it"],
+            ]} />
+        </Spec>
+
+        <Spec id="bay-list" title="The workspace list button">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Portrait after a new install: the button between the Easy controls button and the logo"><BayScreen setup={PORTRAIT_FIRST} /></Cluster>
+            <Cluster label="Tapped: the list drops down under the tab bar"><WorkspaceList /></Cluster>
+            <Cluster label="Landscape with the button on and no sidebar"><WorkspaceList width={LANDSCAPE} height={SHORT} setup={LIST} /></Cluster>
+            <Cluster label="Five Easy controls buttons, three slots: …, the last of them, and the workspace list button"><BayScreen height={240} setup={LIST} buttons={FIVE} /></Cluster>
+            <Cluster label="Two panes on a phone: one slot, so both are under …"><BayScreen height={240} setup={LIST} panes={2} /></Cluster>
+            <Cluster label="That … tapped: the workspaces are one row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />}><MoreRows buttons={[firstButton(), listButton()]} /></OverBars></Cluster>
+            <Cluster label="That row tapped: the list in its place, under the back row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("bay_workspaces") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></Cluster>
+          </Stage>
+          <Views>
+            <View name="bay-list-row-pressed" label="A workspace pressed" wide><WorkspaceList height={420} setup={LIST} pressed={1} /></View>
+            <View name="bay-list-new-pressed" label="New workspace pressed" wide><WorkspaceList height={420} setup={LIST} pressed="new" /></View>
+            <View name="bay-list-alone" label="Easy controls off at this size: the button alone" wide><BayScreen height={240} setup={setup({}, { easy: false, list: true })} /></View>
+            <View name="bay-list-logo-away" label="The logo on a bar: the button keeps the end of the tab bar" wide><BayScreen height={240} setup={setup({ top: bar(["logo"]) }, { list: true })} /></View>
+            <View name="bay-list-buttons-away" label="The Easy controls buttons on a bar" wide><BayScreen height={240} setup={setup({ bottom: bar(["buttons"]) }, { list: true })} buttons={FIVE} /></View>
+            <View name="bay-list-sidebar" label="Beside a right sidebar: the list stays in the workspace's room" wide><WorkspaceList height={420} setup={setup({ right: bar(["buttons"]) }, { list: true })} /></View>
+            <View name="bay-list-tablet" label="Tablet, portrait" wide><WorkspaceList width={TABLET_HEIGHT} height={TABLET} setup={LIST} /></View>
+          </Views>
+          <div data-scroll-specimen="">
+            <Stage eager variant="column" style={column}>
+              <Cluster label="Twelve workspaces in landscape: the rows scroll, New workspace stays. It opens with the one on screen in view"><WorkspaceList width={LANDSCAPE} height={SHORT} setup={LIST} names={MANY} current={6} scrollTo={4 * BAY.row} /></Cluster>
+              <Cluster label="With the keyboard open: in the area above it"><WorkspaceList setup={LIST} names={MANY} keyboard={KEYBOARD_PORTRAIT} /></Cluster>
+            </Stage>
+          </div>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["Glyph", "layers, with the down chevron of a button that opens a menu. The list glyph belongs to the first Easy controls button, which stands beside it. Its content description is " + EN.z("bay_workspaces")],
+              ["Shown", `A switch for each screen size, ${EN.z("size_list")}. On in the portrait defaults, off in the landscape ones. It is not one of the user's buttons: it is not on the Buttons page, cannot be moved, and does not count toward their number`],
+              ["Place", "In the tab bar of the pane at the top right, next to the logo: the Easy controls buttons, this button, the logo. While a bar holds the logo, it is at the end of the tab bar. It never moves to a bar, where the workspaces have a widget of their own"],
+              ["With Easy controls off, or on a bar", "It stands alone, with the same line on its left edge"],
+              ["Slots", "It takes one of the slots the Easy controls buttons have, so the tabs keep their room. As the last button it goes under … last: only in a pane with a single slot, when there are other buttons too. Alone, it keeps that slot"],
+              ["Under …", "One row after the buttons' rows: the glyph, the name and a chevron. It opens the list in the same popup under a back row, as a menu does. The workspaces are not put among the rows of …"],
+              ["The list", "Drops down: its top is space-xs under the tab bar, and its right edge android-popup-margin from the end of the tab bar. The list popup's width, rows, scrim and lane, with shadow-popover. No title, as it hangs from its button, which keeps its pressed ground"],
+              ["The one on screen", "Semibold with a check, as in the Tasty menu. A tap on another row switches to it and closes the list; a tap on this one only closes it"],
+              ["New workspace", "The last row, after a rule, with a plus. It stays in view while the rows scroll"],
+              ["A long press", "The workspace's menu, as on a bar (A workspace's menu). It takes the place of the list, in the middle of the window, and closing it returns to the workspace"],
+              ["Many workspaces", "As many whole rows as fit above the bottom margin, with the scroll lane. The one on screen is in view when the list opens"],
+              ["Closes", "A tap outside it or the system back"],
             ]} />
         </Spec>
 
@@ -227,10 +293,11 @@ export function BarsSection() {
           <Stage eager variant="column" style={column}>
             <Cluster label="Held: one haptic tick, and the menu. Its title is the whole name"><WorkspaceMenu /></Cluster>
             <Cluster label={`${EN.z("bay_rename_workspace")} tapped`}><RenamePopup /></Cluster>
+            <Cluster label="Held in the dropped down list: the menu takes its place, and the button keeps its pressed ground"><WorkspaceMenu under={<BayScreen setup={LIST} pressed={{ list: true }} />} /></Cluster>
           </Stage>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              ["Opens", "A long press on a workspace, on screen or not. The row keeps its pressed ground under the scrim. It does not switch to it"],
+              ["Opens", "A long press on a workspace on a bar or in the dropped down list, on screen or not. On a bar, the row keeps its pressed ground under the scrim. It does not switch to it"],
               ["Title", "The workspace's whole name, so holding a pair of letters in a Narrow sidebar also says which it is"],
               [EN.z("bay_rename_workspace"), "The input popup of Rename tab, with the name selected"],
               [EN.a("workspace.close"), "After a rule, as Close tab is in the tab menu. Closes the held one, as the Tasty menu's row closes the one on screen"],

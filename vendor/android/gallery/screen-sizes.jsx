@@ -11,7 +11,7 @@ import { GroupHeading, ListRow, RowButton, RowValue } from "../parts/list-row.js
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
 import { RowSwitch } from "../parts/switch.jsx";
-import { BayScreen, bar, setup } from "./bars.jsx";
+import { BayScreen, WorkspaceList, bar, defaultsFor, setup } from "./bars.jsx";
 import { ActionList, ButtonPage } from "./easy-buttons.jsx";
 import { FIRST } from "./floating-keys.jsx";
 import { SpecTable, TokenValue } from "./kit.jsx";
@@ -26,7 +26,7 @@ const EN = words();
 // Sample sizes. name: the string of its orientation, with split screen when the system shows two apps. uses: other sizes
 // that use its settings.
 const size = (name, width, height, s, uses = []) => ({ name, width, height, setup: s, uses });
-const PLAIN = setup({}, { pad: true });
+const PLAIN = defaultsFor({ width: PORTRAIT, height: TALL });
 const HALF = { name: "size_landscape_split", width: 360, height: 312 };
 const LAND = { name: "size_landscape", width: LANDSCAPE, height: SHORT };
 const SIDE = setup({ left: bar(["logo", "workspaces"]) }, { pad: false });
@@ -63,11 +63,13 @@ export function SizesPage({ sizes = SIZES, inUse = 0, now = sizes[inUse], presse
   );
 }
 
+const atDefaults = (z) => JSON.stringify(z.setup) === JSON.stringify(defaultsFor(z));
+const TALLER = { name: "size_portrait", width: 400, height: 720 };
 const widgetName = (id, w) => (id === "buttons" ? w.t("a11y_easy") : w.z(`bay_${id}`));
 const barDetail = (b, w) => (b?.on ? (b.widgets.length ? b.widgets.map((id) => widgetName(id, w)).join(" · ") : w.z("bay_none")) : undefined);
 
 // One size's page. z: the size. inUse: its settings are on screen. now: the size the window has. toggles: a button shows or
-// hides the floating keys. pressed: an edge, "easy", "pad", "use-<i>" or "remove".
+// hides the floating keys. pressed: an edge, "easy", "list", "pad", "use-<i>", "reset" or "remove".
 export function SizePage({ z = SIZES[0], inUse = false, now, buttons = 1, toggles = false, pressed, w = EN }) {
   const where = barOf(z.setup, "buttons");
   return (
@@ -79,10 +81,12 @@ export function SizePage({ z = SIZES[0], inUse = false, now, buttons = 1, toggle
       {EDGES.map((e) => <ListRow key={e} name={w.z(`bay_${e}`)} detail={barDetail(z.setup.bars[e], w)} chevron pressed={pressed === e} end={<RowValue pressed={pressed === e}>{w.t(z.setup.bars[e]?.on ? "value_on" : "value_off")}</RowValue>} />)}
       <GroupHeading label={w.z("size_show_heading")} rule />
       <ListRow name={w.t("a11y_easy")} detail={where ? w.z(`bay_${where}`) : w.z("size_in_tab_bar")} pressed={pressed === "easy"} end={<RowSwitch on={z.setup.easy} />} />
+      <ListRow name={w.z("size_list")} detail={w.z("size_in_tab_bar")} pressed={pressed === "list"} end={<RowSwitch on={z.setup.list} />} />
       <ListRow name={w.p("pad_name")} detail={toggles ? w.z("size_action_turns") : w.p("pad_detail")} pressed={pressed === "pad"} end={<RowSwitch on={z.setup.pad} />} />
       {z.uses.length > 0 && <GroupHeading label={w.z("size_shared_heading")} rule />}
       {z.uses.map((u, i) => <ListRow key={i} name={w.z(u.name)} detail={dims(u)} pressed={pressed === `use-${i}`} end={now && same(now, u) ? <Mark tone="info" glyph={false}>{w.z("size_now")}</Mark> : null} />)}
-      <ListRow name={w.z("size_remove")} rule disabled={inUse} reason={w.z("size_remove_now")} pressed={pressed === "remove"} />
+      <ListRow name={w.z("size_reset")} rule disabled={atDefaults(z)} reason={w.z("size_reset_done")} pressed={pressed === "reset"} />
+      <ListRow name={w.z("size_remove")} disabled={inUse} reason={w.z("size_remove_now")} pressed={pressed === "remove"} />
     </PageFrame>
   );
 }
@@ -103,6 +107,16 @@ function RemoveSize({ w = EN }) {
     <OverPage lang={w.lang} title={w.z("size_remove_title", named(z, w))} page={<SizePage z={z} pressed="remove" w={w} />}
       actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.q("qa_remove")} primary /></>}>
       <ConfirmBody text={w.z("size_remove_body")} />
+    </OverPage>
+  );
+}
+
+function ResetSize({ z = SIZES[1], w = EN }) {
+  const text = z.uses.length ? `${w.z("size_reset_body")}${w.lang === "ja" || w.lang === "zh-Hans" ? "" : " "}${w.z("size_reset_shared")}` : w.z("size_reset_body");
+  return (
+    <OverPage lang={w.lang} title={w.z("size_reset_title", named(z, w))} page={<SizePage z={z} pressed="reset" w={w} />}
+      actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.p("pad_reset_ok")} primary /></>}>
+      <ConfirmBody text={text} />
     </OverPage>
   );
 }
@@ -164,12 +178,12 @@ function WidgetMenu({ w = EN }) {
 }
 
 // The popup a new size opens, over the workspace as it shows before the answer. z: the new size. last: the one used before.
-// keyboard: the height of an open on-screen keyboard.
-export function NewSize({ z = LAND, last = SIZES[0], keyboard = 0, pressed, w = EN }) {
+// keyboard: the height of an open on-screen keyboard. scrollTo: where a popup too tall for the area stands, in px.
+export function NewSize({ z = LAND, last = SIZES[0], keyboard = 0, pressed, scrollTo, w = EN }) {
   return (
     <div lang={w.lang} style={{ flex: "none", width: `${z.width}px`, height: `${z.height}px`, display: "flex", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
-      <InputPopup title={w.z("size_new_title")} keyboard={keyboard} under={<BayScreen width={z.width} height={z.height} keyboard={keyboard} setup={last.setup} w={w} padAt={{ x: "end", y: 80 }} />}
-        actions={<><PopupButton label={w.z("size_new_same")} pressed={pressed === "same"} /><PopupButton label={w.z("size_new_own")} primary pressed={pressed === "own"} /></>}>
+      <InputPopup wide scroll scrollTo={scrollTo} title={w.z("size_new_title")} keyboard={keyboard} under={<BayScreen width={z.width} height={z.height} keyboard={keyboard} setup={last.setup} w={w} padAt={{ x: "end", y: 80 }} />}
+        actions={<><PopupButton label={w.z("size_new_same")} pressed={pressed === "same"} /><PopupButton label={w.z("size_new_own")} pressed={pressed === "own"} /><PopupButton label={w.z("size_new_default")} primary pressed={pressed === "default"} /></>}>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
           <ConfirmBody text={w.z("size_new_body", named(z, w), named(last, w))} />
           <span style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" }}>{w.z("size_new_later")}</span>
@@ -195,12 +209,15 @@ function Frames({ lang }) {
       <Phone lang={lang}><SizesPage now={HALF} w={w} /></Phone>
       <Phone lang={lang}><SizePage z={{ ...FULL, uses: [HALF] }} inUse toggles w={w} /></Phone>
       <UseList w={w} />
+      <ResetSize z={{ ...FULL, uses: [HALF] }} w={w} />
       <RemoveSize w={w} />
       <Phone lang={lang}><BarPage z={HIDDEN} edge="bottom" w={w} /></Phone>
       <Phone lang={lang}><BarPage z={OFF_KEPT} w={w} /></Phone>
       <WidthList z={PHONE_SIDE} w={w} />
       <AddList z={FULL} edge="top" w={w} />
-      <NewSize z={{ name: "size_portrait_split", width: PORTRAIT, height: 420 }} w={w} />
+      <NewSize z={{ name: "size_portrait_split", width: PORTRAIT, height: 480 }} w={w} />
+      <NewSize w={w} />
+      <WorkspaceList height={420} w={w} />
       <Phone lang={lang}><AccessibilityPage w={w} /></Phone>
       <Phone lang={lang}><GroupPage group="bars" w={w} /></Phone>
     </>
@@ -216,24 +233,54 @@ export function ScreenSizesSection() {
         <Spec id="size-new" title="A new screen size">
           <Stage eager variant="column" style={column}>
             <Cluster label="The phone turned for the first time: the popup, over the workspace as Portrait sets it"><NewSize /></Cluster>
-            <Cluster label="Split screen for the first time"><NewSize z={HALF} /></Cluster>
+            <Cluster label={`${w.z("size_new_default")} tapped there: the landscape defaults`}><BayScreen width={LANDSCAPE} height={SHORT} setup={defaultsFor(LAND)} padAt={{ x: "end", y: 110 }} /></Cluster>
+            <Cluster label="A portrait size, met for the first time: no room for a row, so the buttons are stacked"><NewSize z={TALLER} last={SIZES[1]} /></Cluster>
+            <Cluster label={`${w.z("size_new_default")} tapped there: the portrait defaults`}><BayScreen width={TALLER.width} height={TALLER.height} setup={defaultsFor(TALLER)} padAt={{ x: "end", y: 248 }} /></Cluster>
             <Cluster label="A tablet turned"><NewSize z={{ name: "size_portrait", width: TABLET_HEIGHT, height: TABLET }} last={TABLET_SIZES[0]} /></Cluster>
           </Stage>
           <Views>
-            <View name="size-new-same-pressed" label={`${w.z("size_new_same")} pressed`} wide><NewSize z={HALF} pressed="same" /></View>
-            <View name="size-new-own-pressed" label={`${w.z("size_new_own")} pressed`} wide><NewSize z={HALF} pressed="own" /></View>
+            {["same", "own", "default"].map((k) => <View key={k} name={`size-new-${k}-pressed`} label={`${w.z(`size_new_${k}`)} pressed`} wide><NewSize z={{ ...TALLER, height: 480 }} last={SIZES[1]} pressed={k} /></View>)}
             <View name="size-new-keyboard" label="With the keyboard open: in the area above it" wide><NewSize z={{ name: "size_portrait", width: 400, height: 720 }} keyboard={KEYBOARD_PORTRAIT} /></View>
           </Views>
+          <div data-scroll-specimen="">
+            <Stage eager variant="column" style={column}>
+              <Cluster label="Split screen for the first time, an area shorter than the popup: the words and the buttons scroll under the title, at the top and at the end">
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)" }}><NewSize z={HALF} /><NewSize z={HALF} scrollTo={1000} /></div>
+              </Cluster>
+            </Stage>
+          </div>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              ["The first size", "The one the app is first opened at. It is kept without a question, with no bars, Easy controls in the tab bar and the floating keys on: the same on a phone and a tablet, portrait and landscape"],
+              ["The first size", "The one the app is first opened at. It is kept without a question and starts with the defaults of its orientation"],
               ["Opens", "When the window has rested at a size that was not met before. Not while it is being resized or turned, and not for the height an on-screen keyboard takes. It opens over the workspace only: while a popup or a page is open, it waits until the workspace is back"],
               ["Before an answer", "The window shows the settings of the nearest size that has its own"],
               ["The size in words", `${w.z("size_portrait")} or ${w.z("size_landscape")}, whichever way is longer, a square as ${w.z("size_portrait")}. In split screen the name says so. The width and height in dp follow with no unit, to tell two sizes of one name apart`],
+              [w.z("size_new_default"), "The new size gets settings of its own, the defaults of its orientation (Defaults for each orientation). The filled button: a window that was turned gets a layout made for it with one tap"],
               [w.z("size_new_own"), "The new size gets settings of its own, a copy of what is on screen, so nothing moves when the popup closes"],
               [w.z("size_new_same"), "The new size uses the settings of the size named in the text, the one in use before, and is not asked about again. When that is not the nearest size, the workspace changes to its settings"],
               ["A tap outside, the system back", "No answer, and nothing is kept. The popup closes, the nearest size's settings stay, and the popup opens again the next time the window comes to this size"],
-              ["Later", "The second paragraph says where both can be changed"],
+              ["Buttons", `In a row: ${w.z("size_new_same")}, ${w.z("size_new_own")}, ${w.z("size_new_default")}. Where they do not fit, stacked from the bottom up by the rule of every popup (Rename tab, Buttons that do not fit in a row)`],
+              ["Width", "Up to android-popup-wide-width, wider than other popups, so that a phone in landscape, where height is short, has room for the three in a row"],
+              ["An area too short", "The title stays, and the words and the buttons scroll under it as one, with the scroll lane. The area ends under a whole line or button and comes to rest on the top of one, so none is cut. So every button can be reached in any window"],
+              ["Later", "The second paragraph says where all of it can be changed"],
+            ]} />
+        </Spec>
+
+        <Spec id="size-defaults" title="Defaults for each orientation">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Landscape: a phone"><BayScreen width={LANDSCAPE} height={SHORT} setup={defaultsFor(LAND)} padAt={{ x: "end", y: 110 }} /></Cluster>
+            <Cluster label="Portrait: a phone"><BayScreen setup={PLAIN} padAt={{ x: "end", y: 248 }} /></Cluster>
+            <Cluster label="Landscape: a tablet"><BayScreen width={TABLET} height={TABLET_HEIGHT} setup={defaultsFor({ width: TABLET, height: TABLET_HEIGHT })} padAt={{ x: "end", y: 230 }} /></Cluster>
+            <Cluster label="Landscape under 600 wide, as in split screen: the sidebar is Narrow"><BayScreen width={HALF.width} height={HALF.height} setup={defaultsFor(HALF)} padAt={{ x: "end", y: 80 }} /></Cluster>
+          </Stage>
+          <SpecTable head={["Part", w.z("size_landscape"), w.z("size_portrait")]}
+            rows={[
+              ["Bars", "A left sidebar with the logo and the workspaces, in that order, as on the desktop. Medium, or Narrow on a window under 600 wide. No other bar", "None"],
+              [w.z("size_list"), "Off: the workspaces are on the sidebar", "On"],
+              [w.t("a11y_easy"), "On, at the end of the tab bar", "On, before the workspace list button"],
+              [w.p("pad_name"), "On, at the right edge, halfway down", "The same"],
+              ["Which one", "Wider than high", "Higher than wide, and a square"],
+              ["Used by", "The first size after a new install, the new size popup and the row that resets a size. Settings a size has already are never changed by themselves", "The same"],
             ]} />
         </Spec>
 
@@ -265,6 +312,8 @@ export function ScreenSizesSection() {
             <Cluster label="Another size, with a sidebar"><Phone><SizePage z={SIZES[1]} /></Phone></Cluster>
             <Cluster label="Three bars, and a button that shows or hides the floating keys"><Phone><SizePage z={FULL} buttons={5} toggles /></Phone></Cluster>
             <Cluster label="A size that shares it tapped"><UseList /></Cluster>
+            <Cluster label={`${w.z("size_reset")} tapped: asks once`}><ResetSize /></Cluster>
+            <Cluster label="The same where another size shares the settings"><ResetSize z={{ ...FULL, uses: [HALF] }} /></Cluster>
             <Cluster label={`${w.z("size_remove")} tapped: asks once`}><RemoveSize /></Cluster>
           </Stage>
           <Views>
@@ -277,10 +326,12 @@ export function ScreenSizesSection() {
               ["Picture", "The screen in its own proportions with what this page sets: the bars and their widgets, the tab bar, the buttons, the logo and the pad. It follows each change at once, so a size that is not on screen can be set without turning the device. A picture, not a control"],
               [w.z("size_bars_heading"), `A row for each edge: what is on the bar on the detail line, ${w.t("value_on")} or ${w.t("value_off")}, and a chevron to the bar's page`],
               [w.t("a11y_easy"), `A switch: the buttons show at this size or not. The detail line says where they stand, ${w.z("size_in_tab_bar")} or the bar's name`],
+              [w.z("size_list"), `A switch: the button that drops down the workspaces, next to the logo. In the picture it is a wide mark in accent-primary, the color of the workspace on screen, beside the square marks of the buttons`],
               [w.p("pad_name"), `A switch, the one ${w.p("pad_toggle")} turns. While a button or menu item runs that action, the detail line says ${w.z("size_action_turns")}`],
               ["The pad's place", "Not set here. The pad is dragged on the workspace, and the place is kept for the size in use"],
               [w.z("size_shared_heading"), `The sizes that use these settings. A tap opens a list: ${w.z("size_own")} gives the size a copy of its own, and ${w.z("size_forget")} drops it, so that the popup asks about it again`],
-              [w.z("size_remove"), `Last, after a rule. Asks, then deletes the settings. The size and those that shared it are asked about again. Not available while the settings are on screen, ${w.z("size_remove_now")}, so there is always one size`],
+              [w.z("size_reset"), `After a rule. Asks, then gives the size the defaults of its orientation, the pad's place with them. For a size that has its own settings already, as the popup does not come back for it. Sizes that share the settings change too, and the question says so. Not available while nothing differs, ${w.z("size_reset_done")}`],
+              [w.z("size_remove"), `Last. Asks, then deletes the settings. The size and those that shared it are asked about again. Not available while the settings are on screen, ${w.z("size_remove_now")}, so there is always one size`],
               ["Saving", "Every change takes effect at once, as on the Buttons pages. There is no Save"],
               ["Shared by every size", "What the buttons are, the pad's size and keys, and the keybindings. They stay on their own pages"],
             ]} />
@@ -348,7 +399,7 @@ export function ScreenSizesSection() {
         <Spec id="size-languages" title="Screen size and bar words in each language">
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: Settings, Layout, a size, a size that shares it, removing one, a bar, a bar that is off, Width, Add widget, a new size, Accessibility, the keys of the bars`}>
+              <Cluster key={lang} label={`${label}: Settings, Layout, a size, a size that shares it, resetting one, removing one, a bar, a bar that is off, Width, Add widget, a new size in portrait and in landscape, the workspace list, Accessibility, the keys of the bars`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}
@@ -356,7 +407,7 @@ export function ScreenSizesSection() {
           <SpecTable head={["Spot", "Rule"]}
             rows={[
               ["The numbers of a size", "Values, the same in every language: width × height, with no-break spaces, so they are never parted at a line's end"],
-              ["Buttons of the popup", "Both stay on one line in a popup as narrow as a 360 phone's"],
+              ["Buttons of the popup", "In portrait they are stacked in every language; in landscape all three stand in a row in every language"],
               ["Words", "Every key has its ja, ko and zh-Hans words in strings/screen-sizes.js, written by Codex. Names of the bars and widgets are the desktop's words"],
             ]} />
         </Spec>
