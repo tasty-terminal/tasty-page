@@ -5,8 +5,10 @@
 //
 // ACTIONS are the app's actions with the names the app already has. They are listed here for the specimens only: the
 // app keeps its own resources for them, and the ja, ko and zh-Hans words beside them are drafts for the length frames.
-// The keys are the defaults of the Tasty preset, values that are never translated.
+// The keys are the defaults of the Tasty preset, values that are never translated. The four that collapse or open a bar take
+// their names from screen-sizes.js and have no default key.
 import { fill, pick } from "./remote.js";
+import { SZ_STRINGS } from "./screen-sizes.js";
 
 export const ACTIONS = [
   { id: "workspace.new", group: "workspace", en: "New workspace", ja: "新しいワークスペース", ko: "새 워크스페이스", "zh-Hans": "新建工作区", keys: ["Alt+N"] },
@@ -20,6 +22,10 @@ export const ACTIONS = [
   { id: "surface.split_right", group: "surface", en: "Split surface right", ja: "サーフェスを右に分割", ko: "서피스 오른쪽으로 분할", "zh-Hans": "向右拆分 Surface", keys: ["Alt+D"] },
   { id: "surface.split_down", group: "surface", en: "Split surface down", ja: "サーフェスを下に分割", ko: "서피스 아래로 분할", "zh-Hans": "向下拆分 Surface", keys: ["Alt+Shift+D"] },
   { id: "surface.close", group: "surface", en: "Close surface", ja: "サーフェスを閉じる", ko: "서피스 닫기", "zh-Hans": "关闭 Surface", keys: ["Alt+W"] },
+  ...["left", "right", "top", "bottom"].map((edge) => {
+    const { en, ja, ko, "zh-Hans": zh } = SZ_STRINGS[`bay_toggle_${edge}`];
+    return { id: `bar.${edge}`, group: "bars", en, ja, ko, "zh-Hans": zh, keys: [] };
+  }),
 ];
 export const action = (id) => ACTIONS.find((a) => a.id === id);
 export const actionName = (id, lang = "en") => action(id)[lang] || action(id).en;

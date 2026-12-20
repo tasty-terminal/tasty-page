@@ -15,7 +15,7 @@ import { BayScreen, bar, setup } from "./bars.jsx";
 import { ActionList, ButtonPage } from "./easy-buttons.jsx";
 import { FIRST } from "./floating-keys.jsx";
 import { SpecTable, TokenValue } from "./kit.jsx";
-import { TextBlock, words } from "./keybindings.jsx";
+import { GroupPage, TextBlock, words } from "./keybindings.jsx";
 import { KEYBOARD_PORTRAIT, LANDSCAPE, SHORT, TALL } from "./popup-menu.jsx";
 import { PORTRAIT } from "./tab-bar.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
@@ -179,6 +179,7 @@ export function NewSize({ z = LAND, last = SIZES[0], keyboard = 0, pressed, w = 
   );
 }
 
+const barButton = (w) => ({ name: w.a("bar.left"), icon: "split", run: "bar.left" });
 const toggleButton = (w) => ({ name: w.p("pad_toggle"), icon: "command", pad: true });
 const FULL = size("size_portrait", PORTRAIT, TALL, setup({ left: bar(["workspaces"]), top: bar(["logo"]), bottom: bar(["buttons"]) }, { pad: true }));
 const OFF_KEPT = size("size_landscape", LANDSCAPE, SHORT, setup({ left: bar(["logo", "workspaces"], "medium", { on: false }) }));
@@ -201,6 +202,7 @@ function Frames({ lang }) {
       <AddList z={FULL} edge="top" w={w} />
       <NewSize z={{ name: "size_portrait_split", width: PORTRAIT, height: 420 }} w={w} />
       <Phone lang={lang}><AccessibilityPage w={w} /></Phone>
+      <Phone lang={lang}><GroupPage group="bars" w={w} /></Phone>
     </>
   );
 }
@@ -230,7 +232,7 @@ export function ScreenSizesSection() {
               ["The size in words", `${w.z("size_portrait")} or ${w.z("size_landscape")}, whichever way is longer, a square as ${w.z("size_portrait")}. In split screen the name says so. The width and height in dp follow with no unit, to tell two sizes of one name apart`],
               [w.z("size_new_own"), "The new size gets settings of its own, a copy of what is on screen, so nothing moves when the popup closes"],
               [w.z("size_new_same"), "The new size uses the settings of the size named in the text, the one in use before, and is not asked about again. When that is not the nearest size, the workspace changes to its settings"],
-              ["A tap outside, the system back", "Pending. Drawn as: no answer. The popup closes, the nearest size's settings stay, and the popup opens again the next time the window comes to this size"],
+              ["A tap outside, the system back", "No answer, and nothing is kept. The popup closes, the nearest size's settings stay, and the popup opens again the next time the window comes to this size"],
               ["Later", "The second paragraph says where both can be changed"],
             ]} />
         </Spec>
@@ -314,12 +316,13 @@ export function ScreenSizesSection() {
           <Stage eager variant="column" style={column}>
             <Cluster label={`A button that runs ${w.p("pad_toggle")}: the Action row says what it changes`}><Phone><ButtonPage b={toggleButton(w)} w={w} /></Phone></Cluster>
             <Cluster label="Settings › Accessibility: the switches are gone, and the last row leads to them"><Phone><AccessibilityPage /></Phone></Cluster>
-            <Cluster label="Pending: an action for each bar in the Action list"><ActionList b={toggleButton(w)} current="pad" bars w={w} /></Cluster>
+            <Cluster label="An action for each bar in the Action list"><ActionList b={barButton(w)} current="bar.left" w={w} /></Cluster>
+            <Cluster label="The same four on the Keybindings pages, with no default key"><Phone><GroupPage group="bars" w={w} /></Phone></Cluster>
           </Stage>
           <SpecTable head={["Part", "Rule"]}
             rows={[
               [w.p("pad_toggle"), `Turns the floating keys on or off for the size in use, the same switch as on that size's page. The Action row says so, ${w.z("size_action_detail")}, and so does the switch row`],
-              ["Actions for the bars", `Pending. Drawn as: four actions, such as ${w.z("bay_toggle_left")}, in a group of their own for a button, and on the Keybindings pages with no default key. Each collapses a bar that is on or opens it, as Collapse and the button before the tabs do. While the bar is off at this size, the action is not available`],
+              ["Actions for the bars", `Four actions, such as ${w.z("bay_toggle_left")}, in a group of their own for a button, and on the Keybindings pages with no default key. Each collapses a bar that is on or opens it, as Collapse and the button before the tabs do. While the bar is off at this size, the action is not available: a button or menu item that runs it stays in place, disabled, and a key does nothing`],
               [w.z("size_where"), `The last row of Accessibility: opens ${w.z("size_title")}. Its back returns to Accessibility`],
             ]} />
         </Spec>
@@ -345,7 +348,7 @@ export function ScreenSizesSection() {
         <Spec id="size-languages" title="Screen size and bar words in each language">
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: Settings, Screen sizes, a size, a size that shares it, removing one, a bar, a bar that is off, Width, Add widget, a new size, Accessibility`}>
+              <Cluster key={lang} label={`${label}: Settings, Screen sizes, a size, a size that shares it, removing one, a bar, a bar that is off, Width, Add widget, a new size, Accessibility, the keys of the bars`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}

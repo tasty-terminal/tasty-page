@@ -11,7 +11,6 @@ import { GroupHeading, ListRow, RowButton, RowValue } from "../parts/list-row.js
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { arrange, slotsFor } from "../parts/action-bar.jsx";
-import { EDGES } from "../parts/bay.jsx";
 import { ACTIONS, DEFAULT_ICONS } from "../strings/quick-actions.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
@@ -100,9 +99,8 @@ export function MenuPage({ menu = firstButton(), level = 1, pressed, w = EN }) {
   );
 }
 
-// The Action list over a run button's page: the actions by group, the floating keys, then Close menu. current: the action in effect.
-// bars: with the actions that show and hide a bar.
-export function ActionList({ b = SAMPLE[0], current = "pane.split_right", bars = false, w = EN }) {
+// The Action list over a run button's page: the actions by group, the floating keys, the bars, then Close menu. current: the action in effect.
+export function ActionList({ b = SAMPLE[0], current = "pane.split_right", w = EN }) {
   return (
     <OverPage kind="list" lang={w.lang} title={w.q("qa_action")} page={<ButtonPage b={b} pressed="action" w={w} />}>
       {GROUPS.map((g, gi) => (
@@ -113,8 +111,8 @@ export function ActionList({ b = SAMPLE[0], current = "pane.split_right", bars =
       ))}
       <ListPopupHeading label={w.p("pad_name")} rule />
       <ListPopupRow label={w.p("pad_toggle")} current={current === "pad"} />
-      {bars && <ListPopupHeading label={w.z("size_bars_heading")} rule />}
-      {bars && EDGES.map((e) => <ListPopupRow key={e} label={w.z(`bay_toggle_${e}`)} />)}
+      <ListPopupHeading label={w.z("size_bars_heading")} rule />
+      {ACTIONS.filter((a) => a.group === "bars").map((a) => <ListPopupRow key={a.id} label={w.a(a.id)} current={current === a.id} />)}
       <ListPopupHeading label={w.q("qa_menu_group")} rule />
       <ListPopupRow label={w.q("qa_action_close_menu")} current={current === "close"} />
     </OverPage>
@@ -255,7 +253,7 @@ export function EasyButtonsSection() {
               [w.q("qa_kind"), `${w.q("qa_kind_run")} or ${w.q("qa_kind_menu")}. A tap opens the list of the two, with the check on the one in effect`],
               [w.q("qa_name"), `The name at the end. While it is the default, the detail line says ${w.q("qa_name_default")}: the action's name for a run button, ${w.q("qa_menu_default", 1)} and the next free number for a menu. A tap opens the input popup; saving it empty goes back to the default`],
               [w.q("qa_icon"), "The icon at the end, then a chevron: opens the Icon page. Every button has one; a new one takes the list icon for a menu and the plus for a run button"],
-              [w.q("qa_action"), `For a run button: the action's name at the end. A tap opens the list of actions by group, the check on the one in effect, then ${w.p("pad_toggle")}, and ${w.q("qa_action_close_menu")} last, each in a group of its own`],
+              [w.q("qa_action"), `For a run button: the action's name at the end. A tap opens the list of actions by group, the check on the one in effect, then ${w.p("pad_toggle")}, the four that show or hide a bar, and ${w.q("qa_action_close_menu")} last, each in a group of its own`],
               [w.q("qa_menu_items"), "For a menu button: how many items, then a chevron. Opens the menu's page"],
               [w.q("qa_remove_button"), `Last, after a rule. A run button goes at once; a menu button asks first, ${w.q("qa_remove_title", "%1$s")}, with how many items go with it`],
               ["Changing kind", `A menu button changed to ${w.q("qa_kind_run")} asks once, ${w.q("qa_kind_title")}, with how many items go. ${w.q("qa_kind_ok")} changes the kind and deletes the items; a change back starts an empty menu. A run button changed to ${w.q("qa_kind_menu")} changes at once, with an empty menu`],

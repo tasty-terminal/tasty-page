@@ -20,8 +20,9 @@ import { szIn } from "../strings/screen-sizes.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 
-export const GROUPS = ["workspace", "pane", "tab", "surface"];
-export const groupKey = (g) => `keybind_group_${g}`;
+export const GROUPS = ["workspace", "pane", "tab", "surface", "bars"];
+// A group's name. The bars' is the heading of a screen size's page.
+export const groupName = (g, w) => (g === "bars" ? w.z("size_bars_heading") : w.t(`keybind_group_${g}`));
 // The desktop's Windows and Linux presets give these actions the same keys, so they are one preset here.
 export const PRESETS = ["Tasty", "Mac", "Windows/Linux"];
 
@@ -75,7 +76,7 @@ export function KeysPage({ preset = "Tasty", keyboard = true, band = null, draft
       {!keyboard && noKeyboardBand(w)}
       {band}
       <GroupHeading label={w.t("keybind_actions_heading")} />
-      {GROUPS.map((g) => <ListRow key={g} name={w.t(groupKey(g))} chevron pressed={pressed === g} />)}
+      {GROUPS.map((g) => <ListRow key={g} name={groupName(g, w)} chevron pressed={pressed === g} />)}
       <GroupHeading label={w.t("keybind_all_heading")} rule />
       <ListRow name={w.t("keybind_preset")} pressed={pressed === "preset"} end={<RowValue pressed={pressed === "preset"}>{preset === "custom" ? w.t("keybind_preset_custom") : preset}</RowValue>} />
     </PageFrame>
@@ -85,7 +86,7 @@ export function KeysPage({ preset = "Tasty", keyboard = true, band = null, draft
 // Settings › Keybindings › a group. keys: the keys in effect by action id. keyboard: as above.
 export function GroupPage({ group = "pane", keys = TASTY, keyboard = true, draft = 0, pressed, w = EN }) {
   return (
-    <PageFrame title={w.t(groupKey(group))} bar={<DraftBar n={draft} pressed={pressed} w={w} />}>
+    <PageFrame title={groupName(group, w)} bar={<DraftBar n={draft} pressed={pressed} w={w} />}>
       {!keyboard && noKeyboardBand(w)}
       {ACTIONS.filter((a) => a.group === group).map((a) => (
         <ListRow key={a.id} name={w.a(a.id)} chevron pressed={pressed === a.id}
@@ -100,7 +101,7 @@ export function ActionPage({ id = "pane.close", chords, keyboard = true, draft =
   const list = chords || TASTY[id];
   const group = ACTIONS.find((a) => a.id === id).group;
   return (
-    <PageFrame title={w.a(id)} sub={w.t(groupKey(group))} bar={<DraftBar n={draft} pressed={pressed} w={w} />}>
+    <PageFrame title={w.a(id)} sub={groupName(group, w)} bar={<DraftBar n={draft} pressed={pressed} w={w} />}>
       {!keyboard && noKeyboardBand(w)}
       {list.map((c, i) => (
         <ListRow key={c} name={<KeyChord chord={c} />} end={<RowButton icon="trash" label={w.t("keybind_remove")} pressed={pressed === `remove-${i}`} />} />
@@ -175,7 +176,7 @@ export function changes(now, next, w = EN) {
   GROUPS.forEach((g, gi) => {
     const rows = ACTIONS.filter((a) => a.group === g && (now[a.id] || []).join() !== (next[a.id] || []).join());
     if (!rows.length) return;
-    parts.push(<GroupHeading key={g} label={w.t(groupKey(g))} rule={parts.length > 0} />);
+    parts.push(<GroupHeading key={g} label={groupName(g, w)} rule={parts.length > 0} />);
     rows.forEach((a) => {
       count += 1;
       const was = (now[a.id] || []).join(", ") || w.t("compare_none");
@@ -221,7 +222,7 @@ export function KeybindingsSection() {
           <SpecTable head={["Part", "Shows", "Drawn with"]}
             rows={[
               ["Title row", `Back and ${st("settings_keys")}. Back returns to Settings; with changes not saved it asks first (Saving and leaving)`, "Page frame"],
-              [st("keybind_actions_heading"), `${GROUPS.map((g) => st(groupKey(g))).join(", ")}: one row each, a chevron at the end. The order is the desktop's`, "List row with a chevron"],
+              [st("keybind_actions_heading"), `${GROUPS.map((g) => groupName(g, EN)).join(", ")}: one row each, a chevron at the end. The order is the desktop's, with the bars last`, "List row with a chevron"],
               [st("keybind_all_heading"), `${st("keybind_preset")} with the preset in effect at the end, or ${st("keybind_preset_custom")} when the keys match no preset. Keybindings have no file of their own: they go to and from a file with all settings, under Settings › ${st("settings_transfer")}`, "List row, end value"],
               ["No keyboard", `An info band over the rows: ${st("keybind_no_keyboard")} A condition, so no close button; it goes when a keyboard connects`, "Band"],
               ["Changes not saved", `The bar at the bottom: ${st("keybind_unsaved", 2)}, then ${st("btn_discard")} and ${qa("btn_save")}. The same bar on every Keybindings page (Saving and leaving)`, "Form bar"],
@@ -234,9 +235,10 @@ export function KeybindingsSection() {
             <Cluster label="Pane: the Tasty preset"><Phone><GroupPage group="pane" /></Phone></Cluster>
             <Cluster label="Tab: two keys on New tab, none on Close pane"><Phone><GroupPage group="tab" keys={custom} /></Phone></Cluster>
             <Cluster label="Pane with no key on Close pane"><Phone><GroupPage group="pane" keys={custom} /></Phone></Cluster>
+            <Cluster label="Bars: no default key"><Phone><GroupPage group="bars" /></Phone></Cluster>
           </Stage>
           <Views>
-            {GROUPS.map((g) => <View key={g} name={`keys-group-${g}`} label={st(groupKey(g))}><Phone><GroupPage group={g} /></Phone></View>)}
+            {GROUPS.filter((g) => g !== "bars").map((g) => <View key={g} name={`keys-group-${g}`} label={groupName(g, EN)}><Phone><GroupPage group={g} /></Phone></View>)}
             <View name="keys-group-no-keyboard" label="No hardware keyboard"><Phone><GroupPage group="workspace" keyboard={false} /></Phone></View>
             <View name="keys-group-pressed" label="A row pressed"><Phone><GroupPage group="pane" pressed="pane.close" /></Phone></View>
             <View name="keys-group-draft" label="Changes not saved"><Phone><GroupPage group="tab" keys={custom} draft={2} /></Phone></View>
@@ -247,6 +249,7 @@ export function KeybindingsSection() {
               ["No key", `${st("compare_none")} in secondary ink in place of the chip`, ],
               ["Key chip", "One chip per combination, names joined by +, never one cap per key. Key names are values: Ctrl, Alt, Shift, Meta, F2 read the same in every language"],
               ["Tap", "Opens the action's page"],
+              [EN.z("size_bars_heading"), "An action for each of the four bars, with no key in any preset. It collapses the bar or opens it at the screen size in use. While the bar is off at that size, the key does nothing. A key can be set whether the bar is on or off"],
             ]} />
         </Spec>
 

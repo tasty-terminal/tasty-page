@@ -1,6 +1,7 @@
-// Import and export of all settings: language, keybindings, Easy controls and its buttons, the floating keys, to and from one file. The
-// file is picked with the system file picker. An import shows what it changes and applies only on Apply. What the file
-// holds and how it is read are the product's; this section draws the pages.
+// Import and export of all settings: language, keybindings, Easy controls and its buttons, the floating keys, to and from
+// one file. What is kept for a screen size is not in it. The file is picked with the system file picker. An import shows
+// what it changes and applies only on Apply. What the file holds and how it is read are the product's; this section draws
+// the pages.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { Band, FrameButton, Replace } from "../parts/feedback.jsx";
@@ -12,7 +13,7 @@ import { LANGUAGE_NAMES, st } from "../strings/settings.js";
 import { ACTIONS } from "../strings/quick-actions.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
-import { GROUPS, TASTY, TextBlock, groupKey, words } from "./keybindings.jsx";
+import { TASTY, TextBlock, words } from "./keybindings.jsx";
 
 const EN = words();
 const NAME = Object.fromEntries(LANGUAGE_NAMES);
@@ -108,7 +109,7 @@ export function SettingsTransferSection() {
               ["A change", "The setting's name, what it is now on the detail line, and what the file sets at the end. A key reads as on the Keybindings pages"],
               [st("a11y_buttons"), "One row for all of them: how many buttons there are now, and how many the file has. The file's buttons take the place of all the buttons there now, with their menus and icons, as one change"],
               [EN.p("pad_layout"), "One row for the pad: how many keys it has now, and how many the file's has. The file's size, keys and icons take the place of the whole pad, as one change. Where the pad stands is not in the file: it belongs to the screen it was placed on"],
-              [`Pending: ${EN.z("size_title")}`, "Drawn as: not in the file. The screen sizes, their bars, and whether the buttons and the floating keys show belong to one device's screen, as the pad's place does. A file from an earlier version may say whether the two are on; that is read past, and the preview does not list it"],
+              [EN.z("size_title"), "Not in the file. The screen sizes, their bars, and whether the buttons and the floating keys show belong to one device's screen, as the pad's place does. A file from an earlier version may say whether the two are on; that is read past, and the preview does not list it"],
               ["Icons in the file", "The file carries the SVG files its buttons and floating keys use, each with how it is drawn (the theme's color or its own colors). They come in with them; a file no button and no floating key uses any more after the import is deleted by the app"],
               ["Bar", `${EN.r("btn_cancel")}, then ${st("btn_apply")}, filled. Apply applies every change and returns to Import and export with a band. Cancel and Back change nothing`],
               ["Nothing changes", `A Replace: ${st("transfer_same_title")}, ${st("transfer_same_body")} ${st("btn_apply")} stays, not available`],
