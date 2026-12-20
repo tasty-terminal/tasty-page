@@ -77,6 +77,8 @@ Colors stay canon tokens, except the two translucent grounds of the floating key
 
 **Page popups.** Git is a popup (decided 2026-12-15): a page frame in a panel over a scrim, with `shadow-modal`. The panel takes the free window area less the popup margin, at every size, and does not fit itself to its content. Its first page starts with Close; the diff and Settings check replace it inside the same panel and start with Back.
 
+**Popup buttons.** The buttons of a popup stand in a row at the right, the confirming one last. When their labels do not fit side by side on one line, all of them are stacked, each the full width inside the popup's insets, with the confirming one on top (decided 2026-12-20). A label that is still too wide wraps and its button grows; a label is never cut. This holds for every popup, and what decides is the measured width of the labels, not the window's.
+
 **Back.** The system back cancels (decided 2026-12-15). It closes the popup, or goes one page back inside a page or a page popup. Over the workspace, whatever surface has focus, it opens the Tasty menu, and back once more from that menu quits the app. It never walks through the folders or files shown before.
 
 The system back is never the only way out (decided 2026-12-17). Every page, popup, menu and recording returns to the workspace by what is on screen alone: a back, close or cancel button, or a tap outside a popup. The system back is one more way to do the same. iOS has no system back, and the two apps share one design. A page has back in its title row, the first page of a page popup has close, an input popup has a cancel button, and a list popup closes on a tap outside.

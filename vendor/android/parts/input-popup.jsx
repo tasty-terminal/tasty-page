@@ -5,8 +5,11 @@
 //
 // Drawn here, not taken from vendor/components, because its shape differs from the desktop Input and popup. Colors come
 // from canon roles (the input and button roles, selection-bg with text-on-active). Sizes are the
-// --tasty-android-popup-* tokens: the field and each button are one row unit tall.
-import React, { useLayoutEffect, useRef, useState } from "react";
+// --tasty-android-popup-* tokens: the field is one row unit tall, and so is each button unless its label needs more.
+import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+
+// Whether the buttons are stacked, and the system's text size as a factor, for the buttons inside PopupActions.
+const Actions = createContext({ stacked: false, textScale: 1 });
 
 // The field. value: its text. selected: the whole text is selected, as when the popup opens. caret: where the caret
 // stands, "end" or none. The caret is the system's; the specimen only marks its place.
@@ -34,14 +37,18 @@ function Caret() {
 }
 
 // A button in the popup's action row. primary: the confirming action, filled. disabled: shown in place, not tappable.
-// focused: keyboard focus, from Tab on a hardware keyboard. pressed: a finger on it.
+// focused: keyboard focus, from Tab on a hardware keyboard. pressed: a finger on it. A label is never cut: one wider than
+// the button wraps between words, and the button grows past the row unit.
 export function PopupButton({ label, primary, disabled, focused, pressed }) {
+  const { stacked, textScale } = useContext(Actions);
   const fill = disabled && primary ? "var(--tasty-state-disabled-fill)" : primary ? "var(--tasty-button-primary-bg)" : "transparent";
   const ink = disabled ? "var(--tasty-state-disabled-fg)" : primary ? "var(--tasty-button-primary-fg)" : "var(--tasty-text-primary)";
   return (
     <span role="button" aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
-      style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-row-height)", display: "inline-flex", alignItems: "center",
-        padding: "0 var(--tasty-android-popup-padding-x)", borderRadius: "var(--tasty-radius)", fontSize: "var(--tasty-android-popup-font-size)",
+      style={{ position: "relative", flex: "none", boxSizing: "border-box", minHeight: "var(--tasty-android-popup-row-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
+        padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)", borderRadius: "var(--tasty-radius)",
+        fontSize: textScale === 1 ? "var(--tasty-android-popup-font-size)" : `calc(var(--tasty-android-popup-font-size) * ${textScale})`,
+        lineHeight: "var(--tasty-line-height-ui)", textAlign: "center", whiteSpace: stacked ? "normal" : "nowrap", overflowWrap: "anywhere",
         fontWeight: "var(--tasty-font-weight-semibold)", background: fill, color: ink,
         border: `var(--tasty-border-width) solid ${disabled && primary ? "var(--tasty-state-disabled-border)" : "transparent"}`,
         outline: focused ? "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)" : "none", outlineOffset: "var(--tasty-border-width)" }}>
@@ -51,22 +58,59 @@ export function PopupButton({ label, primary, disabled, focused, pressed }) {
   );
 }
 
+// The width the buttons need side by side, each label on one line, whether they are stacked now or not.
+function rowWidth(row) {
+  const kids = [...row.children];
+  const widths = kids.map((el) => {
+    const { width, whiteSpace } = el.style;
+    el.style.width = "max-content";
+    el.style.whiteSpace = "nowrap";
+    const need = el.getBoundingClientRect().width;
+    el.style.width = width;
+    el.style.whiteSpace = whiteSpace;
+    return need;
+  });
+  return widths.reduce((a, b) => a + b, 0) + Math.max(0, kids.length - 1) * parseFloat(getComputedStyle(row).rowGap);
+}
+
+// The popup's buttons, confirming one last. Side by side at the right while every label fits on one line; otherwise all of
+// them are stacked, each as wide as the popup less its insets, in the reverse order, so the confirming one is on top.
+// textScale: the system's text size as a factor, for a specimen. onStack reports a change between the two.
+export function PopupActions({ children, textScale = 1, onStack }) {
+  const row = useRef(null);
+  const [stacked, setStacked] = useState(false);
+  useLayoutEffect(() => {
+    let live = true;
+    const measure = () => { if (live && row.current) setStacked(rowWidth(row.current) > row.current.clientWidth); };
+    measure();
+    document.fonts?.ready.then(measure);
+    return () => { live = false; };
+  });
+  useLayoutEffect(() => { if (onStack) onStack(stacked); }, [stacked]);
+  return (
+    <Actions.Provider value={{ stacked, textScale }}>
+      <div ref={row} data-stacked={stacked || undefined} style={{ display: "flex", flexDirection: stacked ? "column-reverse" : "row", justifyContent: "flex-end", gap: "var(--tasty-space-sm)" }}>{children}</div>
+    </Actions.Provider>
+  );
+}
+
 const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
 
 // The popup over a window. under: the app window's content, inert under the scrim. keyboard: the height of an open
-// on-screen keyboard in px, or 0. children: the field. actions: the buttons, right-aligned, confirming one last.
+// on-screen keyboard in px, or 0. children: the field. actions: the buttons, as PopupActions lays them out.
 // expanded: for the gallery, let the frame grow when the popup is taller than the free area. onFit reports whether
 // the popup fits the frame's real free height: { fits }.
 export function InputPopup({ title, children, actions, under, keyboard = 0, expanded = false, onFit }) {
   const area = useRef(null);
   const frame = useRef(null);
   const [grow, setGrow] = useState(0);
+  const [stacked, setStacked] = useState(false);
   useLayoutEffect(() => {
     const need = frame.current.offsetHeight + 2 * px(area.current, "--tasty-android-popup-margin");
     const free = area.current.clientHeight;
     if (onFit) onFit({ fits: need <= free });
     if (expanded && need > free) setGrow(need);
-  }, [keyboard, expanded]);
+  }, [keyboard, expanded, stacked]);
   return (
     <div style={{ position: "relative", flex: 1, height: grow ? undefined : "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div ref={area} style={{ position: "relative", flex: grow ? "none" : 1, minHeight: 0, height: grow ? `${grow}px` : undefined }}>
@@ -81,7 +125,7 @@ export function InputPopup({ title, children, actions, under, keyboard = 0, expa
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
             </div>
             <div style={{ padding: "var(--tasty-android-popup-padding-x) var(--tasty-android-popup-padding-x) 0" }}>{children}</div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-android-popup-padding-x)" }}>{actions}</div>
+            <div style={{ padding: "var(--tasty-android-popup-padding-x)" }}><PopupActions onStack={setStacked}>{actions}</PopupActions></div>
           </div>
         </div>
       </div>

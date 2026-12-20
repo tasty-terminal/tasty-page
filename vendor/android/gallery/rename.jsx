@@ -2,11 +2,13 @@
 // does is the product's; this section draws the popup, its states, and how it closes.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
-import { InputPopup, PopupButton, PopupField } from "../parts/input-popup.jsx";
+import { InputPopup, PopupActions, PopupButton, PopupField } from "../parts/input-popup.jsx";
 import { Bar } from "../parts/tab-bar.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { KEYBOARD_LANDSCAPE, KEYBOARD_PORTRAIT, LANDSCAPE, SHORT, Screen, TALL, TabMenu } from "./popup-menu.jsx";
+import { LeavePopup, words } from "./keybindings.jsx";
+import { NewSize } from "./screen-sizes.jsx";
 import { PORTRAIT, Terminal, titles } from "./tab-bar.jsx";
 
 const NAME = titles(3)[1];
@@ -55,6 +57,19 @@ const COLORS = [
   ["Keyboard focus", "focus-ring-width ring in border-focus", ""],
 ];
 
+const w = words();
+const SMALL = 320;
+
+// The buttons of the new size popup alone, as wide as a popup in a window of the given width leaves them.
+function ButtonsAlone({ window, textScale }) {
+  return (
+    <div style={{ boxSizing: "border-box", flex: "none", width: `calc(${window}px - 2 * var(--tasty-android-popup-margin))`, padding: "var(--tasty-android-popup-padding-x)",
+      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", fontFamily: "var(--tasty-font-ui)" }}>
+      <PopupActions textScale={textScale}><PopupButton label={w.z("size_new_same")} /><PopupButton label={w.z("size_new_own")} primary /></PopupActions>
+    </div>
+  );
+}
+
 const column = { overflowX: "auto", flexWrap: "nowrap" };
 
 export function RenameSection() {
@@ -86,6 +101,24 @@ export function RenameSection() {
           </Stage>
           <Prose k="renameKeyboardNote" />
         </Spec>
+        <Spec id="popup-buttons" title="Buttons that do not fit in a row">
+          <Stage eager variant="column" style={column}>
+            <Cluster label={`A window ${SMALL} wide: the new size popup`}><NewSize z={{ name: "size_portrait_split", width: SMALL, height: 420 }} /></Cluster>
+            <Cluster label={`The same popup ${PORTRAIT} wide: in a row`}><NewSize z={{ name: "size_portrait_split", width: PORTRAIT, height: 420 }} /></Cluster>
+            <Cluster label="Three buttons in a window 240 wide"><LeavePopup width={240} height={420} /></Cluster>
+            <Cluster label={`The buttons alone, ${SMALL} wide, the system's text at 200%: a label on two lines`}><ButtonsAlone window={SMALL} textScale={2} /></Cluster>
+          </Stage>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["Where it applies", "Every popup with buttons. It is the button part's own rule, not one popup's"],
+              ["In a row", "While every label fits on one line with the buttons side by side: right-aligned, android-popup-padding-x inside each button and space-sm between them"],
+              ["Stacked", "When they do not fit, all of them, never some. Each is as wide as the popup less its insets, its label in the middle, with space-sm between them"],
+              ["Order", "The row's, from the bottom up: the confirming button is on top and Cancel is under it. With three, Save, Cancel, Discard. Tab goes from the top down"],
+              ["What decides", "The measured width of the labels, in the app's language and at the system's text size. Not the window's width"],
+              ["A label wider than the button", "Wraps between words, onto as many lines as it needs. The button grows, with space-sm over and under the text, and is never less than android-popup-row-height. A label is never cut and never ends in …"],
+              ["The popup", "Its width and insets stay. It gets taller and stays in the middle of the free area"],
+            ]} />
+        </Spec>
         <Spec id="rename-rules" title="Rules" when={COPY.renameRulesWhen}>
           <SpecTable head={["Rule", "Value"]}
             rows={[
@@ -98,7 +131,7 @@ export function RenameSection() {
               ["Empty", "A field with no character but spaces counts as empty: the placeholder Tab name shows when it has no character at all, and Rename is shown but not available"],
               ["Rename", "Tap Rename, or Enter on a hardware keyboard or the on-screen keyboard's action key, renames the tab and closes the popup. Enter does nothing while the field is empty"],
               ["Cancel", "Tap Cancel, Esc on a hardware keyboard, the system back, or a tap on the scrim closes the popup and keeps the old name"],
-              ["Buttons", "Right-aligned, Cancel then Rename, each a row unit tall. Tab and Shift+Tab move keyboard focus between the field, Cancel and Rename"],
+              ["Buttons", "Right-aligned, Cancel then Rename, each a row unit tall. Labels that do not fit in a row stack the buttons, as above. Tab and Shift+Tab move keyboard focus between the field, Cancel and Rename"],
               ["A short area", "No special handling. If the popup is taller than the space above the keyboard, it stays so"],
             ]} />
           <SpecTable head={["Part", "Ground", "Ink"]} mono={[1, 2]} rows={COLORS} />
