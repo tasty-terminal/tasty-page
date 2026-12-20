@@ -99,9 +99,8 @@ export const SETTINGS_STRINGS = {
   open_source_licenses: { en: "Open source licenses", ja: "オープンソースライセンス", ko: "오픈소스 라이선스", "zh-Hans": "开源许可证", note: "Row on About and the title of the page it opens" },
 
   // Accessibility
-  a11y_easy: { en: "Easy controls", ja: "かんたん操作", ko: "손쉬운 조작", "zh-Hans": "简易操作", note: "Switch row. The mode that shows a bar of buttons beside the logo" },
-  a11y_easy_detail: { en: "Buttons beside the logo", ja: "ロゴの横にボタンを表示", ko: "로고 옆에 버튼 표시", "zh-Hans": "在标志旁显示按钮", note: "Detail line of the Easy controls row" },
-  a11y_buttons: { en: "Buttons", ja: "ボタン", ko: "버튼", "zh-Hans": "按钮", note: "Row under Easy controls and the title of the page it opens" },
+  a11y_easy: { en: "Easy controls", ja: "かんたん操作", ko: "손쉬운 조작", "zh-Hans": "简易操作", note: "Heading under Accessibility, switch row of a screen size, and a widget of a bar. The buttons the user sets up, beside the logo or on a bar" },
+  a11y_buttons: { en: "Buttons", ja: "ボタン", ko: "버튼", "zh-Hans": "按钮", note: "Row under the Easy controls heading and the title of the page it opens" },
   count_buttons: { en: { one: "%1$d button", other: "%1$d buttons" }, ja: "ボタン%1$d個", ko: "버튼 %1$d개", "zh-Hans": "%1$d 个按钮", note: "End value of the Buttons row", args: ["buttons"] },
 };
 

@@ -7,11 +7,11 @@
 import { fill, pick } from "./remote.js";
 
 export const FK_STRINGS = {
-  pad_name: { en: "Floating keys", ja: "フローティングキー", ko: "키 리모컨", "zh-Hans": "悬浮按键", note: "The feature: the switch row under Accessibility, the heading over its action, the pad's content description" },
+  pad_name: { en: "Floating keys", ja: "フローティングキー", ko: "키 리모컨", "zh-Hans": "悬浮按键", note: "The feature: the switch row of a screen size, the heading under Accessibility, the heading over its action, the pad's content description" },
   pad_detail: { en: "Key buttons over the workspace", ja: "ワークスペースにキーを重ねて表示", ko: "워크스페이스 위에 키 버튼 표시", "zh-Hans": "在工作区内悬浮显示按键", note: "Detail line of the switch row, caption size, one short line" },
   pad_layout: { en: "Size and keys", ja: "サイズとキー", ko: "크기 및 키", "zh-Hans": "大小和按键", note: "Settings row and page title" },
   count_keys: { en: { one: "%1$d key", other: "%1$d keys" }, ja: "キー%1$d個", ko: "키 %1$d개", "zh-Hans": "%1$d 个按键", note: "End value: how many keys the pad has", args: ["keys on the pad"] },
-  pad_toggle: { en: "Show or hide floating keys", ja: "フローティングキーの表示切り替え", ko: "키 리모컨 표시 전환", "zh-Hans": "切换悬浮按键显示", note: "Action name a button can run" },
+  pad_toggle: { en: "Show or hide floating keys", ja: "フローティングキーの表示切り替え", ko: "키 리모컨 표시 전환", "zh-Hans": "切换悬浮按键显示", note: "Action name a button can run. It changes the screen size in use only" },
   pad_rows: { en: "Rows", ja: "行数", ko: "행 수", "zh-Hans": "行数", note: "Number of rows (horizontal lines) of the grid. Must differ clearly from columns" },
   pad_columns: { en: "Columns", ja: "列数", ko: "열 수", "zh-Hans": "列数" },
   pad_keys_heading: { en: "Keys", ja: "キー", ko: "키", "zh-Hans": "按键", note: "Heading over the grid of keys" },

@@ -1914,6 +1914,13 @@
   --tasty-android-pad-glyph-size:           var(--tasty-size-20); /* Floating keys: the glyph of a key with no modifier */
   --tasty-android-pad-mark-size:            var(--tasty-icon-size-xs); /* Floating keys: each modifier mark over the glyph */
   --tasty-android-pad-snap:                 var(--tasty-space-sm); /* Floating keys: how near an edge of the workspace the pad has to be to attach to it */
+  --tasty-android-bay-height:               var(--tasty-size-40); /* Bars: the top and bottom bar's row, and the width of each cell in it, so a cell is the tab bar button's whole target. The 1px line toward the workspace is outside it */
+  --tasty-android-bay-narrow:               var(--tasty-size-48); /* Bars: a Narrow sidebar, one row unit wide, a column of cells. The 1px line toward the workspace is outside it, as for every width */
+  --tasty-android-bay-medium:               var(--tasty-size-160); /* Bars: a Medium sidebar. On a 360 phone it leaves 199 for the workspace */
+  --tasty-android-bay-wide:                 var(--tasty-size-240); /* Bars: a Wide sidebar */
+  --tasty-android-bay-workspace-min:        var(--tasty-size-160); /* Bars: the least width the sidebars leave the workspace. While a width leaves less, that sidebar is drawn Narrow */
+  --tasty-android-screen-picture-width:     var(--tasty-size-240); /* Screen sizes: widest the picture of a size gets, drawn to the size's own proportions */
+  --tasty-android-screen-picture-height:    var(--tasty-size-160); /* Screen sizes: tallest the picture of a size gets */
 }
 
 

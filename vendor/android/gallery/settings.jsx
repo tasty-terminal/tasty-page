@@ -1,14 +1,15 @@
 // Settings: the page the Tasty menu's Settings row opens, and the pages under it. Every step is a list; a row that
 // opens a page goes one step down, and Back goes one step up. General holds the app language; Keybindings and
-// Import and export have sections of their own; Accessibility holds Easy controls. Which settings there are, their
+// Import and export have sections of their own; Screen sizes is in screen-sizes.jsx; Accessibility holds Easy controls and the floating
+// keys. Which settings there are, their
 // defaults and when a choice applies are the product's; this section draws them. The last specs give the rules a new
 // setting and a new page follow, and the words in each language.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
-import { ListRow, RowValue } from "../parts/list-row.jsx";
+import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
-import { RowSwitch, SWITCH_TOKENS } from "../parts/switch.jsx";
+import { SWITCH_TOKENS } from "../parts/switch.jsx";
 import { LANGUAGE_NAMES, st } from "../strings/settings.js";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
@@ -31,10 +32,11 @@ const shown = (stored, t) => (stored === "system" ? t("settings_language_system"
 
 // The Settings page: a row per page under it, then Import and export after a rule. pressed: a row's key.
 export function SettingsPage({ pressed, w = EN }) {
-  const row = (key, rule) => <ListRow key={key} name={w.t(key)} chevron rule={rule} pressed={pressed === key} />;
+  const row = (key, rule, name = w.t(key)) => <ListRow key={key} name={name} chevron rule={rule} pressed={pressed === key} />;
   return (
     <PageFrame title={w.t("settings_title")}>
       {row("settings_general")}
+      {row("size_title", false, w.z("size_title"))}
       {row("settings_keys")}
       {row("settings_accessibility")}
       {row("settings_transfer", true)}
@@ -75,15 +77,17 @@ function LanguageList({ stored, using, pressed, w = EN, width, height }) {
   );
 }
 
-// Settings › Accessibility. on: Easy controls is on. buttons: how many buttons there are. pad: the floating keys are on.
-// keys: how many keys the pad has. pressed: "easy", "buttons", "pad" or "layout".
-export function AccessibilityPage({ on = true, buttons = 1, pad = true, keys = 6, pressed, w = EN }) {
+// Settings › Accessibility: what the buttons and the floating keys are, the same at every screen size. Whether they show is
+// set for each size, so the last row leads to Screen sizes. buttons: how many buttons there are. keys: how many keys the
+// pad has. pressed: "buttons", "layout" or "where".
+export function AccessibilityPage({ buttons = 1, keys = 6, pressed, w = EN }) {
   return (
     <PageFrame title={w.t("settings_accessibility")}>
-      <ListRow name={w.t("a11y_easy")} detail={w.t("a11y_easy_detail")} pressed={pressed === "easy"} end={<RowSwitch on={on} />} />
+      <GroupHeading label={w.t("a11y_easy")} />
       <ListRow name={w.t("a11y_buttons")} chevron pressed={pressed === "buttons"} end={<RowValue pressed={pressed === "buttons"}>{w.t("count_buttons", buttons)}</RowValue>} />
-      <ListRow name={w.p("pad_name")} detail={w.p("pad_detail")} rule pressed={pressed === "pad"} end={<RowSwitch on={pad} />} />
+      <GroupHeading label={w.p("pad_name")} rule />
       <ListRow name={w.p("pad_layout")} chevron pressed={pressed === "layout"} end={<RowValue pressed={pressed === "layout"}>{w.p("count_keys", keys)}</RowValue>} />
+      <ListRow name={w.z("size_where")} detail={w.z("size_where_detail")} chevron rule pressed={pressed === "where"} />
     </PageFrame>
   );
 }
@@ -146,7 +150,7 @@ export function SettingsSection() {
           <SpecTable head={["Part", "Shows", "Drawn with"]}
             rows={[
               ["Title row", `Back and ${st("settings_title")}, on one line. No action buttons and no More`, "Page frame, unchanged"],
-              ["Rows", `${st("settings_general")}, ${st("settings_keys")}, ${st("settings_accessibility")}, then ${st("settings_transfer")} after a rule: it acts on all the others, so it stands apart. Each row is a name and a chevron, one row unit, with no value and no glyph`, "List row with a chevron"],
+              ["Rows", `${st("settings_general")}, ${EN.z("size_title")}, ${st("settings_keys")}, ${st("settings_accessibility")}, then ${st("settings_transfer")} after a rule: it acts on the others, so it stands apart. Each row is a name and a chevron, one row unit, with no value and no glyph`, "List row with a chevron"],
               ["No headings", "The rows are pages, not settings, so the page has no group heading. A rule parts the rows that act on all settings from the pages of settings", ""],
               ["Tap", "Opens that page over Settings. Its back button and the system back return here", ""],
               ["New sizes", "None", ""],
@@ -192,9 +196,8 @@ export function SettingsSection() {
 
         <Spec id="settings-accessibility" title="Accessibility">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Settings › Accessibility: Easy controls and Floating keys on, as on a new install"><Phone><AccessibilityPage /></Phone></Cluster>
-            <Cluster label="Easy controls off"><Phone><AccessibilityPage on={false} /></Phone></Cluster>
-            <Cluster label="The Easy controls row pressed"><Phone><AccessibilityPage pressed="easy" /></Phone></Cluster>
+            <Cluster label="Settings › Accessibility, as after a new install"><Phone><AccessibilityPage /></Phone></Cluster>
+            <Cluster label={`${EN.z("size_where")} pressed: it leads to ${EN.z("size_title")}`}><Phone><AccessibilityPage pressed="where" /></Phone></Cluster>
           </Stage>
           <Views>
             <View name="settings-a11y-buttons-pressed" label="Buttons pressed"><Phone><AccessibilityPage buttons={4} pressed="buttons" /></Phone></View>
@@ -202,10 +205,10 @@ export function SettingsSection() {
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              [st("a11y_easy"), `A switch row: name, detail line ${st("a11y_easy_detail")}, the switch at the end. The row is the target and a tap turns it at once; the switch only shows the state. The bar appears or goes on the workspace when Settings closes`],
-              [st("a11y_buttons"), `How many buttons there are at the end, then a chevron. Opens the Buttons page, drawn in the Easy controls buttons section. Available while Easy controls is off too, so the buttons can be set before it is turned on`],
-              [EN.p("pad_name"), `After a rule, the same pair again: a switch row with the detail line ${EN.p("pad_detail")}, then ${EN.p("pad_layout")} with how many keys the pad has. On after a new install. Drawn in the Floating keys settings section`],
-              ["Notice", "None when Easy controls is turned on: the switch is the user's own act, and the bar is in view as soon as Settings closes"],
+              [st("a11y_easy"), `A heading, and one row: ${st("a11y_buttons")}, with how many buttons there are at the end, then a chevron. Opens the Buttons page, drawn in the Easy controls buttons section`],
+              [EN.p("pad_name"), `A heading, and one row: ${EN.p("pad_layout")}, with how many keys the pad has. Drawn in the Floating keys settings section`],
+              [EN.z("size_where"), `Last, after a rule. There is no switch on this page: whether the buttons and the floating keys show is set for each screen size. The row opens ${EN.z("size_title")}, and back returns here. Both pages above can be opened while nothing shows, so they can be set first`],
+              ["Every size", "What is on this page is the same at every screen size"],
             ]} />
           <SpecTable head={["Token", "Value", "Sets"]} mono={[0, 1]} rows={SWITCH_TOKENS.map(([n, , use]) => [n, <TokenValue name={n} />, use])} />
         </Spec>
@@ -217,7 +220,7 @@ export function SettingsSection() {
               ["Groups", "On a page whose title names its one subject, the rows start with no heading. A page with two subjects gives each a group heading, one row unit, with a rule above every heading after the first"],
               ["Row", "One row unit. The label at the start, cut at its end; what the setting is now at the end. No leading glyph: a list of many settings has no glyph for each, and the labels are read"],
               ["Pick one of several", "The value at the end. A tap opens a list popup titled with the row's label, with the check on the row in effect. This is the Language row"],
-              ["On or off", "A switch at the end of the row; the row is the target and a tap turns it. This is Easy controls"],
+              ["On or off", "A switch at the end of the row; the row is the target and a tap turns it at once. The switch only shows the state. This is Easy controls on a screen size's page"],
               ["A number or a text", "The value at the end, in the mono face when it is a value the user types as it is. A tap opens an input popup titled with the row's label"],
               ["Opens a page", "A chevron at the end. When one value sums up the page, such as an action's first key or how many buttons there are, it stands before the chevron; otherwise none"],
               ["Opens the file picker", "No chevron and no value: the system picker is not a page. A detail line may say what the file holds"],

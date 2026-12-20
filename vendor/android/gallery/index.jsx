@@ -24,6 +24,8 @@ import { EasyControlsSection } from "./easy-controls.jsx";
 import { EasyButtonsSection } from "./easy-buttons.jsx";
 import { FloatingKeysSection } from "./floating-keys.jsx";
 import { FloatingKeysSettingsSection } from "./floating-keys-settings.jsx";
+import { BarsSection } from "./bars.jsx";
+import { ScreenSizesSection } from "./screen-sizes.jsx";
 import { AboutSection } from "./about.jsx";
 import { TabBarSection } from "./tab-bar.jsx";
 import { TerminalNoticeSection } from "./terminal-notice.jsx";
@@ -59,6 +61,8 @@ const NAV = [
   { id: "easy-buttons", label: "Easy controls buttons" },
   { id: "floating-keys", label: "Floating keys" },
   { id: "floating-keys-settings", label: "Floating keys settings" },
+  { id: "bars", label: "Bars" },
+  { id: "screen-sizes", label: "Screen sizes" },
   { id: "about", label: "About" },
 ];
 
@@ -92,6 +96,8 @@ function AndroidGallery() {
       <EasyButtonsSection />
       <FloatingKeysSection />
       <FloatingKeysSettingsSection />
+      <BarsSection />
+      <ScreenSizesSection />
       <AboutSection />
     </>
   );

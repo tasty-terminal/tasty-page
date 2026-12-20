@@ -1,5 +1,6 @@
 // Floating keys: the pad over the workspace, where it goes, its sizes, and the faces of its keys. What a key types, that a
-// hold never types and that the whole pad is the handle are the product's; this section draws them. The part is
+// hold never types and that the whole pad is the handle are the product's; this section draws them. Whether the pad shows, and its place, are kept
+// for each screen size (screen-sizes.jsx). The part is
 // ../parts/floating-keys.jsx, and the settings pages are in floating-keys-settings.jsx.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
@@ -24,11 +25,11 @@ const ROW = { rows: 1, cols: 4, keys: [k("Esc"), k("Tab"), k("Up"), k("Down")] }
 const OUT = ["drwxr-xr-x 12 dev dev  4096 Dec 19 09:12 crates", "-rw-r--r--  1 dev dev 48213 Dec 19 09:10 Cargo.lock", "   Compiling tasty-core v0.4.0 (crates/core)", "warning: unused variable: `rows` in grid.rs:214", "test grid::scroll_region_keeps_margins ... ok", "test grid::wide_cells_wrap_at_the_edge ... ok", "diff --git a/src/pad.rs b/src/pad.rs", "+    let free = area.height - pad.height;"];
 const LINE = 20;
 const BAR = 33;
-function Output({ height }) {
+export function Output({ height, focused = true }) {
   const n = Math.max(0, Math.floor((height - 8) / LINE));
   return (
     <div style={{ height: `${height}px`, boxSizing: "border-box", overflow: "hidden", padding: "var(--tasty-space-xs) var(--tasty-space-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-term-sm)", lineHeight: `${LINE}px`,
-      background: "var(--tasty-surface-terminal-focused-bg)", color: "var(--tasty-surface-terminal-focused-fg)" }}>
+      background: `var(--tasty-surface-terminal-${focused ? "focused" : "unfocused"}-bg)`, color: `var(--tasty-surface-terminal-${focused ? "focused" : "unfocused"}-fg)` }}>
       {Array.from({ length: n }, (_, i) => <div key={i} style={{ height: `${LINE}px`, overflow: "hidden", whiteSpace: "pre" }}>{OUT[i % OUT.length]}</div>)}
     </div>
   );
@@ -132,13 +133,14 @@ export function FloatingKeysSection() {
           </Views>
           <SpecTable head={["When", "Rule"]}
             rows={[
-              ["Its area", "The workspace under the top row's tab bar, inside the system bars and above an open on-screen keyboard. The tabs, the Easy controls buttons and the logo are never covered. It may cover a tab bar lower on the screen, when panes are split downwards"],
+              ["Its area", "The workspace under the top row's tab bar, between the bars on the screen's edges, inside the system bars and above an open on-screen keyboard. The bars, the tabs, the Easy controls buttons and the logo are never covered. It may cover a tab bar lower on the screen, when panes are split downwards"],
               ["Under the tab bar", "Attached to the top, the pad covers the 8 dp the bar's buttons reach below the bar, and takes the touches there. The buttons keep their drawn height"],
               ["First place", "The right edge, halfway down: near the thumb, and clear of the prompt at the top or the bottom"],
-              ["Remembered place", "Each axis is the edge the pad is attached to, or its distance from the area's left or top. It is kept when the app closes, and turning the pad off and on keeps it"],
+              ["Remembered place", "For each screen size. Each axis is the edge the pad is attached to, or its distance from the area's left or top. It is kept when the app closes, and turning the pad off and on keeps it"],
               ["Keyboard opens", "Attached to the bottom, it moves to the keyboard's edge. Otherwise it stays, and moves up only as far as it must to be whole. When the keyboard closes, it returns"],
               ["Moved while the keyboard is open", "The new place is the remembered one"],
-              ["Turned, or the window resized", "An attached side stays attached. A free axis keeps its share of the free length, so a pad in the middle stays in the middle"],
+              ["A size with no place of its own", "Where the window comes to a size that uses another size's settings, or is asked about, the pad takes the place of the settings on screen by the next rule"],
+              ["Turned, resized, or a bar opens or collapses", "An attached side stays attached. A free axis keeps its share of the free length, so a pad in the middle stays in the middle"],
               ["Larger than the area", "The pad keeps its size and covers the area on that axis; a drag brings either end into view, so every key can be reached. It is not made smaller: the user closes the keyboard or picks a smaller size"],
               ["Popup or menu open", "The pad stays where it is, under the scrim, and takes no touch"],
               ["Page open", "The page covers it, as it covers the rest of the workspace"],

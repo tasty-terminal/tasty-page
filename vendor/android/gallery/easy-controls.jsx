@@ -1,5 +1,6 @@
 // Easy controls: the button bar beside the logo, the menus its buttons open, and the … button's merged menu. The bar
-// shows while Settings › Accessibility › Easy controls is on, and is on after a new install. What each button runs,
+// shows while Easy controls is on for the screen size in use (screen-sizes.jsx), and is on after a new install. A bar that
+// holds the buttons takes them from the tab bar (bars.jsx). What each button runs,
 // how many there can be (10), how deep menus go (5) and the first setup are the product's; this section draws them.
 // The part is ../parts/action-bar.jsx; the menus are the list popup.
 import React, { useEffect, useState } from "react";
@@ -11,6 +12,7 @@ import { Bar } from "../parts/tab-bar.jsx";
 import { s } from "../strings/remote.js";
 import { DEFAULT_ICONS, actionName, qa, qaIn } from "../strings/quick-actions.js";
 import { fkIn } from "../strings/floating-keys.js";
+import { sz, szIn } from "../strings/screen-sizes.js";
 import { SAMPLES } from "../strings/length-samples.js";
 import { st, stIn } from "../strings/settings.js";
 import { Prose, SpecTable, TokenValue, lengthOf } from "./kit.jsx";
@@ -20,7 +22,7 @@ import { TALL } from "./popup-menu.jsx";
 
 // The words of a frame: Easy controls words and the app's action names.
 export const qwords = (lang = "en") => ({ q: lang === "en" ? qa : (key, ...args) => qaIn(lang, key, ...args), t: lang === "en" ? st : (key, ...args) => stIn(SAMPLES, lang, key, ...args),
-  a: (id) => actionName(id, lang), p: (key, ...args) => fkIn(lang, key, ...args), r: s, lang });
+  a: (id) => actionName(id, lang), p: (key, ...args) => fkIn(lang, key, ...args), z: (key, ...args) => szIn(lang, key, ...args), r: s, lang });
 const EN = qwords();
 
 // A menu item: { run: action id, name } runs an action, { menu: [items], name, note } opens a menu, and { close: true,
@@ -169,7 +171,7 @@ export function EasyControlsSection() {
       <div>
         <Spec id="easy-bar" title="Button bar">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Easy controls off: the bar as it was"><BarScreen><EasyBar on={false} /></BarScreen></Cluster>
+            <Cluster label="Easy controls off at this screen size: the bar as it was"><BarScreen><EasyBar on={false} /></BarScreen></Cluster>
             <Cluster label="On, as after a new install: one menu button beside the logo"><BarScreen><EasyBar /></BarScreen></Cluster>
             <Cluster label="Three buttons, all fit: run, menu, menu"><BarScreen><EasyBar buttons={SAMPLE.slice(0, 3)} /></BarScreen></Cluster>
             <Cluster label={`Five buttons, three slots: … then 4 and 5`}><BarScreen><EasyBar buttons={SAMPLE} /></BarScreen></Cluster>
@@ -190,7 +192,8 @@ export function EasyControlsSection() {
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              ["Place", "In the tab bar of the pane at the top right of the screen, between + (and the room after it) and the logo. Other panes' bars are unchanged"],
+              ["Place", "In the tab bar of the pane at the top right of the screen, between + (and the room after it) and the logo. Other panes' bars are unchanged. While a bar on an edge of the screen holds the buttons, they are there and not here (Bars)"],
+              ["Shown", `A switch for each screen size, in Settings › ${sz("size_title")}. Turned off, the buttons are in no bar at that size. The buttons themselves are the same at every size`],
               ["Button", "A tab bar button: the + and logo button's width and height, its target reaching below the bar the same way, one glyph in icon-button-fg. The buttons abut each other and the logo with no gap, as + and the logo do"],
               ["Edge", "A tab-separator line on the bar's left edge, so the buttons do not read as more tabs or as +"],
               ["Run and menu", "A button that opens a menu draws a small down chevron after its glyph. A button that runs an action has the glyph alone, so a tap that runs something, such as a close, is known before the tap"],

@@ -45,8 +45,9 @@ const glyphSlot = { flex: "none", display: "inline-flex", width: "var(--tasty-ic
 // workspace on screen. icon: a leading glyph, the icon of the button the row stands for. indent: keep the glyph's room
 // empty, so the label lines up with rows that have one. chevron: the row opens another menu in its place.
 // quiet: the row runs nothing and only closes the menu, such as Cancel, so its label is in secondary ink.
+// value: a word at the row's end, such as the bar a widget is on now.
 // label may be a React node; iconNode replaces the named glyph with one the user added.
-export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet }) {
+export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet, value }) {
   const ink = disabled ? "var(--tasty-text-disabled)" : quiet ? "var(--tasty-text-secondary)" : "var(--tasty-text-primary)";
   return (
     <div role="menuitem" aria-disabled={disabled || undefined} aria-current={current || undefined} aria-haspopup={chevron ? "menu" : undefined} data-popup-item=""
@@ -59,6 +60,7 @@ export function ListPopupRow({ label, pressed, disabled, current, rule, thin, ic
       {(icon || iconNode) && <span style={{ ...glyphSlot, color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-text-secondary)" }}>{iconNode || <Icon name={icon} size="var(--tasty-icon-size-md)" />}</span>}
       {indent && !icon && !iconNode && <span aria-hidden="true" style={glyphSlot} />}
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+      {value && <span style={{ flex: "none", maxWidth: "50%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-body)", color: disabled ? "var(--tasty-text-muted)" : "var(--tasty-text-secondary)" }}>{value}</span>}
       {current && <span style={{ flex: "none", display: "inline-flex", color: "var(--tasty-accent-primary)" }}><Icon name="check" size="var(--tasty-icon-size-md)" /></span>}
       {chevron && <span style={{ flex: "none", display: "inline-flex", color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-text-secondary)" }}><Icon name="chevronRight" size="var(--tasty-icon-size-md)" /></span>}
     </div>

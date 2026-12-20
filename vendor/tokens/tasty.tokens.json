@@ -7698,6 +7698,34 @@
     "android-pad-snap": {
       "$type": "dimension",
       "$value": "{semantic.space-sm}"
+    },
+    "android-bay-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-40}"
+    },
+    "android-bay-narrow": {
+      "$type": "dimension",
+      "$value": "{primitive.size-48}"
+    },
+    "android-bay-medium": {
+      "$type": "dimension",
+      "$value": "{primitive.size-160}"
+    },
+    "android-bay-wide": {
+      "$type": "dimension",
+      "$value": "{primitive.size-240}"
+    },
+    "android-bay-workspace-min": {
+      "$type": "dimension",
+      "$value": "{primitive.size-160}"
+    },
+    "android-screen-picture-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-240}"
+    },
+    "android-screen-picture-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-160}"
     }
   }
 }

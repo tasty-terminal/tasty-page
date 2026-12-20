@@ -16,6 +16,7 @@ import { SAMPLES } from "../strings/length-samples.js";
 import { st, stIn } from "../strings/settings.js";
 import { ACTIONS, actionName, qa, qaIn } from "../strings/quick-actions.js";
 import { fkIn } from "../strings/floating-keys.js";
+import { szIn } from "../strings/screen-sizes.js";
 import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 
@@ -30,12 +31,14 @@ const MAC = { "workspace.new": ["Meta+Shift+N"], "workspace.close": ["Meta+Shift
   "tab.new": ["Meta+T"], "tab.close": ["Meta+W"], "tab.rename": ["F2"], "surface.split_right": ["Meta+Alt+D"], "surface.split_down": ["Meta+Alt+Shift+D"], "surface.close": ["Meta+Shift+Alt+W"] };
 export const TASTY = Object.fromEntries(ACTIONS.map((a) => [a.id, a.keys]));
 
-// The words functions of a frame: settings words, remote words, Easy controls words, and the app's action names.
+// The words functions of a frame: settings words, remote words, Easy controls words, floating keys words, screen
+// size and bar words, and the app's action names.
 export const words = (lang = "en") => ({
   t: lang === "en" ? st : (key, ...args) => stIn(SAMPLES, lang, key, ...args),
   q: lang === "en" ? qa : (key, ...args) => qaIn(lang, key, ...args),
   r: (key, ...args) => sIn(SAMPLES, lang, key, ...args),
   p: (key, ...args) => fkIn(lang, key, ...args),
+  z: (key, ...args) => szIn(lang, key, ...args),
   a: (id) => actionName(id, lang),
   lang,
 });

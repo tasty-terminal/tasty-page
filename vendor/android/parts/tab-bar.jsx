@@ -53,7 +53,9 @@ export function Tab({ label, width, selected, focused, pressed, targets }) {
 // (../parts/action-bar.jsx), drawn left of the logo; slots: how many buttons it shows, … included. The buttons and the
 // logo keep their place at the right: in a pane too narrow for them and the tabs, the tabs and + give way and are cut,
 // and in a pane narrower than the buttons and the logo, those cover the whole bar.
-export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pressed = {}, targets = false, actions = null, slots = 0 }) {
+// lead: one BarButton before the tabs, on the pane at the top left while a bar (../parts/bay.jsx) is collapsed. A
+// tab-separator line parts it from the tabs, and it keeps its place as the buttons at the right do.
+export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pressed = {}, targets = false, actions = null, slots = 0, lead = null }) {
   const scroller = useRef(null);
   useEffect(() => {
     const row = scroller.current;
@@ -62,10 +64,11 @@ export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pr
     const end = tab.getBoundingClientRect().right - row.getBoundingClientRect().left + row.scrollLeft;
     if (end > row.clientWidth) row.scrollLeft = end - row.clientWidth;
   }, [selected, tabs.length]);
-  const width = tabWidth(pane, logo, tabs.length, slots);
+  const width = tabWidth(pane, logo, tabs.length, slots + (lead ? 1 : 0));
   return (
     <div style={{ position: "relative", width: `${pane}px`, flex: "none", boxSizing: "border-box", height: "calc(var(--tasty-android-tab-height) + var(--tasty-border-width))", display: "flex", alignItems: "flex-start",
       background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      {lead && <div style={{ flex: "none", display: "flex", borderRight: "var(--tasty-border-width) solid var(--tasty-tab-separator)" }}>{lead}</div>}
       <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "flex-start", clipPath: "inset(0 0 calc(-1 * var(--tasty-android-tab-button-reach)) 0)" }}>
         <div ref={scroller} role="tablist" style={{ flex: "0 1 auto", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
           {tabs.map((t, i) => <Tab key={t} label={t} width={width} selected={i === selected} focused={focused} pressed={pressed.tab === i} targets={targets} />)}

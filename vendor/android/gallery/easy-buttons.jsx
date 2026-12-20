@@ -11,6 +11,7 @@ import { GroupHeading, ListRow, RowButton, RowValue } from "../parts/list-row.js
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame, TitleButton } from "../parts/page-frame.jsx";
 import { arrange, slotsFor } from "../parts/action-bar.jsx";
+import { EDGES } from "../parts/bay.jsx";
 import { ACTIONS, DEFAULT_ICONS } from "../strings/quick-actions.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
@@ -78,7 +79,7 @@ export function ButtonPage({ b = SAMPLE[0], item = false, named = false, level, 
       {!item && <ListRow name={w.q("qa_icon")} chevron pressed={pressed === "icon"} end={<span style={{ display: "inline-flex", color: "var(--tasty-icon-button-fg)" }}><Icon name={b.icon} size="var(--tasty-icon-size-md)" /></span>} />}
       {isMenu
         ? <ListRow name={w.q("qa_menu_items")} chevron pressed={pressed === "menu"} end={<RowValue>{w.q("qa_items_count", b.menu.length)}</RowValue>} />
-        : <ListRow name={w.q("qa_action")} pressed={pressed === "action"} end={<RowValue>{runs(b, w)}</RowValue>} />}
+        : <ListRow name={w.q("qa_action")} detail={b.pad && w.z("size_action_detail")} pressed={pressed === "action"} end={<RowValue>{runs(b, w)}</RowValue>} />}
       <ListRow name={w.q(item ? "qa_remove_item" : "qa_remove_button")} rule pressed={pressed === "remove"} />
     </PageFrame>
   );
@@ -100,7 +101,8 @@ export function MenuPage({ menu = firstButton(), level = 1, pressed, w = EN }) {
 }
 
 // The Action list over a run button's page: the actions by group, the floating keys, then Close menu. current: the action in effect.
-export function ActionList({ b = SAMPLE[0], current = "pane.split_right", w = EN }) {
+// bars: with the actions that show and hide a bar.
+export function ActionList({ b = SAMPLE[0], current = "pane.split_right", bars = false, w = EN }) {
   return (
     <OverPage kind="list" lang={w.lang} title={w.q("qa_action")} page={<ButtonPage b={b} pressed="action" w={w} />}>
       {GROUPS.map((g, gi) => (
@@ -111,6 +113,8 @@ export function ActionList({ b = SAMPLE[0], current = "pane.split_right", w = EN
       ))}
       <ListPopupHeading label={w.p("pad_name")} rule />
       <ListPopupRow label={w.p("pad_toggle")} current={current === "pad"} />
+      {bars && <ListPopupHeading label={w.z("size_bars_heading")} rule />}
+      {bars && EDGES.map((e) => <ListPopupRow key={e} label={w.z(`bay_toggle_${e}`)} />)}
       <ListPopupHeading label={w.q("qa_menu_group")} rule />
       <ListPopupRow label={w.q("qa_action_close_menu")} current={current === "close"} />
     </OverPage>
@@ -225,9 +229,9 @@ export function EasyButtonsSection() {
           <SpecTable head={["Part", "Rule"]}
             rows={[
               ["Title row", `Back, ${w.t("a11y_buttons")}, and ${w.q("qa_buttons_sub", 5)} on the second line. An add button at the end; with ten buttons it stays in place, not available, and an info band says ${w.q("qa_limit_buttons")}`],
-              ["Order", "Top to bottom is the bar's left to right"],
+              ["Order", "Top to bottom is the order of the buttons: left to right in the tab bar, the top bar and the bottom bar, top to bottom on a sidebar"],
               ["Row", "The button's icon, its name, and what it does on the detail line. At the end the More button, a row unit square. A tap on the row opens the button's page"],
-              [w.q("qa_in_more"), "A mark on the rows the … button stands for at the window's width now, so the user sees which buttons the bar keeps. It changes with the width, as the bar does"],
+              [w.q("qa_in_more"), "A mark on the rows the … button stands for where the buttons are now, the tab bar or a bar, at the window's size, so the user sees which buttons stay in view. It changes with the size, and no row has it while the buttons do not show at this size"],
               ["More", `A list titled with the button's name: ${w.q("qa_move_up")}, ${w.q("qa_move_down")}, then ${w.q("qa_remove")} after a rule. Moving needs no drag, so touch and a keyboard work the same; the first row cannot move up and the last cannot move down. Remove asks first when the button opens a menu`],
               ["Add", `A list of the two kinds, ${w.q("qa_kind_run")} and ${w.q("qa_kind_menu")}. The new button goes last, and its page opens`],
               ["None", `A text block, ${w.q("qa_buttons_empty")}`],

@@ -1,4 +1,5 @@
-// The floating keys' settings, under Settings › Accessibility: the switch, the Size and keys page with the pad as a grid
+// The floating keys' settings: whether they show, which is set for each screen size (screen-sizes.jsx), and under
+// Settings › Accessibility the Size and keys page with the pad as a grid
 // to tap, one cell's page, the Key page where a key and its modifiers are picked by touch alone, and the Icon page. Every
 // choice takes effect at once, as on the Buttons pages. What a key types is the product's; this section draws the pages.
 import React from "react";
@@ -17,6 +18,7 @@ import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./r
 import { ActionList, ButtonPage, IconPage } from "./easy-buttons.jsx";
 import { FIRST, MIXED } from "./floating-keys.jsx";
 import { AccessibilityPage } from "./settings.jsx";
+import { SizePage } from "./screen-sizes.jsx";
 import { words } from "./keybindings.jsx";
 
 const EN = words();
@@ -158,21 +160,19 @@ export function FloatingKeysSettingsSection() {
       <div>
         <Spec id="pad-switch" title="Turning it on">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Settings › Accessibility after a new install: on, with the first six keys"><Phone><AccessibilityPage /></Phone></Cluster>
-            <Cluster label="Turned off"><Phone><AccessibilityPage pad={false} /></Phone></Cluster>
+            <Cluster label={`Settings › ${w.z("size_title")}, the size in use: on, as after a new install`}><Phone><SizePage inUse pressed="pad" /></Phone></Cluster>
+            <Cluster label="Settings › Accessibility: what the pad is, the same at every size"><Phone><AccessibilityPage /></Phone></Cluster>
             <Cluster label="The action for an Easy controls button"><ActionList b={toggleButton(w)} current="pad" w={w} /></Cluster>
             <Cluster label="A button that runs it"><Phone><ButtonPage b={toggleButton(w)} w={w} /></Phone></Cluster>
           </Stage>
           <Views>
-            <View name="pad-switch-pressed" label="The switch row pressed"><Phone><AccessibilityPage pressed="pad" /></Phone></View>
             <View name="pad-layout-pressed" label="Size and keys pressed"><Phone><AccessibilityPage pressed="layout" /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              ["Place", `Settings › ${w.t("settings_accessibility")}, after Easy controls and a rule: both put buttons on the workspace for a touch screen`],
-              [w.p("pad_name"), "A switch row, on after a new install. A tap turns it at once; the pad appears or goes on the workspace when Settings closes"],
-              [w.p("pad_layout"), "How many keys the pad has, then a chevron. Available while the pad is off, so it can be set first"],
-              [w.p("pad_toggle"), `An action for an Easy controls button or menu item, in a group of its own in the Action list. It turns the same switch, so Settings always says what is on screen. Not an action on the Keybindings pages`],
+              [w.p("pad_name"), `A switch row on the page of each screen size, in Settings › ${w.z("size_title")}. On at the first size after a new install. A tap turns it at once; the pad appears or goes on the workspace when Settings closes`],
+              [w.p("pad_layout"), `Under ${w.t("settings_accessibility")}, after Easy controls: how many keys the pad has, then a chevron. Available while the pad is off, so it can be set first`],
+              [w.p("pad_toggle"), `An action for an Easy controls button or menu item, in a group of its own in the Action list. It turns the switch of the size in use and no other, so Settings always says what is on screen, and the Action row says so too, ${w.z("size_action_detail")}. Not an action on the Keybindings pages`],
             ]} />
         </Spec>
 
