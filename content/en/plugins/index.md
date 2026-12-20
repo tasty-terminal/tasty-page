@@ -1,4 +1,4 @@
-<!-- source-hash: 52067b03c43b -->
+<!-- source-hash: 33d962dabf91 -->
 # Plugins
 
 Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Codex integrations. Manage bundled plugins or install new ones.
@@ -8,7 +8,7 @@ Plugins provide Markdown, image, and HTML viewers, along with Claude Code and Co
 Features such as the Markdown viewer, the image viewer and the Claude Code integration are provided by **plugins**. A plugin runs as a separate process and declares what it adds (Surface kinds · tool menu items · `tasty` subcommands · settings pages · file handlers).
 
 - Plugins are installed in `~/.tasty/plugins/<id>/`, with logs in `~/.tasty/plugins-logs/<id>.log`.
-- Tasty does not install or replace bundled plugins at startup. Installation, updates, and removal require approval through your operating system. Turning a plugin off or back on requires no new approval.
+- After initial setup, Tasty checks for updates and new bundled plugins at startup. Choose **Not now** to keep your current plugins until the next check. Choose **Update** and approve the request in your operating system. Running plugins that change version will restart. Removing a plugin also requires approval. Turning one off or back on requires no new approval.
 - Choose bundled plugins during initial setup. You can skip this step without selecting any.
 - If an installation has no approval record or its files have changed, check the source and contents in **Attention**, then choose **Approve current files**. The plugin stays stopped until approved.
 - If Tasty cannot read the approval record or you do not trust the current files, choose **Reinstall**. If no bundled copy is available, select a separate folder containing the original files for the same plugin.
