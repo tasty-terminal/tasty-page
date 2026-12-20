@@ -1,6 +1,6 @@
 // Settings: the page the Tasty menu's Settings row opens, and the pages under it. Every step is a list; a row that
 // opens a page goes one step down, and Back goes one step up. General holds the app language; Keybindings and
-// Import and export have sections of their own; Screen sizes is in screen-sizes.jsx; Accessibility holds Easy controls and the floating
+// Import and export have sections of their own; Layout is in screen-sizes.jsx; Accessibility holds Easy controls and the floating
 // keys. Which settings there are, their
 // defaults and when a choice applies are the product's; this section draws them. The last specs give the rules a new
 // setting and a new page follow, and the words in each language.
@@ -78,7 +78,7 @@ function LanguageList({ stored, using, pressed, w = EN, width, height }) {
 }
 
 // Settings › Accessibility: what the buttons and the floating keys are, the same at every screen size. Whether they show is
-// set for each size, so the last row leads to Screen sizes. buttons: how many buttons there are. keys: how many keys the
+// set for each size, so the last row leads to Layout. buttons: how many buttons there are. keys: how many keys the
 // pad has. pressed: "buttons", "layout" or "where".
 export function AccessibilityPage({ buttons = 1, keys = 6, pressed, w = EN }) {
   return (

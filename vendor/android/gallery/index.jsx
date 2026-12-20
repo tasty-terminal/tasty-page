@@ -62,7 +62,7 @@ const NAV = [
   { id: "floating-keys", label: "Floating keys" },
   { id: "floating-keys-settings", label: "Floating keys settings" },
   { id: "bars", label: "Bars" },
-  { id: "screen-sizes", label: "Screen sizes" },
+  { id: "screen-sizes", label: "Layout and screen sizes" },
   { id: "about", label: "About" },
 ];
 

@@ -281,7 +281,7 @@ export function BarsSection() {
               ["One bar", "Two chevrons point the way the bar comes in. A tap opens it"],
               ["Several", `One button still, with the bars glyph. A tap opens a list, ${EN.z("bay_open_many")}, and a tap on a name opens that bar`],
               ["Remembered", "For each screen size, and when the app closes"],
-              ["By a button or a key", `${EN.z("bay_toggle_left")} and the three like it collapse a bar or open it, for an Easy controls button or menu item and for a key the user sets (Screen sizes, Actions that show and hide)`],
+              ["By a button or a key", `${EN.z("bay_toggle_left")} and the three like it collapse a bar or open it, for an Easy controls button or menu item and for a key the user sets (Layout and screen sizes, Actions that show and hide)`],
               ["Swipes", "None. Android takes a swipe from the edge for its own gestures"],
             ]} />
         </Spec>

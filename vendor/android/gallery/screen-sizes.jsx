@@ -1,4 +1,4 @@
-// Screen sizes: Settings › Screen sizes, where each size the window has had keeps its own bars, Easy controls and floating
+// Layout and screen sizes: Settings › Layout, where each size the window has had keeps its own bars, Easy controls and floating
 // keys; one size's page; a bar's page; and the popup a new size opens. What counts as the same size, and what a new one
 // starts with, is the product's; this section draws the pages and the popup. The bars are drawn in bars.jsx.
 import React from "react";
@@ -47,7 +47,7 @@ const named = (z, w) => w.z("size_named", w.z(z.name), dims(z));
 const same = (a, b) => a.width === b.width && a.height === b.height;
 const padOf = { ...padSize(FIRST.rows, FIRST.cols), right: true };
 
-// Settings › Screen sizes. sizes: the ones with their own settings. now: the size the window has. inUse: the index of the
+// Settings › Layout. sizes: the ones with their own settings. now: the size the window has. inUse: the index of the
 // one whose settings are on screen. pressed: an index or "add".
 export function SizesPage({ sizes = SIZES, inUse = 0, now = sizes[inUse], pressed, w = EN }) {
   const own = sizes.some((z) => same(z, now));
@@ -211,7 +211,7 @@ const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Han
 export function ScreenSizesSection() {
   const w = EN;
   return (
-    <Section id="screen-sizes" title="Screen sizes">
+    <Section id="screen-sizes" title="Layout and screen sizes">
       <div>
         <Spec id="size-new" title="A new screen size">
           <Stage eager variant="column" style={column}>
@@ -237,7 +237,7 @@ export function ScreenSizesSection() {
             ]} />
         </Spec>
 
-        <Spec id="size-page" title="Screen sizes page">
+        <Spec id="size-page" title="Layout page">
           <Stage eager variant="column" style={column}>
             <Cluster label={`Settings: ${w.z("size_title")}, after ${w.t("settings_general")}`}><Phone><SettingsPage pressed="size_title" /></Phone></Cluster>
             <Cluster label="After a new install: one size"><Phone><SizesPage sizes={ONE} /></Phone></Cluster>
@@ -348,7 +348,7 @@ export function ScreenSizesSection() {
         <Spec id="size-languages" title="Screen size and bar words in each language">
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: Settings, Screen sizes, a size, a size that shares it, removing one, a bar, a bar that is off, Width, Add widget, a new size, Accessibility, the keys of the bars`}>
+              <Cluster key={lang} label={`${label}: Settings, Layout, a size, a size that shares it, removing one, a bar, a bar that is off, Width, Add widget, a new size, Accessibility, the keys of the bars`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}

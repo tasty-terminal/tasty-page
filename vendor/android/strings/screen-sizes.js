@@ -1,12 +1,12 @@
-// App strings of the bars around the workspace and of Settings › Screen sizes. The same form as quick-actions.js: a key per
+// App strings of the bars around the workspace and of Settings › Layout. The same form as quick-actions.js: a key per
 // resource name, %1$s and %1$d the resource's own argument marks, a plural an object of quantities. Every entry has en, ja,
 // ko and zh-Hans, written by Codex (zh-Hans with the glossary's terms). The numbers of a size, such as 800 × 360, are a value
 // and are never translated.
 import { fill, pick } from "./remote.js";
 
 export const SZ_STRINGS = {
-  size_title: { en: "Screen sizes", ja: "画面サイズ", ko: "화면 크기", "zh-Hans": "屏幕尺寸", note: "Row on the Settings page and the page's title. A size is the width and height the app's window has, e.g. portrait, landscape, split screen" },
-  size_note: { en: "Each size has its own bars, Easy controls and floating keys.", ja: "バー、かんたん操作、フローティングキーは画面サイズごとに設定できます。", ko: "화면 크기마다 바, 손쉬운 조작, 키 리모컨을 따로 설정할 수 있습니다.", "zh-Hans": "可按屏幕尺寸分别设置栏、简易操作和悬浮按键。", note: "Text at the top of the Screen sizes page. Easy controls and floating keys are the app's feature names, see terms" },
+  size_title: { en: "Layout", ja: "レイアウト", ko: "레이아웃", "zh-Hans": "布局", note: "Row on the Settings page and the page's title. The page lists screen sizes, each with its own bars. A size is the width and height the app's window has, e.g. portrait, landscape, split screen" },
+  size_note: { en: "Each size has its own bars, Easy controls and floating keys.", ja: "バー、かんたん操作、フローティングキーは画面サイズごとに設定できます。", ko: "화면 크기마다 바, 손쉬운 조작, 키 리모컨을 따로 설정할 수 있습니다.", "zh-Hans": "可按屏幕尺寸分别设置栏、简易操作和悬浮按键。", note: "Text at the top of the Layout page. Easy controls and floating keys are the app's feature names, see terms" },
   size_portrait: { en: "Portrait", ja: "縦向き", ko: "세로", "zh-Hans": "竖屏", note: "Name of a size that is taller than wide" },
   size_landscape: { en: "Landscape", ja: "横向き", ko: "가로", "zh-Hans": "横屏", note: "Name of a size that is wider than tall" },
   size_portrait_split: { en: "Portrait, split screen", ja: "縦向き、分割画面", ko: "세로, 화면 분할", "zh-Hans": "竖屏，分屏", note: "Name: the window is taller than wide, and the system shows two apps at once" },
@@ -27,12 +27,12 @@ export const SZ_STRINGS = {
   size_forget: { en: "Forget this size", ja: "このサイズでの選択をクリア", ko: "이 크기에서 저장한 선택 지우기", "zh-Hans": "清除此尺寸下保存的选择", note: "List row: the app asks about this size again next time" },
   size_action_turns: { en: "A button also turns it on and off", ja: "ボタンでも表示切り替え可", ko: "버튼으로도 표시 전환 가능", "zh-Hans": "也可用按钮切换显示", note: "Detail line of the Floating keys switch when the user has a button that shows or hides them. Short" },
   size_action_detail: { en: "For the screen size in use", ja: "現在の画面サイズのみ", ko: "현재 화면 크기에만 적용", "zh-Hans": "仅用于当前屏幕尺寸", note: "Detail line under the action Show or hide floating keys: it changes only the current size" },
-  size_where: { en: "Show or hide", ja: "表示設定", ko: "표시 설정", "zh-Hans": "显示设置", note: "Row on the Accessibility page that leads to Screen sizes, where Easy controls and floating keys are turned on and off" },
+  size_where: { en: "Show or hide", ja: "表示設定", ko: "표시 설정", "zh-Hans": "显示设置", note: "Row on the Accessibility page that leads to Layout, where Easy controls and floating keys are turned on and off" },
   size_where_detail: { en: "Set for each screen size", ja: "画面サイズごとに設定", ko: "화면 크기별 설정", "zh-Hans": "按屏幕尺寸设置", note: "Detail line of that row" },
   size_in_tab_bar: { en: "In the tab bar", ja: "タブバー内", ko: "탭 바에 표시", "zh-Hans": "位于标签栏", note: "Detail line: where the Easy controls buttons stand" },
   size_new_title: { en: "New screen size", ja: "新しい画面サイズ", ko: "새 화면 크기", "zh-Hans": "新屏幕尺寸", note: "Title of the popup shown when the window gets a size it never had" },
   size_new_body: { en: "%1$s can have its own bars, Easy controls and floating keys, or the same settings as %2$s.", ja: "%1$sのバー、かんたん操作、フローティングキーは、個別に設定するか、%2$sと同じ設定を使えます。", ko: "%1$s에서는 바, 손쉬운 조작, 키 리모컨을 따로 설정하거나 %2$s에서 쓰던 설정을 공유할 수 있습니다.", "zh-Hans": "可单独设置 %1$s 的栏、简易操作和悬浮按键，也可与 %2$s 共用设置。", note: "Popup body. %1$s the new size, e.g. Landscape (800 × 360). %2$s the size used before, e.g. Portrait (360 × 640)", args: ["the new size", "the size used before"] },
-  size_new_later: { en: "You can change this later in Settings › Screen sizes.", ja: "設定 › 画面サイズで後から変更できます。", ko: "나중에 설정 › 화면 크기에서 변경할 수 있습니다.", "zh-Hans": "之后可在设置 › 屏幕尺寸中更改。", note: "Second paragraph of the popup. Keep the › and use the app's words for Settings and Screen sizes" },
+  size_new_later: { en: "You can change this later in Settings › Layout.", ja: "設定 › レイアウトで後から変更できます。", ko: "나중에 설정 › 레이아웃에서 변경할 수 있습니다.", "zh-Hans": "之后可在设置 › 布局中更改。", note: "Second paragraph of the popup. Keep the › and use the app's words for Settings and Layout" },
   size_new_same: { en: "Same settings", ja: "設定を共有", ko: "설정 공유", "zh-Hans": "共用设置", note: "Popup button, must be short: use the other size's settings" },
   size_new_own: { en: "Set up separately", ja: "個別に設定", ko: "따로 설정", "zh-Hans": "单独设置", note: "Popup button, must be short: give the new size its own settings" },
   bay_left: { en: "Left sidebar", ja: "左サイドバー", ko: "왼쪽 사이드바", "zh-Hans": "左侧边栏" },
