@@ -1077,15 +1077,15 @@
   --tasty-surface-state-card-border:  var(--tasty-border-default);
   --tasty-surface-state-card-fg:      var(--tasty-text-primary);         /* the Loading text on the card */
   --tasty-surface-state-card-padding: var(--tasty-space-md);             /* 12 */
-  /* Keybindings › Import / Export — the diff table + option-migration card.
+  /* The former Keybindings › Import / Export bundle — the diff table + option-migration card.
      These were raw --tasty-size-* reads in the spec jsx; opened as named
      component tokens so the implementing side reads tokens, not constants. */
-  --tasty-kb-ie-select-column-width: var(--tasty-size-32);  /* diff-table leading checkbox column */
+  --tasty-kb-ie-select-column-width: var(--tasty-size-32);  /* DEPRECATED 2026-12-23 (the shortcut diff table is gone) — no live reader. Was: diff-table leading checkbox column */
   --tasty-kb-ie-action-column-width: var(--tasty-size-288); /* DEPRECATED 2026-10-10 (option migration removed) — no live reader; kept until the implementing side drops it. Was: migration-row action label column */
   --tasty-kb-ie-from-column-width:   var(--tasty-size-120); /* DEPRECATED 2026-10-10 (option migration removed) — no live reader. Was: migration-row original shortcut column */
   --tasty-kb-ie-slot-height:         var(--tasty-control-height-tab); /* 24 — read-only replacement slot chip */
   --tasty-kb-ie-slot-min-width:      var(--tasty-size-140); /* slot chip min width — keeps empty and filled slots the same size */
-  --tasty-kb-ie-notice-inset:        var(--tasty-space-md);  /* notice / action-card inner padding, both axes (the spec jsx's 14 was off-grid — snapped to 12) */
+  --tasty-kb-ie-notice-inset:        var(--tasty-space-md);  /* DEPRECATED 2026-12-23 (the keybinding bundle is gone) — no live reader. Was: notice / action-card inner padding */
   /* File picker (Open / Save) — breadcrumb measures. Two different axes:
      ONE crumb's own cap (past it that crumb ellipsises) and the hidden-ancestor
      menu's width band. The path's middle elision is a render rule, not a width. */

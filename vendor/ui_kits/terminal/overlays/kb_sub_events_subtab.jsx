@@ -12,7 +12,7 @@ import { subEventCopy, keyRecorderLabels } from "./sub_event_copy.js";
 // A slot whose action is Send a key and whose key to send is empty counts as an unset shortcut, even with a shortcut
 // recorded: pressing it does nothing, and Save is not blocked. A new slot starts as Send a key with no key to send and
 // no shortcut (SUB_EVENTS_NEW). Switching the action and back within one settings draft keeps the key to send.
-// Sub event slots are bindings: Import / Export carries them (one row per slot: shortcut, action, key to send), and
+// Sub event slots are bindings: the Keyboard shortcuts section of a settings file or slot carries all ten, and
 // applying a keybinding preset sets their shortcuts as it sets every binding (the preset's value, empty by default).
 //
 // Layout, one row per slot, as the Plugins subtab's command rows (the same tokens, --tasty-kb-plugin-*):

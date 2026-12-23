@@ -1,0 +1,292 @@
+// Tasty UI kit — the parts Settings › General › Import / Export and Tasty Hub share (2026-12-23).
+//   SHARE_GROUPS     the sections, in the order and under the names of the Settings tabs they come from
+//   SectionPicker    choose sections: Select all, one group per tab, a count
+//   SectionRow       one section, in the picker and in the import preview
+//   Notice           a tinted message with its buttons under it
+//   SharePopup       a popup frame inside the Settings window, WindowLayer puts one over that window
+//   ShareScreen      a detail screen of a DrillDown: back bar with the action, one 620 column under it
+//   WindowToast      the Settings window's own success toast
+//   SharePicker      where the in-app file picker mounts
+// Copy: settings_share_copy.js. No tokens of its own.
+import React from "react";
+import { createPortal } from "react-dom";
+import { Button, Checkbox, DrillDown, Icon, IconButton, Input, Spinner, Tag } from "../../../components/index.js";
+import { hasCopy, ss } from "./settings_share_copy.js";
+import { endChildEscape } from "./shared.jsx";
+
+export const RULE = "var(--tasty-border-width) solid var(--tasty-separator)";
+export const BODY = { fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", margin: 0 };
+export const CAPTION = { fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", margin: 0 };
+export const MUTED = { ...CAPTION, color: "var(--tasty-text-muted)" };
+export const MONO = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)" };
+export const ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+export const HEADING = { fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" };
+export const Col = ({ gap = "var(--tasty-space-sm)", style, children, ...rest }) => <div {...rest} style={{ display: "flex", flexDirection: "column", gap, minWidth: 0, ...style }}>{children}</div>;
+export const Line = ({ gap = "var(--tasty-space-sm)", style, children, ...rest }) => <div {...rest} style={{ display: "flex", alignItems: "center", gap, minWidth: 0, ...style }}>{children}</div>;
+export const Rule = () => <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />;
+
+// ── Sections ───────────────────────────────────────────────────────────────
+// The section ids are the file's own names. desc: the section has a second line (section.<id>_desc).
+export const SHARE_GROUPS = [
+  { id: "general", sections: ["language", "general", "notification", "accessibility", "modifier_hint", "overlay", "remote_attach"] },
+  { id: "terminal", sections: ["terminal_input", "performance"] },
+  { id: "appearance", sections: ["theme", "appearance", "bars"] },
+  { id: "keybindings", sections: ["keybindings"] },
+  { id: "misc", sections: ["task_pipeline", "anomaly_detection", "child_graph"] },
+  { id: "plugins", sections: ["plugin_settings"] },
+];
+export const SHARE_SECTIONS = SHARE_GROUPS.flatMap((g) => g.sections);
+export const ANDROID_SECTIONS = ["easy_controls", "key_remote", "layouts"];
+const WITH_DESC = ["general", "performance", "appearance", "keybindings"];
+// A section this Tasty does not know has no name, so it shows as the key the file has.
+export const sectionName = (id, lang) => (hasCopy("section." + id) ? ss("section." + id, lang) : id);
+const KNOWN = [...SHARE_SECTIONS, ...ANDROID_SECTIONS];
+// Known sections in the order of Settings, then the ones this Tasty does not know.
+export const inOrder = (ids) => [...KNOWN.filter((id) => ids.includes(id)), ...new Set(ids.filter((id) => !KNOWN.includes(id)))];
+export const sectionNames = (ids, lang) => inOrder(ids).map((id) => sectionName(id, lang)).join(lang === "ja" || lang === "zh-Hans" ? "、" : ", ");
+export const PLATFORM = { linux: "Linux", macos: "macOS", windows: "Windows", android: "Android" };
+// A count's text: the _one form for 1.
+export const counted = (name, lang, n, ...rest) => (n === 1 ? ss(name + "_one", lang, ...rest) : ss(name, lang, n, ...rest));
+
+// Where a section came from: platform, Tasty version, time. other: another platform than this computer's, its name in a Tag.
+function Source({ from, here }) {
+  const other = from.platform !== here;
+  return (
+    <Line gap="var(--tasty-space-xs)" style={{ flex: "none" }}>
+      {other ? <Tag variant="info">{PLATFORM[from.platform]}</Tag> : <span style={MUTED}>{PLATFORM[from.platform]}</span>}
+      <span style={{ ...MUTED, ...MONO }}>{from.version} · {from.at}</span>
+    </Line>
+  );
+}
+
+// kind: "pick" a checkbox (with checked, onToggle) · "unused" and "unreadable" cannot be chosen, so they have no checkbox:
+// unused reads muted with no glyph, unreadable has the warning glyph in the checkbox's place and its reason under the name.
+// notes: lines under the name · tags: short Tags after the name · from, here: the source, left out when choosing what to export
+export function SectionRow({ id, lang = "en", kind = "pick", checked = true, disabled = false, onToggle = () => {}, from, here = "linux", notes = [], tags = [], reason, desc = true }) {
+  const name = sectionName(id, lang);
+  const lines = [...(desc && WITH_DESC.includes(id) && kind === "pick" ? [ss("section." + id + "_desc", lang)] : []), ...notes];
+  const slot = { width: "var(--tasty-checkbox-size)", flex: "none", display: "inline-flex", justifyContent: "center" };
+  return (
+    <div data-share-section={id} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "var(--tasty-label-detail-gap)", minHeight: "var(--tasty-settings-row-min-height)", padding: "var(--tasty-space-xs) 0", boxSizing: "border-box" }}>
+      <Line style={{ justifyContent: "space-between", gap: "var(--tasty-space-md)", flexWrap: "wrap", rowGap: "var(--tasty-label-detail-gap)" }}>
+        <Line>
+          {kind === "pick" ? <Checkbox label={name} checked={checked} disabled={disabled} onChange={(e) => onToggle(id, e.target.checked)} />
+            : <>
+              <span style={{ ...slot, color: "var(--tasty-accent-warning-raised)" }}>{kind === "unreadable" && <Icon name="alertTriangle" size="var(--tasty-icon-size-sm)" />}</span>
+              <span style={{ ...BODY, color: kind === "unused" ? "var(--tasty-text-muted)" : "var(--tasty-text-primary)" }}>{name}</span>
+            </>}
+          {tags.map((t) => <Tag key={t}>{t}</Tag>)}
+        </Line>
+        {from && <Source from={from} here={kind === "unused" ? from.platform : here} />}
+      </Line>
+      {(lines.length > 0 || reason) && (
+        <Col gap="var(--tasty-label-detail-gap)" style={{ paddingLeft: "calc(var(--tasty-checkbox-size) + var(--tasty-space-sm))" }}>
+          {reason && <span style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}>{reason}</span>}
+          {lines.map((l) => <span key={l} style={MUTED}>{l}</span>)}
+        </Col>
+      )}
+    </div>
+  );
+}
+
+// The select-all box over ids: none, some or all of them in selected.
+export function SelectAll({ label, ids, selected, onSelected, disabled, ...rest }) {
+  const n = ids.filter((id) => selected.includes(id)).length;
+  return <Checkbox label={label} checked={n === ids.length && n > 0} mixed={n > 0 && n < ids.length} disabled={disabled}
+    onChange={() => onSelected(n === ids.length ? selected.filter((id) => !ids.includes(id)) : [...new Set([...selected, ...ids])])} {...rest} />;
+}
+
+export function SectionPicker({ lang = "en", selected, onSelected = () => {}, disabled = false }) {
+  const toggle = (id, on) => onSelected(on ? [...selected, id] : selected.filter((x) => x !== id));
+  return (
+    <Col gap="var(--tasty-space-md)">
+      <Line style={{ minHeight: "var(--tasty-settings-row-min-height)", borderBottom: RULE }}>
+        <SelectAll label={ss("select_all", lang)} ids={SHARE_SECTIONS} selected={selected} onSelected={onSelected} disabled={disabled} />
+        <span role="status" style={{ ...MUTED, marginLeft: "auto" }}>{ss("selected_count", lang, selected.length, SHARE_SECTIONS.length)}</span>
+      </Line>
+      {SHARE_GROUPS.map((g) => (
+        <Col key={g.id} gap="0">
+          {/* A tab with one section has nothing to select at once, so its heading has no box. */}
+          <Line style={{ minHeight: "var(--tasty-button-height-sm)" }}>
+            {g.sections.length > 1 && <SelectAll ids={g.sections} selected={selected} onSelected={onSelected} disabled={disabled} aria-label={ss("select_group", lang, ss("group_" + g.id, lang))} />}
+            <span style={HEADING}>{ss("group_" + g.id, lang)}</span>
+          </Line>
+          <div style={{ paddingLeft: g.sections.length > 1 ? "calc(var(--tasty-checkbox-size) + var(--tasty-space-sm))" : 0 }}>
+            {g.sections.map((id) => <SectionRow key={id} id={id} lang={lang} checked={selected.includes(id)} disabled={disabled} onToggle={toggle} />)}
+          </div>
+        </Col>
+      ))}
+    </Col>
+  );
+}
+
+// ── Messages ───────────────────────────────────────────────────────────────
+const TONES = {
+  danger: { glyph: "alertCircle", ink: "var(--tasty-accent-danger-raised)" },
+  warning: { glyph: "alertTriangle", ink: "var(--tasty-accent-warning-raised)" },
+  info: { glyph: "info", ink: "var(--tasty-accent-info-raised)" },
+};
+// title may be left out: the text then stands beside the glyph. actions sit under the tint, on the page's own ground.
+export function Notice({ tone = "danger", title, path, children, detail, actions }) {
+  const t = TONES[tone];
+  const text = { ...CAPTION, color: "var(--tasty-text-primary)", overflowWrap: "anywhere" };
+  return (
+    <Col role={tone === "info" ? undefined : "alert"}>
+      <div style={{ display: "flex", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderRadius: "var(--tasty-radius)",
+        background: `var(--tasty-tint-${tone}-bg)`, border: `var(--tasty-border-width) solid var(--tasty-tint-${tone}-border)` }}>
+        <span style={{ display: "inline-flex", flex: "none", color: t.ink }}><Icon name={t.glyph} size="var(--tasty-icon-size-md)" /></span>
+        <Col gap="var(--tasty-space-xs)" style={{ flex: 1 }}>
+          {title && <span style={{ ...BODY, fontWeight: "var(--tasty-font-weight-semibold)", color: t.ink }}>{title}</span>}
+          {path && <span title={path} style={{ ...text, ...MONO }}>{path}</span>}
+          {children && <span style={text}>{children}</span>}
+          {detail && <span title={detail} style={{ ...text, ...MONO, ...ONE_LINE }}>{detail}</span>}
+        </Col>
+      </div>
+      {actions && <Line style={{ flexWrap: "wrap" }}>{actions}</Line>}
+    </Col>
+  );
+}
+// still: drawn in the flow, for a specimen
+export const WindowToast = ({ still, children }) => (
+  <div role="status" style={{ ...(still ? { width: "fit-content" } : { position: "absolute", left: "50%", bottom: 64, transform: "translateX(-50%)", zIndex: 6 }),
+    display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", maxWidth: 520, boxSizing: "border-box",
+    padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderRadius: "var(--tasty-radius)",
+    background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)",
+    boxShadow: "var(--tasty-shadow-modal)", fontSize: 12, color: "var(--tasty-text-secondary)" }}>
+    <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-success-raised)" }}><Icon name="check" size={14} /></span>
+    <span style={{ minWidth: 0, fontFamily: "var(--tasty-font-mono)", overflowWrap: "anywhere" }}>{children}</span>
+  </div>
+);
+export const Working = ({ children }) => (
+  <Line role="status" style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}><Spinner size="var(--tasty-icon-size-sm)" label={children} />{children}</Line>
+);
+
+// ── Popups inside the Settings window ──────────────────────────────────────
+// While a popup is open it holds the keys of its Settings window, as the shortcut-conflict confirm and the file picker do:
+// the rest of the window is inert, Tab goes round the popup, every Esc ends here and an unmodified one calls onClose.
+// onClose null: Esc does nothing (work in progress, or a recovery key not yet stored). A press on the scrim never closes.
+// When the popup goes, the focus returns to the control that opened it if that is still there.
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+const stops = (root) => Array.from(root.querySelectorAll(FOCUSABLE)).filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0);
+function useHeldKeys(ref, onClose) {
+  const close = React.useRef(onClose);
+  close.current = onClose;
+  React.useEffect(() => {
+    const box = ref.current;
+    const host = box?.parentElement;
+    if (!host) return undefined;
+    const opener = document.activeElement;
+    let lastIn = true;
+    const mark = (e) => { lastIn = e.target instanceof Node && host.contains(e.target); };
+    const inHost = (t) => (t instanceof Node && t !== document.body && t !== document.documentElement ? host.contains(t) : lastIn);
+    const behind = Array.from(host.children).filter((el) => el !== box && !el.inert);
+    behind.forEach((el) => { el.inert = true; });
+    (box.querySelector("[data-first-focus] input, input[data-first-focus], button[data-first-focus]") || stops(box)[0])?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === "Tab" && inHost(e.target)) {
+        const list = stops(box);
+        e.preventDefault();
+        if (!list.length) return;
+        const at = list.indexOf(document.activeElement);
+        list[e.shiftKey ? (at <= 0 ? list.length - 1 : at - 1) : (at + 1) % list.length].focus({ preventScroll: true });
+        return;
+      }
+      endChildEscape(e, () => { if (close.current) close.current(); });
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", mark, true);
+    window.addEventListener("focusin", mark, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", mark, true);
+      window.removeEventListener("focusin", mark, true);
+      behind.forEach((el) => { el.inert = false; });
+      const at = document.activeElement;
+      if ((!at || at === document.body || !at.isConnected) && opener instanceof HTMLElement && opener.isConnected && !opener.closest("[inert]")) opener.focus({ preventScroll: true });
+    };
+  }, []);
+}
+function Layer({ onClose, children }) {
+  const ref = React.useRef(null);
+  useHeldKeys(ref, onClose);
+  return <div ref={ref} style={{ position: "absolute", inset: 0, zIndex: 5, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--tasty-space-lg)", background: "var(--tasty-scrim-bg)" }}>{children}</div>;
+}
+// Draws a popup over the whole Settings window from anywhere inside it.
+export function WindowLayer({ onClose, children }) {
+  const at = React.useRef(null);
+  const [host, setHost] = React.useState(null);
+  React.useEffect(() => { setHost(at.current?.closest("[data-settings-window]") ?? null); }, []);
+  return <span ref={at} hidden>{host && createPortal(<Layer onClose={onClose}>{children}</Layer>, host)}</span>;
+}
+
+// tone: a glyph before the title, "danger" (something is deleted) or "warning" · left: what the footer shows before its
+// buttons · onEnter: Enter in a field does the default action
+export function SharePopup({ lang = "en", title, tone, children, left, actions, onEnter }) {
+  const id = React.useId();
+  return (
+    <div role={tone ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={id} lang={lang}
+      onKeyDown={(e) => { if (e.key === "Enter" && onEnter && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && !e.nativeEvent.isComposing) { e.preventDefault(); onEnter(); } }}
+      style={{ width: "var(--tasty-info-modal-width)", maxWidth: "100%", maxHeight: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--tasty-bg-panel)",
+        border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", fontFamily: "var(--tasty-font-ui)", textAlign: "left" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-md) 0" }}>
+        {tone && <span style={{ display: "inline-flex", flex: "none", color: TONES[tone].ink }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>}
+        <span id={id} style={{ minWidth: 0, fontSize: "var(--tasty-font-size-max)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{title}</span>
+      </div>
+      <Col className="tasty-scroll" gap="var(--tasty-space-md)" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md) 0", overflowY: "auto" }}>{children}</Col>
+      <Line style={{ flexWrap: "wrap", justifyContent: "flex-end", padding: "var(--tasty-space-md)" }}>
+        {left && <span style={{ marginRight: "auto", minWidth: 0 }}>{left}</span>}
+        {actions}
+      </Line>
+    </div>
+  );
+}
+export const PopupText = ({ children }) => <p style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{children}</p>;
+
+export function UnsavedPopup({ lang = "en", onCancel, onDiscard, onSave }) {
+  return (
+    <SharePopup lang={lang} title={ss("unsaved_title", lang)} actions={<>
+      <Button variant="ghost" onClick={onCancel}>{ss("cancel", lang)}</Button>
+      <Button variant="secondary" onClick={onDiscard}>{ss("unsaved_discard", lang)}</Button>
+      <Button variant="primary" data-first-focus="" onClick={onSave}>{ss("unsaved_save", lang)}</Button>
+    </>}><PopupText>{ss("unsaved_body", lang)}</PopupText></SharePopup>
+  );
+}
+
+// ── Screens ────────────────────────────────────────────────────────────────
+export function ShareScreen({ lang = "en", title, onBack, action, children }) {
+  const ref = React.useRef(null);
+  // The control that opened the screen is gone, so the focus goes to Back and stays in the window.
+  React.useEffect(() => { if (onBack && document.activeElement === document.body && !ref.current?.closest("[inert]")) ref.current?.querySelector(".tasty-drilldown__backbar button")?.focus({ preventScroll: true }); }, []);
+  return (
+    <div ref={ref} lang={lang} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <DrillDown view="detail" title={title} backLabel={ss("back", lang)} onBack={onBack} actions={action}
+        detail={<Col gap="var(--tasty-space-md)" style={{ padding: "var(--tasty-space-lg)", maxWidth: "var(--tasty-settings-content-max-width)" }}>{children}</Col>} />
+    </div>
+  );
+}
+export const SharePage = ({ lang = "en", children }) => (
+  <div className="tasty-scroll" lang={lang} style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--tasty-space-lg)" }}>
+    <Col gap="var(--tasty-space-lg)" style={{ maxWidth: "var(--tasty-settings-content-max-width)" }}>{children}</Col>
+  </div>
+);
+
+// The in-app file picker (640 × 480, local files) mounts here. Its own design does not change: this stands for its place.
+export function SharePicker({ mode, file, title, confirm, onClose, onPick }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ width: "var(--tasty-info-modal-width)", maxWidth: "100%", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)",
+      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
+      <Line style={{ height: "var(--tasty-titlebar-height)", padding: "0 var(--tasty-space-sm) 0 var(--tasty-space-md)", background: "var(--tasty-bg-app)", borderBottom: RULE }}>
+        <span style={{ ...BODY, flex: 1, color: "var(--tasty-titlebar-fg)" }}>{title}</span>
+        <IconButton size="sm" aria-label="Close" onClick={onClose}><Icon name="close" /></IconButton>
+      </Line>
+      <Col style={{ padding: "var(--tasty-space-md)" }}>
+        <p style={MUTED}>The in-app file picker opens here in {mode} mode.</p>
+        <Input block mono value={file} readOnly aria-label="File" />
+        <Line style={{ justifyContent: "flex-end" }}>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" data-first-focus="" onClick={onPick}>{confirm}</Button>
+        </Line>
+      </Col>
+    </div>
+  );
+}

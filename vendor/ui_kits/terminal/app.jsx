@@ -499,7 +499,7 @@ function App() {
   //   field), and so does each window opened from another (the palette to Settings, Plugins to Settings).
   // - While open: the shell behind the scrim is inert, and Tab and Shift+Tab wrap at the window's ends. A control in
   //   the window that already took the key (the ports Columns chooser) keeps it. The wrap holds the window's keys, not
-  //   the page's around the shell, by the rule of the Import / Export picker (kb_import_export.jsx): a Tab from a page
+  //   the page's around the shell, by the rule of a popup inside Settings (settings_share_parts.jsx, useHeldKeys): a Tab from a page
   //   control outside the windows is the page's, and a Tab from the page body is the window's only while the last
   //   pointer press or focus was in the windows' layer.
   // - Close: the focus goes back to the control that had the focus when the window opened, if that control
@@ -688,7 +688,7 @@ function App() {
       {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE}
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
-      {/* The palette reads the keybindings Settings saved last, so a binding saved there (an import applied and saved)
+      {/* The palette reads the keybindings Settings saved last, so a binding saved there
           shows on its row, as the app's palette reads the current settings. */}
       {overlay === "palette" && <CommandPalette onClose={() => setOverlay(null)} onRun={runCmd} mac={MAC} os={KEY_OS}
         bindings={savedSettings?.["keybindings.bindings"] ?? null} />}
@@ -696,7 +696,7 @@ function App() {
           host platform (KEY_OS), as the palette's are, so both show one platform's keys. */}
       {overlay === "settings" && <SettingsWindow os={MAC ? "macos" : undefined} keyOs={KEY_OS} theme={theme} onTheme={setTheme}
         uiScale={uiScale} onUiScale={setUiScale} onClose={() => setOverlay(null)}
-        saved={savedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
+        saved={savedSettings} onKeep={setSavedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "remote" && <RemoteTool onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "display_windows" && <Scrim onClose={() => setOverlay(null)}><DisplayWindowsList layouts={KIT_DISPLAY_LAYOUTS} onClose={() => setOverlay(null)} /></Scrim>}

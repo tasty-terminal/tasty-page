@@ -15,6 +15,10 @@ import React from "react";
 // A key not touched since the window opened is not in the draft, so the pane's own initial value shows, which
 // is the kit's first value: the saved one until the first Save.
 
+// · useSettled() is for an action that reads or writes the saved settings at once (Import / Export, Tasty Hub). dirty:
+//   the window has edits not saved yet. keep() saves them and leaves the window open (onKeep), drop() goes back to the
+//   values last saved.
+
 const DraftContext = React.createContext(null);
 
 const resolve = (initial) => (typeof initial === "function" ? initial() : initial);
@@ -36,21 +40,32 @@ function useDraft(key, initial, commit) {
   return [has(ctx.values, key) ? ctx.values[key] : first.current.value, set];
 }
 
-// The window's store. saved: the values the window opens on. Returns the context value and save(), which
+function useSettled() {
+  const ctx = React.useContext(DraftContext);
+  return ctx ? { dirty: ctx.dirty, keep: ctx.keep, drop: ctx.drop } : { dirty: false, keep: () => {}, drop: () => {} };
+}
+
+// The window's store. onKeep(values): the host saves the values and keeps the window open. saved: the values the window opens on. Returns the context value and save(), which
 // applies every registered commit and returns the values for onSave.
-function useDraftStore(saved) {
+function useDraftStore(saved, onKeep) {
   const [values, setValues] = React.useState(() => ({ ...(saved || {}) }));
+  // The values last saved: what the window opened on, then what keep() saved.
+  const [settled, setSettled] = React.useState(values);
   const reg = React.useRef({});
   const valuesRef = React.useRef(values);
   valuesRef.current = values;
+  const saveRef = React.useRef(null);
   const ctx = React.useMemo(() => ({
     values,
+    dirty: values !== settled,
+    keep: () => { const out = saveRef.current(); setValues(out); setSettled(out); if (onKeep) onKeep(out); },
+    drop: () => setValues(settled),
     set: (key, next, initial) => setValues((v) => {
       const prev = has(v, key) ? v[key] : initial;
       return { ...v, [key]: typeof next === "function" ? next(prev) : next };
     }),
     register: (key, initial, commit) => { reg.current[key] = { initial, commit }; },
-  }), [values]);
+  }), [values, settled, onKeep]);
   const save = React.useCallback(() => {
     const v = valuesRef.current;
     const get = (k) => (has(v, k) ? v[k] : reg.current[k] ? reg.current[k].initial : undefined);
@@ -60,7 +75,8 @@ function useDraftStore(saved) {
     }
     return out;
   }, []);
+  saveRef.current = save;
   return [ctx, save];
 }
 
-export { DraftContext, useDraft, useDraftStore };
+export { DraftContext, useDraft, useDraftStore, useSettled };

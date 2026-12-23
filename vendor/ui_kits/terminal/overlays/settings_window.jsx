@@ -13,7 +13,6 @@ import { Switch } from "../../../components/forms/Switch.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { FileDetectorsPane, FileHandlersPane } from "./file_handlers.jsx";
-import { KbImportExportSubtab } from "./kb_import_export.jsx";
 import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
 import { KbSubEventsSubtab, SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx";
 import { subEventCopy } from "./sub_event_copy.js";
@@ -25,6 +24,8 @@ import { HubThemes, HubThemesDemo, swatchColors } from "./hub_themes.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
+import { KbShareEntry, ShareFilePage } from "./settings_share.jsx";
+import { WindowToast } from "./settings_share_parts.jsx";
 import { barsCopy } from "./settings_bars_copy.js";
 import { BarsPane, ToolbarsPane } from "./settings_bars.jsx";
 import { barCommandName } from "../bar_commands_copy.js";
@@ -50,8 +51,8 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
   );
 }
 
-// keys is the binding as the kit seeds it. Inside a SettingsWindow a combo applied from Import / Export is in the
-// window's draft under keybindings.bindings and shows instead, until Save or Cancel.
+// keys is the binding as the kit seeds it. Inside a SettingsWindow a combo in the window's draft under
+// keybindings.bindings shows instead, until Save or Cancel.
 // os: the platform the window draws keycaps for (its keyOs), so the keycap is drawn as that platform shows a binding (bindingKeycap). The draft keeps
 // the combo as written; only the drawing changes.
 function KeyRow({ action, keys, os }) {
@@ -770,7 +771,8 @@ function PresetSubtab({ os }) {
 // L1 band and grows by it (settings-window-csd-height), so the 1100 × 700 below stays. The L1 band
 // is the same on every OS. windowActive picks the active / inactive title bar, closeState freezes
 // the close button (closeTooltip holds its tooltip open), onSave(values) lets Save keep the draft while Cancel and close (onClose) drop it,
-// saved opens the window on values an earlier onSave handed out (settings_draft.jsx), onTitleBarDrag(dx, dy) reports a title bar drag (null when it ends), and frame="bare" drops the scrim and shadow so a gallery frame can crop the window.
+// saved opens the window on values an earlier onSave handed out (settings_draft.jsx), onKeep(values) saves them with the
+// window left open (Save changes, asked before an import, an export or a slot), onTitleBarDrag(dx, dy) reports a title bar drag (null when it ends), and frame="bare" drops the scrim and shadow so a gallery frame can crop the window.
 // installedThemes: the themes installed from Tasty Hub the window opens with. hub: nothing (the live area), an object (the
 // area held in that state, HubThemes props) or null (no hub address in the settings file, so no area).
 const DEFAULT_OS = "windows";
@@ -779,14 +781,11 @@ const DEFAULT_OS = "windows";
 // the same agent-dot marker the Plugins tab uses.
 const APPEARANCE_PLUGIN_PAGES = ["Diff colors"];
 const L1_TABS = ["General", "Terminal", "Appearance", "Keybindings", "FileHandler", "Misc", "Plugins"];
-// NEW AXIS on the L2 row (the Rust `L2Section` has only a label + is_plugin):
-// a section can ask for a SEPARATOR above it. Used by exactly one row today —
-// Keybindings › Import / Export, which moves a configuration rather than
-// editing bindings, so it reads as a different kind of destination.
-// 2026-11-10 (R-56): on macOS the Alt key section joins that group — it changes what the
-// `alt` / `extra` tokens mean rather than editing a binding — so the separator moves above
-// Alt key and Import / Export follows it without a second separator.
-const kbL2Separated = (os) => (os === "macos" ? ["Alt key"] : ["Import / Export"]);
+// A section can ask for a SEPARATOR above it: the sections under it move settings or change what the others mean, rather
+// than edit one. Keybindings: Import / Export, and on macOS Alt key (2026-11-10, R-56: it changes what the `alt` / `extra`
+// tokens mean) with Import / Export after it and no second separator. General: Import / Export and Tasty Hub
+// (2026-12-23). The filter hides it.
+const l2Separated = (l1, os) => (l1 === "General" ? ["Import / Export"] : l1 === "Keybindings" ? [os === "macos" ? "Alt key" : "Import / Export"] : []);
 // L1 "File Handler" was generalized to "Handler" (inbound-hook server work): the
 // same tab now hosts BOTH the file-routing subtabs (prefixed "File …") and the
 // new Hook Handlers registry. Internal key stays `FileHandler` to avoid a rename
@@ -794,8 +793,10 @@ const kbL2Separated = (os) => (os === "macos" ? ["Alt key"] : ["Import / Export"
 const L1_LABEL = { General: "General", Terminal: "Terminal", Appearance: "Appearance",
   Keybindings: "Keybindings", FileHandler: "Handler", Misc: "Misc", Plugins: "Plugins" };
 const l2For = (os) => ({
-  // Permissions exists in macOS builds only (last L2 of General). Shown here so the kit carries it.
-  General: ["General", "Notifications", "Accessibility", "Permissions"],
+  // Permissions exists in macOS builds only (last of General's setting pages). Shown here so the kit carries it.
+  // 2026-12-23: Import / Export and Tasty Hub last, under a separator. Two sections, so a file never looks as if it needs
+  // a sign-in, and the label filter finds "import", "export" and "hub".
+  General: ["General", "Notifications", "Accessibility", "Permissions", "Import / Export"],
   // 2026-11-19: Frame rate after Performance — the two redraw caps, in their own section so the label filter finds "frame"
   Terminal: ["General", "Mouse Capture", "TUI", "Performance", "Frame rate"],
   // 2026-12-09 (bay layout): Bars and Toolbars after Display — the layout of the bars and the toolbars' items.
@@ -803,7 +804,7 @@ const l2For = (os) => ({
   // Keybindings L2 — TRANSCRIBED from src/view/settings/ui.rs:906-950 (eleven
   // sections; the old design list carried a phantom "Image" and was missing
   // Explorer + Scripts). "Import / Export" is appended LAST, after Plugins, and
-  // is the one SEPARATED row (see KB_L2_SEPARATED — a new axis on the L2 row).
+  // is SEPARATED (l2Separated). 2026-12-23: it is the way to General › Import / Export with only shortcuts selected.
   // 2026-11-10 (R-56): macOS adds "Alt key" after Plugins (settings.keybindings.subtab.alt_key) —
   // its own section so the label-only filter finds "alt". Absent on Windows / Linux.
   // 2026-12-10: Sub events after Plugins, before the separated rows, named by settings.keybindings.subtab.sub_events.
@@ -995,7 +996,7 @@ function SettingsL2Sidebar({ items, l1, l2, onPick, filter = "", onFilter = () =
       <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-space-sm)" }}>
         {items.map((s) => (
           <React.Fragment key={s}>
-            {separated.includes(s) && l1 === "Keybindings" && !filter && (
+            {separated.includes(s) && !filter && (
               <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)",
                 margin: "var(--tasty-space-sm) var(--tasty-space-sm)" }} />
             )}
@@ -1021,18 +1022,17 @@ function SettingsL2Sidebar({ items, l1, l2, onPick, filter = "", onFilter = () =
   );
 }
 
-function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os, installedThemes = [], hub }) {
+function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFAULT_OS, initialL1 = "Appearance", initialL2 = "Theme", windowActive = true, closeState, frame = "modal", onTitleBarDrag, onSave, saved, closeTooltip = false, keyOs = os, installedThemes = [], hub, onKeep }) {
   const IS_LINUX = os === "linux";
   const IS_WINDOWS = os === "windows";
   const IS_MAC = os === "macos";
   const L2 = l2For(os);
-  const KB_L2_SEPARATED = kbL2Separated(os);
   const [l1, setL1] = React.useState(initialL1);
   const [l2, setL2] = React.useState(initialL2);
   const [filter, setFilter] = React.useState("");
   const [toast, setToast] = React.useState(null);
   // Every edit in the window goes to this draft. Save hands it to onSave; Cancel and close drop it with the window.
-  const [draft, saveDraft] = useDraftStore(saved);
+  const [draft, saveDraft] = useDraftStore(saved, onKeep);
   React.useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2000);
@@ -1048,8 +1048,13 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   // The Preset subtab is a self-contained DrillDown that owns its own padding
   // + internal scroll (list full-width, detail table scrolls). It renders
   // full-bleed — outside the standard padded/scrolling content wrapper.
-  const fullBleed = l1 === "Keybindings" && (l2 === "Preset" || l2 === "Import / Export");
-  const pickL1 = (t) => { setL1(t); setL2(L2[t][0] || null); setFilter(""); };
+  // Import / Export and Tasty Hub own their column too, since they swap between a page and a screen with a back bar.
+  const fullBleed = (l1 === "Keybindings" && l2 === "Preset") || l2 === "Import / Export";
+  // shareOnly: the sections General › Import / Export opens Export with, when Keybindings › Import / Export led there.
+  const [shareOnly, setShareOnly] = React.useState(null);
+  const openShare = (only) => { setShareOnly(only); setL1("General"); setL2("Import / Export"); setFilter(""); };
+  const pickL2 = (s) => { setShareOnly(null); setL2(s); };
+  const pickL1 = (t) => { setShareOnly(null); setL1(t); setL2(L2[t][0] || null); setFilter(""); };
   const shown = L2[l1].filter((s) => s.toLowerCase().includes(filter.toLowerCase()));
 
   // 2026-10-08 (batch 8) — label column = the SUBTAB's longest label, clamped to
@@ -1287,8 +1292,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Row label="Alt key mapping:" caption={<RowCaption>Saved shortcuts stay the same; only the keys you press change. <KbCode>alt</KbCode> uses the selected key and <KbCode>extra</KbCode> the other.</RowCaption>}>
               <SSelect options={["Cmd", "Option"]} defaultValue="Cmd" style={{ width: "var(--tasty-field-width-md)" }} />
             </Row>}
-          {l2 === "Import / Export" && KbImportExportSubtab &&
-            <KbImportExportSubtab os={keyOs} onFlash={setToast} />}
+          {l2 === "Import / Export" && <KbShareEntry onExport={() => openShare(["keybindings"])} onOpen={() => openShare(null)} />}
           {/* 2026-10-08 (batch 8) — real structure: plugin picker + per-command mode / slot / Reset (kb_plugins_subtab.jsx). */}
           {l2 === "Plugins" && KbPluginsSubtab && <KbPluginsSubtab os={keyOs} />}
           {/* 2026-12-10 — ten sub event slots (kb_sub_events_subtab.jsx). */}
@@ -1380,6 +1384,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           <span style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>High contrast (coming soon)</span>
         </>
       );
+    if (l2 === "Import / Export") return <ShareFilePage key={shareOnly ? "only" : "all"} only={shareOnly} onFlash={setToast} />;
     if (l2 === "Permissions") {
 
       return <MacPermissionsPane scenario="none" />;
@@ -1410,14 +1415,14 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   }
 
   const windowBox = (
-      <div data-settings-window="" style={{ width: "var(--tasty-settings-window-width)", height: IS_LINUX ? "var(--tasty-settings-window-csd-height)" : "var(--tasty-settings-window-height)", flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div data-settings-window="" style={{ position: "relative", width: "var(--tasty-settings-window-width)", height: IS_LINUX ? "var(--tasty-settings-window-csd-height)" : "var(--tasty-settings-window-height)", flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: frame === "bare" ? "none" : "var(--tasty-shadow-modal)" }}>
         {/* Linux only — the client-drawn title bar: drag area + close, no title (the L1 label names the window) */}
         {IS_LINUX && <SettingsTitleBarLinux active={windowActive} closeState={closeState} tooltipOpen={closeTooltip} onClose={onClose} onDrag={onTitleBarDrag} />}
         <SettingsL1Band l1={l1} onPick={pickL1} />
         <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-          <SettingsL2Sidebar items={shown} l1={l1} l2={l2} onPick={setL2} filter={filter} onFilter={setFilter} plugins={isPlugins} isPluginSection={isPluginSection} separated={KB_L2_SEPARATED} />
+          <SettingsL2Sidebar items={shown} l1={l1} l2={l2} onPick={pickL2} filter={filter} onFilter={setFilter} plugins={isPlugins} isPluginSection={isPluginSection} separated={l2Separated(l1, os)} />
 
           {/* content */}
           <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -1437,16 +1442,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             )}
             {/* The window runs its own ToastManager (settings.rs) — export
                 confirmation lands here, not in the main window. */}
-            {toast && (
-              <div style={{ position: "absolute", left: "50%", bottom: 64, transform: "translateX(-50%)", zIndex: 4,
-                display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", maxWidth: 520,
-                padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderRadius: "var(--tasty-radius)",
-                background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)",
-                boxShadow: "var(--tasty-shadow-modal)", fontSize: 12, color: "var(--tasty-text-secondary)" }}>
-                <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-success-raised)" }}><Icon name="check" size={14} /></span>
-                <span style={{ fontFamily: "var(--tasty-font-mono)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{toast}</span>
-              </div>
-            )}
+            {toast && <WindowToast>{toast}</WindowToast>}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "var(--tasty-space-md) var(--tasty-size-14)",
               borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
               <Button variant="ghost" onClick={onClose}>Cancel</Button>

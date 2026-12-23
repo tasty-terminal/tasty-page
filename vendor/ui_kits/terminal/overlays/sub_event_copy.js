@@ -3,7 +3,6 @@
 // from i18n/zh-Hans/glossary.json).
 // The empty slot reads the existing settings.keybindings.hint_none, and a saved key that does not parse reads the
 // existing settings.keybindings.plugins.unrecognized_key under its row; neither is repeated here.
-// settings.keybindings.ie_export_desc is an existing key whose value changes to name sub events (2026-12-10).
 export const SUB_EVENT_COPY = {
   "settings.keybindings.hint_press_any_key": {"en": "Press a key...", "ko": "키를 누르세요...", "ja": "キーを押してください...", "zh-Hans": "按下任意键…"},
   "settings.keybindings.key_recorder_clear": {"en": "Clear", "ko": "지우기", "ja": "クリア", "zh-Hans": "清除"},
@@ -15,8 +14,6 @@ export const SUB_EVENT_COPY = {
   "settings.keybindings.sub_event.action_send_key": {"en": "Send a key", "ko": "키 보내기", "ja": "キーを送信", "zh-Hans": "发送按键"},
   "settings.keybindings.sub_event.action_next_tab": {"en": "Next tab", "ko": "다음 탭", "ja": "次のタブ", "zh-Hans": "下一个标签页"},
   "settings.keybindings.sub_event.action_prev_tab": {"en": "Previous tab", "ko": "이전 탭", "ja": "前のタブ", "zh-Hans": "上一个标签页"},
-  "settings.keybindings.ie_group_sub_events": {"en": "Sub events", "ko": "서브 이벤트", "ja": "サブイベント", "zh-Hans": "子事件"},
-  "settings.keybindings.ie_export_desc": {"en": "Writes every binding — general, quick switch, script bindings, plugin overrides and sub events — to one file.", "ko": "일반 단축키, 빠른 전환, 스크립트 단축키, 플러그인별 단축키 설정, 서브 이벤트를 파일 하나에 저장합니다.", "ja": "一般、クイック切り替え、スクリプト、プラグインごとのショートカット設定、サブイベントを 1 つのファイルに保存します。", "zh-Hans": "将所有按键绑定写入一个文件，包括通用绑定、快速切换、脚本绑定、插件覆盖设置和子事件。"},
 };
 
 // The app's existing values these screens also read, in the four languages (lang/*.toml).

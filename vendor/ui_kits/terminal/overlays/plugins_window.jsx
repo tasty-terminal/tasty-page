@@ -443,7 +443,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
   // the window's first control. A row is a focus target the same way (tabIndex -1), so it is no new Tab stop; the
   // focus moves into view with it. This happens only when, as the removal ends, the focus is still in the window or
   // fell to the page body with the confirm: on the body it comes back only while the last pointer press or focus was
-  // in the window (as the Import / Export picker reads a body Tab), so a control or a press outside the window that
+  // in the window (as a popup inside Settings reads a body Tab), so a control or a press outside the window that
   // took it meanwhile keeps it.
   // While the removal runs a press on the list takes no focus either (its mousedown default is held back), as the
   // selection does not move then, so the focus stays on the confirm's question.
