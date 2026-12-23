@@ -84,11 +84,13 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
 // ── Import ─────────────────────────────────────────────────────────────────
 // source: the file name, or the slot's name · title: the screen's title, the slot's when it is a slot
 // rows: [{ id, kind: "ready" | "unused" | "unreadable", from: { platform, version, at }, ... }]
-//   ready       changes (how many values change) · dropped { n, plugins } · unusable (a number) · theme { name, isNew, edited } · restart
+//   ready       changes (how many values change) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
 //               dropped: values of plugins not installed here, settings and shortcuts alike. They are not kept.
 //               unusable: values dropped for any other reason: an action or a modifier key this platform does not have, or
 //               a value this Tasty does not know.
 //               edited: the user has changed colors on top of the theme here, and the import clears them.
+//               adjusted: plugin_settings values that break a rule their plugin declares. Only those go to their defaults,
+//               and the rest of the section is imported. n counts the values that go to their defaults.
 //   unreadable  reason: unknown · newer · value
 // phase: "choose" · "importing" · "failed" (file: the one that could not be written; every change was undone)
 // A file that cannot be read at all has no rows: error is toml, other, newer or size.
@@ -97,8 +99,9 @@ const rowNotes = (r, lang) => [
   ...(r.theme ? [ss(r.theme.isNew ? "theme_new" : "theme_existing", lang, r.theme.name), ...(r.theme.edited ? [ss("theme_edited", lang)] : [])] : []),
   ...(r.dropped ? [counted("dropped", lang, r.dropped.n, r.dropped.plugins.join(", "))] : []),
   ...(r.unusable ? [counted("unusable", lang, r.unusable)] : []),
+  ...(r.adjusted ? [counted("adjusted", lang, r.adjusted.n, r.adjusted.plugins.join(", "))] : []),
 ];
-const rowTags = (r, lang) => (r.restart ? [ss("after_restart", lang)] : []);
+const rowTags = (r, lang) => [...(r.adjusted ? [ss("adjusted_tag", lang)] : []), ...(r.restart ? [ss("after_restart", lang)] : [])];
 function ClassHead({ children, count }) {
   return <Line style={{ minHeight: "var(--tasty-settings-row-min-height)", borderBottom: RULE }}>{children}<span style={{ ...MUTED, ...MONO, marginLeft: "auto" }}>{count}</span></Line>;
 }
@@ -176,8 +179,9 @@ export const SHARE_ROWS = [
   { id: "theme", kind: "ready", from: MAC, theme: { name: "Harbor Night", isNew: true, edited: true } },
   { id: "appearance", kind: "ready", from: LINUX, changes: 3 },
   { id: "keybindings", kind: "ready", from: MAC, changes: 14, dropped: { n: 2, plugins: ["k8s-lens", "s3-browser"] } },
+  { id: "plugin_settings", kind: "ready", from: LINUX, changes: 5, dropped: { n: 3, plugins: ["k8s-lens"] }, adjusted: { n: 2, plugins: ["markdown", "git-graph"] } },
   { id: "bars", kind: "unreadable", from: { ...MAC, version: "0.15.0" }, reason: "newer" },
-  { id: "plugin_settings", kind: "unreadable", from: LINUX, reason: "value" },
+  { id: "overlay", kind: "unreadable", from: LINUX, reason: "value" },
   { id: "pane_groups", kind: "unreadable", from: { ...MAC, version: "0.15.0" }, reason: "unknown" },
   { id: "easy_controls", kind: "unused", from: PHONE },
   { id: "key_remote", kind: "unused", from: PHONE },

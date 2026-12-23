@@ -1,7 +1,7 @@
 // Tasty UI kit — copy of Settings › General › Import / Export, and the entry left in Keybindings (2026-12-23).
 // Values for tasty lang/*.toml, section [settings.share]. Languages: en, ko, ja, zh-Hans, which follows
 // i18n/zh-Hans/glossary.json. A sentence ends with a period, a fragment does not.
-// "{}" fills in order. changes, dropped, unusable, imported and imported_restart have a *_one key for a count of one.
+// "{}" fills in order. changes, dropped, unusable, adjusted, imported and imported_restart have a *_one key for a count of one.
 // The settings.keybindings.ie_* keys of the earlier keybinding bundle are gone.
 
 export const SETTINGS_SHARE_COPY = {
@@ -75,10 +75,13 @@ export const SETTINGS_SHARE_COPY = {
   "settings.share.dropped_one": {"en": "1 value is dropped. Plugins not installed here: {}", "ko": "값 1개가 제외됩니다. 여기에 설치되지 않은 플러그인: {}", "ja": "1 個の値が除外されます。未インストールのプラグイン：{}", "zh-Hans": "将丢弃 1 个值。此处未安装的插件：{}"},
   "settings.share.unusable": {"en": "{} values are dropped because they can't be used here.", "ko": "여기에서 사용할 수 없는 값 {}개가 제외됩니다.", "ja": "ここでは使えない値が {} 個除外されます。", "zh-Hans": "将丢弃此处无法使用的 {} 个值。"},
   "settings.share.unusable_one": {"en": "1 value is dropped because it can't be used here.", "ko": "여기에서 사용할 수 없는 값 1개가 제외됩니다.", "ja": "ここでは使えない値が 1 個除外されます。", "zh-Hans": "将丢弃此处无法使用的 1 个值。"},
+  "settings.share.adjusted": {"en": "{} values don't fit the plugin's rules, so their defaults are used. Plugins: {}", "ko": "값 {}개가 플러그인의 규칙에 맞지 않아 기본값으로 돌아갑니다. 플러그인: {}", "ja": "{} 個の値がプラグインのルールに合わないため、既定値に戻ります。プラグイン：{}", "zh-Hans": "{} 个值不符合插件的规则，将恢复为默认值。插件：{}"},
+  "settings.share.adjusted_one": {"en": "1 value doesn't fit the plugin's rules, so its default is used. Plugin: {}", "ko": "값 1개가 플러그인의 규칙에 맞지 않아 기본값으로 돌아갑니다. 플러그인: {}", "ja": "1 個の値がプラグインのルールに合わないため、既定値に戻ります。プラグイン：{}", "zh-Hans": "1 个值不符合插件的规则，将恢复为默认值。插件：{}"},
   "settings.share.theme_existing": {"en": "Selects {}, a theme you already have", "ko": "기존 테마 ‘{}’ 선택", "ja": "既存のテーマ「{}」を選択", "zh-Hans": "选择已有主题「{}」"},
   "settings.share.theme_new": {"en": "Adds the theme {} and selects it", "ko": "‘{}’ 테마 추가 후 선택", "ja": "テーマ「{}」を追加して選択", "zh-Hans": "添加并选中主题「{}」"},
   "settings.share.theme_edited": {"en": "Clears the colors you changed yourself", "ko": "직접 변경한 색상 초기화", "ja": "自分で変更した色をリセット", "zh-Hans": "重置你自行更改的颜色"},
   "settings.share.after_restart": {"en": "After restart", "ko": "재시작 후 적용", "ja": "再起動後に反映", "zh-Hans": "重启后生效"},
+  "settings.share.adjusted_tag": {"en": "Some values reset", "ko": "일부 값 기본값으로 복원", "ja": "一部の値を既定値に戻す", "zh-Hans": "部分值恢复为默认值"},
   "settings.share.reason_unknown": {"en": "This version of Tasty doesn't know this section.", "ko": "이 버전의 Tasty는 이 섹션을 인식하지 못합니다.", "ja": "このバージョンの Tasty ではこのセクションを認識できません。", "zh-Hans": "此版本的 Tasty 无法识别该部分。"},
   "settings.share.reason_newer": {"en": "This section was saved by a newer Tasty.", "ko": "더 높은 버전의 Tasty에서 저장한 섹션입니다.", "ja": "新しいバージョンの Tasty で保存されたセクションです。", "zh-Hans": "该部分由更新版本的 Tasty 保存。"},
   "settings.share.reason_value": {"en": "A value in this section isn't valid.", "ko": "이 섹션에 유효하지 않은 값이 있습니다.", "ja": "このセクションに無効な値があります。", "zh-Hans": "该部分包含无效值。"},
