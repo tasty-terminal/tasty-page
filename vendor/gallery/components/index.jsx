@@ -1,7 +1,7 @@
 import React from "react";
 import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
-import { Icon as CIcon, Button, IconButton, Badge, BadgeGroup, Tag, Kbd, Input, Select, MultiSelect, AutoComplete, Checkbox, Switch, Tab, TreeRow, MenuItem, StatusDot, Toast, Table, Spinner, HelpHint, Tooltip, ListCtrl, CenterState } from "../../components/index.js";
+import { Icon as CIcon, Button, IconButton, Badge, BadgeGroup, Tag, Kbd, Input, SecretInput, Select, MultiSelect, AutoComplete, Checkbox, Switch, Tab, TreeRow, MenuItem, StatusDot, Toast, Table, Spinner, HelpHint, Tooltip, ListCtrl, CenterState } from "../../components/index.js";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { DB_LANGS, dbt } from "../../ui_kits/terminal/overlays/display_backend_copy.js";
 import { CLIPBOARD_TOAST_LANGS, ctt } from "../../ui_kits/terminal/overlays/clipboard_toast_copy.js";
@@ -483,8 +483,27 @@ function Components() {
               </div>
             </Cluster>
           </Stage>
+          <Views>
+            <View name="input-secret" label="SecretInput (2026-12-23) — hidden · shown · focused · invalid · disabled · empty, Mocha and Latte" wide>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>
+                {[["Mocha", "mocha"], ["Latte", "latte"]].map(([label, t]) => (
+                  <div key={t} data-theme={t} style={{ flex: "1 1 var(--tasty-size-320)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)" }}>
+                    <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
+                    {[["hidden", { defaultValue: "correct horse" }], ["shown", { defaultValue: "correct horse", defaultRevealed: true }], ["focused", { defaultValue: "correct horse", focused: true }],
+                      ["invalid", { defaultValue: "short", invalid: true }], ["disabled, while the app works", { defaultValue: "correct horse", disabled: true }], ["empty", { placeholder: "At least 10 characters" }]].map(([k, p]) => (
+                      <div key={k} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+                        <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{k}</span>
+                        <SecretInput aria-label={k} {...p} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </View>
+          </Views>
           <Meta
-            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["border", "1px → focus: border-focus edge + 1px ring flush outside, no gap (one solid 2px edge, 1px past the box)"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["width", "style width sizes the whole box, border and padding included"]]}
+            specs={[["height", <>28px <span className="tok">--tasty-control-height</span></>], ["border", "1px → focus: border-focus edge + 1px ring flush outside, no gap (one solid 2px edge, 1px past the box)"], ["padding", <>0 <span className="tok">--tasty-space-md</span></>], ["width", "style width sizes the whole box, border and padding included"],
+              ["SecretInput", "Input + IconButton md (eye · eyeOff) after it, gap space-xs 4 · one dot per character while hidden · hidden each time it opens, never remembered · the press keeps the text, caret and focus · copy and cut off while hidden"]]}
             tokens={[{ tok: "--tasty-surface-raised", use: "fill", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-focus", use: "ring", color: "var(--tasty-border-focus)" }, { tok: "--tasty-accent-danger", use: "invalid", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-text-placeholder", use: "hint" }, { tok: "--tasty-input-readonly-fg", use: "read-only value → text-secondary-raised", color: "var(--tasty-input-readonly-fg)" }]} />
         </Spec>
 
@@ -535,8 +554,22 @@ function Components() {
               </div>
             ))}
           </Stage>
+          <Views>
+            <View name="checkbox-mixed" label="Checkbox mixed (2026-12-23) — a select-all box over none · some · all, and disabled" wide>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>
+                {[["mocha", "var(--tasty-bg-panel)"], ["latte", "var(--tasty-bg-panel)"]].map(([t, bg]) => (
+                  <div key={t} data-theme={t} style={{ display: "flex", gap: "var(--tasty-space-lg)", padding: "var(--tasty-space-md)", background: bg, borderRadius: "var(--tasty-radius)" }}>
+                    <Checkbox label="None" checked={false} readOnly />
+                    <Checkbox label="Some" checked={false} mixed readOnly />
+                    <Checkbox label="All" checked readOnly />
+                    <span data-ink-grade="none" data-ink-why="disabled"><Checkbox label="Some, disabled" checked={false} mixed disabled readOnly /></span>
+                  </div>
+                ))}
+              </div>
+            </View>
+          </Views>
           <Meta
-            specs={[["control height", "28px"], ["checkbox", "16px square"], ["accent", <span className="tok">--tasty-accent-primary</span>],
+            specs={[["control height", "28px"], ["checkbox", "16px square"], ["checkbox mixed", "the checked fill with a dash in place of the check · same inks as checked · a press checks everything, a press on a full box clears it"], ["accent", <span className="tok">--tasty-accent-primary</span>],
               ["Select ink (2026-10-21)", "value = text-primary · no value = select-placeholder · disabled (value or not) = state-disabled-fg, chevron state-disabled-fg (else text-muted) · open list options always text-primary · no hover/active overlay when disabled"]]}
             tokens={[{ tok: "--tasty-accent-primary", use: "checked / on", color: "var(--tasty-accent-primary-raised)" }, { tok: "--tasty-surface-raised", use: "track / box", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-border-default", use: "outline" }]} />
         </Spec>
@@ -884,7 +917,7 @@ function Components() {
           when={<>When several notices fire close together they <b>stack</b> rather than replace — they grow <b>upward from the anchor corner</b>, so the newest card sits at the bottom and older ones are pushed up, each keeping its own intent rail. A scope holds at most <b>5</b> at once; a sixth arriving drops the oldest (topmost) card immediately. Cards that would run past the scope's top edge are simply not drawn — there is no overflow row. Every floating card is fully opaque regardless of age; alpha is only for enter / exit. Same card as a single Toast; only the layout (vertical gap, order) is new. <b>Width (2026-09-29):</b> each card keeps its <b>own content width</b>, capped at <span className="tok">--tasty-toast-max-width</span>; the stack aligns <b>right edges</b> to the anchor, so a short notice is narrower than a long one. There is no shared stack width, so nothing re-flows when a card enters or leaves.</>}>
           <Stage variant="solo" style={{ padding: 24, background: "var(--tasty-bg-app)", display: "flex", justifyContent: "flex-end", alignItems: "flex-end", minHeight: 300 }}>
             <div style={{ width: "var(--tasty-toast-max-width)", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "flex-end", gap: "var(--tasty-space-sm)" }}>
-              <Toast variant="info">Two notices while importing the bundle</Toast>
+              <Toast variant="info">Two notices while a plugin was installed</Toast>
               <Toast variant="warning">Held by another client (readonly)</Toast>
               <Toast variant="info">Settings applied</Toast>
               <Toast variant="success" hint={<Kbd keys="⌘C" />}>Path copied to clipboard</Toast>
@@ -929,7 +962,7 @@ function Components() {
                   <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: g === 8 ? "var(--tasty-accent-success-raised)" : "var(--tasty-text-muted)" }}>{label}</span>
                   <div style={{ display: "flex", flexDirection: "column", gap: g, width: 260 }}>
                     <Toast variant="success">Keybindings exported.</Toast>
-                    <Toast variant="info">Two notices while importing the bundle — open Import / Export to read them.</Toast>
+                    <Toast variant="info">Two notices while a plugin was installed — open Plugins to read them.</Toast>
                   </div>
                 </div>
               ))}

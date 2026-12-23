@@ -24,6 +24,7 @@ export * from "./forms/Input.jsx";
 export * from "./forms/KeyRecorder.jsx";
 export * from "./forms/MultiSelect.jsx";
 export * from "./forms/SearchableSelect.jsx";
+export * from "./forms/SecretInput.jsx";
 export * from "./forms/Select.jsx";
 export * from "./forms/Switch.jsx";
 export * from "./navigation/DrillDown.jsx";
