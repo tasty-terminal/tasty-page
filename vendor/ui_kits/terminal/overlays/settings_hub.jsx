@@ -2,7 +2,7 @@
 //   HubHome         the page: signed out, signing in, signed in
 //   SlotRow         one slot in every state
 //   SaveSlotScreen  save to a slot: what is in it, how to save, what will be in it, the sections
-//   ConfirmPopups   SignOut · ClearSlot · Loss · AcceptPlain · DamagedSlots · Forget · Reset
+//   ConfirmPopups   SignOut · ClearSlot · Loss · DamagedSlots · Forget · Reset
 //   passphrase popups PasswordPopup (on, change, newKey, off) · EnterPopup · RecoverPopup · UnsurePopup · RecoveryKeyPopup
 //   HubPageDemo     all of it wired together, as the Settings window mounts it
 // Getting a slot uses ImportScreen of settings_share.jsx. Everything here acts at once: Save and Cancel of the window are
@@ -153,15 +153,16 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 
 // signedIn: false draws the sign-in (sign: SignIn's props), and the device name when one is set, since signing in sends it.
 // slotsView: "loading" · "list" · "failed" (reason)
-//   "plain"    this computer has the passphrase on and a newer key state says it is off: the user can accept it
 //   "refused"  the key state this computer remembers as on, but not encrypted. Turning the passphrase off always makes a newer state, so this is
 //              never the user's doing, and nothing accepts it
 //   "stale"    the key state is older than the one this computer remembers, ForgetPopup is the way on
 //   "missing"  this computer remembers a key state and Tasty Hub has none: the same way on
+// A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
+// another device. This computer forgets the key and draws "list" with password "off", with no notice and no question.
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
 // message: a notice over the slots · clearing: the slot being cleared
 export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, message,
-  onSignOut, onRefresh, onAcceptPlain, onForget, onSlot = () => {}, onPassword, onDevice }) {
+  onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
   if (!signedIn)
     return (
       <SharePage lang={lang}>
@@ -186,7 +187,6 @@ export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@ex
         {message}
         {slotsView === "loading" && <CenterState natural variant="loading" title={sh("loading", lang)} />}
         {slotsView === "failed" && <CenterState natural variant="error" title={sh("load_failed", lang)} sub={hubReason(reason, lang)} action={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>} />}
-        {slotsView === "plain" && <Notice title={sh("plain_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onAcceptPlain}>{sh("plain_accept", lang)}</Button></>}>{sh("plain_body", lang)}</Notice>}
         {slotsView === "refused" && <Notice title={sh("refused_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>}>{sh("refused_body", lang)}</Notice>}
         {["stale", "missing"].includes(slotsView) && <Notice tone="warning" title={sh(slotsView + "_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onForget}>{sh("forget", lang)}</Button></>}>{sh(slotsView + "_body", lang)}</Notice>}
         {slotsView === "list" && <div style={{ borderTop: RULE }}>{slots.map((s) => (clearing === s.n
@@ -345,12 +345,6 @@ export const DamagedSlotsPopup = ({ lang = "en", slots, busy = false, failed, on
       <Line key={s.n} style={{ justifyContent: "space-between", padding: "var(--tasty-space-sm) 0", borderBottom: RULE }}><span style={{ ...BODY, color: "var(--tasty-text-primary)" }}>{sh("slot", lang, s.n)}</span><span style={MUTED}>{savedLine(s, lang)}</span></Line>
     ))}</div>
   </SharePopup>
-);
-// Tasty Hub says the slots are not encrypted while this computer has the passphrase on. Its answer is not signed, so
-// Tasty cannot tell a passphrase turned off elsewhere from a false answer. Offered only when the key state is newer than
-// the one this computer remembers: turning the passphrase off always makes a newer one. Accepting makes this computer forget the key.
-export const AcceptPlainPopup = ({ lang = "en", onCancel, onConfirm }) => (
-  <SharePopup lang={lang} tone="warning" title={sh("plain_accept_title", lang)} actions={<><Cancel lang={lang} first onClick={onCancel} /><Button variant="danger" onClick={onConfirm}>{sh("plain_accept_confirm", lang)}</Button></>}><PopupText>{sh("plain_accept_body", lang)}</PopupText></SharePopup>
 );
 // Deletes what this computer remembers of the account (whether the passphrase was on, how new the key state and the slots
 // were, the key), so that it goes on like a computer that never saw the account.
