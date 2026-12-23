@@ -530,6 +530,20 @@
       "note": "Removes a display window’s link to its main window."
     },
     {
+      "id": "device-name",
+      "en": "Device name",
+      "ko": "기기 이름",
+      "ja": "デバイス名",
+      "zh_hans": "设备名称",
+      "kind": "ui_element",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Optional name saved with settings to identify the device that wrote them."
+    },
+    {
       "id": "directory",
       "en": "Directory",
       "ko": "디렉터리",
@@ -830,6 +844,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "hub-passphrase",
+      "en": "Hub passphrase",
+      "ko": "Hub 암호",
+      "ja": "Hub パスフレーズ",
+      "zh_hans": "Hub 密码短语",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "The one passphrase that encrypts all three slots on Tasty Hub."
     },
     {
       "id": "human-input",
@@ -1376,6 +1404,20 @@
       "note": ""
     },
     {
+      "id": "recovery-key",
+      "en": "Recovery key",
+      "ko": "복구 키",
+      "ja": "回復キー",
+      "zh_hans": "恢复密钥",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "A key used to set a new Hub passphrase if the old one is forgotten."
+    },
+    {
       "id": "remote",
       "en": "Remote",
       "ko": "원격",
@@ -1464,6 +1506,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "save-slot",
+      "en": "Slot",
+      "ko": "저장 칸",
+      "ja": "保存スロット",
+      "zh_hans": "存储位",
+      "kind": "feature",
+      "translate": true,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "One of three places to save settings on Tasty Hub."
     },
     {
       "id": "scope",
@@ -1862,6 +1918,20 @@
         "site"
       ],
       "note": ""
+    },
+    {
+      "id": "tasty-hub",
+      "en": "Tasty Hub",
+      "ko": "Tasty Hub",
+      "ja": "Tasty Hub",
+      "zh_hans": "Tasty Hub",
+      "kind": "product_name",
+      "translate": false,
+      "avoid": [],
+      "scope": [
+        "app"
+      ],
+      "note": "Tasty service for sharing settings and themes."
     },
     {
       "id": "terminal",

@@ -24,6 +24,7 @@ import { HubThemes, HubThemesDemo, swatchColors } from "./hub_themes.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
 import { ChildGraphSettings } from "./child_graph.jsx";
 import { DraftContext, useDraft, useDraftStore } from "./settings_draft.jsx";
+import { HubPageDemo } from "./settings_hub.jsx";
 import { KbShareEntry, ShareFilePage } from "./settings_share.jsx";
 import { WindowToast } from "./settings_share_parts.jsx";
 import { barsCopy } from "./settings_bars_copy.js";
@@ -796,7 +797,7 @@ const l2For = (os) => ({
   // Permissions exists in macOS builds only (last of General's setting pages). Shown here so the kit carries it.
   // 2026-12-23: Import / Export and Tasty Hub last, under a separator. Two sections, so a file never looks as if it needs
   // a sign-in, and the label filter finds "import", "export" and "hub".
-  General: ["General", "Notifications", "Accessibility", "Permissions", "Import / Export"],
+  General: ["General", "Notifications", "Accessibility", "Permissions", "Import / Export", "Tasty Hub"],
   // 2026-11-19: Frame rate after Performance — the two redraw caps, in their own section so the label filter finds "frame"
   Terminal: ["General", "Mouse Capture", "TUI", "Performance", "Frame rate"],
   // 2026-12-09 (bay layout): Bars and Toolbars after Display — the layout of the bars and the toolbars' items.
@@ -1049,7 +1050,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   // + internal scroll (list full-width, detail table scrolls). It renders
   // full-bleed — outside the standard padded/scrolling content wrapper.
   // Import / Export and Tasty Hub own their column too, since they swap between a page and a screen with a back bar.
-  const fullBleed = (l1 === "Keybindings" && l2 === "Preset") || l2 === "Import / Export";
+  const fullBleed = (l1 === "Keybindings" && l2 === "Preset") || l2 === "Import / Export" || (l1 === "General" && l2 === "Tasty Hub");
   // shareOnly: the sections General › Import / Export opens Export with, when Keybindings › Import / Export led there.
   const [shareOnly, setShareOnly] = React.useState(null);
   const openShare = (only) => { setShareOnly(only); setL1("General"); setL2("Import / Export"); setFilter(""); };
@@ -1385,6 +1386,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         </>
       );
     if (l2 === "Import / Export") return <ShareFilePage key={shareOnly ? "only" : "all"} only={shareOnly} onFlash={setToast} />;
+    if (l2 === "Tasty Hub") return <HubPageDemo onFlash={setToast} />;
     if (l2 === "Permissions") {
 
       return <MacPermissionsPane scenario="none" />;

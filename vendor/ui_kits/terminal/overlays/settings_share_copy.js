@@ -100,7 +100,7 @@ export const SETTINGS_SHARE_COPY = {
   "settings.share.file_newer_desc": {"en": "It was saved in a newer format. Update Tasty and import it again. Nothing was changed.", "ko": "더 새로운 형식으로 저장된 파일입니다. Tasty를 업데이트한 후 다시 가져오세요. 아무것도 변경되지 않았습니다.", "ja": "より新しい形式で保存されたファイルです。Tasty を更新してからもう一度インポートしてください。何も変更されていません。", "zh-Hans": "文件采用了更新的格式。请更新 Tasty 后重新导入。未做任何更改。"},
   "settings.share.file_too_large": {"en": "The file is larger than 4 MiB, the limit for a settings file. Nothing was changed.", "ko": "파일 크기가 설정 파일 한도인 4 MiB를 초과합니다. 아무것도 변경되지 않았습니다.", "ja": "ファイルのサイズが設定ファイルの上限の 4 MiB を超えています。何も変更されていません。", "zh-Hans": "文件大小超过了设置文件的上限 4 MiB。未做任何更改。"},
   "settings.share.unsaved_title": {"en": "Save your changes first?", "ko": "변경 사항을 먼저 저장하시겠습니까?", "ja": "先に変更を保存しますか？", "zh-Hans": "先保存更改？"},
-  "settings.share.unsaved_body": {"en": "This window has changes you haven't saved. Import, export and slots work with saved settings.", "ko": "이 윈도우에 저장하지 않은 변경 사항이 있습니다. 가져오기와 내보내기, 저장 칸은 저장된 설정을 사용합니다.", "ja": "このウィンドウには未保存の変更があります。インポート、エクスポート、スロットでは保存済みの設定を使います。", "zh-Hans": "此窗口中有未保存的更改。导入、导出和存储槽使用的是已保存的设置。"},
+  "settings.share.unsaved_body": {"en": "This window has changes you haven't saved. Import, export and slots work with saved settings.", "ko": "이 윈도우에 저장하지 않은 변경 사항이 있습니다. 가져오기와 내보내기, 저장 칸은 저장된 설정을 사용합니다.", "ja": "このウィンドウには未保存の変更があります。インポート、エクスポート、保存スロットでは保存済みの設定を使います。", "zh-Hans": "此窗口中有未保存的更改。导入、导出和存储位使用的是已保存的设置。"},
   "settings.share.unsaved_discard": {"en": "Discard changes", "ko": "변경 사항 버리기", "ja": "変更を破棄", "zh-Hans": "放弃更改"},
   "settings.share.unsaved_save": {"en": "Save changes", "ko": "변경 사항 저장", "ja": "変更を保存", "zh-Hans": "保存更改"},
   "settings.share.cancel": {"en": "Cancel", "ko": "취소", "ja": "キャンセル", "zh-Hans": "取消"},

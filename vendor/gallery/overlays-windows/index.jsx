@@ -39,6 +39,7 @@ import { ToolsMenu as Kit_ToolsMenu } from "../../ui_kits/terminal/overlays/tool
 import { PortsWindow as Kit_PortsWindow } from "../../ui_kits/terminal/overlays/port_scanner.jsx";
 import { ScrimRoom as Kit_ScrimRoom } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { KbShareEntrySpec, SettingsShareSection } from "./settings-share.jsx";
+import { SettingsHubSection } from "./settings-hub.jsx";
 
 // Tasty Gallery — Overlays · Windows (large modal surfaces)
 // One of the five Overlays sub-pages (dialogs · windows · popups · banners · tutorial). Frame components are shared from
@@ -258,6 +259,7 @@ const NAV = [
   { id: "permissions", label: "General › Permissions (macOS)" },
   { id: "kbimportexport", label: "Keybindings · Import / Export" },
   { id: "settingsshare", label: "General › Import / Export" },
+  { id: "settingshub", label: "General › Tasty Hub" },
   { id: "optionkey", label: "Win · Super as extra (b12)" },
   { id: "altkey", label: "Alt key (macOS) · link click keys" },
   { id: "pluginswindow", label: "Plugins window · avatar · disabled sites" },
@@ -1639,6 +1641,7 @@ function Page() {
       </Section>
 
       <SettingsShareSection />
+      <SettingsHubSection />
 
       {<OverlaysWindowsB12_OptionKeySection />}
       {<OverlaysWindowsR56_AltKeySection />}
