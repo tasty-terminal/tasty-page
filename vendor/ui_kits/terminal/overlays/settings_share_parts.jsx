@@ -244,18 +244,21 @@ export function SharePopup({ lang = "en", title, tone, children, left, actions, 
 }
 export const PopupText = ({ children }) => <p style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{children}</p>;
 
-// phase: "ask" · "saving" (every button disabled, Esc does nothing) · "failed" (the edits stay in the window, osError: the
-// system's own words) · slots: asked from the Tasty Hub page
-export function UnsavedPopup({ lang = "en", phase = "ask", osError, slots = false, onCancel, onDiscard, onSave }) {
+// phase: "ask" · "saving" (every button disabled, Esc does nothing) · "failed" (nothing was saved and the edits stay in the
+// window, osError: the system's own words) · slots: asked from the Tasty Hub page
+// left: with "failed", the names of the edits that are still not saved when others were saved in the same press. Those are in
+// effect and no longer edits of the window, so Discard changes drops only the ones named.
+export function UnsavedPopup({ lang = "en", phase = "ask", osError, left = [], slots = false, onCancel, onDiscard, onSave }) {
   const busy = phase === "saving";
   const text = slots ? sh : ss;
+  const some = left.length > 0;
   return (
     <SharePopup lang={lang} title={ss("unsaved_title", lang)} left={busy && <Working>{ss("unsaved_saving", lang)}</Working>} actions={<>
       <Button variant="ghost" disabled={busy} onClick={onCancel}>{ss("cancel", lang)}</Button>
       <Button variant="secondary" disabled={busy} onClick={onDiscard}>{ss("unsaved_discard", lang)}</Button>
       <Button variant="primary" data-first-focus="" disabled={busy} onClick={onSave}>{ss("unsaved_save", lang)}</Button>
     </>}>
-      {phase === "failed" && <Notice title={ss("unsaved_failed", lang)} detail={osError}>{text("unsaved_failed_desc", lang)}</Notice>}
+      {phase === "failed" && <Notice title={ss(some ? "unsaved_partial" : "unsaved_failed", lang)} detail={osError}>{some ? text("unsaved_partial_desc", lang, listed(left, lang)) : text("unsaved_failed_desc", lang)}</Notice>}
       <PopupText>{text("unsaved_body", lang)}</PopupText>
     </SharePopup>
   );

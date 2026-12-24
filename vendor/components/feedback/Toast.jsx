@@ -34,6 +34,7 @@ const CSS = `
   max-width: var(--tasty-toast-max-width);
 }
 .tasty-toast--opaque { border-radius: var(--tasty-webview-opaque-radius); }
+.tasty-toast--info    { border-left-color: var(--tasty-toast-accent-info); }
 .tasty-toast--success { border-left-color: var(--tasty-accent-success); }
 .tasty-toast--warning { border-left-color: var(--tasty-accent-warning); }
 .tasty-toast--danger  { border-left-color: var(--tasty-accent-danger); }

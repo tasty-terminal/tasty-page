@@ -3,6 +3,8 @@
 // i18n/zh-Hans/glossary.json. A sentence ends with a period, a fragment does not.
 // "{}" fills in order. changes, dropped, unusable, adjusted, imported and imported_restart have a *_one key for a count of one.
 // unsaved_body and unsaved_failed_desc speak of the file only. The Tasty Hub page has its own, settings.hub.unsaved_*.
+// unsaved_partial_desc takes the names of what is still not saved: part_plugin_shortcuts and labels Settings already has.
+// SETTINGS_TOAST_COPY holds the one app toast these pages share with the footer's Save, section [toast].
 // The settings.keybindings.ie_* keys of the earlier keybinding bundle are gone.
 
 export const SETTINGS_SHARE_COPY = {
@@ -135,6 +137,9 @@ export const SETTINGS_SHARE_COPY = {
   "settings.share.unsaved_saving": {"en": "Saving…", "ko": "저장 중…", "ja": "保存中…", "zh-Hans": "正在保存…"},
   "settings.share.unsaved_failed": {"en": "Your changes weren't saved", "ko": "변경 사항 저장 실패", "ja": "変更の保存に失敗", "zh-Hans": "未能保存更改"},
   "settings.share.unsaved_failed_desc": {"en": "They are still in this window. Nothing was imported or exported.", "ko": "변경 사항은 이 윈도우에 그대로 남아 있습니다. 아무것도 가져오거나 내보내지 않았습니다.", "ja": "変更はこのウィンドウに残っています。インポートもエクスポートも行われていません。", "zh-Hans": "更改仍保留在此窗口中。未导入或导出任何内容。"},
+  "settings.share.unsaved_partial": {"en": "Some of your changes weren't saved", "ko": "일부 변경 사항 저장 실패", "ja": "一部の変更の保存に失敗", "zh-Hans": "部分更改未保存"},
+  "settings.share.unsaved_partial_desc": {"en": "The rest were saved and are in effect. These changes weren't saved and are still in this window: {}. Nothing was imported or exported.", "ko": "나머지 변경 사항은 저장되어 적용 중입니다. 다음 변경 사항은 저장되지 않고 이 윈도우에 그대로 남아 있습니다: {}. 아무것도 가져오거나 내보내지 않았습니다.", "ja": "ほかの変更は保存され、適用されています。次の変更は保存されず、このウィンドウに残っています：{}。インポートもエクスポートも行われていません。", "zh-Hans": "其余更改已保存并生效。以下更改未保存，仍保留在此窗口中：{}。未导入或导出任何内容。"},
+  "settings.share.part_plugin_shortcuts": {"en": "Plugin shortcuts", "ko": "플러그인 단축키", "ja": "プラグインのショートカット", "zh-Hans": "插件快捷键"},
   "settings.share.cancel": {"en": "Cancel", "ko": "취소", "ja": "キャンセル", "zh-Hans": "取消"},
   "settings.share.close": {"en": "Close", "ko": "닫기", "ja": "閉じる", "zh-Hans": "关闭"},
   "settings.share.back": {"en": "Back", "ko": "뒤로", "ja": "戻る", "zh-Hans": "返回"},
@@ -154,4 +159,11 @@ export function ss(name, lang = "en", ...args) {
   let i = 0;
   return (row[lang] ?? row.en).replace(/\{\}/g, (hole) => (i < args.length ? String(args[i++]) : hole));
 }
+// A settings file could not be written, but its values are in effect. The same toast for every file and every way to save, so it
+// says only what holds for all of them: Tasty tries again when it quits, and that can fail too. Not for file rules or hooks that
+// never became file text: nothing waits to be saved then, and the app has storage_notice.file_save_* for it. "{}" is the system's own words.
+export const SETTINGS_TOAST_COPY = {
+  "toast.settings_not_saved": {"en": "Some settings are in effect but not saved yet. Tasty will try to save them again when it quits. Reason: {}", "ko": "일부 설정은 적용되었지만 아직 저장되지 않았습니다. Tasty가 종료될 때 저장을 다시 시도합니다. 이유: {}", "ja": "一部の設定は適用されていますが、まだ保存されていません。Tasty の終了時にもう一度保存を試みます。理由：{}", "zh-Hans": "部分设置已生效，但尚未保存。Tasty 将在退出时再次尝试保存。原因：{}"},
+};
+export const notSavedToast = (lang, reason) => (SETTINGS_TOAST_COPY["toast.settings_not_saved"][lang] ?? SETTINGS_TOAST_COPY["toast.settings_not_saved"].en).replace("{}", reason);
 export const hasCopy = (name) => "settings.share." + name in SETTINGS_SHARE_COPY;
