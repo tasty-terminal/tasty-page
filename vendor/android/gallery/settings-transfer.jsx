@@ -10,11 +10,14 @@ import { KeyChords } from "../parts/key-chip.jsx";
 import { GroupHeading, ListRow, RowButton, RowCheck, RowValue } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
+import { ProgressBar, ProgressBlock, ProgressRow } from "../parts/progress.jsx";
+import { RemoteText } from "../parts/remote-text.jsx";
 import { LANGUAGE_NAMES, st } from "../strings/settings.js";
 import { ACTIONS } from "../strings/quick-actions.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 import { TASTY, TextBlock, words } from "./keybindings.jsx";
+import { SettingsPage } from "./settings.jsx";
 
 const EN = words();
 const NAME = Object.fromEntries(LANGUAGE_NAMES);
@@ -41,11 +44,12 @@ const ANDROID = { os: "android", version: "0.4.0", time: "2026-12-20 14:02" };
 export const MAC = { os: "macos", version: "0.9.1", time: "2026-12-18 09:12" };
 
 // Settings › Import and export. band: a result band over the rows. pressed: "export", "import" or "hub". account: the
-// signed-in account's display name.
-export function TransferPage({ band = null, account, pressed, w = EN }) {
+// signed-in account's display name. busy: "reading" the picked file, which can be cancelled, or "saving" one.
+export function TransferPage({ band = null, busy, account, pressed, w = EN }) {
   return (
     <PageFrame title={w.t("settings_transfer")}>
       {band}
+      {busy && <ProgressRow label={w.t(`transfer_${busy}`)} cancel={busy === "reading" && <FrameButton label={w.r("btn_cancel")} />} />}
       <GroupHeading label={w.t("transfer_file_heading")} />
       <ListRow name={w.t("transfer_export")} detail={w.t("transfer_export_detail")} chevron pressed={pressed === "export"} />
       <ListRow name={w.t("transfer_import")} detail={w.t("transfer_import_detail")} pressed={pressed === "import"} />
@@ -164,7 +168,28 @@ export function ChangesPage({ id = "keybindings", w = EN }) {
 
 const done = (text) => <Band tone="success" text={text} closable />;
 const fail = (title, text) => <Band tone="error" title={title} text={text} closable />;
-const failedBand = (w = EN) => fail(w.t("transfer_failed_title"), w.t("transfer_failed_body"));
+// An import that was not applied. why: the string that says so.
+// more: a sentence after it.
+// from: the file or the slot, on a line under the words, for a band
+// that waits on Import and export, where nothing else says which one it was.
+const failedBand = (w = EN, why = "transfer_failed_body", { more, from } = {}) => <Band tone="error" title={w.t("transfer_failed_title")} text={sentences([w.t(why), more && w.t(more)], w)} detail={from && <Reason>{from}</Reason>} closable />;
+// Imported, after an earlier import that had not ended was cancelled.
+const earlierBand = (w = EN) => <Band tone="info" text={w.t("transfer_earlier_cancelled")} closable />;
+const doneAfter = (w = EN) => <Band tone="success" title={w.t("transfer_imported")} text={w.t("transfer_earlier_cancelled")} closable />;
+// A file that could not be saved, with the system's own words when it gave some.
+const notSaved = (w, why, system, file = st("transfer_file_name")) => <Band tone="error" title={w.t("transfer_export_failed", file)} text={w.t(why)} detail={system && <RemoteText label={w.r("text_details")} lines={[system]} showAll={(n) => w.r("text_show_all", n)} showLess={w.r("text_show_less")} />} closable />;
+// An import the disk let end neither way. A condition: it cannot be closed. trying: Try again was tapped.
+const unfinishedBand = (w = EN, trying = false) => <Band tone="warning" title={w.t("transfer_unfinished_title")} text={w.t("transfer_unfinished_body")} actions={<FrameButton label={w.r("btn_try_again")} disabled={trying} />} busy={trying && <ProgressBar />} />;
+// A save that is not just what the device has. title: what was saved, a file or a slot. parts: the ones left out. icons: how many
+// are missing. changed: the parts with a value that was changed to fit. Changed values alone are no loss, so they take the info tone.
+export const outBand = (title, { parts, icons, changed, w = EN }) => <Band tone={parts || icons ? "warning" : "info"} title={title}
+  text={sentences([parts && w.t("transfer_out_parts", partList(parts, w)), icons && w.t("transfer_out_icons", icons), changed && w.t("transfer_out_changed", partList(changed, w))], w)} closable />;
+// Apply was tapped, but it would do something else than the list showed. parts: the ones that differ.
+export const updatedBand = (w = EN, parts = ["keybindings", "easy_controls"]) => <Band tone="warning" title={w.t("transfer_updated_title")} text={w.t("transfer_updated_body", partList(parts, w))} />;
+// In place of the import page while its import is applied, from a file or a slot.
+export const Applying = ({ title, from = st("transfer_file_name"), w = EN }) => <PageFrame title={title || w.t("transfer_preview_title")} sub={from}><ProgressBlock title={w.t("transfer_applying")} /></PageFrame>;
+// A language only the file has.
+const FRENCH = (w) => OWN(w).map((p) => (p.id === "language" ? { ...p, notes: [["warning", w.t("transfer_language_unknown", "fr")]] } : p));
 
 // The length-sensitive spots in one language.
 function Frames({ lang }) {
@@ -172,6 +197,20 @@ function Frames({ lang }) {
   return (
     <>
       <Phone lang={lang}><TransferPage w={w} band={fail(w.t("transfer_import_failed", st("transfer_file_name")), w.t("transfer_newer"))} /></Phone>
+      <Phone lang={lang}><SettingsPage waiting w={w} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} busy="reading" band={unfinishedBand(w)} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} busy="saving" /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={notSaved(w, "transfer_export_partial", "No space left on device")} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={outBand(w.t("transfer_exported", st("transfer_file_name")), { parts: ["layouts"], icons: 2, changed: ["key_remote"], w })} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={<>{notSaved(w, "transfer_export_partial", "No space left on device")}{doneAfter(w)}</>} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={failedBand(w, "transfer_changed", { more: "transfer_earlier_cancelled", from: st("transfer_file_name") })} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={fail(w.t("transfer_import_failed", st("transfer_file_name")), w.t("transfer_file_over", LIMIT))} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={fail(w.t("transfer_import_failed", st("transfer_file_name")), w.t("transfer_file_damaged"))} /></Phone>
+      <Phone lang={lang}><ExportPage w={w} band={notSaved(w, "transfer_not_made")} /></Phone>
+      <Phone lang={lang}><ExportPage w={w} band={notSaved(w, "transfer_none_out")} /></Phone>
+      <Phone lang={lang}><ImportPage w={w} band={updatedBand(w)} parts={FRENCH(w)} /></Phone>
+      <Phone lang={lang}><ImportPage w={w} band={failedBand(w, "transfer_earlier")} /></Phone>
+      <Phone lang={lang}><Applying w={w} /></Phone>
       <Phone lang={lang}><ExportPage w={w} band={<>{overBand(w)}{draftBand(w)}</>} sizes={SIZES_OVER} /></Phone>
       <Phone lang={lang}><ImportPage w={w} band={failedBand(w)} /></Phone>
       <Phone lang={lang}><MixedImport w={w} unread={UNREAD_ALL} /></Phone>
@@ -197,7 +236,25 @@ export function SettingsTransferSection() {
             <Cluster label="Imported"><Phone><TransferPage band={done(st("transfer_imported"))} account="Alex Morgan" /></Phone></Cluster>
           </Stage>
           <Views>
-            <View name="transfer-export-failed" label="Export failed"><Phone><TransferPage band={fail(st("transfer_export_failed", file), "No space left on device")} /></Phone></View>
+            <View name="transfer-reading" label="Reading the picked file, once it takes longer than a moment"><Phone><TransferPage busy="reading" /></Phone></View>
+            <View name="transfer-saving" label="Saving to the picked file"><Phone><TransferPage busy="saving" /></Phone></View>
+            <View name="transfer-export-failed" label="Writing the file failed: what the system said stands under the words"><Phone><TransferPage band={notSaved(EN, "transfer_export_partial", "No space left on device")} /></Phone></View>
+            <View name="transfer-export-out" label="Exported, with a part and two icons left out and values changed"><Phone><TransferPage band={outBand(st("transfer_exported", file), { parts: ["layouts"], icons: 2, changed: ["key_remote"] })} /></Phone></View>
+            <View name="transfer-export-changed" label="Exported, with changed values only"><Phone><TransferPage band={outBand(st("transfer_exported", file), { changed: ["easy_controls", "key_remote"] })} /></Phone></View>
+            <View name="transfer-unfinished" label="An import that ended neither way"><Phone><TransferPage band={unfinishedBand()} /></Phone></View>
+            <View name="transfer-unfinished-trying" label="Try again tapped there"><Phone><TransferPage band={unfinishedBand(EN, true)} /></Phone></View>
+            <View name="transfer-unfinished-later" label="A later result stands under it"><Phone><TransferPage band={<>{unfinishedBand()}{fail(st("transfer_import_failed", file), st("transfer_unreadable"))}</>} /></Phone></View>
+            <View name="transfer-unfinished-cancelled" label="Tried again, and it ended by going back"><Phone><TransferPage band={failedBand()} /></Phone></View>
+            <View name="transfer-imported-earlier" label="Imported, after an earlier import that had not ended was cancelled"><Phone><TransferPage band={doneAfter()} /></Phone></View>
+            <View name="transfer-unfinished-earlier" label="The next import first cancelled the earlier one, and then did not end either"><Phone><TransferPage band={<>{unfinishedBand()}{earlierBand()}</>} /></Phone></View>
+            <View name="transfer-unseen-saved" label="A file failed while the next was being picked, so nobody saw it, and the next was saved: both are there"><Phone><TransferPage band={<>{done(st("transfer_exported", "tasty-tablet.toml"))}{notSaved(EN, "transfer_export_partial", "No space left on device")}</>} /></Phone></View>
+            <View name="transfer-unseen-failed" label="The next failed too: a band for each file"><Phone><TransferPage band={<>{notSaved(EN, "transfer_export_partial", "No space left on device", "tasty-tablet.toml")}{notSaved(EN, "transfer_export_partial", "No space left on device")}</>} /></Phone></View>
+            <View name="transfer-two-results" label="An export failed while an import went on: each way keeps its own result"><Phone><TransferPage band={<>{notSaved(EN, "transfer_export_partial", "No space left on device")}{done(st("transfer_imported"))}</>} /></Phone></View>
+            <View name="transfer-waiting" label="Settings, while a warning or an error waits on the page"><Phone><SettingsPage waiting /></Phone></View>
+            <View name="transfer-waiting-pressed" label="That row pressed"><Phone><SettingsPage waiting pressed="settings_transfer" /></Phone></View>
+            <View name="transfer-changed" label="The settings had changed, and the import page is no longer open"><Phone><TransferPage band={failedBand(EN, "transfer_changed", { from: file })} /></Phone></View>
+            <View name="transfer-over" label={`A file over ${LIMIT}`}><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_file_over", LIMIT))} /></Phone></View>
+            <View name="transfer-damaged" label="A damaged settings file"><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_file_damaged"))} /></Phone></View>
             <View name="transfer-not-settings" label="Not a settings file, or one of the old JSON files"><Phone><TransferPage band={fail(st("transfer_import_failed", "tasty-settings.json"), st("transfer_not_settings"))} /></Phone></View>
             <View name="transfer-newer" label="The whole file is in a newer format"><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_newer"))} /></Phone></View>
             <View name="transfer-unreadable" label="A file that can't be read"><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_unreadable"))} /></Phone></View>
@@ -207,9 +264,15 @@ export function SettingsTransferSection() {
             rows={[
               ["Two groups", `${st("transfer_file_heading")} and ${EN.h("hub_title")} on one page: both move the same parts, and a user who looks for one finds the other. Everything about a file works signed out`],
               [st("transfer_export"), "A chevron: opens the page that picks the parts"],
-              [st("transfer_import"), "No chevron: opens the system file picker, then the import page. A file that is not a Tasty settings file, cannot be read or is in a newer format gives an error band here, and nothing changes"],
+              [st("transfer_import"), `No chevron: opens the system file picker, then the import page. A file that is not a Tasty settings file, is damaged, is over ${LIMIT}, cannot be read or is in a newer format gives an error band here, and nothing changes`],
+              ["Reading and saving", `A progress row over the rows, once the work takes longer than motion-busy-delay. What the user has seen of the same way, out or in, goes when it starts (Results). ${EN.r("btn_cancel")} drops a file that is being read. The rows can be used meanwhile: of two picked files only the last counts, and leaving the page drops the reading. A file that is being saved has no Cancel, and is saved also when the page is left`],
+              ["Exported, but not as it is here", `The band keeps ${st("transfer_exported", "…")} as its title and says what is different: the parts left out, how many icons are missing, and the parts with a value that was changed to fit. Only the last alone is no loss, and takes the info tone`],
+              ["Writing failed", "The system makes the file before the app writes to it, so the words say that it may be incomplete. The system's own words follow in their box. The app does not delete it: it may be one the user had"],
+              ["A name that is there already", "The system picker's part: it gives the new file another name, or asks before it replaces the one the user picked. The app asks nothing, and the band names the file the picker returned"],
+              [st("transfer_unfinished_title"), `When the disk lets an import end neither way. A condition, over everything else and with no close button, until it has ended. ${EN.r("btn_try_again")} ends it, forward or back, and the band gives way to how it ended: ${st("transfer_imported")}, or ${st("transfer_failed_title")}. When it cannot, the band stays. Going back says only that the import was cancelled: a language chosen since then stays. The app tries the same at its next start and before the next import. A result of something else stands under it. When the next import first ends this one by going back, its own result says so too: ${st("transfer_earlier_cancelled")} It follows the words of that result, also when the import page is no longer open. When that import does not end either, the sentence has a band of its own under this one, as it is no part of what Try again is for`],
+              ["A result nobody saw", `The page an import, a save or a sign-out was started from shows how it ended, also when the app was in the background. When that page is no longer open, the result waits here (Results). For a warning or an error nobody has seen, and for ${st("transfer_unfinished_title")}, the row on the Settings page has the mark ${st("transfer_check")}. A success waits without a mark. The app keeps results only while it runs, except for an import that has not ended`],
               [EN.h("hub_title"), `A chevron, and at the end the account's display name or ${EN.h("hub_signed_out")}. Drawn in the Tasty Hub section`],
-              ["Results", "Bands over the rows that can be closed, as on every page. One at a time: a new result takes the place of the last"],
+              ["Results", "Bands over the rows that can be closed, as on every page. First what went out, to a file or a slot, then what came in, the newest first in each, so that neither way hides the other. A result has been seen once its band was drawn on screen with the app in front. Starting something takes away the results of the same way the user had seen when they tapped it, and no others. A new result takes the place of a success of its way, never of anything else: when several failed unseen, each has its band. A band here names its file or slot: when its words do not, a line under them does. A sign-out that waits here has a band of its own under them, and an import that has not ended has one over them"],
               ["Cancelled picker", "Nothing shows: the page is as it was"],
             ]} />
         </Spec>
@@ -223,6 +286,8 @@ export function SettingsTransferSection() {
           </Stage>
           <Views>
             <View name="transfer-export-draft" label="Keybindings has changes that are not saved"><Phone><ExportPage band={draftBand()} /></Phone></View>
+            <View name="transfer-export-not-made" label="The settings could not be put together: the picker did not open"><Phone><ExportPage band={notSaved(EN, "transfer_not_made")} /></Phone></View>
+            <View name="transfer-export-none-out" label="Every picked part has a value that cannot be saved"><Phone><ExportPage band={notSaved(EN, "transfer_none_out")} off={["language", "keybindings", "easy_controls", "key_remote"]} /></Phone></View>
             <View name="transfer-export-row-pressed" label="A row pressed"><Phone><ExportPage pressed="layouts" /></Phone></View>
             <View name="transfer-export-landscape" label="A phone on its side" wide><Phone width={800} height={360}><ExportPage /></Phone></View>
             <View name="transfer-export-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><ExportPage /></Phone></View>
@@ -235,6 +300,7 @@ export function SettingsTransferSection() {
               ["Not encrypted", `Said at the top, before anything is saved: ${st("transfer_plain")}`],
               [st("transfer_save_file"), `The save picker suggests ${file}. Then back to Import and export with a band that names the file. Not available while nothing is picked`],
               ["Too large", `Over ${LIMIT} the picker does not open. The error band says how large it is and what helps, and every row shows its size, so the large one is easy to find. The sizes stay until the page is left`],
+              ["Cannot be saved", `The settings are put together before the picker opens. When that fails, or every picked part has a value that cannot be saved, the picker does not open and the error band stands here. When only some are left out, the file is saved and the band on ${st("settings_transfer")} names them`],
               ["Changes not saved", `While Keybindings holds a draft and its part is picked: ${st("transfer_draft_export")} The saved keys are exported`],
             ]} />
         </Spec>
@@ -249,9 +315,13 @@ export function SettingsTransferSection() {
           <Stage eager variant="column" style={column}>
             <Cluster label="Nothing changes: the rows and the counts stay"><Phone><ImportPage empty="same" /></Phone></Cluster>
             <Cluster label="Nothing can be imported"><Phone><ImportPage empty="none" unused={OTHER} unread={UNREAD_ALL} /></Phone></Cluster>
-            <Cluster label="Applying failed: everything was put back"><Phone><ImportPage band={failedBand()} /></Phone></Cluster>
+            <Cluster label="Applying failed: the import was cancelled"><Phone><ImportPage band={failedBand()} /></Phone></Cluster>
           </Stage>
           <Views>
+            <View name="transfer-preview-applying" label="Applying, once it takes longer than a moment"><Phone><Applying /></Phone></View>
+            <View name="transfer-preview-updated" label="Apply tapped, but it would no longer do what the list showed: the new list"><Phone><ImportPage band={updatedBand()} /></Phone></View>
+            <View name="transfer-preview-earlier" label="An earlier import could not be ended, so this one did not start"><Phone><ImportPage band={failedBand(EN, "transfer_earlier")} /></Phone></View>
+            <View name="transfer-preview-language" label="A language the app does not have"><Phone><ImportPage parts={FRENCH(EN)} /></Phone></View>
             <View name="transfer-preview-one" label="One part left out"><Phone><ImportPage off={["easy_controls"]} /></Phone></View>
             <View name="transfer-preview-none-picked" label="None picked"><Phone><ImportPage off={PARTS} /></Phone></View>
             <View name="transfer-preview-layouts-same" label="A file with only layouts that are here already"><Phone><ImportPage empty="same" parts={[{ id: "layouts", from: ANDROID, value: st("transfer_add_none"), same: true, notes: [["muted", st("transfer_add_same", 3)]] }]} /></Phone></View>
@@ -273,6 +343,10 @@ export function SettingsTransferSection() {
               [st("transfer_unread_heading"), `Rows in place, not available, each with its reason: ${st("transfer_unknown")}, ${st("transfer_part_newer")}, or ${st("transfer_invalid")}. When the value is an icon over ${ICON_LIMIT}, the reason says that. A part the app does not know shows the name in the document, in the mono face`],
               [st("transfer_unused"), "One row, last, after a rule: how many there are at its end. A tap lists them, each with where it comes from. There can be 15, too many names for a line, and none of them can be picked"],
               ["Bar", `${EN.r("btn_cancel")}, then ${st("btn_apply")}, filled, not available while nothing is picked. Apply returns to the page the import started from with a band. Cancel and Back change nothing`],
+              ["Applying", `${st("btn_apply")} is not available from the tap on, so a second tap does nothing. Longer than motion-busy-delay, progress takes the place of the page. No Cancel, and Back does nothing: the parts change together or not at all. When the app draws itself anew for another language, the result is shown all the same`],
+              [st("transfer_updated_title"), `What the import reads is kept from when the page opened, so a change of the file or the slot makes no difference. The settings here can change, as when the language is set in the system. ${st("btn_apply")} works the picked parts out again just before anything is written. The same result is applied without a word. Another one applies nothing: the list is made anew, scrolled to its top, with a warning band that names the picked parts that differ. The checks stay, and ${st("btn_apply")} compares again. The band goes with the next tap on ${st("btn_apply")}. When the new list has nothing to change, the page is the one for that (Nothing changes), with no such band: there is nothing left to apply`],
+              ["The same result", "What is compared is what the pages show of a part: the count, each change with its value now and its value to come, the layouts that are added and how many are left out, and the notes. An icon counts by its drawing, not by the name of its file, which is new each time"],
+              ["A language the app does not have", "The language then follows the device, and a note under the row names the code in the file"],
               ["Applying failed", "The page stays with an error band and the same checks. Nothing is applied in part"],
               ["Nothing changes", `When no part has a change: ${st("transfer_same_title")} at the top in place of the summary. The rows stay with their marks and notes, so that ${st("transfer_add_none")} and how many layouts are here already can be read, and so do the parts that cannot be read or used. ${st("btn_apply")} stays, not available`],
               ["Icons that come in", "The parts carry the SVG files their buttons and floating keys use, each with how it is drawn. A file nothing uses any more after the import is deleted by the app"],
@@ -283,7 +357,7 @@ export function SettingsTransferSection() {
         <Spec id="transfer-languages" title="Import and export words in each language">
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: the page with an error, an export that is too large, an import, one from two platforms, nothing to import, nothing to change, changes, parts not used`}>
+              <Cluster key={lang} label={`${label}: the page with an error, Settings with a mark, an import that has not ended, saving, results that need reading, a list that changed, a language that is not there, applying, an export that is too large, an import, one from two platforms, nothing to import, nothing to change, changes, parts not used`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}

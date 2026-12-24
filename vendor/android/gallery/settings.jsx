@@ -32,8 +32,8 @@ const name = (tag) => <span lang={tag}>{NAME[tag]}</span>;
 const shown = (stored, t) => (stored === "system" ? t("settings_language_system") : NAME[stored] ? name(stored) : t("settings_language_missing", stored));
 
 // The Settings page: a row per page under it, then Import and export after a rule. pressed: a row's key. spare: how many
-// spare layouts there are; from 100 on, the Layout row has a warning mark.
-export function SettingsPage({ pressed, spare = 0, w = EN }) {
+// spare layouts there are; from 100 on, the Layout row has a warning mark. waiting: a warning or an error waits on Import and export.
+export function SettingsPage({ pressed, spare = 0, waiting = false, w = EN }) {
   const row = (key, rule, name = w.t(key), end) => <ListRow key={key} name={name} chevron rule={rule} pressed={pressed === key} end={end} />;
   return (
     <PageFrame title={w.t("settings_title")}>
@@ -41,7 +41,7 @@ export function SettingsPage({ pressed, spare = 0, w = EN }) {
       {row("size_title", false, w.z("size_title"), spare >= 100 && <Mark tone="warning" pressed={pressed === "size_title"}>{w.z("layout_many_mark", spare)}</Mark>)}
       {row("settings_keys")}
       {row("settings_accessibility")}
-      {row("settings_transfer", true)}
+      {row("settings_transfer", true, undefined, waiting && <Mark tone="warning" pressed={pressed === "settings_transfer"}>{w.t("transfer_check")}</Mark>)}
     </PageFrame>
   );
 }
