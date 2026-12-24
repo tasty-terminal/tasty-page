@@ -44,8 +44,8 @@ const ANDROID = { os: "android", version: "0.4.0", time: "2026-12-20 14:02" };
 export const MAC = { os: "macos", version: "0.9.1", time: "2026-12-18 09:12" };
 
 // Settings › Import and export. band: a result band over the rows. pressed: "export", "import" or "hub". account: the
-// signed-in account's display name. busy: "reading" the picked file, which can be cancelled, or "saving" one.
-export function TransferPage({ band = null, busy, account, pressed, w = EN }) {
+// signed-in account's display name. signed: "in" or "expired", when that name is empty or not known. busy: "reading" the picked file, which can be cancelled, or "saving" one.
+export function TransferPage({ band = null, busy, account, signed, pressed, w = EN }) {
   return (
     <PageFrame title={w.t("settings_transfer")}>
       {band}
@@ -54,7 +54,7 @@ export function TransferPage({ band = null, busy, account, pressed, w = EN }) {
       <ListRow name={w.t("transfer_export")} detail={w.t("transfer_export_detail")} chevron pressed={pressed === "export"} />
       <ListRow name={w.t("transfer_import")} detail={w.t("transfer_import_detail")} pressed={pressed === "import"} />
       <GroupHeading label={w.h("hub_title")} rule />
-      <ListRow name={w.h("hub_title")} detail={w.h("hub_detail")} chevron pressed={pressed === "hub"} end={<RowValue pressed={pressed === "hub"}>{account || w.h("hub_signed_out")}</RowValue>} />
+      <ListRow name={w.h("hub_title")} detail={w.h("hub_detail")} chevron pressed={pressed === "hub"} end={<RowValue pressed={pressed === "hub"}>{account || w.h({ in: "hub_signed_in", expired: "hub_expired_title" }[signed] || "hub_signed_out")}</RowValue>} />
     </PageFrame>
   );
 }
@@ -261,6 +261,9 @@ export function SettingsTransferSection() {
             <View name="transfer-not-settings" label="Not a settings file, or one of the old JSON files"><Phone><TransferPage band={fail(st("transfer_import_failed", "tasty-settings.json"), st("transfer_not_settings"))} /></Phone></View>
             <View name="transfer-newer" label="The whole file is in a newer format"><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_newer"))} /></Phone></View>
             <View name="transfer-unreadable" label="A file that can't be read"><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_unreadable"))} /></Phone></View>
+            <View name="transfer-hub-signed-in" label="Signed in to Tasty Hub, and the account's display name is empty or not known yet"><Phone><TransferPage signed="in" /></Phone></View>
+            <View name="transfer-hub-expired" label="The same, and the sign-in expired"><Phone><TransferPage signed="expired" /></Phone></View>
+            <View name="transfer-hub-long" label="A long display name"><Phone><TransferPage account="Observatory Terminal Configuration and Tooling Team of the Northern Field Stations" /></Phone></View>
             <View name="transfer-pressed" label="Import pressed"><Phone><TransferPage pressed="import" /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
@@ -274,7 +277,7 @@ export function SettingsTransferSection() {
               ["A name that is there already", "The system picker's part: it gives the new file another name, or asks before it replaces the one the user picked. The app asks nothing, and the band names the file the picker returned"],
               [st("transfer_unfinished_title"), `When the disk lets an import end neither way. A condition, over everything else and with no close button, until it has ended. ${EN.r("btn_try_again")} ends it, forward or back, and the band gives way to how it ended: ${st("transfer_imported")}, or ${st("transfer_failed_title")}. When it cannot, the band stays. Going back says only that the import was cancelled: a language chosen since then stays. The app tries the same at its next start and before the next import. A result of something else stands under it. When the next import first ends this one by going back, its own result says so too: ${st("transfer_earlier_cancelled")} It follows the words of that result, also when the import page is no longer open. When that import does not end either, the sentence has a band of its own under this one, as it is no part of what Try again is for`],
               ["A result nobody saw", `The page an import, a save or a sign-out was started from shows how it ended, also when the app was in the background. When that page is no longer open, the result waits here (Results). For a warning or an error nobody has seen, and for ${st("transfer_unfinished_title")}, the row on the Settings page has the mark ${st("transfer_check")}. A success waits without a mark. The app keeps results only while it runs, except for an import that has not ended`],
-              [EN.h("hub_title"), `A chevron, and at the end the account's display name or ${EN.h("hub_signed_out")}. Drawn in the Tasty Hub section`],
+              [EN.h("hub_title"), `A chevron, and at the end the account's display name or ${EN.h("hub_signed_out")}. When the name is empty, or not known because the Hub has not been read since the app started: ${EN.h("hub_signed_in")}, or ${EN.h("hub_expired_title")} once the app has learned that. This page does not ask the Hub for the name. Drawn in the Tasty Hub section`],
               ["Results", "Bands over the rows that can be closed, as on every page. First what went out, to a file or a slot, then what came in, the newest first in each, so that neither way hides the other. A result has been seen once its band was drawn on screen with the app in front. Starting something takes away the results of the same way the user had seen when they tapped it, and no others. A new result takes the place of a success of its way, never of anything else: when several failed unseen, each has its band. A band here names its file or slot: when its words do not, a line under them does. An import that went back when the app started has no such line, as its name is not kept. When a success nobody saw also said that an earlier import was cancelled, that sentence stays in an info band of its own under the result that takes its place. Signing out of Tasty Hub takes away what saving to a slot and clearing one ended with, also when the end comes later. An import from a slot that had begun to change this device goes on and is told, without the slot's name, as the slot was that sign-in's. A sign-out that waits here has a band of its own under them, and an import that has not ended has one over them"],
               ["Cancelled picker", "Nothing shows: the page is as it was"],
             ]} />

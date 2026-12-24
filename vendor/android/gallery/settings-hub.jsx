@@ -20,6 +20,12 @@ import { Applying, LIMIT, MAC, MixedImport, PARTS, PartRows, SIZES_OVER, SLOT_PA
 
 const EN = words();
 export const ACCOUNT = "Alex Morgan";
+// An account as the Hub names it: { name, provider }, both only shown. name can be empty; a provider the app does not know is left
+// out, which is no error. {}: the Hub has not been read since the app started or signed in, so neither is known.
+const PROVIDER = { github: "GitHub", google: "Google", naver: "Naver" };
+const NAMED = { name: ACCOUNT, provider: "github" };
+export const NAME_ONLY = { name: ACCOUNT, provider: "other" };
+export const LONG_ACCOUNT = { name: "Observatory Terminal Configuration and Tooling Team of the Northern Field Stations", provider: "google" };
 const NAMES = { android: "Android", macos: "macOS" };
 const OLD = "2026-12-11 20:45";
 
@@ -73,11 +79,12 @@ const slotList = (list, w) => list.map((n) => w.h("hub_slot", n)).join(w.lang ==
 export const failedBand = (title, { cleared, n, memory, w = EN } = {}) => <Band tone="error" title={w.h(title, n)} text={sentences([memory && w.h("hub_memory"), cleared ? w.h("hub_only_cleared", slotList(cleared, w)) : w.h("hub_nothing_changed")], w)} closable />;
 export const firstBand = (w = EN, cleared, unsure, same) => <Band tone="warning" title={w.h(same ? "hub_unsure_title" : "hub_first_title")} text={sentences([w.h(unsure ? "hub_first_unsure" : "hub_first_body"), cleared && w.h("hub_first_cleared", slotList(cleared, w))], w)} closable />;
 // expired: the sign-in ran out meanwhile. The button signs in, with the same account, and the app then checks by itself.
-const unsureText = (more, w, expired) => sentences([expired ? w.h("hub_unsure_expired", ACCOUNT, "GitHub") : w.h("hub_unsure_body"), more && w.h(`hub_unsure_${more}`)], w);
+const expiredText = ({ name, provider }, w) => (!name ? w.h("hub_unsure_expired_same") : PROVIDER[provider] ? w.h("hub_unsure_expired", name, PROVIDER[provider]) : w.h("hub_unsure_expired_name", name));
+const unsureText = (more, w, expired, account = NAMED) => sentences([expired ? expiredText(account, w) : w.h("hub_unsure_body"), more && w.h(`hub_unsure_${more}`)], w);
 export const unsureBand = (more, w = EN, expired) => <Band tone="warning" title={w.h("hub_unsure_title")} text={unsureText(more, w, expired)} actions={<FrameButton label={w.h(expired ? "hub_sign_in" : "hub_check_again")} primary={expired} />} />;
 export const otherBand = (w = EN) => <Band tone="warning" title={w.h("hub_failed_title")} text={w.h("hub_unsure_other")} closable />;
-export const Unsure = ({ title, more, expired = false, band = null, w = EN }) => (
-  <PageFrame title={title}>{band}<Replace tone="warning" title={w.h("hub_unsure_title")} body={unsureText(more, w, expired)} actions={<FrameButton block primary label={w.h(expired ? "hub_sign_in" : "hub_check_again")} />} /></PageFrame>
+export const Unsure = ({ title, more, expired = false, account, band = null, w = EN }) => (
+  <PageFrame title={title}>{band}<Replace tone="warning" title={w.h("hub_unsure_title")} body={unsureText(more, w, expired, account)} actions={<FrameButton block primary label={w.h(expired ? "hub_sign_in" : "hub_check_again")} />} /></PageFrame>
 );
 const offline = (w) => <Band tone="error" title={w.h("hub_offline_title")} text={w.h("hub_offline_body")} actions={retry(w)} />;
 export const expired = (w = EN) => <Band tone="warning" title={w.h("hub_expired_title")} text={w.h("hub_expired_body")} actions={<FrameButton label={w.h("hub_sign_in")} primary />} />;
@@ -128,10 +135,13 @@ const SignIn = ({ back = false, w = EN }) => (
 // result or a condition. refuse: no slot is loaded, because the key state the Hub gave is older than the one this device
 // remembers ("stale"), is gone ("missing"), or is the same one but says the passphrase is off ("claim"), or cannot be read
 // because it is in a newer format ("newer") or makes no sense ("bad").
+// account: not known by default while no slot was ever read.
 // pressed: "device", "slot-<n>", "pass", "out", "forget" or "reset".
-export function HubPage({ slots = SLOTS, lock = false, unset = false, held = false, device = "Pixel 9", band = null, refuse, pressed, w = EN }) {
+export function HubPage({ slots = SLOTS, lock = false, unset = false, held = false, account, device = "Pixel 9", band = null, refuse, pressed, w = EN }) {
   // Only what the Hub's data says for certain is shown: no value while it is loading, not loaded, refused or not confirmed.
-  const mode = refuse || held || slots.every((s) => s.state === "loading" || s.state === "failed") ? null : unset ? "unset" : lock ? "on" : "off";
+  const unread = slots.every((s) => s.state === "loading" || s.state === "failed");
+  const { name, provider } = account || (unread ? {} : NAMED);
+  const mode = refuse || held || unread ? null : unset ? "unset" : lock ? "on" : "off";
   const off = Boolean(refuse) || held;
   const value = mode && (mode === "unset" ? w.h("hub_pass_unset") : w.t(`value_${mode}`));
   return (
@@ -146,7 +156,7 @@ export function HubPage({ slots = SLOTS, lock = false, unset = false, held = fal
       {slots.map((s) => <SlotRow key={s.n} s={off ? { n: s.n } : s} disabled={off} pressed={pressed === `slot-${s.n}`} w={w} />)}
       <ListRow name={w.h("hub_pass")} detail={mode === "on" || mode === "unset" ? w.h(`hub_pass_${mode}_detail`) : undefined} chevron rule disabled={!mode} pressed={pressed === "pass"} end={value && <RowValue pressed={pressed === "pass"}>{value}</RowValue>} />
       <GroupHeading label={w.h("hub_account_heading")} rule />
-      <ListRow name={ACCOUNT} detail={w.h("hub_with", "GitHub")} />
+      <ListRow name={name || w.h("hub_account_unnamed")} detail={PROVIDER[provider] && w.h("hub_with", PROVIDER[provider])} />
       <ListRow name={w.h("hub_device")} pressed={pressed === "device"} end={<RowValue pressed={pressed === "device"}>{device || w.t("compare_none")}</RowValue>} />
       <ListRow name={w.h("hub_sign_out")} rule disabled={held} pressed={pressed === "out"} />
     </PageFrame>
@@ -374,6 +384,10 @@ function Frames({ lang }) {
       <ClearSlot s={locked(WORK)} w={w} />
       <Phone lang={lang}><SlotPage band={failedBand("hub_clear_failed", { n: 1, w })} w={w} /></Phone>
       <Phone lang={lang}><Unsure title={slotName(WORK, w)} w={w} /></Phone>
+      <Phone lang={lang}><Unsure title={slotName(WORK, w)} expired account={NAME_ONLY} w={w} /></Phone>
+      <Phone lang={lang}><Unsure title={slotName(WORK, w)} expired account={{}} w={w} /></Phone>
+      <Phone lang={lang}><TransferPage signed="in" w={w} /></Phone>
+      <Phone lang={lang}><TransferPage signed="expired" w={w} /></Phone>
       <Phone lang={lang}><SlotPage band={unsureSame(w, "hub_clear_unsure_title", 1)} w={w} /></Phone>
       <Phone lang={lang}><TransferPage account={ACCOUNT} band={clearWaits(w)} w={w} /></Phone>
       <Phone lang={lang}><SavePage band={unsureSame(w)} w={w} /></Phone>
@@ -461,6 +475,10 @@ export function SettingsHubSection() {
             <View name="hub-unreadable" label="An answer that cannot be read"><Phone><HubPage lock slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={unreadable(w)} /></Phone></View>
             <View name="hub-busy" label="Too many requests"><Phone><HubPage lock slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={busy(w)} /></Phone></View>
             <View name="hub-expired" label="Sign-in expired"><Phone><HubPage lock band={expired()} /></Phone></View>
+            <View name="hub-expired-unread" label="The same, and nothing was read since the app started, so the account's name is not known"><Phone><HubPage slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={expired()} /></Phone></View>
+            <View name="hub-account-name-only" label="A sign-in service the app does not know"><Phone><HubPage lock account={NAME_ONLY} /></Phone></View>
+            <View name="hub-account-no-name" label="An account without a display name"><Phone><HubPage lock account={{ name: "", provider: "naver" }} /></Phone></View>
+            <View name="hub-account-long" label="A long display name"><Phone><HubPage lock account={LONG_ACCOUNT} /></Phone></View>
             <View name="hub-slot-pressed" label="A slot pressed"><Phone><HubPage lock pressed="slot-1" /></Phone></View>
             <View name="hub-sign-out-wait" label={`${h("hub_sign_out")} tapped in the question, once it takes longer than a moment`}><SignOut state="wait" /></View>
             <View name="hub-sign-out-failed" label="The device could not delete the sign-in or the key"><SignOut state="failed" /></View>
@@ -480,7 +498,7 @@ export function SettingsHubSection() {
               [h("hub_plain_title"), "A warning band for as long as the passphrase is off, here and on the page that saves. It has no button: the row for the passphrase is on this page, and nothing asks again when it is left off"],
               [h("hub_pass"), `Whether the slots are encrypted can be told here whenever the Hub has said it. On: the value On and the line ${h("hub_pass_on_detail")}, also on a device that has no key yet. Off: the value Off and the band over the slots. An account with nothing saved is neither: ${h("hub_pass_unset")} and ${h("hub_pass_unset_detail")}. No value while the page is loading, was not loaded or was refused. The row has a chevron to its page (Hub passphrase and recovery key)`],
               ["Changed on another device", "Turned off there, or every slot cleared there: the key state is newer and the passphrase is off in it. It is the same account, so it is taken as the user's own doing. Nothing is asked and nothing marks the change: the device forgets its key, remembers the newer state, reads the slots, and the page is the ordinary one with the passphrase off. Turned on or changed there, or given a new recovery key, the slots are locked until the passphrase in use is entered"],
-              ["Account", "The display name, and the service it signed in with. No e-mail address, as a screen can be shared. Not a target"],
+              ["Account", "The display name, and the service it signed in with. No e-mail address: the app does not get one. Not a target. The name is cut at its end. A service the app does not know has no line, and is no error. Without a name the row says " + h("hub_account_unnamed") + ". So it does, without a service, until the Hub has answered for the first time since the app started or signed in, also when that failed or the sign-in expired; a later load keeps the name. Name and service are only shown: two accounts can have the same name, so the app tells accounts apart by their id"],
               [h("hub_device"), "Starts as the phone's model name, without the characters the Hub does not take, at most 64 characters, and may be empty; then a slot is saved with the platform alone. Not put into an exported file. A change goes into later saves; the name sent at the last sign-in stays on the Hub. Spaces at the ends (Unicode Zs) are cut off without a word, and nothing else is: a tab or a line separator there is not taken either. Control characters, line and paragraph separators and characters that change the text direction are not taken: the reason stands under the field, before the one about the length, and Save is not available"],
               [h("hub_sign_out"), "Last, after a rule. Asks once. The device deletes the sign-in and its key, so the passphrase is asked for after the next sign-in. The passphrase itself is never kept. What the device remembers of how new the account's data was stays, so signing out and in again is no way past a refusal. After the sign-in expired the row stays and works: the sign-in is gone already, so only the key is deleted, the Hub is not asked and no band says that a connection may be left. While a change of the passphrase, of the recovery key or of all three slots is not known the row cannot be tapped, as signing out would drop what is needed to check it. A save or a clear that is not known does not hold it"],
               ["While signing out", `Both buttons are off from the tap on, and Back and a tap outside do nothing. The device first deletes the key and then the sign-in. Only when both are gone is it signed out, and then it tells the Hub and waits up to 5 seconds. Longer than motion-busy-delay, the popup shows progress. It goes on while the app is in the background. When the app is closed meanwhile, nothing is said later: the device is signed out`],
