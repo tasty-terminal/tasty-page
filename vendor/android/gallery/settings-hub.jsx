@@ -11,12 +11,12 @@ import { ListPopupRow } from "../parts/list-popup.jsx";
 import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
 import { Mark } from "../parts/mark.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
-import { ProgressBlock, ProgressRow } from "../parts/progress.jsx";
+import { ProgressBar, ProgressBlock, ProgressRow } from "../parts/progress.jsx";
 import { Prose, SpecTable } from "./kit.jsx";
 import { TextBlock, words } from "./keybindings.jsx";
 import { KEYBOARD_PORTRAIT } from "./popup-menu.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
-import { LIMIT, MAC, MixedImport, PARTS, PartRows, SIZES_OVER, SLOT_PARTS, draftBand, origin, overBand, partList, partName, sentences } from "./settings-transfer.jsx";
+import { Applying, LIMIT, MAC, MixedImport, PARTS, PartRows, SIZES_OVER, SLOT_PARTS, draftBand, origin, outBand, overBand, partList, partName, sentences, TransferPage, updatedBand } from "./settings-transfer.jsx";
 
 const EN = words();
 export const ACCOUNT = "Alex Morgan";
@@ -34,6 +34,8 @@ const NEWER = { n: 1, state: "newer", saved: { time: OLD } };
 const DAMAGED = { n: 1, state: "damaged", saved: { time: OLD } };
 const CLEAR = [1, 2, 3].map((n) => ({ n, state: "empty" }));
 const OLDER = { n: 2, state: "older", saved: { time: OLD } };
+// The same after a save that had to leave the layouts out.
+const PARTLY_SAVED = { ...PHONE_SLOT, parts: PHONE_SLOT.parts.filter(([id]) => id !== "layouts") };
 export const SLOTS = [WORK, PHONE_SLOT, EMPTY];
 // What a device without the key knows: the number and the time.
 const locked = (s) => (s.state === "empty" ? s : { n: s.n, state: "locked", saved: { time: s.saved.time } });
@@ -141,7 +143,19 @@ function DeviceName({ value = "Pixel 9", state, out = false, w = EN }) {
 const Ask = ({ w, title, page, ok, children }) => (
   <OverPage lang={w.lang} title={title} page={page} actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={ok} primary /></>}>{children}</OverPage>
 );
-const SignOut = ({ w = EN }) => <Ask w={w} title={w.h("hub_sign_out_title")} ok={w.h("hub_sign_out")} page={<HubPage lock pressed="out" w={w} />}><ConfirmBody text={w.h("hub_sign_out_body")} /></Ask>;
+// state: "wait" while the device deletes the sign-in and the key and the Hub is told, "failed" when the device could not delete one.
+function SignOut({ state, w = EN }) {
+  const wait = state === "wait";
+  return (
+    <OverPage lang={w.lang} title={w.h(state === "failed" ? "hub_sign_out_failed" : "hub_sign_out_title")} page={<HubPage lock pressed="out" w={w} />}
+      actions={<><PopupButton label={w.r("btn_cancel")} disabled={wait} /><PopupButton label={state === "failed" ? w.r("btn_try_again") : w.h("hub_sign_out")} primary disabled={wait} /></>}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+        <ConfirmBody text={w.h(state === "failed" ? "hub_sign_out_failed_body" : "hub_sign_out_body")} />
+        {wait && <div role="status" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><Reason>{w.h("hub_signing_out")}</Reason><ProgressBar /></div>}
+      </div>
+    </OverPage>
+  );
+}
 // The question before this device's record of the account is deleted: what can be wrong, and what happens. Cancel is the
 // filled button, as staying is the safe way. plain: what the device would take is not encrypted, which is then said as a
 // fact. none: the Hub has no key state for the account, so there is nothing to take and no risk to name. page: where it was asked from.
@@ -269,6 +283,9 @@ const Saving = ({ check = false, w = EN }) => (
   </PageFrame>
 );
 const Got = (props) => <MixedImport title={(props.w || EN).h("hub_get_title", 1)} from={slotName(WORK, props.w)} unread={[]} unused={["general", "theme"]} parts={SLOT_PARTS(props.w || EN)} {...props} />;
+// Signing out failed after the page was left. Its button opens the Tasty Hub page with the question, under way again.
+const signOutFailed = (w = EN) => <Band tone="error" title={w.h("hub_sign_out_failed")} text={w.h("hub_sign_out_failed_body")} actions={<FrameButton label={w.r("btn_try_again")} />} closable />;
+const noneOut = (w) => <Band tone="error" text={sentences([w.t("transfer_none_out"), w.h("hub_not_saved")], w)} closable />;
 const Clearing = ({ w = EN }) => <PageFrame title={slotName(WORK, w)}><ProgressBlock title={w.h("hub_clearing", 1)} /></PageFrame>;
 
 // The length-sensitive spots in one language.
@@ -292,6 +309,12 @@ function Frames({ lang }) {
       <Phone lang={lang}><HubPage lock slots={SLOTS.map(locked)} band={done(w.h("hub_forget_done"))} w={w} /></Phone>
       <DeviceName w={w} />
       <SignOut w={w} />
+      <SignOut state="wait" w={w} />
+      <SignOut state="failed" w={w} />
+      <Phone lang={lang}><TransferPage account={ACCOUNT} band={signOutFailed(w)} w={w} /></Phone>
+      <Phone lang={lang}><SlotPage s={PARTLY_SAVED} band={outBand(w.h("hub_saved", 2), { parts: ["layouts"], icons: 2, changed: ["key_remote"], w })} w={w} /></Phone>
+      <Phone lang={lang}><SavePage off={PARTS.filter((id) => id !== "layouts")} band={noneOut(w)} w={w} /></Phone>
+      <Phone lang={lang}><Got band={updatedBand(w, ["keybindings"])} w={w} /></Phone>
       <Phone lang={lang}><SignedOut band={leftBand(w)} w={w} /></Phone>
       <Phone lang={lang}><SlotPage s={OLDER} w={w} /></Phone>
       <Phone lang={lang}><SlotPage s={locked(WORK)} w={w} /></Phone>
@@ -368,6 +391,9 @@ export function SettingsHubSection() {
             <View name="hub-unreadable" label="An answer that cannot be read"><Phone><HubPage lock slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={unreadable(w)} /></Phone></View>
             <View name="hub-expired" label="Sign-in expired"><Phone><HubPage lock band={expired()} /></Phone></View>
             <View name="hub-slot-pressed" label="A slot pressed"><Phone><HubPage lock pressed="slot-1" /></Phone></View>
+            <View name="hub-sign-out-wait" label={`${h("hub_sign_out")} tapped in the question, once it takes longer than a moment`}><SignOut state="wait" /></View>
+            <View name="hub-sign-out-failed" label="The device could not delete the sign-in or the key"><SignOut state="failed" /></View>
+            <View name="hub-sign-out-failed-later" label="The same, when the Tasty Hub page was no longer open: it waits on Import and export"><Phone><TransferPage account={ACCOUNT} band={signOutFailed()} /></Phone></View>
             <View name="hub-device-none" label="No device name"><Phone><HubPage lock device="" /></Phone></View>
             <View name="hub-device-long" label="A device name over 64 characters"><DeviceName state="long" /></View>
             <View name="hub-page-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><HubPage lock /></Phone></View>
@@ -385,6 +411,8 @@ export function SettingsHubSection() {
               ["Account", "The display name, and the service it signed in with. No e-mail address, as a screen can be shared. Not a target"],
               [h("hub_device"), "Starts as the phone's model name, at most 64 characters, and may be empty; then a slot is saved with the platform alone. Not put into an exported file. A change goes into later saves; the name sent at the last sign-in stays on the Hub"],
               [h("hub_sign_out"), "Last, after a rule. Asks once. The device deletes the sign-in and its key, so the passphrase is asked for after the next sign-in. The passphrase itself is never kept. What the device remembers of how new the account's data was stays, so signing out and in again is no way past a refusal"],
+              ["While signing out", `Both buttons are off from the tap on, and Back and a tap outside do nothing. The device first deletes the key and then the sign-in. Only when both are gone is it signed out, and then it tells the Hub and waits up to 5 seconds. Longer than motion-busy-delay, the popup shows progress. It goes on while the app is in the background. When the app is closed meanwhile, nothing is said later: the device is signed out`],
+              [h("hub_sign_out_failed"), `When the device cannot delete the key or the sign-in. The popup stays with the reason, and the Hub is not told, so the sign-in still works and the words are true. ${w.r("btn_try_again")} starts from the beginning. ${w.r("btn_cancel")} goes back to the page, signed in. When only the key was deleted, the slots are locked until the passphrase is entered. A key or a sign-in that is not there counts as deleted. When the Tasty Hub page is no longer open, Import and export has the same words in a band with ${w.r("btn_try_again")}, which opens the Tasty Hub page with the question under way again, and a close button`],
               [h("hub_sign_out_left_title"), `Signing out also tells the Hub to end the connection. When the Hub answers with an error or cannot be reached, the device is signed out all the same: the sign-in and the key are deleted, and the signed-out page has a warning band that can be closed. It says that the connection may still be there and where to end it (hub-sign-out-left, in Signing in). The app does not try again, as it has nothing left to try with. When the Hub ended the connection, or answers that it was ended before, there is no band`],
               [h("hub_unreadable_title"), `An answer the app cannot read, as one that contradicts itself: the same band as with no network, with words of its own, as the network is not the cause, and ${w.r("btn_try_again")}`],
               [h("hub_expired_title"), "A band with the button on the page where it was noticed. After signing in, that page is back as it was, with what was picked on it"],
@@ -414,11 +442,13 @@ export function SettingsHubSection() {
             <View name="hub-slot-clear-first" label="Another device saved to it first: the newer contents, not cleared"><Phone><SlotPage s={{ ...WORK, saved: { os: "macos", time: "2026-12-23 08:30", device: "studio-mac" } }} band={<Band tone="warning" title={h("hub_conflict_title")} text={h("hub_first_body")} closable />} /></Phone></View>
             <View name="hub-slot-clear-unsure" label="Nobody can tell whether it was cleared"><Phone><Unsure title={slotName(WORK)} /></Phone></View>
             <View name="hub-slot-cleared" label="Cleared"><Phone><SlotPage s={{ ...EMPTY, n: 1 }} band={done(h("hub_cleared", 1))} /></Phone></View>
+            <View name="hub-slot-get-applying" label="Applying what the slot holds"><Phone><Applying title={h("hub_get_title", 1)} from={slotName(WORK)} /></Phone></View>
+            <View name="hub-slot-get-updated" label="Apply tapped, but it would no longer do what the list showed: the new list"><Phone><Got band={updatedBand(EN, ["keybindings"])} /></Phone></View>
             <View name="hub-slot-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SlotPage /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              [h("hub_get"), "First, a chevron. The same import page as for a file, with the slot on the second line, the same checks, notes and Apply. Apply returns here with a band"],
+              [h("hub_get"), "First, a chevron. The same import page as for a file, with the slot on the second line, the same checks, notes and Apply, and the same words when an import is not applied: none of them speaks of a file. Apply returns here with a band. When an import ends neither way, Import and export opens with its band"],
               [h("hub_save_here"), "A chevron to the page that picks what to save. On an empty slot it is the one button"],
               ["What is in it", "When it was last saved and from where, then every part with its own origin, as each may come from another platform. The rows are read, not tapped"],
               [h("hub_clear"), "Last, after a rule. Asks once. The slot's name goes too. Also on a slot this device cannot read, where the question says that first"],
@@ -510,6 +540,8 @@ export function SettingsHubSection() {
             <View name="hub-save-unsure" label="Nobody can tell whether it was saved"><Phone><Unsure title={h("hub_save_title", 1)} /></Phone></View>
             <View name="hub-saved" label="Saved"><Phone><SlotPage s={PHONE_SLOT} band={done(h("hub_saved", 2))} /></Phone></View>
             <View name="hub-not-saved" label="Not saved"><Phone><SavePage band={<Band tone="error" text={h("hub_not_saved")} closable />} /></Phone></View>
+            <View name="hub-saved-out" label="Saved, with a part and two icons left out and values changed"><Phone><SlotPage s={PARTLY_SAVED} band={outBand(h("hub_saved", 2), { parts: ["layouts"], icons: 2, changed: ["key_remote"] })} /></Phone></View>
+            <View name="hub-save-none-out" label="Every picked part has a value that cannot be saved"><Phone><SavePage off={PARTS.filter((id) => id !== "layouts")} band={noneOut(w)} /></Phone></View>
             <View name="hub-save-offline" label="No network"><Phone><SavePage band={offline(w)} /></Phone></View>
             <View name="hub-save-expired" label="Sign-in expired"><Phone><SavePage band={expired()} /></Phone></View>
             <View name="hub-save-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SavePage /></Phone></View>
@@ -525,6 +557,7 @@ export function SettingsHubSection() {
               ["A part with no name here", "The name in the document, as on the import page"],
               ["Another device was first", "Not a second question: the page is shown again with a band, the slot's new contents and the same choices. Save then asks about what the slot would lose now"],
               ["Saving", `With ${w.r("btn_cancel")}. When the answer does not arrive the app asks the Hub, and that has no Cancel. Saved and not saved are only said when the Hub has shown it. When that fails too, ${h("hub_unsure_title")} and ${h("hub_check_again")}; nothing is sent again by itself`],
+              ["Cannot be saved", "What is saved is put together before the question. A part with a value that cannot be saved is left out: it counts as not picked for what the slot loses, and the band after the save names it. When every picked part is left out, nothing is sent and the error band stands here"],
               ["Too large", `Over ${LIMIT} for the whole slot, with what stays in it. As on the export page: the band, and every row's size. When ${h("hub_way_over")} keeps parts in the slot, the band also says that they count and that ${h("hub_way_new")} leaves them out`],
               ["Width of the question", "Up to android-popup-wide-width, so that it stays short on a phone on its side"],
             ]} />
