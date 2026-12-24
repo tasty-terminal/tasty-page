@@ -1,4 +1,4 @@
-<!-- source-hash: 559ddf31b53f -->
+<!-- source-hash: 6ea6f9115521 -->
 # Settings
 
 Tasty’s shell, fonts, language, and other preferences can be configured in the settings window or by editing `~/.tasty/config.toml` directly. Keybindings and themes have their own guides.
@@ -280,6 +280,8 @@ General settings are stored in this file. Handler tables, theme files, and other
 
 In `[agent]`, `budget_cpu_millicores` sets the CPU budget in millicores and `budget_memory_mib` sets the memory budget in MiB. Use integers and omit a key to leave that resource unlimited. Set the usage for one session in `cpu_millicores` and `memory_mib` under `[agent.budget_sessions.claude]` or `[agent.budget_sessions.codex]`. Unspecified amounts count as 0. Changes made in the file take effect when Tasty restarts.
 
+`[network]` stores the values used when Tasty on several computers forms a network to share work. `role` is this computer's role: `master` (chooses the computers that run tasks), `hub` (has more computers below it), or `leaf` (only answers requests it receives). The default is `leaf`. `labels` lists this computer's labels, which are used to choose the computer that runs a task. You can also change these values with `tasty tool network role` and `tasty tool network labels set`.
+
 In `[performance]`, `output_redraw_fps` (**Output frame rate**) caps screen redraws caused by terminal output per second and defaults to 30. `input_redraw_fps` (**Input frame rate**) caps redraws caused by user input, such as keys and mouse actions, per second and defaults to 60. Echo output returned to the same terminal immediately after input also follows the input cap. The first input after the screen has been idle redraws immediately without waiting.
 
 Both keys accept `15`, `30`, `60`, `120`, `144`, `240`, or `-1`. With `-1` (**Match monitor**), there is no separate redraw cap per second. If a saved value exceeds the refresh rate of the monitor the window is on, the value stays unchanged and the actual redraw rate is capped at that monitor’s refresh rate. Values outside this list fall back to each key’s default when the file is read.
@@ -357,6 +359,10 @@ max_mb = 500
 [remote_attach]
 reconnect_timeout_secs = 300     # reconnect window in seconds, 0–3600; 0 disables automatic reconnecting
 heartbeat_timeout_secs = 30      # seconds of peer silence before disconnecting, 10-600, applies to new connections
+
+[network]
+role = "leaf"                    # "master" | "hub" | "leaf" — this computer's role
+labels = []                      # 1-64 characters: lowercase letters, digits, _, -, .
 
 [webhook]
 allow_external = false           # true = also accept webhook calls from other computers (from the next start)

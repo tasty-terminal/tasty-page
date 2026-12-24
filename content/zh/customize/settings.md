@@ -1,4 +1,4 @@
-<!-- source-hash: 559ddf31b53f -->
+<!-- source-hash: 6ea6f9115521 -->
 # 设置
 
 Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接编辑 `~/.tasty/config.toml` 进行配置。按键绑定和主题在各自的指南中详细说明。
@@ -270,6 +270,8 @@ title = "내 클립보드"
 
 `[agent]` 中的 `budget_cpu_millicores` 设置 CPU 预算（毫核），`budget_memory_mib` 设置内存预算（MiB）。使用整数设置，省略某个键表示该资源无限制。在 `[agent.budget_sessions.claude]` 或 `[agent.budget_sessions.codex]` 的 `cpu_millicores` 和 `memory_mib` 中设置单个会话的用量。未指定的用量按 0 计。在文件中修改的值会在 Tasty 重启后生效。
 
+`[network]` 保存将多台计算机上的 Tasty 组成网络来分担任务时使用的值。`role` 是本机的角色，可以是 `master`（选择运行任务的计算机）、`hub`（下级还有其他计算机）或 `leaf`（只响应收到的请求），默认值为 `leaf`。`labels` 是本机的标签，用于选择运行任务的计算机。这两个值也可以使用 `tasty tool network role` 和 `tasty tool network labels set` 更改。
+
 `[performance]` 中的 `output_redraw_fps`（**输出帧率** <!-- en: Output frame rate -->）是终端输出引起的屏幕重绘每秒上限，默认值为 30。`input_redraw_fps`（**输入帧率** <!-- en: Input frame rate -->）是按键、鼠标等用户输入引起的重绘每秒上限，默认值为 60。输入后立即返回同一终端的回显输出也遵循输入侧的上限。屏幕停止更新后的首次输入会立即重绘，无需等待。
 
 两个键均可设为 `15`、`30`、`60`、`120`、`144`、`240` 或 `-1`。`-1` 对应 **匹配显示器** <!-- en: Match monitor -->，无需另设每秒重绘上限。即使保存的值高于窗口所在显示器的刷新率，该值也会保留，实际重绘频率以该显示器的刷新率为上限。读取文件时，此列表以外的值会恢复为各键的默认值。
@@ -347,6 +349,10 @@ max_mb = 500
 [remote_attach]
 reconnect_timeout_secs = 300     # 重新连接尝试时长（秒），0~3600，0 禁用自动重新连接
 heartbeat_timeout_secs = 30      # 对端无响应时等待至断开的时间(秒), 10~600, 从新连接开始生效
+
+[network]
+role = "leaf"                    # "master" | "hub" | "leaf" — 本机的角色
+labels = []                      # 1～64 个字符，可用小写字母、数字、_、-、.
 
 [webhook]
 allow_external = false           # true 时也接受其他计算机的 Webhook 调用(从下次启动开始)

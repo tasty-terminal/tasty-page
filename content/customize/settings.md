@@ -270,6 +270,8 @@ title = "내 클립보드"
 
 `[agent]`에서 `budget_cpu_millicores`는 CPU 예산(밀리코어), `budget_memory_mib`는 메모리 예산(MiB)입니다. 정수로 적으며, 키를 생략하면 해당 자원의 제한이 없습니다. 세션 하나의 사용량은 `[agent.budget_sessions.claude]`나 `[agent.budget_sessions.codex]`의 `cpu_millicores`와 `memory_mib`에 적습니다. 지정하지 않은 사용량은 0으로 계산합니다. 파일에서 바꾼 값은 Tasty를 다시 시작할 때 적용됩니다.
 
+`[network]`에는 여러 컴퓨터의 Tasty를 네트워크로 묶어 작업을 나눌 때 쓰는 값이 저장됩니다. `role`은 이 컴퓨터의 역할이며 `master`(작업을 실행할 컴퓨터를 고름), `hub`(아래에 다른 컴퓨터가 더 있음), `leaf`(받은 요청에 답하기만 함) 중 하나입니다. 기본값은 `leaf`입니다. `labels`는 작업을 실행할 컴퓨터를 고를 때 쓰는 이 컴퓨터의 라벨입니다. 두 값은 `tasty tool network role`과 `tasty tool network labels set`으로도 바꿀 수 있습니다.
+
 **출력 프레임 레이트** <!-- en: Output frame rate --> 에 해당하는 `[performance]`의 `output_redraw_fps`는 터미널 출력이 일으키는 화면 다시 그리기의 초당 상한이며 기본값은 30입니다. **입력 프레임 레이트** <!-- en: Input frame rate --> 에 해당하는 `input_redraw_fps`는 키·마우스 등 사용자 입력이 일으키는 다시 그리기의 초당 상한이며 기본값은 60입니다. 입력 직후 같은 터미널에 돌아온 에코 출력도 입력 쪽 상한을 따릅니다. 쉬던 화면의 첫 입력은 기다리지 않고 바로 그립니다.
 
 두 키에 쓸 수 있는 값은 `15`, `30`, `60`, `120`, `144`, `240`, `-1`입니다. `-1`은 **모니터에 맞춤** <!-- en: Match monitor --> 에 해당하며 별도의 초당 상한을 두지 않습니다. 저장한 값이 윈도우가 있는 모니터의 주사율보다 높아도 값은 그대로 유지되며, 실제로 그리는 빈도는 그 모니터의 주사율까지만 올라갑니다. 이 목록에 없는 값은 파일을 읽을 때 각 키의 기본값으로 바뀝니다.
@@ -347,6 +349,10 @@ max_mb = 500
 [remote_attach]
 reconnect_timeout_secs = 300     # 재연결 시도 시간(초), 0~3600, 0이면 자동 재연결 끔
 heartbeat_timeout_secs = 30      # 상대 응답 없이 기다리다 끊는 시간(초), 10~600, 새 연결부터 적용
+
+[network]
+role = "leaf"                    # "master" | "hub" | "leaf" — 이 컴퓨터의 역할
+labels = []                      # 소문자·숫자·_·-·.로 된 1~64자
 
 [webhook]
 allow_external = false           # true 면 다른 컴퓨터의 웹훅 호출도 받음(다음 시작부터)
