@@ -72,11 +72,15 @@ const retry = (w) => <FrameButton label={w.r("btn_try_again")} />;
 const busy = (w) => <Band tone="error" title={w.h("hub_busy_title")} text={w.h("hub_busy_body")} actions={retry(w)} />;
 const unreadable = (w) => <Band tone="error" title={w.h("hub_unreadable_title")} text={w.h("hub_unreadable_body")} actions={retry(w)} />;
 // How a change of the Hub ends when it was not made, or when nobody can tell. failedBand: certain that nothing changed; cleared:
-// the numbers of the damaged slots that had been cleared first; memory: the device could not give the memory the passphrase needs. firstBand: the state changed in the meantime, over the page with the latest state; unsure: a
+// the numbers of the damaged slots that had been cleared first; newer: the numbers of the slots that only a newer version can open, which stopped it before anything was sent; memory: the device could not give the memory the passphrase needs. firstBand: the state changed in the meantime, over the page with the latest state; unsure: a
 // try before it had no certain answer, so the change may have been made and the words do not say that it was not. unsureBand:
 // no answer, and the check failed too; more: "key" (a new recovery key replaces an old one), "key_first" (there is no old one) or "reset", what else has to be known then.
 const slotList = (list, w) => list.map((n) => w.h("hub_slot", n)).join(w.lang === "ja" || w.lang === "zh-Hans" ? "、" : ", ");
-export const failedBand = (title, { cleared, n, memory, w = EN } = {}) => <Band tone="error" title={w.h(title, n)} text={sentences([memory && w.h("hub_memory"), cleared ? w.h("hub_only_cleared", slotList(cleared, w)) : w.h("hub_nothing_changed")], w)} closable />;
+const failedText = ({ cleared, newer, w }) => {
+  if (newer) return cleared ? w.h("hub_stopped_newer_cleared", slotList(newer, w), slotList(cleared, w)) : w.h("hub_stopped_newer", slotList(newer, w));
+  return cleared ? w.h("hub_only_cleared", slotList(cleared, w)) : w.h("hub_nothing_changed");
+};
+export const failedBand = (title, { cleared, newer, n, memory, w = EN } = {}) => <Band tone="error" title={w.h(title, n)} text={sentences([memory && w.h("hub_memory"), failedText({ cleared, newer, w })], w)} closable />;
 export const firstBand = (w = EN, cleared, unsure, same) => <Band tone="warning" title={w.h(same ? "hub_unsure_title" : "hub_first_title")} text={sentences([w.h(unsure ? "hub_first_unsure" : "hub_first_body"), cleared && w.h("hub_first_cleared", slotList(cleared, w))], w)} closable />;
 // expired: the sign-in ran out meanwhile. The button signs in, with the same account, and the app then checks by itself.
 const expiredText = ({ name, provider }, w) => (!name ? w.h("hub_unsure_expired_same") : PROVIDER[provider] ? w.h("hub_unsure_expired", name, PROVIDER[provider]) : w.h("hub_unsure_expired_name", name));

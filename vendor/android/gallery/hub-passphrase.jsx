@@ -173,6 +173,8 @@ function Frames({ lang }) {
       <Phone lang={lang}><HubPage lock slots={[{ ...EMPTY, n: 1 }, { ...EMPTY, n: 2 }, { ...SLOTS[1], n: 3 }]} band={firstBand(w, [1, 2], true)} w={w} /></Phone>
       <Phone lang={lang}><HubPage band={firstBand(w, null, true, true)} w={w} /></Phone>
       <Phone lang={lang}><ChangePass band={failedBand("hub_change_failed", { memory: true, w })} w={w} /></Phone>
+      <Phone lang={lang}><ChangePass band={failedBand("hub_change_failed", { newer: [2, 3], w })} w={w} /></Phone>
+      <Phone lang={lang}><NewKey band={failedBand("hub_key_failed", { newer: [3], cleared: [1, 2], w })} w={w} /></Phone>
       <Phone lang={lang}><Unsure title={w.h("hub_key_new")} more="key" w={w} /></Phone>
       <Phone lang={lang}><HubPage held band={unsureBand("reset", w)} w={w} /></Phone>
       <Phone lang={lang}><Unsure title={w.h("hub_key_new")} more="key" expired band={otherBand(w)} w={w} /></Phone>
@@ -321,6 +323,11 @@ export function HubPassphraseSection() {
             <View name="hub-first-unsure" label="Turning it off had no answer, and what is there now is neither what was sent nor what was there: the change may have been made"><Phone><HubPage band={firstBand(EN, null, true)} /></Phone></View>
             <View name="hub-first-same" label="A change had no answer, and what is there now is still the state from before"><Phone><HubPage band={firstBand(EN, null, true, true)} /></Phone></View>
             <View name="hub-result-memory" label="Not enough free memory for the passphrase: nothing was sent"><Phone><ChangePass band={failedBand("hub_change_failed", { memory: true })} /></Phone></View>
+            <View name="hub-set-newer" label="Setting stopped: only a newer version can open one slot"><Phone><SetPass state="ready" band={failedBand("hub_set_failed", { newer: [3] })} /></Phone></View>
+            <View name="hub-change-newer" label="Changing stopped by two such slots: both are named"><Phone><ChangePass band={failedBand("hub_change_failed", { newer: [2, 3] })} /></Phone></View>
+            <View name="hub-key-newer" label="A new recovery key stopped by one"><Phone><NewKey band={failedBand("hub_key_failed", { newer: [3] })} /></Phone></View>
+            <View name="hub-off-newer" label="Turning off stopped by one"><Phone><TurnOff band={failedBand("hub_off_failed", { newer: [3] })} /></Phone></View>
+            <View name="hub-recover-newer" label="A new passphrase after the recovery key stopped by one"><Phone><RecoverNew state="ready" band={failedBand("hub_change_failed", { newer: [3] })} /></Phone></View>
             <View name="hub-result-expired" label="Sign-in expired"><Phone><ChangePass band={expired()} /></Phone></View>
             <View name="hub-damaged-set" label="A damaged slot while setting a passphrase"><DamagedAsk page={<SetPass state="ready" />} /></View>
             <View name="hub-damaged-off" label="Two damaged slots while turning it off"><DamagedAsk page={<TurnOff />} list={[[1, "2026-12-11 20:45"], [2, "2026-12-12 07:10"]]} /></View>
@@ -331,6 +338,7 @@ export function HubPassphraseSection() {
             <View name="hub-damaged-clear-part" label="Two damaged slots, and only the first was cleared"><Phone><TurnOff band={failedBand("hub_off_failed", { cleared: [1] })} /></Phone></View>
             <View name="hub-damaged-clear-unsure" label="Nobody can tell whether it was cleared"><Phone><Unsure title={h("hub_pass_change")} /></Phone></View>
             <View name="hub-damaged-first" label="Cleared, then the state changed in the meantime"><Phone><HubPage lock slots={[SLOTS[0], { ...EMPTY, n: 2 }, SLOTS[2]]} band={firstBand(EN, [2])} /></Phone></View>
+            <View name="hub-damaged-newer" label="Cleared, then a slot that only a newer version can open was found: it stopped there"><Phone><ChangePass band={failedBand("hub_change_failed", { newer: [3], cleared: [2] })} /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
@@ -345,7 +353,8 @@ export function HubPassphraseSection() {
               ["A damaged slot", `When a slot cannot be opened, it cannot be saved again with the others. After the button of the form, and before anything is changed, a popup names the slots with their times. ${h("hub_damaged_ask_ok")} clears them and goes on. ${w.r("btn_cancel")} is the filled button and changes nothing. A new passphrase after the recovery key asks the same, as it saves all three slots again too`],
               ["Clearing damaged slots", `One at a time, before the change itself. A slot that could not be cleared ends the change: the form is back with its band, which names the slots that were cleared, or says that nothing was changed when none was. When the answer does not arrive the app asks the Hub, and when that fails too it is ${h("hub_unsure_title")}, with no word about a recovery key, as none has been made. After ${h("hub_check_again")} the form is back; if the slot was cleared, the band names it, and the user starts the change again`],
               ["After they were cleared", "A failure of the change names the cleared slots, and so does the band when the state changed in the meantime, as they stay empty. When a damaged slot was saved to in the meantime, that slot is not cleared, and the band is the same"],
-              ["A slot in a newer format", "Not damaged: it is opened and saved again as it is, without being read"],
+              ["A slot in a newer format", `Not damaged. When only the settings in it are in a newer format, it still opens, and it is saved again as it is, without being read. When this version cannot open the slot at all, the change stops before it is sent: every slot has to be saved again. The form is back with the title of a change that failed and ${h("hub_stopped_newer", h("hub_slot", 3))} The mark ${h("hub_newer")} stands on both kinds, so the words name every slot that stopped it, by number. Trying again helps only after an update, so ${h("hub_nothing_changed")} does not stand there. The button stays available and starts from the beginning. Nothing says that clearing the slot would let the change go on, as a newer version can still open it`],
+              ["Such a slot and a damaged one", `The slot that only a newer version can open comes first: the change stops, and nothing is asked or cleared. When it is found only as the slots are read again after damaged ones were cleared, the words name those too: ${h("hub_stopped_newer_cleared", h("hub_slot", 3), h("hub_slot", 2))} When the key state changed in the meantime, the band for that comes first. Clearing all three slots opens none, so it never stops for this`],
             ]} />
         </Spec>
 
