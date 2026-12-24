@@ -1,11 +1,17 @@
-<!-- source-hash: e412631268a5 -->
+<!-- source-hash: 0aaab4f6e125 -->
 # Distribute tasks across computers
 
 A Tasty network lets you submit a task on your laptop and run it on a desktop with the build tools installed. This feature is available from Tasty 0.18.0. You configure the network through the CLI only.
 
-- The **master** (`master`) sets up the network and chooses a computer for each task. It can also run tasks itself.
+- The **master** (`master`) sets up the network and assigns tasks. It can also run tasks itself.
 - A **hub** (`hub`) connects computers on its own list and forwards requests and results.
 - A **leaf** handles incoming requests. This is the default role. A leaf does not connect to other computers on its own.
+
+## Recommended workflow
+
+Set up the network in advance and use the master as your command center for AI agents. Start the runner on the master, then launch an AI agent there and tell it what to do. When the agent creates and submits tasks to Tasty, the master assigns each task to a computer that meets its requirements.
+
+From another computer, [attach to the master remotely](../remote/attach.md) to keep working in the same workspace.
 
 ## Use one computer
 
