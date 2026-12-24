@@ -1,4 +1,4 @@
-<!-- source-hash: 8f17c069cb28 -->
+<!-- source-hash: 1ec8f2a96715 -->
 # Troubleshooting
 
 Causes and remedies for Tasty installation, input, display, restoration, and notification issues are organized by symptom. For CLI connection failures or slow responses, also see connection diagnostics. If the problem remains, report it with your environment details and logs.
@@ -294,9 +294,13 @@ If that still does not help, look at `~/.tasty/hook-failures.log` and `tasty plu
 
 Child attention indicators and parent delivery are separate. For a Claude Code parent, re-run install and check the notification mod marker and delivery in a new session. Check Monitor only when the mod is unavailable; do not enable both. See [connection and recovery](../agents/claude-codex.md).
 
-### Creating a semaphore or barrier fails with "invalid char"
+<a id="creating-a-semaphore-or-barrier-fails-with-invalid-char"></a>
 
-The name contains a character that is not allowed, such as an uppercase letter or a space. The position in the message is counted in the name you typed, starting from 0. Rename it using only lowercase letters, digits, `.`, `_`, and `-`. See [Concurrency limits and signals](../agents/tasks.md#concurrency-limits-and-signals).
+### Creating a barrier fails with `invalid char`
+
+Barrier names allow only lowercase English letters, digits, `.`, `_` and `-`. Replace the character at the position shown in the error message. The first character is at position 0.
+
+[Pool and limit](../agents/tasks.md#concurrency-limits-and-signals) names must be 1–64 characters long and may contain only lowercase English letters, digits, `_` and `-`.
 
 ## A plugin has stopped
 

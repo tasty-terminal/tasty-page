@@ -1,4 +1,4 @@
-<!-- source-hash: aaf725ed7921 -->
+<!-- source-hash: a9a83cb9281c -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -163,19 +163,21 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 `workflow-submit` または `workflow-run` に `--dry-run` を付けると、実行を作成せず、コマンドも実行せずに定義と入力を検査できます。
 
-定義の最上位に `"local": true` を書いたワークフローは、送信したコンピューターで実行されます。書いていないワークフローは、ネットワークのマスターが実行するコンピューターを選びます。マスター以外のコンピューターで送信すると、そこでは実行を作成せず、マスターに引き渡します。コンピューターを 1 台だけ使う場合は、`tasty tool network role master` でそのコンピューターをマスターにしてください。人の応答を待つ `human_input` タスクは、`local` ワークフローでのみ使えます。
+送信したコンピューターで実行するには、ワークフロー定義の最上位に `"local": true` を指定してください。人の応答を待つ `human_input` タスクにはこの設定が必要です。
+
+省略すると、ネットワークのマスターがタスクごとに実行先を選びます。マスター以外のコンピューターから送信すると、応答には `run_id` の代わりに `handed_over` が表示されます。マスターへの引き渡し待ちの一覧は `tasty tool network pending` で確認してください。ネットワークに参加していない場合、タスクは開始されません。コンピューターが 1 台だけなら、`tasty tool network role master` でこのコンピューターをマスターにできます。
 
 ```sh
-tasty agent workflow-submit review-run.json
+tasty agent workflow-submit jobs.json --input target=api
 tasty agent workflow-list
 tasty agent workflow-get --id "$RUN" --format json
 tasty agent workflow-report "$RUN"
 tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-`RUN` には、送信の応答の `run_id` または一覧にある `w-` で始まる ID を入れてください。実行の定義例は [複数のジョブをワークフロー実行として送信する](tasks.md#複数のジョブをワークフロー実行として送信する) を参照してください。
+`RUN` には、送信の応答の `run_id` または一覧にある `w-` で始まる ID を入れてください。例で使う `jobs.json` は [複数のジョブをつなぐ](tasks.md#複数のジョブをワークフロー実行として送信する) にあります。
 
-タスクが応答を待っている場合は、`task-list` でタスク実行 ID を確認して `TASK` に入れ、`task-get` で待機 ID と応答コマンドを確認し、`task-answer` で応答してください。`task-await-input` は、実行中のタスク内で応答の待機を開始するために使います。以下の `1.1` と `pass` は、照会結果にある待機 ID と選択肢のキーに置き換えてください。
+応答待ちのタスクは `task-list --state running` で探してください。タスク実行 ID を `TASK` に入れ、`task-get` で質問を確認してください。`task-answer` で応答するときは、`1.1` と `pass` を確認した待機 ID と希望する選択肢のキーに置き換えてください。実行中のタスクから質問するには `task-await-input` を使ってください。
 
 ```sh
 tasty agent task-get --id "$TASK"
@@ -241,7 +243,7 @@ JSON として、それ以外は文字列として保存します。
 
 Tasty が起動時にメモリファイル（`~/.tasty/memory.db`）を開けない場合 — ファイルが破損しているか、権限が
 ない場合 — Tasty は停止せず、**一時メモリ**で動作を続けます。その間に保存した値は、Tasty を
-再起動すると消えます。メモリだけでなく、同じファイルに保存するエージェントのタスク・セマフォなどの
+再起動すると消えます。メモリだけでなく、同じファイルに保存するエージェントのタスク、バリア・プール・上限などの
 調整の仕組み、承認、サーフェスのメタデータ、テレメトリ、セッションも同様です。この状態では、それらの保存
 結果に `"durable": false` が併記され、
 `tasty list pressure` の `db_pragmas.memory_db` が `degraded: true` と原因（`init_failure`）を

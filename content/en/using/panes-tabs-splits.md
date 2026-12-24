@@ -1,4 +1,4 @@
-<!-- source-hash: a0e863f30995 -->
+<!-- source-hash: 16463d48247c -->
 # Panes, tabs, and splits
 
 Tasty’s pane splits create areas with independent tab switching, while surface splits divide views that stay together within one tab. Choose either level to build the layout you need.
@@ -195,7 +195,7 @@ Open **Tools** > **Presets** in the sidebar and the **Layout Presets** window ap
 - A cell's kind · working directory · startup command are changed on the **Surface settings** screen. Press the gear handle of the selected cell, or double-click the cell, and the whole right-hand area becomes that cell's settings screen. Every field is visible however small the cell is.
   - Once you change a value, **unsaved** appears at the top, and nothing is saved until you press **OK** at the bottom. **Cancel** or `Esc` discards the changes. Pressing `Enter` in a field also confirms.
   - While the settings screen is open, the list on the left and the tabs at the top are dimmed and cannot be clicked. After OK or Cancel you are back on the preview, with that cell still selected.
-- For a workflow Surface, enter the ID from the list in **Workflow ID** to display that workflow. Leave the field blank to follow the Workspace’s active workflow.
+- For a workflow Surface, enter the ID from the list in **Workflow ID** to display that workflow. Leave the field blank to show the active run on this computer. If none is active, the Surface shows the most recently updated run.
 - **New preset** creates an empty preset with a single terminal.
 
 ### Applying

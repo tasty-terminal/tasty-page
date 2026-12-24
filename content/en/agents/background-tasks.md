@@ -1,4 +1,4 @@
-<!-- source-hash: 7a1a1710e55c -->
+<!-- source-hash: b0ab2f6fb45f -->
 # Bring a background task into a tab
 
 Tasty can run tasks in a hidden PTY without a tab, then move the same process and history into a tab. Output can be inspected before moving the task into a tab.
@@ -80,7 +80,7 @@ Your view does not switch automatically. Select the tab when you want to inspect
 - For a PTY that is still hidden, run `tasty pty kill --id 2147483648` with its actual ID. This terminates the process and removes it from the hidden PTY list.
 - After bringing it into a tab, close that tab when finished. It is no longer managed through the hidden PTY list.
 
-There is no limit on the number of hidden PTYs, and exited PTYs that remain do not prevent new ones. To cap how many run at once, use a semaphore from [task ordering](tasks.md).
+There is no limit on the number of hidden PTYs, and exited PTYs that remain do not prevent new ones. To limit how many tasks the runner can run at once, use a [named limit](tasks.md#limiting-concurrency-with-named-limits).
 
 Tasty does not end a running PTY just because nobody checked it for a while. It runs until you `kill` it. If you want it ended after a period without checks, pass `--idle-timeout <seconds>` when creating it. If no `read`, `write`, or `state` arrives within that time, Tasty ends the process and leaves a warning notification. Background output does not extend that time.
 

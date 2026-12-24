@@ -1,573 +1,609 @@
-<!-- source-hash: 99067a864910 -->
+<!-- source-hash: cefd2148b201 -->
+
 <a id="任务-dag"></a>
 
 <a id="任务顺序管理dag"></a>
 
 # 任务顺序管理（工作流）
 
-注册任务并连接依赖关系后，即可按前序步骤的完成顺序执行任务。先用 `task-run`、`task-create`、`task-await` 执行一个任务，再连接执行顺序和失败处理。
+可以将任务串起来，在构建成功后启动测试，测试结束后通知结果。每个**任务**执行一条命令。将需要指定顺序或传递值的任务组成一个**作业**，再用一个或多个作业组成**工作流**。
 
-通过 `tasty` CLI 创建和管理任务。首次使用时，按[启动运行器](#启动运行器) → [创建任务](#创建任务) → [查看结果](#查看结果)这三节，用 `task-run`·`task-create`·`task-await` 完整执行一个任务。之后的顺序连接、结果传递、分支和同步可按需阅读。要在界面中查看执行情况，参阅[查看进度](#查看进度)。
+## 准备工作
 
-每条命令都用 `--workspace` 指定任务所属的工作区（也接受旧写法 `--workspace-id`）。即使正在查看其他工作区，也会在指定的工作区中操作。
+### 启动运行器
 
-## 启动运行器
-
-即使创建了任务，运行器未启动时也不会执行任何任务。每个工作区启动一次。
+本机的 Tasty 只有一个运行器。在终端中启动运行器并查看状态。
 
 ```sh
-tasty agent task-run --workspace 2 --action start
-tasty agent task-run --workspace 2 --action status
-tasty agent task-run --workspace 2 --action stop
+tasty agent task-run --action start
+tasty agent task-run --action status
 ```
 
-收到任务或命令结束时，运行器会唤醒并检查下一项任务。保持 Tasty 打开，仅停止再启动运行器时，运行器可以读取重启后才结束的 `run` 命令的已保存结果。如果无法获取结果，任务会显示为 `unknown`。
+`runner: running (ready=0 running=0)` 表示运行器已启动，没有等待运行或正在运行的任务。每当收到任务或命令结束时，运行器都会查找下一个任务。
 
-`stop` 收到停止请求后立即响应。运行器停止派发新任务，并完成已经开始的派发、状态检查或后处理清理。停止所需时间没有固定上限。清理期间，`status` 返回 `state: stopping`，此时执行 `start` 不会启动新的运行器。要重新启动运行器，等 `status` 返回 `state: stopped` 后再执行 `start`。
+重启 Tasty 后，运行记录会保留，运行器处于停止状态。用 `start` 重新启动即可继续。用 `tasty agent task-run --action stop` 单独停止运行器时，正在运行的 `run` 进程会继续执行。状态从 `stopping` 变为 `stopped` 后即可重新启动运行器。
 
-重启 tasty 后，运行器不会自动启动。任务本身仍会保留，再次 `start` 即可继续。重启前等待外部完成信号的任务，重启后不会再由该信号完成；设定的等待时间到期后，正在运行的运行器会将其以超时失败结束。运行器停止时，工作流界面的运行器标记也会显示这一状态，将鼠标悬停在标记上可直接看到重新启动的命令。工作流标签页的页首也会单独列出这一行命令。
+### 在本机运行
 
-## 创建任务
+创建单个任务时加上 `--local`，在工作流文件中则在顶层写入 `"local": true`。本页示例均在本机运行。
+
+如果省略，网络中的主节点会为每个任务选择运行它的计算机。从其他计算机提交时，响应中会显示 `handed_over` 而非 `run_id`，提交的内容会留在等待转交给主节点的列表中。用 `tasty tool network pending` 查看列表。本机未加入网络时，任务不会启动。
+
+如果只使用一台计算机，可以用 `tasty tool network role master` 将本机设为主节点。这样即使省略 `local` 也会在本机运行。`human_input`、`custom`、`wait_barrier` 任务以及使用已打开会话的 `agent` 任务仍需设置 `"local": true`。
+
+### 任务的运行位置
+
+本机有一个工作流专用的工作区，在 `tasty list workspaces` 中标为 `[workflow]`，在普通主窗口中不可见。`run` 命令无需终端即可运行。任务新开的智能体会话会显示在此工作区中。
+
+要查看会话，从**工具** <!-- en: Tools -->菜单打开**显示窗口…** <!-- en: Display windows… -->，选择工作流工作区。关闭显示窗口后，终端和任务会继续运行。无法关闭或删除工作流工作区本身。
+
+<a id="创建任务"></a>
+
+## 运行单个任务
+
+本例需要 `echo` 和用于从 JSON 读取 ID 的 `jq`。在同一终端中依次执行以下命令。
 
 ```sh
-BUILD=$(tasty agent task-create --workspace 2 --name build \
-  --command '{"kind":"run","command":["cargo","build"]}' | jq -r .id)
+ID=$(tasty agent task-create --name hello --local --command '{"kind":"run","command":["echo","hello"]}' | jq -r .task_run)
+tasty agent task-await --id "$ID"
+tasty agent task-get --id "$ID"
 ```
 
-创建后返回任务 ID。用此 ID 设置依赖关系和查询状态。
+`task-await` 会等待任务结束。查看 `task-get` 的结果，确认其中有 `state: succeeded` 和 `exit_code: 0`。`standard output:` 下方会显示 `hello`。
 
-| 命令种类 | 作用 |
-|---|---|
-| `run` | 执行指定命令。这是不占用终端的后台进程，结果分别保留标准输出和标准错误末尾最多 64KiB 的内容。不适合交互式程序。继承启动 Tasty 时的环境，但有下表之后说明的例外 |
-| `custom` | 将 tasty 自身的操作创建为任务。启动子智能体等创建终端的操作属于此类。对于需要单独等待完成的操作，通过图提交的任务会将首次接收响应单独保留在结果的 `raw.accepted` 中，与最终响应分开 |
-| `reduce` | 将多个任务的结果合并为一个 |
-| `wait_barrier` | 等待屏障收齐所有信号 |
-| `agent` | 向 Claude 或 Codex 等智能体会话发送一条指令，并将回答作为结果。详见下文[让智能体执行任务并将回答作为结果](#让智能体执行任务并将回答作为结果) |
+即使只创建一个任务，也会生成包含一个作业和一个任务的工作流。提交响应中的 `task_run` 是任务运行 ID（`tr-`），`run_id` 是工作流运行 ID（`w-`）。上述命令将任务运行 ID 存入 `ID`。命令较长时，可以将 JSON 保存到文件中，再用 `--command @hello.json` 指定文件。
 
-也可将命令 JSON 单独存入文件，以 `--command @build.json` 的形式传入。
+## 在工作流中串联多个任务
 
-若定期查询 `custom` 任务是否完成，用 `poll.interval_ms` 指定查询间隔（默认 500ms）。首次立即查询，之后每次在上一次查询结束后等待指定时间。等待同一目标的任务也会分别查询。运行器繁忙时可能延后查询，但不会集中补发积压的查询。若设置了 `poll.timeout_ms`，即使尚未到下一次查询时间，也会检查截止时间。重启后再次启动运行器，会按保存的间隔和截止时间恢复查询，不会重新发送原执行请求。0ms 表示运行器每次推进时查询一次。
+<a id="一次发送指定类型的任务组"></a>
 
-单个任务的定义（命令、元数据、结果类型等）转换为 JSON 后最多为 768 KiB（若记忆条目的大小上限设为小于 1 MiB，则相应缩小）。超过上限时不会创建任务，并返回错误。大数据应放在文件中并传入路径。如果执行前填入前序任务的结果后超过此大小，该任务会直接失败，不执行。
+### 指定顺序
 
-`run` 命令、下文的后处理命令，以及通过 Shell 命令合并结果的归约器，均继承启动 Tasty 时的环境。但如果在 Claude Code 内启动 Tasty，则不传递指向该会话的变量（与终端相同）；如果从另一个 Tasty 的终端启动，也不传递指向那个 Tasty 的 `TASTY_SESSION_TOKEN`·`TASTY_SURFACE_ID`·`TASTY_PARENT_HOME`·`TASTY_AGENT_ID`。因此，在命令中调用 `tasty` 会连接到当前这个 Tasty。
-
-## 查看结果
-
-```sh
-tasty agent task-await --workspace 2 --id "$BUILD"   # 等待完成（默认最多 10 分钟）
-tasty agent task-get --workspace 2 --id "$BUILD"     # 再次查看状态和结果
-```
-
-`task-await` 响应中的 `outcome` 为 `terminal` 时，表示任务已结束；根据 `state` 是 `succeeded` 还是 `failed` 判断是否成功。`timed_out`（等待超时）和 `not_found`（任务不存在）也会以退出码 0 返回，因此不要仅凭退出码判断。`run` 任务的退出码和输出位于响应的 `result` 中。等待时间选项见[等待和管理任务](#等待和管理任务)。
-
-以上是执行单个任务并查看结果的基本流程。以下各节是将多个任务按顺序连接、传递结果和分支的高级步骤。
-
-## 顺序和失败处理
-
-```sh
-TEST=$(tasty agent task-create --workspace 2 --name test \
-  --command '{"kind":"run","command":["cargo","test"]}' \
-  --depends-on "$BUILD" --on-failure abort | jq -r .id)
-```
-
-`--depends-on` 中列出的任务必须全部结束，此任务才会进入就绪状态。创建时会拒绝形成环的图。
-
-| 失败策略 | 含义 | 设置位置 |
-|---|---|---|
-| `abort`（默认） | 依赖的任务失败时，跳过此任务，其下游任务也依次跳过 | 依赖方 |
-| `continue_downstream` | 即使依赖的任务失败，此任务仍继续执行 | 依赖方 |
-| `fallback:<任务 ID>` | 此任务失败时，唤醒该任务作为替代 | 可能失败的一方 |
-
-设置位置容易混淆。`abort` 和 `continue_downstream` 必须设置在**后续**任务上，才会影响该任务的就绪判断；`fallback` 则相反，必须设置在**可能失败**的任务自身。设置在其他位置时，不会应用预期的失败处理。
-
-即使 Tasty 繁忙，未能及时响应 `custom` 任务的请求，也不会立即将任务判为失败。状态查询延迟时，会在下一次查询时再次询问；尚未执行就已过期的请求会重新发送。已开始执行的请求（如启动子智能体）不会重新发送，以免执行两次，而是等待延迟的响应。如果最终仍未收到响应（如期间重启了应用），任务会变为 `unknown`，而不是失败。确认请求是否实际生效（如子智能体是否已启动）后，再重新执行或取消。
-
-用作回退的任务必须先于主任务创建。为防止运行器在此期间先执行它，创建回退任务时使用 `--reserved-for-fallback`。预留后，即使尚未创建主任务也不会执行。连接主任务后，会继续等待主任务失败并激活回退。
-
-## 传递前序任务的结果
-
-`--depends-on` 只关联顺序。要将前序任务的结果作为后续任务的**输入**，需使用占位符。
-
-```
-${task.<任务 ID>.output}          完整结果
-${task.<任务 ID>.output/stdout/text}   结果中的一个值
-```
-
-调度任务时，该位置会填入实际值。用于传递创建时未知、执行后才能确定的值，例如先启动子智能体，再向该子智能体发送消息的流程。引用的任务必须列在 `--depends-on` 中，否则创建时会被拒绝。值的结构会保留。仅包含一个占位符的字符串，在值为数字时会转换为数字。
-
-## 一次发送指定类型的任务组
-
-若还要指定结果类型，可将任务组成一个图提交。系统先检查整个图，因此只要有一处错误，就不会创建任何任务，错误中会指出哪个任务的哪个位置有误。在所有任务创建完成前，不会执行任何任务。一个图最多包含 1000 个任务，更多任务需拆成多个图提交。
-
-```sh
-tasty agent task-graph-submit --workspace 2 --graph @graph.json --dry-run   # 仅检查
-tasty agent task-graph-submit --workspace 2 --graph @graph.json
-```
-
-```json
-{"contract_version": 2,
- "tasks": [
-   {"id": "build", "command": {"kind": "run", "command": ["cargo", "build"]}},
-   {"id": "report", "command": {"kind": "run", "command": ["notify"]},
-    "input_schema": {"type": "object", "fields": {"code": {"type": "int64"}}},
-    "bindings": {"code": {"from_task": "build"}},
-    "input_mapping": {"args": ["/code"]}}]}
-```
-
-各任务的 `id` 自行指定。`bindings` 指定输入的来源。可使用固定值（`literal`）、前序任务结果中的一个值（`from_task` 和 `pointer`），或主任务与回退任务中实际执行的一方（`one_of`）；类型不匹配时，提交会被拒绝。收到的值只会填入 `input_mapping` 指定的位置。`args` 将值逐个作为参数追加到命令后，`stdin: true` 则将完整输入以 JSON 写入标准输入。`wait_barrier` 任务可通过 `"barrier": "/<字段>"` 从输入获取要等待的屏障名称，此时命令中不填写 `name`。值中的 `$(...)` 或空格不会再次解析。实际传入的值可在任务的 `input_snapshot` 中查看。此类图中的任务不使用上面的占位符。
-
-要将已有文件传给 `run` 任务，在 `args` 中使用 `{"file": "/<字段>"}`。该字段的字符串是文件路径，此路径会作为参数追加到命令后。任务执行前会检查文件是否可读；文件不存在或不可读时，不执行命令，并在输入阶段失败。仅当命令设置了 `cwd` 时才接受相对路径，并以其为基准。Tasty 不创建或删除文件，因此文件的准备和清理由前后任务或脚本负责。以下脚本将 diff 写入文件并传给检查命令，即使检查失败，最后也会删除文件。
-
-```sh
-#!/bin/sh
-# lint-diff.sh <workspace id>
-set -eu
-diff_file=$(mktemp)
-git diff > "$diff_file"
-tasty agent task-graph-submit --workspace "$1" --graph "$(cat <<JSON
-{"contract_version": 2, "tasks": [
-  {"id": "lint", "command": {"kind": "run", "command": ["my-lint", "--diff"]},
-   "input_schema": {"type": "object", "fields": {"diff": {"type": "string"}}},
-   "bindings": {"diff": {"literal": "$diff_file"}},
-   "input_mapping": {"args": [{"file": "/diff"}]},
-   "on_failure": {"kind": "continue_downstream"}},
-  {"id": "cleanup", "command": {"kind": "run", "command": ["rm", "-f", "$diff_file"]},
-   "depends_on": ["lint"]}]}
-JSON
-)"
-```
-
-要用另一条命令（判定、摘要工具等）再次处理任务结果，并将处理后的内容作为结果，可添加 `postprocess`。主任务成功后执行该命令，并将其标准输出作为任务结果。
-
-```json
-{"id": "judge",
- "command": {"kind": "run", "command": ["make-draft"]},
- "output_schema": {"type": "enum", "values": ["pass", "revise"]},
- "postprocess": {"command": ["judge-cli", "--json"],
-                 "stdin": {"draft": {"from": "raw", "pointer": "/execution/stdout/text"}},
-                 "stdout": {"pointer": "/verdict"},
-                 "timeout_ms": 120000,
-                 "retry": {"max_retries": 1}}}
-```
-
-- 命令不经 Shell，直接执行。需要 Shell 时，需显式填写，如 `["sh", "-c", "..."]`。登录信息沿用启动 Tasty 时的环境。但如果在 Claude Code 内启动 Tasty，则不传递指向该会话的变量（与终端相同）。如果从另一个 Tasty 的终端启动，也不传递 `TASTY_SURFACE_ID` 等指向那个 Tasty 终端的变量。
-- `stdin` 指定写入标准输入的 JSON 字段。`from` 为 `input`（任务输入）或 `raw`（主任务结果），用 `pointer` 选择其中的值。
-- 标准输出默认必须是单个 JSON 值。使用 `"stdout": {"format": "text"}` 时按原文接收。将进度日志输出到标准错误即可避免混入结果。
-- `cwd` 指定后处理命令的工作文件夹。省略时使用主任务的 `cwd`，若也未设置，则使用启动 Tasty 时的文件夹。
-- 必须填写 `timeout_ms`。超时或取消任务时，会终止该命令及其启动的进程。
-- 设置 `retry` 后，失败时只按指定次数重新执行后处理，不重新执行主任务。`max_retries` 为 1~10，`delay_ms` 指定重新执行前的等待时间（默认 0，最大 3600000）。次数耗尽后任务失败，后续任务与普通失败一样遵循失败策略。无法单独重新执行后处理。需要重试时，用 `task-retry` 从主任务开始重新执行。
-- 指定了类型的任务运行时，`task-list` 行末和 `task-get` 的 `phase:` 行会显示阶段。执行主任务时为 `executing`。
-- 后处理可添加到 `run`·`custom` 任务，不能添加到 `reduce`·`wait_barrier` 任务。
-- 阶段变化不会发送事件。若需要在某个位置收到通知，可在该任务后插入 `run` 任务，例如 `["tasty", "notify", "build finished"]`，或调用 webhook 的 `curl`。
-- 后处理结束前，任务显示为运行中，后续任务继续等待。`task-get` 会在 `state: running` 的下一行显示 `phase: postprocessing (run 1)`（等待重试时为 `phase: retry_wait (run 2)`）。
-- 后处理失败时，`task-get` 的 `state` 行会显示原因，下方会显示最后一次执行的原因和退出码，如 `postprocess: run 2 failed (nonzero_exit), exit_code 3`，以及进入重试的各次执行的原因（`postprocess retried after: ...`）。若后处理结果过大而无法保存，成功的后处理会从 `task-get` 的原始结果中去掉主任务响应，并保留成功状态。若仍超限，或执行失败，原因为 `result_too_large`，即使还剩重试次数也不会重新执行。
-- 在后处理运行期间正常退出 Tasty 会中止后处理。重新启动后不会再次执行该后处理，任务以失败结束。停止运行器（`task-run --action stop`）也会以同样方式终止后处理，任务会保持显示为运行中，直到再次启动运行器。在 macOS 上，如果清理时后处理命令已结束，该命令启动的进程可能仍在运行。需要重试时，用 `task-retry` 重新执行任务。
-- 在 Linux 和 macOS 上，Tasty 异常退出时，后处理命令所在的整个进程组通常会收到 `SIGTERM`。通常会在 5 秒后强制终止仍在该组中的进程。离开该进程组的进程不在清理范围内。如果当前环境无法按进程组清理，信号就不会发送给整个进程组，同组的进程也可能继续运行。后处理正常结束、取消或超时时，由 Tasty 直接清理，不会发送这个 `SIGTERM`。在 Windows 上，Tasty 异常退出时，后处理作业对象中的进程会一并终止。
-- 重启时，如果有已保存的后处理结果，Tasty 会使用该结果。在 Linux 和 macOS 上，如果在 5 秒宽限期内重启，该命令有可能仍在运行。如果没有已保存的结果，但能确认同一后处理命令仍在运行，任务会保持运行状态，继续持有已占用的资源（信号量、租约）。再次启动运行器后，运行器会在确认该命令结束时将任务标记为失败，并释放资源。如果没有已保存的结果，且重启时无法确认同一命令仍在运行，即使还有子进程，也会直接将任务标记为失败并释放资源。两种情况下，`task-get` 都会将 `outcome_unknown` 显示为后处理失败原因，后处理不会自动重试。等待启动或重试后处理的任务会继续持有资源。再次启动运行器后，后处理会按计划执行。
-
-Tasty 无法打开记忆文件而使用[临时记忆](cli-reference.md#智能体共享的记忆)时，图无法在重启后保留，因此直接提交会被拒绝。对于允许重启后丢失的图，添加 `"durability": "best_effort"` 后提交。
-
-### 根据结果选择下一任务
-
-为任务设置 `transitions` 后，会根据该任务的结果选择接下来执行的任务。以下示例中，`review` 的判定为 `pass` 时只执行 `ship`，为 `revise` 时只执行 `fix`，否则只执行 `human`。
-
-```json
-{"id": "review", "command": {"kind": "run", "command": ["review-tool"]},
- "output_schema": {"type": "object", "fields": {
-   "verdict": {"type": "enum", "values": ["pass", "revise", "review"]}}},
- "transitions": {
-   "cases": [
-     {"when": {"compare": {"path": "/verdict", "op": "eq", "value": "pass"}}, "to": ["ship"]},
-     {"when": {"in": {"path": "/verdict", "values": ["revise"]}}, "to": ["fix"]}],
-   "otherwise": ["human"]}}
-```
-
-- 条件将结果中的一个位置（`path`）与值比较（`compare`：`eq`·`ne`·`lt`·`le`·`gt`·`ge`），或检查其是否属于值列表（`in`）。可用 `all`·`any`·`not` 组合。与结果类型不匹配的条件会在提交时被拒绝。小数只进行范围比较。
-- 在收集结果的 `reduce` 任务（策略为 `all`）中，可向条件添加 `"input": "<输入任务 id>"`，以该输入任务的结果类型读取其结果，而非汇总后的结果。
-- 默认只能有一个条件匹配。匹配两个或更多条件时，该任务以失败结束。要执行所有匹配项，添加 `"mode": "all_matches"`。
-- 必须指定无条件匹配时执行的任务（`otherwise`），或不执行任何任务（`"no_match": "finish"`）。
-- 未选中的任务及只能从这些任务到达的后续任务，会以“未选中”结束，而不是失败。分支重新汇合的任务只等待实际执行的分支。实际执行的分支失败时，失败仍会向后传递。
-- 若将可能不执行的分支结果作为必需输入，提交时会被拒绝。若各分支由不同任务产生值，用 `one_of` 接收；若值可以缺失，则将输入字段设为 optional 或提供默认值。
-- 任务的 `route` 会记录选中的任务，未选中任务的 `skip` 会记录原因。所有任务都成功或未选中时，工作流显示为成功。失败任务若由回退任务代替并成功，也不会使工作流失败。
-- 即使一个分支失败，只要其他分支仍可继续，工作流就会显示为进行中状态（运行中、就绪、等待中）。结果变得未知（`unknown`）的任务必须重新执行或取消后才能继续，因此不计为进行中。全部结束时，若存在成功执行到最后的分支，工作流状态为 `partially_failed`（部分失败），否则为 `failed`。只有前序任务成功、最后任务失败或被跳过的单线流程为 `failed`。最后任务虽失败，但由回退任务代替并成功时，计为成功。该状态显示在 `agent workflow-list` 的 `rollup_state` 中，并在工作流列表和工作流标签页中以 `◒` 标记和**部分失败** <!-- en: Partially failed --> 标签显示。
-
-### 让智能体执行任务并将回答作为结果
-
-`agent` 任务向 Claude 或 Codex 等智能体会话发送一条指令，并将回答作为任务结果。结果可直接用于下一任务的输入或上面的分支条件。
-
-```json
-{"id": "review",
- "command": {"kind": "agent", "provider": "claude", "workspace_id": 2,
-             "session": {"kind": "existing", "surface_id": 12},
-             "instruction": "请评审此分支的更改",
-             "timeout_ms": 1800000},
- "output_schema": {"type": "enum", "values": ["approve", "revise"]}}
-```
-
-- `provider` 是负责会话的插件名称。Claude 插件为 `claude`，Codex 插件为 `codex`，支持智能体任务的其他插件也可使用各自的名称。若插件未安装、已关闭，创建任务时会被拒绝并说明原因。创建后关闭插件，则该任务会在执行时失败。
-- `command` 中的 `workspace_id` 是新会话所在的工作区。提交值的 `task-submit` 会发往任务所在的工作区，指令末尾附加的说明中包含该编号。
-- `session` 为 `{"kind": "new", "parent_surface": <Surface>}` 时，在该 Surface 下启动新会话并发送指令。添加 `"cwd": "<路径>"` 可指定新会话的工作文件夹。为 `{"kind": "existing", "surface_id": <Surface>}` 时，发送到已打开的会话。
-- 已打开的会话仅在空闲时接收指令。若正在直接对话，会等到对话结束，以免混合对话。指令末尾会附加一行用于识别该次执行的标记，只有由该标记发起的轮次才视为任务轮次。使用同一会话的任务会依次执行。
-- 未指定结果类型时，该轮次的最后回答会成为字符串结果。
-- 若为 Claude 会话设置了 Stop Gate，在 Gate 要求继续响应期间，轮次不会结束。Gate 允许结束响应后，以最后回答完成任务。若需要对指令的首次回答，指定结果类型并要求通过 `task-submit` 提交。
-- 如上例指定结果类型后，智能体必须通过 `tasty agent task-submit` 提交值。指令末尾会自动附加提交方法、类型和仅用于本次执行的令牌。令牌不同的值不会被接收，因此不会混入误交给其他任务或以往执行的值。提交的值会立即检查，并在轮次结束时成为结果。`revise` 等判定也是成功的结果。
-- 接收输入的任务需设置 `"input_mapping": {"input_block": true}`。输入会以 JSON 附加在指令后。
-- 未给出回答就结束轮次、轮次因错误结束、会话结束或超过 `timeout_ms` 时，任务失败。失败原因会在 `task-get` 的结果中分别显示。若未提交值就结束轮次，失败记录会保留该轮次最后回答的前 2000 个字符。
-- 智能体等待权限批准等输入时，任务保持运行中，`task-get` 会显示 `phase: awaiting_input` 行和 `agent session: claude surface 12, awaiting input since …` 行。
-- Tasty 繁忙时，即使向已有会话发送指令后的响应延迟，也不会重新发送指令。为避免同一指令发送两次，会等待延迟的响应，只有确定尚未发送时才重新发送。若无法确定是否已发送，任务会变为 `unknown`，而不是失败。确认会话是否收到指令后，再重新执行或取消。
-- 任务完成或取消后，会话也不会关闭。重启 Tasty 后，正在运行的 agent 任务会以失败结束。正在等待指令已发送响应的任务会变为 `unknown`。
-- 等待新会话启动期间，其他任务仍会继续。新会话未在 30 秒内启动时，任务失败。之后延迟启动的会话会由任务关闭。等待期间取消任务，也会关闭延迟启动的会话。不会关闭原本已打开的会话。等待期间重启 Tasty，任务会变为 `unknown`。
-- 在网络被阻断的沙箱中运行 Codex 时，`task-submit` 无法连接 Tasty，因此指定了结果类型的任务会失败。未指定结果类型的任务（以最后回答为结果）不受影响。
-- 要将已有任务的结果自动传递给父 Codex，参阅[自动传递给父 Codex](claude-codex.md#自动传递给父-codex)。
-
-### 示例：实现、评审、根据判定分支并重新汇合
-
-此图将上述功能组合起来。`implement` 用文字描述更改，`review` 将该文字作为输入，输出判定和置信度。置信度不低于 0.9 的 `pass` 进入 `ship`，置信度不低于 0.9 的 `revise` 进入 `fix`，其余进入 `human_review`，三个分支在 `report` 重新汇合。将 `make-change`·`review-tool` 替换为各自的工具。要交给智能体执行，替换为上面的 `agent` 任务。
-
-```json
-{"contract_version": 2,
- "types": {"ReviewResult": {"type": "object", "fields": {
-   "verdict": {"type": "enum", "values": ["pass", "revise", "review"]},
-   "confidence": {"type": "float64", "min": 0, "max": 1}}}},
- "tasks": [
-  {"id": "implement", "command": {"kind": "run", "command": ["make-change"]},
-   "output_schema": {"type": "string"},
-   "postprocess": {"command": ["summarize-tool"], "timeout_ms": 10000,
-                   "stdin": {"text": {"from": "raw", "pointer": "/execution/stdout/text"}}}},
-  {"id": "review", "command": {"kind": "run", "command": ["review-tool"]},
-   "input_schema": {"type": "object", "fields": {"summary": {"type": "string"}}},
-   "bindings": {"summary": {"from_task": "implement"}},
-   "input_mapping": {"args": ["/summary"]},
-   "output_schema": {"ref": "ReviewResult"},
-   "transitions": {"cases": [
-     {"when": {"all": [{"compare": {"path": "/verdict", "op": "eq", "value": "pass"}},
-                       {"compare": {"path": "/confidence", "op": "ge", "value": 0.9}}]}, "to": ["ship"]},
-     {"when": {"all": [{"compare": {"path": "/verdict", "op": "eq", "value": "revise"}},
-                       {"compare": {"path": "/confidence", "op": "ge", "value": 0.9}}]}, "to": ["fix"]}],
-     "otherwise": ["human_review"]}},
-  {"id": "ship", "command": {"kind": "run", "command": ["ship-tool"]}},
-  {"id": "fix", "command": {"kind": "run", "command": ["fix-tool"]}},
-  {"id": "human_review", "command": {"kind": "run", "command": ["notify-reviewer"]}},
-  {"id": "report", "command": {"kind": "run", "command": ["report-tool"]},
-   "depends_on": ["ship", "fix", "human_review"]}]}
-```
-
-`review` 以置信度 0.95 给出 `pass` 时，`task-get` 显示如下。
-
-```text
-state: succeeded
-route: ship
-attempt: review#1
-revision: 7
-input: summary <- implement (attempt implement#1)
-output: {"confidence":0.95,"verdict":"pass"} (from postprocess.stdout.json)
-```
-
-- `input:` 行显示接收了哪个任务第几次执行的结果，`output:` 行显示结果来源。未产生结果就结束的任务会显示 `output: none`，并在 `error:` 行显示失败阶段和原因。
-- `fix`·`human_review` 以 `skip: branch_not_selected` 结束，`report` 只等待实际执行的 `ship`，然后成功结束。
-- `review` 失败时，三个分支和 `report` 都会被跳过，并显示原因任务，如 `skip: upstream_unavailable (review failed)`。
-- 每次保存任务记录时，`revision` 都会增加。可用于判断同一任务的两次查询结果中哪次更新。
-- `confidence` 是任务在结果类型中声明的值，因此可用于分支条件。终端状态查询返回的 `confidence` 表示对会话状态判断的确定程度，与此值不同。
-
-未指定类型的任务也可在同一工作区中一起使用。通过 `task-create --depends-on report` 创建的任务，会在 `report` 结束后执行。但若试图通过 `${task.review.output}` 等占位符读取指定了类型的任务结果，创建时会被拒绝。要传递结果，需将接收任务也放入图中，并通过 `bindings` 接收。
-
-## 保存和查看运行记录
-
-指定了类型的任务组会留下供之后阅读的运行记录（report）。每个任务都有 Tasty 自动填写的部分，以及任务在运行期间自行写入的备注。
-
-- 自动部分：最终状态、开始和结束时间、实际接收的输入和输出的结果、失败时的阶段和原因、跳过时的原因。Shell 命令还会显示退出码，智能体任务会显示使用的会话，结果收集任务会显示方法和输入数量。
-- 备注：Shell 命令任务、处理其结果的后处理命令，以及自行编写的结果收集 Shell，都会接收环境变量 `TASTY_TASK_REPORT`。在其中使用 `tasty agent report append '跳过了 3 个测试'` 等命令写入。此命令成功时不输出任何内容，不影响任务结果，仅在失败时将原因写入标准错误。Shell 命令也可向标准错误写入以 `::tasty-report::<备注>` 开头的行（该行也会原样保留在标准错误中）。智能体任务的指令末尾会附加用于阅读备注写入方法的命令（`tasty agent report usage`）和地址。
-
-```sh
-#!/bin/sh
-# 在 Shell 命令任务内
- tasty agent report append "检查了 $(ls src | wc -l) 个文件"
-echo "::tasty-report::重建了缓存" >&2
-```
-
-只在任务运行期间接收备注，结束后写入会被拒绝。单条备注超过上限（默认 1 KiB）时，会被截断并附加截断标记。单次执行的备注总量超过上限（默认 16 KiB）后，不再保存后续备注，只统计数量。两种情况都不会使命令失败。两个上限可在**设置** › **其他** › **任务流水线** <!-- en: Task pipeline --> 中更改。重新执行（`task-retry`）时，各次执行的备注分别收集。备注仅用于记录，不能作为后续任务的输入（`bindings`）。
-
-```sh
-tasty agent workflow-report m:review-loop                       # 整个任务组
-tasty agent workflow-report m:review-loop --task build --attempt 2   # 单个任务的第二次执行
-tasty agent workflow-report m:review-loop --include-raw         # 同时包含标准输出和标准错误
-```
-
-工作流 ID 可通过 `tasty agent workflow-list` 查看。重新执行（retry）过的任务，其先前执行也会显示最终状态、备注，以及开始重新执行时保存的自动部分。
-
-## 查看进度
-
-选择 **需要处理** <!-- en: Needs attention --> 可查看等待输入、结果未知、无法继续和回退未能恢复的失败任务。可在 `tasty agent workflow-list` 的 `attention` 中找到任务 ID。父工作流的 `workflow-report` 也包含子工作流中需要处理的任务。
-
-运行列表和任务详情分别显示等待时间和执行时间。子工作流运行时，父任务处于等待状态。并行执行重叠的时间只计算一次。脚本内部未报告的等待计入执行时间。缺少记录的时段显示为未计时。
-
-任务图是查看进度的界面。通过 CLI 创建和更改任务。可同时查看节点的执行状态和任务留下的结果。
-
-有两个界面可查看任务流程。两者使用相同的数据。
-
-- 按 `Alt+Y`（macOS 上为 `Cmd+Y`）或从侧边栏的 **工具** <!-- en: Tools --> 菜单打开 **工作流** <!-- en: Workflows --> 列表。列表支持搜索和状态筛选。选中一个工作流后，同一区域会切换为工作流图。最上方一行的返回箭头旁有放大、缩小、适应全图、切换方向和运行器标记。
-- **工作流标签页** — 占用一个标签页并保持打开的图。通过 `tasty new tab --pane <ID> --type workflow_graph` 打开，或在已有 Surface 中按 `Alt+'` 切换为 **工作流** <!-- en: Workflow -->。支持放大、缩小、适应全图和切换方向，点击节点可查看命令、依赖、耗时、退出码和输出。
-
-在终端中按 `Alt+G`（macOS 上为 `Cmd+G`）可查看父子终端关系。在终端详情中点击 **查看工作流** <!-- en: View workflow -->，即可查看该终端创建的工作流。如果有多个，按钮会显示数量。在图中选择任务会打开详情，并保留图的缩放比例。按 `Esc` 返回图。
-
-图中的线条形状因关系而异。仅关联顺序的依赖为实线，接收输入的连接（`bindings`）为青绿色点划线，根据结果选择的分支（`transitions`）为紫色虚线。选中的分支会加粗。未选中或不执行的路径用中性色绘制，不降低不透明度，并保留关系对应的实线、点划线或虚线。两个任务之间同时存在顺序依赖和输入连接时，只绘制输入连接。因未选中而跳过的任务会附加**未选中** <!-- en: Not selected -->。将鼠标悬停在节点上，会显示任务名称和状态；已跳过、结果未知或等待输入的任务还会多显示一行原因。`task-graph --format dot` 也采用相同区分。
-
-节点左上角的小图标表示任务种类。Shell 命令为终端，内部调用为插头，结果收集为叠层，等待为锁，交给 Claude 或 Codex 的单个轮次为对话气泡。Claude 和 Codex 使用相同的对话气泡，点击节点可在详情中查看具体是哪一种。
-
-运行中的任务会根据正在执行的操作显示不同状态。Claude 或 Codex 会话等待人工回答时，整个节点会变黄，并显示 `!` 标记、**需要输入** <!-- en: Needs input --> 标签和已等待时间。点击该节点，详情中有**打开会话** <!-- en: Open session --> 按钮，点击即可跳转到该会话的标签页，直接回答。从工作流列表中点击时会关闭列表。列表中，存在等待输入任务的工作流行也会附加 `! 1 个待输入`。正在后处理结果或等待重试的任务会保留运行中的颜色，并显示第几次执行，如**后处理 · 第 1 次运行** <!-- en: Postprocess · run 1 --> · **等待重试 · 第 2 次运行** <!-- en: Retry wait · run 2 -->。
-
-任务组会在列表的每一行以及工作流标签页顶部显示已结束的任务数和任务总数。如果有跳过的任务，后面会附上数量，例如 `· 2 个已跳过（1 个未选中）`。括号内是因分支未选中而跳过的任务数。
-
-对于已保存的运行，列表和图的页首统计已结束的作业数。图中每个作业都有显示 ID 和状态的标题栏，以及围住所属任务的边框。实线表示作业的先后顺序，由点和短划组成的线标识读取前序作业结果的任务。点击标题栏可查看启动条件、已结束的任务数，以及阻止启动的前置作业或尚未结束的任务。在附加到远程 Tasty 实例的工作区中，任务图不显示作业边框。
-
-一个工作区可以运行多个互不相关的任务图。列表将每次已保存的运行显示为一条 `w:<运行 ID>` 记录。为其他任务添加 `--metadata '{"workflow":"review-loop","workflow_name":"评审工作流"}'` 后，无论任务是否相连，键相同的任务都会归为一组。该组的 ID 为 `m:review-loop`，`workflow_name` 指定列表中的显示名称。未指定键的任务按连接关系分组，ID 格式为 `c:<根任务 ID>`。
-
-| 状态 | 含义 |
-|---|---|
-| **等待中** <!-- en: Waiting --> | 依赖的任务尚未结束 |
-| **就绪** <!-- en: Ready --> | 已满足执行条件，正在等待运行器 |
-| **运行中** <!-- en: Running --> | 正在运行 |
-| **成功** <!-- en: Succeeded --> · **失败** <!-- en: Failed --> | 已结束 |
-| **已取消** <!-- en: Cancelled --> · **已跳过** <!-- en: Skipped --> | 人工取消，或因前序任务失败而跳过 |
-| **未选中** <!-- en: Not selected --> | 分支选择了其他路径，因此未执行。不属于失败 |
-| **需要输入** <!-- en: Needs input --> | 任务或 Claude、Codex 会话正在等待回复。收到回复前，任务保持运行状态 |
-| **未知** <!-- en: Unknown --> | Tasty 无法确定任务结果。点击节点可在详情中查看原因。命令在 Tasty 重启期间结束，或重启后继续监视的命令随后结束，未能收到退出码（重启后的 Tasty 无法接收该命令的退出码）。后续任务会等待，必须重新执行（`task-retry`）或取消后才能继续。持有信号量和租约的任务也相同。命令仍在运行时，会持续持有资源，直到结束后才释放 |
-
-要在终端中查看：
-
-```sh
-tasty agent workflow-list                                   # 所有已打开工作区的工作流
-tasty agent workflow-get --workspace 2 --id m:review-loop
-tasty agent task-list --workspace 2 --state waiting,ready,running
-tasty agent task-get --workspace 2 --id "$BUILD"
-tasty agent task-graph --workspace 2 --format dot   # 用 Graphviz 绘制
-```
-
-`tasty agent task-graph` 和 `tasty agent workflow-get` 默认输出父 ID 表。通过 `--format table|json|dot` 选择格式，默认值为 `table`。要在脚本中按 JSON 读取输出，添加 `--format json`。在旧版本中将默认输出解析为 JSON 的脚本也必须添加此选项。
-
-表格使用 Markdown 风格的管道符（`|`）分隔列，列顺序为 `id`、`parents`、`name`、`state`。存在多个父任务时，`parents` 用逗号连接；没有父任务时显示 `-`。值中的 `|` 转义为 `\|`。表格的 `parents` 列列出每条边的起点，不区分边的类型。要查看边的类型，使用 `--format json` 或 `--format dot`。没有任务时，仅输出两行表头，退出码为 0。
-
-`--format dot` 只向标准输出写入可直接传给 Graphviz 的图（如 `... --format dot | dot -Tsvg > graph.svg`）。使用 `--format dot` 或表格输出时，存在环的提示和运行器状态行均输出到标准错误。`workflow-get` 也相同。
-
-`task-list` 和 `task-get` 输出供人阅读的文本行。要在脚本中使用，或查看任务接收的输入（`input_snapshot`）和原始结果（`typed_result.raw`），添加 `--json`。Tasty 返回的响应会原样以 JSON 输出。
-
-<a id="等待和调整"></a>
-
-## 等待和管理任务
-
-```sh
-tasty agent task-await --workspace 2 --id "$TEST"             # 等待完成
-tasty agent task-retry --workspace 2 --id "$TEST"             # 重试失败、已取消、已跳过或未知的任务
-tasty agent task-cancel --workspace 2 --id "$TEST"
-tasty agent task-set-result --workspace 2 --id "$MANUAL" --state succeeded
-tasty agent task-purge --workspace 2 --states succeeded
-```
-
-即使丢失保存响应，重新核对完成记录后，也会恢复待发送的完成通知。无限期等待也会收到已确认的完成结果。保存结果未知的请求不会被改为成功，也不会为确认结果而重新执行命令。同一完成事件可能跨重启重复传递，处理事件的工具应使用 `terminal_id` 去重。无法读取完成记录时，会先保留，待下次任务变更或重启时再次核对。
-
-运行器关闭期间取消的任务，即使已收到完成通知，也会继续清理执行。即使先处理了其他任务的响应，也不会遗漏被取消命令及其下游任务的清理。Tasty 通常会先确认上一次执行的进程已经结束，再释放该次执行占用的信号量和租约。若无法确定要释放的资源，或释放失败，清理结束后相应资源可能仍被占用。
-
-- `task-await` 默认最多等待 10 分钟，期间未结束则以超时返回。`--timeout-ms 0` 表示无限期等待。
-- `task-await` 响应的 `outcome` 为 `terminal`（已结束，`state` 为 succeeded·failed 等）、`timed_out`（超时）、`not_found`（任务不存在）之一。三者的退出码均为 0，因此不要用退出码判断成功，应读取 `outcome` 和 `state`。根选项 `--response-timeout-ms` 仅表示等待响应的时间，不是任务等待时间。
-- 用 `tasty agent barrier-state` 查看屏障状态。命令立即返回，不等待屏障关闭。旧名称 `barrier-await` 也返回相同结果。
-- 指定了类型的任务，若回退已执行，则 `task-retry` 会被拒绝。因为主任务再次成功后，接收两者之一的后续任务会看到两个值。要重新运行，需作为新任务提交。
-- 因路径未选中而跳过的任务（**未选中**）会拒绝 `task-retry`，因为再次运行仍会因相同原因立即跳过。
-- 指定了类型的任务不能使用 `--reset-downstream`。后续任务已按先前执行的失败或所选路径结束。`task-retry` 只重新执行该任务。要连同后续任务一起重新运行，需提交新图。
-- `task-set-result` 用于告知运行器未执行的操作已完成，例如人工检查步骤。
-  - 指定了类型的任务每次执行都会获得执行轮次 ID（`<任务 ID>#<编号>`）。用 `--attempt-id` 指明结果所属轮次，若期间任务已重新执行，旧报告会被拒绝，不会结束新执行。
-  - 重复发送相同报告时，会返回与首次相同的响应。向已结束的轮次发送不同结果会被拒绝。
-- 用 `task-cancel` 取消正在运行的命令任务时，Tasty 通常会一并终止与命令同属一个进程组（Linux 和 macOS）或作业对象（Windows）的进程。已经离开或从未加入进程组或作业对象的进程可能继续运行。在 Windows 上，如果无法使用作业对象，Tasty 只能终止能够确认的原始命令。
-
-  如果 Tasty 在这一轮次中未重启，并且原始命令结束后任务仍在等待输出，Tasty 也可以终止进程组或作业对象中剩余的进程。如果无法确认原始命令，部分进程可能继续运行。已关闭输出但仍保留的守护进程，在任务结束后不再视为任务的一部分。
-
-  取消任务时，即使运行器已关闭，Tasty 也会处理进程终止。取消命令无需等待终止处理完成即可返回。信号量和租约可能要等 Tasty 清理完前一轮次后才会释放。等待同一资源的任务可以在资源释放后启动。如果清理完成前用 `task-retry` 重新执行，任务可能会保持就绪状态并等待。此时 `task-list` 会在行末显示 `(waiting_previous_attempt)`，`task-get` 会显示 `phase: waiting_previous_attempt` 行。即使之前取消操作的清理延迟到达，也不会影响正在重新执行的新轮次及其资源占用。
-
-  在 Windows 上，重启 Tasty 后取消先前的执行轮次时，只有确认原始命令仍在运行，才能一并终止作业对象中的进程。如果原始命令已经结束或无法确认，即使子进程仍持有输出，也可能继续运行。
-- 默认情况下，`task-delete` 会拒绝删除仍被其他任务引用的任务，并告知引用方的 ID。正在运行的任务必须先取消。取消任务后，必须等前一轮次清理完成才能删除任务。即使 Tasty 无法识别原来的进程，清理完成后也会解除这项限制。在符合指定条件（状态、经过时间）的任务中，`task-purge` 会跳过仍在等待前一轮次清理完成的任务。响应中的 `skipped` 列出跳过的任务 ID，`skipped_count` 给出其数量。
-
-## 以事件形式接收完成的任务
-
-无需反复查询任务是否结束，可在任务完成时直接接收。
-
-```sh
-tasty events follow --filter 'agent.*'
-```
-
-每行以 JSON 输出一个事件，可在 Shell 中直接接收使用。
-
-```sh
-tasty events follow --filter 'agent.*' | while read -r line; do
-  echo "事件：$line"
-done
-```
-
-- **读取位置由接收方保存。** 将响应中的 `next_offset` 用作下一次的 `--offset`，即可从中断位置继续。只读取一次时，使用 `tasty events fetch --offset <编号>`。
-- 事件只保存在内存中，且仅保留最近的事件。断开时间过长，期间的事件被淘汰时，**不会静默地从头提供**，而会告知无法提供的事件数量。该通知与事件列表分开输出，因此不会干扰上面的 `while read`。
-- 重启 Tasty 后，事件会消失，位置也会从头编号。若响应中的 `epoch` 与上次不同，保存的位置属于重启前的运行。
-- 连接断开时，`follow` 会告知重新连接时应传入的 `--offset` 和 `--epoch`，然后退出。原样添加这些参数重新执行后，如果期间 Tasty 已重启，会提示重启，并从新事件的起点开始接收。指定 `--reconnect` 后不会退出，而是每 1 秒重新连接并继续。
-- 目前输出的事件有**任务结束时**和**屏障关闭时**两种。任务事件除状态外，还包含执行轮次（`attempt_id`）、记录版本（`revision`）和跳过原因（`skip`，若由前序任务导致，还包含该任务及其状态）。事件不包含失败原因，需用 `tasty agent task-get` 查看。
-- 不会为读取缓慢的接收方持续扩充独立队列。落后于最近事件的共享保留范围时，需检查遗漏。
-
-## 并发限制和信号
-
-同时提供运行多个任务时使用的协调机制。
-
-| 机制 | 用途 |
-|---|---|
-| 信号量 | 指定带有相同名称的任务最多可同时运行多少个。创建任务时可用简写 `--concurrency-limit <名称>`。与租约一样，运行器监视任务期间会持续延后任务所附信号量的到期时间 |
-| 屏障 | 阻塞直到收齐指定数量的信号。以 `wait_barrier` 任务插入图中 |
-| 租约 | 让文件等资源一次只由一个持有者占用。有到期时间，冲突时会失败或立即返回未获取的响应，不会等待。任务所附租约（`metadata.lease`）的到期时间会在运行器监视任务期间持续延后，因此长时间运行的任务也不会中途失去租约。运行器关闭期间不会延后。附加到任务的有效期必须至少为 1 秒。如果仍在延后前过期，且租约被其他方获取，`task-get` 会显示 `warning:` 行。该行只显示当前执行轮次的情况，因此重新执行后不会显示前一轮次的警告 |
-| 归约器 | 将多个任务的结果合并为一个。可选择仅首次成功、全部、JSON 合并、文本拼接，或用 `custom:<Shell 命令>` 自行合并。该命令从标准输入接收 JSON 数组形式的输入结果；标准输出为 JSON 时将其值作为结果，否则按原文作为结果 |
-| 速率限制 | 按智能体和指标指定在规定时间内最多允许多少次 |
-
-```sh
-tasty agent semaphore-create --workspace 2 --name build --permits 2
-tasty agent barrier-create --workspace 2 --name ready --count-required 3
-tasty agent lease-acquire --workspace 2 --resource file:/tmp/db --holder agent-a --ttl-ms 60000
-tasty agent task-reduce --workspace 2 --inputs "$A,$B" --strategy all --extract-path /stdout/text
-```
-
-信号量和屏障名称只允许使用小写英文字母、数字、`.`、`_`、`-`。包含其他字符时，命令会拒绝执行，并指出有问题的字符。租约的资源名称不受此限制。
-
-完整列表见 `tasty agent --help`。
-
-## 将多个作业提交为一次工作流运行
-
-一个作业对应一个任务图。`workflow-submit` 会验证多个作业，并将它们保存为一次运行。如果定义有误，则不会创建运行或任务。将以下示例保存为 `review-run.json`。第一个作业询问评审结果，第二个作业将第一个作业的结果文档写到标准输出。此示例需要 `cat`。
+将以下内容保存为 `check.json`。由于 `test` 的 `depends_on` 中指定了 `build`，`build` 成功后就会启动 `test`。这两个任务只用 `sh` 输出简短的消息，省去实际的构建和测试。
 
 ```json
 {
   "contract_version": 2,
-  "name": "查看评审结果",
+  "name": "check",
+  "local": true,
   "jobs": [
     {
-      "id": "review",
-      "graph": {"tasks": [{
-        "id": "ask_review",
-        "command": {
-          "kind": "human_input",
-          "prompt": "选择评审结果。",
-          "choices": [{"key": "pass", "label": "通过"}, {"key": "revise", "label": "需要修改"}],
-          "timeout_ms": 3600000
-        }
-      }]},
-      "result": {"decision": {"from_task": "ask_review", "pointer": "/choice"}}
-    },
-    {
-      "id": "show",
-      "needs": ["review"],
-      "graph": {"tasks": [{
-        "id": "show_review",
-        "command": {"kind": "run", "command": ["cat"]},
-        "input_schema": {"type": "object", "fields": {"review": {"type": "json"}}},
-        "bindings": {"review": {"from_job": "review", "pointer": ""}},
-        "input_mapping": {"stdin": true}
-      }]}
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {"id": "build", "task": {"command": {"kind": "run", "command": ["sh", "-c", "echo built"]}}},
+          {
+            "id": "test",
+            "task": {"command": {"kind": "run", "command": ["sh", "-c", "echo tested"]}},
+            "depends_on": ["build"]
+          }
+        ]
+      }
     }
   ]
 }
 ```
 
-将示例中的 `2` 替换为要执行作业的工作区 ID。第一条命令使用 `jq` 从提交响应中读取以 `w:` 开头的 ID，并将其存入 `RUN`。按[下文步骤](#等待人工回复)回复后，再次查询即可查看第二个作业的状态。第二个作业结束后，在 `tasty agent task-get --workspace 2 --id show_review --json` 输出的 `typed_result.raw.execution.stdout.text` 中查看结果文档。
+先检查定义，再提交。`--dry-run` 只检查定义和输入，无法判断命令能否在本机运行。定义有误时，Tasty 会指出错误位置，且不会创建运行。
 
 ```sh
-RUN=$(tasty agent workflow-submit --workspace 2 review-run.json | jq -er .id)
-tasty agent task-run --workspace 2 --action start
-tasty agent workflow-get --workspace 2 --id "$RUN" --format json
+tasty agent workflow-submit check.json --dry-run
+RUN=$(tasty agent workflow-submit check.json | jq -r .run_id)
+tasty agent workflow-get --id "$RUN"
 ```
 
-- 未设置 `needs` 的作业会立即启动。如果在 `needs` 中指定前置作业，Tasty 会在它们全部结束后检查启动条件。默认的 `all_succeeded` 要求全部成功。`all_finished` 允许在前置作业失败或未启动时仍然启动。未满足条件的作业以 `not_started` 状态结束，其所属任务会被跳过。
-- 作业的 `result` 为所属任务的输出命名。作业结束后，结果文档的 `state` 记录状态，`outputs` 包含各名称对应的值。如果缺少某个值，`outputs` 中的对应值为 `null`，`output_missing` 记录原因。后续作业通过 `from_job` 读取自身 `needs` 中指定的作业的结果文档。像示例一样将 `pointer` 设为空字符串可读取整个文档，指定 `/outputs/decision` 等路径则读取该位置的值。
-- 任务 ID 在整个运行中必须唯一，也不得与工作区内现有的任务 ID 重复。`depends_on` 和任务输出引用仅限于同一作业内。要在未收到提交响应时找回运行，首次提交时指定 `--request-key`，再用同一个键重新提交，或用 `workflow-list --request-key` 查询。
+两个任务结束后，任务表中 `test` 的 `parents` 显示为 `build`，两行的 `state` 均为 `succeeded`。
 
-作业启动前，无法取消或重试其所属任务，也无法更改任务状态。作业结束后，重试和状态变更会被拒绝。`task-delete` 无法单独删除所属任务。在运行结束且所有所属任务均满足清理条件时，`task-purge` 和自动清理会删除整个运行。要手动删除已结束的运行，先按以下方式预览删除对象，再去掉 `--dry-run` 并执行命令。
+<a id="传递前序任务的结果"></a>
 
-```sh
-tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
-```
+### 传递值
 
-### 调用其他工作流
-
-将任务的 `command` 设为以下内容，即可在同一工作区运行已保存的 `check@1`。任务将输入传给子工作流，并接收 `verify` 作业的结果文档。可在 `workflow-get --format json` 输出的 `run.children` 中查看子工作流的运行 ID。
+`run` 任务默认将退出码传给下一个任务。要从标准输出读取版本号并追加到下一条命令中，使用 `postprocess` 生成输出值。将以下内容保存为 `pass.json`。
 
 ```json
-{"kind":"workflow","definition":"check@1","job":"verify"}
+{
+  "contract_version": 2,
+  "name": "version-note",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {
+            "id": "version",
+            "task": {
+              "command": {"kind": "run", "command": ["sh", "-c", "echo '{\"version\":\"1.4.0\"}'"]},
+              "postprocess": {
+                "command": ["jq", ".text | fromjson"],
+                "stdin": {"text": {"from": "raw", "pointer": "/execution/stdout/text"}},
+                "timeout_ms": 10000
+              },
+              "output_schema": {"type": "object", "fields": {"version": {"type": "string"}}}
+            }
+          },
+          {
+            "id": "note",
+            "task": {
+              "command": {"kind": "run", "command": ["echo", "Release"]},
+              "input_schema": {"type": "object", "fields": {"version": {"type": "string"}}},
+              "input_mapping": {"args": ["/version"]}
+            },
+            "bindings": {"version": {"from_task": "version", "pointer": "/version"}}
+          }
+        ]
+      }
+    }
+  ]
+}
 ```
 
-如需重复调用，请在命令的 `repeat` 中设置条件 `until` 和次数上限 `max_iterations`。达到上限时若条件仍未满足，结果会包含 `exhausted: true`。处理列表时，改用 `"foreach":{"field":"paths","item":"path","concurrency":2}`。每次将 `paths` 中的一个元素作为 `path` 传入，最多同时运行两项，并按输入顺序返回结果。
+```sh
+RUN=$(tasty agent workflow-submit pass.json | jq -r .run_id)
+tasty agent workflow-report "$RUN" --task note --include-raw
+```
 
-默认的 `strict` 模式下，如果有项目失败，调用会在其他项目处理完毕后失败。可在 `workflow-report` 的 `tasks[].child_results` 中查看运行 ID 和错误。若要在后续任务中处理部分失败，请在 `foreach` 中设置 `"collect":"settled"`，按输入顺序获取每项的 `state`、`outputs`、`output_missing` 和 `errors`。输出较大时，可用 `"collect":"references"` 省略输出正文，再用 `tasty agent workflow-report w:<run_id>` 查询所需结果。这两种模式都由后续任务判断是否成功。
+`note` 结束后，标准输出中会显示 `Release 1.4.0`。版本号按以下步骤传递。
 
-要使用前序任务创建的目录，请为 `run` 任务或打开新智能体会话的任务设置 `"input_mapping":{"cwd":"/dir"}`。执行时会使用输入中的 `dir` 作为工作目录。
+1. `version` 的后处理命令 `jq` 接收 `stdin` 中指定的 JSON 对象，读取 `text` 中的标准输出，再输出 `{"version":"1.4.0"}`。后处理必须指定超时时间（`timeout_ms`），单位为毫秒。
+2. `note` 的 `bindings` 从前一个任务的输出中读取 `/version`。这也确定了执行顺序，无需另写 `depends_on`。
+3. `input_mapping.args` 将收到的值作为一个参数追加到 `echo Release` 后面。值中的空格和 Shell 语法会原样传递。
+
+要将全部输入以 JSON 格式发送到 stdin，在 `input_mapping` 中设置 `"stdin": true`。已有文件的路径用 `{"file":"/path"}` 传给 `args`。要从输入中获取 `run` 命令或新智能体会话的工作目录，指定 `"input_mapping":{"cwd":"/dir"}`。
+
+<a id="示例实现评审根据判定分支并重新汇合"></a>
+
+### 根据结果选择下一任务
+
+将以下示例保存为 `ask.json`。`build` 结束后，`ask` 会询问是否发布此构建。仅当回复中的 `/choice` 为 `yes` 时，`transitions` 才会执行 `release`。本例只输出 `released`。
+
+```json
+{
+  "contract_version": 2,
+  "name": "ask-before-release",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {"id": "build", "task": {"command": {"kind": "run", "command": ["echo", "built"]}}},
+          {
+            "id": "ask",
+            "task": {
+              "command": {
+                "kind": "human_input",
+                "prompt": "Release this build?",
+                "choices": [
+                  {"key": "yes", "label": "Release"},
+                  {"key": "no", "label": "Stop here"}
+                ]
+              }
+            },
+            "depends_on": ["build"],
+            "transitions": {
+              "cases": [
+                {"when": {"compare": {"path": "/choice", "op": "eq", "value": "yes"}}, "to": ["release"]}
+              ],
+              "no_match": "finish"
+            }
+          },
+          {"id": "release", "task": {"command": {"kind": "run", "command": ["echo", "released"]}}}
+        ]
+      }
+    }
+  ]
+}
+```
+
+选择 `no` 时，根据 `"no_match": "finish"` 的设置，`release` 会标为**未选中** <!-- en: Not selected -->，工作流成功结束。可以在[等待人工回复](#等待人工回复)中用此文件尝试回答问题。
+
+没有匹配的分支时，要执行其他任务，在 `otherwise` 中列出任务 ID。默认情况下，匹配多个分支会导致任务失败。要执行所有匹配的分支，使用 `"mode":"all_matches"`。分支汇合处的任务只等待选中的分支。
+
+<a id="将多个作业提交为一次工作流运行"></a>
+
+### 串联多个作业
+
+要在测试失败时也报告结果，将测试和报告分为两个作业，把报告作业的启动条件设为 `all_finished`。将以下内容保存为 `jobs.json`。
+
+```json
+{
+  "contract_version": 2,
+  "name": "test-target",
+  "local": true,
+  "inputs": {"target": {"type": "string"}},
+  "jobs": [
+    {
+      "id": "test",
+      "graph": {
+        "tasks": [
+          {
+            "id": "unit",
+            "task": {
+              "command": {"kind": "run", "command": ["echo", "test"]},
+              "input_schema": {"type": "object", "fields": {"target": {"type": "string"}}},
+              "input_mapping": {"args": ["/target"]}
+            },
+            "bindings": {"target": {"from_input": "target"}}
+          }
+        ]
+      },
+      "result": {"exit_code": {"from_task": "unit"}}
+    },
+    {
+      "id": "report",
+      "needs": ["test"],
+      "start_when": "all_finished",
+      "graph": {
+        "tasks": [
+          {"id": "notify", "task": {"command": {"kind": "run", "command": ["echo", "done"]}}}
+        ]
+      }
+    }
+  ]
+}
+```
+
+```sh
+tasty agent workflow-submit jobs.json --input target=api
+```
+
+- `unit` 接收提交时指定的 `target`，输出 `test api`。缺少必填输入 `target` 时无法提交。用 `--input-json` 传递非字符串值，用 `--input-file` 传递文件内容。
+- `report` 在 `needs` 中列出的作业全部结束后输出 `done`。省略 `start_when` 时，默认值为 `all_succeeded`，必须等前面的作业全部成功后才会启动。
+- `test` 的 `result` 将 `unit` 的退出码命名为 `exit_code`。要在后续作业的任务中读取此值，在 `bindings` 的输入字段中写入 `{"from_job":"test","pointer":"/outputs/exit_code"}`。
+
+### 按名称保存
+
+常用的工作流可以按文件中的名称和指定的版本保存，之后只需更换输入即可运行。
+
+```sh
+tasty agent workflow-def-save jobs.json --version 1
+tasty agent workflow-def-list
+tasty agent workflow-run test-target@1 --input target=api
+```
+
+用 `tasty agent workflow-def-delete test-target@1` 删除已保存的定义。
+
+<a id="查看结果"></a>
+
+## 查看运行结果
+
+<a id="等待和管理任务"></a>
+
+### 通过 CLI 查看
+
+用 `workflow-list` 找到工作流运行 ID 并存入 `RUN`。在 `workflow-get` 的任务表中找到 `task_run`，存入 `ID` 即可单独查询该任务。
+
+```sh
+tasty agent workflow-list
+tasty agent workflow-get --id "$RUN"
+tasty agent task-list --state ready,running,unknown
+tasty agent task-get --id "$ID"
+```
+
+等待前序任务时，任务还没有运行 ID，只会出现在 `workflow-get` 中。加上 `--format json` 即可从 `.workflow.jobs[].slots[]` 读取每个任务的 `id`、`state` 和 `task_run`。用 Graphviz 绘图时指定 `--format dot`。
+
+`task-await` 默认等待 10 分钟，加上 `--timeout-ms 0` 则无限期等待。无论任务已结束（`terminal`）、等待超时（`timed_out`）还是找不到任务（`not_found`），命令的退出码都是 0。在脚本中，先确认响应中的 `outcome` 为 `terminal`，再根据 `state` 判断任务是否成功。
+
+### 查看进度
+
+按 `Alt+Y`（macOS 上按 `Cmd+Y`），或从侧边栏的**工具**菜单打开**工作流** <!-- en: Workflows -->。在本机的运行列表中选择一次运行即可打开图。选择**需要处理** <!-- en: Needs attention -->可查找等待回复、结果未知、进度受阻或失败后尚未恢复的任务。
+
+- 要在标签页中保留此图，在 Surface 中按 `Alt+'` 切换到**工作流** <!-- en: Workflow -->。用 `tasty new tab --pane "$PANE" --type workflow_graph` 打开新标签页。
+- 要查找在特定终端中创建的工作流，按 `Alt+G`（macOS 上按 `Cmd+G`）打开子终端图，在终端详情中点击**查看工作流** <!-- en: View workflow -->。
+- 点击任务可查看命令、输出和退出码，等待时间和运行时间会分开显示。按 `Esc` 返回原缩放比例的图。创建或修改任务时使用 CLI。
+
+每个作业都有边框，标题栏显示作业 ID 和状态。点击标题栏可查看启动条件和未结束的任务。作业之间的实线表示顺序，点划线表示读取前序作业的结果。
+
+任务之间的实线表示顺序，青绿色点划线表示传值，紫色虚线表示根据结果分支。同一对任务之间既有顺序又有传值关系时，只显示传值连线。选中的分支用粗线表示，未执行的路径保留原线型，改用中性色。
+
+节点左上角的图标表示任务类型。终端表示执行命令，插头表示调用 Tasty 操作，叠层表示汇总结果，锁表示等待，气泡表示智能体任务。将鼠标悬停在节点上可查看任务名称和状态。
+
+| 状态 | 含义 |
+|---|---|
+| **等待中** <!-- en: Waiting --> | 正在等待前序任务结束。 |
+| **就绪** <!-- en: Ready --> | 正在等待运行器启动任务或所需资源可用。 |
+| **运行中** <!-- en: Running --> | 任务正在运行。后处理或等待重试时还会显示尝试次数。 |
+| **成功** <!-- en: Succeeded --> · **失败** <!-- en: Failed --> | 任务已结束。 |
+| **已取消** <!-- en: Cancelled --> · **已跳过** <!-- en: Skipped --> | 任务已取消，或因前序任务失败而跳过。 |
+| **未选中** | 选中了其他分支，此任务未执行。 |
+| **需要输入** <!-- en: Needs input --> | 任务或智能体会话正在等待回复。任务仍在运行。 |
+| **未知** <!-- en: Unknown --> | 无法确定结果（`unknown`）。任务尚未结束，后续任务也会继续等待。 |
+
+Claude Code 或 Codex CLI 会话等待批准时，节点变为黄色，显示 `!` 和已等待的时间。在任务详情中点击**打开会话** <!-- en: Open session -->，直接在会话中回复。工作流提出的问题要[通过 CLI 回复](#等待人工回复)。
+
+### 保存和查看运行记录
+
+`workflow-report` 显示各任务的输入、输出、开始和结束时间、退出码及失败原因。可以按任务和尝试次数筛选。`run` 的标准输出和标准错误各保留最后 64 KiB，查询记录时加上 `--include-raw` 才会显示。
+
+```sh
+tasty agent workflow-report "$RUN"
+tasty agent workflow-report "$RUN" --task test --attempt 1 --include-raw
+```
+
+在任务脚本中，可以用以下任一方式添加备注。在**设置** <!-- en: Settings --> › **其他** <!-- en: Misc --> › **任务流水线** <!-- en: Task pipeline -->中可以更改备注大小上限。
+
+```sh
+tasty agent report append '已跳过 3 项测试'
+echo '::tasty-report::已重建缓存' >&2
+```
+
+<a id="以事件形式接收完成的任务"></a>
+
+### 以事件形式接收完成通知
+
+```sh
+tasty events follow --filter 'agent.*'
+```
+
+任务结束或屏障关闭时，会以 JSON 格式输出事件，每行一个。用 `task-get` 查看失败原因。连接中断后，带上提示中的 `--offset` 和 `--epoch` 重新执行，或从一开始就加上 `--reconnect`。重启 Tasty 后，以前的事件会消失。
 
 ## 等待人工回复
 
-`human_input` 是可添加到指定了类型的任务图或工作流运行中的任务。它会像上面的 `ask_review` 一样显示问题并等待回复。设有选项时，回复记录为 `choice` 和可选的 `comment`。可以将此值传给下一个任务，也可以将 `/choice` 用作分支条件。省略选项时，按任务的输出类型接收回复。默认输出类型为 JSON。
+提交之前保存的 `ask.json`。`human_input` 任务 `ask` 提问时，运行列表中会显示 `ask (awaiting_input)`。
 
 ```sh
-tasty agent task-get --workspace 2 --id ask_review
-tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+RUN=$(tasty agent workflow-submit ask.json | jq -r .run_id)
+tasty agent task-list --state running
 ```
 
-将 `--wait-id` 的值替换为查询结果中的等待 ID。设有选项时，将选项键传给 `--choice`。使用 `--comment` 添加说明。未设置选项时，将 JSON 传给 `--answer`，或用 `--text` 传入字符串。每次等待只接受一条有效回复。
+将 `ask` 的任务运行 ID 存入 `ID`，查看问题。
 
-通过 `task-get`、`task-list --json` 和 `workflow-get --format json` 可以查看当前等待回复的任务。在工作流图中点击 **需要输入** 的任务，也会显示 **问题** <!-- en: Question -->、**选项** <!-- en: Choices -->、**截止时间** <!-- en: Deadline --> 和 **回复命令** <!-- en: Answer with -->。使用 **复制回复命令** <!-- en: Copy answer command --> 复制命令，并在 CLI 中回复。如果 Claude 或 Codex 会话本身正在等待输入，按[查看进度](#查看进度)中的步骤直接在会话中回复。
+```sh
+tasty agent task-get --id "$ID"
+```
 
-`timeout_ms` 以毫秒为单位。省略时，等待回复没有时限。超过截止时间后，图中会显示 **已过截止时间** <!-- en: Deadline passed -->，回复命令会消失。逾期回复会被拒绝，任务以 `input_timeout` 失败。等待在收到回复前结束时，详情中会显示原因。
+```text
+phase: awaiting_input
+awaiting input (node): Release this build?
+choices: yes (Release), no (Stop here)
+```
+
+用 `answer with` 所在行的命令回复。也可以在图中的任务详情里点击**复制回复命令** <!-- en: Copy answer command -->，再将命令粘贴到终端中。把下方的 `1.1` 替换为查到的等待 ID。
+
+```sh
+tasty agent task-answer --id "$ID" --wait-id 1.1 --choice yes --comment "checked"
+tasty agent workflow-get --id "$RUN"
+```
+
+在 `--choice` 中填入选项键。回复会以 `{"choice":"yes","comment":"checked"}` 的形式传递，随后启动 `release`。`--comment` 可以省略。没有选项时，用 `--text` 发送字符串，或用 `--answer` 发送 JSON。
+
+如果问题中指定了 `timeout_ms`，在指定的毫秒数内未收到回复，任务就会失败。省略时会无限期等待。
 
 ### 从运行中的任务提问
 
-在指定了类型的 `run` 任务的命令中按以下方式提问，同一个任务就能在收到回复后继续执行。
+在 `run` 任务的脚本中提问后，同一脚本可以接收回复并继续处理。
 
 ```sh
-tasty agent task-await-input --prompt '选择评审结果。' --choice pass --choice revise --timeout-ms 60000 --wait
+tasty agent task-await-input --prompt "Continue?" --choice yes=Continue --choice no=Stop --wait
 ```
 
-加上 `--wait` 后，命令以 JSON 输出回复，并以退出码 0 结束。如果等待在收到回复前结束，命令会将原因写到标准错误，并以退出码 3 结束。对于 `agent` 任务，将问题填入指令末尾提示的 `task-await-input` 命令，并结束当前轮次。回复到达后，同一任务会在下一轮收到回复。此时省略 `--wait`。等待回复期间，轮次的时限暂停计时。
+按上述方法用 `task-answer` 回复。选择 `yes` 时，标准输出会显示 `{"choice":"yes"}`。问题关闭时如果仍未收到回复，退出码为 3。
 
-## 复用和释放会话
+在 `agent` 任务中，智能体用指令中给出的 `task-await-input` 命令提问，不加 `--wait` 就结束本轮。回复会传到同一任务的下一轮。
 
-要向前序 `agent` 任务打开或使用过的会话发送后续指令，在后续任务的 `command` 中加入 `"session": {"kind": "from_task", "task": "first_review"}`。两个任务必须使用同一种智能体，例如都使用 Claude。在工作流运行中，两个任务还必须属于同一作业。使用 `depends_on` 或 `transitions` 指定执行顺序。如果前序任务从未使用过会话，或该会话已经关闭，后续任务会以 `agent_unavailable` 失败。
+<a id="等待和调整"></a>
 
-要在作业结束后找到并复用会话，在作业定义中为会话命名，例如 `"resources": {"review_session": {"opened_by": "first_review"}}`。`opened_by` 指定同一作业中打开新会话的 `agent` 任务。如果有任务执行关闭会话的命令，可将同一作业中的该任务 ID 写入 `closed_by` 数组。
+<a id="顺序和失败处理"></a>
 
-提交响应和 `workflow-get` 会显示会话在正常结束的路径中始终保留（`always`）、仅在部分路径中保留（`on_paths`），还是完全不保留（`none`）。作业结束后，可在结果文档的 `resources` 中按名称查找实际打开的会话的 `surface_id`。如果结果与预期不同，文档也会记录原因。
+## 失败、重试和取消
 
-## 使用本机资源预算控制并发
+默认情况下，前序任务失败后会跳过后续任务。要更改此行为，在与任务 `id` 同级的位置写入 `on_failure`。
 
-本机资源预算为运行器任务和外部预留分配 CPU 和内存。两种资源默认均无限制，可分别设置。在任务的元数据中指定资源需求。例如，在 `task-create` 中添加 `--metadata '{"resources":{"cpu":"500m","memory":"1Gi"}}'`，或将同一段 JSON 写入任务图中任务的 `metadata`。CPU 使用核心数或毫核数（`m`），内存使用字节数或带 `Ki`、`Mi`、`Gi`、`Ti` 后缀的值。如果任务已获得租约或信号量，但资源预算余量不足，会释放已获得的资源并等待。
+| 预期行为 | 设置位置 | `on_failure` 的值 |
+|---|---|---|
+| 构建失败时也执行清理 | 后续的清理任务 | `{"kind":"continue_downstream"}` |
+| 构建失败时运行 `backup` | 可能失败的构建任务 | `{"kind":"fallback","task":"backup"}` |
+
+**作业结束后，结果即已确定，无法重试。** 即使只运行了一个任务，失败后也要先解决问题再重新提交。
+
+作业仍在运行时，可以单独重试失败、已取消、已跳过或结果未知的任务。例如，`build` 失败时，如果同一作业中还有其他任务在运行，使用以下命令。
+
+```sh
+tasty agent workflow-retry "$RUN" build
+```
+
+已跳过的后续任务不会自动启动，需单独重试。有任务运行 ID 时也可以用 `tasty agent task-retry --id "$ID"` 重试。如果状态为 `unknown`，先确认命令是否已执行，以免重复操作。
+
+取消时也要逐个指定任务。使用 `tasty agent workflow-cancel "$RUN" build` 或 `tasty agent task-cancel --id "$ID"`。
+
+已结束的运行会在 7 天后自动清理。要立即删除，先用以下命令查看删除范围，再去掉 `--dry-run` 执行。子运行和任务运行记录也会一并删除。
+
+```sh
+tasty agent workflow-delete "$RUN" --dry-run
+```
+
+<a id="并发限制和信号"></a>
+
+## 资源池和限额
+
+### 使用命名限额限制并发数
+
+要让构建最多同时运行两个，将名为 `build` 的限额设为 2，指定每次构建占用 1 个单位。
+
+```sh
+tasty agent budget-set --limit build=2
+tasty agent task-create --name build --local --command '{"kind":"run","command":["echo","built"]}' --metadata '{"resources":{"limits":{"build":1}}}'
+tasty agent budget-list
+```
+
+如果两个运行中的任务各占用该限额的 1 个单位，第三个任务就会以 `ready` 状态等待。在工作流文件的 `task` 中，与 `command` 并列写入 `"metadata":{"resources":{"limits":{"build":1}}}`。请求未定义的限额或请求量超过限额总量时，任务会立即失败。
+
+用 `tasty agent budget-set --clear-limit build` 删除限额。限额和资源池的名称长度为 1～64 个字符，只能使用小写英文字母、数字、`_` 和 `-`。
+
+### 每个任务从资源池领取一个资源
+
+如果每个任务需要不同的端口号，将可用端口号注册到资源池中。将以下内容保存为 `ports.json`。
+
+```json
+{"name": "ports", "elements": [{"id": "a", "value": 4001}, {"id": "b", "value": 4002}]}
+```
+
+```sh
+tasty agent pool-def-save ports.json
+tasty agent pool-list --pool ports
+```
+
+将以下内容保存为 `serve.json`。`take` 从资源池领取一个空闲元素，`/port/value` 将对应的端口号传给命令。
+
+```json
+{
+  "contract_version": 2,
+  "name": "use-port",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {
+            "id": "serve",
+            "task": {
+              "command": {"kind": "run", "command": ["echo", "port"]},
+              "input_schema": {
+                "type": "object",
+                "fields": {"port": {"type": "pool_element", "pool": "ports", "value": {"type": "int64"}}}
+              },
+              "input_mapping": {"args": ["/port/value"]}
+            },
+            "bindings": {"port": {"take": "ports"}}
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+```sh
+RUN=$(tasty agent workflow-submit serve.json | jq -r .run_id)
+tasty agent workflow-report "$RUN" --task serve --include-raw
+```
+
+领到元素 `a` 时会输出 `port 4001`。任务结束后，元素会归还资源池。要让下一个任务继续使用同一元素，在对应输入的 `bindings` 中写入 `{"from_task":"serve","read":"element","pointer":"/port"}`。
+
+要直接从终端借用元素 600 秒，使用以下命令。没有空闲元素时命令会立即失败。要等待，加上 `--wait`，用 `--timeout` 指定等待秒数。
+
+```sh
+tasty agent pool-acquire --pool ports --for 600
+```
+
+要提前归还，将 `tasty agent pool-release --pool ports --element a` 中的 `a` 换成领到的元素 ID 后执行。
+
+### 使用本机资源预算控制并发
+
+CPU 和内存默认不设上限。以下示例将任务共享的资源预算设为 8 个 CPU 核心和 32 GiB 内存。
 
 ```sh
 tasty agent budget-set --cpu 8 --memory 32Gi
 tasty agent budget-list
 ```
 
-也可以在[设置的资源预算](../customize/settings.md#资源预算)中修改相同的值。要取消单项限制，使用 `budget-set --clear-cpu` 或 `--clear-memory`。要取消两项限制，使用 `--clear`。调低限制后，已运行的任务会继续执行。
+也可以在[设置的资源预算](../customize/settings.md#资源预算)中修改。给 `budget-set` 加上 `--clear-cpu` 或 `--clear-memory` 可取消单项限制，加上 `--clear` 可取消两项限制。调低预算后，正在运行的任务会继续执行。
 
-Tasty 优先检查等待时间较长的请求。如果余量无法满足前面的请求，可能先批准能满足的后续请求。如果等待超过 16 分钟的请求中等待最久的一项未超过资源预算，Tasty 会优先为其预留所需资源。设置资源预算后，如果系统的实际可用内存低于阈值，Tasty 会暂停批准新请求。即使预算有余量，请求也可能需要等待内存恢复。
+在每个 `task` 的 `metadata` 中指定所需资源。以下示例请求半个 CPU 核心和 1 GiB 内存。CPU 用核心或毫核（`m`）表示，内存用字节或 `Ki`、`Mi`、`Gi`、`Ti` 表示。
 
-任务图中处于就绪状态的任务如果显示 **等待资源预算** <!-- en: Budget wait -->，将鼠标悬停在任务上或打开详情，即可查看 **等待原因** <!-- en: Reason for waiting -->。详情会区分 CPU 或内存余量不足、资源为等待更久的请求预留、请求超出预算、实际可用内存不足，以及直接打开的会话占用资源。如果资源为同一任务图中的其他任务预留，可从详情跳转到该任务。
+```json
+{"resources":{"cpu":"500m","memory":"1Gi"}}
+```
 
-直接打开 Claude 或 Codex 会话时无需等待资源预算。会话关闭前，按会话类型计算的用量会计入 `budget-list` 的 `direct`。例如，`tasty agent budget-set --session claude --cpu 0.5 --memory 1Gi` 会设置之后打开的每个 Claude 会话的用量。未指定的值按 0 计。运行器的 `agent` 任务打开新会话时，会先将会话用量与任务需求一并预留。会话打开后，会话的预留量计为该会话的用量。
+Tasty 按等待先后检查请求，但可能优先批准剩余预算能满足的小额请求。对于等待超过 16 分钟的请求，会优先为等待最久的请求留出所需份额。实际可用内存不足时，即使预算有余，也可能暂缓批准新请求。在图中点击标有**等待资源预算** <!-- en: Budget wait -->的任务，查看**等待原因** <!-- en: Reason for waiting -->。
+
+资源池元素、限额或本机资源预算暂时不足时，任务默认等待。将 `metadata` 中的 `on_unavailable` 设为 `"fail"` 会立即失败，设为 `{"wait_ms":30000}` 则最多等待 30 秒。
+
+直接打开的 Claude Code 和 Codex CLI 会话不会等待预算。用 `tasty agent budget-set --session claude --cpu 0.5 --memory 1Gi` 设置单个会话的份额后，之后打开的 Claude Code 会话都会计入 `budget-list` 的 `direct`，直到会话关闭。运行器打开新会话时，会提前一并预留任务所需的资源和会话份额。
 
 ### 为 Tasty 外运行的任务预留资源
 
-启动外部任务前，可以从同一资源预算中预留所需资源。加上 `--wait` 会等待批准。省略时会立即返回 `waiting` 或 `granted` 状态。将返回的预留记录的 `id` 存入 `RESERVATION`，查询并确认状态为 `granted` 后，再启动外部任务。
+外部构建要使用同一预算时，先预留资源。加上 `--wait` 可等待批准。将响应中的 `id` 存入 `RESERVATION`，确认状态为 `granted` 后再开始构建。
 
 ```sh
 tasty agent budget-reserve --cpu 2 --memory 4Gi --holder local-build --wait
 tasty agent budget-get --id "$RESERVATION"
-# 外部任务结束后释放
-tasty agent budget-release --id "$RESERVATION"
 ```
 
-所属进程结束或经过 `--ttl-ms` 指定的时间后，预留会释放。需要时，用 `--owner-pid` 指定所属进程。`budget-list` 会同时显示资源预算、用量以及等待中和已批准的条目。如果同一用户在同一台机器上运行了其他设有资源预算的 Tasty 实例，`budget-list` 和设置中也会显示。各实例分别计算资源预算。
+构建结束后，用 `tasty agent budget-release --id "$RESERVATION"` 释放预留资源。持有预留资源的进程结束或 `--ttl-ms` 指定的时间到期时，也会自动释放。可以用 `--owner-pid` 指定持有进程。
+
+### 使用屏障收集信号
+
+如果下一任务需要等到三处都发出就绪信号才能启动，创建一个屏障。用小写英文字母、数字、`.`、`_` 和 `-` 命名，名称不能与本机其他屏障重复。
+
+```sh
+tasty agent barrier-create --name ready --count-required 3
+```
+
+每处就绪后各执行一次第一条命令。用第二条命令查看当前状态。
+
+```sh
+tasty agent barrier-signal --name ready
+tasty agent barrier-state --name ready
+```
+
+在工作流中，`command` 为 `{"kind":"wait_barrier","name":"ready"}` 的任务会等到收齐三个信号。
+
+## 更多用法
+
+<a id="让智能体执行任务并将回答作为结果"></a>
+
+### 将任务交给智能体
+
+先安装并启用对应的智能体插件。以下任务将评审交给新的 Claude Code 会话。将 `cwd` 换成实际的项目文件夹。要使用 Codex CLI，将 `provider` 设为 `codex`。
+
+```json
+{
+  "id": "review",
+  "task": {
+    "command": {
+      "kind": "agent",
+      "provider": "claude",
+      "session": {"kind": "new", "cwd": "/home/me/project"},
+      "instruction": "评审此分支上的更改。"
+    }
+  }
+}
+```
+
+默认输出是本轮的最后一条回复。如果在 `output_schema` 中指定字符串以外的类型，智能体会按指令末尾的说明，用 `tasty agent task-submit` 提交值。
+
+<a id="复用和释放会话"></a>
+
+### 复用会话
+
+要在同一作业中向评审会话发送后续指令，将该会话绑定到下一任务的输入。
+
+1. 在 `input_schema` 中将 `review_session` 声明为对象，字段为 `provider`（字符串）和 `surface_id`（`int64`）。
+2. 在 `bindings` 中写入 `"review_session":{"from_task":"review","read":"session"}`。
+3. 使用相同的 `provider`，将 `command` 中的 `session` 设为 `{"kind":"from_input","pointer":"/review_session"}`。
+
+要将会话传给其他作业，在前序作业的 `result` 中用同样的方式为会话命名。若前序作业的 ID 为 `check`，后续作业就用 `{"from_job":"check","pointer":"/outputs/review_session"}` 读取。使用同一会话的任务会依次执行。
+
+<a id="调用其他工作流"></a>
+
+### 调用子工作流
+
+要调用已保存的工作流，用 `call` 替换 `task`。以下示例向 `test-target@1` 传递输入，并接收 `test` 作业的结果文档。
+
+```json
+{
+  "id": "check_api",
+  "call": {"definition": "test-target@1", "job": "test"},
+  "bindings": {"target": {"literal": "api"}}
+}
+```
+
+- 要重复调用直到满足条件，在 `call` 的 `repeat` 中指定结束条件（`until`）和最大次数（`max_iterations`）。可以通过结果中的 `exhausted` 查看是否已用完次数。
+- 要对列表中的每一项执行一次，在 `foreach` 中指定列表字段（`field`）、接收该项的输入名称（`item`）和最大并发数（`concurrency`）。当 `collect` 使用默认值 `strict` 时，任一项失败都会导致调用失败。将 `collect` 设为 `settled` 可在结果中保留失败项，设为 `references` 则省略输出正文。
+
+### 汇总结果
+
+将任务的 `command` 设为 `{"kind":"reduce","strategy":{"kind":"all"}}`。`strategy` 必须是对象，传入字符串会被拒绝。
+
+在与任务 `id` 同级的位置写入 `"bindings":{"records":{"records_of":["build","test"]}}`，即可等待两个任务都结束。`all` 会汇总每个任务的状态和是否有输出，包括失败的任务。要更换策略，修改 `strategy` 中的 `kind` 值。只取第一个成功结果用 `first_success`，合并 JSON 对象用 `merge_json`，拼接字符串用 `concat_text`。
 
 <a id="接下来阅读"></a>
 
 ## 相关阅读
 
-- [使用 tasty CLI](cli.md) — 智能体使用的各类命令
-- [Claude · Codex](claude-codex.md) — 启动子智能体并接收通知
-- [钩子、通知和 webhook](hooks-notifications.md) — 在命令结束时接收通知
+- [使用 tasty CLI 操作终端](cli.md)
+- [配合 Claude 和 Codex 使用](claude-codex.md)
+- [钩子、通知和 Webhook](hooks-notifications.md)

@@ -1,4 +1,4 @@
-<!-- source-hash: aaf725ed7921 -->
+<!-- source-hash: a9a83cb9281c -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -163,19 +163,21 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 给 `workflow-submit` 或 `workflow-run` 加上 `--dry-run` 即可检查定义和输入。此操作不会创建运行记录或执行命令。
 
-如果定义的顶层写有 `"local": true`，工作流会在提交它的计算机上运行。其他工作流由网络的主节点选择运行任务的计算机；在非主节点的计算机上提交时，不会在该计算机上创建运行，而是将提交转交给主节点。如果只使用一台计算机，使用 `tasty tool network role master` 将其设为主节点。等待人工回复的 `human_input` 任务只能用于 `local` 工作流。
+要在提交工作流的计算机上运行，在工作流定义的顶层写入 `"local": true`。等待人工回复的 `human_input` 任务必须使用此设置。
+
+如果省略，网络中的主节点会为每个任务选择运行它的计算机。从其他计算机提交时，响应中会显示 `handed_over` 而非 `run_id`。用 `tasty tool network pending` 查看等待转交给主节点的列表。本机未加入网络时，任务不会启动。如果只使用一台计算机，可以用 `tasty tool network role master` 将本机设为主节点。
 
 ```sh
-tasty agent workflow-submit review-run.json
+tasty agent workflow-submit jobs.json --input target=api
 tasty agent workflow-list
 tasty agent workflow-get --id "$RUN" --format json
 tasty agent workflow-report "$RUN"
 tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-将提交响应的 `run_id` 或列表中以 `w-` 开头的 ID 存入 `RUN`。运行定义示例见[将多个作业提交为一次工作流运行](tasks.md#将多个作业提交为一次工作流运行)。
+将提交响应的 `run_id` 或列表中以 `w-` 开头的 ID 存入 `RUN`。示例中的 `jobs.json` 见[串联多个作业](tasks.md#将多个作业提交为一次工作流运行)。
 
-任务等待回复时，通过 `task-list` 找到任务运行 ID 并存入 `TASK`，再通过 `task-get` 查看等待 ID 和回复命令，并使用 `task-answer` 回复。`task-await-input` 用于在运行中的任务内开始等待回复。将下方的 `1.1` 和 `pass` 替换为查询结果中的等待 ID 和选项键。
+用 `task-list --state running` 查找等待回复的任务。将任务运行 ID 存入 `TASK`，用 `task-get` 查看问题。用 `task-answer` 回复时，将 `1.1` 和 `pass` 换成查到的等待 ID 和所选选项的键。要从运行中的任务提问，使用 `task-await-input`。
 
 ```sh
 tasty agent task-get --id "$TASK"
@@ -241,7 +243,7 @@ tasty memory delete --workspace 7 --key build.status
 
 Tasty 启动时若无法打开记忆文件（`~/.tasty/memory.db`）——文件损坏或没有
 权限——不会停止，而是使用**临时记忆**继续运行。期间存储的值会在 Tasty
-重新启动后消失。不仅是记忆，存储在同一文件中的智能体任务、信号量等
+重新启动后消失。不仅是记忆，存储在同一文件中的智能体任务、屏障、资源池和限额等
 协调机制、批准、Surface 元数据、遥测和会话也一样。此状态下，这些存储
 结果会附带 `"durable": false`，
 `tasty list pressure` 的 `db_pragmas.memory_db` 会显示 `degraded: true` 及原因（`init_failure`）。

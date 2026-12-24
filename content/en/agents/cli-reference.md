@@ -1,4 +1,4 @@
-<!-- source-hash: aaf725ed7921 -->
+<!-- source-hash: a9a83cb9281c -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -161,19 +161,21 @@ Use `workflow-submit` to store multiple jobs as a single run. Find the ID for la
 
 Add `--dry-run` to `workflow-submit` or `workflow-run` to check the definition and inputs without creating a run or executing commands.
 
-A workflow with `"local": true` at the top level of its definition runs on the computer you submit it to. For any other workflow, the network's master chooses the computers that run it. If you submit one on a computer that is not the master, no run is created there and the submission is handed over to the master. If you use only one computer, make it the master with `tasty tool network role master`. `human_input` tasks, which wait for a person's answer, can be used only in `local` workflows.
+To run a workflow on the computer you submit it from, set `"local": true` at the top level of the workflow definition. This setting is required for `human_input` tasks that wait for a person’s answer.
+
+If you omit it, the network master chooses a computer for each task. When you submit from another computer, the response shows `handed_over` in place of `run_id`. Use `tasty tool network pending` to list submissions waiting for handover to the master. Tasks cannot start if the computer is outside the network. If you use only one computer, you can make it the master with `tasty tool network role master`.
 
 ```sh
-tasty agent workflow-submit review-run.json
+tasty agent workflow-submit jobs.json --input target=api
 tasty agent workflow-list
 tasty agent workflow-get --id "$RUN" --format json
 tasty agent workflow-report "$RUN"
 tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-Set `RUN` to the ID starting with `w-` from `run_id` in the submission response or from the list. See [Submitting multiple jobs as a workflow run](tasks.md#submitting-multiple-jobs-as-a-workflow-run) for an example run definition.
+Set `RUN` to the ID starting with `w-` from `run_id` in the submission response or from the list. See [Connecting jobs](tasks.md#submitting-multiple-jobs-as-a-workflow-run) for the `jobs.json` file used here.
 
-When a task is waiting for an answer, find its task run ID with `task-list` and set `TASK` to it. Then find the wait ID and answer command with `task-get`, then respond with `task-answer`. Use `task-await-input` from within a running task to start waiting for an answer. Replace `1.1` and `pass` below with the wait ID and choice key from the query.
+Find the task waiting for an answer with `task-list --state running`. Set `TASK` to its task run ID and check the question with `task-get`. When you reply with `task-answer`, replace `1.1` and `pass` with the wait ID you found and the key of your chosen option. Use `task-await-input` to ask a question from a running task.
 
 ```sh
 tasty agent task-get --id "$TASK"
@@ -230,7 +232,7 @@ A key whose `--ttl` has passed is the same as a missing key. Any agent may store
 
 Storing in a `--surface` scope works only for an open Surface. A closed Surface ID is rejected with an error. `tasty memory import` follows the same rule: if the file has even one entry in the scope of a closed Surface, nothing is imported and the command fails with an error. Closing a Surface removes the values in its scope as well. Values left in the scope of a Surface closed earlier can be found with `tasty memory list --surface <ID>` and removed with `tasty memory delete`.
 
-If Tasty cannot open its memory file (`~/.tasty/memory.db`) when it starts — the file is damaged or not accessible — Tasty does not stop; it keeps running on **temporary memory**. Values stored in that state are gone after Tasty restarts. This also applies to everything else kept in the same file: agent tasks and coordination tools such as semaphores, approvals, surface metadata, telemetry, and sessions. While it lasts, every such store result also carries `"durable": false`, and `db_pragmas.memory_db` in `tasty list pressure` shows `degraded: true` with the cause (`init_failure`). A warning notification with the cause and this effect is also left in the notification list.
+If Tasty cannot open its memory file (`~/.tasty/memory.db`) when it starts — the file is damaged or not accessible — Tasty does not stop; it keeps running on **temporary memory**. Values stored in that state are gone after Tasty restarts. This also applies to everything else kept in the same file: agent tasks and coordination tools such as barriers, pools and limits, approvals, surface metadata, telemetry, and sessions. While it lasts, every such store result also carries `"durable": false`, and `db_pragmas.memory_db` in `tasty list pressure` shows `degraded: true` with the cause (`init_failure`). A warning notification with the cause and this effect is also left in the notification list.
 
 ## Pulling signals out of the output (observers)
 

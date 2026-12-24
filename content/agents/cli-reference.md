@@ -162,19 +162,21 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 실행 전에 정의와 입력을 검사하려면 `workflow-submit`이나 `workflow-run`에 `--dry-run`을 붙이세요. 실행을 만들거나 명령을 실행하지 않습니다.
 
-정의의 최상위에 `"local": true`를 적은 워크플로는 제출한 컴퓨터에서 실행됩니다. 적지 않은 워크플로는 네트워크의 마스터가 실행할 컴퓨터를 고르며, 마스터가 아닌 컴퓨터에서 제출하면 실행을 만들지 않고 마스터로 넘깁니다. 컴퓨터 한 대만 쓴다면 `tasty tool network role master`로 그 컴퓨터를 마스터로 정하세요. 사람의 답을 기다리는 `human_input` 작업은 `local` 워크플로에서만 쓸 수 있습니다.
+제출한 컴퓨터에서 실행하려면 워크플로 정의의 최상위에 `"local": true`를 적으세요. 사람의 답을 기다리는 `human_input` 작업에는 이 설정이 필요합니다.
+
+생략하면 네트워크의 마스터가 작업마다 실행할 컴퓨터를 고릅니다. 마스터가 아닌 컴퓨터에서는 제출 응답에 `run_id` 대신 `handed_over`가 나옵니다. 마스터로 넘길 목록은 `tasty tool network pending`으로 확인하세요. 네트워크에 속하지 않으면 작업이 시작되지 않습니다. 컴퓨터 한 대만 쓴다면 `tasty tool network role master`로 이 컴퓨터를 마스터로 정할 수 있습니다.
 
 ```sh
-tasty agent workflow-submit review-run.json
+tasty agent workflow-submit jobs.json --input target=api
 tasty agent workflow-list
 tasty agent workflow-get --id "$RUN" --format json
 tasty agent workflow-report "$RUN"
 tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-`RUN`에는 제출 응답의 `run_id`나 목록에 나온 `w-`로 시작하는 ID를 넣으세요. 실행 정의 예시는 [여러 잡을 워크플로 실행으로 제출하기](tasks.md#여러-잡을-워크플로-실행으로-제출하기)에 있습니다.
+`RUN`에는 제출 응답의 `run_id`나 목록에 나온 `w-`로 시작하는 ID를 넣으세요. 예시에 쓴 `jobs.json`은 [여러 잡 잇기](tasks.md#여러-잡을-워크플로-실행으로-제출하기)에 있습니다.
 
-작업이 답을 기다리고 있으면 `task-list`에서 작업 실행 ID를 찾아 `TASK`에 넣고, `task-get`에서 대기 ID와 응답 명령을 확인해 `task-answer`로 답하세요. `task-await-input`은 실행 중인 작업 안에서 대기를 열 때 씁니다. 아래 `1.1`과 `pass`는 조회한 대기 ID와 선택지 키를 넣는 자리입니다.
+답을 기다리는 작업은 `task-list --state running`에서 찾으세요. 작업 실행 ID를 `TASK`에 넣고 `task-get`으로 질문을 확인하세요. `task-answer`로 답할 때는 `1.1`과 `pass`를 조회한 대기 ID와 원하는 선택지 키로 바꾸세요. 실행 중인 작업에서 직접 질문할 때는 `task-await-input`을 씁니다.
 
 ```sh
 tasty agent task-get --id "$TASK"
@@ -240,7 +242,7 @@ JSON 으로, 아니면 문자열로 저장합니다.
 
 Tasty 가 시작할 때 메모리 파일(`~/.tasty/memory.db`)을 열지 못하면 — 파일이 깨졌거나 권한이
 없는 경우 — Tasty 는 멈추지 않고 **임시 메모리**로 계속 동작합니다. 그동안 저장한 값은 Tasty 를
-다시 시작하면 사라집니다. 메모리뿐 아니라 같은 파일에 저장하는 에이전트 작업 · 세마포어 같은
+다시 시작하면 사라집니다. 메모리뿐 아니라 같은 파일에 저장하는 에이전트 작업, 배리어·풀·한도 같은
 조율 장치, 승인, surface 메타데이터, 텔레메트리, 세션도 마찬가지입니다. 이 상태에서는 그런 저장
 결과에 `"durable": false` 가 함께 나오고,
 `tasty list pressure` 의 `db_pragmas.memory_db` 가 `degraded: true` 와 원인(`init_failure`)을
