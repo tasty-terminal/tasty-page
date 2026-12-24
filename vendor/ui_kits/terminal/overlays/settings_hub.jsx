@@ -22,6 +22,11 @@ export const PASSWORD_MIN = 10;
 export const RECOVERY_KEY = "0004-1061-050R-3GG2-8A1C-60T3-GF6";
 const gap = (lang) => (lang === "ja" || lang === "zh-Hans" ? "" : " "); // between two sentences
 const SECOND = { ...CAPTION, color: "var(--tasty-text-secondary)" };
+// An account as Tasty Hub names it, { name, provider }, both only to be shown: two accounts can have the same name, so which account
+// it is, is told by its id. name can be empty · provider: an id, and one this Tasty doesn't know is left out, which is no error.
+// {}: the list was never read since the sign-in, so neither is known.
+const PROVIDER = { github: "GitHub", google: "Google", naver: "Naver" }; // the same in every language
+const ACCOUNT = { name: "Alex Morgan", provider: "github" };
 // unreachable, server: the reason sentences of the Tasty Hub themes area · busy: Tasty Hub answered 429, so it did nothing with the
 // request · memory: this computer could not give the memory the passphrase needs, before anything was sent
 export const hubReason = (r, lang) => (["busy", "memory"].includes(r) ? sh : ht)("reason_" + r, lang);
@@ -234,6 +239,8 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 //   "keyBad"   the key state is in a format this Tasty knows and still makes no sense. ResetPopup is offered next to Try again, as
 //              starting over needs only the key epoch, which a single slot's answer has too
 //              Both are the whole account's. One slot in a newer format or damaged is a row of "list" (SlotRow)
+// account: see PROVIDER. It comes with the list and is kept in memory only, so while the first list loads, or when it did not load, there
+//          is no name. Loading the list again keeps the one that was read
 // store: the saved sign-in is not read yet. "reading": the key store has not answered, which can take as long as its unlock window is
 //              open · "failed" ({ osError }): it is locked or refused. Then nobody knows whether this computer is signed in, so the page says
 //              neither. Not for a system without a key store, which is keystore={false}
@@ -243,7 +250,7 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // message: a notice over the slots · clearing, getting: the slot being cleared (or several), or loaded for Get…
 // results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
 //          Signed out, only what an import did on this computer is left, first on the page
-export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
+export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
   signOutLeft = false, signOutFailed, onCloseLeft, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
   const left = signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>;
   if (record)
@@ -283,7 +290,10 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
       <Col>
         <Head>{sh("account", lang)}</Head>
         <Line gap="var(--tasty-space-md)">
-          <span title={account} style={{ ...BODY, ...ONE_LINE, flex: 1, color: "var(--tasty-text-primary)" }}>{account}</span>
+          <Col gap="var(--tasty-label-detail-gap)" style={{ flex: 1 }}>
+            <span title={account.name || undefined} style={{ ...BODY, ...ONE_LINE, color: "var(--tasty-text-primary)" }}>{account.name || sh("account_unnamed", lang)}</span>
+            {PROVIDER[account.provider] && <span style={{ ...MUTED, ...ONE_LINE }}>{sh("signed_in_with", lang, PROVIDER[account.provider])}</span>}
+          </Col>
           <Button variant="ghost" size="sm" onClick={onSignOut}>{sh("sign_out", lang)}</Button>
         </Line>
         {!keystore && <StatusLine small>{sh("keystore", lang)}</StatusLine>}
@@ -524,7 +534,9 @@ export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same }) =
 // is failed or conflict. Closing Settings keeps the state, and the page opens on this popup again.
 // sign: the sign-in expired, so nothing can be checked before the same account signs in again, which happens in this popup.
 //   { phase: "expired" | "opening" | "waiting" | "openFailed", result }, as in SignIn. With busy: signed in, and being checked.
-export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = false, account = "mina@example.com", sign, onAgain, onClose, onSignIn, onCancelSignIn, onOpenAgain, onCopy }) {
+// account: the one the change was started with. Without a name the words say the same account.
+const unsureExpired = (lang, { name, provider }) => (!name ? sh("unsure_expired_same", lang) : PROVIDER[provider] ? sh("unsure_expired", lang, name, PROVIDER[provider]) : sh("unsure_expired_name", lang, name));
+export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = false, account = ACCOUNT, sign, onAgain, onClose, onSignIn, onCancelSignIn, onOpenAgain, onCopy }) {
   const holds = kind !== "off" && kind !== "reset";
   const waits = Boolean(sign) && sign.phase !== "expired", failed = sign?.phase === "openFailed";
   const close = !holds && <Button variant="ghost" disabled={busy} onClick={onClose}>{sh("unsure_close", lang)}</Button>;
@@ -535,7 +547,7 @@ export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = 
       actions={waits
         ? <><Cancel lang={lang} first={sign.phase === "opening"} onClick={onCancelSignIn} />{sign.phase !== "opening" && (failed ? <>{again}{copy(true)}</> : <>{copy()}{again}</>)}</>
         : <>{close}<Button variant="primary" data-first-focus="" disabled={busy} onClick={sign ? onSignIn : onAgain}>{sh(sign ? "sign_in_again" : "unsure_again", lang)}</Button></>}>
-      <PopupText>{sign ? sh("unsure_expired", lang, account) : <>{sh("unsure_desc", lang, hubReason(reason, lang))} {sh("unsure_check", lang)}</>}</PopupText>
+      <PopupText>{sign ? <span style={{ overflowWrap: "anywhere" }}>{unsureExpired(lang, account)}</span> : <>{sh("unsure_desc", lang, hubReason(reason, lang))} {sh("unsure_check", lang)}</>}</PopupText>
       {sign?.result && !waits && !busy && <SignInEnd lang={lang} result={sign.result} />}
       {waits && <SignInWait lang={lang} phase={sign.phase} />}
       {holds && <Notice tone="warning">{sh(kind === "on" ? "unsure_key_first" : "unsure_key", lang)}</Notice>}
@@ -674,7 +686,7 @@ export const recoveryKeyFile = (lang, key = RECOVERY_KEY, at = "2026-12-23") => 
 
 // ── Samples ────────────────────────────────────────────────────────────────
 export const LONG = {
-  account: "observatory-terminal-configuration-and-tooling-team@long-department-name.example.com",
+  account: { name: "Observatory Terminal Configuration and Tooling Team of the Northern Field Stations, Second Building", provider: "google" },
   device: "Conference room build machine by the third floor window, shared.",
   name: "Quiet evening setup, wide screen",
 };
@@ -703,6 +715,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   const [sign, setSign] = React.useState({ phase: "out" });
   const [signedIn, setSignedIn] = React.useState(false);
   const [slotsView, setSlotsView] = React.useState("loading");
+  const [account, setAccount] = React.useState({});
   const [slots, setSlots] = React.useState(SLOTS);
   const [password, setPassword] = React.useState("off");
   const [device, setDevice] = React.useState("");
@@ -722,7 +735,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   // What still runs for the slots has no result after a sign-out.
   const dropSlots = () => { Object.keys(timers.current).forEach(stop); setGetting(null); setClearing([]); setScreen(null); };
   React.useEffect(() => () => Object.keys(timers.current).forEach(stop), []);
-  const load = () => { dropGet(); setSlotsView("loading"); later(() => setSlotsView("list")); };
+  const load = () => { dropGet(); setSlotsView("loading"); later(() => { setSlotsView("list"); setAccount(ACCOUNT); }); };
   const wait = () => { setSign({ phase: "waiting" }); later(() => { setSignedIn(true); setSign({ phase: "out" }); onFlash(sh("signed_in", lang)); load(); }, BROWSER_MS); };
   const start = () => { setSign({ phase: "opening" }); later(wait); };
   const work = (fn) => { setBusy(true); later(() => { setBusy(false); fn(); }); };
@@ -749,7 +762,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
     if (!popup) return null;
     const { kind } = popup;
     const shell = (el, onClose = busy ? null : close) => <WindowLayer key={kind} onClose={onClose}>{el}</WindowLayer>;
-    if (kind === "signOut") return shell(<SignOutPopup lang={lang} busy={busy} onCancel={close} onConfirm={() => { dropSlots(); setSignedIn(false); work(close); }} />);
+    if (kind === "signOut") return shell(<SignOutPopup lang={lang} busy={busy} onCancel={close} onConfirm={() => { dropSlots(); setSignedIn(false); setAccount({}); work(close); }} />);
     if (kind === "clear") return shell(<ClearSlotPopup lang={lang} slot={popup.slot} onCancel={close} onConfirm={() => { const { n } = popup.slot; close(); setClearing((l) => [...l, n]); later(() => { setClearing((l) => l.filter((x) => x !== n)); setSlots((l) => l.map((s) => (s.n === n ? { n, state: "empty" } : s))); onFlash(sh("cleared", lang, n)); }, WAIT_MS, "clear" + n); }} />);
     if (kind === "loss") return shell(<LossPopup lang={lang} items={popup.items} onCancel={close} onConfirm={save} />);
     if (kind === "key") return shell(popup.picker
@@ -763,7 +776,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   const rows = screen?.kind === "get" ? slotRows(screen.slot) : [];
   return (
     <BusyDelay.Provider value={BUSY_DELAY_MS}><div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      {!screen && <HubHome lang={lang} signedIn={signedIn} slotsView={slotsView} slots={slots} password={password} device={device} clearing={clearing} getting={getting}
+      {!screen && <HubHome lang={lang} signedIn={signedIn} account={account} slotsView={slotsView} slots={slots} password={password} device={device} clearing={clearing} getting={getting}
         sign={{ ...sign, onSignIn: start, onCancel: () => { stop(); setSign({ phase: "out", result: "canceled" }); }, onOpenAgain: wait, onCopy: () => onFlash(sh("address_copied", lang)) }}
         onSignOut={() => setPopup({ kind: "signOut" })} onRefresh={load} onSlot={onSlot} onPassword={(kind) => setPopup({ kind })} onDevice={(v) => { setDevice(v); onFlash(sh("device_saved", lang)); }} />}
       {screen?.kind === "save" && <SaveSlotScreen lang={lang} slot={screen.slot} encrypted={password === "on"} {...form} phase={busy ? "saving" : "choose"} onBack={busy ? undefined : () => setScreen(null)}
