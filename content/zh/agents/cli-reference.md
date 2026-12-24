@@ -1,4 +1,4 @@
-<!-- source-hash: e05d80e88f20 -->
+<!-- source-hash: aaf725ed7921 -->
 # CLI 命令参考
 
 按用途说明入门内容之外的命令，包括指定读取位置的 `read since-mark`、Surface 状态、消息队列和共享记忆。完整参数和选项可通过 `tasty help` 查看。
@@ -163,21 +163,23 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 给 `workflow-submit` 或 `workflow-run` 加上 `--dry-run` 即可检查定义和输入。此操作不会创建运行记录或执行命令。
 
+如果定义的顶层写有 `"local": true`，工作流会在提交它的计算机上运行。其他工作流由网络的主节点选择运行任务的计算机；在非主节点的计算机上提交时，不会在该计算机上创建运行，而是将提交转交给主节点。如果只使用一台计算机，使用 `tasty tool network role master` 将其设为主节点。等待人工回复的 `human_input` 任务只能用于 `local` 工作流。
+
 ```sh
-tasty agent workflow-submit --workspace 2 review-run.json
-tasty agent workflow-list --workspace 2
-tasty agent workflow-get --workspace 2 --id "$RUN" --format json
-tasty agent workflow-report "$RUN" --workspace 2
-tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+tasty agent workflow-submit review-run.json
+tasty agent workflow-list
+tasty agent workflow-get --id "$RUN" --format json
+tasty agent workflow-report "$RUN"
+tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-将提交响应或列表中以 `w:` 开头的 ID 存入 `RUN`。运行定义示例见[将多个作业提交为一次工作流运行](tasks.md#将多个作业提交为一次工作流运行)。
+将提交响应的 `run_id` 或列表中以 `w-` 开头的 ID 存入 `RUN`。运行定义示例见[将多个作业提交为一次工作流运行](tasks.md#将多个作业提交为一次工作流运行)。
 
-任务等待回复时，通过 `task-get` 查看等待 ID 和回复命令，并使用 `task-answer` 回复。`task-await-input` 用于在运行中的任务内开始等待回复。将下方的 `1.1` 和 `pass` 替换为查询结果中的等待 ID 和选项键。
+任务等待回复时，通过 `task-list` 找到任务运行 ID 并存入 `TASK`，再通过 `task-get` 查看等待 ID 和回复命令，并使用 `task-answer` 回复。`task-await-input` 用于在运行中的任务内开始等待回复。将下方的 `1.1` 和 `pass` 替换为查询结果中的等待 ID 和选项键。
 
 ```sh
-tasty agent task-get --workspace 2 --id ask_review
-tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-get --id "$TASK"
+tasty agent task-answer --id "$TASK" --wait-id 1.1 --choice pass
 tasty agent task-await-input --prompt '选择评审结果。' --choice pass --choice revise --wait
 ```
 

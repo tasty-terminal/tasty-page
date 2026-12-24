@@ -1,4 +1,4 @@
-<!-- source-hash: e05d80e88f20 -->
+<!-- source-hash: aaf725ed7921 -->
 # CLI command reference
 
 Find commands beyond the introduction, including `read since-mark`, surface state, message queues, and shared memory, organized by purpose. Use `tasty help` for the full list of arguments and options.
@@ -161,21 +161,23 @@ Use `workflow-submit` to store multiple jobs as a single run. Find the ID for la
 
 Add `--dry-run` to `workflow-submit` or `workflow-run` to check the definition and inputs without creating a run or executing commands.
 
+A workflow with `"local": true` at the top level of its definition runs on the computer you submit it to. For any other workflow, the network's master chooses the computers that run it. If you submit one on a computer that is not the master, no run is created there and the submission is handed over to the master. If you use only one computer, make it the master with `tasty tool network role master`. `human_input` tasks, which wait for a person's answer, can be used only in `local` workflows.
+
 ```sh
-tasty agent workflow-submit --workspace 2 review-run.json
-tasty agent workflow-list --workspace 2
-tasty agent workflow-get --workspace 2 --id "$RUN" --format json
-tasty agent workflow-report "$RUN" --workspace 2
-tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+tasty agent workflow-submit review-run.json
+tasty agent workflow-list
+tasty agent workflow-get --id "$RUN" --format json
+tasty agent workflow-report "$RUN"
+tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-Set `RUN` to the ID starting with `w:` from the submission response or the list. See [Submitting multiple jobs as a workflow run](tasks.md#submitting-multiple-jobs-as-a-workflow-run) for an example run definition.
+Set `RUN` to the ID starting with `w-` from `run_id` in the submission response or from the list. See [Submitting multiple jobs as a workflow run](tasks.md#submitting-multiple-jobs-as-a-workflow-run) for an example run definition.
 
-When a task is waiting for an answer, find the wait ID and answer command with `task-get`, then respond with `task-answer`. Use `task-await-input` from within a running task to start waiting for an answer. Replace `1.1` and `pass` below with the wait ID and choice key from the query.
+When a task is waiting for an answer, find its task run ID with `task-list` and set `TASK` to it. Then find the wait ID and answer command with `task-get`, then respond with `task-answer`. Use `task-await-input` from within a running task to start waiting for an answer. Replace `1.1` and `pass` below with the wait ID and choice key from the query.
 
 ```sh
-tasty agent task-get --workspace 2 --id ask_review
-tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-get --id "$TASK"
+tasty agent task-answer --id "$TASK" --wait-id 1.1 --choice pass
 tasty agent task-await-input --prompt 'Select the review outcome.' --choice pass --choice revise --wait
 ```
 

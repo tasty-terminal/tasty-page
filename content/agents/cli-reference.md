@@ -162,21 +162,23 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 실행 전에 정의와 입력을 검사하려면 `workflow-submit`이나 `workflow-run`에 `--dry-run`을 붙이세요. 실행을 만들거나 명령을 실행하지 않습니다.
 
+정의의 최상위에 `"local": true`를 적은 워크플로는 제출한 컴퓨터에서 실행됩니다. 적지 않은 워크플로는 네트워크의 마스터가 실행할 컴퓨터를 고르며, 마스터가 아닌 컴퓨터에서 제출하면 실행을 만들지 않고 마스터로 넘깁니다. 컴퓨터 한 대만 쓴다면 `tasty tool network role master`로 그 컴퓨터를 마스터로 정하세요. 사람의 답을 기다리는 `human_input` 작업은 `local` 워크플로에서만 쓸 수 있습니다.
+
 ```sh
-tasty agent workflow-submit --workspace 2 review-run.json
-tasty agent workflow-list --workspace 2
-tasty agent workflow-get --workspace 2 --id "$RUN" --format json
-tasty agent workflow-report "$RUN" --workspace 2
-tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+tasty agent workflow-submit review-run.json
+tasty agent workflow-list
+tasty agent workflow-get --id "$RUN" --format json
+tasty agent workflow-report "$RUN"
+tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-`RUN`에는 제출 응답이나 목록의 `w:`로 시작하는 ID를 넣으세요. 실행 정의 예시는 [여러 잡을 워크플로 실행으로 제출하기](tasks.md#여러-잡을-워크플로-실행으로-제출하기)에 있습니다.
+`RUN`에는 제출 응답의 `run_id`나 목록에 나온 `w-`로 시작하는 ID를 넣으세요. 실행 정의 예시는 [여러 잡을 워크플로 실행으로 제출하기](tasks.md#여러-잡을-워크플로-실행으로-제출하기)에 있습니다.
 
-작업이 답을 기다리고 있으면 `task-get`에서 대기 ID와 응답 명령을 확인해 `task-answer`로 답하세요. `task-await-input`은 실행 중인 작업 안에서 대기를 열 때 씁니다. 아래 `1.1`과 `pass`는 조회한 대기 ID와 선택지 키를 넣는 자리입니다.
+작업이 답을 기다리고 있으면 `task-list`에서 작업 실행 ID를 찾아 `TASK`에 넣고, `task-get`에서 대기 ID와 응답 명령을 확인해 `task-answer`로 답하세요. `task-await-input`은 실행 중인 작업 안에서 대기를 열 때 씁니다. 아래 `1.1`과 `pass`는 조회한 대기 ID와 선택지 키를 넣는 자리입니다.
 
 ```sh
-tasty agent task-get --workspace 2 --id ask_review
-tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-get --id "$TASK"
+tasty agent task-answer --id "$TASK" --wait-id 1.1 --choice pass
 tasty agent task-await-input --prompt '검토 결과를 선택하세요.' --choice pass --choice revise --wait
 ```
 

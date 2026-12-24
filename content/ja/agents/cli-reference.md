@@ -1,4 +1,4 @@
-<!-- source-hash: e05d80e88f20 -->
+<!-- source-hash: aaf725ed7921 -->
 # CLI コマンドリファレンス
 
 読み取り位置を指定する `read since-mark`、サーフェスの状態、メッセージキュー、共有メモリなど、入門で扱わないコマンドを目的別に説明します。すべての引数とオプションは `tasty help` で確認できます。
@@ -163,21 +163,23 @@ tasty terminal release --parent-external review-bot --workspace build --child 0
 
 `workflow-submit` または `workflow-run` に `--dry-run` を付けると、実行を作成せず、コマンドも実行せずに定義と入力を検査できます。
 
+定義の最上位に `"local": true` を書いたワークフローは、送信したコンピューターで実行されます。書いていないワークフローは、ネットワークのマスターが実行するコンピューターを選びます。マスター以外のコンピューターで送信すると、そこでは実行を作成せず、マスターに引き渡します。コンピューターを 1 台だけ使う場合は、`tasty tool network role master` でそのコンピューターをマスターにしてください。人の応答を待つ `human_input` タスクは、`local` ワークフローでのみ使えます。
+
 ```sh
-tasty agent workflow-submit --workspace 2 review-run.json
-tasty agent workflow-list --workspace 2
-tasty agent workflow-get --workspace 2 --id "$RUN" --format json
-tasty agent workflow-report "$RUN" --workspace 2
-tasty agent workflow-delete --workspace 2 "$RUN" --dry-run
+tasty agent workflow-submit review-run.json
+tasty agent workflow-list
+tasty agent workflow-get --id "$RUN" --format json
+tasty agent workflow-report "$RUN"
+tasty agent workflow-delete "$RUN" --dry-run
 ```
 
-`RUN` には、送信の応答または一覧にある `w:` で始まる ID を入れてください。実行の定義例は [複数のジョブをワークフロー実行として送信する](tasks.md#複数のジョブをワークフロー実行として送信する) を参照してください。
+`RUN` には、送信の応答の `run_id` または一覧にある `w-` で始まる ID を入れてください。実行の定義例は [複数のジョブをワークフロー実行として送信する](tasks.md#複数のジョブをワークフロー実行として送信する) を参照してください。
 
-タスクが応答を待っている場合は、`task-get` で待機 ID と応答コマンドを確認し、`task-answer` で応答してください。`task-await-input` は、実行中のタスク内で応答の待機を開始するために使います。以下の `1.1` と `pass` は、照会結果にある待機 ID と選択肢のキーに置き換えてください。
+タスクが応答を待っている場合は、`task-list` でタスク実行 ID を確認して `TASK` に入れ、`task-get` で待機 ID と応答コマンドを確認し、`task-answer` で応答してください。`task-await-input` は、実行中のタスク内で応答の待機を開始するために使います。以下の `1.1` と `pass` は、照会結果にある待機 ID と選択肢のキーに置き換えてください。
 
 ```sh
-tasty agent task-get --workspace 2 --id ask_review
-tasty agent task-answer --workspace 2 --id ask_review --wait-id 1.1 --choice pass
+tasty agent task-get --id "$TASK"
+tasty agent task-answer --id "$TASK" --wait-id 1.1 --choice pass
 tasty agent task-await-input --prompt 'レビュー結果を選択してください。' --choice pass --choice revise --wait
 ```
 
