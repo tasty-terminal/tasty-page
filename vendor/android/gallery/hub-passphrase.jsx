@@ -138,6 +138,8 @@ const LeaveKey = ({ w = EN }) => (
     <ConfirmBody text={w.h("hub_key_leave_body")} />
   </OverPage>
 );
+// The app was closed before the user had confirmed the new recovery key. The button opens the page New recovery key.
+const goneBand = (w = EN) => <Band tone="warning" title={w.h("hub_key_gone_title")} text={w.h("hub_key_leave_body")} actions={<FrameButton label={w.h("hub_key_new")} />} closable />;
 // The steps that wait. kind: "deriving" can be cancelled, "locking" and "checking" cannot.
 // reset: the three slots are being cleared, not saved again.
 const Wait = ({ kind, reset = false, w = EN }) => (
@@ -164,6 +166,7 @@ function Frames({ lang }) {
       <Phone lang={lang}><Wait kind="locking" w={w} /></Phone>
       <Phone lang={lang}><KeyPage copied saved w={w} /></Phone>
       <LeaveKey w={w} />
+      <Phone lang={lang}><HubPage lock band={goneBand(w)} w={w} /></Phone>
       <Phone lang={lang}><PassPage w={w} /></Phone>
       <Phone lang={lang}><ChangePass wrong w={w} /></Phone>
       <Phone lang={lang}><TurnOff w={w} /></Phone>
@@ -254,6 +257,7 @@ export function HubPassphraseSection() {
           <Views>
             <View name="hub-key-narrow" label="A window 240 wide: parted between groups only"><Phone width={240} height={480}><KeyPage /></Phone></View>
             <View name="hub-key-copy-pressed" label={`${h("hub_key_copy")} pressed`}><Phone><KeyPage pressed="copy" /></Phone></View>
+            <View name="hub-key-gone" label="Android closed the app while the key was shown, or before the change that made it was confirmed: the Hub page after the next start"><Phone><HubPage lock band={goneBand()} /></Phone></View>
             <View name="hub-key-landscape" label="A phone on its side" wide><Phone width={800} height={360}><KeyPage /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
@@ -265,7 +269,8 @@ export function HubPassphraseSection() {
               [h("hub_key_kept"), `A check the user sets. ${h("hub_done")} is not available before it. Copying or saving does not set it, and it does not need them: a key written on paper counts. The key is not asked for again`],
               ["Leaving", `Back or the system back without the check asks once. ${w.r("btn_cancel")} is the filled button, as staying is the safe way. The passphrase is on either way`],
               ["Screen captures", "Not blocked: a picture is one more way to keep the key"],
-              ["The app comes back", "The key stays on the page while the app is only in the background or drawn anew, as when it is turned. The app never stores it. If Android closed the app, a new key is made with the passphrase"],
+              ["The app comes back", "The key stays on the page while the app is only in the background or drawn anew, as when it is turned. The app never stores it. If Android closed the app, the key is gone, and a new one is made with the passphrase"],
+              [h("hub_key_gone_title"), `Before it sends a change that makes a recovery key, the app notes in its record of the account a fingerprint of the key state it sends, never the key. The note goes when the user has set the check and tapped ${h("hub_done")}, has left without it, or the change is known not to be made. When the app starts and the note is there, it compares: the Hub has that very key state, and this band stands on the Hub page; anything else, and the note goes without a word. ${h("hub_key_new")} opens that page. The note and the band go when the band is closed or a newer recovery key is made`],
             ]} />
         </Spec>
 
@@ -349,7 +354,7 @@ export function HubPassphraseSection() {
               ["No answer", `First the app asks the Hub and compares what is there with what it sent. After a change that leaves the passphrase on, the same key state means that the change was made; the slots are not compared, as another device may have saved to them since. After one that leaves it off, turning it off or clearing all three slots, the key state has nothing of its own to know it by, so the bytes of all three slots have to be the same too. A newer number alone never proves it. Neither of them: the Hub page with the latest state and ${h("hub_first_unsure")} Its title is ${h("hub_first_title")}, or ${h("hub_unsure_title")} when the state is still the one from before, as nothing changed then. When this fails too, or the next try is answered with too many requests, the page ${h("hub_unsure_title")} stands here and a new recovery key is kept`],
               ["Not known", `Never shown as done or as failed. ${h("hub_check_again")} asks the Hub again. Back goes to the Hub page, which keeps the band, and the slots, the passphrase and signing out cannot be used until it is known. The same after a change that was refused, when the state could not be read again. Nothing is sent again by itself. Only a change made here holds them: a save or a clear of one slot, also of a damaged one before the change, has no key to keep, so Back leaves a band that can be closed`],
               ["The sign-in expired meanwhile", `Nothing can be checked before the same account signs in again. The words name the account and its service, the name alone when the app does not know the service, and say the same account when there is no name; ${h("hub_sign_in")} takes the place of ${h("hub_check_again")}, here, on the Hub page, and when a save or a clear is not known. The browser and coming back are as in Signing in; then this page is back, and the app checks by itself. Ended without a sign-in: this page with the band for that. A different account: ${h("hub_unsure_other")} The app drops that sign-in and asks the Hub to end it, sends nothing for that account, and keeps the change as it was. It compares the account's id, never the name or the service, as another account can have the same name`],
-              ["The recovery key meanwhile", "Kept in memory, not thrown away and not shown, as it may not be the key in use. Once the change is confirmed its page opens, wherever the user is on the Hub pages. When Android closes the app first, the key is gone: if the change was made, a new one is made with the passphrase. The words also say to keep the old key, which still works if the change was not made; after setting the first passphrase there is none, and they leave that out"],
+              ["The recovery key meanwhile", "Kept in memory, not thrown away and not shown, as it may not be the key in use. Once the change is confirmed its page opens, wherever the user is on the Hub pages. When Android closes the app first, the key is gone: if the change was made, the Hub page says so after the next start (hub-key-gone), and a new one is made with the passphrase. The words also say to keep the old key, which still works if the change was not made; after setting the first passphrase there is none, and they leave that out"],
               ["A damaged slot", `When a slot cannot be opened, it cannot be saved again with the others. After the button of the form, and before anything is changed, a popup names the slots with their times. ${h("hub_damaged_ask_ok")} clears them and goes on. ${w.r("btn_cancel")} is the filled button and changes nothing. A new passphrase after the recovery key asks the same, as it saves all three slots again too`],
               ["Clearing damaged slots", `One at a time, before the change itself. A slot that could not be cleared ends the change: the form is back with its band, which names the slots that were cleared, or says that nothing was changed when none was. When the answer does not arrive the app asks the Hub, and when that fails too it is ${h("hub_unsure_title")}, with no word about a recovery key, as none has been made. After ${h("hub_check_again")} the form is back; if the slot was cleared, the band names it, and the user starts the change again`],
               ["After they were cleared", "A failure of the change names the cleared slots, and so does the band when the state changed in the meantime, as they stay empty. When a damaged slot was saved to in the meantime, that slot is not cleared, and the band is the same"],
