@@ -270,7 +270,13 @@ title = "내 클립보드"
 
 `[agent]`에서 `budget_cpu_millicores`는 CPU 예산(밀리코어), `budget_memory_mib`는 메모리 예산(MiB)입니다. 정수로 적으며, 키를 생략하면 해당 자원의 제한이 없습니다. 세션 하나의 사용량은 `[agent.budget_sessions.claude]`나 `[agent.budget_sessions.codex]`의 `cpu_millicores`와 `memory_mib`에 적습니다. 지정하지 않은 사용량은 0으로 계산합니다. 파일에서 바꾼 값은 Tasty를 다시 시작할 때 적용됩니다.
 
-`[network]`에는 여러 컴퓨터의 Tasty를 네트워크로 묶어 작업을 나눌 때 쓰는 값이 저장됩니다. `role`은 이 컴퓨터의 역할이며 `master`(작업을 실행할 컴퓨터를 고름), `hub`(아래에 다른 컴퓨터가 더 있음), `leaf`(받은 요청에 답하기만 함) 중 하나입니다. 기본값은 `leaf`입니다. `labels`는 작업을 실행할 컴퓨터를 고를 때 쓰는 이 컴퓨터의 라벨입니다. 두 값은 `tasty tool network role`과 `tasty tool network labels set`으로도 바꿀 수 있습니다.
+여러 컴퓨터에서 작업을 나눠 실행할 때는 `[network]`에서 이 컴퓨터의 역할(`role`)과 라벨(`labels`)을 정합니다.
+
+- `master`는 작업에 필요한 라벨을 보고 실행할 컴퓨터를 고릅니다.
+- `hub`는 연결된 하위 컴퓨터에도 네트워크 구성 요청을 보냅니다.
+- `leaf`(기본값)는 받은 요청에만 답합니다.
+
+CLI에서 역할을 바꾸려면 `tasty tool network role master`처럼 역할을 지정하세요. `tasty tool network labels set` 뒤에 라벨을 나열하면 기존 목록을 교체합니다. 라벨을 하나도 적지 않으면 목록을 비웁니다.
 
 **출력 프레임 레이트** <!-- en: Output frame rate --> 에 해당하는 `[performance]`의 `output_redraw_fps`는 터미널 출력이 일으키는 화면 다시 그리기의 초당 상한이며 기본값은 30입니다. **입력 프레임 레이트** <!-- en: Input frame rate --> 에 해당하는 `input_redraw_fps`는 키·마우스 등 사용자 입력이 일으키는 다시 그리기의 초당 상한이며 기본값은 60입니다. 입력 직후 같은 터미널에 돌아온 에코 출력도 입력 쪽 상한을 따릅니다. 쉬던 화면의 첫 입력은 기다리지 않고 바로 그립니다.
 
@@ -352,7 +358,7 @@ heartbeat_timeout_secs = 30      # 상대 응답 없이 기다리다 끊는 시�
 
 [network]
 role = "leaf"                    # "master" | "hub" | "leaf" — 이 컴퓨터의 역할
-labels = []                      # 소문자·숫자·_·-·.로 된 1~64자
+labels = []                      # 라벨 하나당 영문 소문자, 숫자, _, -, .만 사용해 1~64자
 
 [webhook]
 allow_external = false           # true 면 다른 컴퓨터의 웹훅 호출도 받음(다음 시작부터)

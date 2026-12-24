@@ -1,4 +1,4 @@
-<!-- source-hash: 6ea6f9115521 -->
+<!-- source-hash: a595a5369c4d -->
 # Settings
 
 Tasty’s shell, fonts, language, and other preferences can be configured in the settings window or by editing `~/.tasty/config.toml` directly. Keybindings and themes have their own guides.
@@ -280,7 +280,13 @@ General settings are stored in this file. Handler tables, theme files, and other
 
 In `[agent]`, `budget_cpu_millicores` sets the CPU budget in millicores and `budget_memory_mib` sets the memory budget in MiB. Use integers and omit a key to leave that resource unlimited. Set the usage for one session in `cpu_millicores` and `memory_mib` under `[agent.budget_sessions.claude]` or `[agent.budget_sessions.codex]`. Unspecified amounts count as 0. Changes made in the file take effect when Tasty restarts.
 
-`[network]` stores the values used when Tasty on several computers forms a network to share work. `role` is this computer's role: `master` (chooses the computers that run tasks), `hub` (has more computers below it), or `leaf` (only answers requests it receives). The default is `leaf`. `labels` lists this computer's labels, which are used to choose the computer that runs a task. You can also change these values with `tasty tool network role` and `tasty tool network labels set`.
+When sharing tasks across computers, set this computer’s role (`role`) and labels (`labels`) in `[network]`.
+
+- `master` chooses a computer based on the labels each task requires.
+- `hub` also sends network configuration requests to the computers connected below it.
+- `leaf` (the default) only responds to requests it receives.
+
+To change the role from the CLI, specify it as in `tasty tool network role master`. List labels after `tasty tool network labels set` to replace the existing list. Omit all labels to clear the list.
 
 In `[performance]`, `output_redraw_fps` (**Output frame rate**) caps screen redraws caused by terminal output per second and defaults to 30. `input_redraw_fps` (**Input frame rate**) caps redraws caused by user input, such as keys and mouse actions, per second and defaults to 60. Echo output returned to the same terminal immediately after input also follows the input cap. The first input after the screen has been idle redraws immediately without waiting.
 
@@ -362,7 +368,7 @@ heartbeat_timeout_secs = 30      # seconds of peer silence before disconnecting,
 
 [network]
 role = "leaf"                    # "master" | "hub" | "leaf" — this computer's role
-labels = []                      # 1-64 characters: lowercase letters, digits, _, -, .
+labels = []                      # 1–64 characters per label, using only lowercase English letters, digits, _, - and .
 
 [webhook]
 allow_external = false           # true = also accept webhook calls from other computers (from the next start)

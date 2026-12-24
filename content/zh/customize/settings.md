@@ -1,4 +1,4 @@
-<!-- source-hash: 6ea6f9115521 -->
+<!-- source-hash: a595a5369c4d -->
 # 设置
 
 Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接编辑 `~/.tasty/config.toml` 进行配置。按键绑定和主题在各自的指南中详细说明。
@@ -270,7 +270,13 @@ title = "내 클립보드"
 
 `[agent]` 中的 `budget_cpu_millicores` 设置 CPU 预算（毫核），`budget_memory_mib` 设置内存预算（MiB）。使用整数设置，省略某个键表示该资源无限制。在 `[agent.budget_sessions.claude]` 或 `[agent.budget_sessions.codex]` 的 `cpu_millicores` 和 `memory_mib` 中设置单个会话的用量。未指定的用量按 0 计。在文件中修改的值会在 Tasty 重启后生效。
 
-`[network]` 保存将多台计算机上的 Tasty 组成网络来分担任务时使用的值。`role` 是本机的角色，可以是 `master`（选择运行任务的计算机）、`hub`（下级还有其他计算机）或 `leaf`（只响应收到的请求），默认值为 `leaf`。`labels` 是本机的标签，用于选择运行任务的计算机。这两个值也可以使用 `tasty tool network role` 和 `tasty tool network labels set` 更改。
+在多台计算机上分担任务时，在 `[network]` 中设置本机的角色（`role`）和标签（`labels`）。
+
+- `master` 根据任务所需的标签选择运行任务的计算机。
+- `hub` 还会向已连接的下级计算机发送网络配置请求。
+- `leaf`（默认值）只响应收到的请求。
+
+通过 CLI 更改角色时，像 `tasty tool network role master` 这样指定角色。在 `tasty tool network labels set` 后列出标签可替换现有列表。不指定任何标签则清空列表。
 
 `[performance]` 中的 `output_redraw_fps`（**输出帧率** <!-- en: Output frame rate -->）是终端输出引起的屏幕重绘每秒上限，默认值为 30。`input_redraw_fps`（**输入帧率** <!-- en: Input frame rate -->）是按键、鼠标等用户输入引起的重绘每秒上限，默认值为 60。输入后立即返回同一终端的回显输出也遵循输入侧的上限。屏幕停止更新后的首次输入会立即重绘，无需等待。
 
@@ -352,7 +358,7 @@ heartbeat_timeout_secs = 30      # 对端无响应时等待至断开的时间(�
 
 [network]
 role = "leaf"                    # "master" | "hub" | "leaf" — 本机的角色
-labels = []                      # 1～64 个字符，可用小写字母、数字、_、-、.
+labels = []                      # 每个标签限 1～64 个字符，只能使用小写英文字母、数字、_、-、.
 
 [webhook]
 allow_external = false           # true 时也接受其他计算机的 Webhook 调用(从下次启动开始)

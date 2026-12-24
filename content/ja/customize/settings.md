@@ -1,4 +1,4 @@
-<!-- source-hash: 6ea6f9115521 -->
+<!-- source-hash: a595a5369c4d -->
 # 設定
 
 Tasty のシェル、フォント、言語などは、設定ウィンドウで変更するか、`~/.tasty/config.toml` を直接編集して設定できます。キーバインドとテーマは、それぞれのガイドで詳しく説明します。
@@ -271,7 +271,13 @@ title = "내 클립보드"
 
 `[agent]` の `budget_cpu_millicores` は CPU の上限（ミリコア）、`budget_memory_mib` はメモリの上限（MiB）です。整数で指定し、キーを省略すると該当するリソースは無制限になります。セッション 1 つあたりの使用量は、`[agent.budget_sessions.claude]` または `[agent.budget_sessions.codex]` の `cpu_millicores` と `memory_mib` に指定します。指定しない使用量は 0 として計算します。ファイルで変更した値は、Tasty の再起動時に適用されます。
 
-`[network]` には、複数のコンピューターの Tasty をネットワークにまとめて作業を分担するときに使う値が保存されます。`role` はこのコンピューターの役割で、`master`（タスクを実行するコンピューターを選ぶ）、`hub`（下位に別のコンピューターがある）、`leaf`（受け取った要求に応答するだけ）のいずれかです。既定値は `leaf` です。`labels` はこのコンピューターのラベルで、タスクを実行するコンピューターを選ぶときに使われます。どちらの値も `tasty tool network role` と `tasty tool network labels set` で変更できます。
+複数のコンピューターでタスクを分担する場合は、`[network]` でこのコンピューターの役割（`role`）とラベル（`labels`）を設定します。
+
+- `master` はタスクに必要なラベルを見て実行先を選びます。
+- `hub` は接続されている下位のコンピューターにもネットワーク構成の要求を送ります。
+- `leaf`（既定値）は受け取った要求にだけ応答します。
+
+CLI で役割を変更するには、`tasty tool network role master` のように役割を指定してください。`tasty tool network labels set` の後にラベルを並べると既存の一覧を置き換えます。ラベルを省略すると一覧は空になります。
 
 `[performance]` の `output_redraw_fps`（**出力フレームレート** <!-- en: Output frame rate -->）は、ターミナル出力による画面の再描画の 1 秒あたりの上限で、デフォルト値は 30 です。`input_redraw_fps`（**入力フレームレート** <!-- en: Input frame rate -->）は、キーやマウスなどのユーザー入力による再描画の 1 秒あたりの上限で、デフォルト値は 60 です。入力直後に同じターミナルへ返るエコー出力も、入力側の上限に従います。画面の更新が止まっていた後の最初の入力は、待たずにすぐ再描画します。
 
@@ -353,7 +359,7 @@ heartbeat_timeout_secs = 30      # 相手の応答なしに待ってから切断
 
 [network]
 role = "leaf"                    # "master" | "hub" | "leaf" — このコンピューターの役割
-labels = []                      # 小文字・数字・_・-・. からなる 1～64 文字
+labels = []                      # ラベルごとに英小文字、数字、_、-、. のみで 1～64 文字
 
 [webhook]
 allow_external = false           # true なら他のコンピューターからの webhook 呼び出しも受け付ける(次回起動時から)
