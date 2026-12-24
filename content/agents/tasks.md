@@ -29,6 +29,8 @@ Tasty를 다시 켜면 실행 기록은 남지만 러너는 꺼져 있습니다.
 
 컴퓨터 한 대만 쓴다면 `tasty tool network role master`로 이 컴퓨터를 마스터로 정할 수 있습니다. 그러면 `local`을 생략해도 여기서 실행합니다. 다만 `human_input`, `custom`, `wait_barrier` 작업과 이미 열린 세션을 쓰는 `agent` 작업을 쓰려면 `"local": true`가 필요합니다.
 
+네트워크 구성 방법은 [여러 컴퓨터에 작업 나누기](network.md)를 참고하세요.
+
 ### 작업이 실행되는 곳
 
 이 컴퓨터에는 워크플로 전용 워크스페이스가 하나 있습니다. `tasty list workspaces`에서 `[workflow]`로 표시되며 일반 메인 윈도우에는 나오지 않습니다. `run` 명령은 터미널 없이 실행되고, 작업이 새로 연 에이전트 세션은 이 워크스페이스에 나타납니다.
@@ -545,23 +547,87 @@ tasty agent barrier-state --name ready
 
 ### 에이전트에게 작업 맡기기
 
-먼저 사용할 에이전트의 플러그인을 설치하고 켜세요. 다음은 새 Claude Code 세션에 검토를 맡기는 작업입니다. `cwd`는 실제 프로젝트 폴더로 바꾸세요. Codex CLI를 쓰려면 `provider`를 `codex`로 지정하세요.
+예를 들어 Codex CLI가 README의 설치 방법을 고치고 Claude Code가 검토한 뒤, 문제가 있을 때만 Codex CLI가 다시 고치도록 작업을 이을 수 있습니다.
+
+사용할 플러그인을 설치하고 켜세요. 다음 예시의 `cwd` 세 곳을 실제 프로젝트 폴더로 바꿔 `review-loop.json`으로 저장하세요. 플러그인을 하나만 쓴다면 모든 `provider`를 해당 이름(`claude` 또는 `codex`)으로 맞추세요. 모두 `codex`로 설정하고 네트워크를 차단하는 샌드박스에서 Codex CLI를 실행하면 `task-submit`이 Tasty에 연결할 수 없어 `output_schema`로 결과 타입을 정한 `review`는 실패하지만, 마지막 답변을 문자열로 받는 작업은 영향을 받지 않습니다.
 
 ```json
 {
-  "id": "review",
-  "task": {
-    "command": {
-      "kind": "agent",
-      "provider": "claude",
-      "session": {"kind": "new", "cwd": "/home/me/project"},
-      "instruction": "이 브랜치의 변경을 검토해 주세요."
+  "contract_version": 2,
+  "name": "implement-and-review",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {
+            "id": "implement",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "README의 설치 방법을 지금 코드에 맞게 고치고, 바꾼 내용을 요약해 주세요."
+              }
+            }
+          },
+          {
+            "id": "review",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "claude",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "입력의 요약과 실제 변경을 대조해 검토해 주세요. 고칠 것이 있으면 verdict를 revise로 하고 notes에 적어 주세요."
+              },
+              "input_schema": {"type": "object", "fields": {"summary": {"type": "string"}}},
+              "input_mapping": {"input_block": true},
+              "output_schema": {
+                "type": "object",
+                "fields": {
+                  "verdict": {"type": "enum", "values": ["pass", "revise"]},
+                  "notes": {"type": "string"}
+                }
+              }
+            },
+            "bindings": {"summary": {"from_task": "implement"}},
+            "transitions": {
+              "cases": [
+                {"when": {"compare": {"path": "/verdict", "op": "eq", "value": "revise"}}, "to": ["fix"]}
+              ],
+              "no_match": "finish"
+            }
+          },
+          {
+            "id": "fix",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "입력의 검토 의견대로 고쳐 주세요."
+              },
+              "input_schema": {"type": "object", "fields": {"notes": {"type": "string"}}},
+              "input_mapping": {"input_block": true}
+            },
+            "bindings": {"notes": {"from_task": "review", "pointer": "/notes"}}
+          }
+        ]
+      }
     }
-  }
+  ]
 }
 ```
 
-기본 출력은 해당 턴의 마지막 답변입니다. 문자열 외의 타입을 `output_schema`로 정하면 에이전트가 지시문 끝의 안내에 따라 `tasty agent task-submit`으로 값을 제출합니다.
+```sh
+tasty agent workflow-submit review-loop.json
+```
+
+`implement`의 마지막 답변이 문자열로 `review`의 입력 `summary`에 들어갑니다. `input_block`은 입력을 지시문 뒤에 JSON으로 붙입니다. `review`는 `output_schema`에 정한 판정(`verdict`)과 검토 의견(`notes`)을 `tasty agent task-submit`으로 제출합니다.
+
+- `revise`이면 `transitions`가 `fix`를 고르고 `bindings`가 `notes`를 넘깁니다. 수정한 뒤에는 다시 검토하지 않습니다.
+- `pass`이면 `"no_match": "finish"`에 따라 `fix`는 **선택 안 됨**으로 표시되고 워크플로는 성공으로 끝납니다.
 
 <a id="세션-이어-쓰기와-반환하기"></a>
 

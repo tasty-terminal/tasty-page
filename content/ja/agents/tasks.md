@@ -1,4 +1,4 @@
-<!-- source-hash: cefd2148b201 -->
+<!-- source-hash: d5adf653b31f -->
 
 <a id="タスク-dag"></a>
 
@@ -30,6 +30,8 @@ Tasty を再起動すると、実行履歴は残りますが、ランナーは�
 省略すると、ネットワークのマスターがタスクごとに実行先を選びます。マスター以外のコンピューターから送信すると、`run_id` の代わりに `handed_over` が返り、マスターへの引き渡し待ちの一覧に残ります。`tasty tool network pending` で一覧を確認してください。ネットワークに参加していない場合、タスクは開始されません。
 
 コンピューターが 1 台だけなら、`tasty tool network role master` でこのコンピューターをマスターにできます。これで `local` を省略してもここで実行されます。ただし、`human_input`、`custom`、`wait_barrier` の各タスクと、開いているセッションを使う `agent` タスクには `"local": true` が必要です。
+
+ネットワークの設定方法は、[複数のコンピューターにタスクを分配する](network.md) を参照してください。
 
 ### タスクの実行場所
 
@@ -545,23 +547,87 @@ tasty agent barrier-state --name ready
 
 ### エージェントにタスクを任せる
 
-まず使いたいエージェントのプラグインをインストールして有効にしてください。次のタスクは新しい Claude Code セッションにレビューを依頼します。`cwd` は実際のプロジェクトフォルダーに置き換えてください。Codex CLI を使うには `provider` に `codex` を指定してください。
+たとえば、Codex CLI が README のインストール手順を更新し、Claude Code が変更をレビューして、問題がある場合だけ Codex CLI が修正するようにタスクをつなげられます。
+
+使用するプラグインをインストールして有効にしてください。次の例の 3 か所の `cwd` を実際のプロジェクトフォルダーに置き換え、`review-loop.json` として保存してください。プラグインを 1 つだけ使う場合は、すべての `provider` にその名前（`claude` または `codex`）を指定してください。すべてを `codex` に設定し、ネットワーク接続を遮断するサンドボックスで Codex CLI を実行すると、`task-submit` が Tasty に接続できず、`output_schema` で結果の型を指定した `review` は失敗しますが、最後の回答を文字列として受け取るタスクには影響しません。
 
 ```json
 {
-  "id": "review",
-  "task": {
-    "command": {
-      "kind": "agent",
-      "provider": "claude",
-      "session": {"kind": "new", "cwd": "/home/me/project"},
-      "instruction": "このブランチの変更をレビューしてください。"
+  "contract_version": 2,
+  "name": "implement-and-review",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {
+            "id": "implement",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "README のインストール手順を現在のコードに合わせて更新し、変更内容を要約してください。"
+              }
+            }
+          },
+          {
+            "id": "review",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "claude",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "入力された要約と実際の変更を照らし合わせてレビューしてください。修正が必要な場合は verdict を revise に設定し、修正点を notes に記入してください。"
+              },
+              "input_schema": {"type": "object", "fields": {"summary": {"type": "string"}}},
+              "input_mapping": {"input_block": true},
+              "output_schema": {
+                "type": "object",
+                "fields": {
+                  "verdict": {"type": "enum", "values": ["pass", "revise"]},
+                  "notes": {"type": "string"}
+                }
+              }
+            },
+            "bindings": {"summary": {"from_task": "implement"}},
+            "transitions": {
+              "cases": [
+                {"when": {"compare": {"path": "/verdict", "op": "eq", "value": "revise"}}, "to": ["fix"]}
+              ],
+              "no_match": "finish"
+            }
+          },
+          {
+            "id": "fix",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "入力されたレビューの指摘に沿って修正してください。"
+              },
+              "input_schema": {"type": "object", "fields": {"notes": {"type": "string"}}},
+              "input_mapping": {"input_block": true}
+            },
+            "bindings": {"notes": {"from_task": "review", "pointer": "/notes"}}
+          }
+        ]
+      }
     }
-  }
+  ]
 }
 ```
 
-既定の出力はそのターンの最後の回答です。`output_schema` で文字列以外の型を指定すると、エージェントは指示の末尾にある案内に従い、`tasty agent task-submit` で値を送信します。
+```sh
+tasty agent workflow-submit review-loop.json
+```
+
+`implement` の最後の回答が文字列として `review` の入力 `summary` に入ります。`input_block` は指示の末尾に入力を JSON 形式で追加します。`review` は `output_schema` で定義した判定（`verdict`）とレビューコメント（`notes`）を `tasty agent task-submit` で送信します。
+
+- `revise` の場合、`transitions` が `fix` を選び、`bindings` が `notes` を渡します。修正後の再レビューはありません。
+- `pass` の場合、`"no_match": "finish"` により `fix` は **未選択** と表示され、ワークフローは成功で終わります。
 
 <a id="セッションを再利用して解放する"></a>
 

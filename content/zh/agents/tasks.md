@@ -1,4 +1,4 @@
-<!-- source-hash: cefd2148b201 -->
+<!-- source-hash: d5adf653b31f -->
 
 <a id="任务-dag"></a>
 
@@ -30,6 +30,8 @@ tasty agent task-run --action status
 如果省略，网络中的主节点会为每个任务选择运行它的计算机。从其他计算机提交时，响应中会显示 `handed_over` 而非 `run_id`，提交的内容会留在等待转交给主节点的列表中。用 `tasty tool network pending` 查看列表。本机未加入网络时，任务不会启动。
 
 如果只使用一台计算机，可以用 `tasty tool network role master` 将本机设为主节点。这样即使省略 `local` 也会在本机运行。`human_input`、`custom`、`wait_barrier` 任务以及使用已打开会话的 `agent` 任务仍需设置 `"local": true`。
+
+网络配置方法请参阅[将任务分配到多台计算机](network.md)。
 
 ### 任务的运行位置
 
@@ -547,23 +549,87 @@ tasty agent barrier-state --name ready
 
 ### 将任务交给智能体
 
-先安装并启用对应的智能体插件。以下任务将评审交给新的 Claude Code 会话。将 `cwd` 换成实际的项目文件夹。要使用 Codex CLI，将 `provider` 设为 `codex`。
+例如，可以让 Codex CLI 更新 README 中的安装说明，再由 Claude Code 评审更改。只有发现问题时，才由 Codex CLI 继续修改。
+
+安装并启用要使用的插件。将以下示例中 3 处 `cwd` 的值替换为实际的项目文件夹，然后保存为 `review-loop.json`。如果只用一个插件，将所有 `provider` 都设为该插件的名称（`claude` 或 `codex`）。如果全部设为 `codex`，并在禁止访问网络的沙盒中运行 Codex CLI，`task-submit` 就无法连接到 Tasty，导致用 `output_schema` 指定结果类型的 `review` 任务失败，但以最后一条回复作为字符串结果的任务不受影响。
 
 ```json
 {
-  "id": "review",
-  "task": {
-    "command": {
-      "kind": "agent",
-      "provider": "claude",
-      "session": {"kind": "new", "cwd": "/home/me/project"},
-      "instruction": "评审此分支上的更改。"
+  "contract_version": 2,
+  "name": "implement-and-review",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {
+            "id": "implement",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "根据当前代码更新 README 中的安装说明，并概述所做的更改。"
+              }
+            }
+          },
+          {
+            "id": "review",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "claude",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "评审时请将输入中的摘要与实际更改进行对照。如需修改，将 verdict 设为 revise，并在 notes 中写明需要修改的内容。"
+              },
+              "input_schema": {"type": "object", "fields": {"summary": {"type": "string"}}},
+              "input_mapping": {"input_block": true},
+              "output_schema": {
+                "type": "object",
+                "fields": {
+                  "verdict": {"type": "enum", "values": ["pass", "revise"]},
+                  "notes": {"type": "string"}
+                }
+              }
+            },
+            "bindings": {"summary": {"from_task": "implement"}},
+            "transitions": {
+              "cases": [
+                {"when": {"compare": {"path": "/verdict", "op": "eq", "value": "revise"}}, "to": ["fix"]}
+              ],
+              "no_match": "finish"
+            }
+          },
+          {
+            "id": "fix",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "根据输入中的评审意见进行修改。"
+              },
+              "input_schema": {"type": "object", "fields": {"notes": {"type": "string"}}},
+              "input_mapping": {"input_block": true}
+            },
+            "bindings": {"notes": {"from_task": "review", "pointer": "/notes"}}
+          }
+        ]
+      }
     }
-  }
+  ]
 }
 ```
 
-默认输出是本轮的最后一条回复。如果在 `output_schema` 中指定字符串以外的类型，智能体会按指令末尾的说明，用 `tasty agent task-submit` 提交值。
+```sh
+tasty agent workflow-submit review-loop.json
+```
+
+`implement` 的最后一条回复会作为字符串传给 `review` 的输入字段 `summary`。`input_block` 会将输入以 JSON 格式附加到指令末尾。`review` 通过 `tasty agent task-submit` 提交 `output_schema` 中定义的评审结论（`verdict`）和评审意见（`notes`）。
+
+- 如果结论为 `revise`，`transitions` 会选中 `fix`，`bindings` 会将 `notes` 传给它。修改后不再评审。
+- 如果结论为 `pass`，根据 `"no_match": "finish"` 的设置，`fix` 会标为**未选中**，工作流成功结束。
 
 <a id="复用和释放会话"></a>
 

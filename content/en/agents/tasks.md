@@ -1,4 +1,4 @@
-<!-- source-hash: cefd2148b201 -->
+<!-- source-hash: d5adf653b31f -->
 
 <a id="task-dag"></a>
 
@@ -30,6 +30,8 @@ Add `--local` when creating a single task. In a workflow file, set `"local": tru
 Otherwise, the network master chooses a computer for each task. If you submit from another computer, the response shows `handed_over` in place of `run_id`. The submission stays on the list of pending handovers to the master. View it with `tasty tool network pending`. Tasks cannot start if the computer is outside the network.
 
 If you use only one computer, you can make it the master with `tasty tool network role master`. Tasks then run here even if you omit `local`. You still need `"local": true` for `human_input`, `custom` and `wait_barrier` tasks and for `agent` tasks that use an open session.
+
+For network setup instructions, see [Distribute tasks across computers](network.md).
 
 ### Where tasks run
 
@@ -547,23 +549,87 @@ In a workflow, a task with `command` set to `{"kind":"wait_barrier","name":"read
 
 ### Assigning a task to an agent
 
-Install and enable the plugin for your agent first. This task asks a new Claude Code session to review changes. Replace `cwd` with your project folder. To use Codex CLI, set `provider` to `codex`.
+You can have Codex CLI update the installation instructions in the README, Claude Code review the changes, and Codex CLI make further edits only if the review finds a problem.
+
+Install and enable the plugins you plan to use. Replace all three `cwd` values in the example with your project folder and save the file as `review-loop.json`. If you use just one plugin, set every `provider` to its name (`claude` or `codex`). If you set all three to `codex` and run Codex CLI in a sandbox that blocks network access, `review` fails because `task-submit` can’t reach Tasty to submit the result specified by `output_schema`, while tasks that return the final reply as a string are unaffected.
 
 ```json
 {
-  "id": "review",
-  "task": {
-    "command": {
-      "kind": "agent",
-      "provider": "claude",
-      "session": {"kind": "new", "cwd": "/home/me/project"},
-      "instruction": "Review the changes on this branch."
+  "contract_version": 2,
+  "name": "implement-and-review",
+  "local": true,
+  "jobs": [
+    {
+      "id": "main",
+      "graph": {
+        "tasks": [
+          {
+            "id": "implement",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "Update the installation instructions in the README to match the current code and summarize your changes."
+              }
+            }
+          },
+          {
+            "id": "review",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "claude",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "Compare the input summary with the actual changes as you review them. If anything needs fixing, set verdict to revise and describe the issues in notes."
+              },
+              "input_schema": {"type": "object", "fields": {"summary": {"type": "string"}}},
+              "input_mapping": {"input_block": true},
+              "output_schema": {
+                "type": "object",
+                "fields": {
+                  "verdict": {"type": "enum", "values": ["pass", "revise"]},
+                  "notes": {"type": "string"}
+                }
+              }
+            },
+            "bindings": {"summary": {"from_task": "implement"}},
+            "transitions": {
+              "cases": [
+                {"when": {"compare": {"path": "/verdict", "op": "eq", "value": "revise"}}, "to": ["fix"]}
+              ],
+              "no_match": "finish"
+            }
+          },
+          {
+            "id": "fix",
+            "task": {
+              "command": {
+                "kind": "agent",
+                "provider": "codex",
+                "session": {"kind": "new", "cwd": "/home/me/project"},
+                "instruction": "Make the fixes requested in the review notes provided as input."
+              },
+              "input_schema": {"type": "object", "fields": {"notes": {"type": "string"}}},
+              "input_mapping": {"input_block": true}
+            },
+            "bindings": {"notes": {"from_task": "review", "pointer": "/notes"}}
+          }
+        ]
+      }
     }
-  }
+  ]
 }
 ```
 
-The default output is the final reply of that turn. If `output_schema` specifies a type other than a string, the agent follows the guidance at the end of the instructions and submits a value with `tasty agent task-submit`.
+```sh
+tasty agent workflow-submit review-loop.json
+```
+
+`review` receives the final reply from `implement` as a string in its `summary` input. `input_block` appends the input to the instructions as JSON. `review` uses `tasty agent task-submit` to submit the verdict (`verdict`) and review comments (`notes`) defined in `output_schema`.
+
+- If the verdict is `revise`, `transitions` selects `fix` and `bindings` passes it `notes`. There is no further review after the fixes.
+- If the verdict is `pass`, `"no_match": "finish"` marks `fix` as **Not selected** and the workflow succeeds.
 
 <a id="reusing-and-releasing-sessions"></a>
 
