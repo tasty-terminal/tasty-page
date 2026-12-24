@@ -7,7 +7,8 @@ import { Bar } from "../parts/tab-bar.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { KEYBOARD_LANDSCAPE, KEYBOARD_PORTRAIT, LANDSCAPE, SHORT, Screen, TALL, TabMenu } from "./popup-menu.jsx";
-import { LeavePopup, words } from "./keybindings.jsx";
+import { KeysPage, LeavePopup, words } from "./keybindings.jsx";
+import { ConfirmBody, OverPage } from "./remote-kit.jsx";
 import { PORTRAIT, Terminal, titles } from "./tab-bar.jsx";
 
 const NAME = titles(3)[1];
@@ -103,6 +104,7 @@ export function RenameSection() {
         <Spec id="popup-buttons" title="Buttons that do not fit in a row">
           <Stage eager variant="column" style={column}>
             <Cluster label={`A window ${SMALL} wide: three buttons fit in a row`}><LeavePopup width={SMALL} height={480} /></Cluster>
+            <Cluster label={`Two long labels in a window ${SMALL} wide: stacked`}><OverPage width={SMALL} height={480} title={w.h("hub_no_key")} page={<KeysPage />} actions={<><PopupButton label={w.h("hub_open_again")} /><PopupButton label={w.h("hub_recover")} primary /></>}><ConfirmBody text={w.h("hub_recover_new_body")} /></OverPage></Cluster>
             <Cluster label="Three buttons in a window 240 wide"><LeavePopup width={240} height={420} /></Cluster>
             <Cluster label={`The buttons alone, ${SMALL} wide, the system's text at 200%: a label on two lines`}><ButtonsAlone window={SMALL} textScale={2} /></Cluster>
           </Stage>

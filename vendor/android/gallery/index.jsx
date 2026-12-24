@@ -21,6 +21,7 @@ import { SettingsSection } from "./settings.jsx";
 import { KeybindingsSection } from "./keybindings.jsx";
 import { SettingsTransferSection } from "./settings-transfer.jsx";
 import { SettingsHubSection } from "./settings-hub.jsx";
+import { HubPassphraseSection } from "./hub-passphrase.jsx";
 import { EasyControlsSection } from "./easy-controls.jsx";
 import { EasyButtonsSection } from "./easy-buttons.jsx";
 import { FloatingKeysSection } from "./floating-keys.jsx";
@@ -59,6 +60,7 @@ const NAV = [
   { id: "keybindings", label: "Keybindings" },
   { id: "settings-transfer", label: "Settings import and export" },
   { id: "settings-hub", label: "Tasty Hub" },
+  { id: "hub-passphrase", label: "Hub passphrase and recovery key" },
   { id: "easy-controls", label: "Easy controls" },
   { id: "easy-buttons", label: "Easy controls buttons" },
   { id: "floating-keys", label: "Floating keys" },
@@ -95,6 +97,7 @@ function AndroidGallery() {
       <KeybindingsSection />
       <SettingsTransferSection />
       <SettingsHubSection />
+      <HubPassphraseSection />
       <EasyControlsSection />
       <EasyButtonsSection />
       <FloatingKeysSection />

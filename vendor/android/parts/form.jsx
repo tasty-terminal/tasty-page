@@ -22,13 +22,14 @@ export const FORM_TOKENS = [
 ];
 
 // value, placeholder: the field's text. focused: has focus. invalid: refused; reason says why. mono: a value such as a
-// host name. caret: mark where the system caret stands.
-export function FormField({ label, value, placeholder, focused, invalid, reason, mono, caret }) {
+// host name. caret: mark where the system caret stands. end: a button at the field's end, such as Show in secret.jsx. A
+// field in a popup, whose title names it, has no label drawn (bare) and keeps it as its description.
+export function FormField({ label, value, placeholder, focused, invalid, reason, mono, caret, end, bare }) {
   const edge = invalid ? v("input-border-invalid") : focused ? v("input-border-focus") : v("input-border");
   const ring = invalid || focused;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: v("space-xs") }}>
-      <span style={{ fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), fontWeight: v("font-weight-semibold"), color: v("text-secondary") }}>{label}</span>
+      {!bare && <span style={{ fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), fontWeight: v("font-weight-semibold"), color: v("text-secondary") }}>{label}</span>}
       <div role="textbox" aria-label={label} aria-invalid={invalid || undefined} aria-readonly="true"
         style={{ boxSizing: "border-box", height: v("android-popup-row-height"), display: "flex", alignItems: "center", padding: `0 ${v("input-padding-x")}`,
           background: v("input-bg"), color: v("input-fg"), fontSize: v("android-popup-font-size"), borderRadius: v("input-radius"), border: `${v("border-width")} solid ${edge}`,
@@ -37,6 +38,7 @@ export function FormField({ label, value, placeholder, focused, invalid, reason,
           ? <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{value}</span>
           : <span style={{ color: v("input-placeholder"), overflow: "hidden", textOverflow: "ellipsis" }}>{placeholder}</span>}
         {caret && <span aria-hidden="true" style={{ flex: "none", width: v("selection-edge-width"), height: "1.2em", background: v("text-primary") }} />}
+        {end}
       </div>
       {reason && <Reason tone={invalid ? "error" : "muted"}>{reason}</Reason>}
     </div>
