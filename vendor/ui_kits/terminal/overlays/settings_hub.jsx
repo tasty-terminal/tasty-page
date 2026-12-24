@@ -38,7 +38,8 @@ export const hubReason = (r, lang) => (["busy", "memory"].includes(r) ? sh : ht)
 //   sign_failed   approved, but Tasty got no sign-in for it, or the browser came back with another refusal. The browser page says failed
 //   port_failed   the address on this computer that the browser comes back to could not be opened, so no browser was opened
 //   unsure_other  only in UnsurePopup: approved with another account than the one the change was started with, and not taken
-// unsure: on "expired", the last change may have been made, so the words don't say that the slots didn't change
+// unsure: on "expired", the last change may have been made, so the words don't say that the slots didn't change; also while a notice about imported values
+//         that weren't applied is over it, so the words don't say that settings didn't change
 // A sign-in the key store does not take is no failure: signed in, with HubHome's keystore={false}.
 const ENDED = { canceled: "info", denied: "warning", timeout: "warning", unsure_other: "warning", sign_failed: "danger", port_failed: "danger" };
 const SignInEnd = ({ lang, result }) => <div role="status"><StatusLine tone={ENDED[result]} small>{sh(result, lang)}</StatusLine></div>;
