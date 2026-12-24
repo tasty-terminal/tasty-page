@@ -229,7 +229,8 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // signOutItems: { osError, keyOnly }. Signed out, but the sign-in was in memory only and the key store can't be used, so what an earlier one
 //              saved there may be left. A notice under signOutLeft's, each with its own Close, and gone in the same ways, or
 //              once the items are deleted. An earlier sign-in has a connection of its own that this sign-out did not end, so the words
-//              point to the website; with keyOnly, only a slot key may be left and nothing is said about a connection.
+//              point to the website; with keyOnly, only a slot key may be left and nothing is said about a connection. Also shown
+//              after a 200 answer. When it waited for the page to be drawn again, it is picked after Tasty tried to delete the items.
 // signOutFailed: { osError }. Settings closed at once after Sign out, and the system key store kept the sign-in or the slot key:
 //              still signed in, so the signed-in page starts with it, until it is closed or Try again opens the popup at work.
 // slotsView: "loading" · "list" · "failed" (reason)
