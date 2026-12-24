@@ -106,13 +106,16 @@ const newRow = (pressed, w) => <ListPopupRow label={w.a("workspace.new")} icon="
 export function WorkspaceList({ width = PORTRAIT, height = TALL, setup: s = PORTRAIT_FIRST, names = NAMES, current = 0, pressed, scrollTo, keyboard = 0, w = EN, ...screen }) {
   const side = drawnWidths(s, width).right;
   return (
-    <OverBars w={w} width={width} height={height} keyboard={keyboard} label={w.z("bay_workspaces")} scrollTo={scrollTo} foot={newRow(pressed, w)}
+    <OverBars w={w} width={width} height={height} keyboard={keyboard} label={w.z("workspace_list")} scrollTo={scrollTo} foot={newRow(pressed, w)}
       drop={{ top: (standing(s, "top") ? BAY.height + BAY.line : 0) + TAB_BAR, right: side ? BAY[side] + BAY.line : 0 }}
       under={<BayScreen width={width} height={height - keyboard} setup={s} names={names} current={current} pressed={{ list: true }} w={w} {...screen} />}>
       {workspaceRows(names, current, pressed)}
     </OverBars>
   );
 }
+
+// The menu of … in one language: the first setup's button, then the workspace list button.
+const MoreIn = ({ w }) => <OverBars w={w} height={420} under={<BayScreen height={420} setup={LIST} panes={2} pressed={{ more: true }} w={w} />}><MoreRows buttons={[firstButton(w), listButton(w)]} w={w} /></OverBars>;
 
 export function WorkspaceMenu({ pressed, under, w = EN }) {
   return (
@@ -255,7 +258,10 @@ export function BarsSection() {
             <Cluster label="Five Easy controls buttons, three slots: …, the last of them, and the workspace list button"><BayScreen height={240} setup={LIST} buttons={FIVE} /></Cluster>
             <Cluster label="Two panes on a phone: one slot, so both are under …"><BayScreen height={240} setup={LIST} panes={2} /></Cluster>
             <Cluster label="That … tapped: the workspaces are one row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />}><MoreRows buttons={[firstButton(), listButton()]} /></OverBars></Cluster>
-            <Cluster label="That row tapped: the list in its place, under the back row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("bay_workspaces") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></Cluster>
+            <Cluster label="That row tapped: the list in its place, under the back row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("workspace_list") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            {["en", "ja", "ko", "zh-Hans"].map((lang) => <Cluster key={lang} label={`The two rows with like names under …: ${{ en: "English", ja: "Japanese", ko: "Korean", "zh-Hans": "Simplified Chinese" }[lang]}`}><MoreIn w={words(lang)} /></Cluster>)}
           </Stage>
           <Views>
             <View name="bay-list-row-pressed" label="A workspace pressed" wide><WorkspaceList height={420} setup={LIST} pressed={1} /></View>
@@ -272,12 +278,12 @@ export function BarsSection() {
               <Cluster label="With the keyboard open: in the area above it"><WorkspaceList setup={LIST} names={MANY} keyboard={KEYBOARD_PORTRAIT} /></Cluster>
             </Stage>
             <Views>
-              <View name="bay-list-more-short" label="Opened from … with 100 dp over the keyboard: the back row is left out, and one workspace and New workspace are there. Under 98 dp they do not both fit, and the keyboard closes" wide><OverBars height={312} keyboard={212} label={EN.z("bay_workspaces")} under={<BayScreen height={100} setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("bay_workspaces") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></View>
+              <View name="bay-list-more-short" label="Opened from … with 100 dp over the keyboard: the back row is left out, and one workspace and New workspace are there. Under 98 dp they do not both fit, and the keyboard closes" wide><OverBars height={312} keyboard={212} label={EN.z("workspace_list")} under={<BayScreen height={100} setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("workspace_list") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></View>
             </Views>
           </div>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              ["Glyph", "layers, with the down chevron of a button that opens a menu. The list glyph belongs to the first Easy controls button, which stands beside it. Its content description is " + EN.z("bay_workspaces")],
+              ["Glyph", "layers, with the down chevron of a button that opens a menu. The list glyph belongs to the first Easy controls button, which stands beside it. Its name, for its content description, its row under … and the back row over the list, is " + EN.z("workspace_list") + ". It is not that of the Workspaces widget, and in no language that of the Workspace group of actions, whose row can stand beside it under …"],
               ["Shown", `A switch in each layout, ${EN.z("size_list")}. On in the portrait defaults, off in the landscape ones. It is not one of the user's buttons: it is not on the Buttons page, cannot be moved, and does not count toward their number`],
               ["Place", "In the tab bar of the pane at the top right, next to the logo: the Easy controls buttons, this button, the logo. While a bar holds the logo, it is at the end of the tab bar. It never moves to a bar, where the workspaces have a widget of their own"],
               ["With Easy controls off, or on a bar", "It stands alone, with the same line on its left edge"],

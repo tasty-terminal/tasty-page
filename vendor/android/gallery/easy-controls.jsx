@@ -43,7 +43,7 @@ export function firstMenu(w = EN) {
 export const firstButton = (w = EN) => ({ name: w.q("qa_menu_default", 1), icon: "list", menu: firstMenu(w) });
 
 // The workspace list button: the last in the bar. Its list is drawn in bars.jsx.
-export const listButton = (w = EN) => ({ name: w.z("bay_workspaces"), icon: "layers", menu: [], workspaces: true });
+export const listButton = (w = EN) => ({ name: w.z("workspace_list"), icon: "layers", menu: [], workspaces: true });
 
 // Sample buttons for the bar: the request's example, then two more.
 export const SAMPLE = [
