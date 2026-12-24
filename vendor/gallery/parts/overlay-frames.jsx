@@ -3299,6 +3299,7 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
       ? [{ label: "/", root: true }, { label: "home" }, { label: "me" }, ...deepTail]
       : [{ label: "/", root: true }, { label: "home" }, { label: "me" }, { label: "projects", current: true }];
   const borderMode = remote && indicator === "border";
+  const listed = (f) => f.kind === "folder" || save !== "unlisted" || filters.some((e) => f.name.endsWith("." + e));
   const files = [
     { kind: "folder", name: "configs", size: "—", mod: "Jul 12 09:14" },
     { kind: "folder", name: "logs", size: "—", mod: "Jul 14 22:03" },
@@ -3308,7 +3309,7 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
     { kind: "file", name: "pipeline.yaml", size: "3.8 KB", mod: "Jul 14 17:55", pick: true },
     { kind: "file", name: "deploy.sh", size: "902 B", mod: "Jul 11 14:02" },
     { kind: "file", name: ".env", size: "218 B", mod: "Jul 09 10:30" },
-  ];
+  ].filter(listed);
   // pick overrides the selected row in every mode (a name, or null for none), as a key move or Space leaves it.
   // In open mode it also sets the File name readout (a file's name, empty for a folder or none). In save mode it
   // sets the selection only: the name and Overwrite still come from save, because picking a folder keeps the
@@ -3320,9 +3321,10 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   // name into the input — and since every listed name exists, a pick IS the
   // overwrite state (save="picked"). Editing the name away from the picked row
   // clears the selection and the confirm goes back to Save (save="edited").
-  const saveName = save === "picked" ? "pipeline.yaml" : save === "edited" ? "pipeline-v2.yaml" : "keybindings-2026-09-14.toml";
+  // save="unlisted": the typed name exists, but the list does not show it (the filter hides it, or only the case differs).
+  const saveName = save === "unlisted" ? "notes.txt" : save === "picked" ? "pipeline.yaml" : save === "edited" ? "pipeline-v2.yaml" : "keybindings-2026-09-14.toml";
   const saveSelected = save === "picked" ? "pipeline.yaml" : null;
-  const overwrite = saving && save === "picked";
+  const overwrite = saving && (save === "picked" || save === "unlisted");
   // Open is enabled only with a loaded list and a selection, as the app's footer reads it (footer.rs can_confirm).
   const openSel = pick !== undefined ? pick : folderSel ? "configs" : !multi ? "README.md" : null;
   const canOpen = state === "loaded" && (multi || openSel != null);

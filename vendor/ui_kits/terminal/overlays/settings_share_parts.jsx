@@ -5,13 +5,14 @@
 //   Notice           a tinted message with its buttons under it
 //   SharePopup       a popup frame inside the Settings window, WindowLayer puts one over that window
 //   ShareScreen      a detail screen of a DrillDown: back bar with the action, one 620 column under it
-//   WindowToast      the Settings window's own success toast
+//   WindowToast      the Settings window's own toast: the shared Toast card, at the bottom right over the footer
 //   SharePicker      where the in-app file picker mounts
 // Copy: settings_share_copy.js. No tokens of its own.
 import React from "react";
 import { createPortal } from "react-dom";
-import { Button, Checkbox, DrillDown, Icon, IconButton, Input, Spinner, Tag } from "../../../components/index.js";
+import { Button, Checkbox, DrillDown, Icon, IconButton, Input, Spinner, Tag, Toast } from "../../../components/index.js";
 import { hasCopy, ss } from "./settings_share_copy.js";
+import { sh } from "./settings_hub_copy.js";
 import { endChildEscape } from "./shared.jsx";
 
 export const RULE = "var(--tasty-border-width) solid var(--tasty-separator)";
@@ -43,7 +44,8 @@ export const sectionName = (id, lang) => (hasCopy("section." + id) ? ss("section
 const KNOWN = [...SHARE_SECTIONS, ...ANDROID_SECTIONS];
 // Known sections in the order of Settings, then the ones this Tasty does not know.
 export const inOrder = (ids) => [...KNOWN.filter((id) => ids.includes(id)), ...new Set(ids.filter((id) => !KNOWN.includes(id)))];
-export const sectionNames = (ids, lang) => inOrder(ids).map((id) => sectionName(id, lang)).join(lang === "ja" || lang === "zh-Hans" ? "、" : ", ");
+export const listed = (names, lang) => names.join(lang === "ja" || lang === "zh-Hans" ? "、" : ", ");
+export const sectionNames = (ids, lang) => listed(inOrder(ids).map((id) => sectionName(id, lang)), lang);
 export const PLATFORM = { linux: "Linux", macos: "macOS", windows: "Windows", android: "Android" };
 // A count's text: the _one form for 1.
 export const counted = (name, lang, n, ...rest) => (n === 1 ? ss(name + "_one", lang, ...rest) : ss(name, lang, n, ...rest));
@@ -146,20 +148,20 @@ export function Notice({ tone = "danger", title, path, children, detail, actions
     </Col>
   );
 }
-// still: drawn in the flow, for a specimen
-export const WindowToast = ({ still, children }) => (
-  <div role="status" style={{ ...(still ? { width: "fit-content" } : { position: "absolute", left: "50%", bottom: 64, transform: "translateX(-50%)", zIndex: 6 }),
-    display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", maxWidth: 520, boxSizing: "border-box",
-    padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderRadius: "var(--tasty-radius)",
-    background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-strong)",
-    boxShadow: "var(--tasty-shadow-modal)", fontSize: 12, color: "var(--tasty-text-secondary)" }}>
-    <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-accent-success-raised)" }}><Icon name="check" size={14} /></span>
-    <span style={{ minWidth: 0, fontFamily: "var(--tasty-font-mono)", overflowWrap: "anywhere" }}>{children}</span>
-  </div>
-);
-export const Working = ({ children }) => (
-  <Line role="status" style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}><Spinner size="var(--tasty-icon-size-sm)" label={children} />{children}</Line>
-);
+// The app's shared card as it is: accent rail, no glyph, body wraps. still: drawn in the flow, for a specimen
+export const WindowToast = ({ still, variant = "success", children }) => (still ? <Toast variant={variant}>{children}</Toast> : (
+  <div style={{ position: "absolute", right: "var(--tasty-space-md)", bottom: "var(--tasty-toast-stack-offset-bottom-settings)", zIndex: 6, display: "flex" }}><Toast variant={variant}>{children}</Toast></div>
+));
+// BusyDelay: how long Working stays away, so that a short wait does not flicker. A specimen draws the state itself (0), the wired
+// pages use BUSY_DELAY_MS. now: a line that is the page's own text while it waits for the user, never delayed.
+export const BUSY_DELAY_MS = 200; // --tasty-motion-busy-delay
+export const BusyDelay = React.createContext(0);
+export function Working({ now = false, children }) {
+  const ms = React.useContext(BusyDelay);
+  const [shown, setShown] = React.useState(now || !ms);
+  React.useEffect(() => { if (shown) return undefined; const t = setTimeout(() => setShown(true), ms); return () => clearTimeout(t); }, []);
+  return shown && <Line role="status" style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}><Spinner size="var(--tasty-icon-size-sm)" label={children} />{children}</Line>;
+}
 
 // ── Popups inside the Settings window ──────────────────────────────────────
 // While a popup is open it holds the keys of its Settings window, as the shortcut-conflict confirm and the file picker do:
@@ -242,13 +244,20 @@ export function SharePopup({ lang = "en", title, tone, children, left, actions, 
 }
 export const PopupText = ({ children }) => <p style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{children}</p>;
 
-export function UnsavedPopup({ lang = "en", onCancel, onDiscard, onSave }) {
+// phase: "ask" · "saving" (every button disabled, Esc does nothing) · "failed" (the edits stay in the window, osError: the
+// system's own words) · slots: asked from the Tasty Hub page
+export function UnsavedPopup({ lang = "en", phase = "ask", osError, slots = false, onCancel, onDiscard, onSave }) {
+  const busy = phase === "saving";
+  const text = slots ? sh : ss;
   return (
-    <SharePopup lang={lang} title={ss("unsaved_title", lang)} actions={<>
-      <Button variant="ghost" onClick={onCancel}>{ss("cancel", lang)}</Button>
-      <Button variant="secondary" onClick={onDiscard}>{ss("unsaved_discard", lang)}</Button>
-      <Button variant="primary" data-first-focus="" onClick={onSave}>{ss("unsaved_save", lang)}</Button>
-    </>}><PopupText>{ss("unsaved_body", lang)}</PopupText></SharePopup>
+    <SharePopup lang={lang} title={ss("unsaved_title", lang)} left={busy && <Working>{ss("unsaved_saving", lang)}</Working>} actions={<>
+      <Button variant="ghost" disabled={busy} onClick={onCancel}>{ss("cancel", lang)}</Button>
+      <Button variant="secondary" disabled={busy} onClick={onDiscard}>{ss("unsaved_discard", lang)}</Button>
+      <Button variant="primary" data-first-focus="" disabled={busy} onClick={onSave}>{ss("unsaved_save", lang)}</Button>
+    </>}>
+      {phase === "failed" && <Notice title={ss("unsaved_failed", lang)} detail={osError}>{text("unsaved_failed_desc", lang)}</Notice>}
+      <PopupText>{text("unsaved_body", lang)}</PopupText>
+    </SharePopup>
   );
 }
 

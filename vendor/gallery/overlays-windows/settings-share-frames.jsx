@@ -29,8 +29,9 @@ export const Screen = ({ h, children }) => <div style={{ display: "flex", flexDi
 // A popup over the dimmed window. The frame stands for the window, so nothing is drawn under the scrim.
 export const Popup = ({ children }) => <div style={{ display: "flex", justifyContent: "center", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)" }}>{children}</div>;
 
-// The window's success toasts, one under the other. In the window one shows at a time, over any popup.
-export const Toaster = ({ list }) => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)" }}>{list.map((x) => <WindowToast key={x} still>{x}</WindowToast>)}</div>;
+// Toasts, one under the other. In a window one shows at a time, over any popup. An entry is a text, for a success, or
+// [variant, text].
+export const Toaster = ({ list }) => <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-lg)" }}>{list.map((x) => (Array.isArray(x) ? x : ["success", x])).map(([variant, text]) => <WindowToast key={text} still variant={variant}>{text}</WindowToast>)}</div>;
 
 export function CopyTable({ copy }) {
   const td = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", textAlign: "left", verticalAlign: "top", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };

@@ -14,7 +14,7 @@ import { sh } from "./settings_hub_copy.js";
 import { ss } from "./settings_share_copy.js";
 import { ImportScreen, SHARE_ROWS, importedToast, useSettledAsk } from "./settings_share.jsx";
 import { StatusLine } from "./plugin_auth.jsx";
-import { BODY, CAPTION, Col, HEADING, Line, MONO, MUTED, Notice, ONE_LINE, PLATFORM, PopupText, RULE, SHARE_SECTIONS, SectionPicker, SharePage, SharePicker, SharePopup, ShareScreen, WindowLayer, Working, inOrder, sectionName, sectionNames } from "./settings_share_parts.jsx";
+import { BODY, BUSY_DELAY_MS, BusyDelay, CAPTION, Col, HEADING, Line, MONO, MUTED, Notice, ONE_LINE, PLATFORM, PopupText, RULE, SHARE_SECTIONS, SectionPicker, SharePage, SharePicker, SharePopup, ShareScreen, WindowLayer, Working, inOrder, sectionName, sectionNames } from "./settings_share_parts.jsx";
 
 export const KEY_FILE = "tasty-hub-recovery-key.txt";
 export const PASSWORD_MIN = 10;
@@ -29,14 +29,14 @@ export const hubReason = (r, lang) => ht("reason_" + r, lang);
 // result: the last try's end, on "out": canceled · denied · timeout. Canceling is no error, so it reads as information.
 export function SignIn({ lang = "en", phase = "out", result, onSignIn, onCancel, onOpenAgain, onCopy }) {
   const start = <Button variant="primary" onClick={onSignIn}>{sh(phase === "expired" ? "sign_in_again" : "sign_in", lang)}</Button>;
-  if (phase === "opening") return <Line style={{ minHeight: "var(--tasty-control-height)" }}><Working>{sh("opening", lang)}</Working></Line>;
+  if (phase === "opening") return <Line style={{ minHeight: "var(--tasty-control-height)" }}><Working now>{sh("opening", lang)}</Working></Line>;
   if (phase === "waiting" || phase === "openFailed") {
     const failed = phase === "openFailed";
     return (
       <Col gap="var(--tasty-space-md)">
         {failed && <Notice tone="warning" title={sh("open_failed", lang)}>{sh("open_failed_desc", lang)}</Notice>}
         <Col gap="var(--tasty-space-xs)">
-          <Line role="status" style={{ ...BODY, color: "var(--tasty-text-primary)" }}><Working>{sh("waiting", lang)}</Working></Line>
+          <Line role="status" style={{ ...BODY, color: "var(--tasty-text-primary)" }}><Working now>{sh("waiting", lang)}</Working></Line>
           <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-md)" }}>{sh("waiting_desc", lang)}</p>
         </Col>
         <Line style={{ flexWrap: "wrap" }}>
@@ -153,7 +153,10 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 
 // signedIn: false draws the sign-in (sign: SignIn's props), and the device name when one is set, since signing in sends it.
 // signOutLeft: signed out here, but Tasty Hub could not be told to end the connection. A notice over the page, until it is
-//              closed, Sign in… is pressed or Settings closes. Never after Tasty Hub answered 200, also for a connection that was already gone.
+//              closed, Sign in… is pressed or Settings closes. When Settings closed before the answer, it waits for the next time
+//              the page is drawn. Never after Tasty Hub answered 200, also for a connection that was already gone.
+// signOutFailed: { osError }. Settings closed at once after Sign out, and the system key store kept the sign-in or the slot key:
+//              still signed in, so the signed-in page starts with it, until it is closed or Try again signs out.
 // slotsView: "loading" · "list" · "failed" (reason)
 //   "refused"  the key state this computer remembers as on, but not encrypted. Turning the passphrase off always makes a newer state, so this is
 //              never the user's doing, and nothing accepts it
@@ -165,7 +168,7 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
 // message: a notice over the slots · clearing: the slot being cleared
 export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, message,
-  signOutLeft = false, onCloseLeft, onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
+  signOutLeft = false, signOutFailed, onCloseLeft, onSignOutAgain, onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
   if (!signedIn)
     return (
       <SharePage lang={lang}>
@@ -177,6 +180,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@ex
     );
   return (
     <SharePage lang={lang}>
+      {signOutFailed && <Notice title={sh("sign_out_failed", lang)} detail={signOutFailed.osError} actions={<><Button variant="secondary" size="sm" onClick={onSignOutAgain}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button></>}>{sh("sign_out_failed_body", lang)}</Notice>}
       <Col>
         <Head>{sh("account", lang)}</Head>
         <Line gap="var(--tasty-space-md)">
@@ -306,8 +310,15 @@ export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected 
 // ── Confirms ───────────────────────────────────────────────────────────────
 // Cancel has the first focus where something is lost.
 const Cancel = ({ lang, onClick, first, disabled, name = "cancel" }) => <Button variant="ghost" disabled={disabled} data-first-focus={first ? "" : undefined} onClick={onClick}>{ss(name, lang)}</Button>;
-export const SignOutPopup = ({ lang = "en", onCancel, onConfirm }) => (
-  <SharePopup lang={lang} title={sh("sign_out_title", lang)} actions={<><Cancel lang={lang} onClick={onCancel} /><Button variant="primary" onClick={onConfirm}>{sh("sign_out_confirm", lang)}</Button></>}><PopupText>{sh("sign_out_body", lang)}</PopupText></SharePopup>
+// busy: the slot key, then the sign-in are deleted from this computer. With both gone it is signed out, and the popup waits for Tasty
+// Hub's answer, 5 seconds at most, so it cannot be pressed twice, and then closes whatever the answer is (HubHome signOutLeft).
+// failed: the system key store did not delete one of them (osError). Still signed in and Tasty Hub was not told, so the popup stays
+// and the same press tries again.
+export const SignOutPopup = ({ lang = "en", busy = false, failed = false, osError, onCancel, onConfirm }) => (
+  <SharePopup lang={lang} title={sh("sign_out_title", lang)} left={busy && <Working>{sh("signing_out", lang)}</Working>} actions={<><Cancel lang={lang} disabled={busy} onClick={onCancel} /><Button variant="primary" disabled={busy} onClick={onConfirm}>{failed && !busy ? ss("try_again", lang) : sh("sign_out_confirm", lang)}</Button></>}>
+    {failed && !busy && <Notice title={sh("sign_out_failed", lang)} detail={osError}>{sh("sign_out_failed_body", lang)}</Notice>}
+    <PopupText>{sh("sign_out_body", lang)}</PopupText>
+  </SharePopup>
 );
 export const ClearSlotPopup = ({ lang = "en", slot, onCancel, onConfirm }) => (
   <SharePopup lang={lang} tone="danger" title={sh("clear_title", lang, slot.n)} actions={<><Cancel lang={lang} first onClick={onCancel} /><Button variant="danger" onClick={onConfirm}>{sh("clear_confirm", lang)}</Button></>}>
@@ -567,7 +578,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   const [picked, setPicked] = React.useState(undefined);
   const [busy, setBusy] = React.useState(false);
   const [popup, setPopup] = React.useState(null); // { kind, ... }
-  const [ask, asking] = useSettledAsk(lang);
+  const [ask, asking] = useSettledAsk(lang, true);
   const timer = React.useRef(0);
   const later = (fn, ms = WAIT_MS) => { clearTimeout(timer.current); timer.current = setTimeout(fn, ms); };
   React.useEffect(() => () => clearTimeout(timer.current), []);
@@ -595,7 +606,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
     if (!popup) return null;
     const { kind } = popup;
     const shell = (el, onClose = busy ? null : close) => <WindowLayer key={kind} onClose={onClose}>{el}</WindowLayer>;
-    if (kind === "signOut") return shell(<SignOutPopup lang={lang} onCancel={close} onConfirm={() => { close(); setSignedIn(false); }} />);
+    if (kind === "signOut") return shell(<SignOutPopup lang={lang} busy={busy} onCancel={close} onConfirm={() => { setSignedIn(false); work(close); }} />);
     if (kind === "clear") return shell(<ClearSlotPopup lang={lang} slot={popup.slot} onCancel={close} onConfirm={() => { close(); setClearing(popup.slot.n); later(() => { setClearing(null); setSlots((l) => l.map((s) => (s.n === popup.slot.n ? { n: s.n, state: "empty" } : s))); onFlash(sh("cleared", lang, popup.slot.n)); }); }} />);
     if (kind === "loss") return shell(<LossPopup lang={lang} items={popup.items} onCancel={close} onConfirm={save} />);
     if (kind === "key") return shell(popup.picker
@@ -608,7 +619,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   };
   const rows = screen?.kind === "get" ? slotRows(screen.slot) : [];
   return (
-    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <BusyDelay.Provider value={BUSY_DELAY_MS}><div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       {!screen && <HubHome lang={lang} signedIn={signedIn} slotsView={slotsView} slots={slots} password={password} device={device} clearing={clearing}
         sign={{ ...sign, onSignIn: start, onCancel: () => { clearTimeout(timer.current); setSign({ phase: "out", result: "canceled" }); }, onOpenAgain: wait, onCopy: () => onFlash(sh("address_copied", lang)) }}
         onSignOut={() => setPopup({ kind: "signOut" })} onRefresh={load} onSlot={onSlot} onPassword={(kind) => setPopup({ kind })} onDevice={(v) => { setDevice(v); onFlash(sh("device_saved", lang)); }} />}
@@ -618,6 +629,6 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
         phase={busy ? "importing" : "choose"} onBack={busy ? undefined : () => setScreen(null)} onImport={() => work(() => { onFlash(importedToast(rows, picked ?? rows.map((r) => r.id), lang)); setScreen(null); })} />}
       {P()}
       {asking}
-    </div>
+    </div></BusyDelay.Provider>
   );
 }
