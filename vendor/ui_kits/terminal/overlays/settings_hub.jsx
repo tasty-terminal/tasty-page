@@ -226,13 +226,14 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // signOutLeft: signed out here, but Tasty Hub could not be told to end the connection. A notice over the page, until it is
 //              closed, Sign in… is pressed or Settings closes. When Settings closed before the answer, it waits for the next time
 //              the page is drawn. Never after Tasty Hub answered 200, also for a connection that was already gone.
-// signOutItems: { osError, keyOnly, unsaved }. Signed out, but the sign-in was in memory only and the key store can't be used, so what an earlier one
+// signOutItems: { osError, keyOnly, unsaved, keyUnsaved }. Signed out, but the sign-in was in memory only and the key store can't be used, so what an earlier one
 //              saved there may be left. A notice under signOutLeft's, each with its own Close, and gone in the same ways, or
 //              once the items are deleted. An earlier sign-in has a connection of its own that this sign-out did not end, so the words
 //              point to the website; with keyOnly, only a slot key may be left and nothing is said about a connection. Also shown
-//              after a 200 answer. unsaved: the record that says not to use them could not be written either, so that is only sure until
-//              Tasty quits, and the words say what the next start may do. It is about the record, not about recordUnsaved's notice, which
-//              may be closed by then. When it waited for the page to be drawn again, it is picked after Tasty tried to delete the items.
+//              after a 200 answer. unsaved, for a sign-in: the record could not be written either · keyUnsaved, for a slot key: the record in the
+//              file doesn't say to drop it, which an unwritten record alone doesn't mean. Then nothing is sure after Tasty quits, and the words
+//              say what the next start may do. With both, the next start may be signed in or not. Neither is about recordUnsaved's
+//              notice, which may be closed by then. When it waited for the page to be drawn again, it is picked after Tasty tried to delete the items.
 // signOutFailed: { osError }. Settings closed at once after Sign out, and the system key store kept the sign-in or the slot key:
 //              still signed in, so the signed-in page starts with it, until it is closed or Try again opens the popup at work.
 // slotsView: "loading" · "list" · "failed" (reason)
@@ -257,10 +258,11 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // message: a notice over the slots · clearing, getting: the slot being cleared (or several), or loaded for Get…
 // results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
 //          Signed out, only what an import did on this computer is left, first on the page
+const itemsBody = ({ keyOnly, unsaved, keyUnsaved }) => "sign_out_items_body" + (keyOnly ? (keyUnsaved ? "_key_unsaved" : "_key") : unsaved ? (keyUnsaved ? "_both_unsaved" : "_unsaved") : "");
 export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
   signOutLeft = false, signOutItems, signOutFailed, onCloseLeft, onCloseItems, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
   const left = signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>;
-  const items = signOutItems && <Notice tone="warning" title={sh("sign_out_items_title", lang)} detail={signOutItems.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseItems}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_items_body" + (signOutItems.keyOnly ? "_key" : "") + (signOutItems.unsaved ? "_unsaved" : ""), lang)}</Notice>;
+  const items = signOutItems && <Notice tone="warning" title={sh("sign_out_items_title", lang)} detail={signOutItems.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseItems}>{sh("unsure_close", lang)}</Button>}>{sh(itemsBody(signOutItems), lang)}</Notice>;
   if (record)
     return (
       <SharePage lang={lang}>
@@ -531,7 +533,7 @@ export function ResetPopup({ lang = "en", acked = false, readable = false, busy,
 //   failed    it is certain that nothing was committed: ChangeFailed in the popup, what was typed is kept
 //   conflict  what is there is neither the earlier state nor what was sent: the popup closes, the page loads the latest state, ConflictNotice over the slots
 //   unsure    no answer, and reading the state back failed too: UnsurePopup until an answer comes
-// cleared: damaged slots were cleared before it, so not everything is as it was. Failed and conflict both say so
+// cleared: at least one damaged slot was cleared before it, maybe not all of them, so not everything is as it was. Failed and conflict both say so
 // reason: hubReason's, or { newer: [n] }, the slots whose envelope is in a newer format than this Tasty knows. They can't be saved again, so
 // the change stopped before it was sent. Trying again doesn't help before an update, and the words say so. Never for clearing all slots
 const failedText = (reason, cleared, lang) => (reason.newer
