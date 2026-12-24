@@ -98,7 +98,8 @@ export function savedLine(slot, lang) {
   return sh("saved_from", lang, slot.at, PLATFORM[slot.platform]) + (slot.device ? " · " + slot.device : "");
 }
 // loading: Get… was pressed and the slot is on its way. This row's buttons are disabled at once, and after the busy delay the line
-// takes the place of the one with the time, so neither the name nor the buttons move
+// takes the place of the one with the time, so neither the name nor the buttons move. "saving": the same while a save to it goes on that
+// was started before Settings was closed and opened again
 export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onClear, onUnlock, onForget }) {
   const s = slot.state;
   const known = s === "saved";
@@ -116,7 +117,7 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
               ? <span title={slot.name} style={{ ...BODY, ...ONE_LINE, fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{slot.name}</span>
               : <span style={{ ...BODY, color: "var(--tasty-text-muted)", fontStyle: "var(--tasty-font-style-absent)" }}>{sh("untitled", lang)}</span>)}
           </Line>
-          {loading ? <Working before={saved}>{sh("getting", lang)}</Working> : saved}
+          {loading ? <Working before={saved}>{sh(loading === "saving" ? "saving" : "getting", lang)}</Working> : saved}
         </Col>
         <Line gap="var(--tasty-space-xs)" style={{ flex: "none" }}>
           {s === "older" ? <Button variant="secondary" size="sm" onClick={onForget}>{sh("forget", lang)}</Button> : s === "locked" ? <Button variant="secondary" size="sm" onClick={onUnlock}>{sh("pw_enter", lang)}</Button> : <Button variant="secondary" size="sm" data-hub-action="save" disabled={loading} onClick={onSave}>{sh("save_here", lang)}</Button>}
@@ -149,13 +150,18 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //                                                reached the slot, so the words don't say that nothing was saved
 //   { kind: "saveUnknown" }                      refused, and what is there now could not be read, so the cause is not known either
 // unread: the slot's latest contents are not on the page: the list did not load, or the slot is being cleared. Those four then say so.
-//   { kind: "getChanged", empty }               the slot is not what its row showed when Get… was pressed, so nothing was brought here. empty: it was
-//                                                cleared. Not used when the row is older now or no slot is listed: the page says that itself
+// shape: the state in that slot's row. Newer or damaged: nobody can check contents this computer can't show, so those four say that instead
+//        and that a save replaces them, and getChanged takes the sentence of the row
+//   { kind: "getChanged", keys, empty }         the slot is not what its row showed when Get… was pressed, so nothing was brought here. keys: the key
+//                                                state is another one, so the settings in it may be the same: the title doesn't
+//                                                say that its contents changed · empty: there is nothing in it now. Not used when the row is older now or no slot is listed: the page says that itself
 //   { kind: "importFailed", cause, at, osError } · { kind: "notApplied", names }   the slot came, importing it ended like this.
 //                                                About this computer, so a sign-out leaves them, without n: the slot was that sign-in's
 // An import that may be half done, or cannot be undone, is never here: ResultNotice on Import / Export has it, for files and slots.
 const notSavedText = (cause, lang) => (["busy", "unreachable", "server"].includes(cause) ? hubReason(cause, lang) : sh({ none: "save_none", asked: "save_not_asked" }[cause] ?? "save_not_made", lang));
-export function HubResult({ lang = "en", result: r, unread = false, onClose }) {
+export function HubResult({ lang = "en", result: r, unread = false, shape, onClose }) {
+  const hidden = !unread && ["newer", "damaged"].includes(shape);
+  const check = (key, notShown) => sh(hidden ? "conflict_hidden" : unread ? notShown : key, lang);
   const draw = (title, text, { tone, detail, slot = false } = {}) => (
     <Notice tone={tone} title={title} detail={detail} actions={<Button variant="secondary" size="sm" onClick={onClose}>{sh("unsure_close", lang)}</Button>}>
       <Col gap="var(--tasty-space-xs)">{slot && r.n && <span>{sh("slot", lang, r.n)}{r.name && " · " + r.name}</span>}<span>{text}</span></Col>
@@ -168,14 +174,14 @@ export function HubResult({ lang = "en", result: r, unread = false, onClose }) {
   }
   if (r.kind === "notSaved") return draw(sh("not_saved", lang, r.n), notSavedText(r.cause, lang), { detail: r.osError });
   if (r.kind === "saveUnsure") return draw(sh("save_failed", lang), sh("save_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
-  if (r.kind === "conflict") return draw(sh("conflict", lang, r.n), sh(unread ? "conflict_unread" : "conflict_desc", lang), { tone: "warning" });
-  if (r.kind === "emptied") return draw(sh("emptied", lang, r.n), sh(unread ? "conflict_unread" : "conflict_desc", lang), { tone: "warning" });
-  if (r.kind === "saveUnknown") return draw(sh("save_failed", lang), sh(unread ? "save_check_unread" : "save_check", lang), { slot: true });
-  if (r.kind === "keyChanged") return draw(sh("op_conflict", lang), sh(unread ? "save_check_unread" : "save_check", lang), { tone: "warning", slot: true });
+  if (r.kind === "conflict") return draw(sh("conflict", lang, r.n), check("conflict_desc", "conflict_unread"), { tone: "warning" });
+  if (r.kind === "emptied") return draw(sh("emptied", lang, r.n), check("conflict_desc", "conflict_unread"), { tone: "warning" });
+  if (r.kind === "saveUnknown") return draw(sh("save_failed", lang), check("save_check", "save_check_unread"), { slot: true });
+  if (r.kind === "keyChanged") return draw(sh("op_conflict", lang), check("save_check", "save_check_unread"), { tone: "warning", slot: true });
   if (r.kind === "tooLarge") return draw(sh("too_large", lang), sh("too_large_desc", lang, r.size), { slot: true });
   if (r.kind === "clearUnsure") return draw(sh("slot", lang, r.n), sh("clear_failed", lang, hubReason(r.reason, lang)));
   if (r.kind === "getFailed") return draw(sh("get_failed", lang), sh("get_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
-  if (r.kind === "getChanged") return draw(sh(r.empty ? "emptied" : "conflict", lang, r.n), sh(r.empty ? "get_emptied_desc" : "get_changed_desc", lang), { tone: "warning" });
+  if (r.kind === "getChanged") return draw(r.keys ? sh("op_conflict", lang) : sh(r.empty ? "emptied" : "conflict", lang, r.n), r.empty ? sh("get_emptied_desc", lang) : hidden ? sh("get_failed_desc", lang, sh(shape + "_desc", lang)) : sh("get_changed_desc", lang), { tone: "warning", slot: r.keys });
   if (r.kind === "notApplied") return draw(ss("not_applied", lang), ss("not_applied_desc", lang, listed(r.names, lang)), { tone: "warning", slot: true });
   return draw(ss("import_failed", lang), importCause(r.cause, lang, r.at, true), { detail: r.osError, slot: true });
 }
@@ -263,10 +269,11 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
 // message: a notice over the slots, one at a time and without Close. It goes once it was seen and the slots are refreshed, another
 //          change starts or Settings closes · clearing, getting: the slot being cleared (or several), or loaded for Get…
+// saving: the slot a save goes on to, when Settings was closed and opened again before its end. While it was not, the save screen shows it
 // results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
 //          Signed out, only what an import did on this computer is left, first on the page
 const itemsBody = ({ keyOnly, unsaved, keyUnsaved }) => "sign_out_items_body" + (keyOnly ? (keyUnsaved ? "_key_unsaved" : "_key") : unsaved ? (keyUnsaved ? "_both_unsaved" : "_unsaved") : "");
-export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
+export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, saving, message, results = [], onCloseResult,
   signOutLeft = false, signOutItems, signOutFailed, onCloseLeft, onCloseItems, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
   const left = signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>;
   const items = signOutItems && <Notice tone="warning" title={sh("sign_out_items_title", lang)} detail={signOutItems.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseItems}>{sh("unsure_close", lang)}</Button>}>{sh(itemsBody(signOutItems), lang)}</Notice>;
@@ -288,7 +295,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
     );
   const unsaved = recordUnsaved && <Notice tone="warning" title={sh("record_unsaved_title", lang)} detail={recordUnsaved.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseRecord}>{sh("unsure_close", lang)}</Button>}>{sh(recordUnsaved.signIn ? "record_unsaved_sign_in" : "record_unsaved_body", lang)}</Notice>;
   const being = [].concat(clearing ?? []);
-  const notices = results.map((r, i) => <HubResult key={i} lang={lang} result={r} unread={slotsView !== "list" || being.includes(r.n) || slots.some((s) => s.n === r.n && s.state === "older")} onClose={() => onCloseResult?.(r)} />);
+  const notices = results.map((r, i) => <HubResult key={i} lang={lang} result={r} unread={slotsView !== "list" || being.includes(r.n) || slots.some((s) => s.n === r.n && s.state === "older")} shape={slots.find((s) => s.n === r.n)?.state} onClose={() => onCloseResult?.(r)} />);
   if (!signedIn)
     return (
       <SharePage lang={lang}>
@@ -329,7 +336,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
         {slotsView === "keyBad" && <Notice title={sh("key_bad_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onStartOver}>{sh("start_over", lang)}</Button></>}>{sh("key_bad_body", lang)}</Notice>}
         {slotsView === "list" && <div style={{ borderTop: RULE }}>{slots.map((s) => (being.includes(s.n)
           ? <div key={s.n} style={{ padding: "var(--tasty-space-md) 0", borderBottom: RULE }}><Line><span style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{sh("slot", lang, s.n)}</span><Working>{sh("clearing", lang)}</Working></Line></div>
-          : <SlotRow key={s.n} slot={s} lang={lang} loading={getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
+          : <SlotRow key={s.n} slot={s} lang={lang} loading={saving === s.n ? "saving" : getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
       </Col>
       {/* The passphrase's state comes with the slots, so nothing is said about it before they are here. */}
       {slotsView === "list" && <PasswordArea lang={lang} password={password} onOpen={onPassword} />}
@@ -395,7 +402,7 @@ export const lossOf = (slot, selected, here = "linux") => slot.sections.filter((
 // "notSaved" (cause: none or made, osError: nothing was sent; busy: Tasty Hub answered 429) · "leftOut" (left: section ids that cannot be saved. With Start fresh
 // the slot would lose its own ones, which After saving did not say, so nothing was sent and they are no longer in selected)
 // After a conflict slot is the latest one, and the same button saves again over it. The latest one can be newer or damaged: then there is
-// no diff, and Start fresh is the only mode.
+// no diff, Start fresh is the only mode, and the notice says that it replaces what can't be shown here.
 // One notice at a time. It goes when the button is pressed again; choosing sections, a mode or a name leaves it there
 export const NAME_MAX = 32;
 export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected = SHARE_SECTIONS, onSelected = () => {}, mode = "overwrite", onMode = () => {}, name = "", onName = () => {}, phase = "choose", reason = "unreachable", size = "4.6 MiB", diff, cause = "none", osError, left = [], onBack, onSave, onRefresh }) {
@@ -416,7 +423,7 @@ export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected 
       {phase === "leftOut" && <Notice tone="warning" title={ss("list_updated", lang)}>{sh("left_out_check", lang, sectionNames(left, lang))}</Notice>}
       {phase === "tooLarge" && <Notice title={sh("too_large", lang)}>{sh("too_large_desc", lang, size)}{keeps && gap(lang) + sh("too_large_kept", lang)}</Notice>}
       {phase === "conflict" && <Notice tone="warning" title={sh("conflict", lang, slot.n)}>
-        {sh("conflict_desc", lang)}{lines && lines.map((k) => <span key={k} style={{ display: "block" }}>{sh("conflict_" + k, lang, sectionNames(diff[k], lang))}</span>)}</Notice>}
+        {sh(shut ? "conflict_hidden" : "conflict_desc", lang)}{lines && lines.map((k) => <span key={k} style={{ display: "block" }}>{sh("conflict_" + k, lang, sectionNames(diff[k], lang))}</span>)}</Notice>}
       {phase === "emptied" && <Notice tone="warning" title={sh("emptied", lang, slot.n)}>{sh("emptied_desc", lang)}</Notice>}
       {!encrypted && <StatusLine tone="warning" small>{sh("plain_warn", lang)}</StatusLine>}
       {s !== "empty" && (
