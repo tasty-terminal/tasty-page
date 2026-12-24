@@ -3,12 +3,14 @@ import { Button, IconButton, Icon, Tag, CenterState } from "../../components/ind
 import { PopupTabBarG } from "../parts/overlay-frames.jsx";
 import { WorkspaceRow } from "../../ui_kits/terminal/chrome.jsx";
 import { PICKER_COPY } from "./picker-copy.js";
+import { NETWORK_COPY } from "./network-copy.js";
 
 // Tutorial picker: the topic popup with the popup tab strip (Basic · Advanced · In-depth · Custom), each topic's
 // status and the footer action for the selected topic. The tab strip is the Remote connections window's strip
 // (PopupTabBarG), so the picker draws no tab of its own. Every frame here is the en copy.
 
 const C = PICKER_COPY.en;
+const NC = NETWORK_COPY.en;
 
 // The app's existing tutorial keys, en values: popup_title, esc_hint, status_*, btn_start, btn_resume, btn_restart, btn_replay.
 const APP_EN = {
@@ -35,6 +37,7 @@ export const PICKER_TOPICS = {
   "in-depth": [
     { id: "pipeline", title: C.topic_pipeline_title, desc: C.topic_pipeline_desc, status: "new" },
     { id: "remote-setup", title: C.topic_remote_setup_title, desc: C.topic_remote_setup_desc, status: "done" },
+    { id: "network", title: NC.topic_network_title, desc: NC.topic_network_desc, status: "new" },
     { id: "plugins", title: C.topic_plugins_title, desc: C.topic_plugins_desc, status: "progress" },
     { id: "lua", title: C.topic_lua_title, desc: C.topic_lua_desc, status: "new" },
   ],
@@ -80,7 +83,7 @@ export function TutorialPicker({ tab = "basic", selected, empty = false }) {
   const topics = empty ? [] : PICKER_TOPICS[tab];
   const sel = topics.find((t) => t.id === selected);
   return (
-    <div data-tutorial-picker={tab} style={{ position: "relative", zIndex: 2, width: "var(--tasty-size-360)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+    <div data-tutorial-picker={tab} style={{ position: "relative", zIndex: 2, width: "var(--tasty-tutorial-picker-size)", height: "var(--tasty-tutorial-picker-size)", boxSizing: "border-box", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
       border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-sm) var(--tasty-space-sm) var(--tasty-space-lg)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <b style={{ fontSize: "var(--tasty-font-size-heading)", color: "var(--tasty-text-primary)", fontWeight: "var(--tasty-font-weight-semibold)" }}>{APP_EN.title}</b>
@@ -88,16 +91,17 @@ export function TutorialPicker({ tab = "basic", selected, empty = false }) {
         <IconButton size="sm" aria-label="Close"><Icon name="close" /></IconButton>
       </div>
       <PopupTabBarG tabs={PICKER_TABS} on={tab} />
+      {/* The list region takes the height the header, tabs and footer leave, so it is one height on every tab. */}
       {empty ? (
-        <div style={{ height: "var(--tasty-size-200)", display: "flex" }}>
+        <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
           <CenterState glyph="plug" title={C.custom_empty_title} sub={C.custom_empty_sub} />
         </div>
       ) : (
-        <div style={{ height: "var(--tasty-size-200)", overflowY: "auto", padding: "var(--tasty-space-sm)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "var(--tasty-space-sm)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
           {topics.map((t, i) => <PickerTopic key={t.id} n={i + 1} topic={t} sel={t.id === selected} />)}
         </div>
       )}
-      {/* The footer keeps a button's height without an action too, so the popup is one height on every tab. */}
+      {/* The footer keeps a button's height without an action too, so the list region is one height on every tab. */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-lg)", flex: "none", boxSizing: "border-box",
         minHeight: "calc(var(--tasty-button-height-sm) + 2 * var(--tasty-space-md) + var(--tasty-border-width))", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
         <span style={{ marginRight: "auto", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", fontFamily: "var(--tasty-font-mono)" }}>{APP_EN.esc}</span>

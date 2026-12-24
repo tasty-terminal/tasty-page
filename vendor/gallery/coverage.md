@@ -142,6 +142,7 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Menu | `raised` | `overlays-popups#tools` | exists |
 | Tooltip | `raised` | `components#helphint` | exists |
 | Toast | `raised` | `components#feedback` | exists |
+| Tutorial callout | `raised` | `overlays-tutorial#network-lesson` | exists |
 | Banner | `raised` | `overlays-banners#banner` | exists |
 | Modifier hint | `base` | `overlays-popups#modhint` | exists |
 | Settings window | `base` | `overlays-windows#settings` | exists |

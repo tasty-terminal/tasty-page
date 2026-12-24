@@ -1007,6 +1007,12 @@
   --tasty-tutorial-topic-selected-border:  color-mix(in srgb, var(--tasty-accent-primary) 40%, transparent); /* edge of the selected topic row on surface-active */
   --tasty-tutorial-step-specimen-min-width: var(--tasty-size-440); /* 2026-11-25 — floor of the composite step frame: it holds the callout (left 150 + 244 + tail) beside the sidebar, so a narrower column scrolls the stage instead of cutting the callout */
   --tasty-tutorial-marker-specimen-min-width: var(--tasty-size-320); /* floor of each marker window: it holds the faux app's 116 sidebar, tab row and terminal line, so a narrower column scrolls the stage instead of cutting them */
+  /* Tutorial popup and cards (app chrome) — 2026-12-24 */
+  --tasty-tutorial-picker-size:            var(--tasty-size-510); /* topic picker, width and height; the topic list takes the height the header, tabs and footer leave */
+  --tasty-tutorial-callout-wide-width:     var(--tasty-size-320); /* callout with choices, a command or a status line (the plain callout stays 244) */
+  --tasty-tutorial-profile-list-max-height: var(--tasty-size-220); /* attach profile list in the wide callout: four rows and part of the fifth, then it scrolls */
+  --tasty-tutorial-picture-card-width:     var(--tasty-size-680); /* picture card: the 646 inside its padding and edge draws a 640 × 360 window at about 1:1 */
+  --tasty-tutorial-picture-min-width:      var(--tasty-size-440); /* the picture stops shrinking here, so its 13px text stays near 9px; a narrower card cuts its right side */
   /* Overlays › Windows (gallery specimen layout, not app chrome) — reduced window frames that keep their width, so a narrower column scrolls the stage instead of squeezing the frame and cutting its right side */
   --tasty-remote-form-specimen-width: var(--tasty-size-460); /* remote profile and attach forms */
   --tasty-remote-form-specimen-height: var(--tasty-remote-window-height); /* 2026-11-26 remote profile, attach and passkey form specimens: the window's 460 height (was a 408 literal) */

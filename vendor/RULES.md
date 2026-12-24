@@ -215,6 +215,7 @@ Each location has one ground. It may hold only the listed children, to the liste
 | Menu | `raised` | 1 | `raised+hover`, `raised+press`, `active`, `active+hover`, `active+press`, `base` | Search field in the menu is base. |
 | Tooltip | `raised` | 0 | none | Text only. |
 | Toast | `raised` | 1 | `raised+hover`, `raised+press`, filled controls |  |
+| Tutorial callout | `raised` | 2 | `on-raised`, `on-raised+hover`, `on-raised+press`, `raised+hover`, `raised+press`, `active`, `base`, `base+hover`, `base+press`, `raised`, `fill-primary` with its hover and press, `tint-info@raised`, `tint-warning@raised` | A chosen row is active. A command or message block is base, and a code run inside it is raised. The picture of a picture card is an image, not a ground. |
 | Banner | `raised` | 1 | `on-raised`, `on-raised+hover`, `on-raised+press`, `raised+hover`, `raised+press`, `base`, `solid-hover`, `track-raised`, filled controls, tint boxes over `raised` | Field and Select on a banner step down to base. |
 | Modifier hint | `base` | 1 | `mantle`, `active`, `raised`, filled controls | Header strip is mantle. Keycaps are raised. |
 | Settings window | `base` | 2 | `mantle`, `mantle+hover`, `mantle+press`, `active`, `raised`, `field`, `base+hover`, `base+press`, `track`, `track-raised`, filled controls, tint boxes over `mantle`, `raised` | Left nav is mantle. |

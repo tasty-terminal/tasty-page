@@ -154,6 +154,7 @@
   --tasty-size-620: 620px; /* settings content column max width */
   --tasty-size-540: 540px; /* command palette card width (2026-10-06) */
   --tasty-size-700: 700px; /* settings window height (2026-10-06) */
+  --tasty-size-510: 510px; /* 2026-12-24 tutorial topic picker width and height. Off the 4px grid on purpose: the size was decided as 510 */
   --tasty-size-520: 520px; /* 2026-11-25 listening ports window height */
   --tasty-size-640: 640px; /* 2026-11-25 preset window height */
   --tasty-size-660: 660px; /* 2026-11-25 listening ports window width */
