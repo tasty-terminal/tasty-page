@@ -140,6 +140,8 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //   { kind: "notSaved", cause, osError }         nothing was sent: none (every chosen section would be left out) · made (Tasty could
 //                                                not make the settings to save: not ready, the theme folder, another cause) ·
 //                                                asked (made, but Settings closed before a question about them was answered) ·
+//                                                locked (the slot is as it was, but this computer has no key any more, so it can't be saved to
+//                                                before the passphrase is entered. noKey: still so; once it is entered, the text of those four) ·
 //                                                busy · unreachable · server (it is certain that Tasty Hub did not save it. After a try that
 //                                                lost its answer nothing is certain, also with a 429 to the next one: saveUnsure)
 //   { kind: "saveUnsure" | "clearUnsure" | "getFailed", reason } · { kind: "tooLarge", size }
@@ -149,19 +151,24 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //   { kind: "keyChanged" }                       the passphrase or the key was changed, or the first save met other data. An earlier try may have
 //                                                reached the slot, so the words don't say that nothing was saved
 //   { kind: "saveUnknown" }                      refused, and what is there now could not be read, so the cause is not known either
-// unread: the slot's latest contents are not on the page: the list did not load, or the slot is being cleared. Those four then say so.
-// shape: the state in that slot's row. Newer or damaged: nobody can check contents this computer can't show, so those four say that instead
-//        and that a save replaces them, and getChanged takes the sentence of the row
-//   { kind: "getChanged", keys, empty }         the slot is not what its row showed when Get… was pressed, so nothing was brought here. keys: the key
+// The title says what had changed and stays. The text is picked while drawing, from what the slot's row shows now, so it asks only for what
+// can be done now. That is for those four and for getChanged; the other texts say nothing about what is shown.
+// shape: the state in that slot's row, or "unseen": no list, or the slot is being cleared or saved, or its row is refused
+//   those four   saved, empty: check it, save again · locked: the row's sentence, enter the passphrase · newer, damaged: this computer can't show it and
+//                a save replaces it · unseen: not shown yet, refresh
+//   getChanged   saved, unseen: check the slot, get again · locked, newer, damaged: the row's sentence · empty: there was nothing to get, when it
+//                was empty already then
+//   { kind: "getChanged", keys, empty, same }         the slot is not what its row showed when Get… was pressed, so nothing was brought here. keys: the key
 //                                                state is another one, so the settings in it may be the same: the title doesn't
-//                                                say that its contents changed · empty: there is nothing in it now. Not used when the row is older now or no slot is listed: the page says that itself
+//                                                say that its contents changed · empty: there was nothing in it when it was read again · same: it is as it was,
+//                                                but this computer has no key any more, so only the title of getFailed fits. Not used when the row is older now or no slot is listed: the page says that itself
 //   { kind: "importFailed", cause, at, osError } · { kind: "notApplied", names }   the slot came, importing it ended like this.
 //                                                About this computer, so a sign-out leaves them, without n: the slot was that sign-in's
 // An import that may be half done, or cannot be undone, is never here: ResultNotice on Import / Export has it, for files and slots.
 const notSavedText = (cause, lang) => (["busy", "unreachable", "server"].includes(cause) ? hubReason(cause, lang) : sh({ none: "save_none", asked: "save_not_asked" }[cause] ?? "save_not_made", lang));
-export function HubResult({ lang = "en", result: r, unread = false, shape, onClose }) {
-  const hidden = !unread && ["newer", "damaged"].includes(shape);
-  const check = (key, notShown) => sh(hidden ? "conflict_hidden" : unread ? notShown : key, lang);
+export function HubResult({ lang = "en", result: r, shape = "saved", noKey = false, onClose }) {
+  const check = (key, unseen) => sh({ locked: "locked_desc", newer: "conflict_hidden", damaged: "conflict_hidden", unseen }[shape] ?? key, lang);
+  const got = () => (["locked", "newer", "damaged"].includes(shape) ? sh("get_failed_desc", lang, sh(shape + "_desc", lang)) : sh(r.empty && shape === "empty" ? "get_emptied_desc" : "get_changed_desc", lang));
   const draw = (title, text, { tone, detail, slot = false } = {}) => (
     <Notice tone={tone} title={title} detail={detail} actions={<Button variant="secondary" size="sm" onClick={onClose}>{sh("unsure_close", lang)}</Button>}>
       <Col gap="var(--tasty-space-xs)">{slot && r.n && <span>{sh("slot", lang, r.n)}{r.name && " · " + r.name}</span>}<span>{text}</span></Col>
@@ -172,7 +179,7 @@ export function HubResult({ lang = "en", result: r, unread = false, shape, onClo
     const text = <>{out && sh("left_out_desc", lang, sectionNames(r.leftOut, lang)) + (r.kept ? gap(lang) + sh("left_out_kept", lang) : "")}{changed && <span style={out ? { display: "block", paddingTop: "var(--tasty-space-xs)" } : undefined}>{ss("repaired_desc", lang, sectionNames(r.repaired, lang))}</span>}</>;
     return draw(sh(out ? "left_out" : "repaired", lang, r.n), text, { tone: out ? "warning" : "info" });
   }
-  if (r.kind === "notSaved") return draw(sh("not_saved", lang, r.n), notSavedText(r.cause, lang), { detail: r.osError });
+  if (r.kind === "notSaved") return draw(sh("not_saved", lang, r.n), r.cause !== "locked" ? notSavedText(r.cause, lang) : noKey ? sh("pw_locked_desc", lang) : check("save_check", "save_check_unread"), { detail: r.osError });
   if (r.kind === "saveUnsure") return draw(sh("save_failed", lang), sh("save_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
   if (r.kind === "conflict") return draw(sh("conflict", lang, r.n), check("conflict_desc", "conflict_unread"), { tone: "warning" });
   if (r.kind === "emptied") return draw(sh("emptied", lang, r.n), check("conflict_desc", "conflict_unread"), { tone: "warning" });
@@ -181,7 +188,7 @@ export function HubResult({ lang = "en", result: r, unread = false, shape, onClo
   if (r.kind === "tooLarge") return draw(sh("too_large", lang), sh("too_large_desc", lang, r.size), { slot: true });
   if (r.kind === "clearUnsure") return draw(sh("slot", lang, r.n), sh("clear_failed", lang, hubReason(r.reason, lang)));
   if (r.kind === "getFailed") return draw(sh("get_failed", lang), sh("get_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
-  if (r.kind === "getChanged") return draw(r.keys ? sh("op_conflict", lang) : sh(r.empty ? "emptied" : "conflict", lang, r.n), r.empty ? sh("get_emptied_desc", lang) : hidden ? sh("get_failed_desc", lang, sh(shape + "_desc", lang)) : sh("get_changed_desc", lang), { tone: "warning", slot: r.keys });
+  if (r.kind === "getChanged") return draw(r.keys ? sh("op_conflict", lang) : r.same ? sh("get_failed", lang) : sh(r.empty ? "emptied" : "conflict", lang, r.n), got(), { tone: r.same ? undefined : "warning", slot: r.keys || r.same });
   if (r.kind === "notApplied") return draw(ss("not_applied", lang), ss("not_applied_desc", lang, listed(r.names, lang)), { tone: "warning", slot: true });
   return draw(ss("import_failed", lang), importCause(r.cause, lang, r.at, true), { detail: r.osError, slot: true });
 }
@@ -260,8 +267,8 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // account: see PROVIDER. It comes with the list and is kept in memory only, so while the first list loads, or when it did not load, there
 //          is no name. Loading the list again keeps the one that was read
 // store: the saved sign-in is not read yet. "reading": the key store has not answered, which can take as long as its unlock window is
-//              open · "failed" ({ osError }): it is locked or refused. Then nobody knows whether this computer is signed in, so the page says
-//              neither. Not for a system without a key store, which is keystore={false}
+//              open · "failed" ({ osError }): it is locked or refused. It may be the sign-in or only the slot key that can't be read, so the words
+//              name neither. Not for a system without a key store, which is keystore={false}
 //        { osError, other: true }: it could not be read for another reason, in Tasty or on this computer. The same place, words of its
 //        own that name no cause, and a restart as the next thing when Try again keeps failing
 // A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
@@ -269,9 +276,11 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
 // message: a notice over the slots, one at a time and without Close. It goes once it was seen and the slots are refreshed, another
 //          change starts or Settings closes · clearing, getting: the slot being cleared (or several), or loaded for Get…
-// saving: the slot a save goes on to, when Settings was closed and opened again before its end. While it was not, the save screen shows it
+// saving: the slot a save goes on to (or several), when Settings was closed and opened again before its end. While it was not, the save screen shows it
 // results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
-//          Signed out, only what an import did on this computer is left, first on the page
+//          Signed out, or with the sign-in expired, only what an import did on this computer is drawn, first on the page and without the slot.
+//          After a sign-out the others are gone. After an expiry they are kept with the account and drawn when its list is here again: their
+//          words ask for things that can't be done before the sign-in
 const itemsBody = ({ keyOnly, unsaved, keyUnsaved }) => "sign_out_items_body" + (keyOnly ? (keyUnsaved ? "_key_unsaved" : "_key") : unsaved ? (keyUnsaved ? "_both_unsaved" : "_unsaved") : "");
 export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, saving, message, results = [], onCloseResult,
   signOutLeft = false, signOutItems, signOutFailed, onCloseLeft, onCloseItems, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
@@ -294,8 +303,10 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
       </SharePage>
     );
   const unsaved = recordUnsaved && <Notice tone="warning" title={sh("record_unsaved_title", lang)} detail={recordUnsaved.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseRecord}>{sh("unsure_close", lang)}</Button>}>{sh(recordUnsaved.signIn ? "record_unsaved_sign_in" : "record_unsaved_body", lang)}</Notice>;
-  const being = [].concat(clearing ?? []);
-  const notices = results.map((r, i) => <HubResult key={i} lang={lang} result={r} unread={slotsView !== "list" || being.includes(r.n) || slots.some((s) => s.n === r.n && s.state === "older")} shape={slots.find((s) => s.n === r.n)?.state} onClose={() => onCloseResult?.(r)} />);
+  const being = [].concat(clearing ?? []), kept = [].concat(saving ?? []);
+  const shapeOf = (n) => { const state = slots.find((s) => s.n === n)?.state; return slotsView !== "list" || being.includes(n) || kept.includes(n) || state === "older" ? "unseen" : state; };
+  const notices = (signedIn ? results : results.filter((r) => ["importFailed", "notApplied"].includes(r.kind)).map((r) => ({ ...r, n: undefined })))
+    .map((r, i) => <HubResult key={i} lang={lang} result={r} shape={shapeOf(r.n)} noKey={slotsView === "list" && password === "locked"} onClose={() => onCloseResult?.(r)} />);
   if (!signedIn)
     return (
       <SharePage lang={lang}>
@@ -336,7 +347,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
         {slotsView === "keyBad" && <Notice title={sh("key_bad_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onStartOver}>{sh("start_over", lang)}</Button></>}>{sh("key_bad_body", lang)}</Notice>}
         {slotsView === "list" && <div style={{ borderTop: RULE }}>{slots.map((s) => (being.includes(s.n)
           ? <div key={s.n} style={{ padding: "var(--tasty-space-md) 0", borderBottom: RULE }}><Line><span style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{sh("slot", lang, s.n)}</span><Working>{sh("clearing", lang)}</Working></Line></div>
-          : <SlotRow key={s.n} slot={s} lang={lang} loading={saving === s.n ? "saving" : getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
+          : <SlotRow key={s.n} slot={s} lang={lang} loading={kept.includes(s.n) ? "saving" : getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
       </Col>
       {/* The passphrase's state comes with the slots, so nothing is said about it before they are here. */}
       {slotsView === "list" && <PasswordArea lang={lang} password={password} onOpen={onPassword} />}
