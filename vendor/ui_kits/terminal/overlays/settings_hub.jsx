@@ -91,7 +91,8 @@ export function SignIn({ lang = "en", phase = "out", result, unsure = false, onS
 //            known, and it can be saved to with Start fresh or cleared, not received
 //   damaged  it does not open although this computer has the key: only the time is known. The same two ways on as newer
 //   older    Tasty Hub gave an older version than this computer saw. It is not read, saved to or cleared: the one way on
-//            is deleting this computer's record
+//            is deleting this computer's record. The older version can be an empty slot, which has no time (at): then the
+//            sentence without one. The other lines with a time are only drawn for contents, which always have one
 export function savedLine(slot, lang) {
   if (slot.state !== "saved") return sh("saved_at", lang, slot.at);
   return sh("saved_from", lang, slot.at, PLATFORM[slot.platform]) + (slot.device ? " · " + slot.device : "");
@@ -127,7 +128,7 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
       {s === "locked" && <span style={SECOND}>{sh("locked_desc", lang)}</span>}
       {s === "newer" && <StatusLine tone="warning" small>{sh("newer_desc", lang)}</StatusLine>}
       {s === "damaged" && <StatusLine tone="warning" small>{sh("damaged_desc", lang)}</StatusLine>}
-      {s === "older" && <StatusLine tone="warning" small>{sh("slot_older", lang, slot.at)}</StatusLine>}
+      {s === "older" && <StatusLine tone="warning" small>{slot.at ? sh("slot_older", lang, slot.at) : sh("slot_older_no_time", lang)}</StatusLine>}
     </Col>
   );
 }
@@ -148,6 +149,8 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //                                                reached the slot, so the words don't say that nothing was saved
 //   { kind: "saveUnknown" }                      refused, and what is there now could not be read, so the cause is not known either
 // unread: the slot's latest contents are not on the page: the list did not load, or the slot is being cleared. Those four then say so.
+//   { kind: "getChanged", empty }               the slot is not what its row showed when Get… was pressed, so nothing was brought here. empty: it was
+//                                                cleared. Not used when the row is older now or no slot is listed: the page says that itself
 //   { kind: "importFailed", cause, at, osError } · { kind: "notApplied", names }   the slot came, importing it ended like this.
 //                                                About this computer, so a sign-out leaves them, without n: the slot was that sign-in's
 // An import that may be half done, or cannot be undone, is never here: ResultNotice on Import / Export has it, for files and slots.
@@ -172,6 +175,7 @@ export function HubResult({ lang = "en", result: r, unread = false, onClose }) {
   if (r.kind === "tooLarge") return draw(sh("too_large", lang), sh("too_large_desc", lang, r.size), { slot: true });
   if (r.kind === "clearUnsure") return draw(sh("slot", lang, r.n), sh("clear_failed", lang, hubReason(r.reason, lang)));
   if (r.kind === "getFailed") return draw(sh("get_failed", lang), sh("get_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
+  if (r.kind === "getChanged") return draw(sh(r.empty ? "emptied" : "conflict", lang, r.n), sh(r.empty ? "get_emptied_desc" : "get_changed_desc", lang), { tone: "warning" });
   if (r.kind === "notApplied") return draw(ss("not_applied", lang), ss("not_applied_desc", lang, listed(r.names, lang)), { tone: "warning", slot: true });
   return draw(ss("import_failed", lang), importCause(r.cause, lang, r.at, true), { detail: r.osError, slot: true });
 }
@@ -252,10 +256,13 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // store: the saved sign-in is not read yet. "reading": the key store has not answered, which can take as long as its unlock window is
 //              open · "failed" ({ osError }): it is locked or refused. Then nobody knows whether this computer is signed in, so the page says
 //              neither. Not for a system without a key store, which is keystore={false}
+//        { osError, other: true }: it could not be read for another reason, in Tasty or on this computer. The same place, words of its
+//        own that name no cause, and a restart as the next thing when Try again keeps failing
 // A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
 // another device. This computer forgets the key and draws "list" with password "off", with no notice and no question.
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
-// message: a notice over the slots · clearing, getting: the slot being cleared (or several), or loaded for Get…
+// message: a notice over the slots, one at a time and without Close. It goes once it was seen and the slots are refreshed, another
+//          change starts or Settings closes · clearing, getting: the slot being cleared (or several), or loaded for Get…
 // results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
 //          Signed out, only what an import did on this computer is left, first on the page
 const itemsBody = ({ keyOnly, unsaved, keyUnsaved }) => "sign_out_items_body" + (keyOnly ? (keyUnsaved ? "_key_unsaved" : "_key") : unsaved ? (keyUnsaved ? "_both_unsaved" : "_unsaved") : "");
@@ -276,7 +283,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
       <SharePage lang={lang}>
         {store === "reading"
           ? <CenterState natural variant="loading" title={sh("store_reading", lang)} />
-          : <Notice title={sh("store_title", lang)} detail={store.osError} actions={<Button variant="secondary" size="sm" onClick={onReadStore}>{ss("try_again", lang)}</Button>}>{sh("store_body", lang)}</Notice>}
+          : <Notice title={sh(store.other ? "login_unread_title" : "store_title", lang)} detail={store.osError} actions={<Button variant="secondary" size="sm" onClick={onReadStore}>{ss("try_again", lang)}</Button>}>{sh(store.other ? "login_unread_body" : "store_body", lang)}</Notice>}
       </SharePage>
     );
   const unsaved = recordUnsaved && <Notice tone="warning" title={sh("record_unsaved_title", lang)} detail={recordUnsaved.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseRecord}>{sh("unsure_close", lang)}</Button>}>{sh(recordUnsaved.signIn ? "record_unsaved_sign_in" : "record_unsaved_body", lang)}</Notice>;
@@ -387,7 +394,9 @@ export const lossOf = (slot, selected, here = "linux") => slot.sections.filter((
 // "emptied" (the slot was cleared meanwhile, on another device or on the website: it is empty now, so there is nothing to choose or compare) ·
 // "notSaved" (cause: none or made, osError: nothing was sent; busy: Tasty Hub answered 429) · "leftOut" (left: section ids that cannot be saved. With Start fresh
 // the slot would lose its own ones, which After saving did not say, so nothing was sent and they are no longer in selected)
-// After a conflict slot is the latest one, and the same button saves again over it.
+// After a conflict slot is the latest one, and the same button saves again over it. The latest one can be newer or damaged: then there is
+// no diff, and Start fresh is the only mode.
+// One notice at a time. It goes when the button is pressed again; choosing sections, a mode or a name leaves it there
 export const NAME_MAX = 32;
 export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected = SHARE_SECTIONS, onSelected = () => {}, mode = "overwrite", onMode = () => {}, name = "", onName = () => {}, phase = "choose", reason = "unreachable", size = "4.6 MiB", diff, cause = "none", osError, left = [], onBack, onSave, onRefresh }) {
   const s = slot.state;
