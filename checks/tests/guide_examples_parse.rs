@@ -13,7 +13,7 @@ use tasty_doc_guards::floored_walk::{Descend, Floor, walk_with_floor};
 /// 가이드 Markdown 수집의 하한. 원본과 번역을 함께 센다.
 const GUIDE_FLOOR: Floor = Floor {
     min: 60,
-    measured: 92,
+    measured: 96,
     measured_on: "2026-12-24",
     counted_on: tasty_doc_guards::floored_walk::CountedOn::NEVER_COUNTED,
     why_this_gap: "한국어 원본과 번역 폴더의 Markdown을 모두 센다. 문서 분할·통합에 여유를 두되 하한 미달이면 실제 감소와 순회 오류를 확인한다.",
@@ -197,7 +197,7 @@ fn check_examples() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    // 2026-12-24 실측 판정 수는 번역을 합쳐 1076건이다. 가이드에서 예시가 크게 줄면 판정 범위부터 확인한다.
+    // 2026-12-24 실측 판정 수는 번역을 합쳐 1204건이다. 가이드에서 예시가 크게 줄면 판정 범위부터 확인한다.
     assert!(checked >= 800, "판정한 예시가 {checked}건뿐이다");
 }
 
