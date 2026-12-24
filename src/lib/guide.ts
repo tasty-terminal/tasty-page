@@ -37,6 +37,7 @@ export const ORDER: string[] = [
   "agents/background-tasks",
   "agents/claude-codex",
   "agents/tasks",
+  "agents/network",
   "agents/hooks-notifications",
   "remote/attach",
   "plugins/index",

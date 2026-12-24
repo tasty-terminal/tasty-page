@@ -21,7 +21,7 @@
 | 시작하기 | 가이드 홈, 설치, 첫 화면 | [시작하기](guide-start.md) |
 | 기본 사용 | 프로젝트 관리, 배치 실습, 조작 참조, 터미널·파일 | [기본 사용](guide-using.md) |
 | 맞춤 설정 | 단축키, 설정, 테마, 스크립트 | [맞춤 설정](guide-customize.md) |
-| CLI·에이전트 | CLI 입문·참조, 백그라운드 작업, 연동, 작업 순서, 이벤트 | [CLI·에이전트](guide-agents.md) |
+| CLI·에이전트 | CLI 입문·참조, 백그라운드 작업, 연동, 작업 순서, 네트워크 작업 분배, 이벤트 | [CLI·에이전트](guide-agents.md) |
 | 원격·확장·도움말 | 원격 연결, 플러그인, 증상별 해결, CLI 진단 | [원격·도움말](guide-remote-help.md) |
 
 ## 가이드 페이지 목록
@@ -47,6 +47,7 @@
 | 백그라운드 작업을 탭으로 가져오기 | [한국어](../../content/agents/background-tasks.md) · [영어](../../content/en/agents/background-tasks.md) | [guide-agents](guide-agents.md) |
 | Claude·Codex와 함께 쓰기 | [한국어](../../content/agents/claude-codex.md) · [영어](../../content/en/agents/claude-codex.md) | [guide-agents](guide-agents.md) |
 | 작업 순서 관리 (DAG) | [한국어](../../content/agents/tasks.md) · [영어](../../content/en/agents/tasks.md) | [guide-agents](guide-agents.md) |
+| 여러 컴퓨터에 작업 나누기 | [한국어](../../content/agents/network.md) · [영어](../../content/en/agents/network.md) | [guide-agents](guide-agents.md) |
 | 훅 · 알림 · 웹훅 | [한국어](../../content/agents/hooks-notifications.md) · [영어](../../content/en/agents/hooks-notifications.md) | [guide-agents](guide-agents.md) |
 | 원격 작업 이어가기 (attach) | [한국어](../../content/remote/attach.md) · [영어](../../content/en/remote/attach.md) | [guide-remote-help](guide-remote-help.md) |
 | 플러그인 | [한국어](../../content/plugins/index.md) · [영어](../../content/en/plugins/index.md) | [guide-remote-help](guide-remote-help.md) |

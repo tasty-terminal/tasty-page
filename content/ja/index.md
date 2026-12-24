@@ -1,4 +1,4 @@
-<!-- source-hash: 86c0448c5ab6 -->
+<!-- source-hash: 3994aeb4eaab -->
 # Tasty ガイド
 
 Tasty は Windows、macOS、Linux 向けの GPU アクセラレーテッドターミナルで、ワークスペースでプロジェクトを分け、ペインとタブでターミナルとドキュメントを配置します。
@@ -13,6 +13,7 @@ Tasty は Windows、macOS、Linux 向けの GPU アクセラレーテッドタ�
 - キーバインド・テーマ・設定の変更: [キーバインド](customize/keybindings.md) · [テーマ](customize/themes.md) · [設定](customize/settings.md)
 - [CLI でタスクを自動化](agents/cli.md)
 - [Claude・Codex の接続](agents/claude-codex.md)
+- [複数のコンピューターにタスクを分配する](agents/network.md)
 - [リモートの Tasty に接続](remote/attach.md)
 - [トラブルシューティング](help/troubleshooting.md)
 - [クラッシュ・フリーズのレポートとログ](help/error-reports.md)

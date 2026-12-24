@@ -1,4 +1,4 @@
-<!-- source-hash: 86c0448c5ab6 -->
+<!-- source-hash: 3994aeb4eaab -->
 # Tasty 指南
 
 Tasty 是适用于 Windows、macOS、Linux 的 GPU 加速终端，通过工作区区分项目，通过窗格和标签页排列终端和文档。
@@ -13,6 +13,7 @@ Tasty 是适用于 Windows、macOS、Linux 的 GPU 加速终端，通过工作�
 - 更改按键绑定、主题和设置：[按键绑定](customize/keybindings.md) · [主题](customize/themes.md) · [设置](customize/settings.md)
 - [通过 CLI 自动执行任务](agents/cli.md)
 - [连接 Claude 和 Codex](agents/claude-codex.md)
+- [将任务分配到多台计算机](agents/network.md)
 - [连接远程 Tasty](remote/attach.md)
 - [故障排除](help/troubleshooting.md)
 - [崩溃、无响应报告与日志](help/error-reports.md)
