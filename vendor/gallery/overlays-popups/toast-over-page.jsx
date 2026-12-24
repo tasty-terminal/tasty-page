@@ -105,7 +105,7 @@ function GalleryToastOverPage() {
         tokens={[
           { tok: "--tasty-webview-opaque-radius", use: "card corners in a hole (0)" },
           { tok: "--tasty-surface-raised", use: "card", color: "var(--tasty-surface-raised)" },
-          { tok: "--tasty-accent-success", use: "rail · copy and cut", color: "var(--tasty-accent-success-raised)" },
+          { tok: "--tasty-toast-accent-success", use: "rail · copy and cut", color: "var(--tasty-toast-accent-success)" },
         ]} />
       <Note><b>Decided 2026-11-14.</b> The hole keeps the one position rule every toast follows and draws the same square card on all three OSes, on the hole the restore notice already cuts. The cost is accepted: a card-sized rect at the page's bottom-right takes no clicks while the card is up. Also considered and not chosen: a window overlay host with a rounded card (one Linux environment only), a place in the pane tab strip (the 24 strip does not fit the card), and keeping the card under the page everywhere (it stays only where no hole can be cut).</Note>
     </Spec>

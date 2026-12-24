@@ -201,7 +201,7 @@ function FontToastSpec() {
       </>)}
       <Meta
         specs={[["card", "Toast variant warning, which is ToastKind::Warning in the app"], ["boxes", "rail and body, no icon, no hint, no button"], ["value", "in the body, same font as the body. Long paths shorten as the language pack notice does"], ["long text", "wraps inside toast-max-width, breaking anywhere in a path"], ["once", "per value. Several surfaces, one card"], ["lifetime", "overlay.toast_duration_ms, unchanged"], ["position", "main window stack, toast-stack-offset-bottom"]]}
-        tokens={[{ tok: "--tasty-accent-warning", use: "rail", color: "var(--tasty-toast-accent-warning)" }, { tok: "--tasty-toast-max-width", use: "card cap" }, { tok: "--tasty-toast-stack-offset-bottom", use: "main window offset" }]} />
+        tokens={[{ tok: "--tasty-toast-accent-warning", use: "rail", color: "var(--tasty-toast-accent-warning)" }, { tok: "--tasty-toast-max-width", use: "card cap" }, { tok: "--tasty-toast-stack-offset-bottom", use: "main window offset" }]} />
       <Note><b>Copy.</b> <code>toast.font_rejected</code>: en “{TOAST_COPY.en("{}")}” · ko “{TOAST_COPY.ko("{}")}” · ja “{TOAST_COPY.ja("{}")}” The same key takes a path or a family name. It doesn't ask for a new value: a file replaced with a good font works after a restart with the same value. Its danger sibling, ToastKind::Error, is for an action that failed, which this isn't. No token was added.</Note>
       <Dont><b>Don't</b> raise this toast from the preview's check, or add a button: the row in Settings is where the value is changed.</Dont>
     </Spec>

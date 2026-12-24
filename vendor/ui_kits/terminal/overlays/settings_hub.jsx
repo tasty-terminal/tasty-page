@@ -120,9 +120,10 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //                                                not make the settings to save: not ready, the theme folder, another cause) ·
 //                                                asked (made, but Settings closed before a question about them was answered)
 //   { kind: "saveUnsure" | "clearUnsure" | "getFailed", reason } · { kind: "tooLarge", size }
-//   { kind: "conflict" }                         another device saved to the slot first, known by reading the slot again
-//   { kind: "emptied" }                          the slot read again is empty: another device cleared it first
-//   { kind: "keyChanged" }                       another device changed the passphrase or the key first. An earlier try may have
+//   { kind: "conflict" }                         the slot read again holds something else than what was sent. The words name nobody: it
+//                                                may be another device, or an earlier save from here that was not confirmed
+//   { kind: "emptied" }                          the slot read again is empty: cleared on another device or on the website
+//   { kind: "keyChanged" }                       the passphrase or the key was changed, or the first save met other data. An earlier try may have
 //                                                reached the slot, so the words don't say that nothing was saved
 //   { kind: "saveUnknown" }                      refused, and what is there now could not be read, so the cause is not known either
 // unread: the slot's latest contents are not on the page: the list did not load, or the slot is being cleared. Those four then say so.
@@ -312,7 +313,7 @@ export const sourceOf = (slot, id) => slot.from?.[id] ?? { platform: slot.platfo
 export const lossOf = (slot, selected, here = "linux") => slot.sections.filter((id) => selected.includes(id) && sourceOf(slot, id).platform !== here)
   .map((id) => { const { platform } = sourceOf(slot, id); return { id, platform, n: 0, ...LOST[platform]?.[id] }; });
 // phase: "choose" · "saving" · "failed" (reason) · "tooLarge" (size) · "conflict" (diff: { added, changed, removed }) ·
-// "emptied" (another device cleared the slot first: slot is empty now, so there is nothing to choose or compare) ·
+// "emptied" (the slot was cleared meanwhile, on another device or on the website: it is empty now, so there is nothing to choose or compare) ·
 // "notSaved" (cause: none or made, osError: nothing was sent) · "leftOut" (left: section ids that cannot be saved. With Start fresh
 // the slot would lose its own ones, which After saving did not say, so nothing was sent and they are no longer in selected)
 // After a conflict slot is the latest one, and the same button saves again over it.

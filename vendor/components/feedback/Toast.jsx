@@ -35,10 +35,10 @@ const CSS = `
 }
 .tasty-toast--opaque { border-radius: var(--tasty-webview-opaque-radius); }
 .tasty-toast--info    { border-left-color: var(--tasty-toast-accent-info); }
-.tasty-toast--success { border-left-color: var(--tasty-accent-success); }
-.tasty-toast--warning { border-left-color: var(--tasty-accent-warning); }
-.tasty-toast--danger  { border-left-color: var(--tasty-accent-danger); }
-.tasty-toast--agent   { border-left-color: var(--tasty-accent-agent); }
+.tasty-toast--success { border-left-color: var(--tasty-toast-accent-success); }
+.tasty-toast--warning { border-left-color: var(--tasty-toast-accent-warning); }
+.tasty-toast--danger  { border-left-color: var(--tasty-toast-accent-danger); }
+.tasty-toast--agent   { border-left-color: var(--tasty-toast-accent-agent); }
 .tasty-toast__icon { flex: none; display: inline-flex; }
 .tasty-toast__icon svg { width: var(--tasty-icon-size-md); height: var(--tasty-icon-size-md); display: block; }
 .tasty-toast--success .tasty-toast__icon { color: var(--tasty-toast-accent-success); }
