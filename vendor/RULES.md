@@ -2565,7 +2565,7 @@ The measurement rule for text a user reads to act belongs to the built-in checks
 | `image surface content` | `image-content` | The file is the content. |
 | `capture picture, capture-dim-bg, capture-edge-*` | `capture-picture` | A copy of the user's screen. Tasty picks none of its colors and draws no text on it. The dim and the edge read on any picture, as section 4 computes. |
 | `markdown code highlight` | `code-highlight` | Content colors from the highlighter. The block fill stays in the rules. |
-| `brand-melon-*` | `brand` | Site brand accents. |
+| `brand-melon-*` | `brand` | Original mark colors retained for compatibility. |
 | `titlebar-traffic-*, accent-macos-*` | `os-window-controls` | OS window controls keep OS colors. |
 | `state-dim-opacity, banner-recessed-opacity` | `dimmed` | A list behind an open editor or a banner behind another banner is inert and comes back. Anything a user still reads or selects takes an ink with a grade, not opacity. |
 | `content under scrim` | `under-scrim` | Inert while the modal is open. |
@@ -2617,8 +2617,8 @@ The site's landing, guide and design pages use the same grounds, roles and table
 **The brand on a page.**
 
 - The keycap keeps its own colors in both themes. The wordmark reads tasty without punctuation.
-- `brand-ink` is the brand hue as text or a glyph. It is the flesh in Mocha and `color-melon-flesh-deep` in Latte: the same hue, deepened without going through black, so it reads as melon and not brick. It holds 4.5 on `crust`, `mantle` and `base`. On `raised` it holds 3, for a glyph only.
-- The call to action keeps the flesh as its ground in both themes, and its label is the seed: `brand-on-fill`, as in the mark. Hover and press are tints of the same flesh. Rind is not a hover ground, the label reads 3.66 on it.
+- `brand-ink` uses the keycap face in Mocha and deep tangerine in Latte. Both meet the text contrast target on page backgrounds.
+- The call to action pairs the tangerine keycap face with its dark prompt ink in both themes. Hover and press lighten the fill.
 - A gradient paints its stops and every color between them. Measure the ink on each of those colors and take the lowest: a color between two stops can read lower than either stop. Without an interpolation method the browser mixes the stops in srgb when every stop is a legacy color and in oklab otherwise, and the check reads the colors between in the same space. The closing band's first stop computes as a `color(srgb …)` value, so the band mixes in oklab. The closing band is the only one painted. The glow behind the landing window is covered by the window and is not a ground.
 
 **Code blocks.** One dark palette in both themes, from `code-fixed-*`. A comment is read to act, so it takes `site-code-comment` and a grade. The other highlighter inks stay under the `code-highlight` exception.
@@ -2643,15 +2643,15 @@ The site's landing, guide and design pages use the same grounds, roles and table
 
 | ID | Token | Mocha | Latte | Used for |
 |---|---|---|---|---|
-| `site-cta` | `site-cta-bg` | #f25d6b | #f25d6b | Primary call to action, guide figure labels. |
-| `site-cta+hover` | `site-cta-bg-hover` | #f36a77 | #f36a77 | Pointer over the call to action. |
-| `site-cta+press` | `site-cta-bg-press` | #f4707d | #f4707d | Press on the call to action. |
+| `site-cta` | `site-cta-bg` | #ffa729 | #ffa729 | Primary call to action, guide figure labels. |
+| `site-cta+hover` | `site-cta-bg-hover` | #ffae3a | #ffae3a | Pointer over the call to action. |
+| `site-cta+press` | `site-cta-bg-press` | #ffb243 | #ffb243 | Press on the call to action. |
 | `site-code` | `site-code-bg` | #24292e | #24292e | Code block. One dark palette in both themes. |
 | `site-inline-code` | `site-inline-code-bg` | #313244 | #e6e9ef | Inline code chip. Raised in Mocha, mantle in Latte. |
-| `site-quote` | `site-quote-bg` | #2b2232 | #efe8ed | Block quote. |
-| `site-tile-hover` | `site-tile-hover-bg` | #2b2232 | #efe8ed | Former design home tile hover ground. No page uses it. |
-| `site-card-icon` | `site-card-icon-bg` | #3c2737 | #efdce2 | Icon box on a landing card. |
-| `site-band` | `site-band-glow` | #372635 | #efdfe4 | Closing band. A radial glow over base, so it paints the strong stop, base and every color between. values is the strong stop. |
+| `site-quote` | `site-quote-bg` | #2c262e | #f0ede9 | Block quote. |
+| `site-tile-hover` | `site-tile-hover-bg` | #2c262e | #f0ede9 | Former design home tile hover ground. No page uses it. |
+| `site-card-icon` | `site-card-icon-bg` | #3e312d | #f1e7d8 | Icon box on a landing card. |
+| `site-band` | `site-band-glow` | #392e2d | #f1e8dd | Closing band. A radial glow over base, so it paints the strong stop, base and every color between. values is the strong stop. |
 
 ### Places
 
@@ -2698,8 +2698,8 @@ Contrast is the lowest across the row's grounds.
 | Link in a table row under the pointer | `.table-wrap a` | `base+hover` | `text-primary` | `accent-primary-raised` | 6.16 · 6.16 |
 | Inline code | `.prose :not(pre) > code` | `site-inline-code` | `text-body` | `text-primary` | 8.69 · 6.57 |
 | Inline code in a link | `.prose a > code` | `site-inline-code` | `text-primary` | `accent-primary-raised` | 5.97 · 6.83 |
-| Block quote | `.prose blockquote` | `site-quote` | `text-secondary` | `text-secondary` | 8.61 · 5.19 |
-| Link in a block quote | `.prose blockquote a` | `site-quote` | `text-primary` | `accent-primary-raised` | 7.24 · 6.89 |
+| Block quote | `.prose blockquote` | `site-quote` | `text-secondary` | `text-secondary` | 8.33 · 5.36 |
+| Link in a block quote | `.prose blockquote a` | `site-quote` | `text-primary` | `accent-primary-raised` | 7.00 · 7.12 |
 | Table head | `.table-wrap thead th` | `mantle` | `text-secondary` | `text-secondary` | 9.91 · 5.14 |
 | Table row, pointer over | `.table-wrap tbody tr:hover` | `base+hover` | `text-body` | `text-primary` | 8.96 · 5.92 |
 | Note text and link | `.note, .note a` | `tint-warning@base` | `text-body` | `text-primary` | 8.24 · 6.40 |
@@ -2717,17 +2717,17 @@ Contrast is the lowest across the row's grounds.
 | Footer link, pointer over | `.site-footer a:hover` | `mantle` | `text-body` | `text-primary` | 12.14 · 6.57 |
 | Hero release word | `.hero__eyebrow` | `base` | `text-muted` | `text-muted` | 7.37 · 5.53 |
 | Hero release dot | `.hero__eyebrow .dot` | `base` | `mark` | `site-eyebrow-dot` | no target · no target |
-| Hero accent | `.hero h1 .accent` | `base` | `text-brand` | `brand-ink` | 5.12 · 5.50 |
-| Primary call to action | `.btn--primary` | `site-cta` | `text-body` | `site-cta-fg` | 5.85 · 5.85 |
-| Primary call to action, pointer over | `.btn--primary:hover` | `site-cta+hover` | `text-body` | `site-cta-fg` | 6.37 · 6.37 |
-| Primary call to action, press | `.btn--primary:active` | `site-cta+press` | `text-body` | `site-cta-fg` | 6.66 · 6.66 |
-| Guide figure label | `.anat::after` | `site-cta` | `text-body` | `site-cta-fg` | 5.85 · 5.85 |
-| Card icon | `.card__icon` | `site-card-icon` | `glyph-brand` | `brand-ink` | 4.26 · 4.74 |
-| Card arrow | `.card__more` | `base` | `text-brand` | `brand-ink` | 5.12 · 5.50 |
+| Hero accent | `.hero h1 .accent` | `base` | `text-brand` | `brand-ink` | 8.44 · 6.64 |
+| Primary call to action | `.btn--primary` | `site-cta` | `text-body` | `site-cta-fg` | 7.92 · 7.92 |
+| Primary call to action, pointer over | `.btn--primary:hover` | `site-cta+hover` | `text-body` | `site-cta-fg` | 8.33 · 8.33 |
+| Primary call to action, press | `.btn--primary:active` | `site-cta+press` | `text-body` | `site-cta-fg` | 8.57 · 8.57 |
+| Guide figure label | `.anat::after` | `site-cta` | `text-body` | `site-cta-fg` | 7.92 · 7.92 |
+| Card icon | `.card__icon` | `site-card-icon` | `glyph-brand` | `brand-ink` | 6.43 · 6.14 |
+| Card arrow | `.card__more` | `base` | `text-brand` | `brand-ink` | 8.44 · 6.64 |
 | Card text | `.card > span` | `base` | `text-secondary` | `text-secondary` | 9.26 · 5.53 |
-| Platform icon | `.platform svg` | `base` | `glyph-brand` | `brand-ink` | 5.12 · 5.50 |
-| Closing band title and ghost buttons | `.cta-band h2, .cta-band .btn--ghost` | `site-band` | `text-body` | `text-primary` | 9.70 · 6.22 |
-| Closing band text | `.cta-band p` | `site-band` | `text-secondary` | `text-secondary` | 7.92 · 4.87 |
+| Platform icon | `.platform svg` | `base` | `glyph-brand` | `brand-ink` | 8.44 · 6.64 |
+| Closing band title and ghost buttons | `.cta-band h2, .cta-band .btn--ghost` | `site-band` | `text-body` | `text-primary` | 9.06 · 6.59 |
+| Closing band text | `.cta-band p` | `site-band` | `text-secondary` | `text-secondary` | 7.40 · 5.16 |
 | Terminal figure bar | `.term__bar` | `mantle` | `text-muted` | `text-muted` | 7.89 · 5.14 |
 | Terminal figure text | `.term pre` | `term` | `text-body` | `surface-terminal-focused-fg` | 14.52 · 7.99 |
 | Terminal figure $ | `.term .g` | `term` | `text-success` | `accent-success-raised` | 14.12 · 7.58 |

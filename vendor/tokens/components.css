@@ -1965,8 +1965,8 @@
   --tasty-site-cta-bg-hover:   var(--tasty-brand-fill-hover);
   --tasty-site-cta-bg-press:   var(--tasty-brand-fill-press);
   --tasty-site-cta-fg:         var(--tasty-brand-on-fill);
-  --tasty-site-wordmark-dot:   var(--tasty-brand-melon-flesh); /* reserved for compatibility */
-  --tasty-site-eyebrow-dot:    var(--tasty-brand-melon-flesh); /* a small piece of flesh beside the release word, exception id brand */
+  --tasty-site-wordmark-dot:   var(--tasty-brand-fill); /* reserved for compatibility */
+  --tasty-site-eyebrow-dot:    var(--tasty-brand-fill); /* keycap accent beside the release word, exception id brand */
   --tasty-site-quote-bg:       var(--tasty-brand-wash);
   --tasty-site-tile-hover-bg:  var(--tasty-brand-wash);
   --tasty-site-card-icon-bg:   var(--tasty-brand-tint);

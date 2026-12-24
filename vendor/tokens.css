@@ -32,6 +32,11 @@
   --tasty-alpha-black-8: rgba(0, 0, 0, 0.08);
   --tasty-alpha-black-12: rgba(0, 0, 0, 0.12);
   --tasty-alpha-black-50: rgba(0, 0, 0, 0.5);
+  --tasty-color-keycap-face: #ffa729;
+  --tasty-color-keycap-ink: #351e26;
+  --tasty-color-keycap-face-deep: #894000;
+
+  /* Original mark colors retained for existing token consumers. */
   --tasty-color-melon-flesh: #f25d6b;
   --tasty-color-melon-rind: #1e7d4f;
   --tasty-color-melon-seed: #11111b;

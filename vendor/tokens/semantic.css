@@ -433,14 +433,14 @@
   --tasty-brand-melon-seed:  var(--tasty-color-melon-seed);
 
   /* ── Brand on the site pages (2026-11-06). RULES.md section 15. The keycap uses its own colors. ── */
-  --tasty-brand-ink:        var(--tasty-color-melon-flesh); /* brand hue as text or glyph on crust, mantle and base. Latte value below */
-  --tasty-brand-fill:       var(--tasty-color-melon-flesh); /* primary call to action ground, the same in both themes */
-  --tasty-brand-fill-hover: color-mix(in srgb, var(--tasty-color-melon-flesh) 92%, var(--tasty-color-white));
-  --tasty-brand-fill-press: color-mix(in srgb, var(--tasty-color-melon-flesh) 88%, var(--tasty-color-white));
-  --tasty-brand-on-fill:    var(--tasty-color-melon-seed); /* label on the fill: dark text on the site accent */
-  --tasty-brand-wash:       color-mix(in srgb, var(--tasty-color-melon-flesh) 6%, transparent);
-  --tasty-brand-tint:       color-mix(in srgb, var(--tasty-color-melon-flesh) 14%, transparent);
-  --tasty-brand-glow:       color-mix(in srgb, var(--tasty-color-melon-flesh) 12%, transparent);
+  --tasty-brand-ink:        var(--tasty-color-keycap-face); /* brand hue as text or glyph on crust, mantle and base. Latte value below */
+  --tasty-brand-fill:       var(--tasty-color-keycap-face); /* primary call to action ground, the same in both themes */
+  --tasty-brand-fill-hover: color-mix(in srgb, var(--tasty-color-keycap-face) 92%, var(--tasty-color-white));
+  --tasty-brand-fill-press: color-mix(in srgb, var(--tasty-color-keycap-face) 88%, var(--tasty-color-white));
+  --tasty-brand-on-fill:    var(--tasty-color-keycap-ink); /* label on the fill: dark text on the site accent */
+  --tasty-brand-wash:       color-mix(in srgb, var(--tasty-color-keycap-face) 6%, transparent);
+  --tasty-brand-tint:       color-mix(in srgb, var(--tasty-color-keycap-face) 14%, transparent);
+  --tasty-brand-glow:       color-mix(in srgb, var(--tasty-color-keycap-face) 12%, transparent);
   --tasty-code-fixed-bg:      var(--tasty-color-code-fixed-bg);
   --tasty-code-fixed-fg:      var(--tasty-color-code-fixed-fg);
   --tasty-code-fixed-comment: var(--tasty-color-code-fixed-comment);
@@ -575,7 +575,7 @@
   --tasty-separator:      var(--tasty-alpha-black-8);
 
   --tasty-surface-terminal-focused-bg: var(--tasty-color-white);
-  --tasty-brand-ink: var(--tasty-color-melon-flesh-deep); /* 2026-11-06 flesh is 2.83 on base, 2.42 on crust. This holds 4.5 on crust, mantle and base */
+  --tasty-brand-ink: var(--tasty-color-keycap-face-deep); /* Deep tangerine for text on light page backgrounds. */
   --tasty-code-inline-bg: var(--tasty-bg-sidebar); /* 2026-11-06 raised stands out from the body in Latte, so the chip steps back one level */
 
   /* Ground-ink rules (2026-11-05). Contrast for each is in project/tokens/ground-ink-rules.json. */

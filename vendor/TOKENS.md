@@ -58,7 +58,7 @@ The **only** exceptions are a handful of *role-remaps* in `semantic.css` — rol
 | `--tasty-surface-field` | `--tasty-surface-raised` | neutral-200 |
 | `--tasty-border-control`, `-raised` | neutral-600, neutral-700 | neutral-800 85% toward neutral-1100, neutral-900 |
 | Hue inks: `--tasty-accent-<hue>-raised`, `-strong`, `-on-active` | the accent, or the accent toward white | the hue toward black |
-| `--tasty-brand-ink` | `--tasty-color-melon-flesh` | `--tasty-color-melon-flesh-deep` |
+| `--tasty-brand-ink` | `--tasty-color-keycap-face` | `--tasty-color-keycap-face-deep` |
 | `--tasty-code-inline-bg` | `--tasty-surface-raised` | `--tasty-bg-sidebar` |
 
 Hue ink bands: `-raised` holds its grade on `surface-raised` and every lower ground. `-strong` also holds it under hover and press and on opaque status tints. `-on-active` is the 3:1 glyph on a selected row, including hover and press. Which band goes on which ground is in [`RULES.md`](RULES.md).

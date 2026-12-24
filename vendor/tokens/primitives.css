@@ -69,6 +69,11 @@
   --tasty-alpha-black-50: rgba(0, 0, 0, 0.5);  /* modal scrim */
 
   /* ── Brand (theme-invariant site accents) ────────── */
+  --tasty-color-keycap-face: #ffa729;
+  --tasty-color-keycap-ink: #351e26;
+  --tasty-color-keycap-face-deep: #894000;
+
+  /* Original mark colors retained for existing token consumers. */
   --tasty-color-melon-flesh: #f25d6b;
   --tasty-color-melon-rind:  #1e7d4f;
   --tasty-color-melon-seed:  #11111b;
@@ -273,9 +278,7 @@
   --tasty-color-code-fixed-fg:      #e1e4e8;
   --tasty-color-code-fixed-comment: #959da5;
 
-  /* ── Brand ink on a light ground (2026-11-06) ──────────────── */
-  /* The flesh is 2.83 on Latte base, and mixed toward black it reads brick. This keeps its hue and more of its
-     saturation. It has no Latte value of its own: brand-ink points here in the Latte block. */
+  /* Legacy ink for consumers of the original brand palette. */
   --tasty-color-melon-flesh-deep: #b03241;
 }
 
