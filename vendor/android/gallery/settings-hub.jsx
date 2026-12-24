@@ -1,0 +1,551 @@
+// Tasty Hub, under Settings › Import and export: signing in with the browser, the account, the three slots that hold
+// settings, and saving to one and getting from one. The passphrase that locks the slots is in hub-passphrase.jsx. What the
+// Hub keeps, how it is encrypted and when a save is refused are the product's; this section draws the pages. Nothing here
+// syncs by itself: a slot changes only when the user saves to it, clears it or changes the passphrase.
+import React from "react";
+import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
+import { Band, FrameButton, Reason, Replace, RowNote } from "../parts/feedback.jsx";
+import { FormBar } from "../parts/form.jsx";
+import { PopupButton, PopupField } from "../parts/input-popup.jsx";
+import { ListPopupRow } from "../parts/list-popup.jsx";
+import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
+import { PageFrame } from "../parts/page-frame.jsx";
+import { ProgressBlock, ProgressRow } from "../parts/progress.jsx";
+import { Prose, SpecTable } from "./kit.jsx";
+import { TextBlock, words } from "./keybindings.jsx";
+import { KEYBOARD_PORTRAIT } from "./popup-menu.jsx";
+import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
+import { LIMIT, MAC, MixedImport, PARTS, PartRows, SIZES_OVER, SLOT_PARTS, draftBand, origin, overBand, partList, partName, sentences } from "./settings-transfer.jsx";
+
+const EN = words();
+export const ACCOUNT = "Alex Morgan";
+const NAMES = { android: "Android", macos: "macOS" };
+const OLD = "2026-12-11 20:45";
+
+// Sample slots. state: "plain" holds settings this device can read, encrypted or not; "empty"; "locked" (encrypted, no key
+// here), "newer", "older" (older than what this device saw), "damaged", "failed" (could not be loaded) or "loading". saved: when, and by which platform and device.
+const WORK = { n: 1, name: "Work", state: "plain", saved: { os: "macos", time: "2026-12-18 09:12", device: "studio-mac" }, parts: [["general", MAC], ["theme", MAC], ["keybindings", MAC], ["language", MAC]] };
+const PHONE_SLOT = { n: 2, state: "plain", saved: { os: "android", time: "2026-12-20 14:02", device: "Pixel 9" }, parts: PARTS.map((id) => [id, { os: "android", version: "0.4.0", time: "2026-12-20 14:02" }]) };
+export const EMPTY = { n: 3, state: "empty" };
+// A slot with a part this version has no name for.
+const STRANGE = { ...WORK, parts: [...WORK.parts, ["workspace_groups", MAC]] };
+const NEWER = { n: 1, state: "newer", saved: { time: OLD } };
+const DAMAGED = { n: 1, state: "damaged", saved: { time: OLD } };
+const CLEAR = [1, 2, 3].map((n) => ({ n, state: "empty" }));
+const OLDER = { n: 2, state: "older", saved: { time: OLD } };
+export const SLOTS = [WORK, PHONE_SLOT, EMPTY];
+// What a device without the key knows: the number and the time.
+const locked = (s) => (s.state === "empty" ? s : { n: s.n, state: "locked", saved: { time: s.saved.time } });
+
+export const slotName = (s, w = EN) => (s.name ? w.h("hub_slot_named", s.n, s.name) : w.h("hub_slot", s.n));
+// A sentence about a slot this device cannot read, after the one thing it knows of it: when it was saved.
+const withTime = (s, key, w) => sentences([w.h("hub_saved_at", s.saved.time), w.h(key)], w);
+const savedBy = (s) => [NAMES[s.saved.os], s.saved.device].filter(Boolean).join(", ");
+const MARKS = { locked: ["neutral", "hub_locked"], newer: ["warning", "hub_newer"], older: ["warning", "hub_older"], damaged: ["danger", "hub_damaged"], failed: ["danger", "hub_not_loaded"] };
+
+// One slot on the Hub page: the name with when it was saved, and under it who saved it and which parts it holds.
+function SlotRow({ s, pressed, disabled, w }) {
+  if (s.state === "loading") return <ProgressRow label={w.h("hub_loading_slot", s.n)} />;
+  const mark = MARKS[s.state];
+  return (
+    <>
+      <ListRow name={slotName(s, w)} detail={s.saved ? s.saved.time : s.state === "empty" ? w.h("hub_empty") : undefined} chevron disabled={disabled} pressed={pressed}
+        end={mark && <Mark tone={mark[0]} pressed={pressed}>{w.h(mark[1])}</Mark>} />
+      {s.parts && !disabled && <RowNote><Reason>{savedBy(s)}</Reason><Reason>{partList(s.parts.map(([id]) => id), w)}</Reason></RowNote>}
+    </>
+  );
+}
+
+const plainBand = (w) => <Band tone="warning" title={w.h("hub_plain_title")} text={w.h("hub_plain_body")} />;
+const done = (text) => <Band tone="success" text={text} closable />;
+const retry = (w) => <FrameButton label={w.r("btn_try_again")} />;
+const unreadable = (w) => <Band tone="error" title={w.h("hub_unreadable_title")} text={w.h("hub_unreadable_body")} actions={retry(w)} />;
+// How a change of the Hub ends when it was not made, or when nobody can tell. failedBand: certain that nothing changed; cleared:
+// the numbers of the damaged slots that had been cleared first. firstBand: another device was first, over the page with the latest state. unsureBand:
+// no answer, and the check failed too; more: "key" (a new recovery key replaces an old one), "key_first" (there is no old one) or "reset", what else has to be known then.
+const slotList = (list, w) => list.map((n) => w.h("hub_slot", n)).join(w.lang === "ja" || w.lang === "zh-Hans" ? "、" : ", ");
+export const failedBand = (title, { cleared, n, w = EN } = {}) => <Band tone="error" title={w.h(title, n)} text={cleared ? w.h("hub_only_cleared", slotList(cleared, w)) : w.h("hub_nothing_changed")} closable />;
+export const firstBand = (w = EN, cleared) => <Band tone="warning" title={w.h("hub_first_title")} text={sentences([w.h("hub_first_body"), cleared && w.h("hub_first_cleared", slotList(cleared, w))], w)} closable />;
+const unsureText = (more, w) => sentences([w.h("hub_unsure_body"), more && w.h(`hub_unsure_${more}`)], w);
+export const unsureBand = (more, w = EN) => <Band tone="warning" title={w.h("hub_unsure_title")} text={unsureText(more, w)} actions={<FrameButton label={w.h("hub_check_again")} />} />;
+export const Unsure = ({ title, more, w = EN }) => (
+  <PageFrame title={title}><Replace tone="warning" title={w.h("hub_unsure_title")} body={unsureText(more, w)} actions={<FrameButton block primary label={w.h("hub_check_again")} />} /></PageFrame>
+);
+const offline = (w) => <Band tone="error" title={w.h("hub_offline_title")} text={w.h("hub_offline_body")} actions={retry(w)} />;
+export const expired = (w = EN) => <Band tone="warning" title={w.h("hub_expired_title")} text={w.h("hub_expired_body")} actions={<FrameButton label={w.h("hub_sign_in")} primary />} />;
+
+// The Hub page before signing in. band: why the last try ended. The device's name stands here too, as the Hub gets it with the
+// sign-in. pressed: "in" or "device".
+export function SignedOut({ band = null, device = "Pixel 9", pressed, w = EN }) {
+  return (
+    <PageFrame title={w.h("hub_title")}>
+      {band}
+      <Replace tone="empty" glyph="globe" title={w.h("hub_intro_title")} body={w.h("hub_intro_body")} actions={<FrameButton block primary label={w.h("hub_sign_in")} pressed={pressed === "in"} />} />
+      <ListRow name={w.h("hub_device")} rule pressed={pressed === "device"} end={<RowValue pressed={pressed === "device"}>{device || w.t("compare_none")}</RowValue>} />
+      <RowNote><Reason>{w.h("hub_device_sent")}</Reason></RowNote>
+    </PageFrame>
+  );
+}
+// Signed out here, but the Hub could not be told.
+const leftBand = (w = EN) => <Band tone="warning" title={w.h("hub_sign_out_left_title")} text={w.h("hub_sign_out_left_body")} closable />;
+const SignIn = ({ back = false, w = EN }) => (
+  <PageFrame title={w.h("hub_title")}>
+    {back
+      ? <ProgressBlock title={w.h("hub_signing_in")} actions={<FrameButton block label={w.r("btn_cancel")} />} />
+      : <ProgressBlock title={w.h("hub_wait_title")} body={w.h("hub_wait_body")} actions={<><FrameButton block label={w.h("hub_open_again")} /><FrameButton block label={w.r("btn_cancel")} /></>} />}
+  </PageFrame>
+);
+
+// Settings › Import and export › Tasty Hub, signed in. lock: the Hub passphrase is on. unset: the account has nothing saved, so it
+// is neither on nor off. held: a change is not confirmed, so the slots and the passphrase cannot be used until it is. device: this device's name. band: a
+// result or a condition. refuse: no slot is loaded, because the key state the Hub gave is older than the one this device
+// remembers ("stale"), is gone ("missing"), or is the same one but says the passphrase is off ("claim").
+// pressed: "device", "slot-<n>", "pass" or "out".
+export function HubPage({ slots = SLOTS, lock = false, unset = false, held = false, device = "Pixel 9", band = null, refuse, pressed, w = EN }) {
+  // Only what the Hub's data says for certain is shown: no value while it is loading, not loaded, refused or not confirmed.
+  const mode = refuse || held || slots.every((s) => s.state === "loading" || s.state === "failed") ? null : unset ? "unset" : lock ? "on" : "off";
+  const off = Boolean(refuse) || held;
+  const value = mode && (mode === "unset" ? w.h("hub_pass_unset") : w.t(`value_${mode}`));
+  return (
+    <PageFrame title={w.h("hub_title")}>
+      {band}
+      {(refuse === "stale" || refuse === "missing") && <Band tone="warning" title={w.h(`hub_${refuse}_title`)} text={w.h(`hub_${refuse}_body`)} actions={<FrameButton label={w.h("hub_forget")} pressed={pressed === "forget"} />} />}
+      {refuse === "claim" && <Band tone="error" title={w.h("hub_plain_claim_title")} text={w.h("hub_plain_claim_body")} />}
+      {mode === "off" && plainBand(w)}
+      <GroupHeading label={w.h("hub_slots_heading")} />
+      {slots.map((s) => <SlotRow key={s.n} s={off ? { n: s.n } : s} disabled={off} pressed={pressed === `slot-${s.n}`} w={w} />)}
+      <ListRow name={w.h("hub_pass")} detail={mode === "on" || mode === "unset" ? w.h(`hub_pass_${mode}_detail`) : undefined} chevron rule disabled={!mode} pressed={pressed === "pass"} end={value && <RowValue pressed={pressed === "pass"}>{value}</RowValue>} />
+      <GroupHeading label={w.h("hub_account_heading")} rule />
+      <ListRow name={ACCOUNT} detail={w.h("hub_with", "GitHub")} />
+      <ListRow name={w.h("hub_device")} pressed={pressed === "device"} end={<RowValue pressed={pressed === "device"}>{device || w.t("compare_none")}</RowValue>} />
+      <ListRow name={w.h("hub_sign_out")} rule pressed={pressed === "out"} />
+    </PageFrame>
+  );
+}
+
+// out: before signing in, when the name is about to be sent.
+function DeviceName({ value = "Pixel 9", state, out = false, w = EN }) {
+  return (
+    <OverPage lang={w.lang} title={w.h("hub_device")} keyboard={KEYBOARD_PORTRAIT} page={out ? <SignedOut pressed="device" w={w} /> : <HubPage lock pressed="device" w={w} />}
+      actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.q("btn_save")} primary disabled={state === "long"} /></>}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+        <PopupField value={state === "long" ? "The phone that is always on the charger next to my big desk at home" : value} placeholder={w.h("hub_device")} selected={!state} caret={state && "end"} />
+        {state === "long" ? <Reason tone="error">{w.z("name_too_long", 64)}</Reason> : <Reason>{w.h(out ? "hub_device_sent" : "hub_device_hint")}</Reason>}
+      </div>
+    </OverPage>
+  );
+}
+
+// A question over a page.
+const Ask = ({ w, title, page, ok, children }) => (
+  <OverPage lang={w.lang} title={title} page={page} actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={ok} primary /></>}>{children}</OverPage>
+);
+const SignOut = ({ w = EN }) => <Ask w={w} title={w.h("hub_sign_out_title")} ok={w.h("hub_sign_out")} page={<HubPage lock pressed="out" w={w} />}><ConfirmBody text={w.h("hub_sign_out_body")} /></Ask>;
+// The question before this device's record of the account is deleted: what can be wrong, and what happens. Cancel is the
+// filled button, as staying is the safe way. plain: what the device would take is not encrypted, which is then said as a
+// fact. none: the Hub has no key state for the account, so there is nothing to take and no risk to name. page: where it was asked from.
+function Forget({ page, plain = false, none = false, width, height, w = EN }) {
+  return (
+    <OverPage lang={w.lang} width={width} height={height} title={w.h("hub_forget_title")} page={page || <HubPage refuse="stale" pressed="forget" w={w} />}
+      actions={<><PopupButton label={w.h("hub_forget_ok")} /><PopupButton label={w.r("btn_cancel")} primary /></>}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+        {plain && <Reason tone="warning">{w.h("hub_forget_plain_now")}</Reason>}
+        {none && <ConfirmBody text={w.h("hub_forget_none_now")} />}
+        <ConfirmBody text={w.h(none ? "hub_forget_none_body" : "hub_forget_body")} />
+        {!none && <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+          {(plain ? ["settings"] : ["settings", "pass", "plain"]).map((k) => <Reason key={k} tone="warning">{w.h(`hub_forget_risk_${k}`)}</Reason>)}
+        </div>}
+        <ConfirmBody text={w.h(none ? "hub_forget_after_none" : plain ? "hub_forget_after_plain" : "hub_forget_after")} />
+      </div>
+    </OverPage>
+  );
+}
+
+// One slot's page.
+export function SlotPage({ s = WORK, band = null, pressed, w = EN }) {
+  const clear = <FrameButton block label={w.h("hub_clear")} pressed={pressed === "clear"} />;
+  const save = (primary) => <FrameButton block primary={primary} label={w.h("hub_save_here")} />;
+  const forms = {
+    empty: () => <Replace tone="empty" glyph="download" title={w.h("hub_empty_title")} body={w.h("hub_empty_body")} actions={save(true)} />,
+    locked: () => <Replace tone="empty" glyph="lock" title={w.h("hub_locked_title")} body={w.h("hub_locked_body", s.saved.time)} actions={<><FrameButton block primary label={w.h("hub_enter")} />{clear}</>} />,
+    newer: () => <Replace tone="warning" title={w.h("hub_newer_title")} body={withTime(s, "hub_newer_body", w)} actions={<>{save()}{clear}</>} />,
+    older: () => <Replace tone="warning" title={w.h("hub_older_title")} body={w.h("hub_older_body", s.saved.time)} actions={<FrameButton block label={w.h("hub_forget")} pressed={pressed === "forget"} />} />,
+    damaged: () => <Replace tone="error" title={w.h("hub_damaged_title")} body={withTime(s, "hub_damaged_body", w)} actions={<>{save()}{clear}</>} />,
+    loading: () => <ProgressBlock title={w.h("hub_getting")} actions={<FrameButton block label={w.r("btn_cancel")} />} />,
+    failed: () => <Replace tone="error" title={w.h("hub_offline_title")} body={w.h("hub_offline_body")} actions={<FrameButton block primary label={w.r("btn_try_again")} />} />,
+  };
+  return (
+    <PageFrame title={slotName(s, w)}>
+      {band}
+      {forms[s.state] ? forms[s.state]() : (
+        <>
+          <ListRow name={w.h("hub_get")} detail={w.t("transfer_import_detail")} chevron pressed={pressed === "get"} />
+          <ListRow name={w.h("hub_save_here")} chevron pressed={pressed === "save"} />
+          <ListRow name={w.h("hub_last_saved")} rule end={<RowValue>{s.saved.time}</RowValue>} />
+          <ListRow name={w.h("hub_saved_from")} end={<RowValue>{savedBy(s)}</RowValue>} />
+          <GroupHeading label={w.h("hub_in_slot")} rule />
+          {s.parts.map(([id, from]) => <ListRow key={id} name={partName(id, w) || id} nameMono={!partName(id, w)} detail={origin(from)} />)}
+          <ListRow name={w.h("hub_clear")} rule pressed={pressed === "clear"} />
+        </>
+      )}
+    </PageFrame>
+  );
+}
+function ClearSlot({ s = WORK, w = EN }) {
+  const text = s.state === "locked" ? `${w.h("hub_clear_locked")}${w.lang === "ja" || w.lang === "zh-Hans" ? "" : " "}${w.h("hub_clear_body")}` : w.h("hub_clear_body");
+  return <Ask w={w} title={w.h("hub_clear_title", s.n)} ok={w.h("hub_clear_ok")} page={<SlotPage s={s} pressed="clear" w={w} />}><ConfirmBody text={text} /></Ask>;
+}
+
+// Saving to a slot. way: "over" replaces the picked parts and keeps the rest, "new" clears the slot first. off: parts not
+// picked. lock: the Hub passphrase is on. unset: the account's first save, which also settles whether there is one. sizes: each part's size, when they are too large together.
+export function SavePage({ s = WORK, way = "over", off = [], lock = true, unset = false, band = null, sizes, pressed, w = EN }) {
+  const used = s.state === "plain";
+  const unseen = s.state === "newer" || s.state === "damaged";
+  const inSlot = used ? s.parts.map(([id]) => id) : [];
+  const picked = PARTS.filter((id) => !off.includes(id));
+  const stay = inSlot.filter((id) => !picked.includes(id));
+  const details = used ? Object.fromEntries(s.parts.filter(([id, from]) => picked.includes(id) && from.os !== "android").map(([id, from]) => [id, w.h("hub_replaces", NAMES[from.os])])) : {};
+  return (
+    <PageFrame title={w.h("hub_save_title", s.n)} sub={s.name}
+      bar={<FormBar><FrameButton label={w.h("hub_save")} primary disabled={!picked.length} pressed={pressed === "ok"} /></FormBar>}>
+      {band}
+      {!lock && !unset && plainBand(w)}
+      {unseen && <TextBlock>{withTime(s, "hub_lost_unseen", w)}</TextBlock>}
+      {used && <TextBlock>{w.h("hub_slot_now", partList(inSlot, w), s.saved.time, savedBy(s))}</TextBlock>}
+      <GroupHeading label={w.h("hub_what")} rule={used} />
+      <PartRows off={off} details={details} sizes={sizes} pressed={pressed} w={w} />
+      {used && <ListRow name={w.h("hub_way")} rule pressed={pressed === "way"} end={<RowValue pressed={pressed === "way"}>{w.h(`hub_way_${way}`)}</RowValue>} />}
+      {used && <RowNote>{!stay.length ? <Reason>{w.h("hub_way_over_none")}</Reason> : way === "new" ? <Reason tone="warning">{w.h("hub_way_new_note", partList(stay, w))}</Reason> : <Reason>{w.h("hub_way_over_note", partList(stay, w))}</Reason>}</RowNote>}
+      <ListRow name={w.h("hub_slot_name")} rule pressed={pressed === "name"} end={<RowValue pressed={pressed === "name"}>{s.name || w.t("compare_none")}</RowValue>} />
+      {unset && <ListRow name={w.h("hub_pass")} chevron rule pressed={pressed === "pass"} end={<RowValue pressed={pressed === "pass"}>{w.h("hub_pass_unset")}</RowValue>} />}
+      {unset && <RowNote><Reason tone="warning">{w.h("hub_first_note")}</Reason></RowNote>}
+    </PageFrame>
+  );
+}
+function WayList({ w = EN }) {
+  return (
+    <OverPage kind="list" lang={w.lang} title={w.h("hub_way")} page={<SavePage pressed="way" w={w} />}>
+      <ListPopupRow label={w.h("hub_way_over")} current />
+      <ListPopupRow label={w.h("hub_way_new")} />
+    </OverPage>
+  );
+}
+function SlotNamePopup({ state, w = EN }) {
+  return (
+    <OverPage lang={w.lang} title={w.h("hub_slot_name")} keyboard={KEYBOARD_PORTRAIT} page={<SavePage s={EMPTY} pressed="name" w={w} />}
+      actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.q("btn_save")} primary disabled={state === "long"} /></>}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+        <PopupField value={state === "long" ? "Phone settings from before the trip" : ""} placeholder={w.h("hub_slot_name_hint")} caret="end" />
+        {state === "long" && <Reason tone="error">{w.z("name_too_long", 32)}</Reason>}
+      </div>
+    </OverPage>
+  );
+}
+
+// The one question before a save: what the slot loses. It goes by where each part in the slot comes from, not by who saved the
+// slot last. s, way and off as above. keys: how many keybindings go, or null when they cannot be counted. width, height: the window.
+export function LostValues({ s = WORK, way = "over", off = [], keys = 23, width, height, w = EN }) {
+  const picked = PARTS.filter((id) => !off.includes(id));
+  const lost = { language: w.h("hub_lost_none"), keybindings: keys === null ? w.h("hub_lost_unknown") : keys ? w.h("hub_lost_keys", keys) : w.h("hub_lost_none") };
+  const parts = s.parts || [];
+  const lines = parts.filter(([id, from]) => picked.includes(id) && from.os !== "android").map(([id, from]) => w.h("hub_lost_line", partName(id, w), NAMES[from.os], lost[id]));
+  const gone = way === "new" ? parts.map(([id]) => id).filter((id) => !picked.includes(id)) : [];
+  return (
+    <OverPage wide lang={w.lang} width={width} height={height} title={w.h("hub_lost_title", s.n)} page={<SavePage s={s} way={way} off={off} pressed="ok" w={w} />}
+      actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.h("hub_lost_ok")} primary /></>}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+        {!s.parts && <ConfirmBody text={withTime(s, "hub_lost_unseen", w)} />}
+        {lines.length > 0 && <ConfirmBody ui text={w.h("hub_lost_body")} list={lines} />}
+        {gone.length > 0 && <ConfirmBody text={w.h("hub_lost_parts", partList(gone, w))} />}
+      </div>
+    </OverPage>
+  );
+}
+const conflict = (w) => <Band tone="warning" title={w.h("hub_conflict_title")} text={w.h("hub_conflict_body")} />;
+const Saving = ({ check = false, w = EN }) => (
+  <PageFrame title={w.h("hub_save_title", 1)} sub="Work">
+    {check ? <ProgressBlock title={w.h("hub_checking")} body={w.h("hub_checking_body")} /> : <ProgressBlock title={w.h("hub_saving", 1)} actions={<FrameButton block label={w.r("btn_cancel")} />} />}
+  </PageFrame>
+);
+const Got = (props) => <MixedImport title={(props.w || EN).h("hub_get_title", 1)} from={slotName(WORK, props.w)} unread={[]} unused={["general", "theme"]} parts={SLOT_PARTS(props.w || EN)} {...props} />;
+const Clearing = ({ w = EN }) => <PageFrame title={slotName(WORK, w)}><ProgressBlock title={w.h("hub_clearing", 1)} /></PageFrame>;
+
+// The length-sensitive spots in one language.
+function Frames({ lang }) {
+  const w = words(lang);
+  return (
+    <>
+      <Phone lang={lang}><SignedOut band={<Band tone="error" title={w.h("hub_no_browser_title")} text={w.h("hub_no_browser_body")} closable />} w={w} /></Phone>
+      <DeviceName out w={w} />
+      <Phone lang={lang}><SignIn w={w} /></Phone>
+      <Phone lang={lang}><HubPage w={w} /></Phone>
+      <Phone lang={lang}><HubPage lock slots={[{ ...OLDER, n: 1 }, { n: 2, state: "newer", saved: { time: OLD } }, { n: 3, state: "damaged", saved: { time: OLD } }]} band={expired(w)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage refuse="claim" w={w} /></Phone>
+      <Phone lang={lang}><HubPage refuse="stale" w={w} /></Phone>
+      <Forget w={w} />
+      <Phone lang={lang}><HubPage refuse="missing" w={w} /></Phone>
+      <Forget none page={<HubPage refuse="missing" pressed="forget" w={w} />} w={w} />
+      <Phone lang={lang}><HubPage unset slots={CLEAR} band={done(w.h("hub_forget_done"))} w={w} /></Phone>
+      <Forget plain w={w} />
+      <Phone lang={lang}><HubPage slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={unreadable(w)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage lock slots={SLOTS.map(locked)} band={done(w.h("hub_forget_done"))} w={w} /></Phone>
+      <DeviceName w={w} />
+      <SignOut w={w} />
+      <Phone lang={lang}><SignedOut band={leftBand(w)} w={w} /></Phone>
+      <Phone lang={lang}><SlotPage s={OLDER} w={w} /></Phone>
+      <Phone lang={lang}><SlotPage s={locked(WORK)} w={w} /></Phone>
+      <Phone lang={lang}><SlotPage s={{ n: 2, state: "newer", saved: { time: OLD } }} w={w} /></Phone>
+      <Phone lang={lang}><SlotPage s={DAMAGED} w={w} /></Phone>
+      <Phone lang={lang}><SavePage s={NEWER} w={w} /></Phone>
+      <LostValues s={NEWER} way="new" w={w} />
+      <ClearSlot s={locked(WORK)} w={w} />
+      <Phone lang={lang}><SlotPage band={failedBand("hub_clear_failed", { n: 1, w })} w={w} /></Phone>
+      <Phone lang={lang}><Unsure title={slotName(WORK, w)} w={w} /></Phone>
+      <Phone lang={lang}><SavePage s={EMPTY} unset w={w} /></Phone>
+      <Phone lang={lang}><SavePage way="new" lock={false} band={conflict(w)} w={w} /></Phone>
+      <Phone lang={lang}><SavePage w={w} /></Phone>
+      <WayList w={w} />
+      <LostValues way="new" w={w} />
+      <LostValues keys={null} off={["language"]} w={w} />
+      <Phone lang={lang}><Saving check w={w} /></Phone>
+      <Phone lang={lang}><Got w={w} /></Phone>
+    </>
+  );
+}
+const LANGS = [["en", "English"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Simplified Chinese"]];
+
+export function SettingsHubSection() {
+  const w = EN;
+  const h = w.h;
+  const signErr = (title, text) => <Band tone="error" title={title} text={text} closable />;
+  return (
+    <Section id="settings-hub" title="Tasty Hub">
+      <div>
+        <Spec id="hub-sign-in" title="Signing in">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="1. Signed out"><Phone><SignedOut /></Phone></Cluster>
+            <Cluster label={`2. ${h("hub_sign_in")} tapped: the browser opens over this`}><Phone><SignIn /></Phone></Cluster>
+            <Cluster label="3. Back from the browser"><Phone><SignIn back /></Phone></Cluster>
+            <Cluster label="4. Signed in"><Phone><HubPage slots={[1, 2, 3].map((n) => ({ n, state: "loading" }))} /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="hub-no-browser" label="No browser"><Phone><SignedOut band={signErr(h("hub_no_browser_title"), h("hub_no_browser_body"))} /></Phone></View>
+            <View name="hub-cancelled" label="Cancelled in the browser"><Phone><SignedOut band={<Band tone="info" text={h("hub_cancelled")} closable />} /></Phone></View>
+            <View name="hub-failed" label="Refused"><Phone><SignedOut band={signErr(h("hub_failed_title"), h("hub_failed_body"))} /></Phone></View>
+            <View name="hub-timeout" label="Took too long"><Phone><SignedOut band={signErr(h("hub_failed_title"), h("hub_timeout_body"))} /></Phone></View>
+            <View name="hub-sign-in-offline" label="No network"><Phone><SignedOut band={<Band tone="error" title={h("hub_offline_title")} text={h("hub_offline_body")} closable />} /></Phone></View>
+            <View name="hub-sign-in-device" label={`${h("hub_device")} tapped before signing in`}><DeviceName out /></View>
+            <View name="hub-sign-in-no-device" label="No name is sent"><Phone><SignedOut device="" /></Phone></View>
+            <View name="hub-sign-out-left" label="After signing out, when the Hub could not be told"><Phone><SignedOut band={leftBand()} /></Phone></View>
+            <View name="hub-sign-in-landscape" label="A phone on its side" wide><Phone width={800} height={360}><SignIn /></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["Signed out", "What an account gives, and that nothing is sent by itself, before the one button"],
+              [h("hub_device"), `Under it, because the Hub gets the name with the sign-in and keeps it with the list of connected apps, readable also when the slots are encrypted. The words say so before anything is sent. An empty name is not sent. It is the same name as on the page after signing in`],
+              ["In the browser", `The page keeps waiting for as long as the sign-in is valid. It shows the same when the user comes back alone, without finishing: the app does not know what the browser shows. ${h("hub_open_again")} opens the same sign-in, and ${w.r("btn_cancel")} returns to the first page`],
+              ["Closed meanwhile", "When Android closed the app during the sign-in and the browser brings the user back, the app opens this page and goes on with step 3"],
+              ["Back in the app", "Progress until the account is known, with Cancel"],
+              ["Ended without an account", `The first page again with a band that says why. ${h("hub_sign_in")} stands under it, so the band has no button. Cancelling is not an error and takes the info tone`],
+            ]} />
+        </Spec>
+
+        <Spec id="hub-page" title="Account and slots">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="No Hub passphrase: the warning stands over the slots"><Phone><HubPage /></Phone></Cluster>
+            <Cluster label="With a passphrase, on a device that has it"><Phone><HubPage lock /></Phone></Cluster>
+            <Cluster label="Nothing saved yet: whether there is a passphrase is not settled"><Phone><HubPage unset slots={CLEAR} /></Phone></Cluster>
+            <Cluster label="On a device that does not have it yet"><Phone><HubPage lock slots={SLOTS.map(locked)} /></Phone></Cluster>
+            <Cluster label="A newer format, a damaged slot, and one that did not load"><Phone><HubPage lock slots={[{ n: 1, state: "newer", saved: { time: OLD } }, { n: 2, state: "damaged", saved: { time: OLD } }, { n: 3, state: "failed" }]} /></Phone></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label={`${h("hub_device")} tapped`}><DeviceName /></Cluster>
+            <Cluster label={`${h("hub_sign_out")} tapped`}><SignOut /></Cluster>
+          </Stage>
+          <Views>
+            <View name="hub-offline" label="No network"><Phone><HubPage lock slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={offline(w)} /></Phone></View>
+            <View name="hub-unreadable" label="An answer that cannot be read"><Phone><HubPage lock slots={[1, 2, 3].map((n) => ({ n, state: "failed" }))} band={unreadable(w)} /></Phone></View>
+            <View name="hub-expired" label="Sign-in expired"><Phone><HubPage lock band={expired()} /></Phone></View>
+            <View name="hub-slot-pressed" label="A slot pressed"><Phone><HubPage lock pressed="slot-1" /></Phone></View>
+            <View name="hub-device-none" label="No device name"><Phone><HubPage lock device="" /></Phone></View>
+            <View name="hub-device-long" label="A device name over 64 characters"><DeviceName state="long" /></View>
+            <View name="hub-page-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><HubPage lock /></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["Order", "The slots first, as they are what the page is opened for; then the passphrase that locks them, the account and signing out"],
+              ["A slot", `The number, then the user's name for it, or the number alone. The time of the last save under it. Below the row, in caption size: the platform and device, and the parts it holds. An empty slot says ${h("hub_empty")}`],
+              [h("hub_locked"), "A mark. The device has no key, so the Hub gives it only the number and the time: no name, no device and no parts"],
+              ["Other marks", `${h("hub_newer")}, ${h("hub_older")}, ${h("hub_damaged")} and ${h("hub_not_loaded")}. A slot that cannot be read is never shown as empty or as not encrypted. Each opens its page, which says what can be done`],
+              ["Loading", "Each slot is a progress row until it is there. The rest of the page can be used. Until the Hub has answered, the passphrase row has no value and is not available, and there is no warning: neither is known"],
+              [h("hub_plain_title"), "A warning band for as long as the passphrase is off, here and on the page that saves. It has no button: the row for the passphrase is on this page, and nothing asks again when it is left off"],
+              [h("hub_pass"), `Whether the slots are encrypted can be told here whenever the Hub has said it. On: the value On and the line ${h("hub_pass_on_detail")}, also on a device that has no key yet. Off: the value Off and the band over the slots. An account with nothing saved is neither: ${h("hub_pass_unset")} and ${h("hub_pass_unset_detail")}. No value while the page is loading, was not loaded or was refused. The row has a chevron to its page (Hub passphrase and recovery key)`],
+              ["Changed on another device", "Turned off there, or every slot cleared there: the key state is newer and the passphrase is off in it. It is the same account, so it is taken as the user's own doing. Nothing is asked and nothing marks the change: the device forgets its key, remembers the newer state, reads the slots, and the page is the ordinary one with the passphrase off. Turned on or changed there, or given a new recovery key, the slots are locked until the passphrase in use is entered"],
+              ["Account", "The display name, and the service it signed in with. No e-mail address, as a screen can be shared. Not a target"],
+              [h("hub_device"), "Starts as the phone's model name, at most 64 characters, and may be empty; then a slot is saved with the platform alone. Not put into an exported file. A change goes into later saves; the name sent at the last sign-in stays on the Hub"],
+              [h("hub_sign_out"), "Last, after a rule. Asks once. The device deletes the sign-in and its key, so the passphrase is asked for after the next sign-in. The passphrase itself is never kept. What the device remembers of how new the account's data was stays, so signing out and in again is no way past a refusal"],
+              [h("hub_sign_out_left_title"), `Signing out also tells the Hub to end the connection. When the Hub answers with an error or cannot be reached, the device is signed out all the same: the sign-in and the key are deleted, and the signed-out page has a warning band that can be closed. It says that the connection may still be there and where to end it (hub-sign-out-left, in Signing in). The app does not try again, as it has nothing left to try with. When the Hub ended the connection, or answers that it was ended before, there is no band`],
+              [h("hub_unreadable_title"), `An answer the app cannot read, as one that contradicts itself: the same band as with no network, with words of its own, as the network is not the cause, and ${w.r("btn_try_again")}`],
+              [h("hub_expired_title"), "A band with the button on the page where it was noticed. After signing in, that page is back as it was, with what was picked on it"],
+            ]} />
+        </Spec>
+
+        <Spec id="hub-slot" title="One slot">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="A slot a desktop saved"><Phone><SlotPage /></Phone></Cluster>
+            <Cluster label={`${h("hub_get")}: the import page, for a slot`}><Phone><Got /></Phone></Cluster>
+            <Cluster label="Settings came in"><Phone><SlotPage band={done(h("hub_got", 1))} /></Phone></Cluster>
+            <Cluster label={`${h("hub_clear")} tapped`}><ClearSlot /></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Empty"><Phone><SlotPage s={EMPTY} /></Phone></Cluster>
+            <Cluster label="Locked, with no key here"><Phone><SlotPage s={locked(WORK)} /></Phone></Cluster>
+            <Cluster label="Clearing it without the key"><ClearSlot s={locked(WORK)} /></Cluster>
+          </Stage>
+          <Views>
+            <View name="hub-slot-newer" label="A newer format"><Phone><SlotPage s={NEWER} /></Phone></View>
+            <View name="hub-slot-damaged" label="Damaged"><Phone><SlotPage s={DAMAGED} /></Phone></View>
+            <View name="hub-slot-loading" label="Loading"><Phone><SlotPage s={{ n: 1, state: "loading" }} /></Phone></View>
+            <View name="hub-slot-failed" label="No network"><Phone><SlotPage s={{ n: 1, state: "failed" }} /></Phone></View>
+            <View name="hub-slot-unknown" label="A part this version does not know: its name in the document"><Phone><SlotPage s={STRANGE} /></Phone></View>
+            <View name="hub-slot-clearing" label="Clearing"><Phone><Clearing /></Phone></View>
+            <View name="hub-slot-clear-failed" label="Not cleared"><Phone><SlotPage band={failedBand("hub_clear_failed", { n: 1 })} /></Phone></View>
+            <View name="hub-slot-clear-first" label="Another device saved to it first: the newer contents, not cleared"><Phone><SlotPage s={{ ...WORK, saved: { os: "macos", time: "2026-12-23 08:30", device: "studio-mac" } }} band={<Band tone="warning" title={h("hub_conflict_title")} text={h("hub_first_body")} closable />} /></Phone></View>
+            <View name="hub-slot-clear-unsure" label="Nobody can tell whether it was cleared"><Phone><Unsure title={slotName(WORK)} /></Phone></View>
+            <View name="hub-slot-cleared" label="Cleared"><Phone><SlotPage s={{ ...EMPTY, n: 1 }} band={done(h("hub_cleared", 1))} /></Phone></View>
+            <View name="hub-slot-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SlotPage /></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              [h("hub_get"), "First, a chevron. The same import page as for a file, with the slot on the second line, the same checks, notes and Apply. Apply returns here with a band"],
+              [h("hub_save_here"), "A chevron to the page that picks what to save. On an empty slot it is the one button"],
+              ["What is in it", "When it was last saved and from where, then every part with its own origin, as each may come from another platform. The rows are read, not tapped"],
+              [h("hub_clear"), "Last, after a rule. Asks once. The slot's name goes too. Also on a slot this device cannot read, where the question says that first"],
+              ["How clearing ends", `Cleared, not cleared and nothing changed, another device was first, or not known. When the answer does not arrive the app asks the Hub: an empty slot that is one step newer was cleared. Only when that fails too does ${h("hub_unsure_title")} stand in place of the slot, with ${h("hub_check_again")}. When another device was first, nothing is cleared until the user asks again`],
+              [h("hub_locked_title"), `${h("hub_enter")} opens the passphrase page, which leads to the recovery key. After it, this page shows the slot`],
+              [h("hub_newer_title"), `Only the number and the time, as for a locked slot: the platform, the name and the parts are in what this version cannot read. The time stands first on this page, on the save page and in its question. Getting and overwriting need the update. ${h("hub_save_here")} saves with ${h("hub_way_new")} only, and asks first`],
+              [h("hub_damaged_title"), "The same two buttons, and the time in the same three places. Nothing is taken from it"],
+              [h("hub_older"), "Nothing is taken from it, and it cannot be saved to or cleared, as this device cannot tell what it would replace. The one way on is the question in When the Hub's data is refused"],
+            ]} />
+        </Spec>
+
+        <Spec id="hub-refused" title="When the Hub's data is refused">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="1. The key state is older than the one this device remembers"><Phone><HubPage refuse="stale" /></Phone></Cluster>
+            <Cluster label={`2. ${h("hub_forget")} tapped`}><Forget /></Cluster>
+            <Cluster label={`3. ${h("hub_forget_ok")}: loaded again, as on a new device. Here a passphrase is on`}><Phone><HubPage lock slots={SLOTS.map(locked)} band={done(h("hub_forget_done"))} /></Phone></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="This device remembers the account, but the Hub has no key state: the same way on"><Phone><HubPage refuse="missing" /></Phone></Cluster>
+            <Cluster label="Its question. Nothing is there to be read, so no risk is named"><Forget none page={<HubPage refuse="missing" pressed="forget" />} /></Cluster>
+            <Cluster label="Loaded again: three empty slots, and the passphrase is chosen anew"><Phone><HubPage unset slots={CLEAR} band={done(h("hub_forget_done"))} /></Phone></Cluster>
+            <Cluster label="The next save there settles it"><Phone><SavePage s={EMPTY} unset /></Phone></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="Only one slot is older"><Phone><HubPage lock slots={[WORK, OLDER, EMPTY]} /></Phone></Cluster>
+            <Cluster label="Its page"><Phone><SlotPage s={OLDER} /></Phone></Cluster>
+            <Cluster label="Asked from there"><Forget page={<SlotPage s={OLDER} pressed="forget" />} /></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="The same key state, but the passphrase is off: refused, with no way to accept it"><Phone><HubPage refuse="claim" /></Phone></Cluster>
+          </Stage>
+          <Views>
+            <View name="hub-forget-plain" label="An older key state with the passphrase off"><Forget plain /></View>
+            <View name="hub-refused-off" label="Off in a newer key state, and one slot is older: only that slot is refused"><Phone><HubPage slots={[WORK, OLDER, EMPTY]} /></Phone></View>
+            <View name="hub-forget-landscape" label="The question on a phone on its side" wide><Forget width={800} height={360} /></View>
+          </Views>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["What is compared", "This device remembers, for each account, whether the passphrase was on and how new the key state and each slot were. Anything older is refused before it is read. The Hub was restored from a backup, or someone put old data back; the device cannot tell which"],
+              ["Which comes first", "An answer that cannot be read; then no key state; then an older key state; then the passphrase off in the same key state; then an older slot. So the same key state with the passphrase off stays refused with no way on when slots are older too. A newer key state with the passphrase off is taken over, and a slot in it that is older is still refused"],
+              ["The passphrase row", "No value on a refused page. What the Hub gave is not believed, and what the device remembers may not hold any more"],
+              ["An older key state", "It counts for all three slots: none is loaded, saved to or cleared, and the slots and the passphrase row are not available. A warning band with one button. The account and signing out stay"],
+              ["No key state", `The Hub has none, but this device remembers the account, with a passphrase or without. Its three slots are empty. The band says ${h("hub_missing_title")}. The words fit an account that had a passphrase and one that never did, so they name none, and they do not say record, which is what the button deletes on this device. The question says that nothing is saved and that a passphrase, if wanted, is set before the next save. It names no risk, and does not speak of what an administrator can read or of a passphrase that is off. Going on shows the page of a new account. An account this device has no record of is a new one, and is not refused`],
+              ["An older slot", `The mark ${h("hub_older")} on that slot, and its page with the same button. The other slots can be used`],
+              [h("hub_forget"), `Opens the question, and deletes nothing by itself. The question says when it is right to go on, what can be wrong, and what happens then. When what the device would take is not encrypted, that stands first, as a fact and not as a risk: ${h("hub_forget_plain_now")} The two risks about the passphrase are then left out. ${w.r("btn_cancel")} is the filled button, as staying is the safe way, and it changes nothing: the refusal stands`],
+              [h("hub_forget_ok"), "Deletes what this device remembers of the account, for all three slots, also when it was asked from one. The key goes with it. Then the Hub page loads again as after the first sign-in: locked slots ask for the passphrase, and the slots of an account without one are read, under the usual warning. What it finds is what it remembers from then on"],
+              ["Off, in a newer key state", "Not refused. Turning the passphrase off makes a newer key state, so this is the ordinary page with the passphrase off (Account and slots)"],
+              ["Off, in the same key state", "The key state is the same one this device remembers, but the passphrase is off in it. Turning it off always makes a newer key state, so this is not taken as the user's doing. An error band with no button and no question: nothing on this page accepts it. The words name the one way out: a passphrase set on another device makes a newer key state, which this one takes"],
+              ["An answer that contradicts itself", `No key state, but slots that are encrypted, or slots in the other form than the key state says. The app cannot read such an answer: ${h("hub_unreadable_title")}, with ${w.r("btn_try_again")}, and not one of the pages here`],
+              ["While saving or getting", "The same check. Nothing is saved or applied, and the page where it was noticed gives way to the one drawn here. A passphrase turned off elsewhere while the user picks what to save is not refused: the slots were saved again there, so it is Another device was first in Saving to a slot, and the page has the usual warning that the slots are not encrypted"],
+            ]} />
+        </Spec>
+
+        <Spec id="hub-save" title="Saving to a slot">
+          <Stage eager variant="column" style={column}>
+            <Cluster label="An empty slot, with a passphrase"><Phone><SavePage s={EMPTY} /></Phone></Cluster>
+            <Cluster label={`A slot in use: ${h("hub_way_over")}`}><Phone><SavePage /></Phone></Cluster>
+            <Cluster label={`${h("hub_way")} tapped`}><WayList /></Cluster>
+            <Cluster label={h("hub_way_new")}><Phone><SavePage way="new" /></Phone></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label={`${h("hub_save")} tapped, and parts from another platform are replaced`}><LostValues /></Cluster>
+            <Cluster label={`The same with ${h("hub_way_new")}: the parts that go whole are named`}><LostValues way="new" /></Cluster>
+            <Cluster label="Saving"><Phone><Saving /></Phone></Cluster>
+            <Cluster label="Another device was first: the page again, with the newer contents"><Phone><SavePage band={conflict(w)} s={{ ...WORK, saved: { os: "macos", time: "2026-12-23 08:30", device: "studio-mac" } }} /></Phone></Cluster>
+          </Stage>
+          <Stage eager variant="column" style={column}>
+            <Cluster label="What the slot loses, on a phone on its side"><LostValues way="new" width={800} height={360} /></Cluster>
+          </Stage>
+          <Views>
+            <View name="hub-save-plain" label="With no passphrase"><Phone><SavePage s={EMPTY} lock={false} /></Phone></View>
+            <View name="hub-save-one" label="One part picked"><Phone><SavePage off={PARTS.filter((id) => id !== "keybindings")} /></Phone></View>
+            <View name="hub-save-all-own" label={`${h("hub_way_new")}, and every part in the slot is picked`}><Phone><SavePage s={PHONE_SLOT} way="new" /></Phone></View>
+            <View name="hub-save-unknown" label={`${h("hub_way_new")} on a slot with a part this version does not know`}><Phone><SavePage s={STRANGE} way="new" /></Phone></View>
+            <View name="hub-save-first" label="The account's first save"><Phone><SavePage s={EMPTY} unset /></Phone></View>
+            <View name="hub-save-newer" label="A slot in a newer format"><Phone><SavePage s={NEWER} /></Phone></View>
+            <View name="hub-save-newer-ask" label="Its question"><LostValues s={NEWER} way="new" /></View>
+            <View name="hub-save-damaged" label="A damaged slot"><Phone><SavePage s={DAMAGED} /></Phone></View>
+            <View name="hub-save-damaged-ask" label="Its question"><LostValues s={DAMAGED} way="new" /></View>
+            <View name="hub-save-lost-none" label="The question when nothing is lost"><LostValues keys={0} /></View>
+            <View name="hub-save-lost-unknown" label="The question when it cannot be counted"><LostValues keys={null} off={["language"]} /></View>
+            <View name="hub-save-lost-parts" label="The question when only whole parts go"><LostValues s={PHONE_SLOT} way="new" off={["key_remote"]} /></View>
+            <View name="hub-save-none" label="None picked"><Phone><SavePage off={PARTS} /></Phone></View>
+            <View name="hub-save-over" label={`Over ${LIMIT}`}><Phone><SavePage band={overBand(EN, h("hub_over_kept"))} sizes={SIZES_OVER} /></Phone></View>
+            <View name="hub-save-draft" label="Keybindings has changes that are not saved"><Phone><SavePage band={draftBand()} /></Phone></View>
+            <View name="hub-save-name" label={`${h("hub_slot_name")} tapped`}><SlotNamePopup /></View>
+            <View name="hub-save-name-long" label="A name over 32 characters"><SlotNamePopup state="long" /></View>
+            <View name="hub-save-check" label="The answer did not arrive"><Phone><Saving check /></Phone></View>
+            <View name="hub-save-unsure" label="Nobody can tell whether it was saved"><Phone><Unsure title={h("hub_save_title", 1)} /></Phone></View>
+            <View name="hub-saved" label="Saved"><Phone><SlotPage s={PHONE_SLOT} band={done(h("hub_saved", 2))} /></Phone></View>
+            <View name="hub-not-saved" label="Not saved"><Phone><SavePage band={<Band tone="error" text={h("hub_not_saved")} closable />} /></Phone></View>
+            <View name="hub-save-offline" label="No network"><Phone><SavePage band={offline(w)} /></Phone></View>
+            <View name="hub-save-expired" label="Sign-in expired"><Phone><SavePage band={expired()} /></Phone></View>
+            <View name="hub-save-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><SavePage /></Phone></View>
+          </Views>
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["The slot now", "On a slot in use, the text at the top says what is in it and who saved it last, so it is in view while the choice is made"],
+              [h("hub_what"), "The rows of an export, all picked at first. A part the slot has from another platform says so on its detail line"],
+              [h("hub_way"), `Only on a slot in use. ${h("hub_way_over")} is chosen first, as it removes the least. The words under the row name the parts that stay, or with ${h("hub_way_new")} those that go, and follow each check. When every part in the slot is picked, both say ${h("hub_way_over_none")} Only a picked row says that it replaces a part`],
+              [h("hub_slot_name"), `Starts as the slot's name. At most 32 characters, and may be empty: then the slot is ${h("hub_slot", 1)}`],
+              ["Questions", `One at most, and it goes by where each part in the slot comes from. It opens when a picked part was last saved on another platform, or when parts go whole with ${h("hub_way_new")}. Each replaced part has a line: its platform and how many values are removed, ${h("hub_lost_none")}, or ${h("hub_lost_unknown")} when this version cannot read it. A slot this device cannot read at all, in a newer format or damaged, says when it was last saved and ${h("hub_lost_unseen")} An empty slot, and parts Android wrote itself, are saved without a question`],
+              ["The first save", `An account with nothing saved has not settled whether the slots are locked. The row ${h("hub_pass")} opens the page that sets one and comes back here. Saving without it is saving without encryption, and the words say who can read it. No popup asks`],
+              ["A part with no name here", "The name in the document, as on the import page"],
+              ["Another device was first", "Not a second question: the page is shown again with a band, the slot's new contents and the same choices. Save then asks about what the slot would lose now"],
+              ["Saving", `With ${w.r("btn_cancel")}. When the answer does not arrive the app asks the Hub, and that has no Cancel. Saved and not saved are only said when the Hub has shown it. When that fails too, ${h("hub_unsure_title")} and ${h("hub_check_again")}; nothing is sent again by itself`],
+              ["Too large", `Over ${LIMIT} for the whole slot, with what stays in it. As on the export page: the band, and every row's size. When ${h("hub_way_over")} keeps parts in the slot, the band also says that they count and that ${h("hub_way_new")} leaves them out`],
+              ["Width of the question", "Up to android-popup-wide-width, so that it stays short on a phone on its side"],
+            ]} />
+        </Spec>
+
+        <Spec id="hub-languages" title="Tasty Hub words in each language">
+          <Stage eager variant="column">
+            {LANGS.map(([lang, label]) => (
+              <Cluster key={lang} label={`${label}: signed out, the device name, in the browser, the Hub page, refused data and its questions, an answer that cannot be read, a slot in three states, clearing one and how it ends, the first save, saving, the questions before it, checking, an import`}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
+              </Cluster>
+            ))}
+          </Stage>
+          <SpecTable head={["Spot", "Rule"]}
+            rows={[
+              ["Words", "Every key has its ja, ko and zh-Hans words in strings/hub.js, written by Codex"],
+              ["Names", "The account's, the device's and the slot's names are values. Long ones are cut at the end in a row and whole in their popup"],
+            ]} />
+          <Prose k="hubNote" />
+        </Spec>
+      </div>
+    </Section>
+  );
+}
