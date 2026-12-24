@@ -138,7 +138,8 @@ export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = 
 // A popup over a page. page: the page under the scrim. kind: "input" for an InputPopup (a field or a confirmation),
 // "list" for a ListPopup. For a list, children are its rows; for an input, children are the field or the body and
 // actions the buttons. sub: a list's second title line. wide: a popup with a long text and a list may be wider.
-export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, sub, actions, keyboard = 0, lang, wide, children }) {
+// short: an input popup with a field as the app draws it in this height, for a scroll specimen; scrollTo as InputPopup's.
+export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, sub, actions, keyboard = 0, lang, wide, short = false, scrollTo, children }) {
   const [real, setReal] = useState(null);
   const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}><ScreenWidth.Provider value={width}>{page}</ScreenWidth.Provider></div>;
   const tall = real && ((kind === "list" && real.rows < real.count) || (kind === "input" && !real.fits));
@@ -147,9 +148,9 @@ export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "i
       <div lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         {kind === "list"
           ? <ListPopup title={title} sub={sub} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
-          : <InputPopup title={title} under={under} keyboard={keyboard} expanded wide={wide} onFit={setReal} actions={actions}>{children}</InputPopup>}
+          : <InputPopup title={title} under={under} keyboard={keyboard} expanded={!short} short={short} scrollTo={scrollTo} wide={wide} onFit={setReal} actions={actions}>{children}</InputPopup>}
       </div>
-      {tall && <span style={caption}>Shown in full. In the app at {width} by {height}, the popup is taller than the space, as the Popup menus and Rename tab sections show.</span>}
+      {tall && !short && <span style={caption}>Shown in full. In the app at {width} by {height}, the popup is taller than the space, as the Popup menus and Rename tab sections show.</span>}
     </div>
   );
 }

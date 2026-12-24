@@ -16,8 +16,9 @@ const LONG = "ssh build-host -- tail -f /var/log/tasty/agent-session-2026-11-18.
 
 // The rename popup over a window: the pane's bar, with the tab being renamed held, and its terminal under the scrim.
 // Outside a scroll specimen the frame shows the whole popup, and a line under it says when the app's free area is
-// shorter than the popup. field: props for PopupField. ok: the Rename button's state.
-function RenameScreen({ width, height, keyboard = 0, field = { value: NAME, selected: true }, ok = {}, cancel = {} }) {
+// shorter than the popup. field: props for PopupField. ok: the Rename button's state. short: as the app draws it in
+// this height, for a scroll specimen.
+function RenameScreen({ width, height, keyboard = 0, field = { value: NAME, selected: true }, ok = {}, cancel = {}, short = false, scrollTo }) {
   const [real, setReal] = React.useState(null);
   const under = (
     <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "var(--tasty-surface-terminal-focused-bg)" }}>
@@ -29,14 +30,14 @@ function RenameScreen({ width, height, keyboard = 0, field = { value: NAME, sele
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
       <div style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column" }}>
-        <InputPopup title="Rename tab" under={under} keyboard={keyboard} expanded onFit={setReal}
+        <InputPopup title="Rename tab" under={under} keyboard={keyboard} expanded={!short} short={short} scrollTo={scrollTo} onFit={setReal}
           actions={<><PopupButton label="Cancel" {...cancel} /><PopupButton label="Rename" primary disabled={empty} {...ok} /></>}>
           <PopupField placeholder="Tab name" {...field} />
         </InputPopup>
       </div>
-      {real && !real.fits && (
+      {real && !real.fits && !short && (
         <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" }}>
-          Shown in full. In the app at {width} by {height}, the popup is taller than the space above the keyboard, and Tasty leaves it so.
+          Shown in full. In the app at {width} by {height}, the popup is taller than the space above the keyboard, and parts of it give way, as Short areas shows.
         </span>
       )}
     </div>
@@ -70,6 +71,14 @@ function ButtonsAlone({ window, textScale }) {
   );
 }
 
+// Name, label, and the height over the keyboard in dp.
+const SHORT_AREAS = [
+  ["popup-short-insets", "The margin is gone and the insets shrink", 180],
+  ["popup-short-title", "The title row is left out, and the insets are whole again", 160],
+  ["popup-short-tight", "A phone 411 dp high on its side: the insets shrink, and the field and both buttons are there", 126],
+  ["popup-short-scroll", "The buttons do not fit whole, so they are reached by scrolling", 110],
+];
+
 const column = { overflowX: "auto", flexWrap: "nowrap" };
 
 export function RenameSection() {
@@ -101,6 +110,33 @@ export function RenameSection() {
           </Stage>
           <Prose k="renameKeyboardNote" />
         </Spec>
+        <Spec id="popup-short" title="Short areas">
+          <div data-scroll-specimen="">
+            <Views>
+              {SHORT_AREAS.map(([name, label, free]) => <View key={name} name={name} label={`${free} dp over the keyboard. ${label}`} wide><RenameScreen short width={LANDSCAPE} height={free + KEYBOARD_LANDSCAPE} keyboard={KEYBOARD_LANDSCAPE} field={{ value: "build", caret: "end" }} /></View>)}
+            </Views>
+          </div>
+          <SpecTable head={["Height over the keyboard", "With no reason", "With a reason on one line"]}
+            rows={[
+              ["Everything, with the whole margin", "226 dp or more", "246 dp or more"],
+              ["The margin over and under the popup shrinks, 16 to 0", "194 to 226", "214 to 246"],
+              ["The insets over the field, over the buttons and under them shrink, 16 to 8 each", "170 to 194", "190 to 214"],
+              ["The title row is left out. The margin and the insets come back as far as there is room, and shrink again in the same order", "122 to 170", "142 to 190"],
+              ["The field, its reason and the buttons scroll as one, with the lane", "Under 122", "Under 142"],
+            ]} />
+          <SpecTable head={["Part", "Rule"]}
+            rows={[
+              ["Where it applies", "Every popup with a field to type in: the names of a tab, a workspace, a layout, a host, a key, a button, a slot and this device, a button's description, a user name, a path, a command, and the password, passphrase and sign-in questions of SSH. Not a list popup, which has its own rule (Popup menus, Values), and not a popup with words and buttons only, whose words scroll under its title"],
+              ["What decides", "The height of the area, with or without a keyboard, against the measured height of the popup. The dp above are for one field and two buttons in a row at the system's text size of 100%. Larger text, stacked buttons, a reason on more lines or words over the field move them by what they add"],
+              ["What stays", "The field and the reason under it. A reason is never left out, shortened or put anywhere else. A hint under the field, such as who can see a device's name, is kept in the same way. When the reason or the hint is too long for the area, the field is whole at the top, then as many whole lines as fit, and the rest is reached by scrolling"],
+              ["Opens at", "The top, or just far enough down that the focused field and its reason are whole in view. The same place is taken when a reason appears or changes, when focus moves to another field, and after the action key on a value that is not taken. Otherwise it stays where the user scrolled it"],
+              ["Where it rests", "No line, field or button is cut. When the buttons do not fit whole under the field, the popup ends under the last whole part, and the lane says that there is more"],
+              ["The buttons", "Reached by scrolling, or by Tab on a hardware keyboard, which brings the focused one into view. Without them in view, the action key confirms, and a tap outside the popup or the system back cancels"],
+              ["The action key of the on-screen keyboard", "The same as the confirming button. When the button is available, it confirms and closes the popup. When it is not, nothing is saved, and the popup, the text and the keyboard stay, with the reason in view. In a question with several fields it goes to the next field, and confirms in the last one"],
+              ["The keyboard", "Stays open at every height. A list popup closes it when not even one row fits; a popup with a field does not, as it is there to be typed in. Under 50 dp not even the field is whole, and the user changes the keyboard or the window"],
+              ["While it is open", "The parts come and go with the height, as the keyboard opens or the window turns. The field keeps its focus, its text and its selection"],
+            ]} />
+        </Spec>
         <Spec id="popup-buttons" title="Buttons that do not fit in a row">
           <Stage eager variant="column" style={column}>
             <Cluster label={`A window ${SMALL} wide: three buttons fit in a row`}><LeavePopup width={SMALL} height={480} /></Cluster>
@@ -129,10 +165,10 @@ export function RenameSection() {
               ["First value", "The tab's current name as the tab shows it, all of it selected, so typing replaces it and an arrow key keeps it"],
               ["Long name", "The field scrolls sideways with the caret; nothing wraps"],
               ["Empty", "A field with no character but spaces counts as empty: the placeholder Tab name shows when it has no character at all, and Rename is shown but not available"],
-              ["Rename", "Tap Rename, or Enter on a hardware keyboard or the on-screen keyboard's action key, renames the tab and closes the popup. Enter does nothing while the field is empty"],
+              ["Rename", "Tap Rename, or Enter on a hardware keyboard or the on-screen keyboard's action key, renames the tab and closes the popup. While the field is empty, Enter does nothing and the popup and the keyboard stay"],
               ["Cancel", "Tap Cancel, Esc on a hardware keyboard, the system back, or a tap on the scrim closes the popup and keeps the old name"],
               ["Buttons", "Right-aligned, Cancel then Rename, each a row unit tall. Labels that do not fit in a row stack the buttons, as above. Tab and Shift+Tab move keyboard focus between the field, Cancel and Rename"],
-              ["A short area", "No special handling. If the popup is taller than the space above the keyboard, it stays so"],
+              ["A short area", "The margin, the insets and the title row give way, in that order, and then the rest scrolls, as Short areas says"],
             ]} />
           <SpecTable head={["Part", "Ground", "Ink"]} mono={[1, 2]} rows={COLORS} />
           <Prose k="renameRulesNote" />

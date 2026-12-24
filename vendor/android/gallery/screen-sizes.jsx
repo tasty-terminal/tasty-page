@@ -143,15 +143,18 @@ export function LayoutPage({ l = PORTRAIT_L, used = [PHONE_SIZE], now = PHONE_SI
   );
 }
 
-// The popup that changes a name. state: "open", "empty" or "long".
-function RenameLayout({ state = "open", w = EN }) {
-  const value = state === "open" ? nameOf(LANDSCAPE_L, w) : state === "empty" ? "" : "Landscape layout for the big desk";
+// The popup that changes a name. state: "open", "typed", "empty" or "long". short: a phone 411 dp high on its side with the
+// keyboard open, which leaves 126 dp, as the app draws it there. scrollTo: in px.
+function RenameLayout({ state = "open", short = false, scrollTo, w = EN }) {
+  const wrong = state === "empty" || state === "long";
+  const frame = short ? { short, scrollTo, width: BIG_LAND.width, height: 387, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT };
+  const value = state === "open" ? nameOf(LANDSCAPE_L, w) : state === "typed" ? "Desk" : state === "empty" ? "" : "Landscape layout for the big desk";
   return (
-    <OverPage lang={w.lang} title={w.z("layout_rename")} keyboard={KEYBOARD_PORTRAIT} page={<LayoutPage l={LANDSCAPE_L} used={[LAND]} pressed="name" w={w} />}
-      actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.q("btn_save")} primary disabled={state !== "open"} /></>}>
+    <OverPage lang={w.lang} title={w.z("layout_rename")} {...frame} page={<LayoutPage l={LANDSCAPE_L} used={[LAND]} pressed="name" w={w} />}
+      actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.q("btn_save")} primary disabled={wrong} /></>}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
         <PopupField value={value} placeholder={w.z("layout_name")} selected={state === "open"} caret={state === "open" ? undefined : "end"} />
-        {state !== "open" && <Reason tone="error">{state === "empty" ? w.z("layout_name_empty") : w.z("name_too_long", 32)}</Reason>}
+        {wrong && <Reason tone="error">{state === "empty" ? w.z("layout_name_empty") : w.z("name_too_long", 32)}</Reason>}
       </div>
     </OverPage>
   );
@@ -445,6 +448,15 @@ export function ScreenSizesSection() {
             <Cluster label={`${w.z("layout_name_landscape")} picked there, which another size uses: the same question`}><ToSpare page={<LayoutPage l={THREE_BARS} used={[]} active={false} pressed="move" />} /></Cluster>
             <Cluster label={`${w.z("size_reset")} tapped`}><ResetList /></Cluster>
           </Stage>
+          <div data-scroll-specimen="">
+            <Views>
+              <View name="layout-rename-short" label="A phone on its side with the keyboard open: the field and both buttons, with no title" wide><RenameLayout short state="typed" /></View>
+              <View name="layout-rename-short-long" label="The same with a name that is too long: the field and the reason. The buttons are reached by scrolling" wide><RenameLayout short state="long" /></View>
+              <View name="layout-rename-short-end" label="The same, scrolled to the buttons" wide><RenameLayout short state="long" scrollTo={1000} /></View>
+              <View name="layout-rename-short-empty" label="With no name" wide><RenameLayout short state="empty" /></View>
+              {LANGS.slice(1).map(([lang, name]) => <View key={lang} name={`layout-rename-short-${lang}`} label={name} wide><RenameLayout short state="long" w={words(lang)} /></View>)}
+            </Views>
+          </div>
           <Views>
             <View name="layout-rename-empty" label="No name"><RenameLayout state="empty" /></View>
             <View name="layout-rename-long" label="Over 32 characters"><RenameLayout state="long" /></View>

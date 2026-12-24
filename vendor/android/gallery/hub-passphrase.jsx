@@ -146,9 +146,12 @@ const Wait = ({ kind, reset = false, w = EN }) => (
   </PageFrame>
 );
 // The same field in a popup: an SSH key's passphrase.
-const SshPopup = ({ shown }) => (
-  <OverPage title="Passphrase for id_ed25519" keyboard={KEYBOARD_PORTRAIT} page={<HubPage lock />} actions={<><PopupButton label={EN.r("btn_cancel")} /><PopupButton label={EN.h("hub_unlock")} primary /></>}>
-    <SecretField bare words={eye(EN)} label="Passphrase" value={LONG} shown={shown} focused caret />
+const SshPopup = ({ shown, short }) => (
+  <OverPage title="Passphrase for id_ed25519" {...(short ? { short, width: 914, height: 387, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT })} page={<HubPage lock />} actions={<><PopupButton label={EN.r("btn_cancel")} /><PopupButton label={EN.h("hub_unlock")} primary /></>}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+      {short && <ConfirmBody text="Passphrase of the key file id_ed25519" />}
+      <SecretField bare words={eye(EN)} label="Passphrase" value={LONG} shown={shown} focused caret />
+    </div>
   </OverPage>
 );
 
@@ -198,6 +201,11 @@ export function HubPassphraseSection() {
             <View name="secret-popup" label="In a popup: an SSH key's passphrase"><SshPopup /></View>
             <View name="secret-popup-shown" label="The same, shown"><SshPopup shown /></View>
           </Views>
+          <div data-scroll-specimen="">
+            <Views>
+              <View name="secret-popup-short" label="A phone on its side with the keyboard open, and words over the field: the title is left out, and the buttons are reached by scrolling" wide><SshPopup short /></View>
+            </Views>
+          </div>
           <SpecTable head={["Part", "Rule"]}
             rows={[
               ["One field everywhere", "A form's field, or a popup's without its label. The passphrase and password popups of Remote take it too, so a secret is entered the same way in the whole app"],

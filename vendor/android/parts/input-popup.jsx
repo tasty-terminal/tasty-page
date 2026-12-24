@@ -1,7 +1,8 @@
 // Android part: the input popup, for a short text entry such as a new tab name. It is the list popup's sibling: the same
 // frame in the middle of the free area over a scrim, the same title row, the same tokens. An open on-screen keyboard
-// stays open and is never pushed away; the popup centres in the area above it. A cramped area gets no special
-// handling: the keyboard and the window are the user's.
+// stays open and is never pushed away; the popup centres in the area above it. In an area too short for a popup with a
+// field, parts give way in the order fitField has, so that the field and the reason under it stay in view: a user whose
+// name is not taken can always read why.
 //
 // Drawn here, not taken from vendor/components, because its shape differs from the desktop Input and popup. Colors come
 // from canon roles (the input and button roles, selection-bg with text-on-active). Sizes are the
@@ -98,21 +99,39 @@ export function PopupActions({ children, textScale = 1, onStack }) {
 // Where a popup too tall for its area may end and rest, so that no line of text and no button is ever cut. room: the height
 // left for the words and the buttons. height: the most whole lines and buttons that fit in it. tail: the empty room under
 // the last button that lets the end of the scroll rest on the top of a line or a button.
-function wholeParts(inner, room, tailNow) {
+// The field counts as one part. pad: room to keep under the last whole part, for a popup with a field.
+function wholeParts(inner, room, tailNow, pad = 0) {
   const zero = inner.getBoundingClientRect().top - inner.scrollTop;
-  const parts = [...inner.querySelectorAll("[role=button]")].map((b) => b.getBoundingClientRect());
+  const parts = [...inner.querySelectorAll("[role=button], [role=textbox]")].map((b) => b.getBoundingClientRect());
   const walk = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (n.parentElement.closest("[role=button]")) continue;
+    if (n.parentElement.closest("[role=button], [role=textbox]")) continue;
     const range = document.createRange();
     range.selectNodeContents(n);
     parts.push(...range.getClientRects());
   }
   const bottoms = parts.map((r) => Math.round(r.bottom - zero)).filter((b) => b <= room);
-  const height = bottoms.length ? Math.max(...bottoms) : room;
+  const height = bottoms.length ? Math.min(room, Math.max(...bottoms) + pad) : room;
   const end = inner.scrollHeight - tailNow - height;
+  if (pad && !parts.some((r) => r.top - zero < end && r.bottom - zero > end)) return { height, tail: 0 };
   const tops = parts.map((r) => Math.round(r.top - zero)).filter((t) => t >= end);
   return { height, tail: tops.length ? Math.min(...tops) - end : 0 };
+}
+
+// How a popup with a field stands in an area of the height free. It goes by the height alone, with or without an on-screen
+// keyboard. These give way in turn, and only as far as the popup needs: the margin over and under it; the insets over the
+// words, between the words and the buttons, and under the buttons, down to tight; then the title row. What gave way
+// before the title comes back as far as there is room once the title is gone. When it still does not fit, the words, the
+// field and the buttons scroll as one, with the lane. words: the height of what stands over the buttons: the field, the
+// reason under it, and any words above it. buttons: that of the buttons, in a row or stacked. The insets at the sides stay.
+export function fitField({ free, words, buttons, title, margin, border, inset, tight }) {
+  const room = free - 2 * border - words - buttons;
+  for (const head of [title, 0]) {
+    const left = room - head;
+    if (left >= 3 * inset) return { title: head > 0, inset, margin: Math.min(margin, Math.floor((left - 3 * inset) / 2)), scroll: false };
+    if (left >= 3 * tight) return { title: head > 0, inset: Math.floor(left / 3), margin: 0, scroll: false };
+  }
+  return { title: false, inset: tight, margin: 0, scroll: true };
 }
 
 const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
@@ -124,7 +143,13 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // wide: the popup may be android-popup-wide-width wide, for three buttons that should stand in a row where the window
 // has the width. scroll: in an area too short for the popup, the words and the buttons scroll under the title as one, with
 // the scroll lane, and no line and no button is cut where they rest; scrollTo is where they stand, in px.
-export function InputPopup({ title, children, actions, under, keyboard = 0, expanded = false, onFit, wide = false, scroll = false, scrollTo = 0 }) {
+// short: draw what the app does with a popup that has a field in the frame's real height (fitField). Without scrollTo it
+// stands where the app opens it: at the top, or just far enough down that the field and its reason are in view.
+export function InputPopup({ title, children, actions, under, keyboard = 0, expanded = false, onFit, wide = false, scroll: scrolls = false, short = false, scrollTo }) {
+  const words = useRef(null);
+  const buttons = useRef(null);
+  const [stand, setStand] = useState(null);
+  const scroll = scrolls || Boolean(stand?.scroll);
   const area = useRef(null);
   const frame = useRef(null);
   const [grow, setGrow] = useState(0);
@@ -135,39 +160,49 @@ export function InputPopup({ title, children, actions, under, keyboard = 0, expa
   useLayoutEffect(() => {
     if (!cut) return;
     const el = content.current;
-    el.scrollTop = scrollTo;
+    const field = short && el.querySelector("[role=textbox]");
+    const past = field ? Math.min(field.offsetTop - words.current.offsetTop, words.current.offsetHeight + 2 * stand.inset - cut.height) : 0;
+    el.scrollTop = scrollTo ?? Math.max(0, past);
     setAt({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight });
   }, [cut, scrollTo, stacked]);
   useLayoutEffect(() => {
+    if (!short) return;
+    const el = area.current;
+    setStand(fitField({ free: el.clientHeight, words: words.current.offsetHeight, buttons: buttons.current.offsetHeight, title: px(el, "--tasty-android-popup-title-height"),
+      margin: px(el, "--tasty-android-popup-margin"), border: px(el, "--tasty-border-width"), inset: px(el, "--tasty-android-popup-padding-x"), tight: px(el, "--tasty-space-sm") }));
+  }, [short, keyboard, stacked]);
+  useLayoutEffect(() => {
+    if (short && !stand) return;
     const inner = content.current;
-    const need = frame.current.offsetHeight - inner.clientHeight + inner.scrollHeight - (cut ? cut.tail : 0) + 2 * px(area.current, "--tasty-android-popup-margin");
+    const need = frame.current.offsetHeight - inner.clientHeight + inner.scrollHeight - (cut ? cut.tail : 0) + 2 * (stand ? stand.margin : px(area.current, "--tasty-android-popup-margin"));
     const free = area.current.clientHeight;
     if (onFit) onFit({ fits: need <= free });
     if (expanded && need > free) setGrow(need);
     if (scroll) {
       const tail = cut ? cut.tail : 0;
-      const next = need > free ? wholeParts(inner, inner.scrollHeight - tail - (need - free), tail) : null;
+      const next = need > free ? wholeParts(inner, inner.scrollHeight - tail - (need - free), tail, stand ? stand.inset : 0) : null;
       setCut(next);
     }
   // The lane narrows the words, so the popup is measured once more when the lane comes or goes, and not after that.
-  }, [keyboard, expanded, stacked, cut !== null]);
+  }, [keyboard, expanded, stacked, stand, cut !== null]);
+  const inset = stand ? `${stand.inset}px` : "var(--tasty-android-popup-padding-x)";
   return (
     <div style={{ position: "relative", flex: 1, height: grow ? undefined : "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div ref={area} style={{ position: "relative", flex: grow ? "none" : 1, minHeight: 0, height: grow ? `${grow}px` : undefined }}>
         <div data-audit-exempt="under-scrim" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>{under}</div>
         <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", display: "flex", alignItems: "center", justifyContent: "center",
-          padding: "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
+          padding: stand ? `${stand.margin}px var(--tasty-android-popup-margin)` : "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
           <div ref={frame} role="dialog" aria-label={title} style={{ width: "100%", maxWidth: `var(--tasty-android-popup-${wide ? "wide" : "max"}-width)`, flex: "none", display: "flex", flexDirection: "column",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden" }}>
-            <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", alignItems: "center", padding: "0 var(--tasty-android-popup-padding-x)",
+            {(!stand || stand.title) && <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", alignItems: "center", padding: "0 var(--tasty-android-popup-padding-x)",
               fontSize: "var(--tasty-android-popup-font-size)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)" }}>
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
-            </div>
+            </div>}
             <div style={{ display: "flex", flex: "none" }}>
               <div ref={content} style={{ flex: 1, minWidth: 0, height: cut ? `${cut.height}px` : undefined, overflowY: cut ? "auto" : undefined, scrollbarWidth: "none" }}>
-                <div style={{ padding: "var(--tasty-android-popup-padding-x) var(--tasty-android-popup-padding-x) 0" }}>{children}</div>
-                <div style={{ padding: "var(--tasty-android-popup-padding-x)" }}><PopupActions onStack={setStacked}>{actions}</PopupActions></div>
+                <div style={{ padding: `${inset} var(--tasty-android-popup-padding-x) 0` }}><div ref={words}>{children}</div></div>
+                <div style={{ padding: `${inset} var(--tasty-android-popup-padding-x)` }}><div ref={buttons}><PopupActions onStack={setStacked}>{actions}</PopupActions></div></div>
                 {cut && <div style={{ height: `${cut.tail}px` }} />}
               </div>
               {cut && <ScrollLane above={at.top > 1} below={at.top < at.max - 1} share={cut.height / (cut.height + at.max)} at={at.max ? at.top / at.max : 0} />}
