@@ -165,11 +165,11 @@ export function HubPage({ slots = SLOTS, lock = false, unset = false, held = fal
 
 // out: before signing in, when the name is about to be sent.
 // state: "long", or "bad": a character the Hub does not take in a name. It may not be visible, so it is not cut out silently.
-// short: as the app draws it in 126 dp over the keyboard of a phone on its side.
+// short: as the app draws it in 122 dp over the keyboard of a phone on its side.
 function DeviceName({ value = "Pixel 9", state, out = false, short = false, w = EN }) {
   const wrong = { long: ["name_too_long", 64], bad: ["hub_device_bad"] }[state];
   return (
-    <OverPage lang={w.lang} title={w.h("hub_device")} {...(short ? { short, width: 914, height: 387, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT })} page={out ? <SignedOut pressed="device" w={w} /> : <HubPage lock pressed="device" w={w} />}
+    <OverPage lang={w.lang} title={w.h("hub_device")} {...(short ? { short, width: 914, height: 383, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT })} page={out ? <SignedOut pressed="device" w={w} /> : <HubPage lock pressed="device" w={w} />}
       actions={<><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.q("btn_save")} primary disabled={Boolean(wrong)} /></>}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
         <PopupField value={state === "long" ? "The phone that is always on the charger next to my big desk at home" : value} placeholder={w.h("hub_device")} selected={!state} caret={state && "end"} />
@@ -492,6 +492,7 @@ export function SettingsHubSection() {
           <div data-scroll-specimen="">
             <Views>
               <View name="hub-device-short" label="A phone on its side with the keyboard open: the hint under the field stays, as a reason does" wide><DeviceName short /></View>
+              <View name="hub-device-short-out" label="A hint too long for the area: the field at the top, then the whole lines that fit" wide><DeviceName short out /></View>
               <View name="hub-device-short-bad" label="A character that can't be used, there" wide><DeviceName short state="bad" value={"Pixel\u202E 9"} /></View>
             </Views>
           </div>

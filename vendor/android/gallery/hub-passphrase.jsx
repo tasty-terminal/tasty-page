@@ -147,7 +147,7 @@ const Wait = ({ kind, reset = false, w = EN }) => (
 );
 // The same field in a popup: an SSH key's passphrase.
 const SshPopup = ({ shown, short }) => (
-  <OverPage title="Passphrase for id_ed25519" {...(short ? { short, width: 914, height: 387, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT })} page={<HubPage lock />} actions={<><PopupButton label={EN.r("btn_cancel")} /><PopupButton label={EN.h("hub_unlock")} primary /></>}>
+  <OverPage title="Passphrase for id_ed25519" {...(short ? { short, width: 914, height: 383, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT })} page={<HubPage lock />} actions={<><PopupButton label={EN.r("btn_cancel")} /><PopupButton label={EN.h("hub_unlock")} primary /></>}>
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
       {short && <ConfirmBody text="Passphrase of the key file id_ed25519" />}
       <SecretField bare words={eye(EN)} label="Passphrase" value={LONG} shown={shown} focused caret />

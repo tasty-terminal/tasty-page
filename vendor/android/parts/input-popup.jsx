@@ -99,8 +99,9 @@ export function PopupActions({ children, textScale = 1, onStack }) {
 // Where a popup too tall for its area may end and rest, so that no line of text and no button is ever cut. room: the height
 // left for the words and the buttons. height: the most whole lines and buttons that fit in it. tail: the empty room under
 // the last button that lets the end of the scroll rest on the top of a line or a button.
-// The field counts as one part. pad: room to keep under the last whole part, for a popup with a field.
-function wholeParts(inner, room, tailNow, pad = 0) {
+// The field counts as one part. pad: room to keep under the last whole part, for a popup with a field, as far as the next
+// part leaves it. from: where the scroll stands when the popup opens.
+function wholeParts(inner, room, tailNow, pad = 0, from = 0) {
   const zero = inner.getBoundingClientRect().top - inner.scrollTop;
   const parts = [...inner.querySelectorAll("[role=button], [role=textbox]")].map((b) => b.getBoundingClientRect());
   const walk = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
@@ -110,8 +111,10 @@ function wholeParts(inner, room, tailNow, pad = 0) {
     range.selectNodeContents(n);
     parts.push(...range.getClientRects());
   }
-  const bottoms = parts.map((r) => Math.round(r.bottom - zero)).filter((b) => b <= room);
-  const height = bottoms.length ? Math.min(room, Math.max(...bottoms) + pad) : room;
+  const bottoms = parts.map((r) => Math.round(r.bottom - zero - from)).filter((b) => b > 0 && b <= room);
+  const last = Math.max(...bottoms);
+  const next = Math.min(...parts.map((r) => Math.round(r.top - zero - from)).filter((t) => t >= last));
+  const height = bottoms.length ? Math.min(room, last + Math.min(pad, next - last)) : room;
   const end = inner.scrollHeight - tailNow - height;
   if (pad && !parts.some((r) => r.top - zero < end && r.bottom - zero > end)) return { height, tail: 0 };
   const tops = parts.map((r) => Math.round(r.top - zero)).filter((t) => t >= end);
@@ -132,6 +135,15 @@ export function fitField({ free, words, buttons, title, margin, border, inset, t
     if (left >= 3 * tight) return { title: head > 0, inset: Math.floor(left / 3), margin: 0, scroll: false };
   }
   return { title: false, inset: tight, margin: 0, scroll: true };
+}
+
+// Where a popup with a field that scrolls opens, for a view of the height room: at the top, or just far enough down that
+// the field and the reason under it are whole in view. The inset over the field scrolls away too, so the field is whole for
+// as long as the view is as tall as it. When both do not fit, the field is at the top.
+function opensAt(words, inset, room) {
+  const field = words.querySelector("[role=textbox]");
+  const top = field ? field.getBoundingClientRect().top - words.getBoundingClientRect().top : 0;
+  return Math.max(0, Math.min(inset + top, inset + words.offsetHeight - room));
 }
 
 const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
@@ -160,16 +172,14 @@ export function InputPopup({ title, children, actions, under, keyboard = 0, expa
   useLayoutEffect(() => {
     if (!cut) return;
     const el = content.current;
-    const field = short && el.querySelector("[role=textbox]");
-    const past = field ? Math.min(field.offsetTop - words.current.offsetTop, words.current.offsetHeight + 2 * stand.inset - cut.height) : 0;
-    el.scrollTop = scrollTo ?? Math.max(0, past);
+    el.scrollTop = scrollTo ?? cut.from;
     setAt({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight });
   }, [cut, scrollTo, stacked]);
   useLayoutEffect(() => {
     if (!short) return;
     const el = area.current;
     setStand(fitField({ free: el.clientHeight, words: words.current.offsetHeight, buttons: buttons.current.offsetHeight, title: px(el, "--tasty-android-popup-title-height"),
-      margin: px(el, "--tasty-android-popup-margin"), border: px(el, "--tasty-border-width"), inset: px(el, "--tasty-android-popup-padding-x"), tight: px(el, "--tasty-space-sm") }));
+      margin: px(el, "--tasty-android-popup-margin"), border: px(el, "--tasty-border-width"), inset: px(el, "--tasty-android-popup-padding-x"), tight: px(el, "--tasty-space-xs") }));
   }, [short, keyboard, stacked]);
   useLayoutEffect(() => {
     if (short && !stand) return;
@@ -180,8 +190,9 @@ export function InputPopup({ title, children, actions, under, keyboard = 0, expa
     if (expanded && need > free) setGrow(need);
     if (scroll) {
       const tail = cut ? cut.tail : 0;
-      const next = need > free ? wholeParts(inner, inner.scrollHeight - tail - (need - free), tail, stand ? stand.inset : 0) : null;
-      setCut(next);
+      const room = inner.scrollHeight - tail - (need - free);
+      const from = stand ? opensAt(words.current, stand.inset, room) : 0;
+      setCut(need > free ? { ...wholeParts(inner, room, tail, stand ? stand.inset : 0, from), from } : null);
     }
   // The lane narrows the words, so the popup is measured once more when the lane comes or goes, and not after that.
   }, [keyboard, expanded, stacked, stand, cut !== null]);

@@ -258,7 +258,7 @@ export function BarsSection() {
             <Cluster label="Five Easy controls buttons, three slots: …, the last of them, and the workspace list button"><BayScreen height={240} setup={LIST} buttons={FIVE} /></Cluster>
             <Cluster label="Two panes on a phone: one slot, so both are under …"><BayScreen height={240} setup={LIST} panes={2} /></Cluster>
             <Cluster label="That … tapped: the workspaces are one row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />}><MoreRows buttons={[firstButton(), listButton()]} /></OverBars></Cluster>
-            <Cluster label="That row tapped: the list in its place, under the back row"><OverBars under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("workspace_list") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></Cluster>
+            <Cluster label="That row tapped: the list in its place, under the back row"><OverBars label={EN.z("workspace_list")} under={<BayScreen setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("workspace_list") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></Cluster>
           </Stage>
           <Stage eager variant="column" style={column}>
             {["en", "ja", "ko", "zh-Hans"].map((lang) => <Cluster key={lang} label={`The two rows with like names under …: ${{ en: "English", ja: "Japanese", ko: "Korean", "zh-Hans": "Simplified Chinese" }[lang]}`}><MoreIn w={words(lang)} /></Cluster>)}

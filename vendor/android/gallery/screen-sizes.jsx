@@ -144,10 +144,10 @@ export function LayoutPage({ l = PORTRAIT_L, used = [PHONE_SIZE], now = PHONE_SI
 }
 
 // The popup that changes a name. state: "open", "typed", "empty" or "long". short: a phone 411 dp high on its side with the
-// keyboard open, which leaves 126 dp, as the app draws it there. scrollTo: in px.
+// keyboard open, which leaves about 122 dp, as the app draws it there. scrollTo: in px.
 function RenameLayout({ state = "open", short = false, scrollTo, w = EN }) {
   const wrong = state === "empty" || state === "long";
-  const frame = short ? { short, scrollTo, width: BIG_LAND.width, height: 387, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT };
+  const frame = short ? { short, scrollTo, width: BIG_LAND.width, height: 383, keyboard: 261 } : { keyboard: KEYBOARD_PORTRAIT };
   const value = state === "open" ? nameOf(LANDSCAPE_L, w) : state === "typed" ? "Desk" : state === "empty" ? "" : "Landscape layout for the big desk";
   return (
     <OverPage lang={w.lang} title={w.z("layout_rename")} {...frame} page={<LayoutPage l={LANDSCAPE_L} used={[LAND]} pressed="name" w={w} />}
