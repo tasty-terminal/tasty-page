@@ -20,7 +20,7 @@ import { OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx
 import { LANGS } from "./remote-languages.jsx";
 import { TastyMenuWithRemote } from "./remote-page.jsx";
 import { ActionPage, ConflictPopup, GroupPage, KeysPage, LeavePopup, PreviewPage, RecordPopup, words } from "./keybindings.jsx";
-import { TransferPage, TransferPreview } from "./settings-transfer.jsx";
+import { ExportPage, ImportPage, TransferPage } from "./settings-transfer.jsx";
 
 const NAME = Object.fromEntries(LANGUAGE_NAMES);
 const EN = words();
@@ -116,7 +116,8 @@ function Frames({ lang }) {
       <LeavePopup w={w} />
       <Phone lang={lang}><PreviewPage title={w.t("keybind_preset_title", "Windows/Linux")} w={w} /></Phone>
       <Phone lang={lang}><TransferPage w={w} /></Phone>
-      <Phone lang={lang}><TransferPreview w={w} /></Phone>
+      <Phone lang={lang}><ExportPage w={w} /></Phone>
+      <Phone lang={lang}><ImportPage w={w} /></Phone>
       <Phone lang={lang}><AccessibilityPage w={w} buttons={10} /></Phone>
     </>
   );
