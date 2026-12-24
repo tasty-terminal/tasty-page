@@ -276,6 +276,11 @@ export function LostValues({ s = WORK, way = "over", off = [], keys = 23, width,
     </OverPage>
   );
 }
+// A save found something else on the Hub. conflict: other contents in the slot; emptied: the slot is empty; both over the save page,
+// drawn again. checkBand: the same on another page, or the passphrase or the key changed too, so that nobody can tell whether an
+// earlier try was saved. from: the slot, where nothing else says which one it was.
+const emptied = (w) => <Band tone="warning" title={w.h("hub_emptied_title")} text={w.h("hub_emptied_body")} />;
+const checkBand = (w = EN, title = "hub_first_title", from) => <Band tone="warning" title={w.h(title)} text={w.h("hub_save_check")} detail={from && <Reason>{from}</Reason>} closable />;
 const conflict = (w) => <Band tone="warning" title={w.h("hub_conflict_title")} text={w.h("hub_conflict_body")} />;
 const Saving = ({ check = false, w = EN }) => (
   <PageFrame title={w.h("hub_save_title", 1)} sub="Work">
@@ -327,6 +332,9 @@ function Frames({ lang }) {
       <Phone lang={lang}><Unsure title={slotName(WORK, w)} w={w} /></Phone>
       <Phone lang={lang}><SavePage s={EMPTY} unset w={w} /></Phone>
       <Phone lang={lang}><SavePage way="new" lock={false} band={conflict(w)} w={w} /></Phone>
+      <Phone lang={lang}><SavePage s={{ ...EMPTY, n: 1 }} band={emptied(w)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage lock slots={SLOTS.map(locked)} band={checkBand(w, "hub_first_title", slotName(WORK, w))} w={w} /></Phone>
+      <Phone lang={lang}><TransferPage account={ACCOUNT} band={checkBand(w, "hub_emptied_title", slotName(EMPTY, w))} w={w} /></Phone>
       <Phone lang={lang}><SavePage w={w} /></Phone>
       <WayList w={w} />
       <LostValues way="new" w={w} />
@@ -452,7 +460,7 @@ export function SettingsHubSection() {
               [h("hub_save_here"), "A chevron to the page that picks what to save. On an empty slot it is the one button"],
               ["What is in it", "When it was last saved and from where, then every part with its own origin, as each may come from another platform. The rows are read, not tapped"],
               [h("hub_clear"), "Last, after a rule. Asks once. The slot's name goes too. Also on a slot this device cannot read, where the question says that first"],
-              ["How clearing ends", `Cleared, not cleared and nothing changed, another device was first, or not known. When the answer does not arrive the app asks the Hub: an empty slot that is one step newer was cleared. Only when that fails too does ${h("hub_unsure_title")} stand in place of the slot, with ${h("hub_check_again")}. When another device was first, nothing is cleared until the user asks again`],
+              ["How clearing ends", `Cleared, not cleared and nothing changed, another device was first, or not known. When the answer does not arrive the app asks the Hub: an empty slot that is one step newer was cleared. Only when that fails too does ${h("hub_unsure_title")} stand in place of the slot, with ${h("hub_check_again")}. When another device saved to it, nothing is cleared until the user asks again, and when the key changed the Hub page shows the latest state under ${h("hub_first_title")}. When this page is no longer open, Import and export says only ${h("hub_clear_failed", 1)}`],
               [h("hub_locked_title"), `${h("hub_enter")} opens the passphrase page, which leads to the recovery key. After it, this page shows the slot`],
               [h("hub_newer_title"), `Only the number and the time, as for a locked slot: the platform, the name and the parts are in what this version cannot read. The time stands first on this page, on the save page and in its question. Getting and overwriting need the update. ${h("hub_save_here")} saves with ${h("hub_way_new")} only, and asks first`],
               [h("hub_damaged_title"), "The same two buttons, and the time in the same three places. Nothing is taken from it"],
@@ -498,7 +506,7 @@ export function SettingsHubSection() {
               ["Off, in a newer key state", "Not refused. Turning the passphrase off makes a newer key state, so this is the ordinary page with the passphrase off (Account and slots)"],
               ["Off, in the same key state", "The key state is the same one this device remembers, but the passphrase is off in it. Turning it off always makes a newer key state, so this is not taken as the user's doing. An error band with no button and no question: nothing on this page accepts it. The words name the one way out: a passphrase set on another device makes a newer key state, which this one takes"],
               ["An answer that contradicts itself", `No key state, but slots that are encrypted, or slots in the other form than the key state says. The app cannot read such an answer: ${h("hub_unreadable_title")}, with ${w.r("btn_try_again")}, and not one of the pages here`],
-              ["While saving or getting", "The same check. Nothing is saved or applied, and the page where it was noticed gives way to the one drawn here. A passphrase turned off elsewhere while the user picks what to save is not refused: the slots were saved again there, so it is Another device was first in Saving to a slot, and the page has the usual warning that the slots are not encrypted"],
+              ["While saving or getting", "The same check. Nothing is saved or applied, and the page where it was noticed gives way to the one drawn here. A passphrase turned off elsewhere while the user picks what to save is not refused: the key state is newer, so it is The passphrase or the key changed in Saving to a slot, and the Hub page has the usual warning that the slots are not encrypted"],
             ]} />
         </Spec>
 
@@ -538,6 +546,9 @@ export function SettingsHubSection() {
             <View name="hub-save-name-long" label="A name over 32 characters"><SlotNamePopup state="long" /></View>
             <View name="hub-save-check" label="The answer did not arrive"><Phone><Saving check /></Phone></View>
             <View name="hub-save-unsure" label="Nobody can tell whether it was saved"><Phone><Unsure title={h("hub_save_title", 1)} /></Phone></View>
+            <View name="hub-save-emptied" label="The slot was cleared in the meantime, on another device or on the website: the page of an empty slot, with the same picks"><Phone><SavePage s={{ ...EMPTY, n: 1 }} band={emptied(w)} /></Phone></View>
+            <View name="hub-save-key-changed" label="The passphrase or the key changed in the meantime, or the first save met other data: the Hub page, locked when this device has no key now"><Phone><HubPage lock slots={SLOTS.map(locked)} band={checkBand(EN, "hub_first_title", slotName(WORK))} /></Phone></View>
+            <View name="hub-save-waits" label="The same three when the save page is no longer open"><Phone><TransferPage account={ACCOUNT} band={<>{checkBand(EN, "hub_first_title", slotName(WORK))}{checkBand(EN, "hub_emptied_title", slotName(EMPTY))}{checkBand(EN, "hub_conflict_title", slotName(PHONE_SLOT))}</>} /></Phone></View>
             <View name="hub-saved" label="Saved"><Phone><SlotPage s={PHONE_SLOT} band={done(h("hub_saved", 2))} /></Phone></View>
             <View name="hub-not-saved" label="Not saved"><Phone><SavePage band={<Band tone="error" text={h("hub_not_saved")} closable />} /></Phone></View>
             <View name="hub-saved-out" label="Saved, with a part and two icons left out and values changed"><Phone><SlotPage s={PARTLY_SAVED} band={outBand(h("hub_saved", 2), { parts: ["layouts"], icons: 2, changed: ["key_remote"] })} /></Phone></View>
@@ -555,8 +566,13 @@ export function SettingsHubSection() {
               ["Questions", `One at most, and it goes by where each part in the slot comes from. It opens when a picked part was last saved on another platform, or when parts go whole with ${h("hub_way_new")}. Each replaced part has a line: its platform and how many values are removed, ${h("hub_lost_none")}, or ${h("hub_lost_unknown")} when this version cannot read it. A slot this device cannot read at all, in a newer format or damaged, says when it was last saved and ${h("hub_lost_unseen")} An empty slot, and parts Android wrote itself, are saved without a question`],
               ["The first save", `An account with nothing saved has not settled whether the slots are locked. The row ${h("hub_pass")} opens the page that sets one and comes back here. Saving without it is saving without encryption, and the words say who can read it. No popup asks`],
               ["A part with no name here", "The name in the document, as on the import page"],
-              ["Another device was first", "Not a second question: the page is shown again with a band, the slot's new contents and the same choices. Save then asks about what the slot would lose now"],
-              ["Saving", `With ${w.r("btn_cancel")}. When the answer does not arrive the app asks the Hub, and that has no Cancel. Saved and not saved are only said when the Hub has shown it. When that fails too, ${h("hub_unsure_title")} and ${h("hub_check_again")}; nothing is sent again by itself`],
+              ["The slot read again", "When the Hub refuses a save, or no answer comes, the app reads the slot and the key state. First of all, anything older than this device remembers is refused (When the Hub's data is refused). Then the first of these that fits: the slot holds the very bytes that were sent, and it was saved; the key state is newer; the slot is empty; the slot holds something else. A slot that did not change was not saved to. Nothing is sent again by itself"],
+              ["Another device saved to it", "Not a second question: the page is shown again with a band, the slot's new contents and the same choices. Save then asks about what the slot would lose now"],
+              [h("hub_emptied_title"), "The page of an empty slot, with the same picks and name and no way to choose, as there is nothing to keep. The words name nobody, as a slot can be cleared on the website too. Save asks nothing"],
+              ["The passphrase or the key changed", `The slots were made again with a new key, so nothing tells whether an earlier try was saved. The save page gives way to the Hub page with the latest state, locked when this device has no key now, under ${h("hub_first_title")} The words ask to check the slot and do not say that it was not saved`],
+              ["The first save, refused or without an answer", `It makes the key state, so two devices can make it at once and end with the same numbers. It was saved only when the key state and all three slots are what was sent. Anything else there: as when the key changed, also when this slot is still empty. Refused, and no key state yet: made again from what was read, with nothing said, but when this device remembers one, ${h("hub_missing_title")}. No answer and no key state: ${h("hub_unsure_title")}`],
+              ["The page is no longer open", `Import and export has the title with ${h("hub_save_check")} and the slot's name under it, as that page does not show the slot`],
+              ["Saving", `With ${w.r("btn_cancel")}. When the answer does not arrive the app asks the Hub, and that has no Cancel. Saved and not saved are only said when the Hub has shown it. When that fails too, also after a refusal, ${h("hub_unsure_title")} and ${h("hub_check_again")}; nothing is sent again by itself`],
               ["Cannot be saved", "What is saved is put together before the question. A part with a value that cannot be saved is left out: it counts as not picked for what the slot loses, and the band after the save names it. When every picked part is left out, nothing is sent and the error band stands here"],
               ["Too large", `Over ${LIMIT} for the whole slot, with what stays in it. As on the export page: the band, and every row's size. When ${h("hub_way_over")} keeps parts in the slot, the band also says that they count and that ${h("hub_way_new")} leaves them out`],
               ["Width of the question", "Up to android-popup-wide-width, so that it stays short on a phone on its side"],
