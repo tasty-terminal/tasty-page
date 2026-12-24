@@ -233,7 +233,7 @@ export function EasyControlsSection() {
             rows={[
               ["Popup", "The list popup in the middle of the window over a scrim, as every Android menu. Its width, margin, rows and scrolling are the list popup's"],
               ["Top", "No title row: a menu the user made has no name to show but the one on its button. The first menu starts with its description, or with its rows when it has none"],
-              ["Description", "Body size, primary ink, inset as the rows, over a rule. It wraps to three lines and is cut at the end of the third; the menu's page shows it whole. It stays in view while the rows scroll, as a title does"],
+              ["Description", "Body size, primary ink, inset as the rows, over a rule. It wraps to three lines and is cut at the end of the third; the menu's page shows it whole. It stays in view while the rows scroll, as a title does, and is left out only when a row would not fit with it"],
               ["Opens a menu", "A chevron at the row's end. A tap opens that menu in the same popup, in the same place: the popup changes its rows and height and does not move to the side or stack"],
               ["Back row", "A menu opened from a row starts with a back row, one title row tall: the back glyph and the name of the row that opened it, semibold. The whole row is the target and goes one menu back. The system back does the same; a tap on the scrim closes every level"],
               ["Run", "A tap on a row that runs an action runs it and closes the popup, at any level"],

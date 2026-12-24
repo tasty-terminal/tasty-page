@@ -1,7 +1,12 @@
 // Android part: the list popup. Every menu on Android uses this one form: a list in the middle of the window over a
 // scrim, not a context menu at the finger as on the desktop. That covers a long press (the tab menu) and the logo
 // (the Tasty menu). An open on-screen keyboard stays open and is never pushed away: the popup centres in the window
-// area above it, and its rows scroll when that area is short.
+// area above it, and its rows scroll when that area is short. At least one whole row shows in any area that can hold one:
+// what stays above the rows gives way first, in the order fitRows has. The list opens at its top, or as far down as it
+// takes to show a row that can be picked: a heading or a row that is not available is never all there is to see. That is
+// settled again when the height of an open list changes, but only when no row that can be picked is left in view. In an area
+// too short for the popup's border, one row and the row under the list when there is one, and only there, the on-screen
+// keyboard closes.
 //
 // Whole rows only. Every item in the list is one row unit tall: an action row, a row in effect, a disabled row and a
 // group heading alike. A group rule is drawn on the top edge of the group's first row, inside it, so it adds no height.
@@ -89,7 +94,8 @@ function BackHead({ label, pressed, backLabel }) {
 }
 
 // The description of a menu the user made: the words above its rows. Body size, primary ink, wrapping to three lines
-// at most and cut at the end of the third. It stays in view while the rows scroll, as a title does.
+// at most and cut at the end of the third. It stays in view while the rows scroll, as a title does, and is left out when
+// the area would have no room for a row with it.
 export function MenuNote({ children }) {
   return (
     <div data-menu-note="" style={{ flex: "none", boxSizing: "border-box", padding: "var(--tasty-space-md) var(--tasty-android-popup-padding-x)", borderBottom: "var(--tasty-border-width) solid var(--tasty-menu-separator)",
@@ -108,13 +114,18 @@ export function ListPopupHeading({ label, rule }) {
   );
 }
 
-// How many whole rows fit. free: the height of the area the popup sits in. One rule for every size: the margin stays,
-// and the list shows the whole rows that fit, at least one. A cramped screen gets no special handling. The keyboard,
-// the window and the font scale are the user's choice, and the user changes them if the popup is too tight.
-// title: the height of what stays above the rows, the title row or the back row and the description.
-export function fitRows({ free, count, row, title, margin, border }) {
-  const rows = Math.floor((free - 2 * margin - 2 * border - title) / row);
-  return { margin, rows: Math.max(1, Math.min(rows, count)) };
+// How many whole rows fit, at least one. free: the height of the area the popup sits in. The keyboard, the window and the
+// font scale are the user's choice and stay as they are. When the title, the description and one row do not fit together,
+// these give way in turn, and only as far as that row needs: the description; then the margin over and under the popup;
+// then the title row or the back row. The row under the list never gives way. They come back as soon as the area has room for them.
+// title: the height of the title row or the back row. note: that of the description. foot: that of the row under the list.
+export function fitRows({ free, count, row, title, note = 0, foot = 0, margin, border }) {
+  const room = free - 2 * border - foot;
+  const rows = (above) => Math.floor((room - 2 * margin - above) / row);
+  if (rows(title + note) >= 1) return { margin, rows: Math.min(rows(title + note), count), title: true, note: true };
+  if (rows(title) >= 1) return { margin, rows: Math.min(rows(title), count), title: true, note: false };
+  const withTitle = room - title >= row;
+  return { margin: Math.max(0, Math.min(margin, Math.floor((room - (withTitle ? title : 0) - row) / 2))), rows: 1, title: withTitle, note: false };
 }
 
 // The scroll lane. above, below: rows lie that way. share: the part of the list in view. at: how far it is scrolled, 0 to 1.
@@ -147,7 +158,8 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 
 // The popup over a window. under is the app window's content, inert while the popup is open. keyboard is the height of
 // an open on-screen keyboard in px, or 0: the keyboard stays where it is, outside the scrim, and the popup centres in
-// what is left above it. scrollTo puts the list at a scroll position, for specimens that show a scrolled list.
+// what is left above it. scrollTo puts the list at a scroll position, for specimens that show a scrolled list; without it
+// the list stands where the app opens it.
 // expanded: for the gallery, show every row and let the frame grow instead of scrolling. onFit reports what the app
 // would show in the frame's real free height: { count, rows }. sub: a second line in the title row, inside its height,
 // for words that must stay in view while the rows scroll: what Back does in the Tasty menu that Back opened, or why a link's list
@@ -157,11 +169,13 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // foot: one row under the list that stays while the list scrolls. label: the list's content description when it has no title.
 // drop: the list drops down from a button in the tab bar instead of standing in the middle: { top, right }, the tab bar's
 // bottom edge and the room right of the tab bar, in px. It keeps the margin to the other edges.
-export function ListPopup({ title, label, sub, back, backLabel, note, children, under, keyboard = 0, scrollTo = 0, expanded = false, onFit, foot, drop }) {
+export function ListPopup({ title, label, sub, back, backLabel, note, children, under, keyboard = 0, scrollTo, expanded = false, onFit, foot, drop }) {
   const area = useRef(null);
   const body = useRef(null);
   const top = useRef(null);
+  const words = useRef(null);
   const last = useRef(null);
+  const placed = useRef(false);
   const [fit, setFit] = useState(null);
   const [grow, setGrow] = useState(0);
   const [pos, setPos] = useState({ top: 0, max: 0 });
@@ -169,22 +183,27 @@ export function ListPopup({ title, label, sub, back, backLabel, note, children, 
   useLayoutEffect(() => {
     const el = area.current;
     const count = body.current.querySelectorAll(":scope > [data-popup-item]").length;
-    const v = { row: px(el, "--tasty-android-popup-row-height"), title: (top.current ? top.current.offsetHeight : 0) + (last.current ? last.current.offsetHeight : 0), margin: px(el, "--tasty-android-popup-margin"),
+    const v = { row: px(el, "--tasty-android-popup-row-height"), title: top.current ? top.current.offsetHeight : 0, note: words.current ? words.current.offsetHeight : 0, foot: last.current ? last.current.offsetHeight : 0, margin: px(el, "--tasty-android-popup-margin"),
       border: px(el, "--tasty-border-width") };
     const over = drop ? drop.top + px(el, "--tasty-space-xs") - v.margin : 0;
     const real = fitRows({ free: el.clientHeight - over, count, ...v });
     if (onFit) onFit({ count, rows: real.rows });
     if (expanded) {
-      const need = v.title + count * v.row + 2 * v.border + 2 * v.margin + over;
+      const need = v.title + v.note + v.foot + count * v.row + 2 * v.border + 2 * v.margin + over;
       setGrow(Math.max(el.clientHeight, need));
-      setFit({ count, margin: v.margin, rows: count });
+      setFit({ count, margin: v.margin, rows: count, title: true, note: true });
     } else setFit({ count, ...real });
   }, [keyboard, expanded, note]);
 
   useLayoutEffect(() => {
     const el = body.current;
     if (!fit || !el) return;
-    el.scrollTop = scrollTo;
+    const row = px(el, "--tasty-android-popup-row-height");
+    const free = [...el.querySelectorAll(":scope > [data-popup-item]")].map((i) => i.getAttribute("role") === "menuitem" && !i.hasAttribute("aria-disabled"));
+    const from = Math.round(el.scrollTop / row);
+    if (scrollTo !== undefined) el.scrollTop = scrollTo;
+    else if (!placed.current || !free.slice(from, from + fit.rows).includes(true)) el.scrollTop = Math.max(0, free.indexOf(true) - fit.rows + 1) * row;
+    placed.current = true;
     setPos({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight });
   }, [fit, scrollTo]);
 
@@ -196,11 +215,11 @@ export function ListPopup({ title, label, sub, back, backLabel, note, children, 
         {/* Out of flow, so what lies under the scrim never sets the free height the popup is fitted to. */}
         <div data-audit-exempt="under-scrim" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>{under}</div>
         <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", display: "flex", alignItems: drop ? "flex-start" : "center", justifyContent: drop ? "flex-end" : "center",
-          padding: drop ? `calc(${drop.top}px + var(--tasty-space-xs)) calc(${drop.right}px + var(--tasty-android-popup-margin)) var(--tasty-android-popup-margin) var(--tasty-android-popup-margin)` : fit ? `${fit.margin}px` : "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
+          padding: drop ? `calc(${drop.top}px + var(--tasty-space-xs)) calc(${drop.right}px + var(--tasty-android-popup-margin)) var(--tasty-android-popup-margin) var(--tasty-android-popup-margin)` : fit ? `${fit.margin}px var(--tasty-android-popup-margin)` : "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
           <div role="menu" aria-label={title || label} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: drop ? "var(--tasty-shadow-popover)" : "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden", visibility: fit ? "visible" : "hidden" }}>
-            {(title || back || note) && (
+            {(title || back) && (!fit || fit.title) && (
               <div ref={top} style={{ flex: "none", display: "flex", flexDirection: "column" }}>
                 {title && (
                   <div style={{ flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 var(--tasty-android-popup-padding-x)",
@@ -210,9 +229,9 @@ export function ListPopup({ title, label, sub, back, backLabel, note, children, 
                   </div>
                 )}
                 {back && <BackHead label={back.label} pressed={back.pressed} backLabel={backLabel} />}
-                {note && <MenuNote>{note}</MenuNote>}
               </div>
             )}
+            {note && (!fit || fit.note) && <div ref={words} style={{ flex: "none" }}><MenuNote>{note}</MenuNote></div>}
             <div style={{ display: "flex", flex: "none" }}>
               <div ref={body} onScroll={onScroll} data-popup-list="" style={{ flex: 1, minWidth: 0, height: fit ? `calc(${fit.rows} * var(--tasty-android-popup-row-height))` : undefined, overflowY: "auto",
                 scrollbarWidth: "none", scrollSnapType: "y mandatory", display: "flex", flexDirection: "column" }}>{children}</div>

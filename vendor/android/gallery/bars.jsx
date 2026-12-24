@@ -271,6 +271,9 @@ export function BarsSection() {
               <Cluster label="Twelve workspaces in landscape: the rows scroll, New workspace stays. It opens with the one on screen in view"><WorkspaceList width={LANDSCAPE} height={SHORT} setup={LIST} names={MANY} current={6} scrollTo={4 * BAY.row} /></Cluster>
               <Cluster label="With the keyboard open: in the area above it"><WorkspaceList setup={LIST} names={MANY} keyboard={KEYBOARD_PORTRAIT} /></Cluster>
             </Stage>
+            <Views>
+              <View name="bay-list-more-short" label="Opened from … with 100 dp over the keyboard: the back row is left out, and one workspace and New workspace are there. Under 98 dp they do not both fit, and the keyboard closes" wide><OverBars height={312} keyboard={212} label={EN.z("bay_workspaces")} under={<BayScreen height={100} setup={LIST} panes={2} pressed={{ more: true }} />} back={{ label: EN.z("bay_workspaces") }} foot={newRow(null, EN)}>{workspaceRows(NAMES, 0)}</OverBars></View>
+            </Views>
           </div>
           <SpecTable head={["Part", "Rule"]}
             rows={[
@@ -279,7 +282,7 @@ export function BarsSection() {
               ["Place", "In the tab bar of the pane at the top right, next to the logo: the Easy controls buttons, this button, the logo. While a bar holds the logo, it is at the end of the tab bar. It never moves to a bar, where the workspaces have a widget of their own"],
               ["With Easy controls off, or on a bar", "It stands alone, with the same line on its left edge"],
               ["Slots", "It takes one of the slots the Easy controls buttons have, so the tabs keep their room. As the last button it goes under … last: only in a pane with a single slot, when there are other buttons too. Alone, it keeps that slot"],
-              ["Under …", "One row after the buttons' rows: the glyph, the name and a chevron. It opens the list in the same popup under a back row, as a menu does. The workspaces are not put among the rows of …"],
+              ["Under …", "One row after the buttons' rows: the glyph, the name and a chevron. It opens the list in the same popup under a back row, as a menu does, with the short area rules of every popup in the middle of the window (Popup menus, Values). The workspaces are not put among the rows of …"],
               ["The list", "Drops down: its top is space-xs under the tab bar, and its right edge android-popup-margin from the end of the tab bar. The list popup's width, rows, scrim and lane, with shadow-popover. No title, as it hangs from its button, which keeps its pressed ground"],
               ["The one on screen", "Semibold with a check, as in the Tasty menu. A tap on another row switches to it and closes the list; a tap on this one only closes it"],
               ["New workspace", "The last row, after a rule, with a plus. It stays in view while the rows scroll"],

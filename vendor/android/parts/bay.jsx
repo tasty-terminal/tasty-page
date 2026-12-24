@@ -251,7 +251,7 @@ function Picture({ box, screen, setup, buttons = 1, pad, label }) {
             {setup.list && <span style={{ flex: "none", width: px(22), height: px(12), background: v("accent-primary"), borderRadius: v("radius-sm") }} />}
             {!barOf(setup, "logo") && logo("l")}
           </span>
-          {setup.pad && pad && <span style={{ position: "absolute", boxSizing: "border-box", width: px(pad.width), height: px(pad.height), right: pad.right ? 0 : undefined, left: pad.right ? undefined : px(pad.x || 0), top: `calc(50% - ${px(pad.height / 2)})`, border: edge, background: v("bg-panel") }} />}
+          {setup.pad && pad && <span style={{ position: "absolute", boxSizing: "border-box", width: px(pad.width), height: px(pad.height), right: pad.right ? 0 : undefined, left: pad.right ? undefined : pad.x ? px(pad.x) : 0, top: `calc(${px(34)} + (100% - ${px(34)} - ${px(pad.height)}) * ${pad.y ?? 0.5})`, border: edge, background: v("bg-panel") }} />}
         </span>
         {bar("right")}
       </span>

@@ -187,6 +187,7 @@ export function PopupMenuSection() {
               {SCROLL_STATES.map(([to, label]) => (
                 <Cluster key={label} label={label}><Screen scroll width={PORTRAIT} height={TALL} keyboard={KEYBOARD_PORTRAIT} held="logo" title="Tasty" scrollTo={to}><TastyMenu workspaces={8} current={1} /></Screen></Cluster>
               ))}
+              <Cluster label="A phone on its side with the keyboard open: one row fits, and the list opens at the first workspace, as the heading cannot be picked"><Screen scroll width={LANDSCAPE} height={SHORT} keyboard={KEYBOARD_LANDSCAPE} tabs={4} held="logo" title="Tasty"><TastyMenu /></Screen></Cluster>
               <Cluster label="Every row fits: no lane"><Screen scroll width={PORTRAIT} height={TALL} keyboard={KEYBOARD_PORTRAIT}><TabMenu index={1} count={3} /></Screen></Cluster>
             </Stage>
             <Prose k="popupScrollNote" />
@@ -201,12 +202,13 @@ export function PopupMenuSection() {
               ["Which menus", "Every menu on Android: a long press on a tab, the logo, and Back over the workspace"],
               ["Opens", "Long press: when the long press is reached, with one haptic tick. The pressed target keeps its pressed ground while the popup is open. Logo: on tap. Back: at once, with no pressed target"],
               ["Where", "Middle of the app window area that is free, over a scrim. Never at the finger"],
-              ["On-screen keyboard", "Stays open and is not pushed away. The scrim stops at the keyboard, and the popup centres in the area above it"],
+              ["On-screen keyboard", "Stays open and is not pushed away, unless there is no room for a single row (Short area). The scrim stops at the keyboard, and the popup centres in the area above it"],
               ["Width", "android-popup-max-width, or the free width less two margins when that is narrower"],
               ["Height", "The title and a whole number of rows: as many as fit in the free height less two margins, at most all of them. The title stays and the rows scroll"],
               ["Whole rows", "Every list item is one row unit, the Workspaces heading included. A group rule sits on the top edge of its first row and adds no height. Scrolling comes to rest on row edges, so no row is ever shown in part"],
               ["Rows out of view", "A scroll lane at the right of the list, android-popup-lane-width wide: a chevron at each end, lit in text-secondary when rows lie that way and text-disabled at that end, and a thumb between them. Shown the whole time the list can scroll. The rows give up the lane width; nothing covers a row"],
-              ["Short area", "The same rules at every size, at least one whole row. Nothing special for a cramped screen: the keyboard, the window and the font scale are the user's, and the user changes them if the popup is too tight"],
+              ["Short area", "The same rules at every size, at least one whole row. The keyboard, the window and the font scale are the user's and stay as they are. When the title, the description and one row do not fit together, the description is left out; then the margin over and under the popup shrinks as far as that row needs; then the title row is left out. Each comes back when there is room. The other rows are reached by scrolling, with the lane. A row that stays under the list, such as New workspace, never gives way. When the popup's border, one row of the list and that row, when there is one, do not fit, the on-screen keyboard closes and the popup takes the room: under 50 dp, or under 98 dp with a row under the list. It does not open again by itself"],
+              ["Opens at", "The top of the list. When no row in view there can be picked, as with a heading or rows not available in a short area, it opens just far enough down to show the first one that can. Scrolling up reaches what is above. A list that opens with a certain row in view, such as the workspace on screen, keeps to that. When the height changes while the list is open, as the window turns or the keyboard opens, it stays where it is; only when no row that can be picked is left in view does it move as if it opened now"],
               ["Title", "What was pressed: the tab title, or Tasty for the logo and for Back. One line, ellipsis at the end. No close button. A second line in caption size only in the Tasty menu Back opened"],
               ["Rows", "Full popup width, one line each, ellipsis at the end. A rule separates groups. A heading names a group when its rows are names, such as Workspaces"],
               ["Row not available", "Shown in place in text-disabled and not tappable. Never hidden, so rows keep their place"],
