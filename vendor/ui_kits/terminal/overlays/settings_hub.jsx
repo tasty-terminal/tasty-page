@@ -22,24 +22,38 @@ export const PASSWORD_MIN = 10;
 export const RECOVERY_KEY = "0004-1061-050R-3GG2-8A1C-60T3-GF6";
 const gap = (lang) => (lang === "ja" || lang === "zh-Hans" ? "" : " "); // between two sentences
 const SECOND = { ...CAPTION, color: "var(--tasty-text-secondary)" };
-// The reason sentences of the Tasty Hub themes area: unreachable, server.
-export const hubReason = (r, lang) => ht("reason_" + r, lang);
+// unreachable, server: the reason sentences of the Tasty Hub themes area · busy: Tasty Hub answered 429, so it did nothing with the
+// request · memory: this computer could not give the memory the passphrase needs, before anything was sent
+export const hubReason = (r, lang) => (["busy", "memory"].includes(r) ? sh : ht)("reason_" + r, lang);
 
 // ── Sign-in ────────────────────────────────────────────────────────────────
 // phase: "out" · "opening" · "waiting" · "openFailed" (still waiting, the address can be copied) · "expired"
-// result: the last try's end, on "out": canceled · denied · timeout. Canceling is no error, so it reads as information.
-export function SignIn({ lang = "en", phase = "out", result, onSignIn, onCancel, onOpenAgain, onCopy }) {
+// result: the last try's end, on "out". Canceling is no error, so it reads as information.
+//   canceled · denied · timeout
+//   sign_failed   approved, but Tasty got no sign-in for it, or the browser came back with another refusal. The browser page says failed
+//   port_failed   the address on this computer that the browser comes back to could not be opened, so no browser was opened
+//   unsure_other  only in UnsurePopup: approved with another account than the one the change was started with, and not taken
+// unsure: on "expired", the last change may have been made, so the words don't say that the slots didn't change
+// A sign-in the key store does not take is no failure: signed in, with HubHome's keystore={false}.
+const ENDED = { canceled: "info", denied: "warning", timeout: "warning", unsure_other: "warning", sign_failed: "danger", port_failed: "danger" };
+const SignInEnd = ({ lang, result }) => <div role="status"><StatusLine tone={ENDED[result]} small>{sh(result, lang)}</StatusLine></div>;
+const SignInWait = ({ lang, phase }) => (phase === "opening"
+  ? <Line style={{ minHeight: "var(--tasty-control-height)" }}><Working now>{sh("opening", lang)}</Working></Line>
+  : <>
+      {phase === "openFailed" && <Notice tone="warning" title={sh("open_failed", lang)}>{sh("open_failed_desc", lang)}</Notice>}
+      <Col gap="var(--tasty-space-xs)">
+        <Line role="status" style={{ ...BODY, color: "var(--tasty-text-primary)" }}><Working now>{sh("waiting", lang)}</Working></Line>
+        <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-md)" }}>{sh("waiting_desc", lang)}</p>
+      </Col>
+    </>);
+export function SignIn({ lang = "en", phase = "out", result, unsure = false, onSignIn, onCancel, onOpenAgain, onCopy }) {
   const start = <Button variant="primary" onClick={onSignIn}>{sh(phase === "expired" ? "sign_in_again" : "sign_in", lang)}</Button>;
-  if (phase === "opening") return <Line style={{ minHeight: "var(--tasty-control-height)" }}><Working now>{sh("opening", lang)}</Working></Line>;
+  if (phase === "opening") return <SignInWait lang={lang} phase={phase} />;
   if (phase === "waiting" || phase === "openFailed") {
     const failed = phase === "openFailed";
     return (
       <Col gap="var(--tasty-space-md)">
-        {failed && <Notice tone="warning" title={sh("open_failed", lang)}>{sh("open_failed_desc", lang)}</Notice>}
-        <Col gap="var(--tasty-space-xs)">
-          <Line role="status" style={{ ...BODY, color: "var(--tasty-text-primary)" }}><Working now>{sh("waiting", lang)}</Working></Line>
-          <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-md)" }}>{sh("waiting_desc", lang)}</p>
-        </Col>
+        <SignInWait lang={lang} phase={phase} />
         <Line style={{ flexWrap: "wrap" }}>
           {failed && <Button variant="primary" leadingIcon={<Icon name="copy" size="var(--tasty-icon-size-xs)" />} onClick={onCopy}>{sh("copy_address", lang)}</Button>}
           <Button variant="secondary" onClick={onOpenAgain}>{sh("open_again", lang)}</Button>
@@ -49,10 +63,10 @@ export function SignIn({ lang = "en", phase = "out", result, onSignIn, onCancel,
       </Col>
     );
   }
-  if (phase === "expired") return <Notice tone="warning" title={sh("expired", lang)} actions={start}>{sh("expired_desc", lang)}</Notice>;
+  if (phase === "expired") return <Notice tone="warning" title={sh("expired", lang)} actions={start}>{sh(unsure ? "expired_unsure" : "expired_desc", lang)}</Notice>;
   return (
     <Col gap="var(--tasty-space-md)">
-      {result && <div role="status"><StatusLine tone={result === "canceled" ? "info" : "warning"} small>{sh(result, lang)}</StatusLine></div>}
+      {result && <SignInEnd lang={lang} result={result} />}
       <Line gap="var(--tasty-space-md)" style={{ flexWrap: "wrap" }}>
         {start}
         <p style={{ ...MUTED, flex: "1 1 var(--tasty-measure-sm)", minWidth: 0 }}>{sh("sign_in_desc", lang)}</p>
@@ -118,7 +132,9 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //   { kind: "saved", leftOut, repaired, kept }   saved, but not all of it as it is here. kept: the slot already had one of leftOut
 //   { kind: "notSaved", cause, osError }         nothing was sent: none (every chosen section would be left out) · made (Tasty could
 //                                                not make the settings to save: not ready, the theme folder, another cause) ·
-//                                                asked (made, but Settings closed before a question about them was answered)
+//                                                asked (made, but Settings closed before a question about them was answered) ·
+//                                                busy · unreachable · server (it is certain that Tasty Hub did not save it. After a try that
+//                                                lost its answer nothing is certain, also with a 429 to the next one: saveUnsure)
 //   { kind: "saveUnsure" | "clearUnsure" | "getFailed", reason } · { kind: "tooLarge", size }
 //   { kind: "conflict" }                         the slot read again holds something else than what was sent. The words name nobody: it
 //                                                may be another device, or an earlier save from here that was not confirmed
@@ -130,7 +146,7 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //   { kind: "importFailed", cause, at, osError } · { kind: "notApplied", names }   the slot came, importing it ended like this.
 //                                                About this computer, so a sign-out leaves them, without n: the slot was that sign-in's
 // An import that may be half done, or cannot be undone, is never here: ResultNotice on Import / Export has it, for files and slots.
-const notSavedText = (cause, lang) => sh({ none: "save_none", asked: "save_not_asked" }[cause] ?? "save_not_made", lang);
+const notSavedText = (cause, lang) => (["busy", "unreachable", "server"].includes(cause) ? hubReason(cause, lang) : sh({ none: "save_none", asked: "save_not_asked" }[cause] ?? "save_not_made", lang));
 export function HubResult({ lang = "en", result: r, unread = false, onClose }) {
   const draw = (title, text, { tone, detail, slot = false } = {}) => (
     <Notice tone={tone} title={title} detail={detail} actions={<Button variant="secondary" size="sm" onClick={onClose}>{sh("unsure_close", lang)}</Button>}>
@@ -176,21 +192,25 @@ export function PasswordArea({ lang = "en", password = "off", onOpen = () => {} 
     </Col>
   );
 }
-// The typed name applies on Set name or Enter. An empty name is allowed.
+// The typed name applies on Set name or Enter. An empty name is allowed. Spaces at the ends are cut off without a word, before the
+// name is checked. Only spaces (Zs) are cut: trim() would also cut a tab or a line separator, which have to be told. DEVICE_BAD: what Tasty Hub does not take in a name: control characters, line and paragraph separators, and the
+// characters that change the text direction. They are not cut out silently, as most of them cannot be seen.
 export const DEVICE_MAX = 64;
+const DEVICE_BAD = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }) {
   const [v, setV] = React.useState(typed ?? device);
-  const long = [...v].length > DEVICE_MAX;
-  const same = v.trim() === device;
-  const set = () => { if (!long && !same) onSet(v.trim()); };
+  const name = v.replace(/^\p{Zs}+|\p{Zs}+$/gu, "");
+  const error = DEVICE_BAD.test(name) ? "device_bad_chars" : [...name].length > DEVICE_MAX ? "device_too_long" : null;
+  const same = name === device;
+  const set = () => { if (!error && !same) onSet(name); };
   return (
     <Col>
       <Head>{sh("device", lang)}</Head>
       <Line>
-        <Input block invalid={long} aria-label={sh("device", lang)} placeholder={sh("device_placeholder", lang)} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); set(); } }} style={{ maxWidth: "var(--tasty-field-width-xl)" }} />
-        <Button variant="secondary" disabled={long || same} onClick={set}>{sh("device_set", lang)}</Button>
+        <Input block invalid={!!error} aria-label={sh("device", lang)} placeholder={sh("device_placeholder", lang)} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); set(); } }} style={{ maxWidth: "var(--tasty-field-width-xl)" }} />
+        <Button variant="secondary" disabled={!!error || same} onClick={set}>{sh("device_set", lang)}</Button>
       </Line>
-      {long && <StatusLine tone="danger" small>{sh("device_too_long", lang)}</StatusLine>}
+      {error && <StatusLine tone="danger" small>{sh(error, lang)}</StatusLine>}
       <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-xl)" }}>{sh("device_desc", lang)}</p>
       <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-xl)" }}>{sh("device_sent", lang)}</p>
     </Col>
@@ -209,20 +229,47 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 //   "stale"    the key state is older than the one this computer remembers, ForgetPopup is the way on
 //   "missing"  this computer remembers the account, with a passphrase or without, and Tasty Hub has no saved data (no key state) for it: the
 //              same way on
+//   "keyNewer" the key state itself is in a newer format than this Tasty knows. Updating is the one way on: clearing would delete what
+//              a newer Tasty can still open
+//   "keyBad"   the key state is in a format this Tasty knows and still makes no sense. ResetPopup is offered next to Try again, as
+//              starting over needs only the key epoch, which a single slot's answer has too
+//              Both are the whole account's. One slot in a newer format or damaged is a row of "list" (SlotRow)
+// store: the saved sign-in is not read yet. "reading": the key store has not answered, which can take as long as its unlock window is
+//              open · "failed" ({ osError }): it is locked or refused. Then nobody knows whether this computer is signed in, so the page says
+//              neither. Not for a system without a key store, which is keystore={false}
 // A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
 // another device. This computer forgets the key and draws "list" with password "off", with no notice and no question.
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
 // message: a notice over the slots · clearing, getting: the slot being cleared (or several), or loaded for Get…
 // results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
 //          Signed out, only what an import did on this computer is left, first on the page
-export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
-  signOutLeft = false, signOutFailed, onCloseLeft, onSignOutAgain, onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
+export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
+  signOutLeft = false, signOutFailed, onCloseLeft, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
+  const left = signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>;
+  if (record)
+    return (
+      <SharePage lang={lang}>
+        {left}
+        <Notice tone={record.kind === "newer" ? "warning" : "danger"} title={sh("record_title", lang)} detail={record.osError}
+          actions={<><Button variant="secondary" size="sm" onClick={onReadRecord}>{ss("try_again", lang)}</Button>{record.kind === "bad" && <Button variant="ghost" size="sm" onClick={onDeleteRecord}>{sh("forget", lang)}</Button>}</>}>{sh({ newer: "record_newer_body", bad: "record_bad_body" }[record.kind] ?? "record_body", lang)}</Notice>
+      </SharePage>
+    );
+  if (store)
+    return (
+      <SharePage lang={lang}>
+        {store === "reading"
+          ? <CenterState natural variant="loading" title={sh("store_reading", lang)} />
+          : <Notice title={sh("store_title", lang)} detail={store.osError} actions={<Button variant="secondary" size="sm" onClick={onReadStore}>{ss("try_again", lang)}</Button>}>{sh("store_body", lang)}</Notice>}
+      </SharePage>
+    );
+  const unsaved = recordUnsaved && <Notice tone="warning" title={sh("record_unsaved_title", lang)} detail={recordUnsaved.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseRecord}>{sh("unsure_close", lang)}</Button>}>{sh(recordUnsaved.signIn ? "record_unsaved_sign_in" : "record_unsaved_body", lang)}</Notice>;
   const being = [].concat(clearing ?? []);
   const notices = results.map((r, i) => <HubResult key={i} lang={lang} result={r} unread={slotsView !== "list" || being.includes(r.n) || slots.some((s) => s.n === r.n && s.state === "older")} onClose={() => onCloseResult?.(r)} />);
   if (!signedIn)
     return (
       <SharePage lang={lang}>
-        {signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>}
+        {left}
+        {unsaved}
         {notices}
         <Col><p style={{ ...BODY, color: "var(--tasty-text-primary)" }}>{sh("intro", lang)}</p><p style={SECOND}>{sh("no_sync", lang)}</p></Col>
         <SignIn lang={lang} {...sign} />
@@ -232,6 +279,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@ex
   return (
     <SharePage lang={lang}>
       {signOutFailed && <Notice title={sh("sign_out_failed", lang)} detail={signOutFailed.osError} actions={<><Button variant="secondary" size="sm" onClick={onSignOutAgain}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button></>}>{sh("sign_out_failed_body", lang)}</Notice>}
+      {unsaved}
       <Col>
         <Head>{sh("account", lang)}</Head>
         <Line gap="var(--tasty-space-md)">
@@ -249,6 +297,8 @@ export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@ex
         {slotsView === "failed" && <CenterState natural variant="error" title={sh("load_failed", lang)} sub={hubReason(reason, lang)} action={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>} />}
         {slotsView === "refused" && <Notice title={sh("refused_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>}>{sh("refused_body", lang)}</Notice>}
         {["stale", "missing"].includes(slotsView) && <Notice tone="warning" title={sh(slotsView + "_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onForget}>{sh("forget", lang)}</Button></>}>{sh(slotsView + "_body", lang)}</Notice>}
+        {slotsView === "keyNewer" && <Notice tone="warning" title={sh("key_newer_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>}>{sh("key_newer_body", lang)}</Notice>}
+        {slotsView === "keyBad" && <Notice title={sh("key_bad_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onStartOver}>{sh("start_over", lang)}</Button></>}>{sh("key_bad_body", lang)}</Notice>}
         {slotsView === "list" && <div style={{ borderTop: RULE }}>{slots.map((s) => (being.includes(s.n)
           ? <div key={s.n} style={{ padding: "var(--tasty-space-md) 0", borderBottom: RULE }}><Line><span style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{sh("slot", lang, s.n)}</span><Working>{sh("clearing", lang)}</Working></Line></div>
           : <SlotRow key={s.n} slot={s} lang={lang} loading={getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
@@ -314,7 +364,7 @@ export const lossOf = (slot, selected, here = "linux") => slot.sections.filter((
   .map((id) => { const { platform } = sourceOf(slot, id); return { id, platform, n: 0, ...LOST[platform]?.[id] }; });
 // phase: "choose" · "saving" · "failed" (reason) · "tooLarge" (size) · "conflict" (diff: { added, changed, removed }) ·
 // "emptied" (the slot was cleared meanwhile, on another device or on the website: it is empty now, so there is nothing to choose or compare) ·
-// "notSaved" (cause: none or made, osError: nothing was sent) · "leftOut" (left: section ids that cannot be saved. With Start fresh
+// "notSaved" (cause: none or made, osError: nothing was sent; busy: Tasty Hub answered 429) · "leftOut" (left: section ids that cannot be saved. With Start fresh
 // the slot would lose its own ones, which After saving did not say, so nothing was sent and they are no longer in selected)
 // After a conflict slot is the latest one, and the same button saves again over it.
 export const NAME_MAX = 32;
@@ -432,6 +482,16 @@ export const ForgetPopup = ({ lang = "en", now = "encrypted", onCancel, onConfir
     <PopupText>{sh("forget_after", lang)}{now === "encrypted" && gap(lang) + sh("forget_after_pass", lang)}</PopupText>
   </SharePopup>
 );
+// The record file is damaged, so nothing in it is known: neither the account nor what Tasty Hub had. ForgetPopup is for a record that was read.
+// It signs out too, so busy is that of SignOutPopup, and HubHome's signOutLeft follows when Tasty Hub could not be told. failed: the key store did not let
+// a sign-in or the slot key be read or deleted. Its body doesn't say that the user is signed in, as SignOutPopup's does: without the record nobody can tell.
+export const DeleteRecordPopup = ({ lang = "en", busy = false, failed = false, osError, onCancel, onConfirm }) => (
+  <SharePopup lang={lang} tone="warning" title={sh("record_delete_title", lang)} left={busy && <Working>{sh("signing_out", lang)}</Working>} actions={<><Cancel lang={lang} first disabled={busy} onClick={onCancel} /><Button variant="danger" disabled={busy} onClick={onConfirm}>{failed && !busy ? ss("try_again", lang) : sh("record_delete_ok", lang)}</Button></>}>
+    {failed && !busy && <Notice title={sh("sign_out_failed", lang)} detail={osError}>{sh("record_delete_failed", lang)}</Notice>}
+    <PopupText>{sh("record_delete_body", lang)}</PopupText>
+    <StatusLine tone="warning" small>{sh("record_delete_risk", lang)}</StatusLine>
+  </SharePopup>
+);
 // readable: this computer has the key, so its settings can still be received before the slots are cleared
 export function ResetPopup({ lang = "en", acked = false, readable = false, busy, failed, onCancel, onConfirm }) {
   const [ok, setOk] = React.useState(acked);
@@ -450,21 +510,34 @@ export function ResetPopup({ lang = "en", acked = false, readable = false, busy,
 // Turning the passphrase on or off, changing it, a new recovery key, and clearing all slots are one commit each. Besides
 // done there are three ends:
 //   failed    it is certain that nothing was committed: ChangeFailed in the popup, what was typed is kept
-//   conflict  another device committed first: the popup closes, the page loads the latest state, ConflictNotice over the slots
+//   conflict  what is there is neither the earlier state nor what was sent: the popup closes, the page loads the latest state, ConflictNotice over the slots
 //   unsure    no answer, and reading the state back failed too: UnsurePopup until an answer comes
 // cleared: damaged slots were cleared before it, so not everything is as it was. Failed and conflict both say so
 const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name, lang)}>{sh(cleared ? "op_failed_cleared" : "op_failed_desc", lang, hubReason(reason, lang))}</Notice>;
 // unread: the latest state is not on the page, since the list did not load
-export const ConflictNotice = ({ lang = "en", cleared, unread }) => <Notice tone="warning" title={sh("op_conflict", lang)}>{sh((cleared ? "op_conflict_cleared" : "op_conflict") + (unread ? "_unread" : cleared ? "" : "_desc"), lang)}</Notice>;
+// unsure: a try had no answer whose result is certain, so what is there now may have come after a change of this computer that was
+// made. The words then don't say that it wasn't applied
+// same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
+export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same }) => <Notice tone="warning" title={sh(same ? "unsure_title" : "op_conflict", lang)}>{sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}</Notice>;
 // kind: "on" · "change" · "newKey" · "recover" · "off" · "reset". The first four made a recovery key. It is held, not shown
 // as done, and nothing but an answer closes the popup: made, RecoveryKeyPopup shows it; not made, it is dropped and the end
 // is failed or conflict. Closing Settings keeps the state, and the page opens on this popup again.
-export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = false, onAgain, onClose }) {
+// sign: the sign-in expired, so nothing can be checked before the same account signs in again, which happens in this popup.
+//   { phase: "expired" | "opening" | "waiting" | "openFailed", result }, as in SignIn. With busy: signed in, and being checked.
+export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = false, account = "mina@example.com", sign, onAgain, onClose, onSignIn, onCancelSignIn, onOpenAgain, onCopy }) {
   const holds = kind !== "off" && kind !== "reset";
+  const waits = Boolean(sign) && sign.phase !== "expired", failed = sign?.phase === "openFailed";
+  const close = !holds && <Button variant="ghost" disabled={busy} onClick={onClose}>{sh("unsure_close", lang)}</Button>;
+  const copy = (first) => <Button variant={first ? "primary" : "ghost"} data-first-focus={first ? "" : undefined} leadingIcon={first ? <Icon name="copy" size="var(--tasty-icon-size-xs)" /> : undefined} onClick={onCopy}>{sh("copy_address", lang)}</Button>;
+  const again = <Button variant="secondary" data-first-focus={failed ? undefined : ""} onClick={onOpenAgain}>{sh("open_again", lang)}</Button>;
   return (
     <SharePopup lang={lang} tone="warning" title={sh("unsure_title", lang)} left={busy && <Working>{sh("checking", lang)}</Working>}
-      actions={<>{!holds && <Button variant="ghost" disabled={busy} onClick={onClose}>{sh("unsure_close", lang)}</Button>}<Button variant="primary" data-first-focus="" disabled={busy} onClick={onAgain}>{sh("unsure_again", lang)}</Button></>}>
-      <PopupText>{sh("unsure_desc", lang, hubReason(reason, lang))} {sh("unsure_check", lang)}</PopupText>
+      actions={waits
+        ? <><Cancel lang={lang} first={sign.phase === "opening"} onClick={onCancelSignIn} />{sign.phase !== "opening" && (failed ? <>{again}{copy(true)}</> : <>{copy()}{again}</>)}</>
+        : <>{close}<Button variant="primary" data-first-focus="" disabled={busy} onClick={sign ? onSignIn : onAgain}>{sh(sign ? "sign_in_again" : "unsure_again", lang)}</Button></>}>
+      <PopupText>{sign ? sh("unsure_expired", lang, account) : <>{sh("unsure_desc", lang, hubReason(reason, lang))} {sh("unsure_check", lang)}</>}</PopupText>
+      {sign?.result && !waits && !busy && <SignInEnd lang={lang} result={sign.result} />}
+      {waits && <SignInWait lang={lang} phase={sign.phase} />}
       {holds && <Notice tone="warning">{sh(kind === "on" ? "unsure_key_first" : "unsure_key", lang)}</Notice>}
     </SharePopup>
   );
@@ -523,7 +596,8 @@ export function PasswordPopup({ lang = "en", kind, seed = {}, busy = false, wron
 }
 // changed: the key this computer remembers is of an older key state. Another device changed the passphrase or only made a
 // new recovery key, which this computer cannot tell apart, so it asks for the one in use
-export function EnterPopup({ lang = "en", seed = "", changed = false, busy = false, wrong = false, onCancel, onConfirm = () => {}, onForgot }) {
+// failed: "memory", the passphrase could not be tried. It says nothing about whether it is right, so what was typed stays and is not marked
+export function EnterPopup({ lang = "en", seed = "", changed = false, busy = false, wrong = false, failed, onCancel, onConfirm = () => {}, onForgot }) {
   const [v, setV] = React.useState(seed);
   const [seen, setSeen] = React.useState(false);
   const bad = wrong && !seen;
@@ -532,6 +606,7 @@ export function EnterPopup({ lang = "en", seed = "", changed = false, busy = fal
     <SharePopup lang={lang} title={sh("enter_title", lang)} onEnter={go} left={busy ? <Working>{sh("checking", lang)}</Working> : <Button variant="ghost" onClick={onForgot}>{sh("forgot", lang)}</Button>}
       actions={<><Cancel lang={lang} disabled={busy} onClick={onCancel} /><Button variant="primary" disabled={busy || !v} onClick={go}>{sh("enter_confirm", lang)}</Button></>}>
       {changed && <Notice tone="info">{sh("enter_changed", lang)}</Notice>}
+      {failed && !busy && <Notice>{hubReason(failed, lang)}</Notice>}
       <Field label={sh("password", lang)} hint={sh("enter_desc", lang)} error={bad && sh("pw_wrong", lang)}>
         <Secret lang={lang} data-first-focus="" aria-label={sh("password", lang)} value={v} invalid={bad} disabled={busy} onChange={(e) => { setV(e.target.value); setSeen(true); }} /></Field>
     </SharePopup>
