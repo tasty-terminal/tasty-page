@@ -152,20 +152,24 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 }
 
 // signedIn: false draws the sign-in (sign: SignIn's props), and the device name when one is set, since signing in sends it.
+// signOutLeft: signed out here, but Tasty Hub could not be told to end the connection. A notice over the page, until it is
+//              closed, Sign in… is pressed or Settings closes. Never after Tasty Hub answered 200, also for a connection that was already gone.
 // slotsView: "loading" · "list" · "failed" (reason)
 //   "refused"  the key state this computer remembers as on, but not encrypted. Turning the passphrase off always makes a newer state, so this is
 //              never the user's doing, and nothing accepts it
 //   "stale"    the key state is older than the one this computer remembers, ForgetPopup is the way on
-//   "missing"  this computer remembers a key state and Tasty Hub has none: the same way on
+//   "missing"  this computer remembers the account, with a passphrase or without, and Tasty Hub has no saved data (no key state) for it: the
+//              same way on
 // A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
 // another device. This computer forgets the key and draws "list" with password "off", with no notice and no question.
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
 // message: a notice over the slots · clearing: the slot being cleared
 export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, message,
-  onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
+  signOutLeft = false, onCloseLeft, onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
   if (!signedIn)
     return (
       <SharePage lang={lang}>
+        {signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>}
         <Col><p style={{ ...BODY, color: "var(--tasty-text-primary)" }}>{sh("intro", lang)}</p><p style={SECOND}>{sh("no_sync", lang)}</p></Col>
         <SignIn lang={lang} {...sign} />
         {device !== "" && <DeviceArea key={device} lang={lang} device={device} onSet={onDevice} />}
@@ -348,7 +352,7 @@ export const DamagedSlotsPopup = ({ lang = "en", slots, busy = false, failed, on
 );
 // Deletes what this computer remembers of the account (whether the passphrase was on, how new the key state and the slots
 // were, the key), so that it goes on like a computer that never saw the account.
-// now: the state Tasty Hub has: "encrypted" · "plain" · "none" (no key state: nothing is saved, and a passphrase is turned on before the next save)
+// now: the state Tasty Hub has: "encrypted" · "plain" · "none" (no saved data and no key state, and a passphrase is turned on before the next save)
 export const ForgetPopup = ({ lang = "en", now = "encrypted", onCancel, onConfirm }) => (
   <SharePopup lang={lang} tone="warning" title={sh("forget_title", lang)} actions={<><Cancel lang={lang} first onClick={onCancel} /><Button variant="danger" onClick={onConfirm}>{sh("forget_ok", lang)}</Button></>}>
     <PopupText>{sh(now === "none" ? "forget_body_none" : "forget_body", lang)}</PopupText>
