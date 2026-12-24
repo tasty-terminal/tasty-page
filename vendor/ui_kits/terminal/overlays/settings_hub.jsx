@@ -226,9 +226,10 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // signOutLeft: signed out here, but Tasty Hub could not be told to end the connection. A notice over the page, until it is
 //              closed, Sign in… is pressed or Settings closes. When Settings closed before the answer, it waits for the next time
 //              the page is drawn. Never after Tasty Hub answered 200, also for a connection that was already gone.
-// signOutItems: { osError }. Signed out, but the sign-in was in memory only and the key store can't be used, so what an earlier one
+// signOutItems: { osError, keyOnly }. Signed out, but the sign-in was in memory only and the key store can't be used, so what an earlier one
 //              saved there may be left. A notice under signOutLeft's, each with its own Close, and gone in the same ways, or
-//              once the items are deleted.
+//              once the items are deleted. An earlier sign-in has a connection of its own that this sign-out did not end, so the words
+//              point to the website; with keyOnly, only a slot key may be left and nothing is said about a connection.
 // signOutFailed: { osError }. Settings closed at once after Sign out, and the system key store kept the sign-in or the slot key:
 //              still signed in, so the signed-in page starts with it, until it is closed or Try again opens the popup at work.
 // slotsView: "loading" · "list" · "failed" (reason)
@@ -256,7 +257,7 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
   signOutLeft = false, signOutItems, signOutFailed, onCloseLeft, onCloseItems, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
   const left = signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>;
-  const items = signOutItems && <Notice tone="warning" title={sh("sign_out_items_title", lang)} detail={signOutItems.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseItems}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_items_body", lang)}</Notice>;
+  const items = signOutItems && <Notice tone="warning" title={sh("sign_out_items_title", lang)} detail={signOutItems.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseItems}>{sh("unsure_close", lang)}</Button>}>{sh(signOutItems.keyOnly ? "sign_out_items_body_key" : "sign_out_items_body", lang)}</Notice>;
   if (record)
     return (
       <SharePage lang={lang}>
