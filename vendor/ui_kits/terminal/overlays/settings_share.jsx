@@ -10,6 +10,7 @@
 // Copy: settings_share_copy.js. Default file name: tasty-settings-<YYYY-MM-DD>.toml.
 import React from "react";
 import { Button, CenterState, Icon } from "../../../components/index.js";
+import { sh } from "./settings_hub_copy.js";
 import { ss } from "./settings_share_copy.js";
 import { useSettled } from "./settings_draft.jsx";
 import { BODY, BUSY_DELAY_MS, BusyDelay, CAPTION, Col, Line, MONO, MUTED, Notice, RULE, SHARE_SECTIONS, SectionPicker, SectionRow, SelectAll, SharePage, SharePicker, ShareScreen, UnsavedPopup, WindowLayer, Working, counted, listed, sectionNames } from "./settings_share_parts.jsx";
@@ -22,12 +23,13 @@ export const THEME_FOLDER = "~/.tasty/themes";
 //   import  write (a file could not be replaced, every change was undone) · locked (before anything was written) · themes ·
 //           busy (another import) · start (Tasty is starting, closing or has too much to write) · other ·
 //           changed (the list no longer held and Settings had closed, so there was no list to make again)
+//           With slots, changed speaks of the settings here only: what a slot held is in memory since the list was made.
 //           The sentences speak of this import only: the warning of an earlier one may stand over them.
 //   export  readonly · denied · space · start · themes · none (no chosen section could be exported) · other ·
 //           exists (a file nobody was asked about, and Settings had closed, so no picker could ask)
 const IMPORT_CAUSE = { write: "import_failed_desc", locked: "import_locked", themes: "import_themes", busy: "import_busy", start: "import_not_started", other: "import_other", changed: "import_changed" };
 const EXPORT_CAUSE = { start: "export_not_started", themes: "export_themes", none: "export_none" };
-export const importCause = (cause, lang, at) => ss(IMPORT_CAUSE[cause], lang, at);
+export const importCause = (cause, lang, at, slots = false) => (slots && cause === "changed" ? sh("import_changed", lang) : ss(IMPORT_CAUSE[cause], lang, at));
 export const exportCause = (cause, lang, at) => ss(EXPORT_CAUSE[cause] ?? "export_" + cause, lang, at);
 // The system's own words stand under the sentence, only for a cause that comes from the system.
 const FROM_SYSTEM = ["locked", "themes", "other"];
@@ -45,7 +47,10 @@ function ActionRow({ glyph, title, desc, action }) {
     </Line>
   );
 }
-// result. First the one about an import that may be half done, which a later result never replaces, then one for each direction:
+// result. First the one about an import that may be half done, which a later result never replaces. One computer can undo one import,
+// so there is one such notice and it stands here, also when the import came from a Tasty Hub slot. Then the ends of exports and of
+// imports, newest first in each. A new one never takes away one that was not seen. Those of the slots are on the Tasty Hub page
+// (HubResult):
 //   { kind: "importUnsure", osError }                 no Close: it stands until the import is undone or a later one succeeds
 //   { kind: "importDamaged" }                         it can't be undone, now or after a restart. Stands until Close
 //   { kind: "exportUnsure", path }                    the result was lost after Settings had closed: the file may be there
@@ -78,7 +83,7 @@ export function ResultNotice({ lang = "en", result: r, onClose }) {
 export function ShareHome({ lang = "en", results = [], reading = false, onClose, onExport, onImport }) {
   return (
     <SharePage lang={lang}>
-      {results.map((r) => <ResultNotice key={r.kind} lang={lang} result={r} onClose={onClose} />)}
+      {results.map((r, i) => <ResultNotice key={i} lang={lang} result={r} onClose={onClose} />)}
       <p style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{ss("intro", lang)}</p>
       <div style={{ borderTop: RULE }}>
         <ActionRow glyph="download" title={ss("export_title", lang)} desc={ss("export_desc", lang)}

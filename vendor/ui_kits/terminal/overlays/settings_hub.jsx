@@ -1,6 +1,7 @@
 // Tasty UI kit — Settings › General › Tasty Hub: three save slots, the sign-in and the Hub passphrase (2026-12-23).
 //   HubHome         the page: signed out, signing in, signed in
 //   SlotRow         one slot in every state
+//   HubResult       what the last save, clear or get left to say, over the slots
 //   SaveSlotScreen  save to a slot: what is in it, how to save, what will be in it, the sections
 //   ConfirmPopups   SignOut · ClearSlot · Loss · DamagedSlots · Forget · Reset
 //   passphrase popups PasswordPopup (on, change, newKey, off) · EnterPopup · RecoverPopup · UnsurePopup · RecoveryKeyPopup
@@ -12,9 +13,9 @@ import { Button, CenterState, Checkbox, Icon, Input, SecretInput, Tag } from "..
 import { ht } from "./hub_themes_copy.js";
 import { sh } from "./settings_hub_copy.js";
 import { ss } from "./settings_share_copy.js";
-import { ImportScreen, SHARE_ROWS, importedToast, useSettledAsk } from "./settings_share.jsx";
+import { ImportScreen, SHARE_ROWS, importCause, importedToast, useSettledAsk } from "./settings_share.jsx";
 import { StatusLine } from "./plugin_auth.jsx";
-import { BODY, BUSY_DELAY_MS, BusyDelay, CAPTION, Col, HEADING, Line, MONO, MUTED, Notice, ONE_LINE, PLATFORM, PopupText, RULE, SHARE_SECTIONS, SectionPicker, SharePage, SharePicker, SharePopup, ShareScreen, WindowLayer, Working, inOrder, sectionName, sectionNames } from "./settings_share_parts.jsx";
+import { BODY, BUSY_DELAY_MS, BusyDelay, CAPTION, Col, HEADING, Line, MONO, MUTED, Notice, ONE_LINE, PLATFORM, PopupText, RULE, SHARE_SECTIONS, SectionPicker, SharePage, SharePicker, SharePopup, ShareScreen, WindowLayer, Working, inOrder, listed, sectionName, sectionNames } from "./settings_share_parts.jsx";
 
 export const KEY_FILE = "tasty-hub-recovery-key.txt";
 export const PASSWORD_MIN = 10;
@@ -76,10 +77,13 @@ export function savedLine(slot, lang) {
   if (slot.state !== "saved") return sh("saved_at", lang, slot.at);
   return sh("saved_from", lang, slot.at, PLATFORM[slot.platform]) + (slot.device ? " · " + slot.device : "");
 }
-export function SlotRow({ slot, lang = "en", onSave, onGet, onClear, onUnlock, onForget }) {
+// loading: Get… was pressed and the slot is on its way. This row's buttons are disabled at once, and after the busy delay the line
+// takes the place of the one with the time, so neither the name nor the buttons move
+export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onClear, onUnlock, onForget }) {
   const s = slot.state;
   const known = s === "saved";
   const line = s === "empty" || s === "older" ? null : savedLine(slot, lang);
+  const saved = line && <span title={line} style={{ ...MUTED, ...ONE_LINE }}>{line}</span>;
   return (
     <Col gap="var(--tasty-space-xs)" data-hub-slot={slot.n} style={{ padding: "var(--tasty-space-md) 0", borderBottom: RULE }}>
       <Line gap="var(--tasty-space-md)">
@@ -92,12 +96,12 @@ export function SlotRow({ slot, lang = "en", onSave, onGet, onClear, onUnlock, o
               ? <span title={slot.name} style={{ ...BODY, ...ONE_LINE, fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{slot.name}</span>
               : <span style={{ ...BODY, color: "var(--tasty-text-muted)", fontStyle: "var(--tasty-font-style-absent)" }}>{sh("untitled", lang)}</span>)}
           </Line>
-          {line && <span title={line} style={{ ...MUTED, ...ONE_LINE }}>{line}</span>}
+          {loading ? <Working before={saved}>{sh("getting", lang)}</Working> : saved}
         </Col>
         <Line gap="var(--tasty-space-xs)" style={{ flex: "none" }}>
-          {s === "older" ? <Button variant="secondary" size="sm" onClick={onForget}>{sh("forget", lang)}</Button> : s === "locked" ? <Button variant="secondary" size="sm" onClick={onUnlock}>{sh("pw_enter", lang)}</Button> : <Button variant="secondary" size="sm" data-hub-action="save" onClick={onSave}>{sh("save_here", lang)}</Button>}
-          {known && <Button variant="secondary" size="sm" data-hub-action="get" onClick={onGet}>{sh("get", lang)}</Button>}
-          {s !== "empty" && s !== "older" && <Button variant="ghost" size="sm" onClick={onClear}>{sh("clear", lang)}</Button>}
+          {s === "older" ? <Button variant="secondary" size="sm" onClick={onForget}>{sh("forget", lang)}</Button> : s === "locked" ? <Button variant="secondary" size="sm" onClick={onUnlock}>{sh("pw_enter", lang)}</Button> : <Button variant="secondary" size="sm" data-hub-action="save" disabled={loading} onClick={onSave}>{sh("save_here", lang)}</Button>}
+          {known && <Button variant="secondary" size="sm" data-hub-action="get" disabled={loading} onClick={onGet}>{sh("get", lang)}</Button>}
+          {s !== "empty" && s !== "older" && <Button variant="ghost" size="sm" disabled={loading} onClick={onClear}>{sh("clear", lang)}</Button>}
         </Line>
       </Line>
       {known && <span style={SECOND}>{sectionNames(slot.sections, lang)}</span>}
@@ -107,6 +111,47 @@ export function SlotRow({ slot, lang = "en", onSave, onGet, onClear, onUnlock, o
       {s === "older" && <StatusLine tone="warning" small>{sh("slot_older", lang, slot.at)}</StatusLine>}
     </Col>
   );
+}
+
+// ── Results ────────────────────────────────────────────────────────────────
+// n, name: the slot. Its line stands under a title that does not have the number. The same kinds as a file's, in the words of slots.
+//   { kind: "saved", leftOut, repaired, kept }   saved, but not all of it as it is here. kept: the slot already had one of leftOut
+//   { kind: "notSaved", cause, osError }         nothing was sent: none (every chosen section would be left out) · made (Tasty could
+//                                                not make the settings to save: not ready, the theme folder, another cause) ·
+//                                                asked (made, but Settings closed before a question about them was answered)
+//   { kind: "saveUnsure" | "clearUnsure" | "getFailed", reason } · { kind: "tooLarge", size }
+//   { kind: "conflict" }                         another device saved to the slot first, known by reading the slot again
+//   { kind: "emptied" }                          the slot read again is empty: another device cleared it first
+//   { kind: "keyChanged" }                       another device changed the passphrase or the key first. An earlier try may have
+//                                                reached the slot, so the words don't say that nothing was saved
+//   { kind: "saveUnknown" }                      refused, and what is there now could not be read, so the cause is not known either
+// unread: the slot's latest contents are not on the page: the list did not load, or the slot is being cleared. Those four then say so.
+//   { kind: "importFailed", cause, at, osError } · { kind: "notApplied", names }   the slot came, importing it ended like this.
+//                                                About this computer, so a sign-out leaves them, without n: the slot was that sign-in's
+// An import that may be half done, or cannot be undone, is never here: ResultNotice on Import / Export has it, for files and slots.
+const notSavedText = (cause, lang) => sh({ none: "save_none", asked: "save_not_asked" }[cause] ?? "save_not_made", lang);
+export function HubResult({ lang = "en", result: r, unread = false, onClose }) {
+  const draw = (title, text, { tone, detail, slot = false } = {}) => (
+    <Notice tone={tone} title={title} detail={detail} actions={<Button variant="secondary" size="sm" onClick={onClose}>{sh("unsure_close", lang)}</Button>}>
+      <Col gap="var(--tasty-space-xs)">{slot && r.n && <span>{sh("slot", lang, r.n)}{r.name && " · " + r.name}</span>}<span>{text}</span></Col>
+    </Notice>
+  );
+  if (r.kind === "saved") {
+    const out = r.leftOut?.length > 0, changed = r.repaired?.length > 0;
+    const text = <>{out && sh("left_out_desc", lang, sectionNames(r.leftOut, lang)) + (r.kept ? gap(lang) + sh("left_out_kept", lang) : "")}{changed && <span style={out ? { display: "block", paddingTop: "var(--tasty-space-xs)" } : undefined}>{ss("repaired_desc", lang, sectionNames(r.repaired, lang))}</span>}</>;
+    return draw(sh(out ? "left_out" : "repaired", lang, r.n), text, { tone: out ? "warning" : "info" });
+  }
+  if (r.kind === "notSaved") return draw(sh("not_saved", lang, r.n), notSavedText(r.cause, lang), { detail: r.osError });
+  if (r.kind === "saveUnsure") return draw(sh("save_failed", lang), sh("save_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
+  if (r.kind === "conflict") return draw(sh("conflict", lang, r.n), sh(unread ? "conflict_unread" : "conflict_desc", lang), { tone: "warning" });
+  if (r.kind === "emptied") return draw(sh("emptied", lang, r.n), sh(unread ? "conflict_unread" : "conflict_desc", lang), { tone: "warning" });
+  if (r.kind === "saveUnknown") return draw(sh("save_failed", lang), sh(unread ? "save_check_unread" : "save_check", lang), { slot: true });
+  if (r.kind === "keyChanged") return draw(sh("op_conflict", lang), sh(unread ? "save_check_unread" : "save_check", lang), { tone: "warning", slot: true });
+  if (r.kind === "tooLarge") return draw(sh("too_large", lang), sh("too_large_desc", lang, r.size), { slot: true });
+  if (r.kind === "clearUnsure") return draw(sh("slot", lang, r.n), sh("clear_failed", lang, hubReason(r.reason, lang)));
+  if (r.kind === "getFailed") return draw(sh("get_failed", lang), sh("get_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
+  if (r.kind === "notApplied") return draw(ss("not_applied", lang), ss("not_applied_desc", lang, listed(r.names, lang)), { tone: "warning", slot: true });
+  return draw(ss("import_failed", lang), importCause(r.cause, lang, r.at, true), { detail: r.osError, slot: true });
 }
 
 // ── The page ───────────────────────────────────────────────────────────────
@@ -156,7 +201,7 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 //              closed, Sign in… is pressed or Settings closes. When Settings closed before the answer, it waits for the next time
 //              the page is drawn. Never after Tasty Hub answered 200, also for a connection that was already gone.
 // signOutFailed: { osError }. Settings closed at once after Sign out, and the system key store kept the sign-in or the slot key:
-//              still signed in, so the signed-in page starts with it, until it is closed or Try again signs out.
+//              still signed in, so the signed-in page starts with it, until it is closed or Try again opens the popup at work.
 // slotsView: "loading" · "list" · "failed" (reason)
 //   "refused"  the key state this computer remembers as on, but not encrypted. Turning the passphrase off always makes a newer state, so this is
 //              never the user's doing, and nothing accepts it
@@ -166,13 +211,18 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 // A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
 // another device. This computer forgets the key and draws "list" with password "off", with no notice and no question.
 // keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
-// message: a notice over the slots · clearing: the slot being cleared
-export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, message,
+// message: a notice over the slots · clearing, getting: the slot being cleared (or several), or loaded for Get…
+// results: HubResult's, over the slots. Saves and clears first, then gets, newest first in each. They stay as ShareHome's do.
+//          Signed out, only what an import did on this computer is left, first on the page
+export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@example.com", keystore = true, slotsView = "list", slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, message, results = [], onCloseResult,
   signOutLeft = false, signOutFailed, onCloseLeft, onSignOutAgain, onSignOut, onRefresh, onForget, onSlot = () => {}, onPassword, onDevice }) {
+  const being = [].concat(clearing ?? []);
+  const notices = results.map((r, i) => <HubResult key={i} lang={lang} result={r} unread={slotsView !== "list" || being.includes(r.n) || slots.some((s) => s.n === r.n && s.state === "older")} onClose={() => onCloseResult?.(r)} />);
   if (!signedIn)
     return (
       <SharePage lang={lang}>
         {signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>}
+        {notices}
         <Col><p style={{ ...BODY, color: "var(--tasty-text-primary)" }}>{sh("intro", lang)}</p><p style={SECOND}>{sh("no_sync", lang)}</p></Col>
         <SignIn lang={lang} {...sign} />
         {device !== "" && <DeviceArea key={device} lang={lang} device={device} onSet={onDevice} />}
@@ -193,13 +243,14 @@ export function HubHome({ lang = "en", signedIn = true, sign, account = "mina@ex
         <Head right={<Button variant="ghost" size="sm" disabled={slotsView === "loading"} onClick={onRefresh}>{sh("refresh", lang)}</Button>}>{sh("slots", lang)}</Head>
         <p style={MUTED}>{sh("no_sync", lang)}</p>
         {message}
+        {notices}
         {slotsView === "loading" && <CenterState natural variant="loading" title={sh("loading", lang)} />}
         {slotsView === "failed" && <CenterState natural variant="error" title={sh("load_failed", lang)} sub={hubReason(reason, lang)} action={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>} />}
         {slotsView === "refused" && <Notice title={sh("refused_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button>}>{sh("refused_body", lang)}</Notice>}
         {["stale", "missing"].includes(slotsView) && <Notice tone="warning" title={sh(slotsView + "_title", lang)} actions={<><Button variant="secondary" size="sm" onClick={onRefresh}>{ss("try_again", lang)}</Button><Button variant="ghost" size="sm" onClick={onForget}>{sh("forget", lang)}</Button></>}>{sh(slotsView + "_body", lang)}</Notice>}
-        {slotsView === "list" && <div style={{ borderTop: RULE }}>{slots.map((s) => (clearing === s.n
+        {slotsView === "list" && <div style={{ borderTop: RULE }}>{slots.map((s) => (being.includes(s.n)
           ? <div key={s.n} style={{ padding: "var(--tasty-space-md) 0", borderBottom: RULE }}><Line><span style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{sh("slot", lang, s.n)}</span><Working>{sh("clearing", lang)}</Working></Line></div>
-          : <SlotRow key={s.n} slot={s} lang={lang} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
+          : <SlotRow key={s.n} slot={s} lang={lang} loading={getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
       </Col>
       {/* The passphrase's state comes with the slots, so nothing is said about it before they are here. */}
       {slotsView === "list" && <PasswordArea lang={lang} password={password} onOpen={onPassword} />}
@@ -260,10 +311,13 @@ function ResultLines({ lang, now, selected, mode }) {
 export const sourceOf = (slot, id) => slot.from?.[id] ?? { platform: slot.platform, version: slot.version, at: slot.at };
 export const lossOf = (slot, selected, here = "linux") => slot.sections.filter((id) => selected.includes(id) && sourceOf(slot, id).platform !== here)
   .map((id) => { const { platform } = sourceOf(slot, id); return { id, platform, n: 0, ...LOST[platform]?.[id] }; });
-// phase: "choose" · "saving" · "failed" (reason) · "tooLarge" (size) · "conflict" (diff: { added, changed, removed })
+// phase: "choose" · "saving" · "failed" (reason) · "tooLarge" (size) · "conflict" (diff: { added, changed, removed }) ·
+// "emptied" (another device cleared the slot first: slot is empty now, so there is nothing to choose or compare) ·
+// "notSaved" (cause: none or made, osError: nothing was sent) · "leftOut" (left: section ids that cannot be saved. With Start fresh
+// the slot would lose its own ones, which After saving did not say, so nothing was sent and they are no longer in selected)
 // After a conflict slot is the latest one, and the same button saves again over it.
 export const NAME_MAX = 32;
-export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected = SHARE_SECTIONS, onSelected = () => {}, mode = "overwrite", onMode = () => {}, name = "", onName = () => {}, phase = "choose", reason = "unreachable", size = "4.6 MiB", diff, onBack, onSave, onRefresh }) {
+export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected = SHARE_SECTIONS, onSelected = () => {}, mode = "overwrite", onMode = () => {}, name = "", onName = () => {}, phase = "choose", reason = "unreachable", size = "4.6 MiB", diff, cause = "none", osError, left = [], onBack, onSave, onRefresh }) {
   const s = slot.state;
   const long = [...name].length > NAME_MAX;
   const saving = phase === "saving";
@@ -277,9 +331,12 @@ export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected 
       <Button variant="primary" size="sm" disabled={saving || long || !selected.length} title={selected.length ? undefined : ss("none_selected", lang)} onClick={onSave}>{sh("save_action", lang)}</Button>
     </>}>
       {phase === "failed" && <Notice title={sh("save_failed", lang)} actions={<Button variant="secondary" size="sm" onClick={onRefresh}>{sh("refresh", lang)}</Button>}>{sh("save_failed_desc", lang, hubReason(reason, lang))}</Notice>}
+      {phase === "notSaved" && <Notice title={sh("not_saved", lang, slot.n)} detail={osError}>{notSavedText(cause, lang)}</Notice>}
+      {phase === "leftOut" && <Notice tone="warning" title={ss("list_updated", lang)}>{sh("left_out_check", lang, sectionNames(left, lang))}</Notice>}
       {phase === "tooLarge" && <Notice title={sh("too_large", lang)}>{sh("too_large_desc", lang, size)}{keeps && gap(lang) + sh("too_large_kept", lang)}</Notice>}
       {phase === "conflict" && <Notice tone="warning" title={sh("conflict", lang, slot.n)}>
         {sh("conflict_desc", lang)}{lines && lines.map((k) => <span key={k} style={{ display: "block" }}>{sh("conflict_" + k, lang, sectionNames(diff[k], lang))}</span>)}</Notice>}
+      {phase === "emptied" && <Notice tone="warning" title={sh("emptied", lang, slot.n)}>{sh("emptied_desc", lang)}</Notice>}
       {!encrypted && <StatusLine tone="warning" small>{sh("plain_warn", lang)}</StatusLine>}
       {s !== "empty" && (
         <Col gap="var(--tasty-space-xs)">
@@ -396,7 +453,8 @@ export function ResetPopup({ lang = "en", acked = false, readable = false, busy,
 //   unsure    no answer, and reading the state back failed too: UnsurePopup until an answer comes
 // cleared: damaged slots were cleared before it, so not everything is as it was. Failed and conflict both say so
 const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name, lang)}>{sh(cleared ? "op_failed_cleared" : "op_failed_desc", lang, hubReason(reason, lang))}</Notice>;
-export const ConflictNotice = ({ lang = "en", cleared }) => <Notice tone="warning" title={sh("op_conflict", lang)}>{sh(cleared ? "op_conflict_cleared" : "op_conflict_desc", lang)}</Notice>;
+// unread: the latest state is not on the page, since the list did not load
+export const ConflictNotice = ({ lang = "en", cleared, unread }) => <Notice tone="warning" title={sh("op_conflict", lang)}>{sh((cleared ? "op_conflict_cleared" : "op_conflict") + (unread ? "_unread" : cleared ? "" : "_desc"), lang)}</Notice>;
 // kind: "on" · "change" · "newKey" · "recover" · "off" · "reset". The first four made a recovery key. It is held, not shown
 // as done, and nothing but an answer closes the popup: made, RecoveryKeyPopup shows it; not made, it is dropped and the end
 // is failed or conflict. Closing Settings keeps the state, and the page opens on this popup again.
@@ -572,24 +630,33 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   const [slots, setSlots] = React.useState(SLOTS);
   const [password, setPassword] = React.useState("off");
   const [device, setDevice] = React.useState("");
-  const [clearing, setClearing] = React.useState(null);
+  const [clearing, setClearing] = React.useState([]);
+  const [getting, setGetting] = React.useState(null);
   const [screen, setScreen] = React.useState(null); // { kind: "save" | "get", slot }
   const [form, setForm] = React.useState({ selected: SHARE_SECTIONS, mode: "overwrite", name: "" });
   const [picked, setPicked] = React.useState(undefined);
   const [busy, setBusy] = React.useState(false);
   const [popup, setPopup] = React.useState(null); // { kind, ... }
   const [ask, asking] = useSettledAsk(lang, true);
-  const timer = React.useRef(0);
-  const later = (fn, ms = WAIT_MS) => { clearTimeout(timer.current); timer.current = setTimeout(fn, ms); };
-  React.useEffect(() => () => clearTimeout(timer.current), []);
-  const load = () => { setSlotsView("loading"); later(() => setSlotsView("list")); };
+  // One timer for each thing that can wait at the same time: the page or a popup, the slot on its way, every slot being cleared.
+  const timers = React.useRef({});
+  const stop = (name = "page") => clearTimeout(timers.current[name]);
+  const later = (fn, ms = WAIT_MS, name = "page") => { stop(name); timers.current[name] = setTimeout(fn, ms); };
+  const dropGet = () => { stop("get"); setGetting(null); };
+  // What still runs for the slots has no result after a sign-out.
+  const dropSlots = () => { Object.keys(timers.current).forEach(stop); setGetting(null); setClearing([]); setScreen(null); };
+  React.useEffect(() => () => Object.keys(timers.current).forEach(stop), []);
+  const load = () => { dropGet(); setSlotsView("loading"); later(() => setSlotsView("list")); };
   const wait = () => { setSign({ phase: "waiting" }); later(() => { setSignedIn(true); setSign({ phase: "out" }); onFlash(sh("signed_in", lang)); load(); }, BROWSER_MS); };
   const start = () => { setSign({ phase: "opening" }); later(wait); };
   const work = (fn) => { setBusy(true); later(() => { setBusy(false); fn(); }); };
   const close = () => { setPopup(null); setBusy(false); };
   const onSlot = (what, slot) => {
     if (what === "clear") setPopup({ kind: "clear", slot });
-    else ask(() => { setPicked(undefined); setForm({ selected: SHARE_SECTIONS, mode: "overwrite", name: slot.name || "" }); setScreen({ kind: what, slot }); });
+    else ask(() => {
+      const open = () => { dropGet(); setPicked(undefined); setForm({ selected: SHARE_SECTIONS, mode: "overwrite", name: slot.name || "" }); setScreen({ kind: what, slot }); };
+      if (what === "get") { setGetting(slot.n); later(open, WAIT_MS, "get"); } else open();
+    });
   };
   const save = () => { setPopup(null); work(() => {
     const { slot } = screen;
@@ -606,8 +673,8 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
     if (!popup) return null;
     const { kind } = popup;
     const shell = (el, onClose = busy ? null : close) => <WindowLayer key={kind} onClose={onClose}>{el}</WindowLayer>;
-    if (kind === "signOut") return shell(<SignOutPopup lang={lang} busy={busy} onCancel={close} onConfirm={() => { setSignedIn(false); work(close); }} />);
-    if (kind === "clear") return shell(<ClearSlotPopup lang={lang} slot={popup.slot} onCancel={close} onConfirm={() => { close(); setClearing(popup.slot.n); later(() => { setClearing(null); setSlots((l) => l.map((s) => (s.n === popup.slot.n ? { n: s.n, state: "empty" } : s))); onFlash(sh("cleared", lang, popup.slot.n)); }); }} />);
+    if (kind === "signOut") return shell(<SignOutPopup lang={lang} busy={busy} onCancel={close} onConfirm={() => { dropSlots(); setSignedIn(false); work(close); }} />);
+    if (kind === "clear") return shell(<ClearSlotPopup lang={lang} slot={popup.slot} onCancel={close} onConfirm={() => { const { n } = popup.slot; close(); setClearing((l) => [...l, n]); later(() => { setClearing((l) => l.filter((x) => x !== n)); setSlots((l) => l.map((s) => (s.n === n ? { n, state: "empty" } : s))); onFlash(sh("cleared", lang, n)); }, WAIT_MS, "clear" + n); }} />);
     if (kind === "loss") return shell(<LossPopup lang={lang} items={popup.items} onCancel={close} onConfirm={save} />);
     if (kind === "key") return shell(popup.picker
       ? <SharePicker mode="save" file={"~/Documents/" + KEY_FILE} title={sh("key_save", lang)} confirm="Save" onClose={() => setPopup({ ...popup, picker: false })} onPick={() => { setPopup({ ...popup, picker: false }); onFlash(sh("key_saved", lang, "~/Documents/" + KEY_FILE)); }} />
@@ -620,8 +687,8 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   const rows = screen?.kind === "get" ? slotRows(screen.slot) : [];
   return (
     <BusyDelay.Provider value={BUSY_DELAY_MS}><div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      {!screen && <HubHome lang={lang} signedIn={signedIn} slotsView={slotsView} slots={slots} password={password} device={device} clearing={clearing}
-        sign={{ ...sign, onSignIn: start, onCancel: () => { clearTimeout(timer.current); setSign({ phase: "out", result: "canceled" }); }, onOpenAgain: wait, onCopy: () => onFlash(sh("address_copied", lang)) }}
+      {!screen && <HubHome lang={lang} signedIn={signedIn} slotsView={slotsView} slots={slots} password={password} device={device} clearing={clearing} getting={getting}
+        sign={{ ...sign, onSignIn: start, onCancel: () => { stop(); setSign({ phase: "out", result: "canceled" }); }, onOpenAgain: wait, onCopy: () => onFlash(sh("address_copied", lang)) }}
         onSignOut={() => setPopup({ kind: "signOut" })} onRefresh={load} onSlot={onSlot} onPassword={(kind) => setPopup({ kind })} onDevice={(v) => { setDevice(v); onFlash(sh("device_saved", lang)); }} />}
       {screen?.kind === "save" && <SaveSlotScreen lang={lang} slot={screen.slot} encrypted={password === "on"} {...form} phase={busy ? "saving" : "choose"} onBack={busy ? undefined : () => setScreen(null)}
         onSelected={(selected) => setForm((f) => ({ ...f, selected }))} onMode={(mode) => setForm((f) => ({ ...f, mode }))} onName={(name) => setForm((f) => ({ ...f, name }))} onSave={askSave} />}

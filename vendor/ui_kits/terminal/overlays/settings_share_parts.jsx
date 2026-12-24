@@ -156,11 +156,12 @@ export const WindowToast = ({ still, variant = "success", children }) => (still 
 // pages use BUSY_DELAY_MS. now: a line that is the page's own text while it waits for the user, never delayed.
 export const BUSY_DELAY_MS = 200; // --tasty-motion-busy-delay
 export const BusyDelay = React.createContext(0);
-export function Working({ now = false, children }) {
+// before: what stands in this place until the line shows
+export function Working({ now = false, before = null, children }) {
   const ms = React.useContext(BusyDelay);
   const [shown, setShown] = React.useState(now || !ms);
   React.useEffect(() => { if (shown) return undefined; const t = setTimeout(() => setShown(true), ms); return () => clearTimeout(t); }, []);
-  return shown && <Line role="status" style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}><Spinner size="var(--tasty-icon-size-sm)" label={children} />{children}</Line>;
+  return !shown ? before : <Line role="status" style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}><Spinner size="var(--tasty-icon-size-sm)" label={children} />{children}</Line>;
 }
 
 // ── Popups inside the Settings window ──────────────────────────────────────
