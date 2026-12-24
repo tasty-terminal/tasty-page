@@ -96,7 +96,8 @@ export function PopupActions({ children, textScale = 1, onStack }) {
   );
 }
 
-// Where a popup too tall for its area may end and rest, so that no line of text and no button is ever cut. room: the height
+// Where a popup too tall for its area ends, so that no line of text, no field and no button is cut where it opens and at the
+// end of the scroll. The height stays as it is in between, where a part may be cut when no place near shows only whole ones. room: the height
 // left for the words and the buttons. height: the most whole lines and buttons that fit in it. tail: the empty room under
 // the last button that lets the end of the scroll rest on the top of a line or a button.
 // The field counts as one part. pad: room to keep under the last whole part, for a popup with a field, as far as the next
@@ -154,7 +155,7 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // the popup fits the frame's real free height: { fits }.
 // wide: the popup may be android-popup-wide-width wide, for three buttons that should stand in a row where the window
 // has the width. scroll: in an area too short for the popup, the words and the buttons scroll under the title as one, with
-// the scroll lane, and no line and no button is cut where they rest; scrollTo is where they stand, in px.
+// the scroll lane, and no line and no button is cut where it opens and at the end; scrollTo is where they stand, in px.
 // short: draw what the app does with a popup that has a field in the frame's real height (fitField). Without scrollTo it
 // stands where the app opens it: at the top, or just far enough down that the field and its reason are in view.
 export function InputPopup({ title, children, actions, under, keyboard = 0, expanded = false, onFit, wide = false, scroll: scrolls = false, short = false, scrollTo }) {
