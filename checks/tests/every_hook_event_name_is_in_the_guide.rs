@@ -23,8 +23,8 @@ fn tasty_root() -> PathBuf {
 
 /// 표시 함수의 문자열에서 콜론 앞 고정 이름을 추출한다.
 fn event_names(root: &Path) -> Vec<String> {
-    let src = std::fs::read_to_string(root.join("crates/tasty-hooks/src/lib.rs"))
-        .expect("tasty-hooks/src/lib.rs 를 읽지 못했다");
+    let src = std::fs::read_to_string(root.join("src/surface_hooks.rs"))
+        .expect("src/surface_hooks.rs 를 읽지 못했다");
     // HookBinding에도 같은 메서드가 있어 먼저 HookEvent의 impl 범위로 좁힌다.
     let impl_at = src
         .find("impl HookEvent {")
@@ -174,10 +174,10 @@ fn both_readers_answer_on_a_substituted_tree() {
     let probe = Scratch::new("hook-event-reader");
     let dir = probe.path();
 
-    let src = dir.join("crates/tasty-hooks/src");
+    let src = dir.join("src");
     std::fs::create_dir_all(&src).expect("합성 소스 트리를 만들지 못했다");
     std::fs::write(
-        src.join("lib.rs"),
+        src.join("surface_hooks.rs"),
         "impl HookBinding {\n    \
              fn to_display_string(&self) -> String {\n        \
                  \"decoy-alpha\".to_string()\n    \
@@ -193,7 +193,7 @@ fn both_readers_answer_on_a_substituted_tree() {
              }\n\
          }\n",
     )
-    .expect("합성 lib.rs 를 쓰지 못했다");
+    .expect("합성 surface_hooks.rs 를 쓰지 못했다");
 
     let names = event_names(dir);
     assert_eq!(
