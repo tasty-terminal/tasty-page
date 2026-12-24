@@ -11,7 +11,7 @@
 // more buttons than slots, the bar keeps the last slots − 1 buttons (the ones next to the logo) and puts a … button in
 // the first slot, which opens a menu of the buttons it stands for.
 //
-// The workspace list button is the last one in the same bar, next to the logo, where a screen size shows it. It is
+// The workspace list button is the last one in the same bar, next to the logo, where the layout shows it. It is
 // Tasty's own and not one of the user's buttons, but it takes a slot as they do, so it goes under … last of all.
 import React from "react";
 import { Icon } from "../../components/index.js";

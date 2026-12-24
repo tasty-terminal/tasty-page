@@ -8,6 +8,7 @@ import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { ListPopupRow } from "../parts/list-popup.jsx";
 import { GroupHeading, ListRow, RowValue } from "../parts/list-row.jsx";
+import { Mark } from "../parts/mark.jsx";
 import { PageFrame } from "../parts/page-frame.jsx";
 import { SWITCH_TOKENS } from "../parts/switch.jsx";
 import { LANGUAGE_NAMES, st } from "../strings/settings.js";
@@ -30,13 +31,14 @@ const name = (tag) => <span lang={tag}>{NAME[tag]}</span>;
 // The stored choice as the row and the list show it. stored: "system", one of the four tags, or any other stored value.
 const shown = (stored, t) => (stored === "system" ? t("settings_language_system") : NAME[stored] ? name(stored) : t("settings_language_missing", stored));
 
-// The Settings page: a row per page under it, then Import and export after a rule. pressed: a row's key.
-export function SettingsPage({ pressed, w = EN }) {
-  const row = (key, rule, name = w.t(key)) => <ListRow key={key} name={name} chevron rule={rule} pressed={pressed === key} />;
+// The Settings page: a row per page under it, then Import and export after a rule. pressed: a row's key. spare: how many
+// spare layouts there are; from 100 on, the Layout row has a warning mark.
+export function SettingsPage({ pressed, spare = 0, w = EN }) {
+  const row = (key, rule, name = w.t(key), end) => <ListRow key={key} name={name} chevron rule={rule} pressed={pressed === key} end={end} />;
   return (
     <PageFrame title={w.t("settings_title")}>
       {row("settings_general")}
-      {row("size_title", false, w.z("size_title"))}
+      {row("size_title", false, w.z("size_title"), spare >= 100 && <Mark tone="warning" pressed={pressed === "size_title"}>{w.z("layout_many_mark", spare)}</Mark>)}
       {row("settings_keys")}
       {row("settings_accessibility")}
       {row("settings_transfer", true)}
@@ -77,8 +79,8 @@ function LanguageList({ stored, using, pressed, w = EN, width, height }) {
   );
 }
 
-// Settings › Accessibility: what the buttons and the floating keys are, the same at every screen size. Whether they show is
-// set for each size, so the last row leads to Layout. buttons: how many buttons there are. keys: how many keys the
+// Settings › Accessibility: what the buttons and the floating keys are, the same in every layout. Whether they show is
+// set in each layout, so the last row leads to Layout. buttons: how many buttons there are. keys: how many keys the
 // pad has. pressed: "buttons", "layout" or "where".
 export function AccessibilityPage({ buttons = 1, keys = 6, pressed, w = EN }) {
   return (
@@ -150,7 +152,7 @@ export function SettingsSection() {
           <SpecTable head={["Part", "Shows", "Drawn with"]}
             rows={[
               ["Title row", `Back and ${st("settings_title")}, on one line. No action buttons and no More`, "Page frame, unchanged"],
-              ["Rows", `${st("settings_general")}, ${EN.z("size_title")}, ${st("settings_keys")}, ${st("settings_accessibility")}, then ${st("settings_transfer")} after a rule: it acts on the others, so it stands apart. Each row is a name and a chevron, one row unit, with no value and no glyph`, "List row with a chevron"],
+              ["Rows", `${st("settings_general")}, ${EN.z("size_title")}, ${st("settings_keys")}, ${st("settings_accessibility")}, then ${st("settings_transfer")} after a rule: it acts on the others, so it stands apart. Each row is a name and a chevron, one row unit, with no value and no glyph. The one thing that can stand before the chevron is a warning mark, while something on that page wants the user's attention: ${EN.z("size_title")} has one from 100 spare layouts on (Layout and screen sizes, Layout page)`, "List row with a chevron"],
               ["No headings", "The rows are pages, not settings, so the page has no group heading. A rule parts the rows that act on all settings from the pages of settings", ""],
               ["Tap", "Opens that page over Settings. Its back button and the system back return here", ""],
               ["New sizes", "None", ""],
@@ -207,8 +209,8 @@ export function SettingsSection() {
             rows={[
               [st("a11y_easy"), `A heading, and one row: ${st("a11y_buttons")}, with how many buttons there are at the end, then a chevron. Opens the Buttons page, drawn in the Easy controls buttons section`],
               [EN.p("pad_name"), `A heading, and one row: ${EN.p("pad_layout")}, with how many keys the pad has. Drawn in the Floating keys settings section`],
-              [EN.z("size_where"), `Last, after a rule. There is no switch on this page: whether the buttons and the floating keys show is set for each screen size. The row opens ${EN.z("size_title")}, and back returns here. Both pages above can be opened while nothing shows, so they can be set first`],
-              ["Every size", "What is on this page is the same at every screen size"],
+              [EN.z("size_where"), `Last, after a rule. There is no switch on this page: whether the buttons and the floating keys show is set in each layout. The row opens ${EN.z("size_title")}, and back returns here. Both pages above can be opened while nothing shows, so they can be set first`],
+              ["Every layout", "What is on this page is the same in every layout"],
             ]} />
           <SpecTable head={["Token", "Value", "Sets"]} mono={[0, 1]} rows={SWITCH_TOKENS.map(([n, , use]) => [n, <TokenValue name={n} />, use])} />
         </Spec>
@@ -220,7 +222,7 @@ export function SettingsSection() {
               ["Groups", "On a page whose title names its one subject, the rows start with no heading. A page with two subjects gives each a group heading, one row unit, with a rule above every heading after the first"],
               ["Row", "One row unit. The label at the start, cut at its end; what the setting is now at the end. No leading glyph: a list of many settings has no glyph for each, and the labels are read"],
               ["Pick one of several", "The value at the end. A tap opens a list popup titled with the row's label, with the check on the row in effect. This is the Language row"],
-              ["On or off", "A switch at the end of the row; the row is the target and a tap turns it at once. The switch only shows the state. This is Easy controls on a screen size's page"],
+              ["On or off", "A switch at the end of the row; the row is the target and a tap turns it at once. The switch only shows the state. This is Easy controls on a layout's page"],
               ["A number or a text", "The value at the end, in the mono face when it is a value the user types as it is. A tap opens an input popup titled with the row's label"],
               ["Opens a page", "A chevron at the end. When one value sums up the page, such as an action's first key or how many buttons there are, it stands before the chevron; otherwise none"],
               ["Opens the file picker", "No chevron and no value: the system picker is not a page. A detail line may say what the file holds"],

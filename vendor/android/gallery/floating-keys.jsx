@@ -136,7 +136,7 @@ export function FloatingKeysSection() {
               ["Its area", "The workspace under the top row's tab bar, between the bars on the screen's edges, inside the system bars and above an open on-screen keyboard. The bars, the tabs, the Easy controls buttons and the logo are never covered. It may cover a tab bar lower on the screen, when panes are split downwards"],
               ["Under the tab bar", "Attached to the top, the pad covers the 8 dp the bar's buttons reach below the bar, and takes the touches there. The buttons keep their drawn height"],
               ["First place", "The right edge, halfway down: near the thumb, and clear of the prompt at the top or the bottom"],
-              ["Remembered place", "For each screen size. Each axis is the edge the pad is attached to, or its distance from the area's left or top. It is kept when the app closes, and turning the pad off and on keeps it"],
+              ["Remembered place", "In the layout on screen, so every screen size with that layout has it. Each axis is the edge the pad is attached to, or its distance from the area's left or top. It is kept when the app closes, and turning the pad off and on keeps it"],
               ["Keyboard opens", "Attached to the bottom, it moves to the keyboard's edge. Otherwise it stays, and moves up only as far as it must to be whole. When the keyboard closes, it returns"],
               ["Moved while the keyboard is open", "The new place is the remembered one"],
               ["A size with no place of its own", "Where the window comes to a size that uses another size's settings, or is asked about, the pad takes the place of the settings on screen by the next rule"],

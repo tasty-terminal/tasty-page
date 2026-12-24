@@ -29,7 +29,7 @@ import { Icon } from "../../components/index.js";
 // Token, the canon token it reads, and what it sets.
 export const LIST_POPUP_TOKENS = [
   ["android-popup-max-width", "size-320", "Widest the popup gets. Narrower areas keep the side margin instead"],
-  ["android-popup-wide-width", "size-480", "Widest the new size popup gets, so its three buttons fit in a row where the window has the width"],
+  ["android-popup-wide-width", "size-480", "Widest a popup with a long text and a list gets, such as what a save removes, so it stays short where the window has the width"],
   ["android-popup-margin", "space-lg", "Space between the popup and the edge of the area it sits in, on every side"],
   ["android-popup-title-height", "size-48", "Title row, its rule included: the name of what was pressed"],
   ["android-popup-row-height", "size-48", "The row unit. Every list item is one unit; an action row is also its target"],
@@ -49,18 +49,20 @@ const glyphSlot = { flex: "none", display: "inline-flex", width: "var(--tasty-ic
 // workspace on screen. icon: a leading glyph, the icon of the button the row stands for. indent: keep the glyph's room
 // empty, so the label lines up with rows that have one. chevron: the row opens another menu in its place.
 // quiet: the row runs nothing and only closes the menu, such as Cancel, so its label is in secondary ink.
-// value: a word at the row's end, such as the bar a widget is on now.
+// value: a word at the row's end, such as the bar a widget is on now. lead: a node before the label at its own width,
+// such as the small picture of a layout.
 // label may be a React node; iconNode replaces the named glyph with one the user added.
-export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet, value }) {
+export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet, value, lead }) {
   const ink = disabled ? "var(--tasty-text-disabled)" : quiet ? "var(--tasty-text-secondary)" : "var(--tasty-text-primary)";
   return (
     <div role="menuitem" aria-disabled={disabled || undefined} aria-current={current || undefined} aria-haspopup={chevron ? "menu" : undefined} data-popup-item=""
       {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
-      style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-row-height)", display: "flex", alignItems: "center", gap: icon || iconNode || indent ? "var(--tasty-space-md)" : "var(--tasty-space-sm)",
+      style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-row-height)", display: "flex", alignItems: "center", gap: icon || iconNode || indent || lead ? "var(--tasty-space-md)" : "var(--tasty-space-sm)",
         padding: "0 var(--tasty-android-popup-padding-x)", fontSize: "var(--tasty-android-popup-font-size)", scrollSnapAlign: "start",
         color: ink, fontWeight: current ? "var(--tasty-font-weight-semibold)" : undefined,
         background: pressed && !disabled ? "var(--tasty-overlay-active)" : "transparent", ...(rule ? ruleAbove : null) }}>
       {thin && !rule && <span aria-hidden="true" style={{ position: "absolute", top: 0, left: "var(--tasty-android-popup-padding-x)", right: "var(--tasty-android-popup-padding-x)", height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />}
+      {lead}
       {(icon || iconNode) && <span style={{ ...glyphSlot, color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-text-secondary)" }}>{iconNode || <Icon name={icon} size="var(--tasty-icon-size-md)" />}</span>}
       {indent && !icon && !iconNode && <span aria-hidden="true" style={glyphSlot} />}
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>

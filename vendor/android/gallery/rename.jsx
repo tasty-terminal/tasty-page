@@ -8,7 +8,6 @@ import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
 import { KEYBOARD_LANDSCAPE, KEYBOARD_PORTRAIT, LANDSCAPE, SHORT, Screen, TALL, TabMenu } from "./popup-menu.jsx";
 import { LeavePopup, words } from "./keybindings.jsx";
-import { NewSize } from "./screen-sizes.jsx";
 import { PORTRAIT, Terminal, titles } from "./tab-bar.jsx";
 
 const NAME = titles(3)[1];
@@ -60,12 +59,12 @@ const COLORS = [
 const w = words();
 const SMALL = 320;
 
-// The buttons of the new size popup alone, as wide as a popup in a window of the given width leaves them.
+// The buttons of the Keybindings question alone, as wide as a popup in a window of the given width leaves them.
 function ButtonsAlone({ window, textScale }) {
   return (
     <div style={{ boxSizing: "border-box", flex: "none", width: `calc(${window}px - 2 * var(--tasty-android-popup-margin))`, padding: "var(--tasty-android-popup-padding-x)",
       background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", fontFamily: "var(--tasty-font-ui)" }}>
-      <PopupActions textScale={textScale}><PopupButton label={w.z("size_new_same")} /><PopupButton label={w.z("size_new_own")} /><PopupButton label={w.z("size_new_default")} primary /></PopupActions>
+      <PopupActions textScale={textScale}><PopupButton label={w.t("btn_discard")} /><PopupButton label={w.r("btn_cancel")} /><PopupButton label={w.z("layout_to_spare")} primary /></PopupActions>
     </div>
   );
 }
@@ -103,8 +102,7 @@ export function RenameSection() {
         </Spec>
         <Spec id="popup-buttons" title="Buttons that do not fit in a row">
           <Stage eager variant="column" style={column}>
-            <Cluster label={`A window ${SMALL} wide: the new size popup`}><NewSize z={{ name: "size_portrait_split", width: SMALL, height: 480 }} /></Cluster>
-            <Cluster label={`The same popup in a window ${LANDSCAPE} wide: all three fit in a row`}><NewSize /></Cluster>
+            <Cluster label={`A window ${SMALL} wide: three buttons fit in a row`}><LeavePopup width={SMALL} height={480} /></Cluster>
             <Cluster label="Three buttons in a window 240 wide"><LeavePopup width={240} height={420} /></Cluster>
             <Cluster label={`The buttons alone, ${SMALL} wide, the system's text at 200%: a label on two lines`}><ButtonsAlone window={SMALL} textScale={2} /></Cluster>
           </Stage>

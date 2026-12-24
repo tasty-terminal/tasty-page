@@ -1898,7 +1898,7 @@
   --tasty-android-tab-button-reach:   var(--tasty-space-sm); /* How far the + and logo targets reach below the bar, into the pane's own terminal */
   --tasty-android-tab-logo-size:      var(--tasty-size-20); /* Drawn logo mark inside its target */
   --tasty-android-popup-max-width:    var(--tasty-size-320); /* Widest the popup gets. Narrower areas keep the side margin instead */
-  --tasty-android-popup-wide-width:   var(--tasty-size-480); /* Widest the new size popup gets: its three buttons fit in a row where the window has the width */
+  --tasty-android-popup-wide-width:   var(--tasty-size-480); /* Widest a popup with a long text and a list gets, such as what a save removes from a slot */
   --tasty-android-popup-margin:       var(--tasty-space-lg); /* Space between the popup and the edge of the area it sits in, on every side */
   --tasty-android-popup-title-height: var(--tasty-size-48); /* Title row, its rule included: the name of what was pressed */
   --tasty-android-popup-row-height:   var(--tasty-size-48); /* The row unit. Every list item is one unit; an action row is also its target */
@@ -1922,6 +1922,8 @@
   --tasty-android-bay-workspace-min:        var(--tasty-size-160); /* Bars: the least width the sidebars leave the workspace. While a width leaves less, that sidebar is drawn Narrow */
   --tasty-android-screen-picture-width:     var(--tasty-size-240); /* Screen sizes: widest the picture of a size gets, drawn to the size's own proportions */
   --tasty-android-screen-picture-height:    var(--tasty-size-160); /* Screen sizes: tallest the picture of a size gets */
+  --tasty-android-screen-picture-small-width:  var(--tasty-size-40); /* Layouts: the box of the small picture at the start of a layout's row, the same for every row so the names line up */
+  --tasty-android-screen-picture-small-height: var(--tasty-size-32); /* Layouts: its height, inside the row unit */
 }
 
 

@@ -1,5 +1,5 @@
 // The bars around the workspace: where they stand, the widgets they hold, how one is put away and brought back, and what
-// they share the screen with. Which bars a screen size has and what is on them is set in screen-sizes.jsx. What a
+// they share the screen with. Which bars a layout has and what is on them is set in screen-sizes.jsx. What a
 // workspace, a button and the Tasty menu do is the product's; this section draws them. The part is ../parts/bay.jsx.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
@@ -34,7 +34,7 @@ export const defaultsFor = ({ width, height }) => (width > height
   : setup({}, { list: true, pad: true }));
 
 // The words a bar's parts carry, in the frame's language.
-export const bayWords = (w) => ({ logo: "Tasty", workspaces: w.z("bay_workspaces"), add: w.a("workspace.new"), more: w.q("qa_more"), collapse: w.z("bay_collapse"),
+export const bayWords = (w) => ({ logo: "Tasty", workspaces: w.z("bay_workspaces"), add: w.z("bay_new"), addSay: w.a("workspace.new"), more: w.q("qa_more"), collapse: w.z("bay_collapse"),
   ...Object.fromEntries(["left", "right", "top", "bottom"].map((e) => [e, w.z(`bay_${e}`)])) });
 
 // The whole window with its bars. setup: the size's. pressed: { left, right, top, bottom: what is pressed on that bar,
@@ -221,7 +221,7 @@ export function BarsSection() {
               ["Logo", "The mark, and Tasty beside it on a Medium or Wide sidebar. A tap opens the Tasty menu"],
               ["Workspaces", "A sidebar only. One row unit each: the name, cut at its end, or in a Narrow sidebar two letters of it. A name that ends in a number gives its first letter and the number, so Workspace 1 is W1. There is no heading: the rows say what they are"],
               ["The one on screen", "surface-active, semibold, with a selection edge at its start. A tap on another row switches to it"],
-              ["New workspace", "After the rows, a plus and the app's words. It stays in view while the rows scroll"],
+              ["New workspace", "After the rows, a plus and the app's words, short enough to be whole in a Medium sidebar in every language. The full action name is read aloud. It stays in view while the rows scroll"],
               ["Easy controls", "The same buttons as beside the logo, with the same glyphs, down chevron, menus and disabled ink. A row with its name on a Medium or Wide sidebar; a square cell on a Narrow one; a cell of the row on the top and bottom bar"],
               ["Too many buttons", `The tab bar's rule: … first, then the last ones. The slots are the cells that fit: all of the top or bottom bar after its other cells, and on a sidebar with the list half of what the logo and Collapse leave. ${arrange(TEN, 7).more.length} of ten are under … when seven fit`],
               ["Order", "The user's, from the bar's start: the top of a sidebar, the left of the top and bottom bar. A widget takes the length of what it holds and the list takes the rest"],
@@ -275,7 +275,7 @@ export function BarsSection() {
           <SpecTable head={["Part", "Rule"]}
             rows={[
               ["Glyph", "layers, with the down chevron of a button that opens a menu. The list glyph belongs to the first Easy controls button, which stands beside it. Its content description is " + EN.z("bay_workspaces")],
-              ["Shown", `A switch for each screen size, ${EN.z("size_list")}. On in the portrait defaults, off in the landscape ones. It is not one of the user's buttons: it is not on the Buttons page, cannot be moved, and does not count toward their number`],
+              ["Shown", `A switch in each layout, ${EN.z("size_list")}. On in the portrait defaults, off in the landscape ones. It is not one of the user's buttons: it is not on the Buttons page, cannot be moved, and does not count toward their number`],
               ["Place", "In the tab bar of the pane at the top right, next to the logo: the Easy controls buttons, this button, the logo. While a bar holds the logo, it is at the end of the tab bar. It never moves to a bar, where the workspaces have a widget of their own"],
               ["With Easy controls off, or on a bar", "It stands alone, with the same line on its left edge"],
               ["Slots", "It takes one of the slots the Easy controls buttons have, so the tabs keep their room. As the last button it goes under … last: only in a pane with a single slot, when there are other buttons too. Alone, it keeps that slot"],
@@ -347,7 +347,7 @@ export function BarsSection() {
               ["The way back", "A tab bar button before the tabs, in the pane at the top left. It stands in the tab bar so that it covers no output, as a tab on the workspace's edge would. The tabs give up its width"],
               ["One bar", "Two chevrons point the way the bar comes in. A tap opens it"],
               ["Several", `One button still, with the bars glyph. A tap opens a list, ${EN.z("bay_open_many")}, and a tap on a name opens that bar`],
-              ["Remembered", "For each screen size, and when the app closes"],
+              ["Remembered", "For each screen size, and when the app closes. It is not part of a layout, so two sizes with one layout can differ, and an export leaves it out. A size that gets another layout starts with every bar open"],
               ["By a button or a key", `${EN.z("bay_toggle_left")} and the three like it collapse a bar or open it, for an Easy controls button or menu item and for a key the user sets (Layout and screen sizes, Actions that show and hide)`],
               ["Swipes", "None. Android takes a swipe from the edge for its own gestures"],
             ]} />

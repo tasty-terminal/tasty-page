@@ -110,6 +110,15 @@ export function Band({ tone = "info", title, text, detail, actions, closable, cl
   );
 }
 
+// Words that belong to the row above them, when its detail line has no room: what an import leaves out, what a slot holds.
+// They wrap, and start where the row's name starts. lead: the row starts with a check box or a glyph. children: Reasons.
+export function RowNote({ lead = false, children }) {
+  return (
+    <div style={{ flex: "none", display: "flex", flexDirection: "column", gap: v("space-xs"),
+      padding: `0 ${v("android-popup-padding-x")} ${v("space-md")} ${lead ? `calc(${v("android-popup-padding-x")} + ${v("icon-size-md")} + ${v("space-md")})` : v("android-popup-padding-x")}` }}>{children}</div>
+  );
+}
+
 // Reason, inside a row or under a field. tone: muted (a row that cannot be used), error (a field refused), warning.
 export function Reason({ tone = "muted", children }) {
   const glyph = tone === "error" ? "alertCircle" : tone === "warning" ? "alertTriangle" : null;

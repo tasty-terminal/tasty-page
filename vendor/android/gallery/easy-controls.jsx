@@ -176,7 +176,7 @@ export function EasyControlsSection() {
       <div>
         <Spec id="easy-bar" title="Button bar">
           <Stage eager variant="column" style={column}>
-            <Cluster label="Easy controls off at this screen size: the bar as it was"><BarScreen><EasyBar on={false} /></BarScreen></Cluster>
+            <Cluster label="Easy controls off in this layout: the bar as it was"><BarScreen><EasyBar on={false} /></BarScreen></Cluster>
             <Cluster label="On: one menu button, as after a new install in landscape"><BarScreen><EasyBar /></BarScreen></Cluster>
             <Cluster label="As after a new install in portrait: the workspace list button between it and the logo"><BarScreen><EasyBar list /></BarScreen></Cluster>
             <Cluster label="Three buttons, all fit: run, menu, menu"><BarScreen><EasyBar buttons={SAMPLE.slice(0, 3)} /></BarScreen></Cluster>
@@ -199,13 +199,13 @@ export function EasyControlsSection() {
           <SpecTable head={["Part", "Rule"]}
             rows={[
               ["Place", "In the tab bar of the pane at the top right of the screen, between + (and the room after it) and the logo. Other panes' bars are unchanged. While a bar on an edge of the screen holds the buttons, they are there and not here (Bars)"],
-              ["Shown", `A switch for each screen size, in Settings › ${sz("size_title")}. Turned off, the buttons are in no bar at that size. The buttons themselves are the same at every size`],
+              ["Shown", `A switch in each layout, in Settings › ${sz("size_title")}. Turned off, the buttons are in no bar in that layout. The buttons themselves are the same in every layout`],
               ["Button", "A tab bar button: the + and logo button's width and height, its target reaching below the bar the same way, one glyph in icon-button-fg. The buttons abut each other and the logo with no gap, as + and the logo do"],
               ["Edge", "A tab-separator line on the bar's left edge, so the buttons do not read as more tabs or as +"],
               ["Run and menu", "A button that opens a menu draws a small down chevron after its glyph. A button that runs an action has the glyph alone, so a tap that runs something, such as a close, is known before the tap"],
               ["Slots", `The bar takes up to 40% of the width of the pane at the top right: the slots are the buttons that fit whole in it, at least one. ${slotsFor(PORTRAIT, 40)} on a 360 dp phone with one pane, ${slotsFor(TABLET, 40)} at 840 dp, ${slotsFor(HALF, 40)} in half a phone`],
               ["Too many", `When there are more buttons than slots, the first slot is the … button and the last slots − 1 buttons keep their places next to the logo. Five buttons in three slots: … holds ${fiveAt360.more.length}, the bar shows ${fiveAt360.shown.length}`],
-              ["With the workspace list button", "At a screen size that shows it, it is the last button, next to the logo, and takes one of the slots. It goes under … only where there is a single slot (Bars, The workspace list button)"],
+              ["With the workspace list button", "In a layout that shows it, it is the last button, next to the logo, and takes one of the slots. It goes under … only where there is a single slot (Bars, The workspace list button)"],
               ["…", `The more glyph and no chevron; its content description is ${qa("qa_more")}. It opens the merged menu`],
               ["Tabs", "Take the room the buttons leave, between their least and most width, and scroll when they do not fit, as before. The buttons and the logo keep their place at the right; in a pane too narrow for one tab beside them, the tab and + are cut at the buttons' edge"],
               ["Pressed", "overlay-active, as + and the logo. A run button runs on release; a menu button opens its menu and keeps its pressed ground under the scrim"],

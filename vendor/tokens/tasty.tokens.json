@@ -7730,6 +7730,14 @@
     "android-screen-picture-height": {
       "$type": "dimension",
       "$value": "{primitive.size-160}"
+    },
+    "android-screen-picture-small-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-40}"
+    },
+    "android-screen-picture-small-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-32}"
     }
   }
 }

@@ -86,11 +86,11 @@ const Chevron = () => <span aria-hidden="true" style={{ flex: "none", display: "
 const Logo = () => <img src={`${BASE}tasty-icon.png`} alt="" width={64} height={64} style={{ flex: "none", display: "block", width: v("android-tab-logo-size"), height: v("android-tab-logo-size") }} />;
 
 // One cell. glyph: what stands for it. name: its words, drawn beside the glyph in a Medium or Wide sidebar and read
-// aloud everywhere. end: what follows the glyph, or ends the row. across: a cell of the top or bottom bar.
-function Cell({ glyph, name, end, across, narrow, pressed, disabled, ink = "text-primary" }) {
+// aloud everywhere. say: what is read aloud when the drawn words are shorter. end: what follows the glyph, or ends the row. across: a cell of the top or bottom bar.
+function Cell({ glyph, name, say = name, end, across, narrow, pressed, disabled, ink = "text-primary" }) {
   const square = across || narrow;
   return (
-    <span role="button" aria-label={name} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+    <span role="button" aria-label={say} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ position: "relative", flex: "none", boxSizing: "border-box", width: across ? v("android-bay-height") : "100%", height: v(across ? "android-bay-height" : "android-popup-row-height"), display: "flex", alignItems: "center",
         justifyContent: square ? "center" : "flex-start", gap: square ? 0 : v("space-md"), padding: square ? 0 : `0 ${v("space-md")}`, fontSize: v("android-popup-font-size"), color: disabled ? v("text-disabled") : v(square ? "icon-button-fg" : ink) }}>
       <Press on={pressed && !disabled} />
@@ -142,7 +142,7 @@ function NarrowEnd({ dir, lit }) {
 }
 
 // The list, then New workspace, which stays while the rows scroll. from: the first row in view of a list that scrolls.
-function Workspaces({ names, current, rows, scrolls, from = 0, narrow, pressed, newLabel, label }) {
+function Workspaces({ names, current, rows, scrolls, from = 0, narrow, pressed, newLabel, newSay, label }) {
   const at = Math.min(from, Math.max(0, names.length - rows));
   const list = (
     <div role="list" aria-label={label} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
@@ -158,7 +158,7 @@ function Workspaces({ names, current, rows, scrolls, from = 0, narrow, pressed, 
         ? <div style={{ flex: "none", display: "flex" }}>{list}<ScrollLane above={above} below={below} share={rows / names.length} at={at / (names.length - rows)} /></div>
         : <div style={{ flex: "none", display: "flex" }}>{list}</div>}
       {scrolls && narrow && <NarrowEnd dir="down" lit={below} />}
-      <Cell narrow={narrow} glyph={<Icon name="plus" size={v("icon-size-md")} />} name={newLabel} pressed={pressed === "new"} ink="text-secondary" />
+      <Cell narrow={narrow} glyph={<Icon name="plus" size={v("icon-size-md")} />} name={newLabel} say={newSay} pressed={pressed === "new"} ink="text-secondary" />
     </div>
   );
 }
@@ -169,7 +169,7 @@ const LINE = { left: "borderRight", right: "borderLeft", top: "borderBottom", bo
 // A bar. edge: where it stands. width: a sidebar's drawn width, "narrow", "medium" or "wide". length: its height (a
 // sidebar) or width (the top and bottom bar) in dp. widgets: in order. workspaces: names; current: the one on screen.
 // buttons: the Easy controls buttons, or none while they are hidden. pressed: "logo", "new", "ws-<i>", "more", a button's
-// index or "collapse". from: the first workspace in view. words: { logo, workspaces, add, more, collapse }.
+// index or "collapse". from: the first workspace in view. words: { logo, workspaces, add, addSay, more, collapse }.
 export function Bay({ edge, width = "narrow", length, widgets, workspaces = [], current = 0, buttons = [], pressed, from, words }) {
   const across = !isSide(edge);
   const narrow = width === "narrow";
@@ -179,13 +179,13 @@ export function Bay({ edge, width = "narrow", length, widgets, workspaces = [], 
     : shareHeight({ height: length, widgets: list, workspaces: workspaces.length, buttons: buttons.length, narrow });
   const draw = {
     logo: () => <Cell across={across} narrow={narrow} glyph={<Logo />} name={words.logo} pressed={pressed === "logo"} />,
-    workspaces: () => <Workspaces names={workspaces} current={current} rows={share.rows} scrolls={share.scrolls} from={from} narrow={narrow} pressed={pressed} newLabel={words.add} label={words.workspaces} />,
+    workspaces: () => <Workspaces names={workspaces} current={current} rows={share.rows} scrolls={share.scrolls} from={from} narrow={narrow} pressed={pressed} newLabel={words.add} newSay={words.addSay} label={words.workspaces} />,
     buttons: () => <Buttons buttons={buttons} slots={share.slots} across={across} narrow={narrow} pressed={pressed} moreLabel={words.more} />,
   };
   // Too short for one row of the list: every part becomes a cell of one run, which scrolls over Collapse in whole cells.
   const run = share.whole && [
     ...list.flatMap((w) => (w === "logo" ? [draw.logo()]
-      : w === "workspaces" ? [...workspaces.map((n, i) => <WorkspaceRow key={n} name={n} current={i === current} narrow={narrow} pressed={pressed === `ws-${i}`} />), <Cell narrow={narrow} glyph={<Icon name="plus" size={v("icon-size-md")} />} name={words.add} pressed={pressed === "new"} ink="text-secondary" />]
+      : w === "workspaces" ? [...workspaces.map((n, i) => <WorkspaceRow key={n} name={n} current={i === current} narrow={narrow} pressed={pressed === `ws-${i}`} />), <Cell narrow={narrow} glyph={<Icon name="plus" size={v("icon-size-md")} />} name={words.add} say={words.addSay} pressed={pressed === "new"} ink="text-secondary" />]
       : buttons.map((b, i) => <Cell narrow={narrow} glyph={glyphOf(b)} name={b.name} end={b.menu ? <Chevron /> : null} disabled={b.disabled} pressed={pressed === i} />)))];
   const fit = run && Math.max(1, Math.floor((length - BAY.row - BAY.line) / BAY.row) - (narrow ? 1 : 0));
   const start = run && Math.min(from || 0, run.length - fit);
@@ -211,9 +211,21 @@ export const openGlyph = (edges) => (edges.length === 1 ? OPEN[edges[0]] : "colu
 // The picture of a screen size: the screen in its own proportions, with the bars, the tab bar, the buttons and the pad
 // where the setup puts them. A picture, not a control: it holds no words and takes no touch. Its lines are border-control,
 // so each part reads on both themes. screen: { width, height } in dp. padSize: the pad's { width, height, x, y } in dp.
-export function ScreenPicture({ screen, setup, buttons = 1, pad, label }) {
-  const scale = Math.min(240 / screen.width, 160 / screen.height);
-  const px = (n) => `${Math.max(1, Math.round(n * scale))}px`;
+// box: the tokens of the box it has to fit in, android-screen-picture or its small one. small: the picture at the start of a layout's row, in a box of one width so that the names line up.
+export function ScreenPicture({ small = false, ...rest }) {
+  if (!small) return <Picture box="android-screen-picture" {...rest} />;
+  return (
+    <span aria-hidden="true" style={{ flex: "none", width: v("android-screen-picture-small-width"), height: v("android-screen-picture-small-height"), display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <Picture box="android-screen-picture-small" {...rest} />
+    </span>
+  );
+}
+
+function Picture({ box, screen, setup, buttons = 1, pad, label }) {
+  // One dp of the screen as a length, from the box's tokens less the picture's own border, so a changed token changes it.
+  const room = (side) => `(${v(`${box}-${side}`)} - 2 * ${v("border-width")})`;
+  const unit = `min(${room("width")} / ${screen.width}, ${room("height")} / ${screen.height})`;
+  const px = (n) => `max(${v("border-width")}, round(${unit} * ${n}, 1px))`;
   const edge = `${v("border-width")} solid ${v("border-control")}`;
   const widths = drawnWidths(setup, screen.width);
   const dot = (key, n = 12) => <span key={key} style={{ flex: "none", width: px(n), height: px(n), background: v("text-secondary"), borderRadius: v("radius-sm") }} />;

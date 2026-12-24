@@ -137,8 +137,8 @@ export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = 
 
 // A popup over a page. page: the page under the scrim. kind: "input" for an InputPopup (a field or a confirmation),
 // "list" for a ListPopup. For a list, children are its rows; for an input, children are the field or the body and
-// actions the buttons. sub: a list's second title line.
-export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, sub, actions, keyboard = 0, lang, children }) {
+// actions the buttons. sub: a list's second title line. wide: a popup with a long text and a list may be wider.
+export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, sub, actions, keyboard = 0, lang, wide, children }) {
   const [real, setReal] = useState(null);
   const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}><ScreenWidth.Provider value={width}>{page}</ScreenWidth.Provider></div>;
   const tall = real && ((kind === "list" && real.rows < real.count) || (kind === "input" && !real.fits));
@@ -147,7 +147,7 @@ export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "i
       <div lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         {kind === "list"
           ? <ListPopup title={title} sub={sub} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
-          : <InputPopup title={title} under={under} keyboard={keyboard} expanded onFit={setReal} actions={actions}>{children}</InputPopup>}
+          : <InputPopup title={title} under={under} keyboard={keyboard} expanded wide={wide} onFit={setReal} actions={actions}>{children}</InputPopup>}
       </div>
       {tall && <span style={caption}>Shown in full. In the app at {width} by {height}, the popup is taller than the space, as the Popup menus and Rename tab sections show.</span>}
     </div>
@@ -156,14 +156,14 @@ export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "i
 
 // The body of a confirmation: the input popup's field place holds words instead, which may run to several lines.
 // list: names under the words, such as the hosts that use a key. more: how many are not listed. t: the words function,
-// for a frame in another language.
-export function ConfirmBody({ text, list, more, t = s }) {
+// for a frame in another language. ui: the names are the app's or the user's words, not values, so they are in the UI face.
+export function ConfirmBody({ text, list, more, t = s, ui }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)" }}>
       <span>{text}</span>
       {list && (
-        <div style={{ display: "flex", flexDirection: "column", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>
-          {list.map((n) => <span key={n} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>)}
+        <div style={{ display: "flex", flexDirection: "column", fontFamily: ui ? undefined : "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>
+          {list.map((n) => <span key={n} style={ui ? undefined : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span>)}
           {more > 0 && <span style={{ fontFamily: "var(--tasty-font-ui)" }}>{t("delete_key_more", more)}</span>}
         </div>
       )}

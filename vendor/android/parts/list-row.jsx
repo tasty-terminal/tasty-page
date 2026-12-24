@@ -16,6 +16,10 @@
 // inside its insets. The name and detail take the rest, which is never less than the other half less the leading glyph,
 // so the name is not cut to nothing. When the marks do not fit in the half beside a button, they are cut at the end of
 // their words (Mark cut), each keeping its box and glyph; two marks share the room. They are not moved to another line.
+//
+// A row whose label and detail are short words of the app and whose value can be long, such as Name and Action on a
+// button's page, sets endWide: the two lines keep their own width and the value takes the rest of the row, so it is not
+// cut at the half. A longer note does not go on the detail line of such a row but under it (RowNote).
 import React from "react";
 import { Icon } from "../../components/index.js";
 
@@ -42,7 +46,7 @@ export function PathText({ children, style }) {
 // or an end button. nameEnd: a mark on the name line, after the name, when the detail line needs the row's whole width;
 // the name gives way first, cut as it is without a mark: a path at its start, so its last part stays. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
 // pressed: a finger on it. rule: the row starts a group without a heading.
-export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, chevron, disabled, reason, pressed, rule, selected }) {
+export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, endWide, chevron, disabled, reason, pressed, rule, selected }) {
   const sub = disabled && reason ? reason : detail;
   const subInk = disabled ? v("text-muted") : detailTone ? v(detailTone) : v(pressed ? "text-muted-raised" : "text-muted");
   const nameStyle = { ...cut, fontSize: v("android-popup-font-size"), lineHeight: v("line-height-ui"), color: disabled ? v("text-disabled") : v("text-primary"),
@@ -58,7 +62,7 @@ export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail,
         <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
           style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name={icon} size={v("icon-size-md")} /></span>
       )}
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: endWide ? "none" : 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         {nameEnd
           ? <span style={{ display: "flex", alignItems: "center", gap: v("space-sm"), minWidth: 0 }}>{namePath ? <PathText style={{ ...nameStyle, minWidth: 0 }}>{name}</PathText> : <span style={{ ...nameStyle, minWidth: 0 }}>{name}</span>}{nameEnd}</span>
           : namePath
@@ -66,7 +70,7 @@ export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail,
             : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
         {sub && (detailPath && !disabled ? <PathText style={subStyle}>{sub}</PathText> : <span style={subStyle}>{sub}</span>)}
       </div>
-      {end && <span style={{ flex: "none", minWidth: 0, maxWidth: "50%", display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: v("space-xs") }}>{end}</span>}
+      {end && <span style={{ flex: endWide ? 1 : "none", minWidth: 0, maxWidth: endWide ? undefined : "50%", display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: v("space-xs") }}>{end}</span>}
       {chevron && (
         <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
           style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name="chevronRight" size={v("icon-size-md")} /></span>

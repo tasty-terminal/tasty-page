@@ -21,7 +21,7 @@ import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { ConfirmBody, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
 
 export const GROUPS = ["workspace", "pane", "tab", "surface", "bars"];
-// A group's name. The bars' is the heading of a screen size's page.
+// A group's name. The bars' is the heading of a layout's page.
 export const groupName = (g, w) => (g === "bars" ? w.z("size_bars_heading") : w.t(`keybind_group_${g}`));
 // The desktop's Windows and Linux presets give these actions the same keys, so they are one preset here.
 export const PRESETS = ["Tasty", "Mac", "Windows/Linux"];
@@ -249,7 +249,7 @@ export function KeybindingsSection() {
               ["No key", `${st("compare_none")} in secondary ink in place of the chip`, ],
               ["Key chip", "One chip per combination, names joined by +, never one cap per key. Key names are values: Ctrl, Alt, Shift, Meta, F2 read the same in every language"],
               ["Tap", "Opens the action's page"],
-              [EN.z("size_bars_heading"), "An action for each of the four bars, with no key in any preset. It collapses the bar or opens it at the screen size in use. While the bar is off at that size, the key does nothing. A key can be set whether the bar is on or off"],
+              [EN.z("size_bars_heading"), "An action for each of the four bars, with no key in any preset. It collapses the bar or opens it at the window's size. While the bar is off in the layout on screen, the key does nothing. A key can be set whether the bar is on or off"],
             ]} />
         </Spec>
 
