@@ -14,7 +14,7 @@ import { Prose, SpecTable, TokenValue } from "./kit.jsx";
 import { TextBlock, words } from "./keybindings.jsx";
 import { KEYBOARD_PORTRAIT } from "./popup-menu.jsx";
 import { ConfirmBody, KeyboardPage, OverPage, Phone, TABLET, TABLET_HEIGHT, column } from "./remote-kit.jsx";
-import { EMPTY, HubPage, SLOTS, Unsure, expired, failedBand, firstBand, unsureBand } from "./settings-hub.jsx";
+import { EMPTY, HubPage, SLOTS, Unsure, expired, failedBand, firstBand, otherBand, unsureBand } from "./settings-hub.jsx";
 
 const EN = words();
 // Both follow the key's form, with a check character that fits, so the second one is well formed and still opens nothing.
@@ -73,8 +73,10 @@ const AskPass = ({ title, body, ok, wrong = false, band = null, w = EN }) => (
 );
 // Entering it on a device that does not have the key. changed: another device changed the
 // key, with the passphrase or without.
-export const EnterPass = ({ changed = false, wrong = false, value = "", w = EN }) => (
+// memory: the device could not give the memory the passphrase needs. It was not tried, so it is not marked as wrong.
+export const EnterPass = ({ changed = false, wrong = false, memory = false, value = "", w = EN }) => (
   <PageFrame title={w.h("hub_enter")} bar={okBar(w.h("hub_unlock"), wrong || !value)}>
+    {memory && <Band tone="error" text={w.h("hub_memory")} closable />}
     {changed && <Band tone="warning" title={w.h("hub_changed_title")} text={w.h("hub_changed_body")} />}
     <TextBlock>{w.h("hub_pass_enter_body")}</TextBlock>
     <Form><SecretField words={eye(w)} label={w.h("hub_pass_field")} value={value} invalid={wrong} reason={wrong ? w.h("hub_pass_wrong") : undefined} focused={!wrong} caret={!wrong} /></Form>
@@ -102,9 +104,9 @@ const RecoverNew = ({ state = "empty", band = null, w = EN }) => (
   </PageFrame>
 );
 // Clearing all three. open: this device has the key and can still read the slots, so it says to get them first. Cancel is the
-// filled button, as nothing brings the slots back.
-const ResetAll = ({ open = false, w = EN }) => (
-  <OverPage lang={w.lang} title={w.h("hub_reset_title")} page={<Recover pressed="none" w={w} />} actions={<><PopupButton label={w.h("hub_reset_ok")} /><PopupButton label={w.r("btn_cancel")} primary /></>}>
+// filled button, as nothing brings the slots back. page: where it was asked from.
+const ResetAll = ({ open = false, page, w = EN }) => (
+  <OverPage lang={w.lang} title={w.h("hub_reset_title")} page={page || <Recover pressed="none" w={w} />} actions={<><PopupButton label={w.h("hub_reset_ok")} /><PopupButton label={w.r("btn_cancel")} primary /></>}>
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
       {open && <Reason tone="warning">{w.h("hub_reset_can_get")}</Reason>}
       <ConfirmBody text={w.h("hub_reset_body")} />
@@ -165,8 +167,13 @@ function Frames({ lang }) {
       <Phone lang={lang}><NewKey band={failedBand("hub_key_failed", { cleared: [2], w })} w={w} /></Phone>
       <DamagedAsk w={w} />
       <Phone lang={lang}><HubPage lock slots={[{ ...EMPTY, n: 1 }, { ...EMPTY, n: 2 }, { ...SLOTS[1], n: 3 }]} band={firstBand(w, [1, 2])} w={w} /></Phone>
+      <Phone lang={lang}><HubPage lock slots={[{ ...EMPTY, n: 1 }, { ...EMPTY, n: 2 }, { ...SLOTS[1], n: 3 }]} band={firstBand(w, [1, 2], true)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage band={firstBand(w, null, true, true)} w={w} /></Phone>
+      <Phone lang={lang}><ChangePass band={failedBand("hub_change_failed", { memory: true, w })} w={w} /></Phone>
       <Phone lang={lang}><Unsure title={w.h("hub_key_new")} more="key" w={w} /></Phone>
       <Phone lang={lang}><HubPage held band={unsureBand("reset", w)} w={w} /></Phone>
+      <Phone lang={lang}><Unsure title={w.h("hub_key_new")} more="key" expired band={otherBand(w)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage held band={unsureBand("reset", w, true)} w={w} /></Phone>
       <Phone lang={lang}><EnterPass changed w={w} /></Phone>
       <Phone lang={lang}><Recover state="other" w={w} /></Phone>
       <Phone lang={lang}><RecoverNew w={w} /></Phone>
@@ -278,7 +285,7 @@ export function HubPassphraseSection() {
         <Spec id="hub-pass-result" title="How a change ends">
           <Stage eager variant="column" style={column}>
             <Cluster label="Failed: nothing was changed, and what was typed is still there"><Phone><ChangePass band={failedBand("hub_change_failed")} /></Phone></Cluster>
-            <Cluster label="Another device was first: the Hub page, loaded again"><Phone><HubPage lock band={firstBand()} /></Phone></Cluster>
+            <Cluster label="The state changed in the meantime: the Hub page, loaded again"><Phone><HubPage lock band={firstBand()} /></Phone></Cluster>
           </Stage>
           <Stage eager variant="column" style={column}>
             <Cluster label="1. No answer: the app asks the Hub whether the change was made"><Phone><Wait kind="checking" /></Phone></Cluster>
@@ -293,10 +300,16 @@ export function HubPassphraseSection() {
           <Views>
             <View name="hub-set-failed" label="Setting failed"><Phone><SetPass state="ready" band={failedBand("hub_set_failed")} /></Phone></View>
             <View name="hub-set-unsure" label="Setting for the first time, and nobody can tell: there is no old key"><Phone><Unsure title={h("hub_pass_set")} more="key_first" /></Phone></View>
+            <View name="hub-unsure-expired" label="Nobody can tell, and the sign-in expired: signing in comes first"><Phone><Unsure title={h("hub_key_new")} more="key" expired /></Phone></View>
+            <View name="hub-unsure-other" label="Signed in with a different account"><Phone><Unsure title={h("hub_key_new")} more="key" expired band={otherBand()} /></Phone></View>
+            <View name="hub-unsure-expired-page" label="Back from there: the Hub page"><Phone><HubPage held band={unsureBand("key", EN, true)} /></Phone></View>
             <View name="hub-key-failed" label="A new recovery key failed"><Phone><NewKey band={failedBand("hub_key_failed")} /></Phone></View>
             <View name="hub-off-failed" label="Turning off failed"><Phone><TurnOff band={failedBand("hub_off_failed")} /></Phone></View>
             <View name="hub-off-unsure" label="Turning off, and nobody can tell"><Phone><Unsure title={h("hub_pass_off")} /></Phone></View>
-            <View name="hub-first-off" label="Another device was first, and turned the passphrase off"><Phone><HubPage band={firstBand()} /></Phone></View>
+            <View name="hub-first-off" label="It changed in the meantime, and the passphrase is off now"><Phone><HubPage band={firstBand()} /></Phone></View>
+            <View name="hub-first-unsure" label="Turning it off had no answer, and what is there now is neither what was sent nor what was there: the change may have been made"><Phone><HubPage band={firstBand(EN, null, true)} /></Phone></View>
+            <View name="hub-first-same" label="A change had no answer, and what is there now is still the state from before"><Phone><HubPage band={firstBand(EN, null, true, true)} /></Phone></View>
+            <View name="hub-result-memory" label="Not enough free memory for the passphrase: nothing was sent"><Phone><ChangePass band={failedBand("hub_change_failed", { memory: true })} /></Phone></View>
             <View name="hub-result-expired" label="Sign-in expired"><Phone><ChangePass band={expired()} /></Phone></View>
             <View name="hub-damaged-set" label="A damaged slot while setting a passphrase"><DamagedAsk page={<SetPass state="ready" />} /></View>
             <View name="hub-damaged-off" label="Two damaged slots while turning it off"><DamagedAsk page={<TurnOff />} list={[[1, "2026-12-11 20:45"], [2, "2026-12-12 07:10"]]} /></View>
@@ -306,19 +319,21 @@ export function HubPassphraseSection() {
             <View name="hub-damaged-clear-failed" label="Clearing it failed: nothing was cleared"><Phone><ChangePass band={failedBand("hub_change_failed")} /></Phone></View>
             <View name="hub-damaged-clear-part" label="Two damaged slots, and only the first was cleared"><Phone><TurnOff band={failedBand("hub_off_failed", { cleared: [1] })} /></Phone></View>
             <View name="hub-damaged-clear-unsure" label="Nobody can tell whether it was cleared"><Phone><Unsure title={h("hub_pass_change")} /></Phone></View>
-            <View name="hub-damaged-first" label="Cleared, then another device was first"><Phone><HubPage lock slots={[SLOTS[0], { ...EMPTY, n: 2 }, SLOTS[2]]} band={firstBand(EN, [2])} /></Phone></View>
+            <View name="hub-damaged-first" label="Cleared, then the state changed in the meantime"><Phone><HubPage lock slots={[SLOTS[0], { ...EMPTY, n: 2 }, SLOTS[2]]} band={firstBand(EN, [2])} /></Phone></View>
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
               ["Where it holds", "Setting, changing and turning off the passphrase, a new recovery key, and a new passphrase after the recovery key. Clearing all three slots ends the same three ways"],
-              ["Failed", `Only when it is certain that nothing was changed. The form is back with an error band that says so. What was typed stays until the page is left`],
-              ["Another device was first", `The key state or a slot changed meanwhile. The key that was made is thrown away, the latest state is loaded, and the Hub page shows it under ${h("hub_first_title")}. Nothing is tried again by itself. When that device changed the key, the slots are locked and the passphrase in use is asked for`],
-              ["No answer", `First the app asks the Hub and compares what is there with what it sent. After a change that leaves the passphrase on, the same key state means that the change was made; the slots are not compared, as another device may have saved to them since. After one that leaves it off, turning it off or clearing all three slots, the key state has nothing of its own to know it by, so the bytes of all three slots have to be the same too. A newer number alone never proves it. The state from before: failed. Anything else: another device was first. Only when this fails too is it ${h("hub_unsure_title")}`],
-              ["Not known", `Never shown as done or as failed. ${h("hub_check_again")} asks the Hub again. Back goes to the Hub page, which keeps the band, and the slots and the passphrase cannot be used until it is known. Nothing is sent again by itself`],
+              ["Failed", `Only when it is certain that nothing was changed. The form is back with an error band that says so. What was typed stays until the page is left. Too many requests at the only try is such a case too; after a try that lost its answer it is not. When the device has too little free memory for the passphrase, nothing was sent, and ${h("hub_memory")} stands first`],
+              ["The state changed in the meantime", `The Hub refused the only try, and the key state or a slot is not what it was. The key that was made is thrown away, the latest state is loaded, and the Hub page shows it under ${h("hub_first_title")}. Nothing is tried again by itself. When the key changed, the slots are locked and the passphrase in use is asked for`],
+              ["The same after a try without a certain answer", `The change may have been made and then overtaken, so the words are ${h("hub_first_unsure")} It does not matter whether the app then sent it again and was refused. A change that the Hub refused at the only try was not made, and only then does ${h("hub_first_body")} stand there. The app remembers that refusal, also when the state could be read only after ${h("hub_check_again")}. Refused, but the state is still the one from before: not called changed, but not known, with ${h("hub_unsure_title")} and ${h("hub_first_unsure")}`],
+              ["No answer", `First the app asks the Hub and compares what is there with what it sent. After a change that leaves the passphrase on, the same key state means that the change was made; the slots are not compared, as another device may have saved to them since. After one that leaves it off, turning it off or clearing all three slots, the key state has nothing of its own to know it by, so the bytes of all three slots have to be the same too. A newer number alone never proves it. Neither of them: the Hub page with the latest state and ${h("hub_first_unsure")} Its title is ${h("hub_first_title")}, or ${h("hub_unsure_title")} when the state is still the one from before, as nothing changed then. When this fails too, or the next try is answered with too many requests, the page ${h("hub_unsure_title")} stands here and a new recovery key is kept`],
+              ["Not known", `Never shown as done or as failed. ${h("hub_check_again")} asks the Hub again. Back goes to the Hub page, which keeps the band, and the slots, the passphrase and signing out cannot be used until it is known. The same after a change that was refused, when the state could not be read again. Nothing is sent again by itself. Only a change made here holds them: a save or a clear of one slot, also of a damaged one before the change, has no key to keep, so Back leaves a band that can be closed`],
+              ["The sign-in expired meanwhile", `Nothing can be checked before the same account signs in again. The words name the account and its service, and ${h("hub_sign_in")} takes the place of ${h("hub_check_again")}, here, on the Hub page, and when a save or a clear is not known. The browser and coming back are as in Signing in; then this page is back, and the app checks by itself. Ended without a sign-in: this page with the band for that. A different account: ${h("hub_unsure_other")} The app drops that sign-in and asks the Hub to end it, sends nothing for that account, and keeps the change as it was. It compares the account itself, not the name`],
               ["The recovery key meanwhile", "Kept in memory, not thrown away and not shown, as it may not be the key in use. Once the change is confirmed its page opens, wherever the user is on the Hub pages. When Android closes the app first, the key is gone: if the change was made, a new one is made with the passphrase. The words also say to keep the old key, which still works if the change was not made; after setting the first passphrase there is none, and they leave that out"],
               ["A damaged slot", `When a slot cannot be opened, it cannot be saved again with the others. After the button of the form, and before anything is changed, a popup names the slots with their times. ${h("hub_damaged_ask_ok")} clears them and goes on. ${w.r("btn_cancel")} is the filled button and changes nothing. A new passphrase after the recovery key asks the same, as it saves all three slots again too`],
               ["Clearing damaged slots", `One at a time, before the change itself. A slot that could not be cleared ends the change: the form is back with its band, which names the slots that were cleared, or says that nothing was changed when none was. When the answer does not arrive the app asks the Hub, and when that fails too it is ${h("hub_unsure_title")}, with no word about a recovery key, as none has been made. After ${h("hub_check_again")} the form is back; if the slot was cleared, the band names it, and the user starts the change again`],
-              ["After they were cleared", "A failure of the change names the cleared slots, and so does the band when another device was first, as they stay empty. When another device saved to a damaged slot first, that slot is not cleared, and the band is the one for another device"],
+              ["After they were cleared", "A failure of the change names the cleared slots, and so does the band when the state changed in the meantime, as they stay empty. When a damaged slot was saved to in the meantime, that slot is not cleared, and the band is the same"],
               ["A slot in a newer format", "Not damaged: it is opened and saved again as it is, without being read"],
             ]} />
         </Spec>
@@ -334,12 +349,14 @@ export function HubPassphraseSection() {
           </Stage>
           <Views>
             <View name="hub-enter-wrong" label="It does not open the slots"><Phone><EnterPass wrong value={LONG} /></Phone></View>
+            <View name="hub-enter-memory" label="Not enough free memory to try it"><Phone><EnterPass memory value={LONG} /></Phone></View>
             <View name="hub-recover-typing" label="Typing a key"><Phone><Recover state="typing" /></Phone></View>
             <View name="hub-recover-typo" label="A wrong character"><Phone><Recover state="typo" /></Phone></View>
             <View name="hub-recover-other" label="It opens nothing"><Phone><Recover state="other" /></Phone></View>
+            <View name="hub-reset-unread" label="Asked where the key state cannot be read"><ResetAll page={<HubPage refuse="bad" pressed="reset" />} /></View>
             <View name="hub-reset-working" label="Clearing the three slots"><Phone><Wait kind="locking" reset /></Phone></View>
             <View name="hub-reset-failed" label="Not cleared, and nothing changed"><Phone><Recover band={failedBand("hub_reset_failed")} /></Phone></View>
-            <View name="hub-reset-first" label="Another device was first: nothing was cleared"><Phone><HubPage lock band={firstBand()} /></Phone></View>
+            <View name="hub-reset-first" label="The state changed in the meantime: nothing was cleared"><Phone><HubPage lock band={firstBand()} /></Phone></View>
             <View name="hub-reset-unsure" label="Nobody can tell whether they were cleared"><Phone><Unsure title={h("hub_pass")} more="reset" /></Phone></View>
             <View name="hub-reset-done" label="Every slot cleared"><Phone><HubPage slots={[1, 2, 3].map((n) => ({ n, state: "empty" }))} band={done(h("hub_reset_done"))} /></Phone></View>
           </Views>
@@ -357,7 +374,7 @@ export function HubPassphraseSection() {
         <Spec id="hub-pass-languages" title="Passphrase words in each language">
           <Stage eager variant="column">
             {LANGS.map(([lang, label]) => (
-              <Cluster key={lang} label={`${label}: setting it, waiting, the recovery key, leaving it, the page while it is on, changing, turning off, a changed one, recovering, a new one, clearing every slot`}>
+              <Cluster key={lang} label={`${label}: setting it, waiting, the recovery key, leaving it, the page while it is on, changing, turning off, changes that failed or were overtaken, a changed one, recovering, a new one, clearing every slot`}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}><Frames lang={lang} /></div>
               </Cluster>
             ))}
