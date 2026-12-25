@@ -588,9 +588,11 @@ const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name
 // has moved on and the number of the key state has not: it was not made, so it is not unsure
 // same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
 // held: with same, or with unsure and unread after an earlier try, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
-export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held }) => (
+// untouched: the passphrase changed elsewhere while a popup of it was open and its button was not pressed. Nothing was sent, and a save or a clear
+// that was still running may have just been made, so the title stands alone and nothing is said about what was done on this computer
+export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held, untouched }) => (
   <Notice tone="warning" title={sh(same ? "unsure_title" : "op_conflict", lang)}>
-    {sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}{held && gap(lang) + sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}
+    {untouched ? null : <>{sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}{held && gap(lang) + sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}</>}
   </Notice>
 );
 // The new recovery key is gone and was not confirmed: Tasty quit, or the user signed out, before that. It names no cause.
