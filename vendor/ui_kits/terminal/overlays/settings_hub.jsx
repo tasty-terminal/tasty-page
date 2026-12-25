@@ -762,12 +762,13 @@ export const SLOTS = [
   { n: 3, state: "empty" },
 ];
 // A slot's rows in the import preview. A section this computer just wrote (JUST_NOW) holds what is here, so nothing changes.
-// What the others would change is the file sample's.
+// What the others would change is the file sample's. One this platform saved with this version has every value.
 const JUST_NOW = "2026-12-23 14:02";
 export const slotRows = (slot) => slot.sections.map((id) => {
   const from = sourceOf(slot, id);
   if (from.at === JUST_NOW) return { id, kind: "ready", from, changes: 0 };
-  return { ...(SHARE_ROWS.find((r) => r.id === id && r.kind === "ready") ?? { changes: 1 }), id, kind: "ready", from };
+  const row = SHARE_ROWS.find((r) => r.id === id && r.kind === "ready") ?? { changes: 1 };
+  return { ...row, id, kind: "ready", from, reset: from.platform === "linux" ? undefined : row.reset };
 });
 // Values that exist only on one platform, by the labels Settings shows. A section not listed has none.
 const LOST = { macos: { general: { n: 2, kinds: "Option as Meta, Link click modifier" }, keybindings: { n: 1, kinds: "Alt key mapping" } } };

@@ -139,7 +139,10 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
 // ── Import ─────────────────────────────────────────────────────────────────
 // source: the file name, or the slot's name · title: the screen's title, the slot's when it is a slot
 // rows: [{ id, kind: "ready" | "unused" | "unreadable", from: { platform, version, at }, ... }]
-//   ready       changes (how many values change) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
+//   ready       changes (how many values change) · reset (a number) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
+//               reset: how many of the changes go to a default because the section does not have the value, whoever saved it: an
+//               older Tasty, another platform, or a computer without the plugin. One that is at its default already is no change
+//               and is not counted, nor is one in dropped or adjusted. Zero, or a theme section: no line.
 //               dropped: values of plugins not installed here, settings and shortcuts alike. They are not kept.
 //               unusable: values dropped for any other reason: an action or a modifier key this platform does not have, or
 //               a value this Tasty does not know.
@@ -154,6 +157,7 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
 // (any other reason, osError): Tasty could not make the list, though the file could be read. reading: another file is being read.
 const rowNotes = (r, lang) => [
   ...(r.changes === undefined ? [] : [r.changes ? counted("changes", lang, r.changes) : ss("no_changes", lang)]),
+  ...(r.reset ? [counted("reset", lang, r.reset)] : []),
   ...(r.theme ? [ss(r.theme.isNew ? "theme_new" : "theme_existing", lang, r.theme.name), ...(r.theme.edited ? [ss("theme_edited", lang)] : [])] : []),
   ...(r.dropped ? [counted("dropped", lang, r.dropped.n, r.dropped.plugins.join(", "))] : []),
   ...(r.unusable ? [counted("unusable", lang, r.unusable)] : []),
@@ -183,7 +187,6 @@ export function ImportScreen({ lang = "en", title, source = SHARE_FILE, here = "
       </ShareScreen>
     );
   }
-  const elsewhere = ready.some((r) => r.from.platform !== here);
   return (
     <ShareScreen lang={lang} title={heading} onBack={onBack} action={ids.length > 0 && <>
       {busy && <Working>{ss("importing", lang)}</Working>}
@@ -195,7 +198,6 @@ export function ImportScreen({ lang = "en", title, source = SHARE_FILE, here = "
       <Col gap="var(--tasty-space-xs)">
         <span title={source} style={{ ...BODY, color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{source}</span>
         {ids.length > 0 && <p style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}>{ss("overwrite_note", lang)}</p>}
-        {elsewhere && <p style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}>{ss("other_platform_note", lang)}</p>}
       </Col>
       {ids.length === 0 && <CenterState natural glyph="file" title={ss("nothing_title", lang)} sub={ss("nothing_desc", lang)} />}
       {ids.length > 0 && (
@@ -235,12 +237,12 @@ const MAC = { platform: "macos", version: "0.14.0", at: "2026-12-21 09:12" };
 const PHONE = { platform: "android", version: "0.6.0", at: "2026-12-18 22:40" };
 export const SHARE_ROWS = [
   { id: "language", kind: "ready", from: LINUX, changes: 1, restart: true },
-  { id: "general", kind: "ready", from: MAC, changes: 6, unusable: 2 },
+  { id: "general", kind: "ready", from: MAC, changes: 6, reset: 2, unusable: 2 },
   { id: "notification", kind: "ready", from: LINUX, changes: 0 },
-  { id: "terminal_input", kind: "ready", from: LINUX, changes: 2 },
+  { id: "terminal_input", kind: "ready", from: { ...LINUX, version: "0.12.0" }, changes: 2, reset: 1 },
   { id: "theme", kind: "ready", from: MAC, theme: { name: "Harbor Night", isNew: true, edited: true } },
   { id: "appearance", kind: "ready", from: LINUX, changes: 3 },
-  { id: "keybindings", kind: "ready", from: MAC, changes: 14, dropped: { n: 2, plugins: ["k8s-lens", "s3-browser"] } },
+  { id: "keybindings", kind: "ready", from: MAC, changes: 14, reset: 3, dropped: { n: 2, plugins: ["k8s-lens", "s3-browser"] } },
   { id: "plugin_settings", kind: "ready", from: LINUX, changes: 5, dropped: { n: 3, plugins: ["k8s-lens"] }, adjusted: { n: 2, plugins: ["markdown", "git-graph"] } },
   { id: "bars", kind: "unreadable", from: { ...MAC, version: "0.15.0" }, reason: "newer" },
   { id: "overlay", kind: "unreadable", from: LINUX, reason: "value" },
