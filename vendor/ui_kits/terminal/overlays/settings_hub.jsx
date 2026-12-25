@@ -574,7 +574,8 @@ const failedText = (reason, cleared, lang) => (reason.newer
 const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name, lang)}>{failedText(reason, cleared, lang)}</Notice>;
 // unread: the latest state is not on the page, since the list did not load
 // unsure: a try had no answer whose result is certain, or, with unread, an earlier change from this computer is not known, whatever it was, so what is there now may have come after a change of this computer that was
-// made. The words then don't say that it wasn't applied
+// made. The words then don't say that it wasn't applied. A change of the passphrase or the key that lost its answer is certain when the account
+// has moved on and the number of the key state has not: it was not made, so it is not unsure
 // same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
 // held: with same, or with unsure and unread after an earlier try, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
 export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held }) => (
