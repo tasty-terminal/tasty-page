@@ -139,10 +139,11 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
 // ── Import ─────────────────────────────────────────────────────────────────
 // source: the file name, or the slot's name · title: the screen's title, the slot's when it is a slot
 // rows: [{ id, kind: "ready" | "unused" | "unreadable", from: { platform, version, at }, ... }]
-//   ready       changes (how many values change) · reset (a number) · taken (a number) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
+//   ready       changes (how many values change; a plugin's value that is not stored counts as its declared default) · reset (a number) · taken (a number) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
 //               reset: how many of the changes go to a default because the section does not have the value, whoever saved it: an
 //               older Tasty, another platform, or a computer without the plugin. One that is at its default already is no change
-//               and is not counted, nor is one in taken, dropped or adjusted. Zero, or a theme section: no line.
+//               and is not counted, nor is one in taken, dropped or adjusted. A plugin's setting or command that its plugin
+//               no longer declares has no default, so its removal is only in changes. Zero, or a theme section: no line.
 //               taken: keybindings only. How many of the changes are actions the section does not have that end without some or
 //               all of their default keys, since other actions of the section use them. Also when the action has its default
 //               keys now. Never counted in reset, which is only for a result that is the default. Zero: no line.
