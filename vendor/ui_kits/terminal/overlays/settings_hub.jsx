@@ -589,8 +589,9 @@ const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name
 // unsure: a try had no answer whose result is certain, or, with unread, an earlier change from this computer is not known, whatever it was, so what is there now may have come after a change of this computer that was
 // made. The words then don't say that it wasn't applied. A change of the passphrase or the key that lost its answer is certain when the account
 // has moved on and the number of the key state has not: it was not made, so it is not unsure
-// same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
-// held: with same, or with unsure and unread after an earlier try, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
+// same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed. Also with cleared and unread, when the try
+// lost its answer and what was read is refused as a whole, as it is not certain then that something changed
+// held: with same, or with unsure and unread after a try that lost its answer, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
 // untouched: the passphrase changed elsewhere while a popup of it was open and its button was not pressed. Nothing was sent, and a save or a clear
 // that was still running may have just been made, so the title stands alone and nothing is said about what was done on this computer
 export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held, untouched }) => (
