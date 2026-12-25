@@ -74,13 +74,13 @@ const AskPass = ({ title, body, ok, wrong = false, band = null, w = EN }) => (
 // Entering it on a device that does not have the key. changed: another device changed the
 // key, with the passphrase or without.
 // memory: the device could not give the memory the passphrase needs. It was not tried, so it is not marked as wrong.
-export const EnterPass = ({ changed = false, wrong = false, memory = false, value = "", w = EN }) => (
+export const EnterPass = ({ changed = false, wrong = false, memory = false, needs = false, value = "", w = EN }) => (
   <PageFrame title={w.h("hub_enter")} bar={okBar(w.h("hub_unlock"), wrong || !value)}>
     {memory && <Band tone="error" text={w.h("hub_memory")} closable />}
     {changed && <Band tone="warning" title={w.h("hub_changed_title")} text={w.h("hub_changed_body")} />}
     <TextBlock>{w.h("hub_pass_enter_body")}</TextBlock>
     <Form><SecretField words={eye(w)} label={w.h("hub_pass_field")} value={value} invalid={wrong} reason={wrong ? w.h("hub_pass_wrong") : undefined} focused={!wrong} caret={!wrong} /></Form>
-    <ListRow name={w.h("hub_forgot")} chevron rule />
+    <ListRow name={w.h("hub_forgot")} chevron rule disabled={needs} reason={w.h("hub_pass_needs_slots")} />
   </PageFrame>
 );
 // The recovery key, entered. state: "empty", "typing", "typo", "other" or "ready".
@@ -175,6 +175,8 @@ function Frames({ lang }) {
       <Phone lang={lang}><HubPage lock slots={[{ ...EMPTY, n: 1 }, { ...EMPTY, n: 2 }, { ...SLOTS[1], n: 3 }]} band={firstBand(w, [1, 2])} w={w} /></Phone>
       <Phone lang={lang}><HubPage lock slots={[{ ...EMPTY, n: 1 }, { ...EMPTY, n: 2 }, { ...SLOTS[1], n: 3 }]} band={firstBand(w, [1, 2], true)} w={w} /></Phone>
       <Phone lang={lang}><HubPage band={firstBand(w, null, true, true)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage lock slots={[SLOTS[0], { ...EMPTY, n: 2, state: "failed" }, { ...EMPTY, n: 3 }]} w={w} /></Phone>
+      <Phone lang={lang}><EnterPass needs w={w} /></Phone>
       <Phone lang={lang}><HubPage lock band={firstBand(w, null, true, true, "key")} w={w} /></Phone>
       <Phone lang={lang}><HubPage band={firstBand(w, null, true, true, "key_first")} w={w} /></Phone>
       <Phone lang={lang}><ChangePass band={failedBand("hub_change_failed", { memory: true, w })} w={w} /></Phone>
@@ -379,6 +381,7 @@ export function HubPassphraseSection() {
           <Views>
             <View name="hub-enter-wrong" label="It does not open the slots"><Phone><EnterPass wrong value={LONG} /></Phone></View>
             <View name="hub-enter-memory" label="Not enough free memory to try it"><Phone><EnterPass memory value={LONG} /></Phone></View>
+            <View name="hub-enter-needs" label="Another slot is older or could not be loaded: this one can be opened, but no new passphrase can be set"><Phone><EnterPass needs /></Phone></View>
             <View name="hub-recover-typing" label="Typing a key"><Phone><Recover state="typing" /></Phone></View>
             <View name="hub-recover-typo" label="A wrong character"><Phone><Recover state="typo" /></Phone></View>
             <View name="hub-recover-other" label="It opens nothing"><Phone><Recover state="other" /></Phone></View>
