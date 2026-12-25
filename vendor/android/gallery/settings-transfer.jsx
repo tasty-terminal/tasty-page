@@ -99,6 +99,8 @@ function ImportRow({ id, from, on = true, value, same, notes = [], pressed, w })
 // The parts of a sample document, for the import page: how each can be read here.
 const layoutNote = (w, left) => ["muted", sentences([w.t("transfer_add_note"), left && w.t("transfer_add_same", left)], w)];
 const macNote = (w) => ["warning", sentences([w.t("transfer_other_platform", OS.macos), w.t("transfer_reset_here", 4), w.t("transfer_left_out", 23)], w)];
+// Saved on this platform, by a version that had fewer settings.
+const OLDER = (w) => OWN(w).map((p) => ({ ...p, from: { ...ANDROID, version: "0.3.0" }, ...(p.id === "keybindings" && { value: w.t("transfer_changes", 3), notes: [["warning", w.t("transfer_reset_here", 2)]] }) }));
 const OWN = (w) => [
   { id: "language", from: ANDROID, value: w.t("transfer_changes", 1) },
   { id: "layouts", from: ANDROID, value: w.t("transfer_add", 2), notes: [layoutNote(w, 1)] },
@@ -161,6 +163,7 @@ export function ChangesPage({ id = "keybindings", w = EN }) {
         end={<KeyChords chords={TASTY[a.id]} more={(n) => w.t("keybind_more", n)} none={w.t("compare_none")} />} />)),
     language: () => <ListRow name={w.t("settings_language")} detail={w.t("compare_now", w.t("settings_language_system"))} end={<RowValue><span lang="ko">{NAME.ko}</span></RowValue>} />,
     easy_controls: () => <><TextBlock>{w.t("transfer_replace_buttons")}</TextBlock><ListRow name={w.t("a11y_buttons")} detail={w.t("compare_now", w.t("count_buttons", 1))} end={<RowValue>{w.t("count_buttons", 4)}</RowValue>} /></>,
+    key_remote: () => <><TextBlock>{w.t("transfer_replace_pad")}</TextBlock><ListRow name={w.p("pad_layout")} detail={w.t("compare_now", w.p("count_keys", 6))} end={<RowValue>{w.p("count_keys", 11)}</RowValue>} /></>,
     layouts: () => [["layout_name_landscape", ["left"]], ["layout_name_sample_desk", ["left", "bottom"]]].map(([n, bars]) => <ListRow key={n} icon="plus" name={w.z(n)} detail={bars.map((b) => w.z(`bay_${b}`)).join(" · ")} />),
   };
   return <PageFrame title={partName(id, w)} sub={st("transfer_file_name")}>{rows[id]()}</PageFrame>;
@@ -218,6 +221,8 @@ function Frames({ lang }) {
       <Phone lang={lang}><ImportPage empty="same" w={w} /></Phone>
       <Phone lang={lang}><ChangesPage w={w} /></Phone>
       <Phone lang={lang}><ChangesPage id="easy_controls" w={w} /></Phone>
+      <Phone lang={lang}><ChangesPage id="key_remote" w={w} /></Phone>
+      <Phone lang={lang}><TransferPage w={w} band={<>{unfinishedBand(w)}{failedBand(w, "transfer_earlier_first", { from: st("transfer_file_name") })}</>} /></Phone>
       <Phone lang={lang}><UnusedPage w={w} /></Phone>
     </>
   );
@@ -256,6 +261,7 @@ export function SettingsTransferSection() {
             <View name="transfer-waiting" label="Settings, while a warning or an error waits on the page"><Phone><SettingsPage waiting /></Phone></View>
             <View name="transfer-waiting-pressed" label="That row pressed"><Phone><SettingsPage waiting pressed="settings_transfer" /></Phone></View>
             <View name="transfer-changed" label="The settings had changed, and the import page is no longer open"><Phone><TransferPage band={failedBand(EN, "transfer_changed", { from: file })} /></Phone></View>
+            <View name="transfer-earlier-closed" label="An earlier import could not be ended, so this one did not start, and the import page is no longer open"><Phone><TransferPage band={<>{unfinishedBand()}{failedBand(EN, "transfer_earlier_first", { from: file })}</>} /></Phone></View>
             <View name="transfer-over" label={`A file over ${LIMIT}`}><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_file_over", LIMIT))} /></Phone></View>
             <View name="transfer-damaged" label="A damaged settings file"><Phone><TransferPage band={fail(st("transfer_import_failed", file), st("transfer_file_damaged"))} /></Phone></View>
             <View name="transfer-not-settings" label="Not a settings file, or one of the old JSON files"><Phone><TransferPage band={fail(st("transfer_import_failed", "tasty-settings.json"), st("transfer_not_settings"))} /></Phone></View>
@@ -268,7 +274,7 @@ export function SettingsTransferSection() {
           </Views>
           <SpecTable head={["Part", "Rule"]}
             rows={[
-              ["Two groups", `${st("transfer_file_heading")} and ${EN.h("hub_title")} on one page: both move the same parts, and a user who looks for one finds the other. Everything about a file works signed out`],
+              ["Two groups", `${st("transfer_file_heading")} and ${EN.h("hub_title")} on one page: both move the same parts, and a user who looks for one finds the other. A version without Tasty Hub keeps the heading over the one group it has, so the rows stay where they are when the other comes. Everything about a file works signed out`],
               [st("transfer_export"), "A chevron: opens the page that picks the parts"],
               [st("transfer_import"), `No chevron: opens the system file picker, then the import page. A file that is not a Tasty settings file, is damaged, is over ${LIMIT}, cannot be read or is in a newer format gives an error band here, and nothing changes`],
               ["Reading and saving", `A progress row over the rows, once the work takes longer than motion-busy-delay. What the user has seen of the same way, out or in, goes when it starts (Results). ${EN.r("btn_cancel")} drops a file that is being read. The rows can be used meanwhile: of two picked files only the last counts, and leaving the page drops the reading. A file that is being saved has no Cancel, and is saved also when the page is left`],
@@ -305,8 +311,8 @@ export function SettingsTransferSection() {
               [EN.z("size_title"), "The active layouts only. The spare ones stay on the device"],
               ["Not encrypted", `Said at the top, before anything is saved: ${st("transfer_plain")}`],
               [st("transfer_save_file"), `The save picker suggests ${file}. Then back to Import and export with a band that names the file. Not available while nothing is picked`],
-              ["Too large", `Over ${LIMIT} the picker does not open. The error band says how large it is and what helps, and every row shows its size, so the large one is easy to find. The sizes stay until the page is left`],
-              ["Cannot be saved", `The settings are put together before the picker opens. When that fails, or every picked part has a value that cannot be saved, the picker does not open and the error band stands here. When only some are left out, the file is saved and the band on ${st("settings_transfer")} names them`],
+              ["Too large", `Over ${LIMIT} the picker does not open. The error band says how large it is and what helps, and every row shows its size, so the large one is easy to find. A size over the limit is rounded up in the band and in a row, so that it never reads as the limit itself: one byte over is 4.1 MiB. The sizes stay until the page is left`],
+              ["Cannot be saved", `The settings are put together before the picker opens. When that fails, or every picked part has a value that cannot be saved, the picker does not open and the error band stands here. Leaving the page before the picker opens calls the export off: no file was picked or made, so nothing is said, also when it would have failed. When only some are left out, the file is saved and the band on ${st("settings_transfer")} names them`],
               ["Changes not saved", `While Keybindings holds a draft and its part is picked: ${st("transfer_draft_export")} The saved keys are exported`],
             ]} />
         </Spec>
@@ -328,6 +334,7 @@ export function SettingsTransferSection() {
             <View name="transfer-preview-updated" label="Apply tapped, but it would no longer do what the list showed: the new list"><Phone><ImportPage band={updatedBand()} /></Phone></View>
             <View name="transfer-preview-earlier" label="An earlier import could not be ended, so this one did not start"><Phone><ImportPage band={failedBand(EN, "transfer_earlier")} /></Phone></View>
             <View name="transfer-preview-language" label="A language the app does not have"><Phone><ImportPage parts={FRENCH(EN)} /></Phone></View>
+            <View name="transfer-preview-older" label="A file an older version of this app saved, without two settings that are changed here"><Phone><ImportPage parts={OLDER(EN)} /></Phone></View>
             <View name="transfer-preview-one" label="One part left out"><Phone><ImportPage off={["easy_controls"]} /></Phone></View>
             <View name="transfer-preview-none-picked" label="None picked"><Phone><ImportPage off={PARTS} /></Phone></View>
             <View name="transfer-preview-layouts-same" label="A file with only layouts that are here already"><Phone><ImportPage empty="same" parts={[{ id: "layouts", from: ANDROID, value: st("transfer_add_none"), same: true, notes: [["muted", st("transfer_add_same", 3)]] }]} /></Phone></View>
@@ -335,6 +342,7 @@ export function SettingsTransferSection() {
             <View name="transfer-preview-show-pressed" label="The button at a row's end pressed"><Phone><ImportPage pressed="show-keybindings" /></Phone></View>
             <View name="transfer-preview-layouts" label="The changes of Layout"><Phone><ChangesPage id="layouts" /></Phone></View>
             <View name="transfer-preview-easy" label="The changes of Easy controls"><Phone><ChangesPage id="easy_controls" /></Phone></View>
+            <View name="transfer-preview-pad" label="The changes of Floating keys"><Phone><ChangesPage id="key_remote" /></Phone></View>
             <View name="transfer-preview-apply-pressed" label="Apply pressed"><Phone><ImportPage pressed="apply" /></Phone></View>
             <View name="transfer-preview-tablet" label="Tablet" wide><Phone width={TABLET} height={TABLET_HEIGHT}><MixedImport /></Phone></View>
           </Views>
@@ -342,8 +350,8 @@ export function SettingsTransferSection() {
             rows={[
               ["Title row", `Back, ${st("transfer_preview_title")}, and the file name on the second line. For a slot, the slot`],
               ["A part that can be imported", "A check row, picked at first. After the name, a mark with how much changes. The detail line says where the part comes from: the platform and app version that saved it, and when. The row turns the check; the chevron button at its end opens the changes on a page of their own"],
-              ["The changes", "One row for each: its name, what it is now on the detail line, and what comes in at the end. Keys read as on the Keybindings pages. The buttons, and the pad with its keys, each count as one change, as they are replaced whole. Back returns with the checks as they were"],
-              ["From another platform", "A note under the row, with the warning glyph: the platform, how many settings only Android has go back to their defaults, and how many values are dropped because Android cannot use them. A sentence with a count of 0 is left out. Dropped values are counted for a part saved on Android too, as by a newer version"],
+              ["The changes", "One row for each: its name, what it is now on the detail line, and what comes in at the end. Keys read as on the Keybindings pages. The buttons, and the pad with its keys, each count as one change, as they are replaced whole: a text over the row says so, since the row shows only how many there are, and those can be the same. Back returns with the checks as they were"],
+              ["What is lost", "A note under the row, with the warning glyph: how many settings go back to their defaults because what was saved does not have them, and how many values are dropped because Android cannot use them. Both are said whoever saved the part, also an older or a newer version of this app. Only settings that would change are counted as going back, so a part with no change has no such sentence, and what an added layout lacks is not counted, as nothing here goes back. A sentence with a count of 0 is left out. The platform comes first when it is another one and a sentence follows. With nothing lost there is no note: the detail line names the platform already"],
               [EN.z("size_title"), `Adds, never replaces. The mark says how many come in, and the note that they go to the spare layouts and how many are left out because the same one is there, active or spare, whatever its name. With none to add the mark says ${st("transfer_add_none")}`],
               ["Changes not saved", `Under ${st("settings_keys")} while it holds a draft: ${st("transfer_draft_import")}`],
               [st("transfer_unread_heading"), `Rows in place, not available, each with its reason: ${st("transfer_unknown")}, ${st("transfer_part_newer")}, or ${st("transfer_invalid")}. When the value is an icon over ${ICON_LIMIT}, the reason says that. A part the app does not know shows the name in the document, in the mono face`],
@@ -353,7 +361,7 @@ export function SettingsTransferSection() {
               [st("transfer_updated_title"), `What the import reads is kept from when the page opened, so a change of the file or the slot makes no difference. The settings here can change, as when the language is set in the system. ${st("btn_apply")} works the picked parts out again just before anything is written. The same result is applied without a word. Another one applies nothing: the list is made anew, scrolled to its top, with a warning band that names the picked parts that differ. The checks stay, and ${st("btn_apply")} compares again. The band goes with the next tap on ${st("btn_apply")}. When the new list has nothing to change, the page is the one for that (Nothing changes), with no such band: there is nothing left to apply`],
               ["The same result", "What is compared is what the pages show of a part: the count, each change with its value now and its value to come, the layouts that are added and how many are left out, and the notes. An icon counts by its drawing, not by the name of its file, which is new each time"],
               ["A language the app does not have", "The language then follows the device, and a note under the row names the code in the file"],
-              ["Applying failed", "The page stays with an error band and the same checks. Nothing is applied in part"],
+              ["Applying failed", `The page stays with an error band and the same checks, scrolled to its top, so that the band is in view: a tap on ${st("btn_apply")} must not seem to do nothing. Nothing is applied in part. The same when an earlier import could not be ended and this one did not start. When the page is no longer open then, the band on ${st("settings_transfer")} says that it did not start and why, not that it was cancelled (transfer-earlier-closed)`],
               ["Nothing changes", `When no part has a change: ${st("transfer_same_title")} at the top in place of the summary. The rows stay with their marks and notes, so that ${st("transfer_add_none")} and how many layouts are here already can be read, and so do the parts that cannot be read or used. ${st("btn_apply")} stays, not available`],
               ["Icons that come in", "The parts carry the SVG files their buttons and floating keys use, each with how it is drawn. A file nothing uses any more after the import is deleted by the app"],
             ]} />
