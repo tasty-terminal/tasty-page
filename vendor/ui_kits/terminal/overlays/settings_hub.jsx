@@ -38,8 +38,8 @@ export const hubReason = (r, lang) => (["busy", "memory"].includes(r) ? sh : ht)
 //   sign_failed   approved, but Tasty got no sign-in for it, or the browser came back with another refusal. The browser page says failed
 //   port_failed   the address on this computer that the browser comes back to could not be opened, so no browser was opened
 //   unsure_other  only in UnsurePopup: approved with another account than the one the change was started with, and not taken
-// unsure: on "expired", the last change may have been made, so the words don't say that the slots didn't change; also while a notice about imported values
-//         that weren't applied is over it, so the words don't say that settings didn't change
+// unsure: on "expired", the last change may have been made, so the words ask to see whether it was; also while a notice about imported values that
+//         weren't applied is over it. Neither sentence says that the settings or the slots didn't change, as another device may have changed a slot
 // A sign-in the key store does not take is no failure: signed in, with HubHome's keystore={false}.
 const ENDED = { canceled: "info", denied: "warning", timeout: "warning", unsure_other: "warning", sign_failed: "danger", port_failed: "danger" };
 const SignInEnd = ({ lang, result }) => <div role="status"><StatusLine tone={ENDED[result]} small>{sh(result, lang)}</StatusLine></div>;
@@ -572,10 +572,16 @@ const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name
 // unsure: a try had no answer whose result is certain, so what is there now may have come after a change of this computer that was
 // made. The words then don't say that it wasn't applied
 // same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
-export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same }) => <Notice tone="warning" title={sh(same ? "unsure_title" : "op_conflict", lang)}>{sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}</Notice>;
+// held: with same, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
+export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held }) => (
+  <Notice tone="warning" title={sh(same ? "unsure_title" : "op_conflict", lang)}>
+    {sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}{held && gap(lang) + sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}
+  </Notice>
+);
 // kind: "on" · "change" · "newKey" · "recover" · "off" · "reset". The first four made a recovery key. It is held, not shown
-// as done, and nothing but an answer closes the popup: made, RecoveryKeyPopup shows it; not made, it is dropped and the end
-// is failed or conflict. Closing Settings keeps the state, and the page opens on this popup again.
+// as done, and nothing but an answer closes the popup: made, RecoveryKeyPopup shows it; certainly not made, it is dropped and the end
+// is failed or conflict; still the state from before, it stays held and the end is ConflictNotice with same and held. Closing Settings
+// keeps the state, and the page opens on this popup again.
 // sign: the sign-in expired, so nothing can be checked before the same account signs in again, which happens in this popup.
 //   { phase: "expired" | "opening" | "waiting" | "openFailed", result }, as in SignIn. With busy: signed in, and being checked.
 // account: the one the change was started with. Without a name the words say the same account.
