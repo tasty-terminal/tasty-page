@@ -592,10 +592,13 @@ export const KeyGoneNotice = ({ lang = "en", canMake = true, onNewKey, onClose }
 // keeps the state, and the page opens on this popup again.
 // sign: the sign-in expired, so nothing can be checked before the same account signs in again, which happens in this popup.
 //   { phase: "expired" | "opening" | "waiting" | "openFailed", result }, as in SignIn. With busy: signed in, and being checked.
+// held: what is held, "key" or "first" as in ConflictNotice. It follows from kind, except that an earlier try can leave a key while this change
+// makes none, and that a change Tasty Hub refused at its only try holds none of its own: null, unless an earlier one does.
 // account: the one the change was started with. Without a name the words say the same account.
 const unsureExpired = (lang, { name, provider }) => (!name ? sh("unsure_expired_same", lang) : PROVIDER[provider] ? sh("unsure_expired", lang, name, PROVIDER[provider]) : sh("unsure_expired_name", lang, name));
-export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = false, account = ACCOUNT, sign, onAgain, onClose, onSignIn, onCancelSignIn, onOpenAgain, onCopy }) {
-  const holds = kind !== "off" && kind !== "reset";
+const HELD = { on: "first", change: "key", newKey: "key", recover: "key" };
+export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = false, account = ACCOUNT, held = HELD[kind], sign, onAgain, onClose, onSignIn, onCancelSignIn, onOpenAgain, onCopy }) {
+  const holds = Boolean(held);
   const waits = Boolean(sign) && sign.phase !== "expired", failed = sign?.phase === "openFailed";
   const close = !holds && <Button variant="ghost" disabled={busy} onClick={onClose}>{sh("unsure_close", lang)}</Button>;
   const copy = (first) => <Button variant={first ? "primary" : "ghost"} data-first-focus={first ? "" : undefined} leadingIcon={first ? <Icon name="copy" size="var(--tasty-icon-size-xs)" /> : undefined} onClick={onCopy}>{sh("copy_address", lang)}</Button>;
@@ -608,7 +611,7 @@ export function UnsurePopup({ lang = "en", kind, reason = "unreachable", busy = 
       <PopupText>{sign ? <span style={{ overflowWrap: "anywhere" }}>{unsureExpired(lang, account)}</span> : <>{sh("unsure_desc", lang, hubReason(reason, lang))} {sh("unsure_check", lang)}</>}</PopupText>
       {sign?.result && !waits && !busy && <SignInEnd lang={lang} result={sign.result} />}
       {waits && <SignInWait lang={lang} phase={sign.phase} />}
-      {holds && <Notice tone="warning">{sh(kind === "on" ? "unsure_key_first" : "unsure_key", lang)}</Notice>}
+      {holds && <Notice tone="warning">{sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}</Notice>}
     </SharePopup>
   );
 }
