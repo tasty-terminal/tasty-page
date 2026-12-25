@@ -130,6 +130,8 @@ const DeleteRecord = ({ w = EN }) => (
   </OverPage>
 );
 const recordUnsaved = (w = EN) => <Band tone="warning" title={w.h("hub_record_unsaved_title")} text={w.h("hub_record_unsaved_body")} closable />;
+// The slots are open, but the device could not write down their key.
+const keyUnsaved = (w = EN) => <Band tone="warning" title={w.h("hub_slot_key_unsaved_title")} text={w.h("hub_slot_key_unsaved_body")} closable />;
 // Signed out here, but the Hub could not be told.
 const leftBand = (w = EN) => <Band tone="warning" title={w.h("hub_sign_out_left_title")} text={w.h("hub_sign_out_left_body")} closable />;
 const SignIn = ({ back = false, w = EN }) => (
@@ -369,6 +371,7 @@ function Frames({ lang }) {
       <Phone lang={lang}><Record kind="bad" w={w} /></Phone>
       <DeleteRecord w={w} />
       <Phone lang={lang}><HubPage lock band={recordUnsaved(w)} w={w} /></Phone>
+      <Phone lang={lang}><HubPage lock band={keyUnsaved(w)} w={w} /></Phone>
       <DeviceName out w={w} />
       <DeviceName state="bad" w={w} />
       <Phone lang={lang}><SignIn w={w} /></Phone>
@@ -461,6 +464,8 @@ export function SettingsHubSection() {
             <View name="hub-record-bad" label="It is damaged"><Phone><Record kind="bad" /></Phone></View>
             <View name="hub-record-delete" label="Deleting a damaged record"><DeleteRecord /></View>
             <View name="hub-record-unsaved" label="The action is done, but the device could not write its record"><Phone><HubPage lock band={recordUnsaved()} /></Phone></View>
+            <View name="hub-slot-key-unsaved" label="The slots are open, but the device could not save their key"><Phone><HubPage lock band={keyUnsaved()} /></Phone></View>
+            <View name="hub-unsaved-both" label="Neither the record nor the key could be saved, as when the device is full"><Phone><HubPage lock band={<>{recordUnsaved()}{keyUnsaved()}</>} /></Phone></View>
             <View name="hub-sign-in-offline" label="No network"><Phone><SignedOut band={<Band tone="error" title={h("hub_offline_title")} text={h("hub_offline_body")} closable />} /></Phone></View>
             <View name="hub-sign-in-device" label={`${h("hub_device")} tapped before signing in`}><DeviceName out /></View>
             <View name="hub-sign-in-no-device" label="No name is sent"><Phone><SignedOut device="" /></Phone></View>
@@ -482,6 +487,7 @@ export function SettingsHubSection() {
               [h("hub_record_title"), `The device keeps a file with its name and, for each account, whether the passphrase was on and how new the data was. Without it the app could not see that the Hub went back to older data, so there is no signing in and no slot, and nothing else is on the page. It is read before the sign-in. No file at all is a new device. In a newer format there is only ${w.r("btn_try_again")}, as a newer app can still read it; only a damaged one can be deleted. The Tasty Hub row on Import and export has no value meanwhile`],
               [h("hub_record_delete_title"), `Words of its own, as nothing is known of the account or of what the Hub has. ${w.r("btn_cancel")} is the filled button. The app deletes the key and the sign-in, then the record, and asks the Hub to end the connection, also when only the record could not be deleted, with the sign-in that was read before. When the Hub cannot be told, ${h("hub_sign_out_left_title")} stands on that page as after signing out. Then the first page with ${h("hub_forget_done")} When one of them could not be deleted, the page with the damaged record is back`],
               [h("hub_record_unsaved_title"), `Nothing that was done is undone, and the app goes on with what it holds in memory. One band on the Hub page or on the first page, under a band that says how an action ended. It goes after the next write that works or when it is closed, and comes back only when a write fails after one that worked. A sign-in works all the same and lasts, as it is kept apart from the record, in the secure storage of the device`],
+              [h("hub_slot_key_unsaved_title"), `Only the key can fail alone. A new sign-in that cannot be saved is not used (Not saved on the device), and one that cannot be saved when it is renewed closes the page (${h("hub_store_title")}), so nothing ever says that a sign-in lasts only until the app closes. The key is held in memory and the slots stay open. After a passphrase was entered, set or changed, or a new recovery key was made, the band stands on the Hub page, under the one about the record. The recovery key comes first. The app tries again each time the page is read; the band goes when that works, when the device has no key any more, or when it is closed, and a closed one comes back only when a save fails after one that worked. It is drawn while the page shows slots, also when they did not load or the sign-in expired, not where ${h("hub_store_title")} or a refusal takes the place of the page. After the app was closed the slots are locked, and the page that asks for the passphrase has no band: the key did not change`],
             ]} />
         </Spec>
 

@@ -154,14 +154,14 @@ function UnusedPage({ w = EN }) {
 }
 
 // What importing one part changes. A changed setting: its name, what it is now on the detail line, what comes in at the
-// end. id: the part.
-export function ChangesPage({ id = "keybindings", w = EN }) {
+// end. id: the part. follow: the language that comes in is the device's own.
+export function ChangesPage({ id = "keybindings", follow = false, w = EN }) {
   const keyNow = { ...TASTY, "tab.new": ["Alt+T", "Ctrl+Shift+T"], "pane.close": ["Ctrl+Alt+W"], "tab.rename": [] };
   const rows = {
     keybindings: () => ACTIONS.filter((a) => (keyNow[a.id] || []).join() !== (TASTY[a.id] || []).join()).map((a) => (
       <ListRow key={a.id} name={w.a(a.id)} detail={w.t("compare_now", keyNow[a.id].join(", ") || w.t("compare_none"))} detailMono={keyNow[a.id].length > 0}
         end={<KeyChords chords={TASTY[a.id]} more={(n) => w.t("keybind_more", n)} none={w.t("compare_none")} />} />)),
-    language: () => <ListRow name={w.t("settings_language")} detail={w.t("compare_now", w.t("settings_language_system"))} end={<RowValue><span lang="ko">{NAME.ko}</span></RowValue>} />,
+    language: () => <ListRow name={w.t("settings_language")} detail={w.t("compare_now", follow ? NAME.ko : w.t("settings_language_system"))} end={<RowValue>{follow ? w.t("settings_language_system") : <span lang="ko">{NAME.ko}</span>}</RowValue>} />,
     easy_controls: () => <><TextBlock>{w.t("transfer_replace_buttons")}</TextBlock><ListRow name={w.t("a11y_buttons")} detail={w.t("compare_now", w.t("count_buttons", 1))} end={<RowValue>{w.t("count_buttons", 4)}</RowValue>} /></>,
     key_remote: () => <><TextBlock>{w.t("transfer_replace_pad")}</TextBlock><ListRow name={w.p("pad_layout")} detail={w.t("compare_now", w.p("count_keys", 6))} end={<RowValue>{w.p("count_keys", 11)}</RowValue>} /></>,
     layouts: () => [["layout_name_landscape", ["left"]], ["layout_name_sample_desk", ["left", "bottom"]]].map(([n, bars]) => <ListRow key={n} icon="plus" name={w.z(n)} detail={bars.map((b) => w.z(`bay_${b}`)).join(" · ")} />),
@@ -334,6 +334,7 @@ export function SettingsTransferSection() {
             <View name="transfer-preview-updated" label="Apply tapped, but it would no longer do what the list showed: the new list"><Phone><ImportPage band={updatedBand()} /></Phone></View>
             <View name="transfer-preview-earlier" label="An earlier import could not be ended, so this one did not start"><Phone><ImportPage band={failedBand(EN, "transfer_earlier")} /></Phone></View>
             <View name="transfer-preview-language" label="A language the app does not have"><Phone><ImportPage parts={FRENCH(EN)} /></Phone></View>
+            <View name="transfer-preview-follow" label="The changes of Language, saved on a device whose app follows the device language"><Phone><ChangesPage id="language" follow /></Phone></View>
             <View name="transfer-preview-older" label="A file an older version of this app saved, without three actions that are changed here: the default key of one is used by another action"><Phone><ImportPage parts={OLDER(EN)} /></Phone></View>
             <View name="transfer-preview-one" label="One part left out"><Phone><ImportPage off={["easy_controls"]} /></Phone></View>
             <View name="transfer-preview-none-picked" label="None picked"><Phone><ImportPage off={PARTS} /></Phone></View>
@@ -360,6 +361,7 @@ export function SettingsTransferSection() {
               ["Applying", `${st("btn_apply")} is not available from the tap on, so a second tap does nothing. Longer than motion-busy-delay, progress takes the place of the page. No Cancel, and Back does nothing: the parts change together or not at all. When the app draws itself anew for another language, the result is shown all the same`],
               [st("transfer_updated_title"), `What the import reads is kept from when the page opened, so a change of the file or the slot makes no difference. The settings here can change, as when the language is set in the system. ${st("btn_apply")} works the picked parts out again just before anything is written. The same result is applied without a word. Another one applies nothing: the list is made anew, scrolled to its top, with a warning band that names the picked parts that differ. The checks stay, and ${st("btn_apply")} compares again. The band goes with the next tap on ${st("btn_apply")}. When the new list has nothing to change, the page is the one for that (Nothing changes), with no such band: there is nothing left to apply`],
               ["The same result", "What is compared is what the pages show of a part: the count, each change with its value now and its value to come, the layouts that are added and how many are left out, and the notes. An icon counts by its drawing, not by the name of its file, which is new each time"],
+              ["A language that follows the device", `A saved Language without a code. ${st("settings_language_system")} is a value like the others: a change when the app has a language of its own now, and no change when it follows the device already. It is not a setting that is missing, so no note says that one goes back to its default`],
               ["A language the app does not have", "The language then follows the device, and a note under the row names the code in the file"],
               ["Applying failed", `The page stays with an error band and the same checks, scrolled to its top, so that the band is in view: a tap on ${st("btn_apply")} must not seem to do nothing. Nothing is applied in part. The same when an earlier import could not be ended and this one did not start. When the page is no longer open then, the band on ${st("settings_transfer")} says that it did not start and why, not that it was cancelled (transfer-earlier-closed)`],
               ["Nothing changes", `When no part has a change: ${st("transfer_same_title")} at the top in place of the summary. The rows stay with their marks and notes, so that ${st("transfer_add_none")} and how many layouts are here already can be read, and so do the parts that cannot be read or used. ${st("btn_apply")} stays, not available`],
