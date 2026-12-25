@@ -227,10 +227,27 @@ export function WindowLayer({ onClose, children }) {
 // tone: a glyph before the title, "danger" (something is deleted) or "warning" · left: what the footer shows before its
 // buttons · onEnter: Enter in a field does the default action
 // It is never higher than its window without the space around it. What is between the title and the buttons scrolls then, with
-// the wheel and, while a button has the focus, with the up and down arrows, Page Up and Page Down.
-export function SharePopup({ lang = "en", title, tone, children, left, actions, onEnter }) {
+// the wheel and, while a button has the focus, with the up and down arrows, Page Up and Page Down. The scrollbar shows for as
+// long as something is out of view, not only under the pointer, as a cut between two rows looks like the end. It stands in the
+// space at the right, so nothing gets narrower. The space under the title doesn't scroll, so a cut row stays clear of the title.
+// The thumb is drawn here, as a browser may hide its own. from: where the scroll stands at first, 0 top to 1 end, for specimens
+export function SharePopup({ lang = "en", title, tone, children, left, actions, onEnter, from = 0 }) {
   const id = React.useId();
   const body = React.useRef(null);
+  const [bar, setBar] = React.useState(null);
+  const place = () => {
+    const { scrollTop, scrollHeight, clientHeight } = body.current;
+    setBar(scrollHeight > clientHeight + 1 ? { top: `${(100 * scrollTop) / scrollHeight}%`, height: `${(100 * clientHeight) / scrollHeight}%` } : null);
+  };
+  React.useLayoutEffect(() => {
+    const el = body.current;
+    el.scrollTop = from * (el.scrollHeight - el.clientHeight);
+    place();
+    const sizes = new ResizeObserver(place);
+    sizes.observe(el);
+    sizes.observe(el.firstElementChild);
+    return () => sizes.disconnect();
+  }, []);
   const scroll = (e) => {
     const step = { ArrowUp: -0.1, ArrowDown: 0.1, PageUp: -0.9, PageDown: 0.9 }[e.key];
     const el = body.current;
@@ -247,7 +264,12 @@ export function SharePopup({ lang = "en", title, tone, children, left, actions, 
         {tone && <span style={{ display: "inline-flex", flex: "none", color: TONES[tone].ink }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>}
         <span id={id} style={{ minWidth: 0, fontSize: "var(--tasty-font-size-max)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{title}</span>
       </div>
-      <div ref={body} className="tasty-scroll" style={{ minHeight: 0, overflowY: "auto" }}><Col gap="var(--tasty-space-md)" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md) 0" }}>{children}</Col></div>
+      <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column", marginTop: "var(--tasty-space-sm)" }}>
+        <div ref={body} onScroll={place} style={{ minHeight: 0, overflowY: "auto", scrollbarWidth: "none" }}><Col gap="var(--tasty-space-md)" style={{ padding: "0 var(--tasty-space-md)" }}>{children}</Col></div>
+        {bar && <div aria-hidden="true" style={{ position: "absolute", top: "var(--tasty-size-2)", bottom: "var(--tasty-size-2)", right: "var(--tasty-size-2)", width: "var(--tasty-size-6)", pointerEvents: "none" }}>
+          <span data-part="thumb" style={{ position: "absolute", left: 0, right: 0, ...bar, borderRadius: "var(--tasty-radius-pill)", background: "var(--tasty-scrollbar-thumb)" }} />
+        </div>}
+      </div>
       <Line style={{ flexWrap: "wrap", justifyContent: "flex-end", padding: "var(--tasty-space-md)" }}>
         {left && <span style={{ marginRight: "auto", minWidth: 0 }}>{left}</span>}
         {actions}

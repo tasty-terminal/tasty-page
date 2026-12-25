@@ -496,12 +496,12 @@ export const ClearSlotPopup = ({ lang = "en", slot, onCancel, onConfirm }) => (
     </Col>
   </SharePopup>
 );
-// items: lossOf's rows
-export const LossPopup = ({ lang = "en", items, onCancel, onConfirm }) => {
+// items: lossOf's rows · from: as SharePopup's
+export const LossPopup = ({ lang = "en", items, from, onCancel, onConfirm }) => {
   const some = items.some((i) => i.n > 0), unsure = items.some((i) => i.n !== 0); // null: Tasty cannot tell, so it does not say that values are lost
   const line = (i) => (i.n === null ? sh("loss_row_unknown", lang) : i.n === 0 ? sh("loss_row_none", lang) : !i.kinds ? sh("loss_row_unnamed", lang, i.n) : i.more ? sh("loss_row_more", lang, i.n, i.kinds) : i.n === 1 ? sh("loss_row_one", lang, i.kinds) : sh("loss_row", lang, i.n, i.kinds));
   return (
-    <SharePopup lang={lang} tone={unsure ? "warning" : undefined} title={sh(some ? "loss_title" : "loss_title_none", lang)}
+    <SharePopup lang={lang} from={from} tone={unsure ? "warning" : undefined} title={sh(some ? "loss_title" : "loss_title_none", lang)}
       actions={<><Cancel lang={lang} first onClick={onCancel} /><Button variant={unsure ? "danger" : "primary"} onClick={onConfirm}>{sh(unsure ? "loss_confirm" : "save_action", lang)}</Button></>}>
       <PopupText>{sh(some ? "loss_body" : "loss_body_none", lang)}</PopupText>
       <div style={{ borderTop: RULE }}>{items.map((i) => (
