@@ -152,7 +152,7 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //   { kind: "emptied" }                          the slot read again is empty: cleared on another device or on the website
 //   { kind: "keyChanged" }                       the passphrase or the key was changed, or the first save met other data. An earlier try may have
 //                                                reached the slot, so the words don't say that nothing was saved
-//   { kind: "saveUnknown" }                      Tasty Hub gave a state that the page refuses, or the slot is as it was after a refusal, so nobody can tell
+//   { kind: "saveUnknown" }                      Tasty Hub gave a state that the page refuses, or the slot is as it was after a refusal, so nobody can tell. Also a refused save that could not be read again while an earlier save to this slot is not known
 // The title says what had changed and stays. The text is picked while drawing, from what the slot's row shows now, so it asks only for what
 // can be done now. That is for those four and for getChanged; the other texts say nothing about what is shown.
 // shape: the state in that slot's row, or "unseen": no list, or the slot is being cleared or saved, or its row is refused
@@ -573,10 +573,10 @@ const failedText = (reason, cleared, lang) => (reason.newer
   : sh(cleared ? "op_failed_cleared" : "op_failed_desc", lang, hubReason(reason, lang)));
 const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name, lang)}>{failedText(reason, cleared, lang)}</Notice>;
 // unread: the latest state is not on the page, since the list did not load
-// unsure: a try had no answer whose result is certain, so what is there now may have come after a change of this computer that was
+// unsure: a try had no answer whose result is certain, or, with unread, an earlier change from this computer is not known, whatever it was, so what is there now may have come after a change of this computer that was
 // made. The words then don't say that it wasn't applied
 // same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
-// held: with same, or with unread after an earlier try, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
+// held: with same, or with unsure and unread after an earlier try, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
 export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held }) => (
   <Notice tone="warning" title={sh(same ? "unsure_title" : "op_conflict", lang)}>
     {sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}{held && gap(lang) + sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}
@@ -594,7 +594,7 @@ export const KeyGoneNotice = ({ lang = "en", canMake = true, onNewKey, onClose }
 // sign: the sign-in expired, so nothing can be checked before the same account signs in again, which happens in this popup.
 //   { phase: "expired" | "opening" | "waiting" | "openFailed", result }, as in SignIn. With busy: signed in, and being checked.
 // held: what is held, "key" or "first" as in ConflictNotice. It follows from kind, except that an earlier try can leave a key while this change
-// makes none. A change that Tasty Hub refused at its only try never comes here: it was not made, so it ends as ConflictNotice, with unread when the list did not load.
+// makes none. A change that Tasty Hub refused at its only try never comes here: it was not made, so it ends as ConflictNotice, with unread when the list did not load, and with unsure then while an earlier change is not known.
 // account: the one the change was started with. Without a name the words say the same account.
 const unsureExpired = (lang, { name, provider }) => (!name ? sh("unsure_expired_same", lang) : PROVIDER[provider] ? sh("unsure_expired", lang, name, PROVIDER[provider]) : sh("unsure_expired_name", lang, name));
 const HELD = { on: "first", change: "key", newKey: "key", recover: "key" };
