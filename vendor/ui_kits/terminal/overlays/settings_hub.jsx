@@ -200,7 +200,8 @@ const Head = ({ children, right }) => <Line style={{ minHeight: "var(--tasty-but
 
 // password: "off" · "on" · "locked" (on, and this computer has no key). Off names who can read the slots.
 // needsSlots: a slot is older than this computer remembers, so not all three are here to be saved again. Entering the passphrase needs none of them
-export function PasswordArea({ lang = "en", password = "off", needsSlots = false, onOpen = () => {} }) {
+// keySaved: false while the slots are open with a key that is only in memory. Off and locked have no key, so nothing is said
+export function PasswordArea({ lang = "en", password = "off", needsSlots = false, keySaved = true, onOpen = () => {} }) {
   const held = needsSlots && password !== "locked";
   const act = (kind, label, variant = "ghost") => <Button variant={variant} size="sm" disabled={held} onClick={() => onOpen(kind)}>{sh(label, lang)}</Button>;
   return (
@@ -210,6 +211,7 @@ export function PasswordArea({ lang = "en", password = "off", needsSlots = false
         <Tag variant={password === "on" ? "success" : password === "locked" ? "warning" : "default"}>{sh("pw_" + password, lang)}</Tag>
         <p style={{ ...SECOND, flex: 1 }}>{sh(`pw_${password}_desc`, lang)}</p>
       </Line>
+      {password === "on" && !keySaved && <StatusLine small>{sh("pw_key_unsaved", lang)}</StatusLine>}
       {held && <StatusLine small>{sh("pw_needs_slots", lang)}</StatusLine>}
       <Line style={{ flexWrap: "wrap" }}>
         {password === "off" && act("on", "pw_turn_on", "secondary")}
@@ -278,7 +280,8 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 //        own that name no cause, and a restart as the next thing when Try again keeps failing
 // A newer key state that says the passphrase is off is no state of its own: on the same account it is the user's doing on
 // another device. This computer forgets the key and draws "list" with password "off", with no notice and no question.
-// keystore: false when the system has no key store to use, so the sign-in and the key last until Tasty closes.
+// keystore: false when the sign-in could not be put in the system key store, so it lasts until Tasty closes. It says nothing about the slot key.
+// keySaved: false when the slot key could not be put there, as in PasswordArea. Each of the two can be saved without the other
 // message: a notice over the slots, one at a time and without Close. It goes once it was seen and the slots are refreshed, another
 //          change starts or Settings closes · clearing, getting: the slot being cleared (or several), or loaded for Get…
 // saving: the slot a save goes on to (or several), when Settings was closed and opened again before its end. While it was not, the save screen shows it
@@ -287,7 +290,7 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
 //          After a sign-out the others are gone. After an expiry they are kept with the account and drawn when its list is here again: their
 //          words ask for things that can't be done before the sign-in
 const itemsBody = ({ keyOnly, unsaved, keyUnsaved }) => "sign_out_items_body" + (keyOnly ? (keyUnsaved ? "_key_unsaved" : "_key") : unsaved ? (keyUnsaved ? "_both_unsaved" : "_unsaved") : "");
-export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, saving, message, results = [], onCloseResult,
+export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsaved, store, slotsView = "list", account = ["loading", "failed"].includes(slotsView) ? {} : ACCOUNT, keystore = true, keySaved = true, slots = SLOTS, reason = "unreachable", password = "off", device = "", typedDevice, clearing, getting, saving, message, results = [], onCloseResult,
   signOutLeft = false, signOutItems, signOutFailed, onCloseLeft, onCloseItems, onSignOutAgain, onSignOut, onRefresh, onForget, onStartOver, onReadStore, onReadRecord, onDeleteRecord, onCloseRecord, onSlot = () => {}, onPassword, onDevice }) {
   const left = signOutLeft && <Notice tone="warning" title={sh("sign_out_left_title", lang)} actions={<Button variant="secondary" size="sm" onClick={onCloseLeft}>{sh("unsure_close", lang)}</Button>}>{sh("sign_out_left_body", lang)}</Notice>;
   const items = signOutItems && <Notice tone="warning" title={sh("sign_out_items_title", lang)} detail={signOutItems.osError} actions={<Button variant="secondary" size="sm" onClick={onCloseItems}>{sh("unsure_close", lang)}</Button>}>{sh(itemsBody(signOutItems), lang)}</Notice>;
@@ -355,7 +358,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
           : <SlotRow key={s.n} slot={s} lang={lang} loading={kept.includes(s.n) ? "saving" : getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
       </Col>
       {/* The passphrase's state comes with the slots, so nothing is said about it before they are here. */}
-      {slotsView === "list" && <PasswordArea lang={lang} password={password} needsSlots={slots.some((s) => s.state === "older")} onOpen={onPassword} />}
+      {slotsView === "list" && <PasswordArea lang={lang} password={password} keySaved={keySaved} needsSlots={slots.some((s) => s.state === "older")} onOpen={onPassword} />}
       <DeviceArea key={device} lang={lang} device={device} typed={typedDevice} onSet={onDevice} />
     </SharePage>
   );
@@ -685,7 +688,8 @@ export function PasswordPopup({ lang = "en", kind, seed = {}, busy = false, wron
 // new recovery key, which this computer cannot tell apart, so it asks for the one in use
 // failed: "memory", the passphrase could not be tried. It says nothing about whether it is right, so what was typed stays and is not marked
 // needsSlots: as in PasswordArea. Forgot leads to a new passphrase, so it waits too
-export function EnterPopup({ lang = "en", seed = "", changed = false, busy = false, wrong = false, failed, needsSlots = false, onCancel, onConfirm = () => {}, onForgot }) {
+// remembers: false while the sign-in or the slot key could not be saved, so that the field does not promise that the passphrase is not asked for again
+export function EnterPopup({ lang = "en", seed = "", changed = false, remembers = true, busy = false, wrong = false, failed, needsSlots = false, onCancel, onConfirm = () => {}, onForgot }) {
   const [v, setV] = React.useState(seed);
   const [seen, setSeen] = React.useState(false);
   const bad = wrong && !seen;
@@ -695,7 +699,7 @@ export function EnterPopup({ lang = "en", seed = "", changed = false, busy = fal
       actions={<><Cancel lang={lang} disabled={busy} onClick={onCancel} /><Button variant="primary" disabled={busy || !v} onClick={go}>{sh("enter_confirm", lang)}</Button></>}>
       {changed && <Notice tone="info">{sh("enter_changed", lang)}</Notice>}
       {failed && !busy && <Notice>{hubReason(failed, lang)}</Notice>}
-      <Field label={sh("password", lang)} hint={sh("enter_desc", lang)} error={bad && sh("pw_wrong", lang)}>
+      <Field label={sh("password", lang)} hint={remembers ? sh("enter_desc", lang) : undefined} error={bad && sh("pw_wrong", lang)}>
         <Secret lang={lang} data-first-focus="" aria-label={sh("password", lang)} value={v} invalid={bad} disabled={busy} onChange={(e) => { setV(e.target.value); setSeen(true); }} /></Field>
       {needsSlots && <StatusLine small>{sh("pw_needs_slots", lang)}</StatusLine>}
     </SharePopup>
