@@ -139,10 +139,13 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
 // ── Import ─────────────────────────────────────────────────────────────────
 // source: the file name, or the slot's name · title: the screen's title, the slot's when it is a slot
 // rows: [{ id, kind: "ready" | "unused" | "unreadable", from: { platform, version, at }, ... }]
-//   ready       changes (how many values change) · reset (a number) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
+//   ready       changes (how many values change) · reset (a number) · taken (a number) · dropped { n, plugins } · unusable (a number) · adjusted { n, plugins } · theme { name, isNew, edited } · restart
 //               reset: how many of the changes go to a default because the section does not have the value, whoever saved it: an
 //               older Tasty, another platform, or a computer without the plugin. One that is at its default already is no change
-//               and is not counted, nor is one in dropped or adjusted. Zero, or a theme section: no line.
+//               and is not counted, nor is one in taken, dropped or adjusted. Zero, or a theme section: no line.
+//               taken: keybindings only. How many of the changes are actions the section does not have that end without some or
+//               all of their default keys, since other actions of the section use them. Also when the action has its default
+//               keys now. Never counted in reset, which is only for a result that is the default. Zero: no line.
 //               dropped: values of plugins not installed here, settings and shortcuts alike. They are not kept.
 //               unusable: values dropped for any other reason: an action or a modifier key this platform does not have, or
 //               a value this Tasty does not know.
@@ -158,6 +161,7 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
 const rowNotes = (r, lang) => [
   ...(r.changes === undefined ? [] : [r.changes ? counted("changes", lang, r.changes) : ss("no_changes", lang)]),
   ...(r.reset ? [counted("reset", lang, r.reset)] : []),
+  ...(r.taken ? [counted("default_taken", lang, r.taken)] : []),
   ...(r.theme ? [ss(r.theme.isNew ? "theme_new" : "theme_existing", lang, r.theme.name), ...(r.theme.edited ? [ss("theme_edited", lang)] : [])] : []),
   ...(r.dropped ? [counted("dropped", lang, r.dropped.n, r.dropped.plugins.join(", "))] : []),
   ...(r.unusable ? [counted("unusable", lang, r.unusable)] : []),
@@ -242,7 +246,7 @@ export const SHARE_ROWS = [
   { id: "terminal_input", kind: "ready", from: { ...LINUX, version: "0.12.0" }, changes: 2, reset: 1 },
   { id: "theme", kind: "ready", from: MAC, theme: { name: "Harbor Night", isNew: true, edited: true } },
   { id: "appearance", kind: "ready", from: LINUX, changes: 3 },
-  { id: "keybindings", kind: "ready", from: MAC, changes: 14, reset: 3, dropped: { n: 2, plugins: ["k8s-lens", "s3-browser"] } },
+  { id: "keybindings", kind: "ready", from: MAC, changes: 14, reset: 3, taken: 2, dropped: { n: 2, plugins: ["k8s-lens", "s3-browser"] } },
   { id: "plugin_settings", kind: "ready", from: LINUX, changes: 5, dropped: { n: 3, plugins: ["k8s-lens"] }, adjusted: { n: 2, plugins: ["markdown", "git-graph"] } },
   { id: "bars", kind: "unreadable", from: { ...MAC, version: "0.15.0" }, reason: "newer" },
   { id: "overlay", kind: "unreadable", from: LINUX, reason: "value" },

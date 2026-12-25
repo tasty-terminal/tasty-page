@@ -1,7 +1,7 @@
 // Tasty UI kit — copy of Settings › General › Import / Export, and the entry left in Keybindings (2026-12-23).
 // Values for tasty lang/*.toml, section [settings.share]. Languages: en, ko, ja, zh-Hans, which follows
 // i18n/zh-Hans/glossary.json. A sentence ends with a period, a fragment does not.
-// "{}" fills in order. changes, dropped, unusable, adjusted, imported and imported_restart have a *_one key for a count of one.
+// "{}" fills in order. changes, reset, default_taken, dropped, unusable, adjusted, imported and imported_restart have a *_one key for a count of one.
 // unsaved_body and unsaved_failed_desc speak of the file only. The Tasty Hub page has its own, settings.hub.unsaved_*.
 // unsaved_partial_desc takes the names of what is still not saved: part_plugin_shortcuts and labels Settings already has.
 // SETTINGS_TOAST_COPY holds the one app toast these pages share with the footer's Save, section [toast].
@@ -83,6 +83,8 @@ export const SETTINGS_SHARE_COPY = {
   "settings.share.no_changes": {"en": "No changes", "ko": "변경 사항 없음", "ja": "変更なし", "zh-Hans": "无更改"},
   "settings.share.reset": {"en": "{} values aren't included, so they go back to their defaults.", "ko": "값 {}개가 포함되어 있지 않아 기본값으로 돌아갑니다.", "ja": "{} 個の値が含まれていないため、既定値に戻ります。", "zh-Hans": "{} 个值未包含在内，因此将恢复为默认值。"},
   "settings.share.reset_one": {"en": "1 value isn't included, so it goes back to its default.", "ko": "값 1개가 포함되어 있지 않아 기본값으로 돌아갑니다.", "ja": "1 個の値が含まれていないため、既定値に戻ります。", "zh-Hans": "1 个值未包含在内，因此将恢复为默认值。"},
+  "settings.share.default_taken": {"en": "{} actions aren't included. Some or all of their default shortcuts aren't set because other actions use them.", "ko": "동작 {}개가 포함되어 있지 않습니다. 기본 단축키의 일부 또는 전부는 다른 동작에서 사용 중이어서 할당되지 않습니다.", "ja": "{} 件のアクションが含まれていません。既定のショートカットの一部またはすべては、他のアクションが使用しているため割り当てられません。", "zh-Hans": "{} 个操作未包含在内。部分或全部默认快捷键已被其他操作使用，因此不会分配。"},
+  "settings.share.default_taken_one": {"en": "1 action isn't included. Some or all of its default shortcuts aren't set because other actions use them.", "ko": "동작 1개가 포함되어 있지 않습니다. 기본 단축키의 일부 또는 전부는 다른 동작에서 사용 중이어서 할당되지 않습니다.", "ja": "1 件のアクションが含まれていません。既定のショートカットの一部またはすべては、他のアクションが使用しているため割り当てられません。", "zh-Hans": "1 个操作未包含在内。部分或全部默认快捷键已被其他操作使用，因此不会分配。"},
   "settings.share.dropped": {"en": "{} values are dropped. Plugins not installed here: {}", "ko": "값 {}개가 제외됩니다. 여기에 설치되지 않은 플러그인: {}", "ja": "{} 個の値が除外されます。未インストールのプラグイン：{}", "zh-Hans": "将丢弃 {} 个值。此处未安装的插件：{}"},
   "settings.share.dropped_one": {"en": "1 value is dropped. Plugins not installed here: {}", "ko": "값 1개가 제외됩니다. 여기에 설치되지 않은 플러그인: {}", "ja": "1 個の値が除外されます。未インストールのプラグイン：{}", "zh-Hans": "将丢弃 1 个值。此处未安装的插件：{}"},
   "settings.share.unusable": {"en": "{} values are dropped because they can't be used here.", "ko": "여기에서 사용할 수 없는 값 {}개가 제외됩니다.", "ja": "ここでは使えない値が {} 個除外されます。", "zh-Hans": "将丢弃此处无法使用的 {} 个值。"},
