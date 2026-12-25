@@ -160,7 +160,7 @@ export const SETTINGS_HUB_COPY = {
   "settings.hub.loss_body_none": {"en": "These sections were saved on another platform. Saving replaces them with this computer's settings.", "ko": "다른 플랫폼에서 저장한 섹션입니다. 저장하면 해당 섹션이 이 컴퓨터의 설정으로 교체됩니다.", "ja": "別のプラットフォームで保存されたセクションです。保存すると、このコンピューターの設定に置き換わります。", "zh-Hans": "这些部分保存在其他平台上。保存后会用此电脑上的设置替换这些部分。"},
   "settings.hub.loss_source": {"en": "Saved on {}", "ko": "{}에서 저장됨", "ja": "{} で保存", "zh-Hans": "保存平台：{}"},
   "settings.hub.loss_row": {"en": "{} values: {}", "ko": "값 {}개: {}", "ja": "{} 個の値：{}", "zh-Hans": "{} 个值：{}"},
-  "settings.hub.loss_row_one": {"en": "1 value: {}", "ko": "값 1개: {}", "ja": "1 個の値：{}", "zh-Hans": "1 个值：{}"},
+  "settings.hub.loss_row_one": {"en": "{} value: {}", "ko": "값 {}개: {}", "ja": "{} 個の値：{}", "zh-Hans": "{} 个值：{}"},
   "settings.hub.loss_row_more": {"en": "{} values, including: {}", "ko": "값 {}개(예: {})", "ja": "{} 個の値（例：{}）", "zh-Hans": "{} 个值，包括：{} 等"},
   "settings.hub.loss_row_unnamed": {"en": "Values that can't be named here: {}", "ko": "여기에 이름을 표시할 수 없는 값: {}개", "ja": "ここで名前を表示できない値：{} 個", "zh-Hans": "此处无法显示名称的值：{} 个"},
   "settings.hub.loss_row_none": {"en": "No values are lost", "ko": "삭제되는 값 없음", "ja": "失われる値なし", "zh-Hans": "不会丢失任何值"},
