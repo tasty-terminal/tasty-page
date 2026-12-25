@@ -198,8 +198,10 @@ export function HubResult({ lang = "en", result: r, shape = "saved", noKey = fal
 const Head = ({ children, right }) => <Line style={{ minHeight: "var(--tasty-button-height-sm)" }}><span style={{ ...HEADING, flex: 1 }}>{children}</span>{right}</Line>;
 
 // password: "off" · "on" · "locked" (on, and this computer has no key). Off names who can read the slots.
-export function PasswordArea({ lang = "en", password = "off", onOpen = () => {} }) {
-  const act = (kind, label, variant = "ghost") => <Button variant={variant} size="sm" onClick={() => onOpen(kind)}>{sh(label, lang)}</Button>;
+// needsSlots: a slot is older than this computer remembers, so not all three are here to be saved again. Entering the passphrase needs none of them
+export function PasswordArea({ lang = "en", password = "off", needsSlots = false, onOpen = () => {} }) {
+  const held = needsSlots && password !== "locked";
+  const act = (kind, label, variant = "ghost") => <Button variant={variant} size="sm" disabled={held} onClick={() => onOpen(kind)}>{sh(label, lang)}</Button>;
   return (
     <Col>
       <Head>{sh("password", lang)}</Head>
@@ -207,6 +209,7 @@ export function PasswordArea({ lang = "en", password = "off", onOpen = () => {} 
         <Tag variant={password === "on" ? "success" : password === "locked" ? "warning" : "default"}>{sh("pw_" + password, lang)}</Tag>
         <p style={{ ...SECOND, flex: 1 }}>{sh(`pw_${password}_desc`, lang)}</p>
       </Line>
+      {held && <StatusLine small>{sh("pw_needs_slots", lang)}</StatusLine>}
       <Line style={{ flexWrap: "wrap" }}>
         {password === "off" && act("on", "pw_turn_on", "secondary")}
         {password === "locked" && act("enter", "pw_enter", "secondary")}
@@ -351,7 +354,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
           : <SlotRow key={s.n} slot={s} lang={lang} loading={kept.includes(s.n) ? "saving" : getting === s.n} onSave={() => onSlot("save", s)} onGet={() => onSlot("get", s)} onClear={() => onSlot("clear", s)} onUnlock={() => onSlot("unlock", s)} onForget={onForget} />))}</div>}
       </Col>
       {/* The passphrase's state comes with the slots, so nothing is said about it before they are here. */}
-      {slotsView === "list" && <PasswordArea lang={lang} password={password} onOpen={onPassword} />}
+      {slotsView === "list" && <PasswordArea lang={lang} password={password} needsSlots={slots.some((s) => s.state === "older")} onOpen={onPassword} />}
       <DeviceArea key={device} lang={lang} device={device} typed={typedDevice} onSet={onDevice} />
     </SharePage>
   );
@@ -659,18 +662,20 @@ export function PasswordPopup({ lang = "en", kind, seed = {}, busy = false, wron
 // changed: the key this computer remembers is of an older key state. Another device changed the passphrase or only made a
 // new recovery key, which this computer cannot tell apart, so it asks for the one in use
 // failed: "memory", the passphrase could not be tried. It says nothing about whether it is right, so what was typed stays and is not marked
-export function EnterPopup({ lang = "en", seed = "", changed = false, busy = false, wrong = false, failed, onCancel, onConfirm = () => {}, onForgot }) {
+// needsSlots: as in PasswordArea. Forgot leads to a new passphrase, so it waits too
+export function EnterPopup({ lang = "en", seed = "", changed = false, busy = false, wrong = false, failed, needsSlots = false, onCancel, onConfirm = () => {}, onForgot }) {
   const [v, setV] = React.useState(seed);
   const [seen, setSeen] = React.useState(false);
   const bad = wrong && !seen;
   const go = () => { if (v && !busy) { setSeen(false); onConfirm(v); } };
   return (
-    <SharePopup lang={lang} title={sh("enter_title", lang)} onEnter={go} left={busy ? <Working>{sh("checking", lang)}</Working> : <Button variant="ghost" onClick={onForgot}>{sh("forgot", lang)}</Button>}
+    <SharePopup lang={lang} title={sh("enter_title", lang)} onEnter={go} left={busy ? <Working>{sh("checking", lang)}</Working> : <Button variant="ghost" disabled={needsSlots} onClick={onForgot}>{sh("forgot", lang)}</Button>}
       actions={<><Cancel lang={lang} disabled={busy} onClick={onCancel} /><Button variant="primary" disabled={busy || !v} onClick={go}>{sh("enter_confirm", lang)}</Button></>}>
       {changed && <Notice tone="info">{sh("enter_changed", lang)}</Notice>}
       {failed && !busy && <Notice>{hubReason(failed, lang)}</Notice>}
       <Field label={sh("password", lang)} hint={sh("enter_desc", lang)} error={bad && sh("pw_wrong", lang)}>
         <Secret lang={lang} data-first-focus="" aria-label={sh("password", lang)} value={v} invalid={bad} disabled={busy} onChange={(e) => { setV(e.target.value); setSeen(true); }} /></Field>
+      {needsSlots && <StatusLine small>{sh("pw_needs_slots", lang)}</StatusLine>}
     </SharePopup>
   );
 }

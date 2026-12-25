@@ -89,6 +89,7 @@ export const SETTINGS_HUB_COPY = {
   "settings.hub.pw_locked": {"en": "Locked", "ko": "잠김", "ja": "ロック中", "zh-Hans": "已锁定"},
   "settings.hub.pw_locked_desc": {"en": "All three slots are encrypted. Enter the Hub passphrase once to open them on this computer.", "ko": "저장 칸 세 개가 모두 암호화되어 있습니다. 이 컴퓨터에서 열려면 Hub 암호를 한 번 입력하세요.", "ja": "3 つの保存スロットはすべて暗号化されています。このコンピューターで開くには Hub パスフレーズを一度入力してください。", "zh-Hans": "3 个存储位均已加密。在此电脑上输入一次 Hub 密码短语即可打开。"},
   "settings.hub.pw_enter": {"en": "Enter passphrase…", "ko": "암호 입력…", "ja": "パスフレーズを入力…", "zh-Hans": "输入密码短语…"},
+  "settings.hub.pw_needs_slots": {"en": "Passphrase settings can be changed once all three slots are loaded.", "ko": "저장 칸 세 개를 모두 불러오면 암호 설정을 변경할 수 있습니다.", "ja": "3 つの保存スロットをすべて読み込むと、パスフレーズの設定を変更できます。", "zh-Hans": "加载全部 3 个存储位后，即可更改密码短语设置。"},
   "settings.hub.slots": {"en": "Slots", "ko": "저장 칸", "ja": "保存スロット", "zh-Hans": "存储位"},
   "settings.hub.slot": {"en": "Slot {}", "ko": "저장 칸 {}", "ja": "保存スロット {}", "zh-Hans": "存储位 {}"},
   "settings.hub.empty": {"en": "Empty", "ko": "비어 있음", "ja": "空き", "zh-Hans": "空"},
