@@ -129,7 +129,8 @@ const TONES = {
   info: { glyph: "info", ink: "var(--tasty-accent-info-raised)" },
 };
 // title may be left out: the text then stands beside the glyph. actions sit under the tint, on the page's own ground.
-export function Notice({ tone = "danger", title, path, children, detail, actions }) {
+// lines: more lines of the same text, each with the gap that the title and the text have between them
+export function Notice({ tone = "danger", title, path, children, lines = [], detail, actions }) {
   const t = TONES[tone];
   const text = { ...CAPTION, color: "var(--tasty-text-primary)", overflowWrap: "anywhere" };
   return (
@@ -141,6 +142,7 @@ export function Notice({ tone = "danger", title, path, children, detail, actions
           {title && <span style={{ ...BODY, fontWeight: "var(--tasty-font-weight-semibold)", color: t.ink }}>{title}</span>}
           {path && <span title={path} style={{ ...text, ...MONO }}>{path}</span>}
           {children && <span style={text}>{children}</span>}
+          {lines.map((line) => <span key={line} style={text}>{line}</span>)}
           {detail && <span title={detail} style={{ ...text, ...MONO, ...ONE_LINE }}>{detail}</span>}
         </Col>
       </div>
@@ -224,18 +226,28 @@ export function WindowLayer({ onClose, children }) {
 
 // tone: a glyph before the title, "danger" (something is deleted) or "warning" · left: what the footer shows before its
 // buttons · onEnter: Enter in a field does the default action
+// It is never higher than its window without the space around it. What is between the title and the buttons scrolls then, with
+// the wheel and, while a button has the focus, with the up and down arrows, Page Up and Page Down.
 export function SharePopup({ lang = "en", title, tone, children, left, actions, onEnter }) {
   const id = React.useId();
+  const body = React.useRef(null);
+  const scroll = (e) => {
+    const step = { ArrowUp: -0.1, ArrowDown: 0.1, PageUp: -0.9, PageDown: 0.9 }[e.key];
+    const el = body.current;
+    if (!step || e.target.tagName !== "BUTTON" || !el || el.scrollHeight <= el.clientHeight) return;
+    e.preventDefault();
+    el.scrollTop += step * el.clientHeight;
+  };
   return (
     <div role={tone ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={id} lang={lang}
-      onKeyDown={(e) => { if (e.key === "Enter" && onEnter && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && !e.nativeEvent.isComposing) { e.preventDefault(); onEnter(); } }}
+      onKeyDown={(e) => { scroll(e); if (e.key === "Enter" && onEnter && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && !e.nativeEvent.isComposing) { e.preventDefault(); onEnter(); } }}
       style={{ width: "var(--tasty-info-modal-width)", maxWidth: "100%", maxHeight: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", fontFamily: "var(--tasty-font-ui)", textAlign: "left" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-space-md) 0" }}>
         {tone && <span style={{ display: "inline-flex", flex: "none", color: TONES[tone].ink }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>}
         <span id={id} style={{ minWidth: 0, fontSize: "var(--tasty-font-size-max)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{title}</span>
       </div>
-      <Col className="tasty-scroll" gap="var(--tasty-space-md)" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md) 0", overflowY: "auto" }}>{children}</Col>
+      <div ref={body} className="tasty-scroll" style={{ minHeight: 0, overflowY: "auto" }}><Col gap="var(--tasty-space-md)" style={{ padding: "var(--tasty-space-sm) var(--tasty-space-md) 0" }}>{children}</Col></div>
       <Line style={{ flexWrap: "wrap", justifyContent: "flex-end", padding: "var(--tasty-space-md)" }}>
         {left && <span style={{ marginRight: "auto", minWidth: 0 }}>{left}</span>}
         {actions}
@@ -266,6 +278,7 @@ export function UnsavedPopup({ lang = "en", phase = "ask", osError, left = [], s
 }
 
 // ── Screens ────────────────────────────────────────────────────────────────
+// The cap is the width of the content, without the space around it, on a screen and on a page alike.
 export function ShareScreen({ lang = "en", title, onBack, action, children }) {
   const ref = React.useRef(null);
   // The control that opened the screen is gone, so the focus goes to Back and stays in the window.
@@ -273,7 +286,7 @@ export function ShareScreen({ lang = "en", title, onBack, action, children }) {
   return (
     <div ref={ref} lang={lang} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <DrillDown view="detail" title={title} backLabel={ss("back", lang)} onBack={onBack} actions={action}
-        detail={<Col gap="var(--tasty-space-md)" style={{ padding: "var(--tasty-space-lg)", maxWidth: "var(--tasty-settings-content-max-width)" }}>{children}</Col>} />
+        detail={<div style={{ padding: "var(--tasty-space-lg)" }}><Col gap="var(--tasty-space-md)" style={{ maxWidth: "var(--tasty-settings-content-max-width)" }}>{children}</Col></div>} />
     </div>
   );
 }

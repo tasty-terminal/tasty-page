@@ -406,9 +406,11 @@ function ResultLines({ lang, now, selected, mode }) {
     </Col>
   );
 }
-// The sections an overwrite replaces that another platform saved. The user is asked about them, also when nothing is lost.
-// Start fresh is not asked about: its result lines already say that the slot is emptied.
-// n: how many values exist only on that platform, 0 for none, null when the section cannot be read · kinds: their labels
+// The selected sections that another platform saved, which a save replaces with either choice. The user is asked about them, also
+// when nothing is lost: After saving calls them Overwritten and doesn't say that values go. The ones Start fresh removes are not
+// among them, as After saving names those. A slot that can't be shown here has no lines, so ReplacePopup asks about all of it.
+// n: how many values are lost, 0 for none, null when the section cannot be read · kinds: the labels of those Tasty can name ·
+// more: there are others besides kinds. No kinds with n over 0: Tasty can name none of them, but it is certain that they are lost
 // Where a section was last saved: { platform, version, at }. The import preview and the question before an overwrite both read it.
 export const sourceOf = (slot, id) => slot.from?.[id] ?? { platform: slot.platform, version: slot.version, at: slot.at };
 export const lossOf = (slot, selected, here = "linux") => slot.sections.filter((id) => selected.includes(id) && sourceOf(slot, id).platform !== here)
@@ -438,8 +440,8 @@ export function SaveSlotScreen({ lang = "en", slot, encrypted = false, selected 
       {phase === "notSaved" && <Notice title={sh("not_saved", lang, slot.n)} detail={osError}>{notSavedText(cause, lang)}</Notice>}
       {phase === "leftOut" && <Notice tone="warning" title={ss("list_updated", lang)}>{sh("left_out_check", lang, sectionNames(left, lang))}</Notice>}
       {phase === "tooLarge" && <Notice title={sh("too_large", lang)}>{sh("too_large_desc", lang, size)}{keeps && gap(lang) + sh("too_large_kept", lang)}</Notice>}
-      {phase === "conflict" && <Notice tone="warning" title={sh("conflict", lang, slot.n)}>
-        {sh(shut ? "conflict_hidden" : "conflict_desc", lang)}{lines && lines.map((k) => <span key={k} style={{ display: "block" }}>{sh("conflict_" + k, lang, sectionNames(diff[k], lang))}</span>)}</Notice>}
+      {phase === "conflict" && <Notice tone="warning" title={sh("conflict", lang, slot.n)} lines={lines ? lines.map((k) => sh("conflict_" + k, lang, sectionNames(diff[k], lang))) : []}>
+        {sh(shut ? "conflict_hidden" : "conflict_desc", lang)}</Notice>}
       {phase === "emptied" && <Notice tone="warning" title={sh("emptied", lang, slot.n)}>{sh("emptied_desc", lang)}</Notice>}
       {!encrypted && <StatusLine tone="warning" small>{sh("plain_warn", lang)}</StatusLine>}
       {s !== "empty" && (
@@ -494,7 +496,7 @@ export const ClearSlotPopup = ({ lang = "en", slot, onCancel, onConfirm }) => (
 // items: lossOf's rows
 export const LossPopup = ({ lang = "en", items, onCancel, onConfirm }) => {
   const some = items.some((i) => i.n > 0), unsure = items.some((i) => i.n !== 0); // null: Tasty cannot tell, so it does not say that values are lost
-  const line = (i) => (i.n === null ? sh("loss_row_unknown", lang) : i.n === 0 ? sh("loss_row_none", lang) : i.n === 1 ? sh("loss_row_one", lang, i.kinds) : sh("loss_row", lang, i.n, i.kinds));
+  const line = (i) => (i.n === null ? sh("loss_row_unknown", lang) : i.n === 0 ? sh("loss_row_none", lang) : !i.kinds ? sh("loss_row_unnamed", lang, i.n) : i.more ? sh("loss_row_more", lang, i.n, i.kinds) : i.n === 1 ? sh("loss_row_one", lang, i.kinds) : sh("loss_row", lang, i.n, i.kinds));
   return (
     <SharePopup lang={lang} tone={unsure ? "warning" : undefined} title={sh(some ? "loss_title" : "loss_title_none", lang)}
       actions={<><Cancel lang={lang} first onClick={onCancel} /><Button variant={unsure ? "danger" : "primary"} onClick={onConfirm}>{sh(unsure ? "loss_confirm" : "save_action", lang)}</Button></>}>
@@ -508,6 +510,14 @@ export const LossPopup = ({ lang = "en", items, onCancel, onConfirm }) => {
     </SharePopup>
   );
 };
+// Before a save to a slot in a newer format or a damaged one: this computer can't show what the save deletes, and Start fresh was
+// not the user's choice there, as it is the only one.
+export const ReplacePopup = ({ lang = "en", slot, onCancel, onConfirm }) => (
+  <SharePopup lang={lang} tone="warning" title={sh("replace_title", lang, slot.n)} actions={<><Cancel lang={lang} first onClick={onCancel} /><Button variant="danger" onClick={onConfirm}>{sh("loss_confirm", lang)}</Button></>}>
+    <PopupText>{sh("replace_body", lang)}</PopupText>
+    <span style={MUTED}>{savedLine(slot, lang)}</span>
+  </SharePopup>
+);
 // Every change of the passphrase or the recovery key opens all three slots and saves them again, so one that does not open
 // stops it. That includes a new passphrase set with the recovery key. Asked after the change is confirmed and before anything
 // is sent. Clearing them comes first, then the change.
@@ -808,10 +818,10 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
   const close = () => { setPopup(null); setBusy(false); };
   const onSlot = (what, slot) => {
     if (what === "clear") setPopup({ kind: "clear", slot });
-    else ask(() => {
+    else {
       const open = () => { dropGet(); setPicked(undefined); setForm({ selected: SHARE_SECTIONS, mode: "overwrite", name: slot.name || "" }); setScreen({ kind: what, slot }); };
-      if (what === "get") { setGetting(slot.n); later(open, WAIT_MS, "get"); } else open();
-    });
+      if (what === "get") ask(() => { setGetting(slot.n); later(open, WAIT_MS, "get"); }); else open(); // a save asks when its button is pressed
+    }
   };
   const save = () => { setPopup(null); work(() => {
     const { slot } = screen;
@@ -820,7 +830,9 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
     setScreen(null); onFlash(sh("saved", lang, slot.n));
   }); };
   const askSave = () => {
-    const items = form.mode === "overwrite" && screen.slot.state === "saved" ? lossOf(screen.slot, form.selected) : [];
+    const { slot } = screen;
+    if (slot.state === "newer" || slot.state === "damaged") { setPopup({ kind: "replace", slot }); return; }
+    const items = slot.state === "saved" ? lossOf(slot, form.selected) : [];
     if (items.length) setPopup({ kind: "loss", items }); else save();
   };
   const saveKey = () => setPopup((p) => ({ ...p, picker: true }));
@@ -831,6 +843,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
     if (kind === "signOut") return shell(<SignOutPopup lang={lang} busy={busy} onCancel={close} onConfirm={() => { dropSlots(); setSignedIn(false); setAccount({}); work(close); }} />);
     if (kind === "clear") return shell(<ClearSlotPopup lang={lang} slot={popup.slot} onCancel={close} onConfirm={() => { const { n } = popup.slot; close(); setClearing((l) => [...l, n]); later(() => { setClearing((l) => l.filter((x) => x !== n)); setSlots((l) => l.map((s) => (s.n === n ? { n, state: "empty" } : s))); onFlash(sh("cleared", lang, n)); }, WAIT_MS, "clear" + n); }} />);
     if (kind === "loss") return shell(<LossPopup lang={lang} items={popup.items} onCancel={close} onConfirm={save} />);
+    if (kind === "replace") return shell(<ReplacePopup lang={lang} slot={popup.slot} onCancel={close} onConfirm={save} />);
     if (kind === "key") return shell(popup.picker
       ? <SharePicker mode="save" file={"~/Documents/" + KEY_FILE} title={sh("key_save", lang)} confirm="Save" onClose={() => setPopup({ ...popup, picker: false })} onPick={() => { setPopup({ ...popup, picker: false }); onFlash(sh("key_saved", lang, "~/Documents/" + KEY_FILE)); }} />
       : <RecoveryKeyPopup lang={lang} replaced={popup.replaced} onCopy={() => onFlash(sh("key_copied", lang))} onSave={saveKey} onDone={close} />, null);
@@ -846,7 +859,7 @@ export function HubPageDemo({ lang = "en", onFlash = () => {} }) {
         sign={{ ...sign, onSignIn: start, onCancel: () => { stop(); setSign({ phase: "out", result: "canceled" }); }, onOpenAgain: wait, onCopy: () => onFlash(sh("address_copied", lang)) }}
         onSignOut={() => setPopup({ kind: "signOut" })} onRefresh={load} onSlot={onSlot} onPassword={(kind) => setPopup({ kind })} onDevice={(v) => { setDevice(v); onFlash(sh("device_saved", lang)); }} />}
       {screen?.kind === "save" && <SaveSlotScreen lang={lang} slot={screen.slot} encrypted={password === "on"} {...form} phase={busy ? "saving" : "choose"} onBack={busy ? undefined : () => setScreen(null)}
-        onSelected={(selected) => setForm((f) => ({ ...f, selected }))} onMode={(mode) => setForm((f) => ({ ...f, mode }))} onName={(name) => setForm((f) => ({ ...f, name }))} onSave={askSave} />}
+        onSelected={(selected) => setForm((f) => ({ ...f, selected }))} onMode={(mode) => setForm((f) => ({ ...f, mode }))} onName={(name) => setForm((f) => ({ ...f, name }))} onSave={() => ask(askSave)} />}
       {screen?.kind === "get" && <ImportScreen lang={lang} title={sh("get_screen", lang, screen.slot.n)} source={screen.slot.name || sh("slot", lang, screen.slot.n)} rows={rows} selected={picked} onSelected={setPicked}
         phase={busy ? "importing" : "choose"} onBack={busy ? undefined : () => setScreen(null)} onImport={() => work(() => { onFlash(importedToast(rows, picked ?? rows.map((r) => r.id), lang)); setScreen(null); })} />}
       {P()}
