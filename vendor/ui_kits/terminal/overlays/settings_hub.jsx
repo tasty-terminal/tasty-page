@@ -581,6 +581,11 @@ export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, hel
     {sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}{held && gap(lang) + sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}
   </Notice>
 );
+// The new recovery key is gone and was not confirmed: Tasty quit, or the user signed out, before that. It names no cause.
+// canMake: the slots are open here and none is older, so the button opens the popup New recovery key. Without it only Close is there
+export const KeyGoneNotice = ({ lang = "en", canMake = true, onNewKey, onClose }) => (
+  <Notice tone="warning" title={sh("key_gone_title", lang)} actions={<>{canMake && <Button variant="secondary" size="sm" onClick={onNewKey}>{sh("pw_new_key", lang)}</Button>}<Button variant={canMake ? "ghost" : "secondary"} size="sm" onClick={onClose}>{sh("unsure_close", lang)}</Button></>}>{sh("key_gone_body", lang)}</Notice>
+);
 // kind: "on" · "change" · "newKey" · "recover" · "off" · "reset". The first four made a recovery key. It is held, not shown
 // as done, and nothing but an answer closes the popup: made, RecoveryKeyPopup shows it; certainly not made, it is dropped and the end
 // is failed or conflict; still the state from before, it stays held and the end is ConflictNotice with same and held. Closing Settings

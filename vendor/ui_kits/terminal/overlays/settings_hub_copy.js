@@ -236,6 +236,8 @@ export const SETTINGS_HUB_COPY = {
   "settings.hub.key_title": {"en": "Your recovery key", "ko": "복구 키", "ja": "回復キー", "zh-Hans": "恢复密钥"},
   "settings.hub.key_desc": {"en": "If you forget the passphrase, use this key to open your slots. Tasty doesn't keep it and won't show it again.", "ko": "암호를 잊어버리면 이 키로 저장 칸을 열 수 있습니다. Tasty는 이 키를 보관하지 않으며 다시 표시하지 않습니다.", "ja": "パスフレーズを忘れた場合は、このキーで保存スロットを開いてください。Tasty はこのキーを保存せず、再表示もしません。", "zh-Hans": "如果你忘记了密码短语，可以用此密钥打开存储位。Tasty 不会保留此密钥，也不会再次显示。"},
   "settings.hub.key_old": {"en": "Your previous recovery key no longer works.", "ko": "이전 복구 키는 더 이상 사용할 수 없습니다.", "ja": "以前の回復キーはもう使えません。", "zh-Hans": "原恢复密钥已失效。"},
+  "settings.hub.key_gone_title": {"en": "A new recovery key was made, but you didn't confirm that you saved it", "ko": "새 복구 키가 만들어졌지만 저장했다고 확인하지 않았습니다", "ja": "新しい回復キーが作成されましたが、保存したことを確認していません", "zh-Hans": "已生成新的恢复密钥，但你还没确认已保存该密钥"},
+  "settings.hub.key_gone_body": {"en": "It can't be shown again. You can make a new one with your passphrase.", "ko": "이 키는 다시 볼 수 없습니다. 암호로 새 키를 만들 수 있습니다.", "ja": "このキーは再表示できません。パスフレーズがあれば新しいキーを作成できます。", "zh-Hans": "此密钥无法再次显示。可用密码短语生成新密钥。"},
   "settings.hub.key_copy": {"en": "Copy", "ko": "복사", "ja": "コピー", "zh-Hans": "复制"},
   "settings.hub.key_copied": {"en": "Recovery key copied", "ko": "복구 키 복사됨", "ja": "回復キーをコピー済み", "zh-Hans": "已复制恢复密钥"},
   "settings.hub.key_save": {"en": "Save to a file…", "ko": "파일로 저장…", "ja": "ファイルに保存…", "zh-Hans": "保存到文件…"},
