@@ -144,14 +144,15 @@ export function SlotRow({ slot, lang = "en", loading = false, onSave, onGet, onC
 //                                                locked (the slot is as it was, but this computer has no key any more, so it can't be saved to
 //                                                before the passphrase is entered. noKey: still so; once it is entered, the text of those four) ·
 //                                                busy · unreachable · server (it is certain that Tasty Hub did not save it. After a try that
-//                                                lost its answer nothing is certain, also with a 429 to the next one: saveUnsure)
+//                                                lost its answer nothing is certain, also with a 429 to the next one: saveUnsure) ·
+//                                                refused (at the only try, and the slot could not be read again: certain too, so only what is there now is not known)
 //   { kind: "saveUnsure" | "clearUnsure" | "getFailed", reason } · { kind: "tooLarge", size }
 //   { kind: "conflict" }                         the slot read again holds something else than what was sent. The words name nobody: it
 //                                                may be another device, or an earlier save from here that was not confirmed
 //   { kind: "emptied" }                          the slot read again is empty: cleared on another device or on the website
 //   { kind: "keyChanged" }                       the passphrase or the key was changed, or the first save met other data. An earlier try may have
 //                                                reached the slot, so the words don't say that nothing was saved
-//   { kind: "saveUnknown" }                      refused, and what is there now could not be read, so the cause is not known either
+//   { kind: "saveUnknown" }                      Tasty Hub gave a state that the page refuses, or the slot is as it was after a refusal, so nobody can tell
 // The title says what had changed and stays. The text is picked while drawing, from what the slot's row shows now, so it asks only for what
 // can be done now. That is for those four and for getChanged; the other texts say nothing about what is shown.
 // shape: the state in that slot's row, or "unseen": no list, or the slot is being cleared or saved, or its row is refused
@@ -180,7 +181,7 @@ export function HubResult({ lang = "en", result: r, shape = "saved", noKey = fal
     const text = <>{out && sh("left_out_desc", lang, sectionNames(r.leftOut, lang)) + (r.kept ? gap(lang) + sh("left_out_kept", lang) : "")}{changed && <span style={out ? { display: "block", paddingTop: "var(--tasty-space-xs)" } : undefined}>{ss("repaired_desc", lang, sectionNames(r.repaired, lang))}</span>}</>;
     return draw(sh(out ? "left_out" : "repaired", lang, r.n), text, { tone: out ? "warning" : "info" });
   }
-  if (r.kind === "notSaved") return draw(sh("not_saved", lang, r.n), r.cause !== "locked" ? notSavedText(r.cause, lang) : noKey ? sh("pw_locked_desc", lang) : check("save_check", "save_check_unread"), { detail: r.osError });
+  if (r.kind === "notSaved") return draw(sh("not_saved", lang, r.n), r.cause !== "locked" && r.cause !== "refused" ? notSavedText(r.cause, lang) : r.cause === "locked" && noKey ? sh("pw_locked_desc", lang) : check("save_check", "save_check_unread"), { detail: r.osError });
   if (r.kind === "saveUnsure") return draw(sh("save_failed", lang), sh("save_failed_desc", lang, hubReason(r.reason, lang)), { slot: true });
   if (r.kind === "conflict") return draw(sh("conflict", lang, r.n), check("conflict_desc", "conflict_unread"), { tone: "warning" });
   if (r.kind === "emptied") return draw(sh("emptied", lang, r.n), check("conflict_desc", "conflict_unread"), { tone: "warning" });
@@ -575,7 +576,7 @@ const ChangeFailed = ({ lang, name, reason, cleared }) => <Notice title={sh(name
 // unsure: a try had no answer whose result is certain, so what is there now may have come after a change of this computer that was
 // made. The words then don't say that it wasn't applied
 // same: with unsure, and what is there now is still the state from before, so the title doesn't say that something changed
-// held: with same, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
+// held: with same, or with unread after an earlier try, a new recovery key is still held, since the change may arrive late: "key", or "first" while the passphrase is off, as there is no old key
 export const ConflictNotice = ({ lang = "en", cleared, unread, unsure, same, held }) => (
   <Notice tone="warning" title={sh(same ? "unsure_title" : "op_conflict", lang)}>
     {sh("op_conflict" + (unsure ? "_unsure" : "") + (cleared ? "_cleared" : "") + (unread ? "_unread" : cleared || unsure ? "" : "_desc"), lang)}{held && gap(lang) + sh(held === "first" ? "unsure_key_first" : "unsure_key", lang)}
@@ -593,7 +594,7 @@ export const KeyGoneNotice = ({ lang = "en", canMake = true, onNewKey, onClose }
 // sign: the sign-in expired, so nothing can be checked before the same account signs in again, which happens in this popup.
 //   { phase: "expired" | "opening" | "waiting" | "openFailed", result }, as in SignIn. With busy: signed in, and being checked.
 // held: what is held, "key" or "first" as in ConflictNotice. It follows from kind, except that an earlier try can leave a key while this change
-// makes none, and that a change Tasty Hub refused at its only try holds none of its own: null, unless an earlier one does.
+// makes none. A change that Tasty Hub refused at its only try never comes here: it was not made, so it ends as ConflictNotice, with unread when the list did not load.
 // account: the one the change was started with. Without a name the words say the same account.
 const unsureExpired = (lang, { name, provider }) => (!name ? sh("unsure_expired_same", lang) : PROVIDER[provider] ? sh("unsure_expired", lang, name, PROVIDER[provider]) : sh("unsure_expired_name", lang, name));
 const HELD = { on: "first", change: "key", newKey: "key", recover: "key" };
