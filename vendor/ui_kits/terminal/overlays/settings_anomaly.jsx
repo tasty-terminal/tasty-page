@@ -35,7 +35,7 @@ const ANOMALY_COPY = {
   en: {
     notice: "These detectors look for patterns that often mean trouble, but normal work can trigger them too. Turning a detector's notifications off only hides them: it keeps detecting and recording, and its values below still apply. Saved changes apply from the next check.",
     show: "Show notifications:", detector: "Detector",
-    range: (a, b, v) => "Between " + a + " and " + b + ". Commits as " + v + ".",
+    range: (a, b, v) => "Between " + a + " and " + b + ". Value to save: " + v + ".",
     sec: {
       rss_surge: { h: "Memory growth", c: "Flags a process whose memory (RSS) keeps rising across consecutive samples while above the minimum size." },
       slow_loop: { h: "Repeated calls", c: "Flags an agent that makes the same call (same method, same arguments) many times within the window. It counts repeats, not slow responses." },
@@ -53,7 +53,7 @@ const ANOMALY_COPY = {
   ko: {
     notice: "이 탐지기들은 문제일 가능성이 큰 패턴을 살피지만, 정상적인 작업에서도 걸릴 수 있습니다. 탐지기의 알림을 끄면 알림만 숨겨집니다. 탐지와 기록은 계속되고 아래 값도 그대로 적용됩니다. 저장한 변경은 다음 판정부터 적용됩니다.",
     show: "알림 표시:", detector: "탐지기",
-    range: (a, b, v) => a + "~" + b + " 사이의 값입니다. " + v + " 값으로 확정됩니다.",
+    range: (a, b, v) => a + " 이상 " + b + " 이하입니다. 저장할 값: " + v + ".",
     sec: {
       rss_surge: { h: "메모리 증가", c: "연속된 샘플에서 메모리(RSS)가 계속 늘면서 최소 크기를 넘은 프로세스를 알립니다." },
       slow_loop: { h: "반복 호출", c: "에이전트가 판정 창 안에서 같은 호출(같은 메서드, 같은 인자)을 여러 번 반복하면 알립니다. 응답이 느린지가 아니라 반복 횟수를 셉니다." },
@@ -71,7 +71,7 @@ const ANOMALY_COPY = {
   ja: {
     notice: "これらの検出器は問題の兆候になりやすいパターンを監視しますが、通常の作業でも反応することがあります。検出器の通知をオフにしても通知が表示されなくなるだけで、検出と記録は続き、下の値もそのまま適用されます。保存した変更は次の判定から適用されます。",
     show: "通知を表示:", detector: "検出器",
-    range: (a, b, v) => a + "〜" + b + " の範囲です。" + v + " として確定します。",
+    range: (a, b, v) => a + " 以上 " + b + " 以下です。保存する値: " + v + "。",
     sec: {
       rss_surge: { h: "メモリ増加", c: "連続したサンプルでメモリ (RSS) が増え続け、最小サイズを超えたプロセスを知らせます。" },
       slow_loop: { h: "繰り返し呼び出し", c: "エージェントが判定ウィンドウ内で同じ呼び出し (同じメソッド・同じ引数) を何度も繰り返すと知らせます。応答の遅さではなく、繰り返しの回数を数えます。" },

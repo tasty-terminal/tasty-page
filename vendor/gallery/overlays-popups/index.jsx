@@ -464,6 +464,7 @@ function Page() {
             <CatMenu caption="connecting"><RemoteRowMenuItems state="connecting" /></CatMenu>
             <CatMenu caption="reconnecting"><RemoteRowMenuItems state="reconnecting" /></CatMenu>
             <CatMenu caption="disconnected (last screen kept)"><RemoteRowMenuItems state="disconnected" /></CatMenu>
+            <CatMenu caption="disconnected, no screen in this run · Connect"><RemoteRowMenuItems state="disconnected" shape={false} /></CatMenu>
             <CatMenu caption="not connected (after a restart)"><RemoteRowMenuItems state="not_connected" /></CatMenu>
             <CatMenu caption="remote workspace closed (this run) · Reconnect disabled"><RemoteRowMenuItems state="disconnected" closed /></CatMenu>
             <CatMenu caption="remote workspace missing, no screen in this run (not connected) · Connect disabled"><RemoteRowMenuItems state="not_connected" closed /></CatMenu>

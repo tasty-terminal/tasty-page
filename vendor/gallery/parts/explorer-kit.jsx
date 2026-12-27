@@ -272,14 +272,22 @@ function ExpState({ glyph, glyphColor, title, sub, reason, actions, compact, bod
 // the remote waiting line (Spinner + explorer.remote.renaming, passed in as waitingText) and stays empty,
 // at the same height, while idle, so nothing moves when the popup starts waiting. No hint line and no path
 // line: the app draws neither (explorer.popup.rename.path is in the catalog but unused).
+// Add to favorites is this same popup with EXPLORER_FAVORITE_COPY passed as copy.
 const EXPLORER_RENAME_COPY = {
-  en: { title: "Rename", cancel: "Cancel", rename: "Rename" },
-  ko: { title: "이름 변경", cancel: "취소", rename: "이름 변경" },
-  ja: { title: "名前を変更", cancel: "キャンセル", rename: "名前を変更" },
-  "zh-Hans": { title: "重命名", cancel: "取消", rename: "重命名" },
+  en: { title: "Rename", cancel: "Cancel", confirm: "Rename" },
+  ko: { title: "이름 변경", cancel: "취소", confirm: "이름 변경" },
+  ja: { title: "名前を変更", cancel: "キャンセル", confirm: "名前を変更" },
+  "zh-Hans": { title: "重命名", cancel: "取消", confirm: "重命名" },
 };
-function ExplorerRenamePopup({ lang = "en", value, error = null, waitingText = null }) {
-  const t = EXPLORER_RENAME_COPY[lang] || EXPLORER_RENAME_COPY.en;
+// explorer.popup.add_favorite.title, button.cancel, explorer.popup.add_favorite.add
+const EXPLORER_FAVORITE_COPY = {
+  en: { title: "Add to favorites", cancel: "Cancel", confirm: "Add" },
+  ko: { title: "즐겨찾기에 추가", cancel: "취소", confirm: "추가" },
+  ja: { title: "お気に入りに追加", cancel: "キャンセル", confirm: "追加" },
+  "zh-Hans": { title: "添加到收藏夹", cancel: "取消", confirm: "添加" },
+};
+function ExplorerRenamePopup({ lang = "en", copy = EXPLORER_RENAME_COPY, value, error = null, waitingText = null }) {
+  const t = copy[lang] || copy.en;
   const waiting = waitingText != null;
   return (
     <div lang={lang} style={{ width: "var(--tasty-size-360)", maxWidth: "100%", background: "var(--tasty-dialog-bg)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", padding: "var(--tasty-space-md) var(--tasty-explorer-props-padding-x)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
@@ -287,8 +295,8 @@ function ExplorerRenamePopup({ lang = "en", value, error = null, waitingText = n
       <Input block readOnly={waiting} invalid={!!error} defaultValue={value} />
       {error && <span role="alert" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-explorer-name-error-fg)" }}>{error}</span>}
       <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minHeight: "var(--tasty-icon-size-sm)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{waiting && <><Spinner size="var(--tasty-icon-size-sm)" />{waitingText}</>}</span>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)" }}><Button variant="ghost" size="sm" disabled={waiting}>{t.cancel}</Button><Button variant="primary" size="sm" disabled={waiting || !!error}>{t.rename}</Button></div>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)" }}><Button variant="ghost" size="sm" disabled={waiting}>{t.cancel}</Button><Button variant="primary" size="sm" disabled={waiting || !!error}>{t.confirm}</Button></div>
     </div>
   );
 }
-export { DetailHeader, DetailLine, DETAIL_COLUMNS, ic, DetailRow, SegToggle, CtxMenu, PathField, GridCell, SideHead, TreeNode, FavRow, ExpState, ExplorerRenamePopup, EXPLORER_RENAME_COPY };
+export { DetailHeader, DetailLine, DETAIL_COLUMNS, ic, DetailRow, SegToggle, CtxMenu, PathField, GridCell, SideHead, TreeNode, FavRow, ExpState, ExplorerRenamePopup, EXPLORER_RENAME_COPY, EXPLORER_FAVORITE_COPY };

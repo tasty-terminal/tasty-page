@@ -4652,6 +4652,14 @@
       "$type": "color",
       "$value": "{component.status-dot-idle}"
     },
+    "tree-specimen-padding-y": {
+      "$type": "dimension",
+      "$value": "{primitive.size-6}"
+    },
+    "tree-specimen-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-320}"
+    },
     "plugins-list-width": {
       "$type": "dimension",
       "$value": "{primitive.size-240}"

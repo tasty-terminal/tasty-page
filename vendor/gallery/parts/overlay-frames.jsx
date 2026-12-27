@@ -1843,10 +1843,10 @@ function MoreLabel({ text, app, after, wrap = false, danger = false }) {
   return (
     <span style={{ display: "flex", minWidth: 0, whiteSpace: "nowrap" }}>
       <MoreAppCss />
-      <span style={{ flex: "none" }}>{text}</span>
+      <span style={{ flex: "none", whiteSpace: "pre" }}>{text}</span>
       <span className={ink.className} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",
         fontFamily: "var(--tasty-banner-more-app-font)", color: ink.color }} title={app}>{app}</span>
-      {after && <span style={{ flex: "none" }}>{after}</span>}
+      {after && <span style={{ flex: "none", whiteSpace: "pre" }}>{after}</span>}
     </span>
   );
 }
@@ -2017,11 +2017,12 @@ function BannerMoreDemoG() {
           ) : null}
         </BannerScope>
       </div>
-      <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", minHeight: 16 }}>
-        {log === "notice" && <>Added <code>vim</code> to <code>mouse_capture_banner_blacklist</code> — banner closed with the action.</>}
-        {log === "capture" && <>Added <code>vim</code> to <code>mouse_capture_blacklist</code> — capture released; the banner stays until dismissed.</>}
-        {log === "dismissed" && <>Dismissed for this tracking session — nothing written to Settings.</>}
-        {!log && <>Hover the banner and click <b>⋯</b> to open · a press elsewhere on this surface or <span className="ic">Esc</span> closes · the tab bar and the page outside leave it open.</>}
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-sm)", fontSize: 11, color: "var(--tasty-text-muted)", minHeight: 16 }}>
+        {log === "notice" && <span>Added <code>vim</code> to <code>mouse_capture_banner_blacklist</code> — banner closed with the action.</span>}
+        {log === "capture" && <span>Added <code>vim</code> to <code>mouse_capture_blacklist</code> — capture released; the banner stays until dismissed.</span>}
+        {log === "dismissed" && <span>Dismissed for this tracking session — nothing written to Settings.</span>}
+        {(log === "notice" || log === "dismissed") && <Button variant="ghost" size="sm" onClick={() => setLog(null)}>Show the banner again</Button>}
+        {!log && <span>Hover the banner and click <b>⋯</b> to open · a press elsewhere on this surface or <span className="ic">Esc</span> closes · the tab bar and the page outside leave it open.</span>}
       </div>
     </div>
   );
@@ -3165,7 +3166,7 @@ function FpRow({ kind, name, size, mod, selected, multi, checked, inert, tip, fo
         <Icon name={isFolder ? "folder" : "file"} size="var(--tasty-icon-size-md)" />
       </span>
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-        fontSize: "var(--tasty-font-size-body)", fontWeight: isFolder ? 500 : 400, color: ink("var(--tasty-text-secondary)", "var(--tasty-text-secondary-raised)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{name}</span>
+        fontSize: "var(--tasty-font-size-body)", fontWeight: isFolder ? "var(--tasty-font-weight-medium)" : "var(--tasty-font-weight-normal)", color: ink("var(--tasty-text-secondary)", "var(--tasty-text-secondary-raised)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{name}</span>
       <span style={{ flex: "none", width: "var(--tasty-fp-size-col-width)", textAlign: "right", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: ink("var(--tasty-text-muted)", "var(--tasty-fp-row-meta-fg-hover)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{size}</span>
       <span style={{ flex: "none", width: "var(--tasty-fp-modified-col-width)", textAlign: "right", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: ink("var(--tasty-text-muted)", "var(--tasty-fp-row-meta-fg-hover)", "var(--tasty-text-on-active)", "var(--tasty-text-on-active-hover)") }}>{mod}</span>
       </div>

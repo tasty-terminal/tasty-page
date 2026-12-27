@@ -1247,7 +1247,7 @@ function Page() {
               <div key={label} data-theme={th || undefined} style={{ width: 460, display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
                 <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
                 <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>Report limits</div>
-                {[["Note size limit", bad ? "70000" : "1024", "One note longer than this is cut at a UTF-8 boundary and marked as truncated. Must be smaller than the attempt limit.", bad ? "Between 64 and 16383. Commits as 16383." : null],
+                {[["Note size limit", bad ? "70000" : "1024", "One note longer than this is cut at a UTF-8 boundary and marked as truncated. Must be smaller than the attempt limit.", bad ? "Between 64 and 16383. Value to save: 16383." : null],
                   ["Attempt report limit", "16384", "Total note text kept for one task attempt. Notes past it are not stored, only counted.", null]].map(([lab, val, desc, err], i) => (
                   <React.Fragment key={lab}>
                     {i > 0 && <div style={{ height: 1, background: "var(--tasty-separator)" }} />}
@@ -1284,7 +1284,7 @@ function Page() {
                   </span>
                   <span style={{ flex: "none", width: 28, fontSize: 12, color: "var(--tasty-text-muted)" }}>%</span>
                 </div>
-                {bad && <div style={{ fontSize: 11, color: "var(--tasty-accent-danger-raised)", alignSelf: "flex-end", width: "calc(var(--tasty-field-width-xs) + 38px)" }}>Between 25 and 200. Commits as 200.</div>}
+                {bad && <div style={{ fontSize: 11, color: "var(--tasty-accent-danger-raised)", alignSelf: "flex-end", width: "calc(var(--tasty-field-width-xs) + 38px)" }}>Between 25 and 200. Value to save: 200.</div>}
               </div>
             ))}
           </Stage>

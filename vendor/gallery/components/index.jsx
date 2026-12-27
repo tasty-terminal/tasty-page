@@ -727,7 +727,7 @@ function Components() {
         <Spec id="treerow" title="TreeRow"
           when={<>A <b>22px</b> row for sidebars and file trees — indent per level (14px), disclosure chevron for folders, leading kind icon, label, trailing meta. The selected row gets <code>--tasty-surface-active</code>.</>}>
           <Stage variant="tight">
-            <div style={{ background: "var(--tasty-bg-sidebar)", padding: "6px 4px", width: 320 }}>
+            <div style={{ background: "var(--tasty-bg-sidebar)", padding: "var(--tasty-tree-specimen-padding-y) var(--tasty-space-xs)", width: "var(--tasty-tree-specimen-width)" }}>
               <TreeRow label="tasty" icon={ic.folder} expandable open level={0} meta="34" />
               <TreeRow label="crates" icon={ic.folder} expandable level={1} meta="39" />
               <TreeRow label="Cargo.toml" icon={ic.file} level={1} selected />

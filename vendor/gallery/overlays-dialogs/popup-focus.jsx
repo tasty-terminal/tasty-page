@@ -107,7 +107,7 @@ function PopupFocusSpec() {
             <GroundThemes render={() => (
               <div style={{ display: "flex", gap: "var(--tasty-space-lg)", alignItems: "flex-start", flexWrap: "wrap" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-                  <GroundCap>popup holds key focus · leaf unfocused</GroundCap>
+                  <GroundCap>The popup holds key focus. The leaf shows its unfocused state.</GroundCap>
                   <LeafUnderPopup kind={kind} keys="popup" />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>

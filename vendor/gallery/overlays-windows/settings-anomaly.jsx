@@ -57,7 +57,7 @@ function AnomalySection() {
           <AnFrame label="Mocha · every lower bound (valid, no range line)"><A values={MIN} /></AnFrame>
           <AnFrame theme="latte" label="Latte · every upper bound (valid, no range line)"><A values={Object.assign({}, MAX, ALL_ON)} /></AnFrame>
         </>)}
-        <Meta specs={[["while typing", "no clamp · out of range → invalid edge + range line"], ["range line", "under the field, in the control column · caption 11 · number-field-note-fg · “Between 2 and 10000. Commits as 2.”"], ["commit", "Enter or blur · clamp into range · line removed"], ["non-number", "reverts to last committed value · no popup"], ["bounds", "3–20 · 0–65536 MiB · 30–3600 s · 2–10000 · 1–600 s · 10–100000"]]}
+        <Meta specs={[["while typing", "no clamp · out of range → invalid edge + range line"], ["range line", "under the field, in the control column · caption 11 · number-field-note-fg · “Between 2 and 10000. Value to save: 2.”"], ["commit", "Enter or blur · clamp into range · line removed"], ["non-number", "reverts to last committed value · no popup"], ["bounds", "3–20 · 0–65536 MiB · 30–3600 s · 2–10000 · 1–600 s · 10–100000"]]}
           tokens={[{ tok: "--tasty-number-field-note-fg", use: "range line → text-secondary", color: "var(--tasty-number-field-note-fg)" }, { tok: "--tasty-accent-danger", use: "invalid field edge (Input invalid)", color: "var(--tasty-accent-danger-raised)" }]} />
       </Spec>
 

@@ -39,22 +39,29 @@ function BannerActionsG({ narrow, action, children }) {
 // 2026-10-09 — attach mirror terminal-size sync failed (after the one automatic retry).
 // Body = TWO lines (b10, attach-sync-banner-body-cut): names line (one line, names ellipsise) + fixed copy line (wraps, never cut).
 // b11 (attach-sync-name-floor): the 40 floor applies only while shrinking — box = min(natural, max(floor, shrunk)).
-// A name shorter than the floor keeps its own width, so ", " / " +n" follow right after it.
-function SyncNameG({ n }) {
+// A name shorter than the floor keeps its own width, so " ×k" / " +n" follow right after it.
+// lead: the ", " before a second name. It sits inside this name's ellipsis box, so the box cuts it like the name;
+// the box's floor and maximum are the name's own plus the lead's width.
+function SyncNameG({ n, lead = null }) {
   const ref = React.useRef(null);
+  const leadRef = React.useRef(null);
   const [floor, setFloor] = React.useState("var(--tasty-attach-sync-name-min-width)");
+  const [leadW, setLeadW] = React.useState(0);
   React.useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
     const fl = parseFloat(getComputedStyle(el).getPropertyValue("--tasty-attach-sync-name-min-width")) || 40;
     const prev = el.style.minWidth; el.style.minWidth = "0px";
-    const nat = el.scrollWidth; el.style.minWidth = prev;
+    const lw = leadRef.current ? leadRef.current.getBoundingClientRect().width : 0;
+    const nat = el.scrollWidth - lw; el.style.minWidth = prev;
+    setLeadW(lw);
     if (nat < fl) setFloor(nat + "px");
-  }, [n]);
-  return <span ref={ref} style={{ flex: "0 1 auto", minWidth: floor, maxWidth: "var(--tasty-attach-sync-name-max-width)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--tasty-text-secondary-raised)" }}>{n}</span>;
+  }, [n, lead]);
+  const withLead = (w) => (leadW ? `calc(${w} + ${leadW}px)` : w);
+  return <span ref={ref} style={{ flex: "0 1 auto", minWidth: withLead(floor), maxWidth: withLead("var(--tasty-attach-sync-name-max-width)"), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--tasty-text-secondary-raised)" }}>{lead ? <span ref={leadRef} style={{ color: "var(--tasty-banner-body-fg)" }}>{lead}</span> : null}{n}</span>;
 }
 // The app's narrow rule for a banner whose scope is the box it sits in: narrow when that box's content width is under
 // --tasty-banner-narrow-below. The ink table passes narrow="auto", so at 390 the action wraps under the text as in the
-// app and the names line keeps its fixed pieces (", ", " ×k", " +n") inside the line instead of past its clip.
+// app and the names line keeps its fixed pieces (" ×k", " +n") inside the line instead of past its clip.
 // scope: a selector for an ancestor that stands for the app's surface. The judged width is then that box's outer width,
 // as the app measures the surface before the banner margin.
 function useScopeNarrow(on, scope) {
@@ -99,7 +106,7 @@ function AttachSizeSyncBannerG({ names = ["build"], retrying = false, narrow: na
           <span style={{ fontSize: "var(--tasty-banner-title-font-size)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Couldn't sync the terminal size with the remote</span>
           <span style={{ ...body, display: "flex", alignItems: "baseline", whiteSpace: "nowrap", minWidth: 0, overflow: "hidden" }}>
             {many ? <span style={{ flex: "none" }}>{names.length} surfaces —&nbsp;</span> : null}
-            {shown.map(({ n, k }, i) => <React.Fragment key={n}>{i > 0 ? <span style={{ flex: "none" }}>,&nbsp;</span> : null}<SyncNameG n={n} />{k > 1 ? <span style={{ flex: "none", color: "var(--tasty-banner-body-fg)" }}>&nbsp;×{k}</span> : null}</React.Fragment>)}
+            {shown.map(({ n, k }, i) => <React.Fragment key={n}><SyncNameG n={n} lead={i > 0 ? ",\u00a0" : null} />{k > 1 ? <span style={{ flex: "none", color: "var(--tasty-banner-body-fg)" }}>&nbsp;×{k}</span> : null}</React.Fragment>)}
             {rest > 0 ? <span style={{ flex: "none" }}>&nbsp;+{rest}</span> : null}
           </span>
           <span style={body}>The remote may still be using the old size.</span>
@@ -694,7 +701,7 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["boxes", "glyph 16 · text column (flex 1) · action group (Retry + ×, gap 4)"], ["glyph", "alertTriangle 16 · attach-sync-glyph → accent-warning"], ["title", "banner-title 13 · semibold · never truncated"], ["body", "banner-body 11 · banner-body-fg · TWO lines (b10): ① names — one line ② “The remote may still be using the old size.” — wraps, never cut"], ["name", "text-secondary-raised · each name ≤ attach-sync-name-max-width 160, shrinks to fit the line down to attach-sync-name-min-width 40, then ellipsis · the floor applies only while shrinking: box = min(natural, max(40, shrunk)) — a short name keeps its own width (b11) · first two entries, then +n; separators, ×k and +n never shrink"], ["same name (b11)", "equal display names collapse into one entry + “ ×k” (text-muted, never shrinks) · “N surfaces” counts surfaces · +n counts remaining entries · Retry all retries every surface"], ["body lines (b11 · b12)", "Tasty-owned banner copy (size sync · mouse capture · HTML script) never clamps — the card grows · plugin-supplied body clamps at 3 lines, then ellipsis + full text in the tooltip"], ["plugin body rows (b12)", "rows = min(3, floor(content height ÷ body line height)) — a fixed size_hint that holds fewer lines clamps at what fits; the ellipsis sits on the last row that fits"], ["plugin tooltip (b12)", "drawn by the HOST, not inside the plugin mesh: the widget reports “truncated + full text” for the frame and the host shows the standard Tooltip BELOW the banner card (left = body x, offset tooltip-offset 4, max tooltip-max-width 240, delay tooltip-delay) — never over the pointer, never clipped by the content rect · interim (no channel yet): the widget opens its tooltip below the body inside the content rect, never above"], ["retrying", "Retry disabled + leading Spinner 14, label unchanged"], ["many", "one card · “N surfaces — a, b +n” · Retry all"], ["×", "IconButton sm · hides this card; a new failure shows it again"], ["clears", "Retry success · later resize success · surface closed"], ["priority", "reconnect notice wins the slot"]]}
+            specs={[["boxes", "glyph 16 · text column (flex 1) · action group (Retry + ×, gap 4)"], ["glyph", "alertTriangle 16 · attach-sync-glyph → accent-warning"], ["title", "banner-title 13 · semibold · never truncated"], ["body", "banner-body 11 · banner-body-fg · TWO lines (b10): ① names — one line ② “The remote may still be using the old size.” — wraps, never cut"], ["name", "text-secondary-raised · each name ≤ attach-sync-name-max-width 160, shrinks to fit the line down to attach-sync-name-min-width 40, then ellipsis · the floor applies only while shrinking: box = min(natural, max(40, shrunk)) — a short name keeps its own width (b11) · first two entries, then +n; ×k and +n never shrink · the “, ” before the second name is inside that name’s ellipsis box, outside its 40 and 160"], ["same name (b11)", "equal display names collapse into one entry + “ ×k” (text-muted, never shrinks) · “N surfaces” counts surfaces · +n counts remaining entries · Retry all retries every surface"], ["body lines (b11 · b12)", "Tasty-owned banner copy (size sync · mouse capture · HTML script) never clamps — the card grows · plugin-supplied body clamps at 3 lines, then ellipsis + full text in the tooltip"], ["plugin body rows (b12)", "rows = min(3, floor(content height ÷ body line height)) — a fixed size_hint that holds fewer lines clamps at what fits; the ellipsis sits on the last row that fits"], ["plugin tooltip (b12)", "drawn by the HOST, not inside the plugin mesh: the widget reports “truncated + full text” for the frame and the host shows the standard Tooltip BELOW the banner card (left = body x, offset tooltip-offset 4, max tooltip-max-width 240, delay tooltip-delay) — never over the pointer, never clipped by the content rect · interim (no channel yet): the widget opens its tooltip below the body inside the content rect, never above"], ["retrying", "Retry disabled + leading Spinner 14, label unchanged"], ["many", "one card · “N surfaces — a, b +n” · Retry all"], ["×", "IconButton sm · hides this card; a new failure shows it again"], ["clears", "Retry success · later resize success · surface closed"], ["priority", "reconnect notice wins the slot"]]}
             tokens={[{ tok: "--tasty-attach-sync-glyph", use: "→ accent-warning", color: "var(--tasty-attach-sync-glyph)" }, { tok: "--tasty-attach-sync-name-max-width", use: "→ size-160" }, { tok: "--tasty-attach-sync-name-min-width", use: "→ size-40 (new, b11)" }, { tok: "--tasty-banner-button-bg", use: "Retry", color: "var(--tasty-banner-button-bg)" }, { tok: "--tasty-spinner-indicator", use: "retrying", color: "var(--tasty-spinner-indicator)" }]} />
           <Note>Strings (en): <code>remote.size_sync.title</code> “Couldn't sync the terminal size with the remote” · <code>remote.size_sync.names</code> “{"{names}"}” (line 1) · <code>remote.size_sync.hint</code> “The remote may still be using the old size.” (line 2; replaces <code>remote.size_sync.body</code>) · <code>remote.size_sync.many</code> “{"{n}"} surfaces — {"{names}"}” · <code>remote.size_sync.retry</code> “Retry” · <code>remote.size_sync.retry_all</code> “Retry all”.</Note>
         </Spec>

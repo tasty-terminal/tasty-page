@@ -8,7 +8,7 @@ import { MdAddressBar as B, MdAddressSpecs as PluginsMdAddress_MdAddressSpecs } 
 import { Section, Spec, Stage, Meta, Note, Dont, GIcon, Views, View } from "../parts/specimen.jsx";
 import { focusViews } from "../parts/surface-focus-views.jsx";
 import { SurfaceLeaf, surfaceBed } from "../../ui_kits/terminal/surface_focus.jsx";
-import { ic, PathField, SegToggle, SideHead, TreeNode, FavRow, DetailHeader, DetailRow, GridCell, ExpState, CtxMenu, ExplorerRenamePopup } from "../parts/explorer-kit.jsx";
+import { ic, PathField, SegToggle, SideHead, TreeNode, FavRow, DetailHeader, DetailRow, GridCell, ExpState, CtxMenu, ExplorerRenamePopup, EXPLORER_FAVORITE_COPY } from "../parts/explorer-kit.jsx";
 
 
 // Tasty Gallery — Plugin surfaces. Surface kinds contributed by bundled plugins
@@ -237,7 +237,7 @@ function ExpGridMini() {
 function ExpListMini() {
   const rows = [[ic.folder, "mockup-exports", null], [ic.file, "report.pdf", null], [ic.image, "diagram.png", "selected"], [ic.file, "notes.md", "hover"], [ic.file, "build.sh", null], [ic.file, "archive.zip", "cut"]];
   return (
-    <div style={{ flex: 1, background: "var(--tasty-bg-panel)", padding: "6px 4px" }}>
+    <div style={{ flex: 1, background: "var(--tasty-bg-panel)", padding: "var(--tasty-tree-specimen-padding-y) var(--tasty-space-xs)" }}>
       {rows.map(([g, n, st], i) => (
         <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, height: "var(--tasty-tree-row-height)", padding: "0 8px", borderRadius: "var(--tasty-radius-sm)",
           fontSize: 13, fontStyle: st === "cut" ? "var(--tasty-cut-pending-font-style)" : undefined,
@@ -937,19 +937,8 @@ function Page() {
               <ExpState glyph={<PIcon name="alertTriangle" size="var(--tasty-icon-size-md)" />} glyphColor="var(--tasty-explorer-error-fg)" title="Can't read this folder" reason="No such file or directory (os error 2)"
                 actions={<><Button variant="secondary" size="sm">Retry</Button><Button variant="ghost" size="sm">Go up</Button></>} />
             </div>
-            <div style={{ display: "flex", gap: 18, flexWrap: "wrap", justifyContent: "center" }}>
-              <div style={{ width: 300, background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }}>
-                <div style={{ padding: "12px 14px 10px" }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>Add to favorites</div>
-                  <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 4 }}>Path</div>
-                  <div style={{ fontSize: 12, fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)", marginBottom: 10 }}>~/Downloads</div>
-                  <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", marginBottom: 4 }}>Name</div>
-                  <Input block defaultValue="Downloads" />
-                </div>
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "0 14px 12px" }}>
-                  <Button variant="ghost" size="sm">Cancel</Button><Button variant="primary" size="sm">Add</Button>
-                </div>
-              </div>
+            <div style={{ display: "flex", gap: "var(--tasty-space-lg)", flexWrap: "wrap", justifyContent: "center" }}>
+              <ExplorerRenamePopup copy={EXPLORER_FAVORITE_COPY} value="Downloads" />
               <ExplorerRenamePopup value="diagram.png" />
             </div>
           </Stage>
@@ -964,7 +953,7 @@ function Page() {
             <View name="explorer-read-error-unfocused" label="Unfocused"><div style={{ display: "flex", width: "100%", maxWidth: 420 }}><ExpState glyph={<PIcon name="alertTriangle" size="var(--tasty-icon-size-md)" />} glyphColor="var(--tasty-explorer-error-fg)" title="Can't read this folder" reason="No such file or directory (os error 2)" bg={surfaceBed(false)} /></div></View>
           </Views>
           <Meta
-            specs={[["empty", "centered glyph + line"], ["permission", "warning (peach) tone"], ["loading", <>Spinner — busy-indicator policy</>], ["popups", "Popup language · ghost + primary footer"], ["rename popup", "the app's parts only: title explorer.popup.rename.title · field · validation line when the pre-check refuses the name (explorer.name.empty / invalid_char / edge_space / reserved, caption, explorer-name-error-fg, Input invalid, Rename disabled) · a name that exists is found only when the rename runs · one line slot, empty while idle (the remote waiting line takes it) · Cancel (button.cancel) + Rename (explorer.popup.rename.rename) · no hint line, no extension line, no path line: the app draws none of them"]]}
+            specs={[["empty", "centered glyph + line"], ["permission", "warning (peach) tone"], ["loading", <>Spinner — busy-indicator policy</>], ["popups", "Popup language · ghost + primary footer"], ["add to favorites popup", "the rename popup's part with its own words: title explorer.popup.add_favorite.title · confirm explorer.popup.add_favorite.add · no path line: the app draws none (explorer.popup.add_favorite.path is in the catalog but unused)"], ["rename popup", "the app's parts only: title explorer.popup.rename.title · field · validation line when the pre-check refuses the name (explorer.name.empty / invalid_char / edge_space / reserved, caption, explorer-name-error-fg, Input invalid, Rename disabled) · a name that exists is found only when the rename runs · one line slot, empty while idle (the remote waiting line takes it) · Cancel (button.cancel) + Rename (explorer.popup.rename.rename) · no hint line, no extension line, no path line: the app draws none of them"]]}
             tokens={[{ tok: "--tasty-accent-warning", use: "permission tone", color: "var(--tasty-accent-warning-raised)" }, { tok: "--tasty-spinner-indicator", use: "loading", color: "var(--tasty-spinner-indicator)" }, { tok: "--tasty-shadow-modal", use: "popup lift" }]} />
           <Note>Explorer font (family + size, 14px cap) gets an <b>Appearance › Explorer</b> sub-tab mirroring the Terminal/Markdown font sections — same control layout, deferred to the Settings specimen.</Note>
         </Spec>

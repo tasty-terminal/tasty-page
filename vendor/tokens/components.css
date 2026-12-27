@@ -942,6 +942,9 @@
   --tasty-port-state-none-dot:       var(--tasty-status-dot-idle);     /* NONE badge (favorite not in the scan) */
 
   /* ─────────────────  OVERLAYS (gallery specimen layouts)  ───────────────── */
+  /* TreeRow specimens (gallery layout only, not app chrome) */
+  --tasty-tree-specimen-padding-y: var(--tasty-size-6);   /* top and bottom padding of the box around a list of tree rows */
+  --tasty-tree-specimen-width:     var(--tasty-size-320); /* Components › TreeRow specimen box */
   /* Plugins window */
   --tasty-plugins-list-width:       var(--tasty-size-240); /* left installed-list column. 2026-11-26 288 to 240: the app draws the Installed and Attention lists at one width (plugins_side_panel_width 240) so the panel edge stays put between tabs */
   --tasty-plugins-attention-list-width: var(--tasty-size-240); /* 2026-11-25 left list column of the Attention tab (the app's 240 at 100%), empty or not */

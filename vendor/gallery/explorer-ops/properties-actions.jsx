@@ -31,6 +31,12 @@ const PA = {
     failed: "権限を変更できませんでした", readOnly: "読み取り専用", winHint: "Windows のファイル属性です。ほかのアクセス規則はここでは変更しません。",
     tfLabel: "プロパティの日時形式", tfCaption: "エクスプローラーのプロパティの更新日時・作成日時・リンク先の更新日時に使います。このコンピューターのタイムゾーンで表示します。", example: "例:",
     tf: ["分まで", "秒まで", "秒＋UTCオフセット"], kind: "種類", size: "サイズ", modified: "更新日時", created: "作成日時", path: "パス", perms: "権限" },
+  "zh-Hans": { open: "打开", edit: "编辑", cancel: "取消", apply: "应用", applying: "正在应用…", read: "读取", write: "写入", exec: "执行",
+    owner: "所有者", group: "组", others: "其他用户", folderOnly: "仅更改此文件夹，不更改其中的项目。",
+    special: "保留特殊位（setuid、setgid、sticky）。", locked: "仅所有者可更改权限。",
+    failed: "无法更改权限", readOnly: "只读", winHint: "Windows 文件属性。此处不更改其他访问规则。",
+    tfLabel: "属性中的时间格式", tfCaption: "用于文件浏览器属性中的修改时间、创建时间和目标修改时间，采用此计算机的时区。", example: "示例：",
+    tf: ["精确到分", "精确到秒", "精确到秒并显示 UTC 偏移量"], kind: "种类", size: "大小", modified: "修改时间", created: "创建时间", path: "路径", perms: "权限" },
 };
 const TF = [["minutes", "%Y-%m-%d %H:%M", "2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S", "2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z", "2026-10-21 12:12:05 +09:00"]];
 
@@ -174,9 +180,9 @@ function PermEditor({ L, mode, from, folder, state = "editing", special, reason,
 function SettingsTimeRow({ lang = "en", pick = 0 }) {
   const L = PA[lang];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
+    <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-xs) var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" }}>
-        <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{L.tfLabel}:</span>
+        <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{L.tfLabel}</span>
         <span style={{ display: "flex", width: "var(--tasty-field-width-lg)" }}><Select block options={TF.map(([v], i) => ({ value: v, label: L.tf[i] }))} defaultValue={TF[pick][0]} /></span>
       </div>
       <p style={{ margin: 0, maxWidth: "var(--tasty-measure-md)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>
@@ -263,11 +269,12 @@ function PropsActionsSection() {
           <XThemes render={() => <SettingsTimeRow pick={0} />} />
           <XCol label="ko · Seconds" w={560}><SettingsTimeRow lang="ko" pick={1} /></XCol>
           <XCol label="ja · Seconds and UTC offset" w={560}><SettingsTimeRow lang="ja" pick={2} /></XCol>
+          <XCol label="zh-Hans · Minutes" w={560}><SettingsTimeRow lang="zh-Hans" pick={0} /></XCol>
         </Stage>
         <Meta
           specs={[["place", "Settings › General › General, after Language · SettingsRow + Select field-width-lg 200 · RowCaption under the row"], ["minutes (default)", "%Y-%m-%d %H:%M → 2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S → 2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z → 2026-10-21 12:12:05 +09:00 (local offset, DST-aware per value)"], ["applies to", "Properties Modified · Created · Target modified only"], ["example", "fixed sample instant rendered in the chosen format, mono, text-secondary"]]}
           tokens={[{ tok: "--tasty-settings-label-width", use: "150" }, { tok: "--tasty-field-width-lg", use: "200" }, { tok: "--tasty-settings-row-caption-gap", use: "4" }]} />
-        <Note>i18n, under <code>[settings.general]</code>: <code>props_time_format_label</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” · <code>props_time_format_caption</code> (above) · <code>props_time_format_example</code> “Example:” / “예:” / “例:” · options <code>props_time_format_minutes</code> “Minutes” / “분까지” / “分まで” · <code>props_time_format_seconds</code> “Seconds” / “초까지” / “秒まで” · <code>props_time_format_seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
+        <Note>i18n, under <code>[settings.general]</code>: <code>props_time_format_label</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” / “属性中的时间格式” · <code>props_time_format_caption</code> (above) · <code>props_time_format_example</code> “Example:” / “예:” / “例:” / “示例：” · options <code>props_time_format_minutes</code> “Minutes” / “분까지” / “分まで” / “精确到分” · <code>props_time_format_seconds</code> “Seconds” / “초까지” / “秒まで” / “精确到秒” · <code>props_time_format_seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット” / “精确到秒并显示 UTC 偏移量”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
       </Spec>
 
       <Spec id="time-fields-in-each-format-wrapping-in-the-value-column" title="Time fields in each format — wrapping in the value column"
