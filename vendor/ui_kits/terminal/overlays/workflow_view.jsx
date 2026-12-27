@@ -674,11 +674,16 @@ function elbow(s, t, td, r) {
 // ── Node card ───────────────────────────────────────────────────────
 // lod: "full" (name + status label + duration) · "compact" (glyph + name) ·
 // "block" (status fill only). The BOX never changes size between tiers.
-function WorkflowNode({ node, lod = "full", selected = false, dimmed = false, onSelect, style, lang = "en" }) {
-  const [hot, setHot] = React.useState(false);
+// hover: holds the hover look in a frozen gallery card. focusable = false keeps that card out of Tab order.
+function WorkflowNode({ node, lod = "full", selected = false, dimmed = false, hover, onSelect, style, lang = "en", focusable = true }) {
+  const [hotState, setHot] = React.useState(false);
+  const hot = hover != null ? hover : hotState;
   const st = nodeLook(node, lang);
   const kind = WORKFLOW_KIND[node.kind] || WORKFLOW_KIND.run;
   const accent = st.tok;
+  // on the hover wash the state's label ink drops below 4.5:1, so the glyph and label take the row ink; the bar and
+  // the border keep the hue
+  const labelInk = hot ? "var(--tasty-text-on-active)" : st.lbl;
   const tip = nodeTitle(node, lang);
   const base = {
     position: "absolute", boxSizing: "border-box", textAlign: "left",
@@ -695,13 +700,13 @@ function WorkflowNode({ node, lod = "full", selected = false, dimmed = false, on
   };
   if (lod === "block") {
     return (
-      <button type="button" aria-label={`${node.name} — ${st.label}`} title={tip}
+      <button type="button" aria-label={`${node.name} — ${st.label}`} title={tip} tabIndex={focusable ? undefined : -1}
         onClick={() => onSelect && onSelect(node.id)} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
         style={{ ...base, background: st.blk, borderColor: accent }} />
     );
   }
   return (
-    <button type="button" aria-label={`${node.name} — ${st.label} — ${kind.label}`} title={tip}
+    <button type="button" aria-label={`${node.name} — ${st.label} — ${kind.label}`} title={tip} tabIndex={focusable ? undefined : -1}
       onClick={() => onSelect && onSelect(node.id)} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
       style={base}>
       {/* leading status bar — the third, position-based state channel */}
@@ -722,9 +727,9 @@ function WorkflowNode({ node, lod = "full", selected = false, dimmed = false, on
         {lod === "full" && (
           <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0,
             fontSize: "var(--tasty-workflow-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
-            <span aria-hidden="true" style={{ flex: "none", color: st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>
+            <span aria-hidden="true" style={{ flex: "none", color: labelInk, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>
             <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-              textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: st.lbl }}>{st.label}</span>
+              textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: labelInk }}>{st.label}</span>
             {node.dur && (
               <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", letterSpacing: "var(--tasty-letter-spacing-ui)",
                 color: "var(--tasty-workflow-node-meta-status-fg)" }}>{node.dur}</span>

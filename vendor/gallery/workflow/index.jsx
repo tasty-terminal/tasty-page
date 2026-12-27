@@ -3,7 +3,8 @@ import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
 import { Kbd, ListCtrl } from "../../components/index.js";
 import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_KIND, WORKFLOW_REL, sTok, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, workflowLayout, elbow, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_LIST, WORKFLOW_PARTIAL, WORKFLOW_ROLLUP_ORDER, workflowRollup, nodeTitle } from "../../ui_kits/terminal/workflow.js";
-import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.jsx";
+import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
+import { ThemePair } from "../parts/theme-frame.jsx";
 import { focusViews } from "../parts/surface-focus-views.jsx";
 import { GraphSharedSection } from "./graph-shared.jsx";
 import { ChildGraphSection } from "./child-graph.jsx";
@@ -39,12 +40,12 @@ const NAV = [
 ];
 
 // A node card outside the canvas: the card is absolutely positioned inside the
-// graph layer, so specimens give it a 168 × 48 relative box.
-function NodeBox({ node, lod = "full", selected = false, dimmed = false, caption }) {
+// graph layer, so specimens give it a 168 × 48 relative box. hover holds the hover look, out of Tab order.
+function NodeBox({ node, lod = "full", selected = false, dimmed = false, hover, caption }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <div style={{ position: "relative", width: 168, height: 48 }}>
-        <WorkflowNode node={node} lod={lod} selected={selected} dimmed={dimmed} />
+        <WorkflowNode node={node} lod={lod} selected={selected} dimmed={dimmed} hover={hover} focusable={!hover} />
       </div>
       {caption && <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: 10, color: "var(--tasty-text-muted)" }}>{caption}</span>}
     </div>
@@ -52,6 +53,17 @@ function NodeBox({ node, lod = "full", selected = false, dimmed = false, caption
 }
 
 const mk = (over) => ({ id: "spec", name: "build:linux-x86_64", kind: "run", status: "running", dur: "12s", cmd: "cargo build", ...over });
+
+// Every state's card with the hover look held, on the canvas bed.
+const HoverNodes = () => (
+  <div style={{ display: "flex", flexWrap: "wrap", gap: 16, padding: 12, background: "var(--tasty-workflow-canvas-bg)" }}>
+    {WORKFLOW_STATUS_ORDER.map((s) => (
+      <NodeBox key={s} hover node={mk({ status: s, name: `task:${s}`, dur: s === "waiting" || s === "ready" ? null : "12s" })}
+        dimmed={s === "skipped" || s === "cancelled"} caption={s} />
+    ))}
+    <NodeBox hover node={mk({ kind: "agent", phase: "awaiting_input", name: "task:awaiting_input" })} caption="running · awaiting_input" />
+  </div>
+);
 
 function EdgeSpecimen({ rel }) {
   const meta = WORKFLOW_REL[rel];
@@ -179,8 +191,13 @@ function Page() {
             <NodeBox node={mk({ status: "failed", name: "build:linux-x86_64-with-a-very-long-target-triple" })} caption="overflow → ellipsis" />
             <NodeBox node={mk({ status: "succeeded" })} selected caption="selected (2px ring)" />
           </Stage>
-          <Meta specs={[["full", "zoom ≥ 0.7"], ["compact", "0.4 – 0.7"], ["block", "< 0.4"], ["selection", "2px accent outline, 1px offset"], ["hover", "derived overlay-hover on the body"]]}
+          <Meta specs={[["full", "zoom ≥ 0.7"], ["compact", "0.4 – 0.7"], ["block", "< 0.4"], ["selection", "2px accent outline, 1px offset"], ["hover", "derived overlay-hover on the body · state glyph and label in text-on-active, bar and border keep the hue"]]}
             tokens={[{ tok: "--tasty-workflow-node-selected-ring", use: "selection", color: "var(--tasty-workflow-node-selected-ring)" }, { tok: "--tasty-workflow-node-selected-ring-offset", use: "1 between the card and the ring" }, { tok: "--tasty-workflow-node-hover-bg", use: "hover wash" }, { tok: "--tasty-workflow-node-dim-opacity", use: "skipped path" }]} />
+          <Views>
+            <View name="workflow-node-hover" label="hover held on every state — Mocha and Latte" wide>
+              <ThemePair render={() => <HoverNodes />} />
+            </View>
+          </Views>
           <Stage style={{ padding: 0, height: 360, display: "block" }}>
             <div style={{ height: 360, display: "flex" }}><WorkflowCanvas workflow={WORKFLOW_DENSE} dir="td" /></div>
           </Stage>

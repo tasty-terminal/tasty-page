@@ -17,13 +17,14 @@ import { BarReopenSection } from "./bar-reopen.jsx";
 import { BarsSection } from "./bars.jsx";
 import { DisplayWindowShapeSpec, DisplayWindowOpenSpec, DisplayWindowAttachSpec, DisplayWindowPinSpec, DisplayWindowPopOutSpec } from "./display-window.jsx";
 import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
-import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
+import { WorkspaceRunningCount, WorkspaceRow } from "../../ui_kits/terminal/chrome.jsx";
 import { GallerySurfaceFocus } from "./surface-focus.jsx";
 import { EmptySurfaceReasonSpec } from "./empty-surface.jsx";
 import { SurfaceStateScreensSpec, SurfaceStateKindsSpec, SurfaceStatePowerSpec, SurfaceStateLoadingSpec, SurfaceStateScopesSpec } from "./surface-states.jsx";
 import { surfaceBed } from "../../ui_kits/terminal/surface_focus.jsx";
 import { Lnb as GalleryNotifications_Lnb } from "../parts/notifications.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, GIcon } from "../parts/specimen.jsx";
+import { ThemePair } from "../parts/theme-frame.jsx";
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 
@@ -522,6 +523,18 @@ function SidebarOpenAndCollapsed() {
   );
 }
 
+// The kit's row with a description, selected and at rest: every text line of a selected row reads text-on-active.
+const DESCRIBED_ROWS = [
+  [{ id: "d1", name: "api-gateway", status: "running", description: "Rate limits and auth for the public API" }, true],
+  [{ id: "d2", name: "prod-web", mirror: true, status: "idle", subtitle: "release/2.4", description: "Mirror of the production web host" }, true],
+  [{ id: "d3", name: "docs", status: "idle", subtitle: "guide", description: "User guide and release notes" }, false],
+];
+const DescribedRows = () => (
+  <div style={{ width: "var(--tasty-sidebar-width-medium)", maxWidth: "100%", background: "var(--tasty-bg-sidebar)" }}>
+    {DESCRIBED_ROWS.map(([ws, active]) => <WorkspaceRow key={ws.id} ws={ws} active={active} />)}
+  </div>
+);
+
 // The demo: Collapse closes the sidebar and leaves the reopen tab, and a press on the tab opens it again. The control
 // that was pressed goes as it is pressed, so the focus moves to the one that takes its place.
 function LiveSidebar() {
@@ -558,10 +571,13 @@ function Layouts() {
             <View name="sidebar-open-and-collapsed" label="open, and collapsed with the reopen tab on the work area's edge" wide>
               <SidebarOpenAndCollapsed />
             </View>
+            <View name="workspace-row-selected-description" label="a selected row with a description, a selected mirror with every line, and a row at rest" wide>
+              <ThemePair render={() => <DescribedRows />} />
+            </View>
             <SidebarShortColumnViews />
           </Views>
           <Meta
-            specs={[["open width", "212px"], ["collapsed", "no width: the bar is gone and only the bar reopen button stays, on the work area's edge"], ["row anatomy", "dot · running count (from 1, column kept at 0) · name / [remote pill] · notification"], ["row height", <>~30px, <span className="tok">--tasty-radius-sm</span></>], ["active row", <><span className="tok">--tasty-surface-active</span> + 2px accent bar</>], ["mirror", "sky remote glyph before name"], ["short column", "head and the summary + Tools / Plugins / Settings footer pinned; heading, rows and New Workspace scroll between them; only while they overflow, space-sm after New Workspace so its focus ring shows whole, the kit's 3px or the site's 4px (a part that fits is drawn as before and neither scrolls nor clips, so a ring on its last control draws whole); a change of active workspace scrolls just enough to show its row (not the first render; a workspace picked while the sidebar is collapsed is a change when it opens again); the scroll position is kept through a collapse · landing 701 to 1000: column 404"]]}
+            specs={[["open width", "212px"], ["collapsed", "no width: the bar is gone and only the bar reopen button stays, on the work area's edge"], ["row anatomy", "dot · running count (from 1, column kept at 0) · name / [remote pill] · notification"], ["row height", <>~30px, <span className="tok">--tasty-radius-sm</span></>], ["active row", <><span className="tok">--tasty-surface-active</span> + 2px accent bar</>], ["description", <>up to 2 lines, the subtitle's inks: <span className="tok">--tasty-text-muted</span> at rest, <span className="tok">--tasty-text-on-active</span> on the active row</>], ["mirror", "sky remote glyph before name"], ["short column", "head and the summary + Tools / Plugins / Settings footer pinned; heading, rows and New Workspace scroll between them; only while they overflow, space-sm after New Workspace so its focus ring shows whole, the kit's 3px or the site's 4px (a part that fits is drawn as before and neither scrolls nor clips, so a ring on its last control draws whole); a change of active workspace scrolls just enough to show its row (not the first render; a workspace picked while the sidebar is collapsed is a change when it opens again); the scroll position is kept through a collapse · landing 701 to 1000: column 404"]]}
             tokens={[{ tok: "--tasty-accent-success", use: "running dot", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-accent-agent", use: "agent dot", color: "var(--tasty-accent-agent-raised)" }, { tok: "--tasty-accent-danger", use: "notification badge", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-workspace-mirror-fg", use: "mirror glyph (→ accent-remote / sky)", color: "var(--tasty-accent-remote)" }, { tok: "--tasty-surface-active", use: "active row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-primary", use: "active left bar", color: "var(--tasty-accent-primary-raised)" }]} />
           <Dont><b>Don't</b> give every row the same leading icon: when one kind fills the list, the icon is decoration, not information. Lead with the <b>status dot</b> and <b>running count</b>, which reflect activity, and let an unread <b>badge</b> earn the trailing slot.</Dont>
           <Note>Active selection now reads through <b>surface fill + a 2px accent left bar</b> (the folder icon used to carry that accent). Footer order is fixed: <b>Tools → Plugins → Settings</b>, bottom-aligned. <b>Mirror</b> (remote-linked) moved <b>off the status dot</b> onto its own leading glyph — the dot no longer carries a sky "remote" color, only execution (running / idle / agent); the glyph never collides with the attached <b>lavender ring</b> or the notification badge.</Note>

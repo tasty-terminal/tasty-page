@@ -151,9 +151,9 @@ function WorkspaceRow({ ws, active, onClick, onContextMenu, lang = "en" }) {
           <div style={{ fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", marginTop: "var(--tasty-size-1)", color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)",
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ws.subtitle}</div>
         )}
-        {/* description = longer explanatory prose, dimmest tone, wraps up to 2 lines */}
+        {/* description = longer explanatory prose in the subtitle's inks, wraps up to 2 lines */}
         {ws.description && (
-          <div style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", marginTop: "var(--tasty-size-3)", color: "var(--tasty-text-placeholder)",
+          <div style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", marginTop: "var(--tasty-size-3)", color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)",
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{ws.description}</div>
         )}
       </div>

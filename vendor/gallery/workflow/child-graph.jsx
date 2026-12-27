@@ -39,7 +39,7 @@ const Card = (props) => <div lang={props.lang} style={{ position: "relative", wi
 const S = (state, over) => ({ id: "s_01HX7Q", kind: "surface", nickname: "builder", role: "worker", state, ...over });
 
 function CardGrid({ lang = "en" }) {
-  const cols = [["rest", {}], ["selected", { selected: true }]];
+  const cols = [["rest", {}], ["hover", { hover: true }], ["selected", { selected: true }]];
   return (
     <div style={{ display: "grid", gridTemplateColumns: `96px repeat(${cols.length}, 168px)`, columnGap: 16, rowGap: 8, alignItems: "end" }}>
       <span />
@@ -49,7 +49,7 @@ function CardGrid({ lang = "en" }) {
           <span style={{ ...cap, alignSelf: "center" }}>{s}</span>
           {cols.map(([c, p]) => (
             <div key={c} style={{ position: "relative", width: 168, height: 48, marginTop: 20 }}>
-              <ChildNode node={S(s)} lang={lang} selected={!!p.selected} />
+              <ChildNode node={S(s)} lang={lang} selected={!!p.selected} hover={p.hover ? true : undefined} focusable={!p.hover} />
             </div>
           ))}
         </React.Fragment>
@@ -177,7 +177,7 @@ export function ChildGraphSection() {
           </div>
         </Stage>
         <Views>
-          <View name="child-card-themes" label="Mocha and Latte">
+          <View name="child-card-themes" label="Mocha and Latte" wide>
             <ThemePair render={() => <div className="tasty-scroll" style={{ overflow: "auto", background: "var(--tasty-workflow-canvas-bg)", padding: 12 }}><CardGrid /></div>} />
           </View>
           <View name="child-card-locales" label="ko, ja, zh-Hans — the longest state labels">
@@ -189,9 +189,9 @@ export function ChildGraphSection() {
           </View>
         </Views>
         <Meta
-          specs={[["box", "168 × 48 · the workflow card (workflow-node-*)"], ["name", "nickname → role → id (mono 11)"], ["meta", "glyph mono · STATE caps 10 in the label font · id mono right · another machine: its host text in the id's slot (profile name mono, else attach.mirror_pill_label in the label font), max 50% of the row, ellipsis"], ["dimmed", "exited only, workflow-node-dim-opacity (the rest column shows it)"], ["base chip", "16 tall · 4 above the card · label micro · text-secondary on bg-sidebar · border-default, the partition edge on the base canvas"], ["selection", "the workflow ring, 2px accent, 1px offset"], ["hover", "the workflow hover wash · a card that is not a surface (external, read-only ancestor): name and meta in text-on-active, held in the graph hop specimen's hover view · surface cards: not shown, see the note"], ["external", "dashed border · link glyph · key in mono · no state"], ["read-only ancestor", "dashed border · remote glyph · “Not mirrored” · its machine's host text"], ["this computer", "no machine name — the terminal glyph and the id"]]}
+          specs={[["box", "168 × 48 · the workflow card (workflow-node-*)"], ["name", "nickname → role → id (mono 11)"], ["meta", "glyph mono · STATE caps 10 in the label font · id mono right · another machine: its host text in the id's slot (profile name mono, else attach.mirror_pill_label in the label font), max 50% of the row, ellipsis"], ["dimmed", "exited only, workflow-node-dim-opacity (the rest column shows it)"], ["base chip", "16 tall · 4 above the card · label micro · text-secondary on bg-sidebar · border-default, the partition edge on the base canvas"], ["selection", "the workflow ring, 2px accent, 1px offset"], ["hover", "the workflow hover wash · name and meta in text-on-active on every card, the state glyph and label included · surface cards: the grid's hover column · external and read-only ancestor: the graph hop specimen's hover view"], ["external", "dashed border · link glyph · key in mono · no state"], ["read-only ancestor", "dashed border · remote glyph · “Not mirrored” · its machine's host text"], ["this computer", "no machine name — the terminal glyph and the id"]]}
           tokens={[{ tok: "--tasty-graph-base-chip-height", use: "16" }, { tok: "--tasty-workflow-node-selected-ring-offset", use: "1 between the card and the ring" }, { tok: "--tasty-graph-base-chip-gap", use: "4" }, { tok: "--tasty-workflow-status-running", use: "active", color: "var(--tasty-workflow-status-running)" }, { tok: "--tasty-workflow-status-ready", use: "idle", color: "var(--tasty-workflow-status-ready)" }, { tok: "--tasty-workflow-phase-awaiting", use: "needs_input", color: "var(--tasty-workflow-phase-awaiting)" }, { tok: "--tasty-workflow-status-waiting", use: "stale", color: "var(--tasty-workflow-status-waiting)" }, { tok: "--tasty-workflow-status-cancelled", use: "exited", color: "var(--tasty-workflow-status-cancelled)" }, { tok: "--tasty-workflow-status-unknown", use: "unknown", color: "var(--tasty-workflow-status-unknown)" }, { tok: "--tasty-accent-remote-raised", use: "remote glyph", color: "var(--tasty-accent-remote-raised)" }]} />
-        <Note>Hover is the workflow card's <code>workflow-node-hover-bg</code> wash, unchanged. Measured over every state it drops the state label below 4.5:1 on active, idle, stale and exited in Mocha and Latte, and the workflow card has the same gap. The grid leaves hover out until that token is settled for both graphs; see the question list.</Note>
+        <Note>Hover is the workflow card's <code>workflow-node-hover-bg</code> wash. On that wash a state's own label ink falls below 4.5:1 on several states, so while a card is hovered its state glyph and label read <code>text-on-active</code>, on both graphs. The bar and the border keep the state's hue. The grid's hover column holds the look for every state.</Note>
         <Dont>Do not mark the base with the accent border or a second ring: the accent border already means <i>active</i> and the ring means <i>selected</i>, and the base can be both.</Dont>
       </Spec>
 

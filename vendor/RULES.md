@@ -1831,6 +1831,11 @@ Sits on: `crust`, `mantle`, `base`, `term`
 | accent.warning | `toast-accent-warning` | rest | `raised` | 9.89 · 5.24 |
 | accent.danger | `toast-accent-danger` | rest | `raised` | 5.43 · 3.52 |
 | accent.agent | `toast-accent-agent` | rest | `raised` | 6.19 · 3.51 |
+| rail.info | `toast-accent-info` | rest | `raised` | 8.08 · 4.86 |
+| rail.success | `toast-accent-success` | rest | `raised` | 8.46 · 4.91 |
+| rail.warning | `toast-accent-warning` | rest | `raised` | 9.89 · 5.24 |
+| rail.danger | `toast-accent-danger` | rest | `raised` | 5.43 · 3.52 |
+| rail.agent | `toast-accent-agent` | rest | `raised` | 6.19 · 3.51 |
 
 ### Tooltip
 
@@ -2077,6 +2082,10 @@ Sits on: `mantle`
 | count | `text-muted-raised` | hover, press | `mantle+hover`, `mantle+press` | 5.52 · 5.01 |
 | count | `text-on-active` | selected | `active` | 4.62 · 5.40 |
 | count | `text-on-active-hover` | selected+hover, selected+press | `active+hover`, `active+press` | 4.97 · 4.74 |
+| description | `text-muted` | rest | `mantle` | 7.89 · 5.14 |
+| description | `text-muted-raised` | hover, press | `mantle+hover`, `mantle+press` | 5.52 · 5.01 |
+| description | `text-on-active` | selected | `active` | 4.62 · 5.40 |
+| description | `text-on-active-hover` | selected+hover, selected+press | `active+hover`, `active+press` | 4.97 · 4.74 |
 | label | `text-secondary-raised` | hover, press | `mantle+hover`, `mantle+press` | 6.94 · 5.01 |
 | mirror | `accent-remote-raised` | hover, press | `mantle+hover`, `mantle+press` | 7.90 · 4.70 |
 | dot | `glyph-dim-raised` | hover, press | `mantle+hover`, `mantle+press` | 3.33 · 3.54 |
@@ -2198,6 +2207,8 @@ Sits on: `base`
 | title | `text-on-active` | hover | `raised+hover` | 6.82 · 6.36 |
 | meta | `text-on-active` | hover | `raised+hover` | 6.82 · 6.36 |
 | edge | `border-strong` | hover | `raised+hover` | no target |
+
+On hover, every state's card reads `text-on-active` for its state label and the glyph beside it. The bar and the border keep the state's hue.
 
 ### Workflow node.running
 

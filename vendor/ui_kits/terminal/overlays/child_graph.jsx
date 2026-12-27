@@ -235,8 +235,9 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
   const monoName = node.kind === "external" || ((!special || node.kind === "remote-ancestor") && !node.nickname && !node.role);
   const icon = node.kind === "external" ? "link" : node.remote || node.kind === "remote-ancestor" ? "remote" : "terminal";
   const iconInk = node.remote || node.kind === "remote-ancestor" ? "var(--tasty-accent-remote-raised)" : special ? "var(--tasty-workflow-node-meta-fg)" : "var(--tasty-workflow-node-meta-status-fg)";
-  // a card that is not a surface (external, read-only ancestor) keeps the workflow card's plain inks; on its hover wash
-  // the name and meta take text-on-active, as the workflow node's hover row in RULES.md does
+  // every card on its hover wash writes its name and meta in text-on-active, as the workflow node's hover row in RULES.md
+  // does: a surface card's state glyph and label leave their state ink (the bar and border keep the hue), and a card that
+  // is not a surface (external, read-only ancestor) leaves the workflow card's plain inks
   const plainInk = hot ? "var(--tasty-text-on-active)" : null;
   const label = special ? (node.kind === "external" ? gt("child_graph.card.external", lang) : node.kind === "remote-ancestor" ? gt("child_graph.card.not_attached", lang) : null) : gt(st.key, lang);
   const other = node.remote || node.kind === "remote-ancestor";
@@ -296,9 +297,9 @@ function ChildNode({ node, lod = "full", selected = false, base = false, hover, 
           {lod === "full" && label && (
             <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-workflow-node-gap)", minWidth: 0,
               fontSize: "var(--tasty-workflow-node-meta-font-size)", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
-              {!special && <span aria-hidden="true" style={{ flex: "none", color: st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>}
+              {!special && <span aria-hidden="true" style={{ flex: "none", color: plainInk || st.lbl, fontFamily: "var(--tasty-font-mono)" }}>{st.glyph}</span>}
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: special ? plainInk || "var(--tasty-workflow-node-meta-fg)" : st.lbl }}>{label}</span>
+                textTransform: "uppercase", fontFamily: "var(--tasty-font-label)", color: plainInk || (special ? "var(--tasty-workflow-node-meta-fg)" : st.lbl) }}>{label}</span>
               {node.kind !== "external" && !other && (
                 <span style={{ flex: "none", fontFamily: "var(--tasty-font-mono)", letterSpacing: "var(--tasty-letter-spacing-ui)",
                   color: special ? "var(--tasty-workflow-node-meta-fg)" : "var(--tasty-workflow-node-meta-status-fg)" }}>{node.id.replace(/^s_/, "s_").slice(0, 8)}</span>

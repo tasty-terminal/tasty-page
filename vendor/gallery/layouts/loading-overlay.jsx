@@ -111,7 +111,7 @@ function LRow({ name = "build-farm", status = "running", active, hover, attached
           </div>
         )}
         {subtitle && <div style={{ fontSize: "var(--tasty-font-size-term-sm)", lineHeight: "var(--tasty-line-height-ui)", marginTop: "var(--tasty-size-1)", color: "var(--tasty-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{subtitle}</div>}
-        {description && <div style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", marginTop: "var(--tasty-size-3)", color: "var(--tasty-text-placeholder)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{description}</div>}
+        {description && <div style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", marginTop: "var(--tasty-size-3)", color: active ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{description}</div>}
       </div>
       {notif > 0 && <span style={{ flex: "none", marginLeft: "var(--tasty-space-xs)", height: line, display: "inline-flex", alignItems: "center" }}><Badge variant="primary">{notif}</Badge></span>}
     </div>
