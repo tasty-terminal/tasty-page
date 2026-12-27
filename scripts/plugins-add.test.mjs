@@ -9,7 +9,9 @@ import { test } from "node:test";
 import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 
-const PAGE_MS = 17000;
+const PAGE_MS = 40000;
+// The page is about 15 MB of HTML: it takes some 3 s to load on an idle machine and several more until a demo mounts.
+const LOAD_MS = 20000;
 const LIMIT_MS = 5000;
 const WINDOWS = "/design/gallery/overlays-windows/";
 const LIVE = "[data-plugins-add-live]";
@@ -22,8 +24,8 @@ async function withPage(run) {
     browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     const page = await context.newPage();
-    page.setDefaultTimeout(LIMIT_MS);
-    await page.goto(urlFor(server, WINDOWS), { waitUntil: "load", timeout: LIMIT_MS });
+    page.setDefaultTimeout(LOAD_MS);
+    await page.goto(urlFor(server, WINDOWS), { waitUntil: "load", timeout: LOAD_MS });
     await run(page);
   } finally {
     if (browser) await browser.close().catch(() => {});

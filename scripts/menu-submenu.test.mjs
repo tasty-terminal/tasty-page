@@ -337,6 +337,8 @@ test("an Esc held down folds one submenu and the menu closes only on the next pr
     await openBody(page);
     await rowIn(page, BODY, "Move to category").click();
     await held(BODY, "Move to category");
+    // openBody may scroll past the Tools demo before the page is live, and then it mounts only once it is near again.
+    await page.locator("#tools-menu-anchored-no-scrim .spec-demo").scrollIntoViewIfNeeded();
     const button = page.locator(`${TOOLS} button`, { hasText: /^Tools$/ });
     await button.scrollIntoViewIfNeeded();
     await button.click();

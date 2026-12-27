@@ -3,21 +3,22 @@
 //
 // The first launch makes one folder, tpb-XXXXXX under the temp folder, and points TMPDIR at it, both for this process
 // (Playwright makes its profile and artifact folders through os.tmpdir()) and for the browser (Chromium's own temp
-// files). When the process exits, the folder goes, after the browsers that still hold it are ended.
+// files). When the process exits, the folder goes, after the browsers this process started are ended.
 //
 // Signals: this module, not Playwright, handles SIGINT, SIGTERM and SIGHUP from the first launch on. The first signal
 // sets the exit code (128 + its number) and gives launches in progress and open browsers CLOSE_MS to close; a later
-// signal exits at once with that code.
+// signal exits at once with that code; if the caller calls process.exit first, the process ends with the caller's code.
 //
-// Supported on Linux (CI and the build hosts). There, before the folder is removed, every process of this user whose
-// environment puts TMPDIR inside it, or whose command line names a path inside it, is killed: a browser group Playwright
-// started on its own as a group, any other such process on its own. The command line is needed because Chromium writes
-// over its environment block when it sets its process title, so /proc shows no TMPDIR for it; its --user-data-dir is
-// inside the folder. If one is still running after END_MS, or a descendant of this process cannot be read, the folder
-// stays and one line on stderr names it; whatever runs this process then removes it with its own temp folder. If the
-// removal fails, the search and the removal run once more.
-// Elsewhere the folder is removed without that search, and a failure is only reported.
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeSync } from "node:fs";
+// Supported on Linux (CI and the build hosts). There, before the folder is removed, the browsers this process started are
+// killed, each with its process group, and nothing else is: a process that only names the folder in its command line or
+// environment is left alone. Playwright starts a browser as the leader of its own group, so a child of this process that
+// appears during a launch and leads its group is recorded as a browser, by pid and start time (field 22 of
+// /proc/<pid>/stat). A group whose leader ended before it was recorded is not found; when a launch fails, Playwright ends
+// the group itself. If a group is still running after END_MS, the folder stays and one line on stderr names it; whatever
+// runs this process then removes it with its own temp folder. If the removal fails, the ending and the removal run once
+// more.
+// Elsewhere the folder is removed without ending anything, and a failure is only reported.
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -33,14 +34,18 @@ const SOCKET_MAX = 107;
 
 let root = null;
 let exitCode = null;
-const launching = new Set();
+// Launches in progress, each with the process table from just before it (null off Linux).
+const launching = new Map();
 const open = new Set();
+// The browsers started so far: the pid of each group's leader, with its start time.
+const browsers = new Map();
 
 /** Launches Chromium with options (executablePath required), inside this process's temp folder. */
 export async function launchBrowser(options) {
   const dir = ownRoot();
+  const before = process.platform === "linux" ? table() : null;
   const started = chromium.launch({ ...options, env: { ...process.env, TMPDIR: dir }, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
-  launching.add(started);
+  launching.set(started, before);
   try {
     const browser = await started;
     open.add(browser);
@@ -51,6 +56,7 @@ export async function launchBrowser(options) {
     if (bytes > SOCKET_MAX && error instanceof Error) error.message += `\nThe browser's socket path under TMPDIR would take ${bytes} bytes, over ${SOCKET_MAX}: ${dir}`;
     throw error;
   } finally {
+    if (before !== null) claim(table());
     launching.delete(started);
   }
 }
@@ -74,7 +80,7 @@ function onSignal(signal) {
   exitCode = 128 + constants.signals[signal];
   const timer = setTimeout(() => process.exit(exitCode), CLOSE_MS);
   const closing = [
-    ...[...launching].map((p) => p.then((browser) => browser.close(), () => {})),
+    ...[...launching.keys()].map((p) => p.then((browser) => browser.close(), () => {})),
     ...[...open].map((browser) => browser.close()),
   ];
   Promise.allSettled(closing).then(() => {
@@ -95,9 +101,9 @@ function cleanUp() {
   if (root === null) return;
   for (let tries = 1; ; tries++) {
     if (process.platform === "linux") {
-      const { alive, unknown } = endOwned();
-      if (alive.length > 0 || unknown.length > 0) {
-        say(`left ${root} pids=${alive.join(",") || "none"} unknown=${unknown.length}`);
+      const alive = endBrowsers();
+      if (alive.length > 0) {
+        say(`left ${root} pids=${alive.join(",")}`);
         return;
       }
     }
@@ -111,15 +117,6 @@ function cleanUp() {
     }
   }
 }
-
-// The process's state, process group and start time, from /proc/<pid>/stat; null when it is gone.
-function stat(pid) {
-  const text = readFileSync(`/proc/${pid}/stat`, "utf8");
-  const fields = text.slice(text.lastIndexOf(")") + 2).split(" ");
-  return { state: fields[0], pgid: Number(fields[2]), start: fields[19] };
-}
-
-const gone = (error) => error.code === "ENOENT" || error.code === "ESRCH";
 
 // Every process's state, parent, group and start time, from /proc/<pid>/stat (readable for any process).
 function table() {
@@ -137,42 +134,25 @@ function table() {
   return all;
 }
 
-// This user's live processes whose TMPDIR is the folder or inside it, or whose command line names a path inside it.
-// A process of another user is never one of them, and one that vanishes while it is read has ended. A descendant of
-// this process that is still there but cannot be read is unknown; any other process that cannot be read (another
-// sandboxed program of the same user) is not related.
-function owned() {
-  const uid = process.getuid();
-  const all = table();
-  const mine = new Set([process.pid]);
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const [pid, s] of all) if (!mine.has(pid) && mine.has(s.ppid)) { mine.add(pid); grew = true; }
-  }
-  const found = new Map();
-  const unknown = [];
+// Records the browsers of the launches in progress: children of this process that were not there before the launch and
+// lead their own group. Another child the caller starts meanwhile stays in this process's group unless it is detached.
+function claim(all) {
   for (const [pid, s] of all) {
-    if (pid === process.pid || s.state === "Z") continue;
-    try {
-      if (statSync(`/proc/${pid}`).uid !== uid) continue;
-    } catch (error) {
-      if (!gone(error) && mine.has(pid)) unknown.push(pid);
-      continue;
-    }
-    try {
-      if (readFileSync(`/proc/${pid}/cmdline`, "utf8").includes(`${root}/`)) {
-        found.set(pid, s);
-        continue;
-      }
-      const entry = readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").find((e) => e.startsWith("TMPDIR="));
-      if (entry === undefined) continue;
-      const value = entry.slice("TMPDIR=".length);
-      if (value === root || value.startsWith(`${root}/`)) found.set(pid, s);
-    } catch (error) {
-      if (!gone(error) && mine.has(pid)) unknown.push(pid);
-    }
+    if (s.ppid !== process.pid || s.pgid !== pid || s.state === "Z") continue;
+    if ([...launching.values()].some((before) => before.get(pid)?.start !== s.start)) browsers.set(pid, s.start);
   }
-  return { found, unknown };
+}
+
+// The recorded browsers whose group still has a live process, by leader pid. The leader itself may be gone: its number is
+// not given out again while its group has a member. A pid with another start time is another process, and is forgotten.
+function running(all) {
+  const live = new Set();
+  for (const s of all.values()) if (s.state !== "Z") live.add(s.pgid);
+  for (const [pid, start] of browsers) {
+    const s = all.get(pid);
+    if (!live.has(pid) || (s !== undefined && s.start !== start)) browsers.delete(pid);
+  }
+  return [...browsers.keys()];
 }
 
 function kill(target) {
@@ -187,23 +167,16 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-function endOwned() {
-  const self = stat(process.pid).pgid;
+// Kills the browsers' groups until none is left or END_MS have passed; returns the leader pids of those still running.
+function endBrowsers() {
   const deadline = Date.now() + END_MS;
   for (;;) {
-    const { found, unknown } = owned();
-    if (found.size === 0 || Date.now() >= deadline) return { alive: [...found.keys()], unknown };
-    for (const [pid, s] of found) {
-      // A group Playwright started for a browser: its leader is one of them, and it is not this process's group.
-      if (s.pgid !== self && found.has(s.pgid)) kill(-s.pgid);
-      else {
-        try {
-          if (stat(pid).start === s.start) kill(pid);
-        } catch {
-          // Gone since the scan.
-        }
-      }
-    }
+    const all = table();
+    // A launch still in progress has not recorded its browser yet.
+    claim(all);
+    const alive = running(all);
+    if (alive.length === 0 || Date.now() >= deadline) return alive;
+    for (const pid of alive) kill(-pid);
     sleep(STEP_MS);
   }
 }

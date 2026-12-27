@@ -67,7 +67,9 @@ test("writeReport gives an error when the writer cannot start, whether spawn fai
   assert.match(sync.error, /^could not start the writer: /);
 });
 
-test("writeReport writes when the caller's NODE_OPTIONS make ES modules the default", async () => {
+// Newer Node versions no longer take this option (24 and 26 refuse it), so no caller can set it there.
+const defaultType = process.allowedNodeEnvironmentFlags.has("--experimental-default-type");
+test("writeReport writes when the caller's NODE_OPTIONS make ES modules the default", { skip: !defaultType && "this Node has no --experimental-default-type" }, async () => {
   await withDir(async (dir) => {
     const before = process.env.NODE_OPTIONS;
     process.env.NODE_OPTIONS = "--experimental-default-type=module";

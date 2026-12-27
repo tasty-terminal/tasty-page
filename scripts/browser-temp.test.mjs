@@ -1,8 +1,10 @@
 // Checks that a browser run leaves nothing behind in its temp folder, however it ends: launchBrowser
-// (lib/browser-launch.mjs) against closing normally, process.exit without a close, SIGTERM and SIGINT at each point of a
-// launch, a second signal, a browser killed from outside, both kinds of failed launch, a second launch after the first
-// closed, and the contrast check's two timeouts. A Node killed outright cannot clean up; there the test only checks that
-// everything stayed inside the TMPDIR it was given, for whatever runs it to remove.
+// (lib/browser-launch.mjs) against closing normally, process.exit without a close, SIGTERM while the browser launches,
+// while it runs and after it closed, SIGINT and SIGHUP while it runs, a second signal (SIGINT after SIGTERM), a browser
+// killed from outside, both kinds of failed launch, a second launch after the first closed, and the contrast check's two
+// timeouts. It must also leave alone a process it did not start, even one whose command line names a path in the folder.
+// A Node killed outright cannot clean up; there the test only checks that everything stayed inside the TMPDIR it was
+// given, for whatever runs it to remove.
 //
 // Each case runs a child Node with TMPDIR set to an empty folder T. The browser is a wrapper script that writes where it
 // started (its TMPDIR, pid and start time) and drops a marker file in its TMPDIR before it runs Chromium, so a run that
@@ -103,21 +105,34 @@ function procStat(pid) {
   }
 }
 
-// This user's live processes whose TMPDIR is dir or inside it.
+// A file under /proc/<pid>; empty when the process is gone or the file cannot be read.
+function procText(pid, file) {
+  try {
+    return readFileSync(`/proc/${pid}/${file}`, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+// This user's live processes, other than this one, whose TMPDIR is dir or inside it, or whose command line names a path
+// inside it. Chromium writes over its environment block when it sets its process title, so only the command line
+// (--user-data-dir) shows a Chromium process.
 function holders(dir) {
   const uid = process.getuid();
   const out = [];
   for (const name of readdirSync("/proc")) {
-    if (!/^[0-9]+$/.test(name)) continue;
+    if (!/^[0-9]+$/.test(name) || Number(name) === process.pid) continue;
     try {
       if (statSync(`/proc/${name}`).uid !== uid) continue;
-      const entry = readFileSync(`/proc/${name}/environ`, "utf8").split("\0").find((e) => e.startsWith("TMPDIR="));
-      const value = entry?.slice("TMPDIR=".length);
-      if (value !== dir && !value?.startsWith(`${dir}/`)) continue;
-      if (procStat(name)?.state !== "Z") out.push(Number(name));
     } catch {
-      // Gone, or not readable: not one of ours.
+      continue; // Gone.
     }
+    if (!procText(name, "cmdline").includes(`${dir}/`)) {
+      const value = procText(name, "environ").split("\0").find((e) => e.startsWith("TMPDIR="))?.slice("TMPDIR=".length);
+      if (value !== dir && !value?.startsWith(`${dir}/`)) continue;
+    }
+    const s = procStat(name);
+    if (s && s.state !== "Z") out.push(Number(name));
   }
   return out;
 }
@@ -152,12 +167,12 @@ function startChild(c, { launch = "helper", name, mode = "exec", exe = c.wrapper
     env: { ...process.env, TMPDIR: c.t, BT_K: c.k, BT_REPO: root, BT_EXE: exe, BT_LAUNCH: launch, BT_CASE: name, BT_MODE: mode, BT_REAL: browserPath() },
   });
   child.stderr.on("data", (d) => err.push(d));
-  const ended = new Promise((done) => child.on("exit", (code, signal) => done({ code, signal, stderr: () => Buffer.concat(err).toString() })));
+  const ended = new Promise((done) => child.on("exit", (code, signal) => done({ code, signal, at: Date.now(), stderr: () => Buffer.concat(err).toString() })));
   return { child, ended };
 }
 
 // What is left after the run, once SETTLE_MS have passed for it to go: entries in T, the wrapper still running (same pid
-// and start time), and processes whose TMPDIR is inside T. Empty when the run left nothing.
+// and start time), and processes whose TMPDIR or command line points inside T. Empty when the run left nothing.
 async function leftovers(c, settleMs = SETTLE_MS) {
   const end = Date.now() + settleMs;
   for (;;) {
@@ -188,17 +203,20 @@ function dispose(c) {
 }
 
 // Runs one case with the helper: the child, an optional action once it is ready, then the checks on what it left.
-async function helperCase(name, { mode = "exec", act, code, exe, check } = {}) {
+// ended runs as soon as the child has exited, before those checks. Returns how the child ended, with the time of its exit.
+async function helperCase(name, { mode = "exec", act, code, exe, ended, check } = {}) {
   const c = makeCase();
   try {
     const run = startChild(c, { name, mode, exe: exe?.(c) });
     if (act) await act(c, run.child);
     const end = await run.ended;
+    await ended?.(c);
     if (code !== undefined) assert.equal(end.code, code, end.stderr());
     const r = ready(c);
     if (r) assert.ok(r.dir.startsWith(`${c.t}/`), `the browser's TMPDIR ${r.dir} is not inside ${c.t}`);
     assert.deepEqual(await leftovers(c), [], end.stderr());
     check?.(c);
+    return end;
   } finally {
     dispose(c);
   }
@@ -211,7 +229,8 @@ const signal = (sig, when) => async (c, child) => {
 
 test("a launch that closes leaves nothing", { skip: !linux, timeout: 30000 }, () => helperCase("close", { code: 0 }));
 
-test("process.exit without a close leaves nothing", { skip: !linux, timeout: 30000 }, () => helperCase("exit", { code: 1 }));
+test("process.exit without a close leaves nothing", { skip: !linux, timeout: 30000 }, () =>
+  helperCase("exit", { code: 1, check: (c) => assert.ok(has(c, "step-launched"), "the launch failed") }));
 
 test("SIGTERM while the browser runs leaves nothing and exits 143", { skip: !linux, timeout: 30000 }, () =>
   helperCase("run", { act: signal("SIGTERM", "launched"), code: 143 }));
@@ -224,7 +243,7 @@ test("SIGTERM after the browser closed leaves nothing and exits 143", { skip: !l
 
 test("a second signal while the browser is slow to close exits at once with the first signal's code", { skip: !linux, timeout: 30000 }, async () => {
   let sent = 0;
-  await helperCase("second", {
+  const end = await helperCase("second", {
     mode: "linger",
     code: 143,
     act: async (c, child) => {
@@ -236,11 +255,44 @@ test("a second signal while the browser is slow to close exits at once with the 
     },
   });
   // The close is held by the wrapper; a run that waited out the helper's 5s would be the second signal ignored.
-  assert.ok(Date.now() - sent < 4500, `exited ${Date.now() - sent}ms after the second signal`);
+  assert.ok(end.at - sent < 4500, `exited ${end.at - sent}ms after the second signal`);
 });
 
 test("SIGINT while the browser runs leaves nothing and exits 130", { skip: !linux, timeout: 30000 }, () =>
   helperCase("run", { act: signal("SIGINT", "launched"), code: 130 }));
+
+test("SIGHUP while the browser runs leaves nothing and exits 129", { skip: !linux, timeout: 30000 }, () =>
+  helperCase("run", { act: signal("SIGHUP", "launched"), code: 129 }));
+
+test("an unrelated process that names a path inside the temp folder is left running", { skip: !linux, timeout: 30000 }, async () => {
+  let decoy = null;
+  let gone = null;
+  const endDecoy = async () => {
+    decoy?.kill("SIGKILL");
+    await gone;
+  };
+  try {
+    await helperCase("run", {
+      code: 143,
+      act: async (c, child) => {
+        await until("launched", () => has(c, "step-launched"));
+        const path = join(ready(c).dir, "decoy");
+        decoy = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", path], { detached: true, stdio: "ignore" });
+        gone = new Promise((done) => decoy.on("exit", done));
+        await until("the decoy", () => procText(decoy.pid, "cmdline").includes(path));
+        child.kill("SIGTERM");
+      },
+      ended: async () => {
+        const s = procStat(decoy.pid);
+        assert.ok(decoy.exitCode === null && decoy.signalCode === null && s && s.state !== "Z", "the run ended a process it did not start");
+        // It names a path in T, so the checks on what is left would count it.
+        await endDecoy();
+      },
+    });
+  } finally {
+    await endDecoy();
+  }
+});
 
 test("a browser killed from outside leaves nothing once the run ends", { skip: !linux, timeout: 30000 }, () =>
   helperCase("lose", {
@@ -272,7 +324,12 @@ test("a launch whose browser cannot be started leaves nothing", { skip: !linux, 
 });
 
 test("a second launch after the first closed, then process.exit, leaves nothing", { skip: !linux, timeout: 30000 }, () =>
-  helperCase("relaunch", { code: 1 }));
+  helperCase("relaunch", {
+    code: 1,
+    check: (c) => {
+      for (const step of ["step-closed", "step-relaunched"]) assert.ok(has(c, step), `the run ended before ${step}`);
+    },
+  }));
 
 test("a Node killed outright leaves everything inside its TMPDIR", { skip: !linux, timeout: 30000 }, async () => {
   const c = makeCase();
