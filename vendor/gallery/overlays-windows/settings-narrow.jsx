@@ -55,7 +55,7 @@ function SettingsNarrowSection() {
           <WSettingsCol win={420} title="stacked" stacked>{wRows}</WSettingsCol>
         </WStage>
         <WMeta
-          specs={[["switch", "per Row · control natural width > content − label column − settings-label-gap"], ["stacked", "label full width · control at row start · gap settings-row-stack-gap 4"], ["back", "only when it fits with settings-row-stack-hysteresis 16 spare"], ["row height", "min settings-row-min-height 32 applies to each line"], ["captions", "unchanged — measure-md or the remaining width, whichever is smaller"], ["inside", "existing wraps (buttons from control x · unit under the field)"]]}
+          specs={[["switch", "per Row · control natural width > content − label column − settings-label-gap"], ["stacked", "label full width · control at row start · gap settings-row-stack-gap 4"], ["back", "only when it fits with settings-row-stack-hysteresis 16 spare"], ["row height", "min settings-row-min-height 32 applies to each line"], ["HelpHint", "after the label; it stays on the label line when the row stacks"], ["lines in place", "examples, live values, range lines: measure-md or the remaining width, whichever is smaller"], ["inside", "existing wraps (buttons from control x · unit under the field)"]]}
           tokens={[{ tok: "--tasty-settings-row-stack-gap", use: "→ space-xs 4" }, { tok: "--tasty-settings-row-stack-hysteresis", use: "→ space-lg 16" }, { tok: "--tasty-settings-label-width", use: "150 (side by side only)" }, { tok: "--tasty-settings-label-gap", use: "16" }]} />
       </WSpec>
     </WSection>

@@ -149,6 +149,7 @@ const CELLS = {
   Toast: toasts,
   Tooltip: () => <Tooltip open content="Tooltip"><span /></Tooltip>,
   HelpHint: () => <HelpHint />,
+  "HelpHint.warning": () => <HelpHint tone="warning" />,
   StatusDot: statusDots,
   Spinner: () => <Spinner paused />,
   "NotificationBadge.error": () => <NotificationBadge level="error" count={3} data-part="count" />,

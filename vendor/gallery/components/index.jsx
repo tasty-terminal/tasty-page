@@ -1099,7 +1099,7 @@ function Components() {
       {/* HELPHINT / TOOLTIP */}
       <Section id="helphint" title="HelpHint · Tooltip">
         <Spec id="helphint-2" title="HelpHint"
-          when={<>An inline circular <code>?</code> after a label that explains it on <b>hover</b> — how we move a below-control description up beside its label so a settings row stays a single line. Muted at rest, brightens on hover / focus; anchors a <span className="ic">Tooltip</span>. Hover-only, no click; cursor is <code>help</code>.</>}>
+          when={<>An inline circular <code>?</code> after a label that explains it on <b>hover</b> — the one place for the fixed description of a <b>labelled settings row or form field</b>, cautions included, so the row stays a single line. Muted at rest, brightens on hover / focus; anchors a <span className="ic">Tooltip</span>. <b>tone="warning"</b> is for a setting that brings a risk when it is on: the warning triangle in the warning ink, the same in every state, shows the risk before the hover, and the bubble keeps the whole text. It marks a description, never an error. Hover-only, no click; cursor is <code>help</code>.</>}>
           <Stage style={{ gap: 30, alignItems: "flex-start", paddingTop: 34 }}>
             <Cluster label="in a settings row — hover the (?)">
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -1117,21 +1117,31 @@ function Components() {
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--tasty-text-secondary)" }}>hover <span style={{ color: "var(--tasty-help-hint-color-hover)", display: "inline-flex" }}><GIcon d={<><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></>} size={14} /></span></span>
               </div>
             </Cluster>
+            <Cluster label={'tone="warning" — hover the triangle'}>
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)", fontSize: 13, color: "var(--tasty-text-secondary)" }}>Allow clipboard read (OSC 52): <HelpHint tone="warning" label="Turning this on lets programs running in the terminal read your system clipboard via OSC 52. Leave it off unless you trust everything that runs here." placement="bottom" /></span>
+                <Switch />
+              </div>
+            </Cluster>
           </Stage>
           <Meta
             specs={[
               ["glyph", <>help-circle · <span className="tok">--tasty-help-hint-size</span> 14</>],
               ["rest", <span className="tok">--tasty-help-hint-color</span>],
               ["hover", <span className="tok">--tasty-help-hint-color-hover</span>],
+              ["warning tone", <>alert-triangle, same size · <span className="tok">--tasty-help-hint-warning-color</span> at rest, hover and focus</>],
               ["gap", <>4px <span className="tok">--tasty-help-hint-gap</span></>],
               ["cursor", "help — no click"],
+              ["wrapped label", "after the label's block, centered on the row; on the label line when the row stacks"],
+              ["bubble", <>any number of lines at <span className="tok">--tasty-tooltip-max-width</span>, never cut</>],
             ]}
             tokens={[
               { tok: "--tasty-help-hint-color", use: "rest glyph", color: "var(--tasty-help-hint-color)" },
               { tok: "--tasty-help-hint-color-hover", use: "hover glyph", color: "var(--tasty-help-hint-color-hover)" },
+              { tok: "--tasty-help-hint-warning-color", use: "warning tone, every state", color: "var(--tasty-help-hint-warning-color)" },
               { tok: "--tasty-help-hint-gap", use: "label → (?)" },
             ]} />
-          <Note>Replaces the below-control caption on dense pages (<b>Settings › Terminal › Performance</b>). The description copy is unchanged — it just moves into the bubble. Don't stack a HelpHint <i>and</i> a caption line for the same control.</Note>
+          <Note>Every settings page uses it for the description of one row. The description copy is unchanged — it just moves into the bubble. Don't stack a HelpHint <i>and</i> a caption line with the same text. What a whole page or section shares is an info note before its rows, and errors, measured values, examples and empty states stay in place.</Note>
         </Spec>
 
         <Spec id="tooltip" title="Tooltip"
@@ -1172,16 +1182,12 @@ function Components() {
       {/* TEXT */}
       <Section id="text" title="Hint text">
         <Spec id="hint-text" title="Hint text"
-          when={<>The system’s <b>secondary helper line</b> — a sub-label under a field, a one-line keyboard hint in a dialog, the explanatory caption beneath a setting. Always <b>--tasty-text-muted</b>, 11–12px, sentence case, terse. It explains <i>without</i> competing with the primary label. Inline <code>Kbd</code> and <span className="ic">mono</span> spans are allowed; full sentences are not the goal.</>}>
+          when={<>The system’s <b>secondary helper line</b> — a sub-label under a field, a one-line keyboard hint in a dialog. A <b>settings row</b> does not use it: its description is a <span className="ic">HelpHint</span> after the label. Always <b>--tasty-text-muted</b>, 11–12px, sentence case, terse. It explains <i>without</i> competing with the primary label. Inline <code>Kbd</code> and <span className="ic">mono</span> spans are allowed; full sentences are not the goal.</>}>
           <Stage variant="column" style={{ gap: 16, alignItems: "stretch", maxWidth: 420 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span style={{ fontSize: 13, color: "var(--tasty-text-primary)" }}>Remote tasty path</span>
               <Input block mono placeholder="/usr/local/bin/tasty" />
               <span style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.5 }}>Leave empty to auto-detect on first connect.</span>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ fontSize: 13, color: "var(--tasty-text-primary)" }}>Reduced motion</span>
-              <span style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.5 }}>Disables the terminal cursor blink and spinner animation.</span>
             </div>
             <span style={{ fontSize: 12, color: "var(--tasty-text-muted)" }}>Press <Kbd keys="↵" /> to confirm, <Kbd keys="Esc" /> to cancel.</span>
           </Stage>

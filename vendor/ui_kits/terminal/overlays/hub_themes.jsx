@@ -10,6 +10,7 @@ import React from "react";
 import { Button, CenterState, Icon, IconButton, Input, Spinner, Tag } from "../../../components/index.js";
 import { ht } from "./hub_themes_copy.js";
 import { StatusLine } from "./plugin_auth.jsx";
+import { SettingsNote } from "./settings_note.jsx";
 
 const RULE = "var(--tasty-border-width) solid var(--tasty-separator)";
 const CAPTION = { fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)" };
@@ -112,7 +113,8 @@ export function HubThemes({ host = "settings", lang = "en", view = "closed", que
           <div style={{ flex: 1, minWidth: 0 }}>{heading}</div>
           <span style={{ flex: "none", display: "inline-flex" }}><Button variant="secondary" size="sm" leadingIcon={<Icon name="search" size="var(--tasty-icon-size-xs)" />} onClick={onOpen}>{ht("find", lang)}</Button></span>
         </div>
-        <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-md)" }}>{ht("intro", lang)}</p>
+        {/* The setup wizard has its own page text and keeps the plain caption. */}
+        {host === "settings" ? <SettingsNote>{ht("intro", lang)}</SettingsNote> : <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-md)" }}>{ht("intro", lang)}</p>}
       </div>
     );
   const busy = rows.some((t) => t.busy);

@@ -1,8 +1,13 @@
 import React from "react";
 import { Input as FhInput, Select as FhSelect, Button as FhButton } from "../../components/index.js";
-import { FileDetectorsPane as Kit_FileDetectorsPane, FileHandlersPane as Kit_FileHandlersPane } from "../../ui_kits/terminal/overlays/file_handlers.jsx";
+import { FileDetectorsPane as Kit_FileDetectorsPane, FileHandlersPane as Kit_FileHandlersPane, FH_COPY } from "../../ui_kits/terminal/overlays/file_handlers.jsx";
 import { PLACEMENTS, PLACEMENT_KEYS, PLACEMENT_LANGS, PLACEMENT_COPY } from "../../ui_kits/terminal/overlays/file_handler_placement_copy.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.jsx";
+import { HelpViews } from "../parts/settings-help.jsx";
+
+// the open bubbles of the add cards' fixed rules, on the raised card, in the pane's two languages
+const FH_HELP = ["en", "de"].flatMap((lang) => [["detector-id", "id", "detIdHint"], ["detector-extensions", "ext", "extHint"], ["handler-priority", "priority", "prioHint"], ["handler-param", "param", "paramHint"]]
+  .map(([name, label, hint]) => ({ name, lang, raised: true, label: FH_COPY[lang][label], hint: FH_COPY[lang][hint] })));
 
 // 2026-10-21 follow-up: several sources, user-only Remove, patch on existing id.
 // Tasty Gallery — Overlays · Windows › Settings › Handler › File Detectors · File Handlers (2026-10-20).
@@ -67,8 +72,8 @@ const ROW_SPECS = [["row", "2 lines (an Open surface handler adds line 3, Open i
   ["switched off", "id text-secondary · summary text-muted (still editable)"], ["sort", "detectors: registry order · handlers: run order — priority ↑ → owner user > plugin > host → id (2026-10-21)"]];
 const CARD_SPECS = [["card", "file-handler-form-bg · 1px file-handler-form-border · radius · padding file-handler-form-padding 12 · row gap file-handler-form-row-gap 8"],
   ["title", "mono micro caps, file-handler-form-label-fg"], ["field row", "label column settings-label-width 150 (wraps, body 13) · gap settings-label-gap 16 · control column flex ≥ field-width-lg; wraps under the label when the card is narrower"],
-  ["control column", "control (control-height 28) + one line under it, gap space-xs — priority error > info > caption"], ["info line", "info glyph icon-size-sm + caption 12, file-handler-form-info-fg, role status; same box as the error line; live while typing (not only after Add)"], ["widths", "text Inputs block (fill) · Detector Select file-handler-select-width 200 · Action Select file-handler-kind-width 160 · Open in Select file-handler-select-width 200 · Priority Input file-handler-priority-width 90"],
-  ["buttons", "right-aligned, gap space-sm: Cancel ghost sm · Add primary sm"], ["error", "alertCircle icon-size-sm + caption 12, file-handler-form-error-fg; replaces that field's caption; Input invalid. Cross-field error (no rule) sits above the button row"]];
+  ["control column", "control (control-height 28) + one line under it, gap space-xs — priority error > info > caption that follows the value (Saved as, the System action, New workspace)"], ["fixed rule", "HelpHint after the label: Id, Extensions, Priority, Param key"], ["intro", "info note (settings-apply-note-*) left of the Add button · the origin legend stays under it"], ["info line", "info glyph icon-size-sm + caption 12, file-handler-form-info-fg, role status; same box as the error line; live while typing (not only after Add)"], ["widths", "text Inputs block (fill) · Detector Select file-handler-select-width 200 · Action Select file-handler-kind-width 160 · Open in Select file-handler-select-width 200 · Priority Input file-handler-priority-width 90"],
+  ["buttons", "right-aligned, gap space-sm: Cancel ghost sm · Add primary sm"], ["error", "alertCircle icon-size-sm + caption 12, file-handler-form-error-fg; takes that field's line; the HelpHint stays; Input invalid. Cross-field error (no rule) sits above the button row"]];
 const TOKENS = [
   { tok: "--tasty-file-handler-form-bg", use: "→ surface-raised", color: "var(--tasty-file-handler-form-bg)" },
   { tok: "--tasty-file-handler-form-border", use: "→ border-default", color: "var(--tasty-file-handler-form-border)" },
@@ -124,14 +129,15 @@ function FileHandlerSection() {
       </Spec>
 
       <Spec id="add-card-open-empty" title="Add card — open, empty"
-        when={<>“Add detector” / “Add handler” (secondary sm, plus glyph, right of the intro) opens the card between the intro and the list, and is disabled while it is open. Add stays <b>disabled until the required fields have a value</b> (Hook Handlers rule): detector = Id; handler = Short name + Detector + the action's required field. The <b>Saved as user/…</b> caption shows the stored id as you type.</>}>
+        when={<>“Add detector” / “Add handler” (secondary sm, plus glyph, right of the intro) opens the card between the intro and the list, and is disabled while it is open. Add stays <b>disabled until the required fields have a value</b> (Hook Handlers rule): detector = Id; handler = Short name + Detector + the action's required field. A field's fixed rule (allowed characters, separators, what empty means) is in the HelpHint after its label. The <b>Saved as user/…</b> caption shows the stored id as you type, so it stays under the field.</>}>
         <Stage variant="solo" style={st}><Pane k="det" adding /></Stage>
         <Stage variant="solo" style={st}><Pane k="hdl" adding /></Stage>
+        <HelpViews views={FH_HELP} />
         <Meta specs={CARD_SPECS} tokens={TOKENS.slice(0, 8)} />
       </Spec>
 
       <Spec id="add-card-typing-validation-errors" title="Add card — typing, validation errors"
-        when={<>Format errors are checked <b>when Add is pressed</b> (Add was enabled: the required fields are filled). The error replaces the field's caption and stays until the field is valid again; Add stays clickable. Detector: <b>id characters</b> (lowercase, digits, -, ≤ 64) and the cross-field <b>no extension and no glob</b> line above the buttons. Handler: <b>short name characters</b> (≤ 32), <b>priority not a whole number</b>, IPC <b>method not dotted</b>. There is <b>no duplicate error</b> any more: an existing id is a patch (below). The detector Id caption is the character rule; the stored id equals the input, so there is no “Saved as” line. Handlers keep “Saved as user/&lt;short&gt;”.</>}>
+        when={<>Format errors are checked <b>when Add is pressed</b> (Add was enabled: the required fields are filled). The error takes the line under the field and stays until the field is valid again; Add stays clickable. Detector: <b>id characters</b> (lowercase, digits, -, ≤ 64) and the cross-field <b>no extension and no glob</b> line above the buttons. Handler: <b>short name characters</b> (≤ 32), <b>priority not a whole number</b>, IPC <b>method not dotted</b>. There is <b>no duplicate error</b> any more: an existing id is a patch (below). The detector Id's HelpHint is the character rule; the stored id equals the input, so there is no “Saved as” line. Handlers keep “Saved as user/&lt;short&gt;”.</>}>
         <Stage variant="solo" style={st}><Pane k="det" adding attempted draft={{ id: "Docker_File" }} /></Stage>
         <Stage variant="solo" style={st}><Pane k="hdl" adding attempted draft={{ short: "docker.system", det: "dockerfile", prio: "1.5", surface: "text_view" }} /></Stage>
         <Note>Strings: <code>file_detector.id.hint</code> “Lowercase letters, digits and -. Up to 64.” · <code>file_detector.error.id_chars</code> “Use lowercase letters, digits and - only, up to 64.” · <code>file_detector.error.reserved</code> “Ids starting with $ are reserved. You can only change ones that already exist.” · <code>.error.no_rules</code> “Add at least one extension or a path glob.” · <code>file_handler.error.short_chars</code> “Use lowercase letters, digits and - only, up to 32.” · <code>.error.priority_int</code> “Enter a whole number.” · <code>.error.method</code> “Use a dotted name, e.g. com.example.foo.open.” Removed: <code>.error.duplicate</code>.</Note>

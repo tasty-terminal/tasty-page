@@ -19,7 +19,10 @@ import { KbSubEventsSubtab, SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx
 import { subEventCopy } from "./sub_event_copy.js";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
 import { AnomalySubtab } from "./settings_anomaly.jsx";
+import { LABEL_COL_MIN, LABEL_COL_HINT, LABEL_COL_MAX } from "./settings_label_col.js";
+import { TIME_FORMATS, timeFormatExample } from "./time_format_examples.js";
 import { BudgetSubtab } from "./settings_budget.jsx";
+import { SettingsNote } from "./settings_note.jsx";
 import { Scrim, bindingKeycap, endChildEscape } from "./shared.jsx";
 import { HubThemes, HubThemesDemo, swatchColors } from "./hub_themes.jsx";
 import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
@@ -170,10 +173,8 @@ function ColorOverridePicker() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 4 }}>
-        <p style={{ flex: 1, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, lineHeight: "var(--tasty-line-height-ui)" }}>
-          Override individual colors of the current preset. Unchecking <b style={{ color: "var(--tasty-text-secondary)" }}>Default</b> on a row lets you edit it; switching presets clears every override.
-        </p>
+      <SettingsNote>Override individual colors of the current preset. Unchecking <b style={{ color: "var(--tasty-text-primary)" }}>Default</b> on a row lets you edit it; switching presets clears every override.</SettingsNote>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}>
         <span style={{ flex: "none" }}><Button variant="ghost" size="sm" disabled={count === 0} onClick={() => setOverrides({})}>{count ? "Reset all (" + count + ")" : "Reset all"}</Button></span>
       </div>
       {PALETTE_GROUPS.map((g) => {
@@ -474,9 +475,7 @@ function ScriptManager() {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>Scripts</div>
-          <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: "2px 0 0", maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>
-            Register and manage Lua scripts you can run with a shortcut. Binding a trigger is done in <b style={{ color: "var(--tasty-text-secondary)" }}>Keybindings</b>; each script is verified against the SHA recorded when it was added.
-          </p>
+          <div style={{ marginTop: "var(--tasty-space-xs)" }}><SettingsNote>Register and manage Lua scripts you can run with a shortcut. Binding a trigger is done in <b style={{ color: "var(--tasty-text-primary)" }}>Keybindings</b>; each script is verified against the SHA recorded when it was added.</SettingsNote></div>
         </div>
         <span style={{ flex: "none" }}><Button variant="secondary" size="sm" leadingIcon={ic.plus} onClick={startAdd}>Add script</Button></span>
       </div>
@@ -536,7 +535,8 @@ function ScriptManager() {
 // ── Mouse-capture blacklist (Settings › Terminal › Mouse Capture) ──────
 // Process-name patterns where mouse capture is disabled, so clicks/drags are
 // handled locally instead of sent to the capturing TUI. Mirrors the gallery
-// BlacklistEditorG specimen (Overlays › Banners › Capture blacklist).
+// BlacklistEditorG specimen (Overlays › Banners › Capture blacklist). The matching rule covers the whole list, so it is
+// the section's info note, under the section heading and before the list.
 function CaptureBlacklist() {
   const [items, setItems] = useDraft("terminal.mouseCapture.programs", ["htop", "vim", "ht*"]);
   const [draft, setDraft] = React.useState("");
@@ -545,6 +545,7 @@ function CaptureBlacklist() {
   const remove = (v) => setItems((xs) => xs.filter((x) => x !== v));
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+      <SettingsNote>Case-insensitive substring or <b>*</b> wildcard on the process name. When a listed program is foreground, clicks/drags are handled locally (select / tasty menu); the wheel is still sent.</SettingsNote>
       {items.length === 0 ? (
         <div style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)", padding: "var(--tasty-space-xs) 0" }}>
           No programs excluded — clicks are sent to capturing apps.
@@ -566,9 +567,6 @@ function CaptureBlacklist() {
           onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
         <Button variant="secondary" size="sm" disabled={!draft.trim()} onClick={add}>Add</Button>
       </div>
-      <p style={{ fontSize: 11, color: "var(--tasty-accent-warning-raised)", margin: 0, lineHeight: "var(--tasty-line-height-ui)", maxWidth: "var(--tasty-measure-md)" }}>
-        Case-insensitive substring or <b>*</b> wildcard on the process name. When a listed program is foreground, clicks/drags are handled locally (select / tasty menu); the wheel is still sent.
-      </p>
     </div>
   );
 }
@@ -639,13 +637,13 @@ function HookHandlers() {
   return (
     <>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-        <p style={{ flex: 1, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>
+        <div style={{ flex: 1, minWidth: 0 }}><SettingsNote>
           Handlers fired when the inbound-hook server receives a matching event. Includes core
-          <b style={{ color: "var(--tasty-text-secondary)" }}> host</b> defaults,
-          <b style={{ color: "var(--tasty-text-secondary)" }}> plugin</b> contributions, and your own
-          <b style={{ color: "var(--tasty-text-secondary)" }}> user</b> mappings; lower priority values run first.
-          The webhook <b style={{ color: "var(--tasty-text-secondary)" }}>listener</b> (bind / port / secret) is configured separately.
-        </p>
+          <b style={{ color: "var(--tasty-text-primary)" }}> host</b> defaults,
+          <b style={{ color: "var(--tasty-text-primary)" }}> plugin</b> contributions, and your own
+          <b style={{ color: "var(--tasty-text-primary)" }}> user</b> mappings; lower priority values run first.
+          The webhook <b style={{ color: "var(--tasty-text-primary)" }}>listener</b> (bind / port / secret) is configured separately.
+        </SettingsNote></div>
         <span style={{ flex: "none" }}><Button variant="secondary" size="sm" leadingIcon={ic.plus} onClick={startAdd}>Add handler</Button></span>
       </div>
 
@@ -804,9 +802,7 @@ function PresetSubtab({ os }) {
       )}
     >
       <div style={{ padding: "var(--tasty-space-md) var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
-        <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)", maxWidth: "var(--tasty-measure-md)" }}>
-          Pick a keybinding preset to preview its bindings against your current ones, then apply it. The <b style={{ color: "var(--tasty-text-secondary)" }}>Active</b> preset is the one in effect now.
-        </p>
+        <SettingsNote>Pick a keybinding preset to preview its bindings against your current ones, then apply it. The <b style={{ color: "var(--tasty-text-primary)" }}>Active</b> preset is the one in effect now.</SettingsNote>
         <ListCtrl items={items} selectedId={activeId} onSelect={openPreset} />
       </div>
     </DrillDown>
@@ -946,15 +942,17 @@ function ExtensionMapping({ detectors = true }) {
 const SettingsPage = React.createContext({ page: "", labelCol: "var(--tasty-settings-label-width)" });
 const RowField = React.createContext(null);
 
-// caption / callout that belongs to ONE row sits directly under it (gap --tasty-settings-row-caption-gap 4),
-// at the row's left edge, width measure-md — same as every settings Note.
-function Row({ label, hint, caption, children }) {
+// hint: the row's fixed description, in the HelpHint right after the label. hintTone="warning" for a setting that brings
+// a risk when it is on. A label that wraps keeps the glyph after its block, centered on the row.
+// caption: a line that has to be read in place (a value example), directly under the row (gap
+// --tasty-settings-row-caption-gap 4), at the row's left edge, width measure-md. It never repeats the hint.
+function Row({ label, hint, hintTone, caption, children }) {
   const { page, labelCol } = React.useContext(SettingsPage);
   const row = (
     <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" }}>
       <span style={{ width: labelCol, flex: "none", fontSize: 13, color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)",
         display: "inline-flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)" }}>
-        <span>{label}</span>{hint && <HelpHint label={hint} placement="bottom" />}
+        <span>{label}</span>{hint && <HelpHint label={hint} tone={hintTone} placement="bottom" />}
       </span>
       <RowField.Provider value={page + "|" + label}>{children}</RowField.Provider>
     </div>
@@ -990,29 +988,30 @@ function SRange({ defaultValue = "", ...rest }) {
   const [v, set] = useRowField(defaultValue);
   return <input type="range" {...rest} value={v} onChange={(e) => set(e.target.value)} />;
 }
-// inline code run inside a caption (backtick runs in the catalog) — the shared ui-code tokens.
+// inline code run inside a HelpHint bubble (backtick runs in the catalog) — the shared ui-code tokens, with the fill for
+// a raised ground.
 const KbCode = ({ children }) => (
-  <code style={{ fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", background: "var(--tasty-ui-code-bg)", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)" }}>{children}</code>
+  <code style={{ fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", background: "var(--tasty-ui-code-bg-on-raised)", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)" }}>{children}</code>
 );
 const RowCaption = ({ children }) => (
   <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
 );
-const WarnCallout = ({ children }) => (
-  <div style={{ display: "flex", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-md)", borderRadius: "var(--tasty-radius)", maxWidth: "var(--tasty-measure-md)",
-    border: "var(--tasty-border-width) solid var(--tasty-tint-warning-border)",
-    background: "var(--tasty-tint-warning-bg)" }}>
-    <span style={{ display: "inline-flex", flex: "none", marginTop: 1, color: "var(--tasty-accent-warning-raised)" }}>
-      <Icon name="alertTriangle" size={16} />
-    </span>
-    <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
-  </div>
-);
+// General's time format row. It reads its own value for the example line, under the key an S* control would use.
+const TIME_FORMAT_LABEL = "Time format in Properties:";
+const TIME_FORMAT_NAMES = ["Minutes", "Seconds", "Seconds and UTC offset"];
+function TimeFormatRow() {
+  const { page } = React.useContext(SettingsPage);
+  const [format, setFormat] = useDraft(page + "|" + TIME_FORMAT_LABEL, TIME_FORMATS[0][0]);
+  return (
+    <Row label={TIME_FORMAT_LABEL} hint="Used for Modified, Created and Target modified in Explorer Properties, in this computer's time zone."
+      caption={<RowCaption>Example: <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>{timeFormatExample(format)}</span></RowCaption>}>
+      <Select options={TIME_FORMATS.map(([value], i) => ({ value, label: TIME_FORMAT_NAMES[i] }))} value={format} onChange={(e) => setFormat(e.target.value)} style={{ width: "var(--tasty-field-width-lg)" }} />
+    </Row>
+  );
+}
 const Mono = ({ children }) => (
   <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase",
     letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{children}</div>
-);
-const Note = ({ children }) => (
-  <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
 );
 
 // The window's L1 band and L2 sidebar, as parts a gallery frame can draw on its own. mark is optional, none in the
@@ -1121,9 +1120,11 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   // 2026-10-08 (batch 8) — label column = the SUBTAB's longest label, clamped to
   // [--tasty-settings-label-width 150, --tasty-settings-label-max-width 240]; longer labels wrap.
   // Gap = --tasty-settings-label-gap 16. The app measures per subtab + locale; the kit hard-codes the
-  // en result per subtab in LABEL_COL (General › General clamps to 240: the webhook label wraps).
-  const LABEL_COL = { "General/General": "var(--tasty-settings-label-max-width)", "Terminal/TUI": "var(--tasty-settings-label-max-width)" };
-  const labelCol = LABEL_COL[l1 + "/" + l2] || "var(--tasty-settings-label-width)";
+  // en result per subtab in LABEL_COL (General › General clamps to 240: the webhook label wraps). A label's HelpHint
+  // and its gap count as part of the label, so a page whose longest label just fits 150 is wider by them (LABEL_COL_HINT).
+  const LABEL_COL = { "General/General": LABEL_COL_MAX, "Terminal/TUI": LABEL_COL_MAX,
+    "General/Accessibility": LABEL_COL_HINT, "Terminal/Mouse Capture": LABEL_COL_HINT };
+  const labelCol = LABEL_COL[l1 + "/" + l2] || LABEL_COL_MIN;
   const page = React.useMemo(() => ({ page: l1 + "/" + l2, labelCol }), [l1, l2, labelCol]);
   function body() {
     // ── Appearance ──
@@ -1132,6 +1133,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return (
           <>
             <Mono>Theme preset</Mono>
+            <SettingsNote>Selecting a preset resets all custom colors. Fine-tune individual colors in the <b style={{ color: "var(--tasty-text-primary)" }}>Colors</b> section — switching presets clears those overrides.</SettingsNote>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--tasty-space-sm)" }}>
               <ThemeSwatch label="Catppuccin Mocha" active={!hubPick && theme === "mocha"} onClick={() => pickBuiltIn("mocha")}
                 colors={["#11111b", "#1e1e2e", "#89b4fa", "#cba6f7", "#a6e3a1"]} />
@@ -1140,7 +1142,6 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               {/* 2026-12-17: themes installed from Tasty Hub follow the built-in ones, in install order */}
               {hubInstalled.map((t) => <ThemeSwatch key={t.id} label={t.name} active={hubPick === t.id} onClick={() => setHubPick(t.id)} colors={swatchColors(t.colors)} />)}
             </div>
-            <Note>Selecting a preset resets all custom colors. Fine-tune individual colors in the <b style={{ color: "var(--tasty-text-secondary)" }}>Colors</b> section — switching presets clears those overrides.</Note>
             {/* 2026-12-17: find and install themes from Tasty Hub (hub_themes.jsx). Installing does not change the theme. */}
             {hub !== null && <>
               <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", margin: "var(--tasty-space-xs) 0" }} />
@@ -1159,7 +1160,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           <>
             {/* 2026-12-09 (bay layout): the scale zooms what is inside every bar; a sidebar's width is its width step. */}
             <Mono>UI scale</Mono>
-            <Note>{barsCopy("settings.appearance.ui_scale_note")}</Note>
+            <SettingsNote>{barsCopy("settings.appearance.ui_scale_note")}</SettingsNote>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--tasty-space-sm)", marginTop: 2 }}>
               {[["sm", "Small", "0.85×"], ["md", "Medium", "1.0×"], ["lg", "Large", "1.2×"]].map(([key, label, mult]) => {
                 const on = uiScale === key;
@@ -1199,22 +1200,22 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return (
           <>
             <Mono>Tasty chrome</Mono>
+            <SettingsNote>Overrides the Tasty app chrome (sidebar, tabs, title bar) independently of the terminal surface. These map to the same theme overrides as the full <b style={{ color: "var(--tasty-text-primary)" }}>Colors</b> palette — this is just a curated shortcut. Turn on “Use theme defaults” to follow the selected preset.</SettingsNote>
             <Row label="Accent:"><SInput mono defaultValue="#89b4fa" style={{ width: "var(--tasty-field-width-color)" }} /><span style={{ width: "var(--tasty-swatch-size)", height: "var(--tasty-swatch-size)", borderRadius: "var(--tasty-swatch-radius)", background: "#89b4fa", border: "var(--tasty-border-width) solid var(--tasty-swatch-border)" }} /></Row>
             <Row label="Sidebar background:"><SInput mono defaultValue="#181825" style={{ width: "var(--tasty-field-width-color)" }} /><span style={{ width: "var(--tasty-swatch-size)", height: "var(--tasty-swatch-size)", borderRadius: "var(--tasty-swatch-radius)", background: "#181825", border: "var(--tasty-border-width) solid var(--tasty-swatch-border)" }} /></Row>
             <Row label="Active tab indicator:"><SSelect options={["Underline", "Fill", "Dot"]} defaultValue="Underline" style={{ width: "var(--tasty-field-width-md)" }} /></Row>
             <Row label="Use theme defaults:"><SSwitch defaultChecked /></Row>
-            <Note>Overrides the Tasty app chrome (sidebar, tabs, title bar) independently of the terminal surface. These map to the same theme overrides as the full <b style={{ color: "var(--tasty-text-secondary)" }}>Colors</b> palette — this is just a curated shortcut. Turn on “Use theme defaults” to follow the selected preset.</Note>
           </>
         );
       if (l2 === "HTML")
         return (
           <>
             <Mono>HTML viewer</Mono>
+            <SettingsNote>Controls how the built-in HTML viewer renders previews opened from the terminal. Remote content is blocked by default.</SettingsNote>
             <Row label="Default zoom:"><SInput mono defaultValue="100" style={{ width: "var(--tasty-field-width-xs)" }} /><span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>%</span></Row>
             <Row label="Color scheme:"><SSelect options={["Follow theme", "Light", "Dark"]} defaultValue="Follow theme" style={{ width: "var(--tasty-field-width-md)" }} /></Row>
             <Row label="Allow remote content:"><SSwitch /></Row>
             <Row label="Sandbox scripts:"><SSwitch defaultChecked /></Row>
-            <Note>Controls how the built-in HTML viewer renders previews opened from the terminal. Remote content is blocked by default.</Note>
           </>
         );
       if (APPEARANCE_PLUGIN_PAGES.includes(l2))
@@ -1225,7 +1226,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{l2}</span>
               <Tag variant="agent">git-helper</Tag>
             </div>
-            <Note>Contributed by the <b style={{ color: "var(--tasty-text-secondary)" }}>git-helper</b> plugin — these controls appear only while the plugin is installed.</Note>
+            <SettingsNote>Contributed by the <b style={{ color: "var(--tasty-text-primary)" }}>git-helper</b> plugin — these controls appear only while the plugin is installed.</SettingsNote>
             <Mono>Diff palette</Mono>
             <Row label="Added lines:"><SInput mono defaultValue="#a6e3a1" style={{ width: "var(--tasty-field-width-color)" }} /><span style={{ width: "var(--tasty-swatch-size)", height: "var(--tasty-swatch-size)", borderRadius: "var(--tasty-swatch-radius)", background: "#a6e3a1", border: "var(--tasty-border-width) solid var(--tasty-swatch-border)" }} /></Row>
             <Row label="Removed lines:"><SInput mono defaultValue="#f38ba8" style={{ width: "var(--tasty-field-width-color)" }} /><span style={{ width: "var(--tasty-swatch-size)", height: "var(--tasty-swatch-size)", borderRadius: "var(--tasty-swatch-radius)", background: "#f38ba8", border: "var(--tasty-border-width) solid var(--tasty-swatch-border)" }} /></Row>
@@ -1236,10 +1237,10 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       return (
         <>
           <Mono>Surface colors — terminal</Mono>
+          <SettingsNote>Per-kind surface backgrounds. Like the Tasty section, these write to the same theme overrides as the full <b style={{ color: "var(--tasty-text-primary)" }}>Colors</b> palette.</SettingsNote>
           <Row label="Focused background:"><SInput mono defaultValue="#000000" style={{ width: "var(--tasty-field-width-color)" }} /><span style={{ width: "var(--tasty-swatch-size)", height: "var(--tasty-swatch-size)", borderRadius: "var(--tasty-swatch-radius)", background: "var(--tasty-surface-terminal-focused-bg)", border: "var(--tasty-border-width) solid var(--tasty-swatch-border)" }} /></Row>
           <Row label="Unfocused background:"><SInput mono defaultValue="#1e1e2e" style={{ width: "var(--tasty-field-width-color)" }} /><span style={{ width: "var(--tasty-swatch-size)", height: "var(--tasty-swatch-size)", borderRadius: "var(--tasty-swatch-radius)", background: "#1e1e2e", border: "var(--tasty-border-width) solid var(--tasty-swatch-border)" }} /></Row>
           <Row label="Use default:"><SSwitch defaultChecked /></Row>
-          <Note>Per-kind surface backgrounds. Like the Tasty section, these write to the same theme overrides as the full <b style={{ color: "var(--tasty-text-secondary)" }}>Colors</b> palette.</Note>
         </>
       );
     }
@@ -1250,25 +1251,22 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return (
           <>
             <Mono>Performance — all terminal subsystems</Mono>
-            {/* 2026-10-21 (performance-settings-apply-timing): neutral apply note replaces the warning-yellow restart line; the three product rows */}
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-settings-apply-note-gap)", maxWidth: "var(--tasty-measure-md)" }}>
-              <span style={{ display: "inline-flex", flex: "none", height: "calc(var(--tasty-font-size-caption) * var(--tasty-line-height-ui))", alignItems: "center", color: "var(--tasty-settings-apply-note-glyph)" }}><Icon name="info" size={14} /></span>
-              <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-settings-apply-note-fg)" }}>Saved changes apply to terminals you open afterward. Terminals that are already open don't change right away.</p>
-            </div>
+            {/* The page's info note says when saved values apply, then the three product rows */}
+            <SettingsNote>Saved changes apply to terminals you open afterward. Terminals that are already open don't change right away.</SettingsNote>
             <Row label="Targeted PTY polling:" hint="Checks a terminal for output only when it signals new output, instead of checking every terminal."><SSwitch defaultChecked /></Row>
             <Row label="Scrollback disk swap:" hint="Keeps scrollback past the in-memory limit in a temporary file instead of dropping the oldest lines."><SSwitch defaultChecked /></Row>
             <Row label="Disk scrollback lines:" hint="Lines kept on disk per terminal while disk swap is on. -1 keeps every line. Separate from Scrollback lines."><span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-number-field-unit-gap)" }}><SInput mono defaultValue="10000" style={{ width: "var(--tasty-number-field-min-width)" }} /><span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-number-field-unit-fg)" }}>lines</span></span></Row>
           </>
         );
-      // Terminal › Frame rate (2026-11-19) — two redraw caps, one choice list (60 Hz monitor here); no apply note: saving applies at once
+      // Terminal › Frame rate (2026-11-19) — two redraw caps, one choice list (60 Hz monitor here) under one info note; the note says nothing about timing: saving applies at once
       if (l2 === "Frame rate") {
         const fr = [["15", "15 fps"], ["30", "30 fps"], ["60", "60 fps"], ["-1", "Match monitor"]].map(([value, label]) => ({ value, label }));
         return (
           <>
             <Mono>Frame rate</Mono>
+            <SettingsNote>Both are maximums. Tasty never draws faster than the monitor each window is on. The list holds values up to your fastest monitor's refresh rate, plus any saved value above it.</SettingsNote>
             <Row label="Output frame rate:" hint="The most frames per second Tasty draws when terminal output changes the screen."><SSelect options={fr} defaultValue="30" style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
             <Row label="Input frame rate:" hint="The most frames per second Tasty draws in response to your input, such as typing. When the screen has not drawn for a frame interval, the next input draws at once, and output the same terminal returns right after your input counts as input."><SSelect options={fr} defaultValue="60" style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
-            <Note>Both are maximums. Tasty never draws faster than the monitor each window is on. The list holds values up to your fastest monitor's refresh rate, plus any saved value above it.</Note>
           </>
         );
       }
@@ -1276,8 +1274,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       if (l2 === "Mouse Capture")
         return (
           <>
-            <Row label="Show mouse capture hint:"><SSwitch defaultChecked /></Row>
-            <Note>When a program turns on mouse tracking (DECSET 1000/1002/1003), a banner explains why drag-to-select stopped and how to bypass it by holding <b style={{ color: "var(--tasty-text-secondary)" }}>Shift</b>. Turn this off to suppress that banner.</Note>
+            <Row label="Show mouse capture hint:" hint="When a program turns on mouse tracking (DECSET 1000/1002/1003), a banner explains why drag-to-select stopped and how to bypass it by holding Shift. Turn this off to suppress that banner."><SSwitch defaultChecked /></Row>
             <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", margin: "var(--tasty-space-xs) 0" }} />
             <Mono>Let Tasty handle clicks in these programs</Mono>
             <CaptureBlacklist />
@@ -1287,8 +1284,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       if (l2 === "TUI")
         return (
           <>
-            {/* 2026-10-08 (batch 8) — the OSC 52 row is ON the grid; its callout is the row's own (measure-md, gap 4). */}
-            <Row label="Allow clipboard read (OSC 52):" caption={<WarnCallout>Turning this on lets programs running in the terminal <b style={{ color: "var(--tasty-text-primary)" }}>read your system clipboard</b> via OSC 52. Leave it off unless you trust everything that runs here.</WarnCallout>}><SSwitch /></Row>
+            {/* The OSC 52 row is on the grid. On is a risk, so its HelpHint has the warning tone. */}
+            <Row label="Allow clipboard read (OSC 52):" hintTone="warning" hint="Turning this on lets programs running in the terminal read your system clipboard via OSC 52. Leave it off unless you trust everything that runs here."><SSwitch /></Row>
           </>
         );
       // Terminal › General — behaviour
@@ -1349,10 +1346,10 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" label="Open Explorer:" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
           {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" label="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" label="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
           {l2 === "Preset" && <PresetSubtab os={keyOs} />}
-          {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
+          {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default), its description in the HelpHint.
               settings.keybindings.alt_key_label / alt_key_cmd / alt_key_option / alt_key_desc. */}
           {l2 === "Alt key" &&
-            <Row label="Alt key mapping:" caption={<RowCaption>Saved shortcuts stay the same; only the keys you press change. <KbCode>alt</KbCode> uses the selected key and <KbCode>extra</KbCode> the other.</RowCaption>}>
+            <Row label="Alt key mapping:" hint={<>Saved shortcuts stay the same; only the keys you press change. <KbCode>alt</KbCode> uses the selected key and <KbCode>extra</KbCode> the other.</>}>
               <SSelect options={["Cmd", "Option"]} defaultValue="Cmd" style={{ width: "var(--tasty-field-width-md)" }} />
             </Row>}
           {l2 === "Import / Export" && <KbShareEntry onExport={() => openShare(["keybindings"])} onOpen={() => openShare(null)} />}
@@ -1393,8 +1390,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         return (
           <>
             <Mono>Report limits</Mono>
-            <Row label="Note size limit" caption={<RowCaption>One note longer than this is cut at a UTF-8 boundary and marked as truncated. Must be smaller than the attempt limit.</RowCaption>}><SInput mono defaultValue="1024" style={{ width: "var(--tasty-field-width-xs)" }} /><span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-number-field-unit-fg)" }}>B</span></Row>
-            <Row label="Attempt report limit" caption={<RowCaption>Total note text kept for one task attempt. Notes past it are not stored, only counted.</RowCaption>}><SInput mono defaultValue="16384" style={{ width: "var(--tasty-field-width-xs)" }} /><span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-number-field-unit-fg)" }}>B</span></Row>
+            <Row label="Note size limit" hint="One note longer than this is cut at a UTF-8 boundary and marked as truncated. Must be smaller than the attempt limit."><SInput mono defaultValue="1024" style={{ width: "var(--tasty-field-width-xs)" }} /><span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-number-field-unit-fg)" }}>B</span></Row>
+            <Row label="Attempt report limit" hint="Total note text kept for one task attempt. Notes past it are not stored, only counted."><SInput mono defaultValue="16384" style={{ width: "var(--tasty-field-width-xs)" }} /><span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-number-field-unit-fg)" }}>B</span></Row>
           </>
         );
       if (l2 === "Anomaly detection" && AnomalySubtab)
@@ -1439,10 +1436,8 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
     if (l2 === "Accessibility")
       return (
         <>
-          <Row label="Reduced motion:"><SSwitch /></Row>
-          <Note>Skip UI fade/slide animations. Terminal output animations are unaffected — they are always 0ms.</Note>
-          <Row label="Show modifier key hints:"><SSwitch defaultChecked /></Row>
-          <Note>Show a floating panel of the available shortcuts while you hold a modifier key (Ctrl / Alt / Shift — macOS adds Cmd / Option). It appears after a brief hold and dismisses the moment you release.</Note>
+          <Row label="Reduced motion:" hint="Skip UI fade/slide animations. Terminal output animations are unaffected — they are always 0ms."><SSwitch /></Row>
+          <Row label="Show modifier key hints:" hint="Show a floating panel of the available shortcuts while you hold a modifier key (Ctrl / Alt / Shift — macOS adds Cmd / Option). It appears after a brief hold and dismisses the moment you release."><SSwitch defaultChecked /></Row>
           <Row label="High contrast:"><SSwitch disabled /></Row>
           <span style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>High contrast (coming soon)</span>
         </>
@@ -1458,22 +1453,20 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
       <>
         <Row label="Restore layout:"><SSwitch defaultChecked /></Row>
         <Row label="Close behavior:"><SSelect options={["Ask", "Minimize to background", "Quit"]} style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
-        {/* 2026-10-08 (batch 8) — the app's two description lines sit under THEIR rows (Row caption), not under the webhook callout. */}
-        <Row label="Wheel scroll distance:" caption={<RowCaption>Lines scrolled per wheel notch in the terminal. Trackpads scroll by distance and ignore this.</RowCaption>}>
+        <Row label="Wheel scroll distance:" hint="Lines scrolled per wheel notch in the terminal. Trackpads scroll by distance and ignore this.">
           <SInput mono defaultValue="3" style={{ width: "var(--tasty-field-width-xs)" }} /><span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>lines</span>
         </Row>
-        <Row label="Language:" caption={<RowCaption>Changing the language takes effect after Tasty restarts.</RowCaption>}><SSelect options={["English", "한국어", "日本語", "简体中文"]} style={{ width: "var(--tasty-field-width-md)" }} /></Row>
-        {/* 2026-10-21 — explorer Properties time format. Applies on Save. */}
-        <Row label="Time format in Properties:" caption={<RowCaption>Used for Modified, Created and Target modified in Explorer Properties, in this computer's time zone. Example: <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>2026-10-21 12:12</span></RowCaption>}>
-          <SSelect options={[{ value: "minutes", label: "Minutes" }, { value: "seconds", label: "Seconds" }, { value: "seconds_offset", label: "Seconds and UTC offset" }]} defaultValue="minutes" style={{ width: "var(--tasty-field-width-lg)" }} />
-        </Row>
+        <Row label="Language:" hint="Changing the language takes effect after Tasty restarts."><SSelect options={["English", "한국어", "日本語", "简体中文"]} style={{ width: "var(--tasty-field-width-md)" }} /></Row>
+        {/* 2026-10-21 — explorer Properties time format. Applies on Save. The description is the HelpHint; the example follows the
+            chosen format, so it stays under the row. */}
+        <TimeFormatRow />
         {/* 2026-12-10 — the screenshot queue's history size (capture_queue_copy.js): a whole-number settings number field,
             0 to 100, default 10. Over 100: invalid edge + settings.number.range_between until commit, which saves 100. */}
-        <Row label={cq("settings.general.screenshot_history_label")} caption={<RowCaption>{cq("settings.general.screenshot_history_desc")}</RowCaption>}>
+        <Row label={cq("settings.general.screenshot_history_label")} hint={cq("settings.general.screenshot_history_desc")}>
           <SInput mono inputMode="numeric" defaultValue="10" style={{ width: "var(--tasty-field-width-xs)" }} inputStyle={{ textAlign: "right" }} />
         </Row>
-        {/* 2026-10-07 — [webhook] allow_external. On the row grid; the warning callout is the row's own and is ALWAYS shown. Save/Cancel flow. */}
-        <Row label="Accept webhook calls from other computers:" caption={<WarnCallout>When on, the webhook listener takes every network interface, so anyone who can reach its port can call your registered webhooks. When off, only programs on this computer can. Applies from the next start.</WarnCallout>}><SSwitch /></Row>
+        {/* 2026-10-07 — [webhook] allow_external. On the row grid. On is a risk, so its HelpHint has the warning tone. Save/Cancel flow. */}
+        <Row label="Accept webhook calls from other computers:" hintTone="warning" hint="When on, the webhook listener takes every network interface, so anyone who can reach its port can call your registered webhooks. When off, only programs on this computer can. Applies from the next start."><SSwitch /></Row>
       </>
     );
   }

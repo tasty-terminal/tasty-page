@@ -1854,6 +1854,16 @@ Sits on: `crust`, `mantle`, `base`, `raised`
 |---|---|---|---|---|
 | glyph | `help-hint-color` | rest | `crust`, `mantle`, `base`, `raised` | 5.65 · 4.05 |
 
+### HelpHint.warning
+
+Sits on: `crust`, `mantle`, `base`, `raised`
+
+| Part | Token | States | Ground | Lowest, Mocha · Latte |
+|---|---|---|---|---|
+| glyph | `help-hint-warning-color` | rest | `crust`, `mantle`, `base`, `raised` | 9.89 · 5.24 |
+
+`tone="warning"` marks a setting that brings a risk when it is on. The ink is the same at rest, on hover and with focus. It is not for errors.
+
 ### Banner
 
 Sits on: `crust`, `mantle`, `base`, `term`
@@ -2475,7 +2485,7 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | Small control | `button-height-sm` 24px | `space-sm` 8px | `icon-size-xs` 12px | Body | Center | Ellipsis |
 | Table cell | `table-cell-height` 28px | `table-cell-padding-x` 12px | `icon-size-sm` 14px | Body mono, header caption 500 | Left, numbers right | Ellipsis |
 | ListCtrl row | `listctrl-row-min-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, detail caption | Left, chevron right | Ellipsis on each line |
-| Settings row | `settings-row-min-height` 32px | `space-lg` 16px | `icon-size-sm` 14px | Body, caption under | Label left, control right, stacks when narrow | Label wraps |
+| Settings row | `settings-row-min-height` 32px | `space-lg` 16px | `icon-size-sm` 14px | Body, description in the label’s HelpHint | Label left, control right, stacks when narrow | Label wraps, the HelpHint after its block |
 | Popup title | `popup-title-btn-size` 24px | `popup-title-edge-inset` 4px | `icon-size-sm` 14px | Body 600 | Left, buttons right | Ellipsis |
 | Modal body | - | `popup-content-margin` 4px | `icon-size-md` 16px | Body | Top left | Wraps |
 | Toast | `toast-min-height` 28px | `toast-padding-x` 12px | `icon-size-md` 16px | Body, hint micro | Left | Wraps to toast-max-width |
@@ -2486,6 +2496,13 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | File picker row | `tree-row-height` 22px | `fp-inset-start` 12px | `icon-size-md` 16px | Body, mono micro meta | Left, size and date right | Ellipsis |
 | Workflow row | `workflow-row-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, caption | Left | Name keeps 120px, trailing parts drop first, see below |
 | Keycap, Tag, Badge | `kbd-size` 16px | `tag-padding-x` 8px | - | Micro | Center | No wrap, no ellipsis in keycaps |
+
+**Settings descriptions.** Where a description goes depends on what it covers:
+
+- One labeled row or form field: its fixed description, cautions included, is a HelpHint right after the label (`help-hint-gap`, placement bottom). No caption repeats it. A setting that brings a risk when it is on uses `tone="warning"`.
+- A whole page or section: an info note (`info` glyph at `icon-size-sm`, `settings-apply-note-*`, caption, `measure-md`, wraps) before the rows it covers: at the top of the page, or right under the section heading. It sits on `base` or `mantle`, not on `raised`.
+- In place, as text: range and input errors, a failed save, measured values, value examples, live values, a line that only the chosen value brings, empty states, progress and results, conditional warning callouts. The gap from the row is `settings-row-caption-gap`.
+- Without a label column the text stays where it is: action rows, the second line of a list item, choice cards, popups, the format line of a code editor.
 
 **Workflow row.** The name's column keeps `workflow-row-name-min-width` 120px. When the row is too narrow for that and the summary on the right, parts of the summary drop in this order:
 

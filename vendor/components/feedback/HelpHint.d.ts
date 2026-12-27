@@ -3,12 +3,15 @@ import * as React from "react";
 export interface HelpHintProps extends React.HTMLAttributes<HTMLSpanElement> {
   /** Tooltip explanation shown on hover. Omit for a bare (?) glyph. */
   label?: React.ReactNode;
+  /** "warning" draws the warning triangle: a setting that brings a risk when it is on. Not for errors. */
+  tone?: "default" | "warning";
   /** Tooltip placement relative to the glyph. */
   placement?: "top" | "bottom" | "left" | "right";
 }
 
 /**
  * Inline circular "?" glyph after a label, hover-only. Muted at rest,
- * brightens on hover/focus; anchors a Tooltip with the explanation.
+ * brightens on hover/focus; anchors a Tooltip with the explanation. Holds the
+ * fixed description of one settings row or form field.
  */
 export function HelpHint(props: HelpHintProps): JSX.Element;

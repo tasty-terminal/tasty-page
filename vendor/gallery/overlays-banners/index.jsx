@@ -578,7 +578,7 @@ function Page() {
             </div>
           </Stage>
           <Meta
-            specs={[["lives in", "Settings › Terminal"], ["group", "hint switch + blacklist (1 section)"], ["row", "28px · pattern (mono) + × remove"], ["add", "Input + Add button (disabled when empty)"], ["match", "case-insensitive substring or * wildcard"], ["default", "empty list"]]}
+            specs={[["lives in", "Settings › Terminal"], ["group", "hint switch + blacklist (1 section)"], ["row", "28px · pattern (mono) + × remove"], ["add", "Input + Add button (disabled when empty)"], ["match rule", "info note under the second list's heading (settings-apply-note-*), before its rows · it covers the whole list"], ["match", "case-insensitive substring or * wildcard"], ["default", "empty list"]]}
             tokens={[{ tok: "--tasty-overlay-hover", use: "row hover (8%)" }, { tok: "--tasty-accent-warning", use: "match-rule notice", color: "var(--tasty-accent-warning-raised)" }, { tok: "--tasty-input-bg", use: "add field", color: "var(--tasty-input-bg)" }]} />
           <Note>The wheel is always forwarded to the program even for blacklisted apps — only clicks/drags are intercepted. A blacklisted foreground app also suppresses the capture banner on that surface.</Note>
         </Spec>

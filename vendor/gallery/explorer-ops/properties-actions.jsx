@@ -1,8 +1,10 @@
 import React from "react";
+import { HelpLabel, HelpViews } from "../parts/settings-help.jsx";
 import { Button, IconButton, Icon, Checkbox, Spinner, Select, MenuItem } from "../../components/index.js";
 import { XCol, XThemes } from "./create-drag-search.jsx";
 import * as K from "../parts/explorer-kit.jsx";
 import { Section, Spec, Stage, Meta, Note } from "../parts/specimen.jsx";
+import { TIME_FORMATS, timeFormatExample } from "../../ui_kits/terminal/overlays/time_format_examples.js";
 
 // Tasty Gallery — Explorer Properties: time format setting · Open footer · permission editor · OS menu rows / link note check
 // (2026-10-21). Loaded before explorer-ops/index.jsx.
@@ -38,7 +40,6 @@ const PA = {
     tfLabel: "属性中的时间格式", tfCaption: "用于文件浏览器属性中的修改时间、创建时间和目标修改时间，采用此计算机的时区。", example: "示例：",
     tf: ["精确到分", "精确到秒", "精确到秒并显示 UTC 偏移量"], kind: "种类", size: "大小", modified: "修改时间", created: "创建时间", path: "路径", perms: "权限" },
 };
-const TF = [["minutes", "%Y-%m-%d %H:%M", "2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S", "2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z", "2026-10-21 12:12:05 +09:00"]];
 
 const pLbl = { fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-explorer-props-row-line)" };
 const pMono = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)" };
@@ -177,16 +178,18 @@ function PermEditor({ L, mode, from, folder, state = "editing", special, reason,
   );
 }
 
+// pick: the format the frame starts on. The example follows the chosen format.
 function SettingsTimeRow({ lang = "en", pick = 0 }) {
   const L = PA[lang];
+  const [format, setFormat] = React.useState(TIME_FORMATS[pick][0]);
   return (
     <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-xs) var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" }}>
-        <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>{L.tfLabel}</span>
-        <span style={{ display: "flex", width: "var(--tasty-field-width-lg)" }}><Select block options={TF.map(([v], i) => ({ value: v, label: L.tf[i] }))} defaultValue={TF[pick][0]} /></span>
+        <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", display: "flex" }}><HelpLabel label={L.tfLabel} hint={L.tfCaption} /></span>
+        <span style={{ display: "flex", width: "var(--tasty-field-width-lg)" }}><Select block options={TIME_FORMATS.map(([v], i) => ({ value: v, label: L.tf[i] }))} value={format} onChange={(e) => setFormat(e.target.value)} /></span>
       </div>
       <p style={{ margin: 0, maxWidth: "var(--tasty-measure-md)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>
-        {L.tfCaption} {L.example} <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>{TF[pick][2]}</span>
+        {L.example} <span style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>{timeFormatExample(format)}</span>
       </p>
     </div>
   );
@@ -264,23 +267,24 @@ function PropsActionsSection() {
   return (
     <Section id="propsactions" title="Properties — time format · Open · permissions">
       <Spec id="time-format-setting-settings-general-general" title="Time format setting — Settings › General › General"
-        when={<>One Select row under <b>Language</b>, because it is a display preference like the language. Three choices, all in the computer's <b>local time zone</b>: <b>Minutes</b> (default, today's format), <b>Seconds</b>, <b>Seconds and UTC offset</b>. The offset is numeric (<code>+09:00</code>): zone abbreviations differ by OS and are ambiguous (CST), and a UTC choice would contradict “local time”. The caption under the row names the fields it changes and shows the chosen format with a fixed example date; the option labels stay short words. When the computer's time zone can't be read, Tasty treats it as <code>UTC+0</code> and computes and shows times that way, and says nothing about it: no toast, no callout, no time zone name; with <b>Seconds and UTC offset</b> the offset just reads <code>+00:00</code>. Saving applies to open Properties popups on their next draw. The Detail list date column is not affected.</>}>
+        when={<>One Select row under <b>Language</b>, because it is a display preference like the language. Three choices, all in the computer's <b>local time zone</b>: <b>Minutes</b> (default, today's format), <b>Seconds</b>, <b>Seconds and UTC offset</b>. The offset is numeric (<code>+09:00</code>): zone abbreviations differ by OS and are ambiguous (CST), and a UTC choice would contradict “local time”. The HelpHint after the label names the fields it changes, and one line under the row shows the chosen format with a fixed example date; the option labels stay short words. When the computer's time zone can't be read, Tasty treats it as <code>UTC+0</code> and computes and shows times that way, and says nothing about it: no toast, no callout, no time zone name; with <b>Seconds and UTC offset</b> the offset just reads <code>+00:00</code>. Saving applies to open Properties popups on their next draw. The Detail list date column is not affected.</>}>
         <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
           <XThemes render={() => <SettingsTimeRow pick={0} />} />
           <XCol label="ko · Seconds" w={560}><SettingsTimeRow lang="ko" pick={1} /></XCol>
           <XCol label="ja · Seconds and UTC offset" w={560}><SettingsTimeRow lang="ja" pick={2} /></XCol>
           <XCol label="zh-Hans · Minutes" w={560}><SettingsTimeRow lang="zh-Hans" pick={0} /></XCol>
         </Stage>
+        <HelpViews views={["en", "ko", "ja", "zh-Hans"].map((lang) => ({ name: "time-format", lang, label: PA[lang].tfLabel, hint: PA[lang].tfCaption }))} />
         <Meta
-          specs={[["place", "Settings › General › General, after Language · SettingsRow + Select field-width-lg 200 · RowCaption under the row"], ["minutes (default)", "%Y-%m-%d %H:%M → 2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S → 2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z → 2026-10-21 12:12:05 +09:00 (local offset, DST-aware per value)"], ["applies to", "Properties Modified · Created · Target modified only"], ["example", "fixed sample instant rendered in the chosen format, mono, text-secondary"]]}
+          specs={[["place", "Settings › General › General, after Language · SettingsRow + Select field-width-lg 200 · description in the HelpHint · example line under the row"], ["minutes (default)", "%Y-%m-%d %H:%M → 2026-10-21 12:12"], ["seconds", "%Y-%m-%d %H:%M:%S → 2026-10-21 12:12:05"], ["seconds_offset", "%Y-%m-%d %H:%M:%S %:z → 2026-10-21 12:12:05 +09:00 (local offset, DST-aware per value)"], ["applies to", "Properties Modified · Created · Target modified only"], ["example", "fixed sample instant rendered in the chosen format, mono, text-secondary"]]}
           tokens={[{ tok: "--tasty-settings-label-width", use: "150" }, { tok: "--tasty-field-width-lg", use: "200" }, { tok: "--tasty-settings-row-caption-gap", use: "4" }]} />
-        <Note>i18n, under <code>[settings.general]</code>: <code>props_time_format_label</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” / “属性中的时间格式” · <code>props_time_format_caption</code> (above) · <code>props_time_format_example</code> “Example:” / “예:” / “例:” / “示例：” · options <code>props_time_format_minutes</code> “Minutes” / “분까지” / “分まで” / “精确到分” · <code>props_time_format_seconds</code> “Seconds” / “초까지” / “秒まで” / “精确到秒” · <code>props_time_format_seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット” / “精确到秒并显示 UTC 偏移量”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
+        <Note>i18n, under <code>[settings.general]</code>: <code>props_time_format_label</code> “Time format in Properties” / “속성 창 시각 형식” / “プロパティの日時形式” / “属性中的时间格式” · <code>props_time_format_caption</code> (the HelpHint) · <code>props_time_format_example</code> (the line under the row) “Example:” / “예:” / “例:” / “示例：” · options <code>props_time_format_minutes</code> “Minutes” / “분까지” / “分まで” / “精确到分” · <code>props_time_format_seconds</code> “Seconds” / “초까지” / “秒まで” / “精确到秒” · <code>props_time_format_seconds_offset</code> “Seconds and UTC offset” / “초 + UTC 오프셋” / “秒＋UTCオフセット” / “精确到秒并显示 UTC 偏移量”. Config value: <code>minutes | seconds | seconds_offset</code>.</Note>
       </Spec>
 
       <Spec id="time-fields-in-each-format-wrapping-in-the-value-column" title="Time fields in each format — wrapping in the value column"
         when={<>Time values are mono caption in the ~264 value column. The longest format (26 characters) fits on one line at the 360 popup width. When the popup is narrower (cell smaller than 360), a time value wraps <b>only between its parts</b> — date · time · offset — so the offset moves whole to line 2 and digits are never split. Paths keep wrap-anywhere.</>}>
         <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
-          {TF.map(([k, , ex]) => (
+          {TIME_FORMATS.map(([k, , ex]) => (
             <XCol key={k} label={k} w={360}>
               <PProps glyph={K.ic.image} name="diagram.png" footer={openBtn(L)}>
                 <PField k="Modified" v={ex} time />

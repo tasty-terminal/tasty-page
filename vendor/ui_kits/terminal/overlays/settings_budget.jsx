@@ -2,6 +2,7 @@ import React from "react";
 import * as DSA from "../../../components/index.js";
 import { useDraft } from "./settings_draft.jsx";
 import { bc } from "./budget_copy.js";
+import { SettingsNote } from "./settings_note.jsx";
 
 // Tasty UI kit — Settings › Misc › Resource budget (2026-12-10).
 // L2 order under Misc: Scripts → Task pipeline → Anomaly detection → Child graph → Resource budget (last, so the
@@ -53,7 +54,6 @@ const SESSIONS = [{ id: "claude", key: "settings.budget.claude_session" }, { id:
 // committed values: "" = empty (no limit / counts as 0)
 const BUDGET_DEFAULTS = { cpu: "", memory: "", claude_cpu: "", claude_memory: "", codex_cpu: "", codex_memory: "" };
 
-const cap = { margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-measure-md)", textWrap: "pretty", overflowWrap: "anywhere" };
 const head = { fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" };
 const sep = <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />;
 
@@ -90,21 +90,23 @@ function useRowStack(rowRef, fitRef) {
   return st;
 }
 // one settings Row: label column · control, stacked by useRowStack when the control does not fit beside the label.
-// The first child is the field line the rule measures.
-function BRow({ label, caption, field, children }) {
+// The first child is the field line the rule measures. hint: the row's description, in the HelpHint after the label.
+function BRow({ label, hint, field, children }) {
+  const { HelpHint } = DSA;
   const rowRef = React.useRef(null), fitRef = React.useRef(null);
   const stacked = useRowStack(rowRef, fitRef);
   const labelCol = "var(--tasty-settings-label-width)";
   return (
-    <div ref={rowRef} data-settings-row-stacked={stacked ? "" : undefined} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", minWidth: 0 }}>
+    <div ref={rowRef} data-settings-row-stacked={stacked ? "" : undefined} style={{ minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start", gap: stacked ? "var(--tasty-settings-row-stack-gap)" : "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)", minWidth: 0 }}>
-        <span style={{ flex: "none", width: stacked ? "auto" : labelCol, minHeight: stacked ? undefined : "var(--tasty-control-height)", display: "flex", alignItems: "center", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{label}</span>
+        <span style={{ flex: "none", width: stacked ? "auto" : labelCol, minHeight: stacked ? undefined : "var(--tasty-control-height)", display: "flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>
+          <span style={{ minWidth: 0 }}>{label}</span>{hint && <HelpHint label={hint} placement="bottom" />}
+        </span>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
           <span ref={fitRef} style={{ display: "flex", minWidth: 0, maxWidth: "100%" }}>{field}</span>
           {children}
         </span>
       </div>
-      {caption}
     </div>
   );
 }
@@ -147,7 +149,7 @@ const Line = ({ warn, children }) => (
   <span role="status" style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: warn ? "var(--tasty-accent-warning-raised)" : "var(--tasty-number-field-note-fg)", maxWidth: "var(--tasty-measure-md)", overflowWrap: "anywhere" }}>{children}</span>
 );
 
-// The settings warning callout (Terminal › TUI, Webhook): tint-warning wash and edge, alertTriangle, text-secondary.
+// A conditional settings warning: drawn only while another Tasty has a budget, so it stays in place. tint-warning wash and edge, alertTriangle, text-secondary.
 function BudgetWarn({ children }) {
   const { Icon } = DSA;
   return (
@@ -164,7 +166,6 @@ function BudgetWarn({ children }) {
 // averages: { claude: { cpu, memory } | null, codex: … }, a missing axis or null kind = No measurements yet.
 // otherInstance: another Tasty on this machine runs with a budget set.
 function BudgetSubtab({ lang = "en", values, texts, focusKey, measured = { cores: "16", memory: "62.7 GiB" }, averages = {}, otherInstance = false, width, onDraft }) {
-  const { Icon } = DSA;
   const [vals, setVals] = useDraft("misc.budget", () => Object.assign({}, BUDGET_DEFAULTS, values));
   const [txt, setTxt] = React.useState(() => Object.assign({}, texts));
   const textOf = (k) => (txt[k] !== undefined ? txt[k] : vals[k]);
@@ -175,12 +176,12 @@ function BudgetSubtab({ lang = "en", values, texts, focusKey, measured = { cores
     setTxt((s) => { const n = Object.assign({}, s); delete n[k]; return n; });
   };
   // one row: the field line (what the row rule measures), then the read-only line and the range / warning lines
-  const fieldRow = (k, ax, rowLabel, label, emptyWord, zeroWarn, under, caption) => {
+  const fieldRow = (k, ax, rowLabel, label, emptyWord, zeroWarn, under, hint) => {
     const t = textOf(k);
     const p = String(t).trim() === "" ? null : ax.parse(t);
     const over = !!p && ax.over(p);
     return (
-      <BRow key={k} label={rowLabel} caption={caption}
+      <BRow key={k} label={rowLabel} hint={hint}
         field={<BField text={t} label={label} invalid={over} focused={focusKey === k} after={String(t).trim() === "" ? emptyWord : null}
           onChange={(x) => setTxt((s) => Object.assign({}, s, { [k]: x }))} onCommit={() => commit(k, ax)} />}>
         {under}
@@ -199,10 +200,7 @@ function BudgetSubtab({ lang = "en", values, texts, focusKey, measured = { cores
   return (
     <div lang={lang} data-settings-page="budget" style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xl)", width: width || "100%", maxWidth: "var(--tasty-settings-content-max-width)", minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-settings-apply-note-gap)", maxWidth: "var(--tasty-measure-md)" }}>
-          <span style={{ display: "inline-flex", flex: "none", height: "calc(var(--tasty-font-size-caption) * var(--tasty-line-height-ui))", alignItems: "center", color: "var(--tasty-settings-apply-note-glyph)" }}><Icon name="info" size="var(--tasty-icon-size-sm)" /></span>
-          <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-settings-apply-note-fg)", textWrap: "pretty" }}>{bc("settings.budget.lower_note", lang)}</p>
-        </div>
+        <SettingsNote>{bc("settings.budget.lower_note", lang)}</SettingsNote>
         {otherInstance && <BudgetWarn>{bc("settings.budget.other_instance", lang)}</BudgetWarn>}
       </div>
       <section aria-label={bc("settings.budget.machine_section", lang)} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minWidth: 0 }}>
@@ -211,13 +209,13 @@ function BudgetSubtab({ lang = "en", values, texts, focusKey, measured = { cores
           <React.Fragment key={r.k}>{i > 0 && sep}
             {fieldRow(r.k, r.ax, r.label, r.label, noLimit, true,
               <Measured lead={bc("settings.budget.measured", lang)} value={r.m} none={r.m ? null : bc("settings.budget.unmeasurable", lang)} />,
-              <p style={cap}>{r.desc}</p>)}
+              r.desc)}
           </React.Fragment>
         ))}
       </section>
       <section aria-label={bc("settings.budget.sessions_section", lang)} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minWidth: 0 }}>
         <div style={head}>{bc("settings.budget.sessions_section", lang)}</div>
-        <p style={cap}>{bc("settings.budget.sessions_desc", lang)} {bc("settings.budget.sessions_apply", lang)}</p>
+        <SettingsNote>{bc("settings.budget.sessions_desc", lang)} {bc("settings.budget.sessions_apply", lang)}</SettingsNote>
         {SESSIONS.map((ses, si) => (
           <React.Fragment key={ses.id}>{si > 0 && sep}
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)", minWidth: 0 }}>

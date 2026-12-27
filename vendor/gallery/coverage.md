@@ -62,6 +62,7 @@ On 2026-11-05, 4 contracts and 5 locations lacked a gallery specimen, and each g
 | Toast | `components#feedback` | Toast | 4 | rest | `crust`, `mantle`, `base`, `term` | demo and states |
 | Tooltip | `components#helphint` | Tooltip | 5 | rest | `crust`, `mantle`, `base`, `raised`, `term` | demo and states |
 | HelpHint | `components#helphint` | HelpHint | 4 | rest | `crust`, `mantle`, `base`, `raised` | demo and states |
+| HelpHint.warning | `components#helphint` | HelpHint | 4 | rest | `crust`, `mantle`, `base`, `raised` | demo and states |
 | Banner | `overlays-banners#banner` | gallery part | 4 | rest | `crust`, `mantle`, `base`, `term` | demo and states |
 | StatusDot | `components#feedback` | StatusDot | 5 | rest | `crust`, `mantle`, `base`, `raised`, `active` | demo and states |
 | Spinner | `components#feedback` | Spinner | 4 | rest | `crust`, `mantle`, `base`, `raised` | demo and states |

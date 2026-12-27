@@ -92,7 +92,7 @@ export const PART_MAP = {
     "rail.agent": { sel: '[data-part="accent.agent"]', prop: "borderLeftColor" },
   },
   Tooltip: { text: { sel: ".tasty-tooltip__bubble" }, edge: { sel: ".tasty-tooltip__bubble" } },
-  HelpHint: { glyph: { sel: ".tasty-help-hint__glyph", prop: "svg" } },
+  HelpHint: { glyph: { sel: ".tasty-help-hint__glyph", prop: "svg" } }, "HelpHint.warning": { glyph: { sel: ".tasty-help-hint__glyph", prop: "svg" } },
   StatusDot: {
     idle: { sel: '[data-part="idle"] .tasty-statusdot__dot', prop: "backgroundColor" },
     success: { sel: '[data-part="success"] .tasty-statusdot__dot', prop: "backgroundColor" },

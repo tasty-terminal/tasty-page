@@ -437,6 +437,7 @@
   --tasty-help-hint-size:          var(--tasty-icon-size-sm);      /* 14 */
   --tasty-help-hint-color:         var(--tasty-text-muted);
   --tasty-help-hint-color-hover:   var(--tasty-text-secondary);
+  --tasty-help-hint-warning-color: var(--tasty-accent-warning-raised); /* tone="warning" (alertTriangle): a setting that brings a risk when it is on. Rest, hover and focus alike */
   --tasty-help-hint-gap:           var(--tasty-space-xs);          /* 4 from label */
 
   /* Banner — the 4th overlay family (after Modal / Popup / Toast).
@@ -987,7 +988,7 @@
   --tasty-settings-label-width:     var(--tasty-size-150); /* Settings Row label column (name the 150 the rows already used; font-override grid shares it) — 2026-10-06 */
   --tasty-settings-label-max-width: var(--tasty-size-240); /* 2026-10-08 (batch 8) — label column = the subtab's longest label, clamped to [settings-label-width 150, this]; longer labels wrap */
   --tasty-settings-label-gap:       var(--tasty-space-lg); /* 16 label column → control column */
-  --tasty-settings-row-caption-gap: var(--tasty-space-xs); /* 4 row → its own caption / callout directly under it */
+  --tasty-settings-row-caption-gap: var(--tasty-space-xs); /* 4 row → the line directly under it: a value example, a live value, a conditional line. A fixed description is the label's HelpHint */
   --tasty-settings-content-max-width: var(--tasty-size-620); /* content column cap — cards, tables and notice blocks all stop here */
   /* Dialogs › Collapse (gallery specimen layout, not app chrome) — the tooltip and copy views */
   --tasty-collapsed-popup-specimen-width:        var(--tasty-size-440); /* width of the tooltip views and the cap of the copy views */
@@ -1957,7 +1958,8 @@
   --tasty-explorer-props-perm-error-fg: var(--tasty-accent-danger-raised); /* 2026-11-05 ground-ink rules */
   --tasty-explorer-props-perm-locked-fg: var(--tasty-text-muted); /* "Only the owner can change permissions" under the value */
   --tasty-explorer-props-value-fg: var(--tasty-text-secondary); /* field value ink (names the literal the rows already used) */
-  /* 2026-10-21 — Settings › Terminal › Performance: when saved values apply (replaces the warning-yellow restart notice) */
+  /* The settings info note: an info glyph and a caption for what a whole page or section shares, before the rows it covers.
+     When saved values apply (Settings › Terminal › Performance) is one use of it */
   --tasty-settings-apply-note-fg: var(--tasty-text-secondary); /* on bg-panel — Mocha ≈ 8.0 · Latte ≈ 5.1 */
   --tasty-settings-apply-note-glyph: var(--tasty-text-muted); /* info glyph (non-text, ≥ 3:1) */
   --tasty-settings-apply-note-gap: var(--tasty-space-sm); /* glyph → text */

@@ -5,14 +5,15 @@ import { Tag } from "../../../components/core/Tag.jsx";
 import { HelpHint } from "../../../components/feedback/HelpHint.jsx";
 import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { InfoModalShell as Shell } from "./info_modal.jsx";
+import { SettingsNote } from "./settings_note.jsx";
 
 // macOS permissions — Settings › General › Permissions (L2, macOS builds only)
 // and the boot "Some permissions are not granted" info modal.
 // Designed 2026-09-28.
 //
 // Box boundaries for the implementer:
-//   pane:  content column (settings 620 cap) > status table [label | status | row action]
-//          > detection note > button row > request note (↔ requesting line)
+//   pane:  content column (settings 620 cap) > info note (what the states are) > status table [label | status | row action]
+//          > button row > request note (↔ requesting line)
 //   modal: InfoModalShell (info_modal.jsx) — title bar > body scroll area > button row
 
 
@@ -76,6 +77,7 @@ function MacPermissionsPane({ scenario = "none", debug = false }) {
   const requesting = scenario === "requesting";
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+      <SettingsNote>These states are a snapshot from startup, from opening this page, and from this window regaining focus. Nothing in Tasty is blocked by them; they only decide whether the startup notice appears.</SettingsNote>
       <div style={{ display: "flex", flexDirection: "column", borderTop: "var(--tasty-border-width) solid var(--tasty-border-default)" }}>
         <PermRow label="Full Disk Access" state={s.fda} sub={s.fdaSub}
           hint="macOS has no API to report Full Disk Access, so this state is inferred and can be wrong."
@@ -85,7 +87,6 @@ function MacPermissionsPane({ scenario = "none", debug = false }) {
           hint="Checking a folder would itself open a permission prompt, so Tasty does not check." />
         {debug && <PermRow label="Accessibility (key injection)" tag="debug" state={s.ax} />}
       </div>
-      <p style={mpNote}>These states are a snapshot from startup, from opening this page, and from this window regaining focus. Nothing in Tasty is blocked by them; they only decide whether the startup notice appears.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-sm)" }}>
         <Button variant="primary" disabled={requesting}>Request all permissions</Button>
       </div>

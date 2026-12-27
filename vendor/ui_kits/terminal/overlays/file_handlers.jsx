@@ -2,10 +2,12 @@ import React from "react";
 import { Button } from "../../../components/core/Button.jsx";
 import { Icon as FhIcon } from "../../../components/core/Icon.jsx";
 import { Tag } from "../../../components/core/Tag.jsx";
+import { HelpHint } from "../../../components/feedback/HelpHint.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { useDraft } from "./settings_draft.jsx";
+import { SettingsNote } from "./settings_note.jsx";
 import { pc, placementOptions } from "./file_handler_placement_copy.js";
 
 // Tasty UI kit — Settings › Handler › File Detectors · File Handlers (2026-10-20;
@@ -127,13 +129,14 @@ const fhHead = { fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-f
 const fhCardHead = { ...fhHead, color: "var(--tasty-file-handler-form-label-fg)" };
 const fhEll = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 
+// the page's info note, the origin legend under it, and the add button
 function FhIntro({ L, text, addLabel, onAdd, adding }) {
   const b = { color: "var(--tasty-text-secondary)", fontFamily: "var(--tasty-font-mono)" };
   return (
     <div style={{ display: "flex", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--tasty-space-md)" }}>
       <div style={{ flex: "1 1 var(--tasty-size-240)", minWidth: 0, maxWidth: "var(--tasty-measure-md)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)",
         fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)" }}>
-        <p style={{ margin: 0 }}>{text}</p>
+        <SettingsNote>{text}</SettingsNote>
         <ul style={{ margin: 0, paddingLeft: "var(--tasty-space-lg)", display: "flex", flexDirection: "column" }}>
           {L.bullets.map(([k, v]) => <li key={k}><b style={b}>{k}</b> — {v}</li>)}
         </ul>
@@ -143,12 +146,16 @@ function FhIntro({ L, text, addLabel, onAdd, adding }) {
   );
 }
 
-// one card row: label column (settings-label-width, wraps) · control column (control + ONE line: error > info > caption)
-function FhField({ label, children, caption, info, error }) {
+// one card row: label column (settings-label-width, wraps, the field's fixed rule in its HelpHint) · control column
+// (control + ONE line: error > info > caption). caption: only a line that follows what is typed or chosen
+// (Saved as, the System action, New workspace).
+function FhField({ label, hint, children, caption, info, error }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", flexWrap: "wrap", columnGap: "var(--tasty-settings-label-gap)", rowGap: "var(--tasty-space-xs)" }}>
-      <span style={{ flex: "none", width: "var(--tasty-settings-label-width)", minHeight: "var(--tasty-control-height)", display: "flex", alignItems: "center",
-        fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-file-handler-form-label-fg)", lineHeight: "var(--tasty-line-height-ui)" }}>{label}</span>
+      <span style={{ flex: "none", width: "var(--tasty-settings-label-width)", minHeight: "var(--tasty-control-height)", display: "flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)",
+        fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-file-handler-form-label-fg)", lineHeight: "var(--tasty-line-height-ui)" }}>
+        <span style={{ minWidth: 0 }}>{label}</span>{hint && <HelpHint label={hint} placement="bottom" />}
+      </span>
       <div style={{ flex: "1 1 var(--tasty-field-width-lg)", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
         {children}
         {error ? <FhLine kind="error">{error}</FhLine> : info ? <FhLine kind="info">{info}</FhLine>
@@ -360,10 +367,10 @@ function FileDetectorsPane({ lang = "en", empty = false, pending = false, unpatc
       <FhIntro L={L} text={L.detIntro} addLabel={L.addDet} adding={adding} onAdd={() => setAdding(true)} />
       {adding && (
         <FhCard L={L} title={L.newDet} addLabel={exists && !errId ? L.updDet : L.addDet} canAdd={!!id} onCancel={close} onAdd={commit} error={tried ? errRules : null}>
-          <FhField label={L.id} caption={L.detIdHint} info={info} error={tried ? errId : null}>
+          <FhField label={L.id} hint={L.detIdHint} info={info} error={tried ? errId : null}>
             <Input block mono ground="raised" placeholder="my-detector" value={d.id} invalid={!!(tried && errId)} onChange={set("id")} />
           </FhField>
-          <FhField label={L.ext} caption={L.extHint}>
+          <FhField label={L.ext} hint={L.extHint}>
             <Input block mono ground="raised" placeholder="md, mdx" value={d.ext} invalid={!!(tried && errRules)} onChange={set("ext")} />
           </FhField>
           <FhField label={L.glob}>
@@ -441,7 +448,7 @@ function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = f
               <Select block ground="raised" placeholder={L.pickDet} options={detOpts} value={d.det} onChange={set("det")} />
             </span>
           </FhField>
-          <FhField label={L.priority} caption={L.prioHint} error={tried ? errPrio : null}>
+          <FhField label={L.priority} hint={L.prioHint} error={tried ? errPrio : null}>
             <span style={{ display: "flex", width: "var(--tasty-file-handler-priority-width)" }}>
               <Input block mono ground="raised" placeholder="100" value={d.prio} invalid={!!(tried && errPrio)} onChange={set("prio")} />
             </span>
@@ -456,7 +463,7 @@ function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = f
               <FhField label={L.surface}>
                 <Input block mono ground="raised" placeholder="markdown_view" value={d.surface} onChange={set("surface")} />
               </FhField>
-              <FhField label={L.param} caption={L.paramHint}>
+              <FhField label={L.param} hint={L.paramHint}>
                 <Input block mono ground="raised" placeholder="file" value={d.param} onChange={set("param")} />
               </FhField>
               <FhField label={P.field_placement} caption={d.place === "new_workspace" ? P.placement_remote : null}>
@@ -491,4 +498,4 @@ function FileHandlersPane({ lang = "en", empty = false, pending = false, tie = f
   );
 }
 
-export { FileDetectorsPane, FileHandlersPane };
+export { FileDetectorsPane, FileHandlersPane, FH_COPY };

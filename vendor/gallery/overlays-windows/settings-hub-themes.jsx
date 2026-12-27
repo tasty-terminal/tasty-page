@@ -63,7 +63,7 @@ export function HubThemesSection() {
   return (
     <Section id="hub-themes" title="Settings · Appearance › Theme — themes on Tasty Hub">
       <Spec id="settings-hub-themes" title="Theme page with the Tasty Hub area"
-        when={<>Under the theme cards and their note, a rule and then <b>Themes on Tasty Hub</b>. It starts closed: the button that opens it and a short explanation. Opening the window contacts nothing; pressing the button does. Installing adds a card to the list above and <b>does not change the theme</b>: the card is where a theme is picked, and Save applies it. An installed theme stays when Settings is canceled.</>}>
+        when={<>Under the theme cards, a rule and then <b>Themes on Tasty Hub</b>. It starts closed: the button that opens it and a short explanation. Opening the window contacts nothing; pressing the button does. Installing adds a card to the list above and <b>does not change the theme</b>: the card is where a theme is picked, and Save applies it. An installed theme stays when Settings is canceled.</>}>
         <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", overflowX: "auto", justifyContent: "flex-start" }}>
           <SettingsWindow {...WINDOW} />
         </Stage>
@@ -86,13 +86,13 @@ export function HubThemesSection() {
         </Views>
         <Meta
           specs={[
-            ["place", "after the cards and their note · separator rule, margin-block space-xs, inside settings-row-gap 12 · then the area"],
+            ["preset note", "the info note under the Theme preset heading, before the cards (settings-apply-note-*)"], ["place", "after the cards · separator rule, margin-block space-xs, inside settings-row-gap 12 · then the area"],
             ["installed cards", "ThemeSwatch after the built-in ones, in install order, the same two-column grid · name on one line, ellipsis"],
             ["heading", "the settings section heading: micro 10, caps, font-label, text-muted · hub.themes.title"],
-            ["closed", "heading left and Button secondary sm with the search glyph right, on one line · intro under them (caption, text-muted, measure-md) · gap space-sm 8"],
+            ["closed", "heading left and Button secondary sm with the search glyph right, on one line · intro under them as an info note (settings-apply-note-*); the setup wizard keeps it a plain caption · gap space-sm 8"],
             ["open", "stays open until the window closes; there is no close control"],
           ]}
-          tokens={[{ tok: "--tasty-separator", use: "rules", color: "var(--tasty-separator)" }, { tok: "--tasty-text-muted", use: "heading, intro, details", color: "var(--tasty-text-muted)" }]} />
+          tokens={[{ tok: "--tasty-separator", use: "rules", color: "var(--tasty-separator)" }, { tok: "--tasty-text-muted", use: "heading, details, wizard intro", color: "var(--tasty-text-muted)" }]} />
         <Note>No new tokens and no new component. The area is one part, <code>HubThemes</code>, drawn here and in the setup wizard's Appearance step.</Note>
         <Dont>Don't open a window or a popup for the list, and don't load it before the button is pressed.</Dont>
       </Spec>

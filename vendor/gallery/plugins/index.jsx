@@ -1,4 +1,5 @@
 import React from "react";
+import { SettingsNote } from "../../ui_kits/terminal/overlays/settings_note.jsx";
 import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
 import { Icon as PIcon, IconButton, Button, Input, AutoComplete, MenuItem, Switch, Kbd, Spinner, Checkbox, Select, Tag } from "../../components/index.js";
@@ -583,11 +584,11 @@ function HtmlSettings() {
     <div style={{ width: 320, display: "flex", flexDirection: "column", gap: 8, padding: 14,
       background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
       <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>HTML viewer</div>
+      <SettingsNote>Page pixels are drawn by the OS WebView — these settings configure it; tasty doesn't theme the content.</SettingsNote>
       <Row label="Default zoom"><div style={{ display: "flex", alignItems: "center", gap: 4 }}><Input style={{ width: "var(--tasty-field-width-xs)" }} defaultValue="100" /><span style={{ fontSize: 12, color: "var(--tasty-text-muted)" }}>%</span></div></Row>
       <Row label="Color scheme"><Select options={["follow", "light", "dark"]} style={{ width: 160 }} /></Row>
       <Row label="Allow remote content"><Switch /></Row>
       <Row label="Sandbox scripts"><Switch defaultChecked /></Row>
-      <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.5 }}>Page pixels are drawn by the OS WebView — these settings configure it; tasty doesn't theme the content.</div>
     </div>
   );
 }
@@ -1259,7 +1260,7 @@ function Page() {
             <HtmlSettings />
           </Stage>
           <Meta
-            specs={[["pattern", "plugin settings page (label + control rows)"], ["default zoom", "number + % suffix"], ["color scheme", "select · follow / light / dark"], ["allow remote", "switch (off default)"], ["sandbox scripts", "switch (on default)"]]}
+            specs={[["pattern", "plugin settings page (label + control rows)"], ["page note", "info note under the heading (settings-apply-note-*)"], ["default zoom", "number + % suffix"], ["color scheme", "select · follow / light / dark"], ["allow remote", "switch (off default)"], ["sandbox scripts", "switch (on default)"]]}
             tokens={[{ tok: "--tasty-select-bg", use: "scheme select", color: "var(--tasty-select-bg)" }, { tok: "--tasty-switch-track-bg-on", use: "enabled toggle", color: "var(--tasty-switch-track-bg-on)" }, { tok: "--tasty-input-bg", use: "zoom field", color: "var(--tasty-input-bg)" }]} />
           <Note>Reuses the existing plugin-settings row vocabulary (switch 28×16 · select · number) — no bespoke controls. Toolbar / address bar / find-in-page / retry stay <b>open decisions</b> (not in this pass).</Note>
         </Spec>

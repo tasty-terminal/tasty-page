@@ -3470,6 +3470,10 @@
       "$type": "color",
       "$value": "{semantic.text-secondary}"
     },
+    "help-hint-warning-color": {
+      "$type": "color",
+      "$value": "{semantic.accent-warning-raised}"
+    },
     "help-hint-gap": {
       "$type": "dimension",
       "$value": "{semantic.space-xs}"

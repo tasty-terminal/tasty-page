@@ -14,7 +14,8 @@ import { Button, CenterState, Icon } from "../../../components/index.js";
 import { sh } from "./settings_hub_copy.js";
 import { ss } from "./settings_share_copy.js";
 import { useSettled } from "./settings_draft.jsx";
-import { BODY, BUSY_DELAY_MS, BusyDelay, CAPTION, Col, Line, MONO, MUTED, Notice, RULE, SHARE_SECTIONS, SectionPicker, SectionRow, SelectAll, SharePage, SharePicker, ShareScreen, UnsavedPopup, WindowLayer, Working, counted, listed, sectionNames } from "./settings_share_parts.jsx";
+import { SettingsNote } from "./settings_note.jsx";
+import { BODY, BUSY_DELAY_MS, BusyDelay, Col, Line, MONO, MUTED, Notice, RULE, SHARE_SECTIONS, SectionPicker, SectionRow, SelectAll, SharePage, SharePicker, ShareScreen, UnsavedPopup, WindowLayer, Working, counted, listed, sectionNames } from "./settings_share_parts.jsx";
 
 export const SHARE_FILE = "tasty-settings-2026-12-23.toml";
 const WAIT_MS = 700;
@@ -85,21 +86,23 @@ export function ShareHome({ lang = "en", results = [], reading = false, onClose,
   return (
     <SharePage lang={lang}>
       {results.map((r, i) => <ResultNotice key={i} lang={lang} result={r} onClose={onClose} />)}
-      <p style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{ss("intro", lang)}</p>
+      <Col>
+        <SettingsNote>{ss("intro", lang)}</SettingsNote>
+        <SettingsNote>{ss("not_included", lang)}</SettingsNote>
+      </Col>
       <div style={{ borderTop: RULE }}>
         <ActionRow glyph="download" title={ss("export_title", lang)} desc={ss("export_desc", lang)}
           action={<Button variant="secondary" size="sm" data-share-action="export" onClick={onExport}>{ss("export_button", lang)}</Button>} />
         <ActionRow glyph="file" title={ss("import_title", lang)} desc={ss("import_desc", lang)}
           action={<Line>{reading && <Working>{ss("reading", lang)}</Working>}<Button variant="secondary" size="sm" data-share-action="import" onClick={onImport}>{ss("import_button", lang)}</Button></Line>} />
       </div>
-      <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-xl)" }}>{ss("not_included", lang)}</p>
     </SharePage>
   );
 }
 export function KbShareEntry({ lang = "en", onExport, onOpen }) {
   return (
     <SharePage lang={lang}>
-      <p style={{ ...BODY, color: "var(--tasty-text-secondary)" }}>{ss("kb_intro", lang)}</p>
+      <SettingsNote>{ss("kb_intro", lang)}</SettingsNote>
       <div style={{ borderTop: RULE }}>
         <ActionRow glyph="download" title={ss("kb_export_title", lang)} desc={ss("kb_export_desc", lang)} action={<Button variant="secondary" size="sm" onClick={onExport}>{ss("kb_export_button", lang)}</Button>} />
         <ActionRow glyph="file" title={ss("kb_import_title", lang)} desc={ss("kb_import_desc", lang)} action={<Button variant="secondary" size="sm" onClick={onOpen}>{ss("kb_import_button", lang)}</Button>} />
@@ -130,7 +133,7 @@ export function ExportScreen({ lang = "en", selected = SHARE_SECTIONS, onSelecte
       {phase === "unsure" && (
         <Notice tone="warning" title={ss("export_unsure", lang)} path={path} actions={<Button variant="secondary" size="sm" disabled={none} title={why} onClick={onRetry}>{ss("try_again", lang)}</Button>}>{ss("export_unsure_desc", lang)}</Notice>
       )}
-      <p style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}>{ss("plain_note", lang)}</p>
+      <SettingsNote>{ss("plain_note", lang)}</SettingsNote>
       <SectionPicker lang={lang} selected={selected} onSelected={onSelected} disabled={writing} />
       {none && <p role="status" style={MUTED}>{ss("none_selected", lang)}</p>}
     </ShareScreen>
@@ -201,10 +204,8 @@ export function ImportScreen({ lang = "en", title, source = SHARE_FILE, here = "
       {notice}
       {updated?.length > 0 && <Notice tone="warning" title={ss("list_updated", lang)}>{ss("list_updated_desc", lang, sectionNames(updated, lang))}</Notice>}
       {phase === "failed" && <Notice title={ss("import_failed", lang)} detail={FROM_SYSTEM.includes(cause) ? osError : undefined} actions={<Button variant="secondary" size="sm" disabled={!picked.length} title={picked.length ? undefined : ss("none_selected", lang)} onClick={onImport}>{ss("try_again", lang)}</Button>}>{importCause(cause, lang, cause === "themes" ? THEME_FOLDER : file)}</Notice>}
-      <Col gap="var(--tasty-space-xs)">
-        <span title={source} style={{ ...BODY, color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{source}</span>
-        {ids.length > 0 && <p style={{ ...CAPTION, color: "var(--tasty-text-secondary)" }}>{ss("overwrite_note", lang)}</p>}
-      </Col>
+      {ids.length > 0 && <SettingsNote>{ss("overwrite_note", lang)}</SettingsNote>}
+      <span title={source} style={{ ...BODY, color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{source}</span>
       {ids.length === 0 && <CenterState natural glyph="file" title={ss("nothing_title", lang)} sub={ss("nothing_desc", lang)} />}
       {ids.length > 0 && (
         <Col gap="0">

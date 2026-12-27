@@ -1,5 +1,6 @@
 import React from "react";
 import { Button } from "../../../components/core/Button.jsx";
+import { HelpHint } from "../../../components/feedback/HelpHint.jsx";
 import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
@@ -716,14 +717,12 @@ function ChildGraphSettings({ lang = "en", checked = false }) {
   const c = { label: gt("settings.child_graph.show_full_tree", lang), desc: gt("settings.child_graph.show_full_tree_desc", lang) };
   const [on, setOn] = useDraft("misc.childGraph.showFullTree", checked);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" }}>
-        <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)",
-          lineHeight: "var(--tasty-line-height-ui)" }}>{c.label}</span>
-        <Switch checked={on} onChange={(e) => setOn(e.target.checked)} />
-      </div>
-      <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)",
-        maxWidth: "var(--tasty-measure-md)", textWrap: "pretty" }}>{c.desc}</p>
+    <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" }}>
+      <span style={{ width: "var(--tasty-settings-label-width)", flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)", fontSize: "var(--tasty-font-size-body)",
+        color: "var(--tasty-text-secondary)", lineHeight: "var(--tasty-line-height-ui)" }}>
+        <span style={{ minWidth: 0 }}>{c.label}</span><HelpHint label={c.desc} placement="bottom" />
+      </span>
+      <Switch checked={on} onChange={(e) => setOn(e.target.checked)} />
     </div>
   );
 }

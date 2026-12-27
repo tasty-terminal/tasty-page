@@ -1,6 +1,8 @@
 import React from "react";
 import { Input } from "../../components/index.js";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
+import { LABEL_COL_MIN, LABEL_COL_HINT } from "../../ui_kits/terminal/overlays/settings_label_col.js";
+import { HelpLabel } from "./settings-help.jsx";
 
 // Tasty Gallery — Settings › General › Remote attach › Attach connections. Two rows on the shared SettingsRow and the
 // shared settings number field: no clamp while typing, Enter or leaving the field commits and clamps, a
@@ -40,6 +42,9 @@ const ATTACH_COPY = {
   },
 };
 
+// both rows share one label column: en "Keep reconnecting for" fits 150 only without its HelpHint, ko and ja fit with it
+const labelCol = (lang) => (lang === "en" ? LABEL_COL_HINT : LABEL_COL_MIN);
+
 // text: the field's typed text on mount, for a specimen that shows an uncommitted entry.
 // reconnectText / reconnectFocused: the same for the second row.
 function AttachConnectionsSection({ lang = "en", text = String(DEFAULT), focused = false, reconnectText = String(RECONNECT.def), reconnectFocused = false, stacked = false }) {
@@ -47,15 +52,16 @@ function AttachConnectionsSection({ lang = "en", text = String(DEFAULT), focused
   return (
     <section aria-label={L.section} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minWidth: 0 }}>
       <div lang={lang} style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{L.section}</div>
-      <NumberRow lang={lang} label={L.label} caption={L.caption} range={L.range} min={MIN} max={MAX} def={DEFAULT} text={text} focused={focused} stacked={stacked} />
-      <NumberRow lang={lang} label={rt("settings.remote_attach.reconnect_window", lang)} caption={rt("settings.remote_attach.reconnect_window_desc", lang)} range={L.range}
+      <NumberRow lang={lang} label={L.label} hint={L.caption} range={L.range} min={MIN} max={MAX} def={DEFAULT} text={text} focused={focused} stacked={stacked} />
+      <NumberRow lang={lang} label={rt("settings.remote_attach.reconnect_window", lang)} hint={rt("settings.remote_attach.reconnect_window_desc", lang)} range={L.range}
         min={RECONNECT.min} max={RECONNECT.max} def={RECONNECT.def} text={reconnectText} focused={reconnectFocused} stacked={stacked} />
     </section>
   );
 }
 
-function NumberRow({ lang, label, caption, range, min: MIN, max: MAX, def: DEFAULT, text: initial, focused, stacked }) {
-  const L = { label, caption, range };
+// hint: the row's description, in the HelpHint after the label. The range line stays under the field.
+function NumberRow({ lang, label, hint, range, min: MIN, max: MAX, def: DEFAULT, text: initial, focused, stacked }) {
+  const L = { label, range };
   const [committed, setCommitted] = React.useState(DEFAULT);
   const [text, setText] = React.useState(initial);
   const parsed = /^\s*-?\d+\s*$/.test(text) ? parseInt(text, 10) : null;
@@ -68,9 +74,8 @@ function NumberRow({ lang, label, caption, range, min: MIN, max: MAX, def: DEFAU
   };
   const chars = Math.max(text.length, 1) + 1;
   return (
-      <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", minWidth: 0 }}>
-        <div style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start", gap: stacked ? "var(--tasty-settings-row-stack-gap)" : "var(--tasty-settings-label-gap)", minWidth: 0 }}>
-          <span style={{ flex: "none", width: stacked ? "auto" : "var(--tasty-settings-label-width)", minHeight: stacked ? 0 : "var(--tasty-settings-row-min-height)", display: "flex", alignItems: "center", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{L.label}</span>
+        <div lang={lang} style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start", gap: stacked ? "var(--tasty-settings-row-stack-gap)" : "var(--tasty-settings-label-gap)", minWidth: 0 }}>
+          <HelpLabel label={L.label} hint={hint} style={{ flex: "none", width: stacked ? "auto" : labelCol(lang), minHeight: stacked ? 0 : "var(--tasty-settings-row-min-height)" }} />
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
             <span style={{ display: "flex", alignItems: "center", gap: "var(--tasty-number-field-unit-gap)", minHeight: "var(--tasty-settings-row-min-height)", minWidth: 0 }}>
               <span style={{ display: "inline-flex", flex: "none", maxWidth: "100%", width: "max(var(--tasty-number-field-min-width), calc(" + chars + "ch + 2 * var(--tasty-input-padding-x) + 2 * var(--tasty-border-width)))" }}>
@@ -82,8 +87,6 @@ function NumberRow({ lang, label, caption, range, min: MIN, max: MAX, def: DEFAU
             {out && <span role="status" style={{ fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-accent-danger-raised)", maxWidth: "var(--tasty-measure-md)", overflowWrap: "anywhere" }}>{L.range(MIN, MAX, clamp(parsed))}</span>}
           </span>
         </div>
-        <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-measure-md)", textWrap: "pretty", overflowWrap: "anywhere" }}>{L.caption}</p>
-      </div>
   );
 }
 

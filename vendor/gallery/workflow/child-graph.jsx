@@ -1,4 +1,5 @@
 import React from "react";
+import { HelpViews } from "../parts/settings-help.jsx";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
 import { focusViews } from "../parts/surface-focus-views.jsx";
@@ -740,7 +741,8 @@ export function ChildGraphSection() {
             </div>
           ))}
         </Stage>
-        <Meta specs={[["L2", "Misc · Scripts → Task pipeline → Anomaly detection → Child graph"], ["row", "Switch · settings label column 150 · gap 16 · min-height 32"], ["caption", "11 muted · measure-md · under the row"], ["default", "off"], ["keys", "settings.misc.subtab.child_graph · settings.child_graph.show_full_tree · _desc"]]}
+        <HelpViews views={GRAPH_LANGS.map((l) => ({ name: "child-graph-full-tree", lang: l, label: gt("settings.child_graph.show_full_tree", l), hint: gt("settings.child_graph.show_full_tree_desc", l) }))} />
+        <Meta specs={[["L2", "Misc · Scripts → Task pipeline → Anomaly detection → Child graph"], ["row", "Switch · settings label column 150 · gap 16 · min-height 32"], ["description", "HelpHint after the label"], ["default", "off"], ["keys", "settings.misc.subtab.child_graph · settings.child_graph.show_full_tree · _desc"]]}
           tokens={[{ tok: "--tasty-settings-label-width", use: "150" }, { tok: "--tasty-settings-row-min-height", use: "row" }]} />
       </Spec>
 

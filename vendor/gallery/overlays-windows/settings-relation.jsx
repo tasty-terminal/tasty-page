@@ -1,5 +1,5 @@
 import React from "react";
-import { Select, Switch, Button, Icon, Tag, NotificationItem } from "../../components/index.js";
+import { Select, Switch, Button, Icon, Tag, NotificationItem, HelpHint, Tooltip } from "../../components/index.js";
 import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 import { relationCopy as rc } from "../../ui_kits/terminal/overlays/settings_relation_copy.js";
@@ -18,15 +18,17 @@ import { SettingsL1Band, SettingsL2Sidebar } from "../../ui_kits/terminal/overla
 const noop = () => {};
 const opt = (value, label) => ({ value, label });
 
-// Example pages. codex: the codex plugin's three settings with their en labels; its rules and sentences are
-// examples, not the plugin's. sync-tool: a gallery-only plugin for a toggle that a select requires.
+// Example pages. codex: the codex plugin's three settings with their en labels; its rules, sentences
+// and description are examples, not the plugin's. sync-tool: a gallery-only plugin for a toggle that a select requires.
+// description: what the plugin declares to explain an item, any kind of item; an item without one has no HelpHint.
+// labelCol counts the HelpHint and its gap.
 const CODEX = {
   name: "codex",
   id: "com.tasty.codex",
   labelCol: "var(--tasty-settings-label-max-width)",
   items: [
     { key: "approval", kind: "select", label: "Default approval policy", options: [opt("inherit", "Codex setting (no -a)"), opt("on_request", "On request (model decides)"), opt("never", "Never (no approval prompts)")] },
-    { key: "sandbox", kind: "select", label: "Default sandbox mode", options: [opt("inherit", "Inherit (codex default)"), opt("read_only", "Read-only"), opt("workspace_write", "Workspace write"), opt("danger_full_access", "Danger: full access")] },
+    { key: "sandbox", kind: "select", label: "Default sandbox mode", description: "What codex can read and change.", options: [opt("inherit", "Inherit (codex default)"), opt("read_only", "Read-only"), opt("workspace_write", "Workspace write"), opt("danger_full_access", "Danger: full access")] },
     { key: "bypass", kind: "toggle", label: "Skip approvals and the sandbox (--dangerously-bypass-approvals-and-sandbox)" },
   ],
   rules: [
@@ -74,14 +76,21 @@ function brokenItems(page, values, outside = {}) {
 
 const lineStyle = { fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", maxWidth: "var(--tasty-measure-md)", overflowWrap: "anywhere" };
 
+// The HelpHint after a label. open: its bubble forced open, as HelpHint renders it on hover.
+const rowHint = (text, open) => (open
+  ? <Tooltip open placement="bottom" content={text} className="tasty-help-hint"><HelpHint /></Tooltip>
+  : <HelpHint label={text} placement="bottom" />);
+
 // One plugin settings row. lines: the rule sentences under the control (accent-danger-raised), then the outside line.
-function RelationRow({ item, value, lines = [], outside = false, lang = "en", labelCol }) {
+function RelationRow({ item, value, lines = [], outside = false, lang = "en", labelCol, hintOpen = false }) {
   const control = item.kind === "select"
     ? <span style={{ display: "inline-flex", width: "var(--tasty-field-width-lg)", maxWidth: "100%" }}><Select block options={item.options} value={value} onChange={noop} aria-label={item.label} aria-invalid={lines.length > 0 || undefined} data-relation-key={item.key} /></span>
     : <Switch checked={value} onChange={noop} aria-label={item.label} aria-invalid={lines.length > 0 || undefined} data-relation-key={item.key} />;
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-settings-label-gap)", minWidth: 0 }}>
-      <span style={{ flex: "none", width: labelCol, minHeight: "var(--tasty-settings-row-min-height)", display: "flex", alignItems: "center", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{item.label}</span>
+      <span style={{ flex: "none", width: labelCol, minHeight: "var(--tasty-settings-row-min-height)", display: "flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>
+        {item.description ? <><span style={{ minWidth: 0 }}>{item.label}</span>{rowHint(item.description, hintOpen)}</> : item.label}
+      </span>
       <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-settings-row-caption-gap)", minWidth: 0, flex: 1 }}>
         <span style={{ display: "flex", alignItems: "center", minHeight: "var(--tasty-settings-row-min-height)", maxWidth: "100%" }}>{control}</span>
         {lines.map((m, i) => <span key={i} role="status" style={{ ...lineStyle, color: "var(--tasty-accent-danger-raised)" }}>{m}</span>)}
@@ -111,6 +120,20 @@ function Frame({ theme, label, children }) {
     <div data-theme={theme} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, maxWidth: "100%", background: "var(--tasty-bg-app)" }}>
       <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-size-620)" }}>{label}</span>
       <div inert="" style={{ width: "var(--tasty-size-620)", maxWidth: "100%", boxSizing: "border-box", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>{children}</div>
+    </div>
+  );
+}
+
+// One row that has a declared description and breaks a rule, with the HelpHint bubble open: the description in the
+// bubble, the rule line under the control. Fixed width, so the stage scrolls when narrow; room under the row for the bubble.
+function HintOpenFrame({ theme, label, page, values, itemKey }) {
+  const item = page.items.find((it) => it.key === itemKey);
+  return (
+    <div data-theme={theme} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", background: "var(--tasty-bg-app)" }}>
+      <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-size-620)" }}>{label}</span>
+      <div inert="" data-view={"help-relation-" + itemKey + "-" + theme} style={{ width: "var(--tasty-size-620)", boxSizing: "border-box", padding: "var(--tasty-space-lg) var(--tasty-space-lg) var(--tasty-size-48)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
+        <RelationRow item={item} value={values[itemKey]} lines={brokenBy(page, values, itemKey)} labelCol={page.labelCol} hintOpen />
+      </div>
     </div>
   );
 }
@@ -222,7 +245,7 @@ const stageStyle = { padding: "var(--tasty-space-lg)", background: "var(--tasty-
 function RelationRowsSpec() {
   return (
     <Spec id="plugin-settings-rules-rows" title="Plugin settings rules — a row that breaks a rule"
-      when={<>A plugin can declare rules between the items of one settings page: when the condition items hold their values, each require item must hold its value. A <b>require item</b> that breaks a rule shows the plugin's sentence for that rule in <b>one line under its row</b>, in the control column, the same line a numeric field draws for its range and the Font family row for a rejected family. The <b>Select trigger and the Switch stay as they are</b>: Select, like SearchableSelect, has no invalid state, and a switch has no edge to color. The line shows as soon as the window holds the value: right after an edit, while the control still has focus, and on open for a value saved that way. The <b>condition items get no mark</b>; changing either side clears the line. One rule with two require items puts its sentence under each. An item that breaks two rules shows both sentences, one line each, in the order the page declares its rules. The sentences are the plugin's text and are drawn here as examples.</>}>
+      when={<>A plugin can declare rules between the items of one settings page: when the condition items hold their values, each require item must hold its value. A <b>require item</b> that breaks a rule shows the plugin's sentence for that rule in <b>one line under its row</b>, in the control column, the same line a numeric field draws for its range and the Font family row for a rejected family. The <b>Select trigger and the Switch stay as they are</b>: Select, like SearchableSelect, has no invalid state, and a switch has no edge to color. The line shows as soon as the window holds the value: right after an edit, while the control still has focus, and on open for a value saved that way. The <b>condition items get no mark</b>; changing either side clears the line. One rule with two require items puts its sentence under each. An item that breaks two rules shows both sentences, one line each, in the order the page declares its rules. The sentences are the plugin's text and are drawn here as examples. A <b>description</b> the plugin declares for an item is the HelpHint after its label, whatever the item's kind; the rule line does not replace it.</>}>
       <Stage variant="solo" style={stageStyle}>
         {THEMES.map(([l, t]) => <Frame key={"sel" + l} theme={t} label={l + " · select row breaks a rule · skip on, approval policy not the Codex default"}><PluginPage page={CODEX} values={{ ...OK_CODEX, bypass: true, approval: "on_request" }} /></Frame>)}
         {THEMES.map(([l, t]) => <Frame key={"tog" + l} theme={t} label={l + " · toggle row breaks a rule · Sync mode Live, Watch files off"}><PluginPage page={SYNC} values={BAD_SYNC} /></Frame>)}
@@ -230,9 +253,10 @@ function RelationRowsSpec() {
         {THEMES.map(([l, t]) => <Frame key={"both" + l} theme={t} label={l + " · one item breaks two rules · both sentences, in declared rule order"}><PluginPage page={CODEX} values={{ approval: "never", sandbox: "danger_full_access", bypass: true }} /></Frame>)}
         {THEMES.map(([l, t]) => <Frame key={"open" + l} theme={t} label={l + " · window just opened on values saved this way, nothing edited · the lines show at once"}><PluginPage page={SYNC} values={BAD_SYNC} /></Frame>)}
         {THEMES.map(([l, t]) => <Frame key={"fixed" + l} theme={t} label={l + " · condition changed back · no line"}><PluginPage page={CODEX} values={{ ...BAD_CODEX, bypass: false }} /></Frame>)}
+        <HintOpenFrame theme="mocha" label="Mocha · the item declares a description and breaks a rule · HelpHint open, rule line under the control" page={CODEX} values={BAD_CODEX} itemKey="sandbox" />
       </Stage>
       <Meta
-        specs={[["applies to", "a require item of a broken rule, on a plugin settings page · select, toggle and number rows"], ["control", "unchanged: Select trigger and Switch keep every state they have · a number row keeps its own invalid edge and range line for its range"], ["line", "the rule's sentence from the plugin · caption · accent-danger-raised · measure-md · in the control column"], ["control → line", "settings-row-caption-gap · line → line the same"], ["several rules broken", "one line per rule, declared rule order"], ["one rule, several require items", "the sentence under each item that breaks it"], ["condition items", "no mark"], ["when", "whenever the window holds the value: after each edit, with or without focus, and on open"], ["number row", "its range line first, then the rule lines"], ["host copy", "none: the sentences are the plugin's"]]}
+        specs={[["applies to", "a require item of a broken rule, on a plugin settings page · select, toggle and number rows"], ["control", "unchanged: Select trigger and Switch keep every state they have · a number row keeps its own invalid edge and range line for its range"], ["line", "the rule's sentence from the plugin · caption · accent-danger-raised · measure-md · in the control column"], ["control → line", "settings-row-caption-gap · line → line the same"], ["several rules broken", "one line per rule, declared rule order"], ["one rule, several require items", "the sentence under each item that breaks it"], ["condition items", "no mark"], ["when", "whenever the window holds the value: after each edit, with or without focus, and on open"], ["number row", "its range line first, then the rule lines"], ["description", "an item's declared description is the HelpHint after its label; a rule line is not a description and stays under the control"], ["host copy", "none: the sentences are the plugin's"]]}
         tokens={[{ tok: "--tasty-accent-danger-raised", use: "rule line", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-settings-row-caption-gap", use: "control → line" }, { tok: "--tasty-measure-md", use: "line width" }]} />
       <Note><b>Why no invalid edge.</b> The value in the control is a real option the user may want; what is wrong is the pair. Settings already says “this row has a problem” with one line under the control and nothing else (Font family, rejected), and the line names what to change, which an edge cannot. A switch has no edge to color, so select and toggle rows read the same. No token or component state was added.</Note>
       <Dont><b>Don't</b> wait for Save or for focus to leave before showing the line, don't mark the condition item, and don't reword or merge the plugin's sentences.</Dont>

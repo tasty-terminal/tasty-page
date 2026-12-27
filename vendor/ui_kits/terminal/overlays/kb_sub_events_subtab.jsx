@@ -2,6 +2,7 @@ import React from "react";
 import { Select } from "../../../components/forms/Select.jsx";
 import { KeyRecorder } from "../../../components/forms/KeyRecorder.jsx";
 import { useDraft } from "./settings_draft.jsx";
+import { SettingsNote } from "./settings_note.jsx";
 import { bindingKeycap } from "./shared.jsx";
 import { KbpRecordSlots } from "./kb_plugins_subtab.jsx";
 import { subEventCopy, keyRecorderLabels } from "./sub_event_copy.js";
@@ -21,8 +22,8 @@ import { subEventCopy, keyRecorderLabels } from "./sub_event_copy.js";
 //     · gap 8 · action Select (kb-plugin-mode-width 160): Send a key | Next tab | Previous tab
 //     · gap 8 · the key to send (KeyRecorder, height 28), only while the action is Send a key ]
 // The line wraps as one flow, the next line starting at the shortcut slots' x. The key field is left out, not drawn
-// off, for Next tab and Previous tab: they send nothing, so there is nothing to show. One intro line sits above the
-// rows (subEventCopy intro, the settings caption style).
+// off, for Next tab and Previous tab: they send nothing, so there is nothing to show. The page's info note sits
+// above the rows (subEventCopy intro, SettingsNote).
 // One record at a time: while a shortcut slot or a key field records, every other record slot and key field is
 // disabled (the record slot's enabled=false). Edits go to the window's draft (useDraft): they survive a subtab change,
 // Save keeps them, Cancel and closing drop them.
@@ -64,7 +65,7 @@ const S = {
     minHeight: "var(--tasty-kb-plugin-row-min-height)" },
   // a saved key that does not parse: the Plugins subtab's error caption, as the line's last item
   error: { flexBasis: "100%", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-kb-plugin-error-fg)" },
-  intro: { margin: "0 0 var(--tasty-space-sm)", fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)" },
+  intro: { marginBottom: "var(--tasty-space-sm)" },
 };
 
 // recording: "n:keys" or "n:send" — the record that waits (gallery frames freeze one); the others draw disabled.
@@ -76,7 +77,7 @@ function KbSubEventsSubtab({ os, lang = "en", slots: seed = SUB_EVENTS_SAMPLE, r
   const labels = keyRecorderLabels(lang);
   return (
     <div>
-      <p style={S.intro}>{subEventCopy("settings.keybindings.sub_event.intro", lang)}</p>
+      <div style={S.intro}><SettingsNote>{subEventCopy("settings.keybindings.sub_event.intro", lang)}</SettingsNote></div>
       {slots.map((s, i) => {
         const id = (part) => `${i}:${part}`;
         const busy = (part) => recording != null && recording !== id(part);

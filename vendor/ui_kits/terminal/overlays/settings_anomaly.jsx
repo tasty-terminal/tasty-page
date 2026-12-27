@@ -1,6 +1,8 @@
 import React from "react";
 import * as DSA from "../../../components/index.js";
 import { useDraft } from "./settings_draft.jsx";
+import { SettingsNote } from "./settings_note.jsx";
+import { LABEL_COL_MIN, LABEL_COL_HINT, LABEL_COL_MAX } from "./settings_label_col.js";
 
 // Tasty UI kit — Settings › Misc › Anomaly detection (2026-10-27).
 // Mirrors tasty-terminal/tasty → crates/tasty-settings/src/anomaly_detection.rs ([anomaly_detection], 9 fields).
@@ -88,20 +90,22 @@ const ANOMALY_COPY = {
   },
 };
 
-const anCap = { margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-measure-md)", textWrap: "pretty", overflowWrap: "anywhere" };
-
-// one settings Row: side by side (label column · control) or stacked (settings_stack_row: label line, control under it)
-function AnRow({ label, stacked, labelCol, caption, children }) {
+// one settings Row: side by side (label column · control) or stacked (settings_stack_row: label line, control under it).
+// hint: the row's description, in the HelpHint right after the label; stacked, it stays on the label line.
+function AnRow({ label, stacked, labelCol, hint, children }) {
+  const { HelpHint } = DSA;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)", minWidth: 0 }}>
-      <div style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "center", gap: stacked ? "var(--tasty-settings-row-stack-gap)" : "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)", minWidth: 0 }}>
-        <span style={{ flex: "none", width: stacked ? "auto" : labelCol, fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{label}</span>
-        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-xs)", minWidth: 0 }}>{children}</span>
-      </div>
-      {caption}
+    <div style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "center", gap: stacked ? "var(--tasty-settings-row-stack-gap)" : "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)", minWidth: 0 }}>
+      <span style={{ flex: "none", width: stacked ? "auto" : labelCol, display: "flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>
+        <span style={{ minWidth: 0 }}>{label}</span><HelpHint label={hint} placement="bottom" />
+      </span>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--tasty-space-xs)", minWidth: 0 }}>{children}</span>
     </div>
   );
 }
+
+// the switch row's description names the detector as notifications do, in a code run for the raised bubble
+const anSwitchHint = (L, id) => <>{L.sec[id].c} {L.detector}: <code style={{ fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", background: "var(--tasty-ui-code-bg-on-raised)", color: "var(--tasty-ui-code-fg)", padding: "0 var(--tasty-ui-code-padding-x)", borderRadius: "var(--tasty-ui-code-radius)", whiteSpace: "nowrap" }}>{id}</code>.</>;
 
 function AnNumField({ text, unit, invalid, note, focused, onChange, onCommit }) {
   const { Input } = DSA;
@@ -121,10 +125,14 @@ function AnNumField({ text, unit, invalid, note, focused, onChange, onCommit }) 
   );
 }
 
+// the label column per language: en "Rising samples in a row:" is longer than 150 by itself,
+// ko fits with its HelpHint, ja "同じ呼び出しの繰り返し:" fits only without it
+const ANOMALY_LABEL_COL = { en: LABEL_COL_MAX, ko: LABEL_COL_MIN, ja: LABEL_COL_HINT };
+
 // values: committed draft (ANOMALY_DEFAULTS by default). texts: per-key typed text (static specimens show
 // an uncommitted entry this way). focusKey: paint that field focused without DOM focus.
-function AnomalySubtab({ lang = "en", values, texts, focusKey, stacked = false, labelCol = "var(--tasty-settings-label-width)", width, onDraft }) {
-  const { Switch, Icon } = DSA;
+function AnomalySubtab({ lang = "en", values, texts, focusKey, stacked = false, labelCol = ANOMALY_LABEL_COL[lang] || ANOMALY_LABEL_COL.en, width, onDraft }) {
+  const { Switch } = DSA;
   const L = ANOMALY_COPY[lang] || ANOMALY_COPY.en;
   const [vals, setVals] = useDraft("misc.anomaly", () => Object.assign({}, ANOMALY_DEFAULTS, values));
   const [txt, setTxt] = React.useState(() => Object.assign({}, texts));
@@ -139,10 +147,7 @@ function AnomalySubtab({ lang = "en", values, texts, focusKey, stacked = false, 
   };
   return (
     <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xl)", width: width || "100%", maxWidth: "var(--tasty-settings-content-max-width)", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-settings-apply-note-gap)", maxWidth: "var(--tasty-measure-md)" }}>
-        <span style={{ display: "inline-flex", flex: "none", height: "calc(var(--tasty-font-size-caption) * var(--tasty-line-height-ui))", alignItems: "center", color: "var(--tasty-settings-apply-note-glyph)" }}><Icon name="info" size="var(--tasty-icon-size-sm)" /></span>
-        <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-settings-apply-note-fg)", textWrap: "pretty" }}>{L.notice}</p>
-      </div>
+      <SettingsNote>{L.notice}</SettingsNote>
       {ANOMALY_FIELDS.map((s) => (
         <section key={s.id} aria-label={L.sec[s.id].h} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minWidth: 0 }}>
           <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{L.sec[s.id].h}</div>
@@ -151,7 +156,7 @@ function AnomalySubtab({ lang = "en", values, texts, focusKey, stacked = false, 
             if (r.kind === "switch") return (
               <React.Fragment key={r.key}>{sep}
                 <AnRow label={L.show} stacked={stacked} labelCol={labelCol}
-                  caption={<p style={anCap}>{L.sec[s.id].c} {L.detector}: <code style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>{s.id}</code>.</p>}>
+                  hint={anSwitchHint(L, s.id)}>
                   <Switch checked={!!vals[r.key]} onChange={(e) => setVal(r.key, e && e.target ? e.target.checked : !vals[r.key])} aria-label={L.sec[s.id].h + " — " + L.show.replace(/:$/, "")} />
                 </AnRow>
               </React.Fragment>
@@ -161,7 +166,7 @@ function AnomalySubtab({ lang = "en", values, texts, focusKey, stacked = false, 
             const out = v !== null && (v < r.min || v > r.max);
             return (
               <React.Fragment key={r.key}>{sep}
-                <AnRow label={lab} stacked={stacked} labelCol={labelCol} caption={<p style={anCap}>{cap}</p>}>
+                <AnRow label={lab} stacked={stacked} labelCol={labelCol} hint={cap}>
                   <AnNumField text={t} unit={unit} invalid={out} focused={focusKey === r.key} note={out ? L.range(r.min, r.max, clamp(r, v)) : null}
                     onChange={(x) => setTxt((st) => Object.assign({}, st, { [r.key]: x }))} onCommit={() => commit(r)} />
                 </AnRow>
@@ -174,4 +179,4 @@ function AnomalySubtab({ lang = "en", values, texts, focusKey, stacked = false, 
   );
 }
 
-export { AnomalySubtab, ANOMALY_FIELDS, ANOMALY_DEFAULTS, ANOMALY_COPY };
+export { AnomalySubtab, anSwitchHint, ANOMALY_FIELDS, ANOMALY_DEFAULTS, ANOMALY_COPY };

@@ -3,6 +3,8 @@ import { MenuItem, Input, Select, Switch, Checkbox, Button, IconButton, Tag, Kbd
 import { Stage } from "./specimen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { AttachConnectionsSection } from "./settings-attach-section.jsx";
+import { HelpLabel } from "./settings-help.jsx";
+import { SettingsNote } from "../../ui_kits/terminal/overlays/settings_note.jsx";
 import { ToolsMenu, toolsItems } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
 import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
@@ -268,6 +270,7 @@ function SettingsFrame() {
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <div style={{ flex: 1, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>Theme preset</div>
+            <SettingsNote>Selecting a preset resets all surface colors.</SettingsNote>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               {/* Each card shows its own preset, whatever the page theme: the swatch strip takes that theme's
                   data-theme and reads its roles (app, panel, primary, agent, success). */}
@@ -279,7 +282,6 @@ function SettingsFrame() {
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 12, color: "var(--tasty-text-muted)", margin: 0, lineHeight: 1.5 }}>Selecting a preset resets all surface colors.</p>
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-footer-pad-y) var(--tasty-transfer-pad-x)", borderTop: "1px solid var(--tasty-separator)" }}>
             <Button variant="ghost">Cancel</Button><Button variant="primary">Save</Button>
@@ -307,6 +309,7 @@ function ToastDragValue({ state = "rest", v = "2.0" }) {
 }
 const ToastDurationField = ToastDragValue;
 
+const TOAST_DURATION_HINT = "How long a toast stays on screen before it auto-dismisses. 1.0–10.0 seconds, in steps of 0.5.";
 function SettingsGeneralOverlayFrame() {
   const L1 = ["General", "Appearance", "Keybindings", "Plugins"];
   const L2 = ["General", "Notifications", "Accessibility", "Overlay"];
@@ -338,10 +341,9 @@ function SettingsGeneralOverlayFrame() {
           <div style={{ flex: 1, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>Toast</div>
             <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", alignItems: "center" }}>
-              <span style={{ fontSize: 13 }}>Toast duration</span>
+              <HelpLabel label="Toast duration" hint={TOAST_DURATION_HINT} />
               <span><ToastDragValue /></span>
             </div>
-            <p style={{ fontSize: 12, color: "var(--tasty-text-muted)", margin: 0, lineHeight: 1.5 }}>How long a toast stays on screen before it auto-dismisses. 1.0–10.0 seconds, in steps of 0.5.</p>
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-footer-pad-y) var(--tasty-transfer-pad-x)", borderTop: "1px solid var(--tasty-separator)" }}>
             <Button variant="ghost">Cancel</Button><Button variant="primary">Save</Button>
@@ -381,7 +383,7 @@ function SettingsRemoteFrameShell({ active, children }) {
           </div>
         </div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-          {/* The content column scrolls vertically, as the app's settings body does, so a longer caption or range line stays readable in the fixed frame. */}
+          {/* The content column scrolls vertically, as the app's settings body does, so a longer range line stays readable in the fixed frame. */}
           <div className="tasty-scroll" style={{ flex: 1, padding: "var(--tasty-space-lg)", display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>{children}</div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--tasty-space-sm)", padding: "var(--tasty-transfer-footer-pad-y) var(--tasty-transfer-pad-x)", borderTop: "1px solid var(--tasty-separator)" }}>
             <Button variant="ghost">Cancel</Button><Button variant="primary">Save</Button>
@@ -393,35 +395,28 @@ function SettingsRemoteFrameShell({ active, children }) {
 }
 
 const settingsRowGrid = { display: "grid", gridTemplateColumns: "var(--tasty-settings-label-width) minmax(0, 1fr)", alignItems: "center", gap: "var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" };
-const settingsRowLabel = { fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-secondary)" };
-const settingsRowCaption = { margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-measure-md)" };
-const settingsRowGroup = { display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)" };
+const TRANSFER_FOLDER_HINT = "Where files received from a remote workspace are saved.";
+const TRANSFER_SIZE_HINT = "Total the folder may hold. A transfer that would push it past this limit is rejected before it starts.";
 
 function SettingsRemoteTransferFrame() {
   return (
     <SettingsRemoteFrameShell active={4}>
       <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>Received files</div>
-      <div style={settingsRowGroup}>
         <div style={settingsRowGrid}>
-          <span style={settingsRowLabel}>Save folder</span>
+          <HelpLabel label="Save folder" hint={TRANSFER_FOLDER_HINT} />
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
             <span style={{ display: "flex", flex: 1, minWidth: 0 }}><Input block mono defaultValue="~/.tasty/transfers/" /></span>
             <Button variant="secondary" size="sm" leadingIcon={ic.folder} style={{ flex: "none" }}>Browse…</Button>
           </div>
         </div>
-        <p style={settingsRowCaption}>Where files received from a remote workspace are saved.</p>
-      </div>
       <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)", flex: "none" }} />
-      <div style={settingsRowGroup}>
         <div style={settingsRowGrid}>
-          <span style={settingsRowLabel}>Maximum size</span>
+          <HelpLabel label="Maximum size" hint={TRANSFER_SIZE_HINT} />
           <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-number-field-unit-gap)" }}>
             <span style={{ display: "inline-flex", flex: "none", width: "var(--tasty-number-field-min-width)" }}><Input block mono defaultValue="500" inputStyle={{ textAlign: "right" }} /></span>
             <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>MiB</span>
           </span>
         </div>
-        <p style={settingsRowCaption}>Total the folder may hold. A transfer that would push it past this limit is rejected before it starts.</p>
-      </div>
     </SettingsRemoteFrameShell>
   );
 }
@@ -2075,7 +2070,7 @@ function BlacklistEditorG({ empty }) {
       background: "var(--tasty-bg-panel)", border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
       <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--tasty-text-muted)" }}>Mouse capture</div>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ flex: 1, fontSize: 13, color: "var(--tasty-text-secondary)" }}>Show mouse-capture hint</span>
+        <HelpLabel label="Show mouse-capture hint" style={{ flex: 1 }} hint="When a program turns on mouse tracking (DECSET 1000/1002/1003), a banner explains why drag-to-select stopped and how to bypass it by holding Shift. Turn this off to suppress that banner." />
         <Switch defaultChecked />
       </div>
       <div style={{ height: 1, background: "var(--tasty-separator)" }} />
@@ -2089,6 +2084,7 @@ function BlacklistEditorG({ empty }) {
       )}
       <div style={{ height: 1, background: "var(--tasty-separator)" }} />
       <div style={{ fontSize: 13, color: "var(--tasty-text-secondary)" }}>Let Tasty handle clicks in these programs</div>
+      <SettingsNote>Case-insensitive substring or <b>*</b> wildcard on the process name. When a listed program is foreground, clicks/drags are handled locally; the wheel is still sent.</SettingsNote>
       {empty ? (
         <div style={{ fontSize: 11, color: "var(--tasty-text-muted)", lineHeight: 1.5, padding: "4px 0" }}>No programs listed — clicks are sent to capturing programs.</div>
       ) : (
@@ -2101,9 +2097,6 @@ function BlacklistEditorG({ empty }) {
       <div style={{ display: "flex", gap: 6 }}>
         <Input block placeholder="process name or pattern, e.g. htop or ht*" />
         <Button variant="secondary" size="sm" disabled={empty}>Add</Button>
-      </div>
-      <div style={{ fontSize: 11, color: "var(--tasty-accent-warning-raised)", lineHeight: 1.5 }}>
-        Case-insensitive substring or <b>*</b> wildcard on the process name. When a listed program is foreground, clicks/drags are handled locally; the wheel is still sent.
       </div>
     </div>
   );
@@ -2641,7 +2634,7 @@ function ScriptManagerFrame({ empty }) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: 600, color: "var(--tasty-text-primary)" }}>Scripts</div>
-          <p style={{ fontSize: 12, color: "var(--tasty-text-muted)", margin: "2px 0 0", lineHeight: 1.5 }}>Register and manage Lua scripts you can run with a shortcut. Binding a trigger is done in <b style={{ color: "var(--tasty-text-secondary)" }}>Keybindings</b>; each script is verified against the SHA recorded when it was added.</p>
+          <div style={{ marginTop: "var(--tasty-space-xs)" }}><SettingsNote>Register and manage Lua scripts you can run with a shortcut. Binding a trigger is done in <b style={{ color: "var(--tasty-text-primary)" }}>Keybindings</b>; each script is verified against the SHA recorded when it was added.</SettingsNote></div>
         </div>
         <Button variant="secondary" size="sm" leadingIcon={ic.plus}>Add script</Button>
       </div>
@@ -3494,4 +3487,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { FpRow, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, TOAST_DURATION_HINT, TRANSFER_FOLDER_HINT, TRANSFER_SIZE_HINT, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };

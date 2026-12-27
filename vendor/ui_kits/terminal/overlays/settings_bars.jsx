@@ -11,6 +11,7 @@ import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { Bar, Toolbar, collapseItem } from "../bay.jsx";
 import { useDraft } from "./settings_draft.jsx";
 import { ACCOUNTS_WINDOW_COPY } from "./accounts_window_copy.js";
+import { SettingsNote } from "./settings_note.jsx";
 import { barsCopy } from "./settings_bars_copy.js";
 import { endChildEscape } from "./shared.jsx";
 
@@ -138,6 +139,7 @@ function PaneRow({ label, children }) {
 const Mono = ({ children }) => (
   <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>{children}</div>
 );
+// a state in place of the list it would hold (empty, bar off). What the page shares is a SettingsNote instead.
 const Note = ({ children }) => (
   <p style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", margin: 0, maxWidth: "var(--tasty-measure-md)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</p>
 );
@@ -427,9 +429,9 @@ function BarsPane({ initial = DEFAULT_BARS, edge: firstEdge = "left", lang = "en
   return (
     <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)" }}>
       <Mono>{t("settings.bars.picture", lang)}</Mono>
+      <SettingsNote>{t("settings.bars.hint", lang)}</SettingsNote>
       <BarsPicture layout={layout} selected={edge} lang={lang} cornerTip={cornerTip} onSelect={setEdge}
         onCorner={(c, to) => setLayout((l) => ({ ...l, corners: { ...l.corners, [c]: to } }))} />
-      <Note>{t("settings.bars.hint", lang)}</Note>
       <div style={{ height: "var(--tasty-border-width)", background: "var(--tasty-separator)" }} />
       <div style={{ fontSize: "var(--tasty-font-size-body)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{edgeName(edge, lang)}</div>
       <PaneRow label={t("settings.bars.use_bar", lang)}><Switch checked={bar.on} aria-label={t("settings.bars.use_bar", lang)} onChange={(e) => setBar({ on: e.target.checked })} /></PaneRow>

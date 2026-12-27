@@ -1,6 +1,8 @@
 import React from "react";
-import { Input as PfInput, Switch as PfSwitch, HelpHint as PfHelp, Icon as PfIcon } from "../../components/index.js";
+import { Input as PfInput, Switch as PfSwitch, HelpHint as PfHelp } from "../../components/index.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.jsx";
+import { SettingsNote } from "../../ui_kits/terminal/overlays/settings_note.jsx";
+import { HelpViews } from "../parts/settings-help.jsx";
 
 // Tasty Gallery — Overlays · Windows › Settings › Terminal › Performance: when saved values apply (2026-10-21).
 // Three fixed rows; only the notice copy, role and place change.
@@ -47,15 +49,6 @@ function PfNumField({ lang, value, unit, unlimited, disabled, note, invalid }) {
   );
 }
 
-// the page-level note: info glyph + secondary ink, above the three rows (replaces the warning-yellow restart line)
-function PfApplyNote({ L }) {
-  return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-settings-apply-note-gap)", maxWidth: "var(--tasty-measure-md)" }}>
-      <span style={{ display: "inline-flex", flex: "none", height: "calc(var(--tasty-font-size-caption) * var(--tasty-line-height-ui))", alignItems: "center", color: "var(--tasty-settings-apply-note-glyph)" }}><PfIcon name="info" size="var(--tasty-icon-size-sm)" /></span>
-      <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-settings-apply-note-fg)", textWrap: "pretty" }}>{L.note}</p>
-    </div>
-  );
-}
 function PfRow({ label, hint, children }) {
   return (
     <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--tasty-space-xs) var(--tasty-settings-label-gap)", minHeight: "var(--tasty-settings-row-min-height)" }}>
@@ -70,7 +63,7 @@ function PfPage({ lang = "en", poll = true, swap = true, lines = "10000", w, ran
   const L = PF[lang];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: w || "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
-      <PfApplyNote L={L} />
+      <SettingsNote>{L.note}</SettingsNote>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
         <PfRow label={L.poll} hint={L.pollHint}><PfSwitch checked={poll} onChange={() => {}} /></PfRow>
         <PfRow label={L.swap} hint={L.swapHint}><PfSwitch checked={swap} onChange={() => {}} /></PfRow>
@@ -100,7 +93,7 @@ function PerfSection() {
   return (
     <Section id="perfapply" title="Terminal › Performance — when saved values apply">
       <Spec id="apply-note-the-three-rows" title="Apply note + the three rows"
-        when={<>The old top line said every change needs a restart, in small <code>accent-warning</code> text. Saved values actually reach the <b>terminals opened afterward</b>; terminals already open do not switch over at save time. That is a fact about timing, not a warning, so the line becomes a neutral <b>note</b>: info glyph + <code>text-secondary</code> caption, at the top of the page above the rows, one sentence pair for all three rows. It does not promise that open terminals never change (a terminal that later reconnects may pick the new polling value), and it names no internal mechanism. The rows keep their order, controls, defaults and the existing HelpHint pattern; their descriptions say what the setting does and do not repeat the timing. <b>Disk scrollback lines</b> keeps default <b>10000</b>, <b>-1 = no limit</b>, stays separate from Scrollback lines (Terminal › General), and is disabled while disk swap is off. A larger valid value from the config file is shown as is and is only written back when the user commits an edit.</>}>
+        when={<>The old top line said every change needs a restart, in small <code>accent-warning</code> text. Saved values actually reach the <b>terminals opened afterward</b>; terminals already open do not switch over at save time. That is a fact about timing, not a warning, so the line becomes a neutral <b>note</b>: info glyph + <code>text-secondary</code> caption, at the top of the page above the rows, one sentence pair for all three rows. It is one use of the settings <b>info note</b>, which any page or section uses for what its rows share. It does not promise that open terminals never change (a terminal that later reconnects may pick the new polling value), and it names no internal mechanism. The rows keep their order, controls, defaults and the existing HelpHint pattern; their descriptions say what the setting does and do not repeat the timing. <b>Disk scrollback lines</b> keeps default <b>10000</b>, <b>-1 = no limit</b>, stays separate from Scrollback lines (Terminal › General), and is disabled while disk swap is off. A larger valid value from the config file is shown as is and is only written back when the user commits an edit.</>}>
         <Stage variant="solo" style={st}>
           <PfPair>
             <PfCase label="default · swap on · 10000"><PfPage /></PfCase>
@@ -115,6 +108,7 @@ function PerfSection() {
           <PfCase label="ja · narrow 360 — note wraps, rows stack label over control"><PfPage lang="ja" w="var(--tasty-size-360)" /></PfCase>
           <PfCase label="ko · narrow 360 · swap off"><PfPage lang="ko" w="var(--tasty-size-360)" swap={false} /></PfCase>
         </Stage>
+        <HelpViews views={["en", "ko", "ja"].flatMap((lang) => ["poll", "swap", "lines"].map((k) => ({ name: "performance-" + k, lang, label: PF[lang][k] + ":", hint: PF[lang][k + "Hint"] })))} />
         <Meta
           specs={[["page", "tab body padding space-lg · note → rows gap space-md · rows gap space-sm"], ["note", "top of the page, above the rows · info glyph icon-size-sm settings-apply-note-glyph (text-muted) · caption settings-apply-note-fg (text-secondary), line-height-ui · gap settings-apply-note-gap 8 · max-width measure-md · wraps, never ellipsises"], ["contrast", "text-secondary on bg-panel: Mocha ≈ 8.0 · Latte ≈ 5.1 (≥ 4.5) · glyph text-muted ≥ 3"], ["rows", "SettingsRow: label settings-label-width + HelpHint (?) · gap settings-label-gap 16 · min-height settings-row-min-height · wrap below the label when narrow"], ["Targeted PTY polling", "Switch · behaviour, default unchanged"], ["Scrollback disk swap", "Switch · behaviour, default unchanged"], ["Disk scrollback lines", "2026-10-22: field fits its value, unit after the field — see the next spec (was Input mono field-width-color 110 + unit addon) · default 10000 · -1 shows “no limit” after the field · disabled (state-disabled) while swap is off · large file values shown verbatim, not clamped on read"], ["not added", "no restart button · no per-terminal status · no popup · no new setting"]]}
           tokens={[{ tok: "--tasty-settings-apply-note-fg", use: "new · → text-secondary", color: "var(--tasty-settings-apply-note-fg)" }, { tok: "--tasty-settings-apply-note-glyph", use: "new · → text-muted", color: "var(--tasty-settings-apply-note-glyph)" }, { tok: "--tasty-settings-apply-note-gap", use: "new · → space-sm" }]} />

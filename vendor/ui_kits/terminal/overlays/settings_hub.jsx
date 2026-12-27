@@ -9,12 +9,13 @@
 // Getting a slot uses ImportScreen of settings_share.jsx. Everything here acts at once: Save and Cancel of the window are
 // for the other settings. Copy: settings_hub_copy.js. No tokens of its own.
 import React from "react";
-import { Button, CenterState, Checkbox, Icon, Input, SecretInput, Tag } from "../../../components/index.js";
+import { Button, CenterState, Checkbox, HelpHint, Icon, Input, SecretInput, Tag } from "../../../components/index.js";
 import { ht } from "./hub_themes_copy.js";
 import { sh } from "./settings_hub_copy.js";
 import { ss } from "./settings_share_copy.js";
 import { ImportScreen, SHARE_ROWS, importCause, importedToast, useSettledAsk } from "./settings_share.jsx";
 import { StatusLine } from "./plugin_auth.jsx";
+import { SettingsNote } from "./settings_note.jsx";
 import { BODY, BUSY_DELAY_MS, BusyDelay, CAPTION, Col, HEADING, Line, MONO, MUTED, Notice, ONE_LINE, PLATFORM, PopupText, RULE, SHARE_SECTIONS, SectionPicker, SharePage, SharePicker, SharePopup, ShareScreen, WindowLayer, Working, inOrder, listed, sectionName, sectionNames } from "./settings_share_parts.jsx";
 
 export const KEY_FILE = "tasty-hub-recovery-key.txt";
@@ -196,7 +197,14 @@ export function HubResult({ lang = "en", result: r, shape = "saved", noKey = fal
 }
 
 // ── The page ───────────────────────────────────────────────────────────────
-const Head = ({ children, right }) => <Line style={{ minHeight: "var(--tasty-button-height-sm)" }}><span style={{ ...HEADING, flex: 1 }}>{children}</span>{right}</Line>;
+// hint: the description of the one field under the heading, which is its label
+const Head = ({ children, right, hint }) => (
+  <Line style={{ minHeight: "var(--tasty-button-height-sm)" }}>
+    <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "var(--tasty-help-hint-gap)" }}>
+      <span style={{ ...HEADING, minWidth: 0 }}>{children}</span>{hint && <HelpHint label={hint} placement="bottom" />}
+    </span>{right}
+  </Line>
+);
 
 // password: "off" · "on" · "locked" (on, and this computer has no key). Off names who can read the slots.
 // needsSlots: a slot is older than this computer remembers, so not all three are here to be saved again. Entering the passphrase needs none of them
@@ -225,6 +233,8 @@ export function PasswordArea({ lang = "en", password = "off", needsSlots = false
 // name is checked. Only spaces (Zs) are cut: trim() would also cut a tab or a line separator, which have to be told. DEVICE_BAD: what Tasty Hub does not take in a name: control characters, line and paragraph separators, and the
 // characters that change the text direction. They are not cut out silently, as most of them cannot be seen.
 export const DEVICE_MAX = 64;
+// The two descriptions of the field, as two paragraphs of one bubble.
+export const deviceHint = (lang) => <span style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><span>{sh("device_desc", lang)}</span>{" "}<span>{sh("device_sent", lang)}</span></span>;
 const DEVICE_BAD = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }) {
   const [v, setV] = React.useState(typed ?? device);
@@ -234,14 +244,12 @@ export function DeviceArea({ lang = "en", device = "", typed, onSet = () => {} }
   const set = () => { if (!error && !same) onSet(name); };
   return (
     <Col>
-      <Head>{sh("device", lang)}</Head>
+      <Head hint={deviceHint(lang)}>{sh("device", lang)}</Head>
       <Line>
         <Input block invalid={!!error} aria-label={sh("device", lang)} placeholder={sh("device_placeholder", lang)} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); set(); } }} style={{ maxWidth: "var(--tasty-field-width-xl)" }} />
         <Button variant="secondary" disabled={!!error || same} onClick={set}>{sh("device_set", lang)}</Button>
       </Line>
       {error && <StatusLine tone="danger" small>{sh(error, lang)}</StatusLine>}
-      <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-xl)" }}>{sh("device_desc", lang)}</p>
-      <p style={{ ...MUTED, maxWidth: "var(--tasty-measure-xl)" }}>{sh("device_sent", lang)}</p>
     </Col>
   );
 }
@@ -322,7 +330,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
         {items}
         {unsaved}
         {notices}
-        <Col><p style={{ ...BODY, color: "var(--tasty-text-primary)" }}>{sh("intro", lang)}</p><p style={SECOND}>{sh("no_sync", lang)}</p></Col>
+        <Col><SettingsNote>{sh("intro", lang)}</SettingsNote><SettingsNote>{sh("no_sync", lang)}</SettingsNote></Col>
         <SignIn lang={lang} {...sign} />
         {device !== "" && <DeviceArea key={device} lang={lang} device={device} onSet={onDevice} />}
       </SharePage>
@@ -344,7 +352,7 @@ export function HubHome({ lang = "en", signedIn = true, sign, record, recordUnsa
       </Col>
       <Col>
         <Head right={<Button variant="ghost" size="sm" disabled={slotsView === "loading"} onClick={onRefresh}>{sh("refresh", lang)}</Button>}>{sh("slots", lang)}</Head>
-        <p style={MUTED}>{sh("no_sync", lang)}</p>
+        <SettingsNote>{sh("no_sync", lang)}</SettingsNote>
         {message}
         {notices}
         {slotsView === "loading" && <CenterState natural variant="loading" title={sh("loading", lang)} />}

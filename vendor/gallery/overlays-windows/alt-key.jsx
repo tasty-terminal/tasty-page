@@ -2,6 +2,7 @@ import React from "react";
 import * as WDS from "../../components/index.js";
 import { Section as WSection, Spec as WSpec, Stage as WStage, Views as WViews, View as WView, Meta as WMeta, Note as WNote } from "../parts/specimen.jsx";
 import { wLbl, WRow } from "./settings-narrow.jsx";
+import { HelpLabel, HelpViews } from "../parts/settings-help.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
 
 // R-56 (2026-11-10) — macOS Alt key mapping and the link click choices per OS (macOS · Windows · Linux).
@@ -15,14 +16,18 @@ const wCode = { fontFamily: "var(--tasty-ui-code-font)", fontSize: "1em", backgr
 const C = ({ children }) => <code style={wCode}>{children}</code>;
 const wPanel = { display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", padding: "var(--tasty-space-md)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" };
 const wMenu = { width: "var(--tasty-field-width-md)", padding: "var(--tasty-space-xs)", border: "var(--tasty-border-width) solid var(--tasty-menu-border)", borderRadius: "var(--tasty-menu-radius)", background: "var(--tasty-menu-bg)", boxShadow: "var(--tasty-shadow-popover)", display: "flex", flexDirection: "column" };
-const wCaption = { margin: 0, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)", lineHeight: "var(--tasty-line-height-ui)", maxWidth: "var(--tasty-measure-md)" };
 
-// the shared settings Row (settings-narrow.jsx) + a row caption under it (row-caption-gap), as the kit does
-function Row({ label, caption, children }) {
-  const row = <WRow label={label}>{children}</WRow>;
-  if (!caption) return row;
-  return <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-caption-gap)" }}>{row}{caption}</div>;
-}
+// the shared settings Row (settings-narrow.jsx) with its description in the HelpHint after the label, as the kit does
+const Row = ({ label, hint, children }) => <WRow label={<HelpLabel label={label} hint={hint} />}>{children}</WRow>;
+const COnRaised = ({ children }) => <code style={{ ...wCode, background: "var(--tasty-ui-code-bg-on-raised)" }}>{children}</code>;
+// settings.keybindings.alt_key_label and alt_key_desc per language
+const ALT_LABELS = { en: "Alt key mapping:", ko: "Alt 키 지정:", ja: "Alt キーの割り当て:", "zh-Hans": "Alt 键映射：" };
+const ALT_HINTS = {
+  en: <>Saved shortcuts stay the same; only the keys you press change. <COnRaised>alt</COnRaised> uses the selected key and <COnRaised>extra</COnRaised> the other.</>,
+  ko: <>저장된 단축키는 그대로 유지되고 실제로 누르는 키만 바뀝니다. <COnRaised>alt</COnRaised>는 선택한 키, <COnRaised>extra</COnRaised>는 나머지 키를 사용합니다.</>,
+  ja: <>保存済みのショートカットはそのままで、実際に押すキーだけが変わります。<COnRaised>alt</COnRaised> は選択したキー、<COnRaised>extra</COnRaised> はもう一方のキーを使います。</>,
+  "zh-Hans": <>已保存的快捷键保持不变，只有实际按下的按键会改变。<COnRaised>alt</COnRaised> 使用所选按键，<COnRaised>extra</COnRaised> 使用另一个按键。</>,
+};
 
 // A settings Row that stacks the way the canon's narrow rule says (Settings rows at narrow widths): side by side
 // while the control fits beside the label, stacked when it does not, and back only with settings-row-stack-hysteresis
@@ -96,7 +101,7 @@ function AltKeySection() {
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
             <span className="g-cap" style={wLbl}>Keybindings › Alt key — default (Cmd)</span>
             <div style={{ ...wPanel, width: 520 }}>
-              <Row label="Alt key mapping:" caption={<p style={wCaption}>Saved shortcuts stay the same; only the keys you press change. <C>alt</C> uses the selected key and <C>extra</C> the other.</p>}>
+              <Row label={ALT_LABELS.en} hint={ALT_HINTS.en}>
                 <WSelect options={[{ value: "cmd", label: "Cmd" }, { value: "option", label: "Option" }]} value="cmd" style={{ width: "var(--tasty-field-width-md)" }} />
               </Row>
             </div>
@@ -120,14 +125,15 @@ function AltKeySection() {
             </div>
           </div>
         </WStage>
+        <HelpViews views={["en", "ko", "ja", "zh-Hans"].map((lang) => ({ name: "alt-key-mapping", lang, label: ALT_LABELS[lang], hint: ALT_HINTS[lang] }))} />
         <WMeta
-          specs={[["place", "Keybindings L2 · after Plugins · separator above (moved from Import / Export) · Import / Export follows · macOS only"], ["row", "Row + Select field-width-md · default Cmd · caption = RowCaption (measure-md, row-caption-gap 4)"], ["code runs", "backtick runs in the catalog → ui-code tokens"], ["display", "no new glyph or display setting — Cmd key display / Option key display follow the physical key"], ["applies", "immediately, no restart (implementation plan)"]]}
-          tokens={[{ tok: "--tasty-field-width-md", use: "Select" }, { tok: "--tasty-settings-row-caption-gap", use: "row → caption" }, { tok: "--tasty-ui-code-bg", use: "code run", color: "var(--tasty-ui-code-bg)" }]} />
+          specs={[["place", "Keybindings L2 · after Plugins · separator above (moved from Import / Export) · Import / Export follows · macOS only"], ["row", "Row + Select field-width-md · default Cmd · description = HelpHint after the label"], ["code runs", "backtick runs in the catalog → ui-code tokens, on the bubble ui-code-bg-on-raised"], ["display", "no new glyph or display setting — Cmd key display / Option key display follow the physical key"], ["applies", "immediately, no restart (implementation plan)"]]}
+          tokens={[{ tok: "--tasty-field-width-md", use: "Select" }, { tok: "--tasty-help-hint-gap", use: "label → HelpHint" }, { tok: "--tasty-ui-code-bg-on-raised", use: "code run in the bubble", color: "var(--tasty-ui-code-bg-on-raised)" }]} />
         <WNote>i18n — <code>settings.keybindings.subtab.alt_key</code> “Alt key” / “Alt 키” / “Alt キー” / “Alt 键” · <code>settings.keybindings.alt_key_label</code> “Alt key mapping:” / “Alt 키 지정:” / “Alt キーの割り当て:” / “Alt 键映射：” · <code>settings.keybindings.alt_key_cmd</code> “Cmd” · <code>settings.keybindings.alt_key_option</code> “Option” (all languages) · <code>settings.keybindings.alt_key_desc</code> “Saved shortcuts stay the same; only the keys you press change. `alt` uses the selected key and `extra` the other.” / “저장된 단축키는 그대로 유지되고 실제로 누르는 키만 바뀝니다. `alt`는 선택한 키, `extra`는 나머지 키를 사용합니다.” / “保存済みのショートカットはそのままで、実際に押すキーだけが変わります。`alt` は選択したキー、`extra` はもう一方のキーを使います。” / “已保存的快捷键保持不变，只有实际按下的按键会改变。`alt` 使用所选按键，`extra` 使用另一个按键。” (backticks = code runs).</WNote>
       </WSpec>
 
       <WSpec id="terminal-link-click-modifier-choices-macos" title="Terminal › General · link click modifier choices per OS"
-        when={<>The link click modifier is a <b>physical key</b> and ignores the Alt key mapping. On macOS the choices name the keys you press — <b>Ctrl · Option · Cmd</b> — which ends the old “Alt” label for what is really Option. On Windows and Linux the choices are <b>Ctrl · Alt</b>; the Win / Super key is not offered. Every OS keeps <b>“Disable left-click opening”</b> as the last choice, and the default is <b>Ctrl</b> on every OS. The choices are always <b>words</b>: this is a settings choice, not a rendered shortcut, so the Cmd / Option display settings do not apply (U3 covers shortcut display only). No caption on the row on any OS: the list itself shows which keys can be used, so the missing Win / Super key needs no note.</>}>
+        when={<>The link click modifier is a <b>physical key</b> and ignores the Alt key mapping. On macOS the choices name the keys you press — <b>Ctrl · Option · Cmd</b> — which ends the old “Alt” label for what is really Option. On Windows and Linux the choices are <b>Ctrl · Alt</b>; the Win / Super key is not offered. Every OS keeps <b>“Disable left-click opening”</b> as the last choice, and the default is <b>Ctrl</b> on every OS. The choices are always <b>words</b>: this is a settings choice, not a rendered shortcut, so the Cmd / Option display settings do not apply (U3 covers shortcut display only). No description on the row on any OS: the list itself shows which keys can be used, so the missing Win / Super key needs no note.</>}>
         <WStage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-xl)", flexWrap: "wrap", alignItems: "flex-start" }}>
           {LINK_LIVE.map(({ os, options }) => (
             <div key={os} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "1 1 auto", minWidth: 0, maxWidth: "var(--tasty-settings-content-max-width)" }}>
@@ -159,7 +165,7 @@ function AltKeySection() {
           ))}
         </WViews>
         <WMeta
-          specs={[["place", "unchanged — Terminal › General, Option as Meta stays right below"], ["macOS choices", "Ctrl · Option · Cmd · Disable left-click opening — words, every language"], ["Windows / Linux choices", "Ctrl · Alt · Disable left-click opening — words, every language; no Win / Super"], ["default", "Ctrl on every OS"], ["saved alt on macOS", "the stored value alt stays the physical Option key and shows Option (link_modifier_option) in the closed trigger and the list · no migration of saved alt"], ["row width cap (settings content column; narrower pages fit the row to the space)", "--tasty-settings-content-max-width"], ["width", "field-width-md 160 — unchanged; every key word is shorter than the existing off choice"], ["off choice", "open list wraps it (MenuItem wrap) when wider than the list; closed trigger unchanged"], ["caption", "none on any OS — no note for the missing Win / Super key"]]}
+          specs={[["place", "unchanged — Terminal › General, Option as Meta stays right below"], ["macOS choices", "Ctrl · Option · Cmd · Disable left-click opening — words, every language"], ["Windows / Linux choices", "Ctrl · Alt · Disable left-click opening — words, every language; no Win / Super"], ["default", "Ctrl on every OS"], ["saved alt on macOS", "the stored value alt stays the physical Option key and shows Option (link_modifier_option) in the closed trigger and the list · no migration of saved alt"], ["row width cap (settings content column; narrower pages fit the row to the space)", "--tasty-settings-content-max-width"], ["width", "field-width-md 160 — unchanged; every key word is shorter than the existing off choice"], ["off choice", "open list wraps it (MenuItem wrap) when wider than the list; closed trigger unchanged"], ["description", "none on any OS — no note for the missing Win / Super key"]]}
           tokens={[{ tok: "--tasty-field-width-md", use: "Select + list width" }, { tok: "--tasty-menu-item-selected-fg", use: "current value", color: "var(--tasty-menu-item-selected-fg)" }]} />
         <WNote>i18n — the app catalog has neither <code>settings.terminal.link_modifier_option</code> nor <code>settings.terminal.link_modifier_cmd</code> yet, in any of the four languages; add both with the R-56 values: “Option” and “Cmd” in every language. <code>settings.terminal.link_modifier_ctrl</code>, <code>_alt</code>, <code>_none</code> and <code>_label</code> keep their values. On macOS the stored <code>alt</code> value shows <code>link_modifier_option</code>; <code>link_modifier_alt</code> stays for Windows / Linux. Behaviour — the app's settings row and its saved-value normalisation handle only <code>ctrl</code>, <code>alt</code> and <code>none</code> today. A saved <code>alt</code> is not migrated: it is already the physical Option key. The macOS Cmd choice is new behaviour, and the name of its saved value is the implementing side's to choose.</WNote>
       </WSpec>

@@ -192,7 +192,7 @@ function BarsSpec() {
             {THEMES.map(([l, th]) => <div key={th} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><span className="g-cap" style={cap}>{l} · Appearance › Bars</span><WindowCrop l2="Bars" theme={th} /></div>)}
           </div>
         </View>
-        <View name="settings-display-ui-scale-note" wide label="Appearance › Display: the UI scale note says what the scale zooms and that a sidebar keeps its width step">
+        <View name="settings-display-ui-scale-note" wide label="Appearance › Display: the UI scale note, an info note under the heading, says what the scale zooms and that a sidebar keeps its width step">
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-lg)" }}>
             {THEMES.map(([l, th]) => <div key={th} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}><span className="g-cap" style={cap}>{l} · Appearance › Display</span><WindowCrop l2="Display" theme={th} crop="var(--tasty-size-300)" /></div>)}
           </div>
@@ -201,6 +201,7 @@ function BarsSpec() {
       <Meta
         specs={[
           ["place", "Appearance › Bars, after Display · L1 unchanged"],
+          ["intro", "settings.bars.hint, one info note (settings-apply-note-*) under the Main window heading, before the picture"],
           ["picture", "full content width × bars-picture-height 240 · bg-app · border-default 1px (partition) · radius · title bar strip bars-picture-titlebar-height · work area surface-terminal-focused-bg"],
           ["bars in the picture", "bg-sidebar · separator toward the work area · sidebar thickness bars-picture-sidebar-narrow / -medium / -wide (88 / 108 / 132) · top and bottom bars-picture-band 28 · corner as the layout gives it"],
           ["slot (no bar)", "bars-picture-off 20 · dashed border-control · plus icon-size-xs text-muted"],

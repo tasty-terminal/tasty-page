@@ -1,6 +1,7 @@
 import React from "react";
 import { Select as FrSelect, MenuItem as FrMenuItem, HelpHint as FrHelp, Tooltip as FrTooltip } from "../../components/index.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont } from "../parts/specimen.jsx";
+import { SettingsNote } from "../../ui_kits/terminal/overlays/settings_note.jsx";
 
 // Tasty Gallery — Overlays · Windows › Settings › Terminal › Frame rate: the two redraw caps.
 // Two Select rows that share one choice list, built from the fastest connected monitor.
@@ -58,10 +59,12 @@ function FrPage({ lang = "en", hz = 60, output = 30, input = 60, w }) {
   const L = FR[lang];
   const sel = (v) => <FrSelect block options={frOptions(L, hz, v)} value={String(v)} onChange={() => {}} />;
   return (
-    <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: w || "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
+    <div lang={lang} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", width: w || "var(--tasty-size-560)", maxWidth: "100%", boxSizing: "border-box" }}>
+      <SettingsNote>{L.caption}</SettingsNote>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-settings-row-gap)", minWidth: 0 }}>
       <FrRow label={L.output} hint={L.outputHint}>{sel(output)}</FrRow>
       <FrRow label={L.input} hint={L.inputHint}>{sel(input)}</FrRow>
-      <p style={{ margin: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-measure-md)", textWrap: "pretty" }}>{L.caption}</p>
+      </div>
     </div>
   );
 }
@@ -111,7 +114,7 @@ function FrameRateSection() {
   return (
     <Section id="framerate" title="Terminal › Frame rate — redraw caps">
       <Spec id="terminal-frame-rate-two-redraw-caps" title="Two redraw caps, one choice list"
-        when={<>Two caps on how often Tasty redraws: one for redraws that terminal output causes, one for redraws your input causes. They are a pair with the same choices, so they sit together in their <b>own Terminal section, Frame rate</b>, after Performance. Its own section keeps two things apart. The label-only section filter finds “frame”, which it would not if the rows lived inside Performance. And these caps take effect as soon as they are saved, while the Performance note says its rows reach only terminals opened afterward, so the new section carries <b>no apply note</b> and the Performance note stays as it is. Each row is a <b>Select at field-width-lg</b> with the usual HelpHint. One muted caption under the pair says both are maximums and which values the list holds. Neither HelpHint claims a CPU or GPU saving: a cap only limits the interval between frames. Defaults: output 30 fps, input 60 fps.</>}>
+        when={<>Two caps on how often Tasty redraws: one for redraws that terminal output causes, one for redraws your input causes. They are a pair with the same choices, so they sit together in their <b>own Terminal section, Frame rate</b>, after Performance. Its own section keeps two things apart. The label-only section filter finds “frame”, which it would not if the rows lived inside Performance. And these caps take effect as soon as they are saved, while the Performance note says its rows reach only terminals opened afterward, so the new section does not take that note's words and the Performance note stays as it is. Each row is a <b>Select at field-width-lg</b> with the usual HelpHint. One <b>info note</b> at the top of the page, above the pair, says what the two share: both are maximums, and which values the list holds. It has the shape of the Performance note and does not say when a value applies. Neither HelpHint claims a CPU or GPU saving: a cap only limits the interval between frames. Defaults: output 30 fps, input 60 fps.</>}>
         <Stage variant="solo" style={st}>
           <FrPair>
             <FrCase label="default · output 30 · input 60"><FrPage /></FrCase>
@@ -124,8 +127,8 @@ function FrameRateSection() {
           )))}
         </Stage>
         <Meta
-          specs={[["place", "Terminal L2, new last section “Frame rate” after Performance · section heading = the L2 label · no apply note"], ["rows", "settings Row: label settings-label-width + HelpHint (?) · gap settings-label-gap · min-height settings-row-min-height · rows gap settings-row-gap · output row first, input row second"], ["control", "the shared Select (choice_select) · width field-width-lg 200 · height select-height"], ["caption", "one, under the input row · caption text-muted · line-height-ui · max-width measure-md · wraps, never ellipsises"], ["defaults", "output 30 fps · input 60 fps"], ["applies", "on save, to every open window (no restart) · nothing on the page says so, as with any setting that applies at once"], ["HelpHint", "the shared HelpHint → Tooltip bubble (tooltip-bg · tooltip-border · max-width tooltip-max-width) · placement bottom · open frames above, one per row and language"], ["not added", "no apply note · no per-window applied value · no restart hint · no slider or free number field"]]}
-          tokens={[{ tok: "--tasty-field-width-lg", use: "Select width (200)" }, { tok: "--tasty-select-height", use: "trigger height" }, { tok: "--tasty-settings-label-width", use: "label column" }, { tok: "--tasty-text-muted", use: "caption ink", color: "var(--tasty-text-muted)" }]} />
+          specs={[["place", "Terminal L2, new last section “Frame rate” after Performance · section heading = the L2 label"], ["rows", "settings Row: label settings-label-width + HelpHint (?) · gap settings-label-gap · min-height settings-row-min-height · rows gap settings-row-gap · output row first, input row second"], ["control", "the shared Select (choice_select) · width field-width-lg 200 · height select-height"], ["note", "one info note (settings-apply-note-*), top of the page, above the rows · note → rows gap space-md · measure-md · wraps, never ellipsises"], ["defaults", "output 30 fps · input 60 fps"], ["applies", "on save, to every open window (no restart) · one info note that does not say when values apply; the apply notice of Performance is not used here"], ["HelpHint", "the shared HelpHint → Tooltip bubble (tooltip-bg · tooltip-border · max-width tooltip-max-width) · placement bottom · open frames above, one per row and language"], ["not added", "no per-window applied value · no restart hint · no slider or free number field"]]}
+          tokens={[{ tok: "--tasty-field-width-lg", use: "Select width (200)" }, { tok: "--tasty-select-height", use: "trigger height" }, { tok: "--tasty-settings-label-width", use: "label column" }, { tok: "--tasty-settings-apply-note-fg", use: "note text → text-secondary", color: "var(--tasty-settings-apply-note-fg)" }, { tok: "--tasty-settings-apply-note-glyph", use: "note glyph → text-muted", color: "var(--tasty-settings-apply-note-glyph)" }]} />
         <Do>Keep the two caps side by side in a section the filter can find by name.</Do>
         <Dont>Add these rows under the Performance note: the note's “terminals opened afterward” would be wrong for them.</Dont>
       </Spec>
@@ -146,7 +149,7 @@ function FrameRateSection() {
       </Spec>
 
       <Spec id="terminal-frame-rate-saved-above-monitor" title="A saved value above every monitor"
-        when={<>Pick 144 fps, then keep only a 60 Hz monitor: the saved 144 stays, and Tasty draws at most what the monitor shows. The row does not pretend the value is gone, and it does not use the shared “(unknown)” suffix, since the value is known. The trigger shows <b>“144 fps (above monitor)”</b>, and the open list keeps that row selected <b>in numeric order</b>, before Match monitor, in the same words. The row shows no applied number, because it depends on which monitor each window is on; the caption under the pair already says Tasty never draws faster than the monitor. Picking another value saves it, and the extra row is gone on the next open. Nothing rewrites the saved value on its own.</>}>
+        when={<>Pick 144 fps, then keep only a 60 Hz monitor: the saved 144 stays, and Tasty draws at most what the monitor shows. The row does not pretend the value is gone, and it does not use the shared “(unknown)” suffix, since the value is known. The trigger shows <b>“144 fps (above monitor)”</b>, and the open list keeps that row selected <b>in numeric order</b>, before Match monitor, in the same words. The row shows no applied number, because it depends on which monitor each window is on; the note above the pair already says Tasty never draws faster than the monitor. Picking another value saves it, and the extra row is gone on the next open. Nothing rewrites the saved value on its own.</>}>
         <Stage variant="solo" style={st}>
           <FrPair>
             <FrCase label="60 Hz monitor · output saved 144"><FrPage output={144} /></FrCase>
@@ -169,7 +172,7 @@ function FrameRateSection() {
       </Spec>
 
       <Spec id="terminal-frame-rate-languages-and-narrow" title="Languages and narrow windows"
-        when={<>Labels wrap inside the label column. When the content is narrower than label + gap + field-width-lg, each row stacks: label, then the Select at its own width. The caption wraps under the pair.</>}>
+        when={<>Labels wrap inside the label column. When the content is narrower than label + gap + field-width-lg, each row stacks: label, then the Select at its own width. The HelpHint stays on the label line, and the note wraps above the pair.</>}>
         <Stage variant="solo" style={st}>
           <FrCase label="ko · 560"><FrPage lang="ko" /></FrCase>
           <FrCase label="ja · 560 · input Match monitor"><FrPage lang="ja" input={UNLIMITED} /></FrCase>
@@ -178,8 +181,8 @@ function FrameRateSection() {
           <FrCase label="ja · narrow 360 · above monitor"><FrPage lang="ja" output={144} w="var(--tasty-size-360)" /></FrCase>
           <FrCase label="en · narrow 360 · Match monitor"><FrPage input={UNLIMITED} w="var(--tasty-size-360)" /></FrCase>
         </Stage>
-        <Meta specs={[["stack", "settings_stack_row: label over control · gap settings-row-stack-gap · control keeps field-width-lg (max 100%)"], ["label", "wraps in settings-label-width, never ellipsises"], ["caption", "wraps at the column width"]]} />
-        <Note>i18n (new keys; names are a proposal, the implementing side may place them): L2 label and heading <code>settings.misc.subtab.frame_rate</code> “Frame rate” · “프레임 레이트” · “フレームレート” · “帧率”. Rows <code>settings.frame_rate.output</code> “Output frame rate” · “출력 프레임 레이트” · “出力フレームレート” · “输出帧率” and <code>settings.frame_rate.input</code> “Input frame rate” · “입력 프레임 레이트” · “入力フレームレート” · “输入帧率”, each with a <code>…_desc</code> HelpHint as drawn. <code>settings.frame_rate.caption</code> as drawn. Options <code>settings.frame_rate.fps</code> “{"{}"} fps” in every language, <code>settings.frame_rate.match_monitor</code> “Match monitor” · “모니터에 맞춤” · “モニターに合わせる” · “匹配显示器”, <code>settings.frame_rate.fps_above_monitor</code> “{"{}"} fps (above monitor)” · “{"{}"} fps (모니터 초과)” · “{"{}"} fps (モニター超過)” · “{"{}"} fps（超出刷新率）”. Row labels add the colon the way the Performance rows do. <code>settings.performance.apply_notice</code> does not change.</Note>
+        <Meta specs={[["stack", "settings_stack_row: label over control · gap settings-row-stack-gap · control keeps field-width-lg (max 100%)"], ["label", "wraps in settings-label-width, never ellipsises"], ["HelpHint", "after the label, on the label line when the row stacks"], ["note", "wraps at the column width"]]} />
+        <Note>i18n (new keys; names are a proposal, the implementing side may place them): L2 label and heading <code>settings.misc.subtab.frame_rate</code> “Frame rate” · “프레임 레이트” · “フレームレート” · “帧率”. Rows <code>settings.frame_rate.output</code> “Output frame rate” · “출력 프레임 레이트” · “出力フレームレート” · “输出帧率” and <code>settings.frame_rate.input</code> “Input frame rate” · “입력 프레임 레이트” · “入力フレームレート” · “输入帧率”, each with a <code>…_desc</code> HelpHint as drawn. <code>settings.frame_rate.caption</code> as drawn: the key keeps its name and its text, only its place moved from under the rows to the note above them. Options <code>settings.frame_rate.fps</code> “{"{}"} fps” in every language, <code>settings.frame_rate.match_monitor</code> “Match monitor” · “모니터에 맞춤” · “モニターに合わせる” · “匹配显示器”, <code>settings.frame_rate.fps_above_monitor</code> “{"{}"} fps (above monitor)” · “{"{}"} fps (모니터 초과)” · “{"{}"} fps (モニター超過)” · “{"{}"} fps（超出刷新率）”. Row labels add the colon the way the Performance rows do. <code>settings.performance.apply_notice</code> does not change.</Note>
       </Spec>
     </Section>
   );

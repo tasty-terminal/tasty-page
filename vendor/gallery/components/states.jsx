@@ -70,7 +70,8 @@ export const STATES = {
     "CenterState"
   ],
   "helphint-2": [
-    "HelpHint"
+    "HelpHint",
+    "HelpHint.warning"
   ],
   "tooltip": [
     "Tooltip"
