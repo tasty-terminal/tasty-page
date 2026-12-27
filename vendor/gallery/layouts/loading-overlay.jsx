@@ -1,8 +1,9 @@
 import React from "react";
-import { Icon, StatusDot, Badge, Tag, LoadingOverlay as TastyDesignSystem_41fd3f_LoadingOverlay, tabLook, TabMark } from "../../components/index.js";
+import { Icon, IconButton, StatusDot, Badge, Tag, LoadingOverlay as TastyDesignSystem_41fd3f_LoadingOverlay, tabLook, TabMark } from "../../components/index.js";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { Spec, Stage, Meta, Dont } from "../parts/specimen.jsx";
+import { Arrow } from "./tab-strip.jsx";
 
 // Tasty Gallery — Layouts › Loading overlay (2026-10-16, request loading-spinner-overlay).
 // A Spinner laid OVER existing content on three placements: surface · tab · LNB card.
@@ -66,19 +67,17 @@ function LTab({ label = "build-server", kind = "terminal", active, hover, att, b
   );
 }
 const TabBed = ({ children }) => <div style={{ display: "flex", background: "var(--tasty-bg-sidebar)" }}>{children}</div>;
-function Arrow({ dir, disabled }) {
-  return (
-    <span style={{ flex: "none", width: "var(--tasty-tab-scroll-arrow-width)", height: "var(--tasty-tab-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-      color: disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : "var(--tasty-tab-scroll-arrow-fg)" }} data-ink-grade={disabled ? "none" : undefined} data-ink-why={disabled ? "disabled" : undefined}><Icon name={dir === "left" ? "chevronLeft" : "chevronRight"} size="var(--tasty-tab-scroll-arrow-glyph-size)" /></span>
-  );
-}
+// The run stands at its start, so the + at its end is clipped and is no Tab stop.
 function OverflowStrip({ loadingIdx = [], focused = true }) {
   const tabs = ["server", "build-server", "vim", "logs", "tests", "db"];
   return (
     <div style={{ display: "flex", width: "var(--tasty-size-460)", maxWidth: "100%", overflow: "hidden", background: focused ? "var(--tasty-surface-raised)" : "var(--tasty-bg-sidebar)" }}>
       <Arrow dir="left" disabled />
       <div style={{ flex: 1, minWidth: 0, display: "flex", overflow: "hidden" }}>
-        {tabs.map((t, i) => <LTab key={t} label={t} active={i === 1} loading={loadingIdx.includes(i)} ground={focused ? "raised" : "mantle"} />)}
+        <span style={{ flex: "none", display: "flex" }}>
+          {tabs.map((t, i) => <LTab key={t} label={t} active={i === 1} loading={loadingIdx.includes(i)} ground={focused ? "raised" : "mantle"} />)}
+          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab" tabIndex={-1}><Icon name="plus" /></IconButton></span>
+        </span>
       </div>
       <Arrow dir="right" />
       <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
@@ -303,4 +302,4 @@ function GalleryLoadingOverlay() {
   );
 }
 
-export { GalleryLoadingOverlay, LTab, LRow, TermSurface, TabBed, LnbBed, Themed, THEMES, mono, cap, LoadingOverlay, Arrow, OverflowStrip, DocSurface, WebViewSurface, MiniWindow };
+export { GalleryLoadingOverlay, LTab, LRow, TermSurface, TabBed, LnbBed, Themed, THEMES, mono, cap, LoadingOverlay, OverflowStrip, DocSurface, WebViewSurface, MiniWindow };

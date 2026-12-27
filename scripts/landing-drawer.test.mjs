@@ -145,13 +145,14 @@ test("the toggle takes the tab row's first cell at 700px and below, and is gone 
     const facts = await page.evaluate(([toggle, panel]) => {
       const b = document.querySelector(toggle);
       const r = b.getBoundingClientRect();
-      const list = document.querySelector(".window .shell__tabs [role=tablist]").getBoundingClientRect();
+      // The box the tabs scroll in: at 390 the run is scrolled to the active tab, so the tablist starts left of it.
+      const run = document.querySelector(".window .shell__tabs [data-tab-strip-run]").getBoundingClientRect();
       const status = document.querySelector(".window .shell__status").getBoundingClientRect();
       const doc = document.documentElement;
       const frame = document.querySelector(".window");
       const shell = document.querySelector(".window .shell");
       return {
-        size: [r.width, r.height], beforeTabs: r.right <= list.left, sameRow: Math.abs(r.top - list.top) <= 0.5,
+        size: [r.width, r.height], beforeTabs: r.right <= run.left, sameRow: Math.abs(r.top - run.top) <= 0.5,
         label: b.getAttribute("aria-label"), title: b.getAttribute("title"), controls: b.getAttribute("aria-controls"),
         panel: document.querySelector(panel) !== null, status: status.height > 0,
         overflow: [doc.scrollWidth - doc.clientWidth, frame.scrollWidth - frame.clientWidth, shell.scrollWidth - shell.clientWidth],

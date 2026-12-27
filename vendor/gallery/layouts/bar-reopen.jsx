@@ -4,6 +4,7 @@ import { Icon, IconButton, Tab, Tooltip } from "../../components/index.js";
 import { BarReopenButton, BAR_REOPEN_LABEL } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { Bar as Band, LogoWidget, Toolbar, collapseItem } from "../../ui_kits/terminal/bay.jsx";
 import { StatusBar } from "../../ui_kits/terminal/work.jsx";
+import { Arrow } from "./tab-strip.jsx";
 
 // Tasty Gallery: Layouts, the bar reopen button. A collapsed bar is gone from the window and leaves one tab on the
 // work area's edge. The frames draw a small main window: the bars around the work area and the tab over it. The
@@ -47,17 +48,6 @@ function Bar({ side, button = "head", onCollapse }) {
   );
 }
 
-// A scroll arrow cell of an overflowing tab strip, as the pane tab strip draws it.
-function ScrollArrow({ dir, disabled }) {
-  return (
-    <span aria-disabled={disabled || undefined} data-ink-grade={disabled ? "none" : undefined} data-ink-why={disabled ? "disabled" : undefined}
-      style={{ flex: "none", width: "var(--tasty-tab-scroll-arrow-width)", height: "var(--tasty-tab-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-        color: disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : "var(--tasty-tab-scroll-arrow-fg)" }}>
-      <Icon name={dir === "left" ? "chevronLeft" : "chevronRight"} size="var(--tasty-tab-scroll-arrow-glyph-size)" />
-    </span>
-  );
-}
-
 // The focused pane's tab strip in a work area, as the pane tab strip spec lays it out: the tab run with the + as its last
 // item, then the empty right slot (tab-strip-action-slot) at the right end. overflow ("start" or "end", the end of the
 // run in view) puts a scroll arrow at each end of the run, the right one just left of the slot. "auto" draws the strip
@@ -73,19 +63,20 @@ function WorkAreaTabStrip({ overflow, tabs = ["zsh"] }) {
     setFit(el.scrollWidth > el.clientWidth + 0.5 ? "start" : undefined);
   }, [overflow]);
   const mode = overflow === "auto" ? fit : overflow;
-  const plus = <span style={{ flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab"><Icon name="plus" /></IconButton></span>;
+  // At the start of an overflowing run the + is clipped, so it is no Tab stop: focus on it would scroll the run.
+  const plus = <span style={{ flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab" tabIndex={mode === "start" ? -1 : undefined}><Icon name="plus" /></IconButton></span>;
   return (
     <div ref={ref} style={{ flex: "none", display: "flex", height: "var(--tasty-tab-height)", background: "var(--tasty-surface-raised)" }}>
       {mode ? (
         <>
-          <ScrollArrow dir="left" disabled={mode === "start"} />
+          <Arrow dir="left" disabled={mode === "start"} />
           <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: mode === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
             <span style={{ flex: "none", display: "flex" }}>
               {tabs.map((t, i) => <Tab key={t} label={t} active={mode === "end" ? i === tabs.length - 1 : i === 0} ground="raised" />)}
               {plus}
             </span>
           </div>
-          <ScrollArrow dir="right" disabled={mode === "end"} />
+          <Arrow dir="right" disabled={mode === "end"} />
         </>
       ) : (
         <>

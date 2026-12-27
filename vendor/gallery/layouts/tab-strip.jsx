@@ -56,7 +56,7 @@ function TabCellS({ label = "report.html", active, hover, marker, markerHover, m
   );
 }
 
-// ── scroll arrow cell ──
+// ── scroll arrow cell ── every overflowing tab strip on the layouts page draws its arrows with this cell.
 function Arrow({ dir, disabled, hover, move }) {
   const color = disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : move ? "var(--tasty-tab-scroll-arrow-move-fg)" : "var(--tasty-tab-scroll-arrow-fg)";
   return (
@@ -70,6 +70,7 @@ function Arrow({ dir, disabled, hover, move }) {
 // A pane strip whose tabs overflow, as the pane tab strip spec lays it out: the arrows bracket the tab run, the + is the
 // run's last item and scrolls with the tabs, and the right slot (tab-strip-action-slot) stays empty at the right end.
 // at: "start", "mid" (the run moved half a tab left, so tabs are hidden past both arrows) or "end".
+// Before the end the + is clipped, so it is no Tab stop: focus on it would scroll the run.
 function Strip({ focused = true, at = "start", hoverSide, moveSide, tabs }) {
   return (
     <div style={{ display: "flex", alignItems: "stretch", width: "var(--tasty-size-560)", maxWidth: "100%", overflow: "hidden",
@@ -78,7 +79,7 @@ function Strip({ focused = true, at = "start", hoverSide, moveSide, tabs }) {
       <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: at === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
         <span style={{ flex: "none", display: "flex", marginLeft: at === "mid" ? "calc(var(--tasty-tab-width) / -2)" : undefined }}>
           {(tabs || ["server", "dev", "vim", "logs", "tests"]).map((t, i) => <TabCellS key={t} label={t} active={i === 1} ground={focused ? "raised" : "mantle"} />)}
-          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab"><Icon name="plus" /></IconButton></span>
+          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab" tabIndex={at === "end" ? undefined : -1}><Icon name="plus" /></IconButton></span>
         </span>
       </div>
       <Arrow dir="right" disabled={at === "end"} hover={hoverSide === "right"} move={moveSide === "right"} />
@@ -181,4 +182,4 @@ function GalleryTabStrip() {
   );
 }
 
-export { GalleryTabStrip };
+export { GalleryTabStrip, Arrow };

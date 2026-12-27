@@ -41,6 +41,37 @@ function resolveStatus(owner, activity) {
 const tabBusy = (activity) => activity === "running" || activity === "waiting" || activity === "error";
 const shouldPulse = (status) => status === "running" || status === "agent" || status === "waiting";
 
+// One scroll arrow of an overflowing strip, drawn as the gallery's (Layouts, Pane tab strip). It is a pointer control
+// out of the Tab order, and a press on it leaves the DOM focus where it was. A disabled arrow is marked by aria-disabled
+// and not by disabled, as a press on a disabled button would still take the focus away from the pane.
+// Its ink changes in the frame its disabled mark does, also where a page stretches every transition for reduced motion,
+// so the arrow and its glyph take no transition.
+const TAB_ARROW_CSS = `.tasty-tab-scroll-arrow, .tasty-tab-scroll-arrow * { transition-property: none; }`;
+let tabArrowCssInjected = false;
+function ensureTabArrowCss() {
+  if (tabArrowCssInjected || typeof document === "undefined") return;
+  const el = document.createElement("style");
+  el.id = "tasty-tab-scroll-arrow-css";
+  el.textContent = TAB_ARROW_CSS;
+  document.head.appendChild(el);
+  tabArrowCssInjected = true;
+}
+function TabScrollArrow({ dir, disabled, onPress }) {
+  ensureTabArrowCss();
+  const [hover, setHover] = React.useState(false);
+  return (
+    <button type="button" className="tasty-tab-scroll-arrow" tabIndex={-1} aria-label={`Scroll tabs ${dir}`} aria-disabled={disabled || undefined}
+      onMouseDown={(e) => e.preventDefault()} onClick={disabled ? undefined : onPress}
+      onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
+      style={{ flex: "none", width: "var(--tasty-tab-scroll-arrow-width)", height: "var(--tasty-tab-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
+        appearance: "none", border: 0, borderRadius: 0, padding: 0, margin: 0, cursor: disabled ? "default" : "pointer",
+        background: hover && !disabled ? "var(--tasty-tab-scroll-arrow-hover-bg)" : "transparent",
+        color: disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : "var(--tasty-tab-scroll-arrow-fg)" }}>
+      <MdI name={dir === "left" ? "chevronLeft" : "chevronRight"} size="var(--tasty-tab-scroll-arrow-glyph-size)" />
+    </button>
+  );
+}
+
 // focused: the pane holds key focus, and the app paints its strip raised (tab_bar/view.rs), mantle otherwise. The kit
 // window has one pane and it is focused, so true is the default; a picture of an unfocused pane passes false. Each tab
 // takes the same ground (Tab's ground), and the + IconButton sits on it (IconButton on raised). Split and search have
@@ -55,8 +86,11 @@ const shouldPulse = (status) => status === "running" || status === "agent" || st
 // area doing nothing. The app
 // draws no line under the strip (tab_bar/view.rs fills the strip and draws only the separators between and after tabs),
 // so the strip ends at its own fill. A tab keeps its full width, as the app's (tab_bar/view.rs lays every tab at
-// tab_width and clips the row to its viewport, which scrolls): when the tabs pass the room, the row clips them and a host
-// scrolls it (scrollLeft) to show the active tab; no tab shrinks.
+// tab_width and clips the row to its viewport, which scrolls); no tab shrinks. The + is the run's last item and scrolls
+// with the tabs. When the run passes the room left of the slot, a scroll arrow stands at each end of it, and a press
+// moves the run by one tab; the arrow at an end the run has reached is disabled. The strip does not scroll to the active
+// tab by itself: a host does, through the run (scrollLeft). data-tab-strip-run (the box that scrolls) and
+// data-tab-strip-tabs (the tabs alone, without the +) are the host's hooks.
 function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true, onPane, onPaneMenu }) {
   const ground = focused ? "raised" : "mantle";
   const empty = (e) => e.target instanceof Element && !e.target.closest(".tasty-tab, button");
@@ -87,21 +121,52 @@ function TabStrip({ tabs, active, onSelect, onClose, onNew, focused = true, onPa
     onClick: onPane ? () => { if (leftDone.current) onPane(); leftDone.current = false; } : undefined,
     onContextMenu: onPaneMenu ? (e) => { if (empty(e)) e.preventDefault(); } : undefined,
   } : {};
+  // The run overflows when it is wider than the strip less the slot. The arrows do not enter the sum, so drawing them
+  // never changes the answer. The first render has no arrows, as the server's markup.
+  const runRef = React.useRef(null);
+  const tabsRef = React.useRef(null);
+  const slotRef = React.useRef(null);
+  const [scroll, setScroll] = React.useState({ over: false, atStart: true, atEnd: true });
+  const measure = () => {
+    const run = runRef.current;
+    const over = run.scrollWidth > stripRef.current.clientWidth - slotRef.current.offsetWidth + 0.5;
+    const atStart = run.scrollLeft <= 0.5;
+    // scrollLeft keeps its fraction and the two widths are rounded, so the end can read up to 1px short.
+    const atEnd = run.scrollLeft + run.clientWidth >= run.scrollWidth - 1;
+    setScroll((p) => (p.over === over && p.atStart === atStart && p.atEnd === atEnd ? p : { over, atStart, atEnd }));
+  };
+  useBeforePaint(() => {
+    const run = runRef.current;
+    const sizes = new ResizeObserver(measure);
+    for (const el of [stripRef.current, run, tabsRef.current, slotRef.current]) sizes.observe(el);
+    run.addEventListener("scroll", measure, { passive: true });
+    return () => { sizes.disconnect(); run.removeEventListener("scroll", measure); };
+  }, []);
+  useBeforePaint(measure, [scroll.over, tabs.length]);
+  const step = (sign) => {
+    const tab = tabsRef.current.querySelector(".tasty-tab");
+    if (tab) runRef.current.scrollBy({ left: sign * tab.offsetWidth });
+  };
   return (
     <div ref={stripRef} data-tab-strip="" style={{ display: "flex", alignItems: "stretch", background: focused ? "var(--tasty-tab-bg-raised)" : "var(--tasty-tab-bg)", flex: "none" }}
       {...press}>
-      <div style={{ display: "flex", minWidth: 0, overflow: "hidden" }}>
-        {tabs.map((t) => (
-          <Tab key={t.id} label={t.title} icon={t.kind === "markdown" ? ic.md : ic.term}
-            active={t.id === active} ground={ground} status={tabBusy(t.activity) ? "busy" : "idle"} attached={t.attached} notif={t.notif}
-            style={{ flex: "none" }} onClick={() => onSelect(t.id)} onClose={() => onClose(t.id)} />
-        ))}
+      {scroll.over && <TabScrollArrow dir="left" disabled={scroll.atStart} onPress={() => step(-1)} />}
+      <div ref={runRef} data-tab-strip-run="" style={{ display: "flex", flex: scroll.over ? 1 : "0 1 auto", minWidth: 0, overflow: "hidden" }}>
+        <div ref={tabsRef} data-tab-strip-tabs="" style={{ display: "flex", flex: "none" }}>
+          {tabs.map((t) => (
+            <Tab key={t.id} label={t.title} icon={t.kind === "markdown" ? ic.md : ic.term}
+              active={t.id === active} ground={ground} status={tabBusy(t.activity) ? "busy" : "idle"} attached={t.attached} notif={t.notif}
+              style={{ flex: "none" }} onClick={() => onSelect(t.id)} onClose={() => onClose(t.id)} />
+          ))}
+        </div>
+        {/* The run clips at the strip's height, which the + fills, so its focus ring sits inside, as a tab's does. */}
+        <div style={{ flex: "none", display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}>
+          <IconButton size="sm" aria-label="New tab" onClick={onNew} style={{ outlineOffset: "calc(-1 * var(--tasty-focus-ring-width))" }}>{ic.plus}</IconButton>
+        </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}>
-        <IconButton size="sm" aria-label="New tab" onClick={onNew}>{ic.plus}</IconButton>
-      </div>
-      <div style={{ flex: 1 }} />
-      <div aria-hidden="true" data-tab-strip-slot="" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
+      {scroll.over && <TabScrollArrow dir="right" disabled={scroll.atEnd} onPress={() => step(1)} />}
+      {!scroll.over && <div style={{ flex: 1 }} />}
+      <div ref={slotRef} aria-hidden="true" data-tab-strip-slot="" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
     </div>
   );
 }

@@ -501,7 +501,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   const shellRef = React.useRef(null);
   const tabCount = tabs.length;
   React.useEffect(() => {
-    const row = tabsRef.current.firstElementChild.firstElementChild;
+    const row = tabsRef.current.querySelector("[data-tab-strip-run]");
     const reveal = () => {
       const tab = row.querySelector(".tasty-tab--active");
       if (!tab) return;
@@ -520,9 +520,9 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
   // tab, and only the active tab's close button, since the others are invisible.
   const moveFocus = React.useRef(false);
   React.useEffect(() => {
-    const row = tabsRef.current.firstElementChild.firstElementChild;
-    row.setAttribute("role", "tablist");
-    Array.from(row.children).forEach((el, i) => {
+    const list = tabsRef.current.querySelector("[data-tab-strip-tabs]");
+    list.setAttribute("role", "tablist");
+    Array.from(list.children).forEach((el, i) => {
       const selected = tabs[i].id === activeTab;
       el.id = `shell-tab-${tabs[i].id}`;
       el.setAttribute("role", "tab");
@@ -532,7 +532,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     });
     if (moveFocus.current) {
       moveFocus.current = false;
-      const target = row.querySelector(".tasty-tab--active") ?? row.nextElementSibling.querySelector("button");
+      const target = list.querySelector(".tasty-tab--active") ?? tabsRef.current.querySelector('[aria-label="New tab"]');
       target.focus({ preventScroll: true });
     }
   }, [activeTab, tabs]);

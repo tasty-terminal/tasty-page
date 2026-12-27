@@ -5,7 +5,7 @@ import { Kbd, Icon, IconButton, Button, Tab, tabLook, TabMark, TreeRow, StatusDo
 import { GalleryLoadingPrelayout } from "./loading-prelayout.jsx";
 import { GalleryLoadingOverlay } from "./loading-overlay.jsx";
 import { GalleryMoveSource } from "./move-source.jsx";
-import { GalleryTabStrip } from "./tab-strip.jsx";
+import { GalleryTabStrip, Arrow } from "./tab-strip.jsx";
 import { GalleryTitleBar, GalleryTitleBarLinux, GalleryTitleBarWindows } from "./title-bar.jsx";
 import { RemoteStatusBarSpec, RemoteLinkSpec, usePageTheme } from "./remote-location.jsx";
 import { StatusBarKitSpec } from "./status-bar-kit.jsx";
@@ -83,30 +83,22 @@ function StatusBarThemeGlyph() {
 }
 
 // A pane strip whose tabs overflow: the scroll arrows bracket the tab run, the + is the run's last item and scrolls with
-// the tabs, and the right slot stays empty at the strip's right end. at: "start" or "end" of the run.
-function OverflowArrow({ dir, disabled }) {
-  return (
-    <span aria-disabled={disabled || undefined} data-ink-grade={disabled ? "none" : undefined} data-ink-why={disabled ? "disabled" : undefined}
-      style={{ flex: "none", width: "var(--tasty-tab-scroll-arrow-width)", height: "var(--tasty-tab-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
-        color: disabled ? "var(--tasty-tab-scroll-arrow-fg-disabled)" : "var(--tasty-tab-scroll-arrow-fg)" }}>
-      <Icon name={dir === "left" ? "chevronLeft" : "chevronRight"} size="var(--tasty-tab-scroll-arrow-glyph-size)" />
-    </span>
-  );
-}
+// the tabs, and the right slot stays empty at the strip's right end. at: "start" or "end" of the run. At the start the + is
+// clipped, so it is no Tab stop: focus on it would scroll the run.
 function OverflowTabStrip({ at }) {
   return (
     <div style={{ display: "flex", alignItems: "stretch", width: "var(--tasty-size-560)", maxWidth: "100%", background: "var(--tasty-bg-sidebar)" }}>
-      <OverflowArrow dir="left" disabled={at === "start"} />
+      <Arrow dir="left" disabled={at === "start"} />
       <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: at === "end" ? "flex-end" : "flex-start", overflow: "hidden" }}>
         <span style={{ flex: "none", display: "flex" }}>
           <Tab label="build.sh" icon={ic.term} active={at === "start"} />
           <Tab label="README.md" icon={ic.md} />
           <Tab label="server.log" icon={ic.term} />
           <Tab label="deploy.log" icon={ic.term} active={at === "end"} />
-          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab">{ic.plus}</IconButton></span>
+          <span style={{ display: "flex", alignItems: "center", padding: "0 var(--tasty-space-sm)" }}><IconButton size="sm" aria-label="New tab" tabIndex={at === "start" ? -1 : undefined}>{ic.plus}</IconButton></span>
         </span>
       </div>
-      <OverflowArrow dir="right" disabled={at === "end"} />
+      <Arrow dir="right" disabled={at === "end"} />
       <div aria-hidden="true" style={{ flex: "none", width: "var(--tasty-tab-strip-action-slot)" }} />
     </div>
   );
