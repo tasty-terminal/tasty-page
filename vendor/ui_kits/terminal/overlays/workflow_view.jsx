@@ -43,6 +43,8 @@ import { bc } from "./budget_copy.js";
 // ── State vocabulary ────────────────────────────────────────────────
 // glyph = the non-colour channel (bare unicode, never emoji); label = the i18n
 // string. Both ship with every status so colour is never the only signal.
+// A task the app holds as requesting (its start conditions are met, its execution has not started yet) is drawn as ready:
+// same glyph, word and colour. It has no look or entry of its own here.
 const WORKFLOW_STATUS = {
   waiting:   { label: "Waiting",   glyph: "\u25E6" },
   ready:     { label: "Ready",     glyph: "\u276F" },
@@ -58,15 +60,17 @@ const WORKFLOW_STATUS = {
 };
 const WORKFLOW_STATUS_ORDER = ["waiting", "ready", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"];
 const DIM_STATUS = new Set(["skipped", "cancelled"]);
-// 2026-10-07 — workflow rollup vocabulary + filter order (the app's 7 values). partially_failed sits
-// between succeeded and failed: finished, outcome mixed.
-const WORKFLOW_ROLLUP_ORDER = ["waiting", "ready", "running", "succeeded", "partially_failed", "failed", "skipped"];
+// 2026-10-07 — workflow rollup vocabulary + filter order (8 values). partially_failed sits
+// between succeeded and failed: finished, outcome mixed. 2026-12-28: cancelled sits between failed and skipped.
+const WORKFLOW_ROLLUP_ORDER = ["waiting", "ready", "running", "succeeded", "partially_failed", "failed", "cancelled", "skipped"];
 // Rollup rule (mirrors the agent crate). Precedence: progress first, then outcome.
-//  1 running → 2 ready → 3 waiting that can still run → 4 partially_failed | failed → 5 succeeded | skipped
+//  1 running → 2 ready → 3 waiting that can still run → 4 cancelled → 5 partially_failed | failed → 6 succeeded | skipped
+//  · cancelled = the run was cancelled (2026-12-28). It is the run's own mark, passed in as given like the run state and
+//    never worked out from task states; it reads as a cancelled task or job does, never as skipped
 //  · a failure is "recovered" when a fallback task for it succeeded
 //  · end task = no downstream task; branch_not_selected skips don't count as downstream
 //  · unknown is not progress (it blocks its dependents)
-function workflowRollup(nodes) {
+function workflowRollup(nodes, { cancelled = false } = {}) {
   const by = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const fallbackOf = (id) => nodes.filter((n) => (n.deps || []).some(([f, r]) => f === id && r === "fallback"));
   const recovered = (n) => fallbackOf(n.id).some((f) => f.status === "succeeded");
@@ -76,6 +80,7 @@ function workflowRollup(nodes) {
   if (nodes.some((n) => n.status === "running")) return "running";
   if (nodes.some((n) => n.status === "ready")) return "ready";
   if (nodes.some((n) => n.status === "waiting" && canRun(n))) return "waiting";
+  if (cancelled) return "cancelled";
   const downstream = (id) => nodes.some((n) => n.skip !== "branch_not_selected" && (n.deps || []).some(([f, r]) => f === id && r !== "fallback"));
   const failures = nodes.filter((n) => n.status === "failed" && !recovered(n));
   if (failures.length) {
@@ -281,6 +286,18 @@ const WORKFLOW_PARTIAL = {
   runner: { running: true, crashed: false, ready: 0, active: 0 },
 };
 
+// 2026-12-28 — a cancelled run: the mark is the run's own (cancelled: true), and no task can still make progress.
+// workflowRollup(WORKFLOW_CANCELLED.nodes, WORKFLOW_CANCELLED) === "cancelled"; without the mark it would read succeeded.
+const WORKFLOW_CANCELLED = {
+  id: "migrate-store", name: "migrate-store", workspace: "tasty-lab", kind: "keyed", cancelled: true, updated: "22m ago",
+  nodes: [
+    { id: "backup",  name: "backup:store",  kind: "run",    status: "succeeded", dur: "14s", started: "10:08:20", exit: 0, cmd: "cp -a store store.bak" },
+    { id: "migrate", name: "migrate:store", kind: "run",    status: "cancelled", dur: "37s", started: "10:08:34", cmd: "store-migrate --to 7", deps: [["backup", "depends_on"]] },
+    { id: "verify",  name: "verify:store",  kind: "run",    status: "cancelled", cmd: "store-migrate --verify", deps: [["migrate", "depends_on"]] },
+  ],
+  runner: { running: false, crashed: false, ready: 0, active: 0 },
+};
+
 // 2026-12-10 — a run (kind run): seven jobs, one per state that matters here. build opens first; test, review and docs
 // need it; publish needs test and review (all succeeded); site needs docs with all succeeded, and docs failed, so site
 // never opened and its task is skipped with job_not_started. notify needs docs with all finished, so it opened when docs
@@ -373,7 +390,7 @@ const WORKFLOW_LIST = [
   { workflow: WORKFLOW_DENSE, done: 26, total: 55, rollup: "running" },
   { workflow: WORKFLOW_CYCLE, done: 1, total: 4, rollup: "unknown" },
   { workflow: { id: "nightly-bench", name: "nightly-bench", workspace: "tasty-bench", kind: "keyed", updated: "1h ago", nodes: WORKFLOW_INDEX.nodes, runner: { running: false, crashed: false, ready: 0, active: 0 } }, done: 8, total: 8, rollup: "succeeded" },
-  { workflow: { id: "migrate-store", name: "migrate-store", workspace: "tasty-lab", kind: "keyed", updated: "22m ago", nodes: WORKFLOW_INDEX.nodes, runner: { running: false, crashed: true, ready: 3, active: 0 } }, done: 3, total: 9, rollup: "cancelled" },
+  { workflow: WORKFLOW_CANCELLED, done: 3, total: 3, rollup: "cancelled" },
   { workflow: WORKFLOW_PARTIAL, done: 5, total: 5, rollup: "partially_failed" },
   // 2026-12-10 — a run counts jobs, not tasks: 3 of 6 final (build, docs, site), 1 of them not started.
   { workflow: WORKFLOW_RUN, rollup: "running", awaiting: 1, jobs: { done: 3, total: 7, notStarted: 1 } },
@@ -881,4 +898,4 @@ function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = f
 
 export { BUDGET_WHY, budgetReasons, budgetWaiting };
 export { WORKFLOW_JOB_STATUS, WORKFLOW_JOB_STATUS_ORDER, JOB_DEAD, jobLook, jobTitle, runLayout, withJobs, JobFrame, WORKFLOW_RUN, phaseOf, waitWhy, JOB_PAD, JOB_HEAD, WORKFLOW_RUN_CLOSED };
-export { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, WORKFLOW_PHASE, workflowRollup, nodeLook, nodeTitle, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_PARTIAL, WORKFLOW_LIST, ERR_TAIL, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H };
+export { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, WORKFLOW_PHASE, workflowRollup, nodeLook, nodeTitle, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_PARTIAL, WORKFLOW_CANCELLED, WORKFLOW_LIST, ERR_TAIL, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H };

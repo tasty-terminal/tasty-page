@@ -1634,6 +1634,7 @@
      (rollup chip + done/total). Density follows ListCtrl. */
   --tasty-workflow-row-height:            var(--tasty-listctrl-row-min-height); /* 36 */
   --tasty-workflow-row-summary-gap:       var(--tasty-space-sm);
+  --tasty-workflow-row-name-min-width:    var(--tasty-size-120); /* the name's floor: trailing parts drop before it gets narrower */
   --tasty-workflow-row-count-fg:          var(--tasty-text-muted);
   --tasty-workflow-row-count-font-size:   var(--tasty-font-size-caption); /* 11 mono — "7/12" */
   --tasty-workflow-popup-width:           var(--tasty-size-560);

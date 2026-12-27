@@ -18,6 +18,10 @@ import { Icon } from "../core/Icon";
  * Rows are divided by a hairline
  * (--tasty-separator); a per-row leading rail marks the selected row with
  * an accent bar (matching the sidebar/list idiom).
+ *
+ * textMinWidth gives the text column a floor: the trailing slot then shrinks before the text does, and its
+ * content drops parts to fit. Content that has nothing left to drop marks itself data-text-floor="off", and only
+ * then does the text go below the floor. Without the prop the trailing slot never shrinks.
  */
 
 const CSS = `
@@ -52,6 +56,9 @@ const CSS = `
   font-size: var(--tasty-listctrl-desc-font-size); color: var(--tasty-listctrl-desc-fg); }
 .tasty-listctrl__row.is-selected .tasty-listctrl__desc, .tasty-listctrl__row.is-selected .tasty-listctrl__icon, .tasty-listctrl__row.is-selected .tasty-listctrl__chev { color: var(--tasty-listctrl-part-fg-selected); }
 .tasty-listctrl__trailing { flex: none; display: inline-flex; align-items: center; gap: var(--tasty-space-sm); }
+.tasty-listctrl--text-floor .tasty-listctrl__text { min-width: var(--listctrl-text-floor); }
+.tasty-listctrl--text-floor .tasty-listctrl__trailing { flex: 0 1 auto; min-width: 0; }
+.tasty-listctrl--text-floor .tasty-listctrl__row:has([data-text-floor="off"]) .tasty-listctrl__text { min-width: 0; }
 .tasty-listctrl__chev { flex: none; display: inline-flex; width: var(--tasty-icon-size-sm); height: var(--tasty-icon-size-sm); color: var(--tasty-listctrl-chevron-fg); }
 .tasty-listctrl__chev svg { width: var(--tasty-icon-size-sm); height: var(--tasty-icon-size-sm); display: block; }
 .tasty-listctrl__row:hover .tasty-listctrl__icon, .tasty-listctrl__row:hover .tasty-listctrl__chev { color: var(--tasty-text-secondary); }
@@ -85,23 +92,26 @@ export function ListCtrl({
   chevron = true,
   divided = true,
   empty = "No items",
+  textMinWidth,
   className = "",
+  style,
   ...rest
 }) {
   ensureCss();
-  const cls = ["tasty-listctrl", divided ? "tasty-listctrl--divided" : "", className]
-    .filter(Boolean).join(" ");
+  const cls = ["tasty-listctrl", divided ? "tasty-listctrl--divided" : "",
+    textMinWidth ? "tasty-listctrl--text-floor" : "", className].filter(Boolean).join(" ");
+  const rootStyle = textMinWidth ? { "--listctrl-text-floor": textMinWidth, ...style } : style;
 
   if (items.length === 0) {
     return (
-      <div className={cls} {...rest}>
+      <div className={cls} style={rootStyle} {...rest}>
         <div className="tasty-listctrl__empty">{empty}</div>
       </div>
     );
   }
 
   return (
-    <div className={cls} role="listbox" {...rest}>
+    <div className={cls} role="listbox" style={rootStyle} {...rest}>
       {items.map((it) => {
         const selected = selectedId != null && it.id === selectedId;
         const rowCls = [

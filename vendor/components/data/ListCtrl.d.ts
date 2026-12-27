@@ -29,6 +29,12 @@ export interface ListCtrlProps
   chevron?: boolean;
   /** Hairline divider between rows. Default true. */
   divided?: boolean;
+  /**
+   * Floor of the text column, a CSS length (a component token). The trailing slot shrinks before the text goes below
+   * it; the trailing content decides what it drops, and marks itself data-text-floor="off" when nothing is left to
+   * drop. Default: no floor, and the trailing slot keeps its width.
+   */
+  textMinWidth?: string;
   /** Empty-state content when `items` is empty. */
   empty?: React.ReactNode;
 }

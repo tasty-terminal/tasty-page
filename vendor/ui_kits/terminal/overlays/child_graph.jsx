@@ -3,12 +3,11 @@ import { Button } from "../../../components/core/Button.jsx";
 import { Spinner } from "../../../components/feedback/Spinner.jsx";
 import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
-import { ListCtrl } from "../../../components/data/ListCtrl.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { WORKFLOW_LIST, RunnerBadge, WorkflowEmpty } from "./workflow_view.jsx";
-import { WorkflowCanvas, WorkflowDetail, workflowRowItems } from "./workflow_surfaces.jsx";
+import { WorkflowCanvas, WorkflowDetail, WorkflowList } from "./workflow_surfaces.jsx";
 import { GraphCanvas, GraphDrawer, DrawerRow, DrawerRows, DrawerCaption, GraphStrip, GraphPush, CHILD_STATE, childTone, childColor, childLayout, childEdges, childVisible } from "./graph_view.jsx";
 import { gt } from "./graph_copy.js";
 import { BasePicker, PICKER_WINDOWS } from "./child_base_picker.jsx";
@@ -538,7 +537,7 @@ function FlowScreens({ flow, lang, bed, still }) {
   if (owner) {
     screens.push(
       <DrillDown key="list" view="detail" title={gt("child_graph.dag_list_title", lang, nameOf(owner))} backLabel={gt("child_graph.back", lang)}
-        onBack={() => back()} detail={<ListCtrl items={workflowRowItems(ownerWorkflows)} onSelect={(id) => { setWorkflowId(id); setWorkflowSel(null); }} />} />
+        onBack={() => back()} detail={<WorkflowList entries={ownerWorkflows} onSelect={(id) => { setWorkflowId(id); setWorkflowSel(null); }} />} />
     );
   }
   const entry = workflowId ? WORKFLOW_BY_ID[workflowId] : null;

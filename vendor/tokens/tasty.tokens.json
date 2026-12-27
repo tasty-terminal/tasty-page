@@ -6351,6 +6351,10 @@
       "$type": "dimension",
       "$value": "{semantic.space-sm}"
     },
+    "workflow-row-name-min-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-120}"
+    },
     "workflow-row-count-fg": {
       "$type": "color",
       "$value": "{semantic.text-muted}"

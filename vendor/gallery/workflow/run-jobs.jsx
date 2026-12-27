@@ -1,7 +1,6 @@
 import React from "react";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
-import { ListCtrl } from "../../components/index.js";
-import { WORKFLOW_RUN, WORKFLOW_RUN_CLOSED, NODE_W, NODE_H, JOB_PAD, JOB_HEAD, WORKFLOW_LIST, WORKFLOW_REL, WORKFLOW_JOB_STATUS_ORDER, WorkflowNode, JobFrame, jobTitle, nodeTitle, elbow, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, InputWaitBlock, JobDetailBody } from "../../ui_kits/terminal/workflow.js";
+import { WORKFLOW_RUN, WORKFLOW_RUN_CLOSED, NODE_W, NODE_H, JOB_PAD, JOB_HEAD, WORKFLOW_LIST, WORKFLOW_REL, WORKFLOW_JOB_STATUS_ORDER, WorkflowNode, JobFrame, jobTitle, nodeTitle, elbow, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, InputWaitBlock, JobDetailBody } from "../../ui_kits/terminal/workflow.js";
 import { WORKFLOW_RUN_COPY } from "../../ui_kits/terminal/overlays/workflow_run_copy.js";
 import { Frame } from "./graph-shared.jsx";
 
@@ -230,10 +229,10 @@ export function RunJobsSection() {
         <Note>The app's dash check pairs each dash token with one relation, both ways: the sixth relation brings the sixth dash token, <code>workflow-edge-dash-from-job</code>.</Note>
       </Spec>
 
-      <Spec id="run-row-and-header" title="List row and header — a run's kind and its jobs"
-        when={<>Every list row now names its kind with a <b>Tag</b>: <b>run</b>, <b>keyed</b> or <b>connected</b> (the <code>derived</code> tag goes; mock rows take a kind each, no mapping from the old source is implied). A run counts <b>jobs</b>, not tasks: <code>{"{done}/{total} jobs"}</code> in the row and <code>{"{done} / {total} jobs done"}</code> in the graph header, with <code>· {"{n}"} not started</code> after it when a job did not start, as the skip count does for tasks. A job is done when it is final (succeeded, failed, cancelled, not started). After the counter comes the <b>run state</b>: <code>· open</code> when the run's state value is open, <code>· closed</code> when it is closed. It is the run's own value, shown as given and never worked out from the job counts. The closed example, <b>release #41</b>, has every job and task final, so its row, its header and its graph agree. The rollup chip and the needs-input count keep their rules; the needs-input count now counts open waits of every source, and its words still hold.</>}>
+      <Spec id="run-row-and-header" title="List row and header — a run's jobs"
+        when={<>A list row has no kind tag (2026-12-28). A run counts <b>jobs</b>, not tasks: <code>{"{done}/{total} jobs"}</code> in the row and <code>{"{done} / {total} jobs done"}</code> in the graph header, with <code>· {"{n}"} not started</code> after it when a job did not start, as the skip count does for tasks. A job is done when it is final (succeeded, failed, cancelled, not started). After the counter comes the <b>run state</b>: <code>· open</code> when the run's state value is open, <code>· closed</code> when it is closed. It is the run's own value, shown as given and never worked out from the job counts. The closed example, <b>release #41</b>, has every job and task final, so its row, its header and its graph agree. The rollup chip and the needs-input count keep their rules; the needs-input count now counts open waits of every source, and its words still hold.</>}>
         <Stage style={{ padding: 0, display: "block" }}>
-          <div style={{ background: "var(--tasty-bg-panel)" }}><ListCtrl items={workflowRowItems(WORKFLOW_LIST.map(e => e.jobs ? {...e, timing: "Waiting 3s · Execution 12s"} : e))} onSelect={noop} /></div>
+          <div style={{ background: "var(--tasty-bg-panel)" }}><WorkflowList entries={WORKFLOW_LIST.map(e => e.jobs ? {...e, timing: "Waiting 3s · Execution 12s"} : e)} onSelect={noop} /></div>
         </Stage>
         <Stage style={{ padding: "var(--tasty-space-lg)", display: "block" }}>
           <div style={row}>
@@ -242,8 +241,8 @@ export function RunJobsSection() {
             <Frame label="header — a closed run (every job and task final)" w={760} h={140}><WorkflowSurface workflows={[WORKFLOW_RUN_CLOSED]} /></Frame>
           </div>
         </Stage>
-        <Meta specs={[["Needs attention", "Filter by open input, unknown result, blocked task or unrecovered failure. The row keeps its rollup."], ["Time", "Run rows count overlapping execution once. Task details separate waiting, execution and unmeasured time."], ["kind tag", "Tag · run · keyed · connected (workflow_list.kind.*) · every row"], ["run counter", "row: {done}/{total} jobs · header: {done} / {total} jobs done · + “ · {n} not started” when n > 0"], ["done", "final jobs: succeeded · failed · cancelled · not started"], ["run state", "after the counter · “ · open” when the run's state value is open, “ · closed” when closed (workflow.run_state.*) · the run's own value, separate from the job counts"], ["needs input", "the app's key per language: workflow_list.awaiting, and workflow_list.awaiting_one when the count is 1 and the language has it (en: 1 needs input · 2 need input) · counts node, declared and provider waits"], ["keyed · connected", "task counter as before"]]} />
-        <CopyTable keys={["workflow_list.kind.run", "workflow_list.kind.keyed", "workflow_list.kind.connected", "workflow_list.job_count", "workflow.header.job_progress", "workflow.count.not_started", "workflow.run_state.open", "workflow.run_state.closed", "workflow_list.awaiting", "workflow.detail.open_session"]} />
+        <Meta specs={[["Needs attention", "Filter by open input, unknown result, blocked task or unrecovered failure. The row keeps its rollup."], ["Time", "Run rows count overlapping execution once. Task details separate waiting, execution and unmeasured time."], ["run counter", "row: {done}/{total} jobs · header: {done} / {total} jobs done · + “ · {n} not started” when n > 0"], ["done", "final jobs: succeeded · failed · cancelled · not started"], ["run state", "after the counter · “ · open” when the run's state value is open, “ · closed” when closed (workflow.run_state.*) · the run's own value, separate from the job counts"], ["needs input", "the app's key per language: workflow_list.awaiting, and workflow_list.awaiting_one when the count is 1 and the language has it (en: 1 needs input · 2 need input) · counts node, declared and provider waits"], ["workflow without jobs", "task counter as before"]]} />
+        <CopyTable keys={["workflow_list.job_count", "workflow.header.job_progress", "workflow.count.not_started", "workflow.run_state.open", "workflow.run_state.closed", "workflow_list.awaiting", "workflow.detail.open_session"]} />
       </Spec>
     </Section>
   );

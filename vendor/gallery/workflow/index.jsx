@@ -1,12 +1,12 @@
 import React from "react";
 import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
-import { Kbd, ListCtrl } from "../../components/index.js";
-import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_KIND, WORKFLOW_REL, sTok, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, workflowLayout, elbow, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_LIST, WORKFLOW_PARTIAL, WORKFLOW_ROLLUP_ORDER, workflowRollup, nodeTitle } from "../../ui_kits/terminal/workflow.js";
+import { Kbd } from "../../components/index.js";
+import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_KIND, WORKFLOW_REL, sTok, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, workflowLayout, elbow, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_LIST, WORKFLOW_PARTIAL, WORKFLOW_CANCELLED, WORKFLOW_RUN, WORKFLOW_ROLLUP_ORDER, workflowRollup, nodeTitle } from "../../ui_kits/terminal/workflow.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
 import { focusViews } from "../parts/surface-focus-views.jsx";
-import { GraphSharedSection } from "./graph-shared.jsx";
+import { GraphSharedSection, Frame } from "./graph-shared.jsx";
 import { ChildGraphSection } from "./child-graph.jsx";
 import { RunJobsSection, InputWaitSection } from "./run-jobs.jsx";
 import { BudgetWaitSection } from "./budget-wait.jsx";
@@ -53,6 +53,16 @@ function NodeBox({ node, lod = "full", selected = false, dimmed = false, hover, 
 }
 
 const mk = (over) => ({ id: "spec", name: "build:linux-x86_64", kind: "run", status: "running", dur: "12s", cmd: "cargo build", ...over });
+
+// The list row at widths where each part of its summary has dropped. The labels name what the release #42 row has lost.
+const NARROW_ENTRIES = WORKFLOW_LIST.filter((e) => e.workflow === WORKFLOW_RUN || e.workflow === WORKFLOW_CANCELLED);
+const NARROW_ROWS = [
+  [560, "560 — whole"],
+  [440, "440 — without the counter's tail"],
+  [360, "360 — and without the counter"],
+  [320, "320 — and without the rollup's word"],
+  [240, "240 — and without the needs-input word"],
+];
 
 // Every state's card with the hover look held, on the canvas bed.
 const HoverNodes = () => (
@@ -167,6 +177,7 @@ function Page() {
             specs={[["card", "168 × 48 · radius 4"], ["padding", "4 / 8 · row gap 4"], ["status bar", "3px, full height"], ["name", "13 medium, 1 line, ellipsis"], ["meta row", "10 caps · duration mono, right"], ["dimmed", "skipped + cancelled at 0.4"]]}
             tokens={WORKFLOW_STATUS_ORDER.map((s) => ({ tok: `--tasty-workflow-status-${s}`, use: WORKFLOW_STATUS[s].label.toLowerCase(), color: sTok(s) }))} />
           <Note><b>Colour vs. text:</b> the state colour is the <i>recede</i> channel — bar, border, glyph on a chip. The spelled label reads from its own <code>--tasty-workflow-status-&lt;state&gt;-label</code> role: waiting takes <code>--tasty-text-muted</code>, and the two dimmed states take <code>--tasty-text-secondary</code>, which still measures 4.74:1 after the 0.75 card dim.</Note>
+          <Note><b>Requesting:</b> a task whose start conditions are met but whose execution has not started yet (the app's requesting state) is drawn as the <b>ready</b> card: same glyph, colour and word. It has no look of its own.</Note>
           <Note><b>Truncation rule (i18n):</b> the task name is a single line with ellipsis at the card edge — never wraps, never shrinks the font; the full name lives in the tooltip and the detail panel. On the meta row the <b>status label yields first</b>: it ellipses before the duration is dropped, so a long German or Japanese state string can't push the timing out of the card.</Note>
         </Spec>
 
@@ -321,17 +332,33 @@ function Page() {
 
       <Section id="rows" title="Workflow list row">
         <Spec id="one-row-per-workflow-across-all-workspaces" title="One row per workflow — across all workspaces"
-          when={<>A <code>ListCtrl</code> row (36px, icon + label + description) plus the one new part: a trailing cluster of <b>kind tag</b> (run · keyed · connected, 2026-12-10), <b>rollup state</b> (same 8-state vocabulary as a task) and a mono <b>done/total</b>. Progress is text, not a bar — at this density <code>7/12</code> is exact where a 60px bar is only a suggestion.</>}>
+          when={<>A <code>ListCtrl</code> row (36px, icon + label + description) plus the one new part: a trailing cluster of <b>needs input</b> (only when someone has to answer), <b>rollup state</b> (the task states' words, glyphs and colours, plus Partially failed) and a mono <b>done/total</b>. Progress is text, not a bar — at this density <code>7/12</code> is exact where a 60px bar is only a suggestion.</>}>
           <Stage style={{ padding: 0, display: "block" }}>
             <div style={{ background: "var(--tasty-bg-panel)" }}>
-              <ListCtrl items={workflowRowItems(WORKFLOW_LIST)} onSelect={() => {}} />
+              <WorkflowList entries={WORKFLOW_LIST} onSelect={() => {}} />
             </div>
           </Stage>
           <Meta
-            specs={[["row", "36px min · ListCtrl density"], ["label", "13 — workflow name"], ["description", "11 — workspace · updated"], ["trailing", "kind tag · rollup · n/total (a run: jobs) · skip count when > 0"], ["scope", "all workspaces, filterable"]]}
+            specs={[["row", "36px min · ListCtrl density"], ["label", "13 — workflow name"], ["description", "11 — workspace · updated"], ["trailing", "needs input when > 0 · rollup · n/total (a run: jobs) · skip count when > 0 · no kind tag (2026-12-28)"], ["scope", "all workspaces, filterable"]]}
             tokens={[{ tok: "--tasty-workflow-row-height", use: "36 row", }, { tok: "--tasty-workflow-row-count-fg", use: "n/total", color: "var(--tasty-workflow-row-count-fg)" }, { tok: "--tasty-listctrl-row-bg-hover", use: "hover" }]} />
-          <Note><b>Rollup (2026-10-07).</b> Seven values, in filter order: {WORKFLOW_ROLLUP_ORDER.join(" · ")}. <b>partially_failed</b> (◒, peach <code>--tasty-workflow-status-partially-failed</code>) = no more progress, an unrecovered failure, and at least one branch succeeded to its end. Precedence is progress first: running → ready → waiting-that-can-run → partially_failed | failed → succeeded | skipped. <code>workflowRollup(WORKFLOW_PARTIAL.nodes)</code> = <code>{workflowRollup(WORKFLOW_PARTIAL.nodes)}</code>. Its own filter option, between succeeded and failed. done/total counts its failed tasks as done, same as failed. Label: Partially failed · 일부 실패 · 一部失敗.</Note>
+          <Note><b>Rollup (2026-10-07).</b> Eight values, in filter order: {WORKFLOW_ROLLUP_ORDER.join(" · ")}. <b>partially_failed</b> (◒, peach <code>--tasty-workflow-status-partially-failed</code>) = no more progress, an unrecovered failure, and at least one branch succeeded to its end. Precedence is progress first: running → ready → waiting-that-can-run → cancelled → partially_failed | failed → succeeded | skipped. <code>workflowRollup(WORKFLOW_PARTIAL.nodes)</code> = <code>{workflowRollup(WORKFLOW_PARTIAL.nodes)}</code>. Its own filter option, between succeeded and failed. done/total counts its failed tasks as done, same as failed. Label: Partially failed · 일부 실패 · 一部失敗.</Note>
+          <Note><b>Cancelled run (2026-12-28).</b> A cancelled run reads <b>− Cancelled</b>, the word, glyph and <code>--tasty-workflow-status-cancelled-label</code> a cancelled task or job has, never Skipped (<b>migrate-store</b> above). The mark is the run's own value, shown as given and never worked out from the task states. While a task can still make progress, the row shows that progress first. <code>workflowRollup(nodes, {"{ cancelled: true }"})</code> = <code>{workflowRollup(WORKFLOW_CANCELLED.nodes, WORKFLOW_CANCELLED)}</code>. It is a filter option between failed and skipped.</Note>
           <Note>The workspace name is part of the description line, not a separate column — the popup lists every workspace, and a column would waste the width the workflow name needs.</Note>
+        </Spec>
+
+        <Spec id="row-narrow-the-name-keeps-120" title="Narrow row — the name keeps 120px"
+          when={<>However long the state text on the right, the name never shrinks to a lone “…”: its column keeps <b>120px</b>. When the row is too narrow for both, the trailing summary gives way, <b>one whole part at a time</b>, in a fixed order. Each row measures itself, so a short summary stays whole at a width where a longer one has dropped parts.</>}>
+          <Stage style={{ padding: "var(--tasty-space-lg)", display: "block" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
+              {NARROW_ROWS.map(([w, label]) => (
+                <Frame key={w} label={label} w={w}><WorkflowList entries={NARROW_ENTRIES} onSelect={() => {}} /></Frame>
+              ))}
+            </div>
+          </Stage>
+          <Meta
+            specs={[["name", "at least 120 · ellipsis past its column"], ["drops 1st", "the counter's tail: · n not started · open / closed · n skipped (k not selected)"], ["drops 2nd", "the counter: n/total, n/total jobs"], ["drops 3rd", "the rollup's word, its glyph stays"], ["drops 4th", "the needs-input word, “! n” stays"], ["never drops", "rollup glyph · ! n · chevron"], ["a part", "whole or gone, never ellipsized"], ["tooltip", "the summary's full text, at every width"], ["description", "ellipsis in the name's column"]]}
+            tokens={[{ tok: "--tasty-workflow-row-name-min-width", use: "new · → size-120" }, { tok: "--tasty-workflow-row-summary-gap", use: "8 between parts" }]} />
+          <Note>The name goes below 120 only where 120 and the parts that never drop do not fit in the row together. The popup and the child graph's list step draw this same list.</Note>
         </Spec>
       </Section>
 

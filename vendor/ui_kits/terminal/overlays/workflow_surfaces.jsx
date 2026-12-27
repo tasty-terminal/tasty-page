@@ -533,42 +533,96 @@ function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelec
 }
 
 // ── workflow list row (popup) ────────────────────────────────────────────
-// A ListCtrl row + the one new part: a trailing rollup chip and a mono
-// done/total counter. 2026-12-10: every row carries its kind as a Tag (run · keyed · connected; the derived tag goes).
-// A run counts jobs: "{done}/{total} jobs" + " · {n} not started" when n > 0. The needs-input count is unchanged: it
-// counts open waits of every source, so its words still hold.
+// A ListCtrl row + the one new part: a trailing summary of needs input, rollup and a mono done/total counter.
+// 2026-12-28: no kind Tag. A run counts jobs: "{done}/{total} jobs" + " · {n} not started" when n > 0. The needs-input
+// count counts open waits of every source.
+// The name keeps workflow-row-name-min-width (120). When the row is too narrow for that, whole parts of the summary drop,
+// in this order, and none is ellipsized (WorkflowRowSummary, level = how many are gone):
+//   1 the counter's tail (not started, open / closed, skipped) → 2 the counter → 3 the rollup's word → 4 the needs-input word
+// The rollup glyph, "! n" and the chevron stay. The summary's tooltip always has the full text.
 // "· {n} skipped ({k} not selected)" — only when n > 0; the parenthesis only when k > 0.
 function workflowSkipText(e) {
   if (!e.skipped) return "";
   return ` \u00b7 ${e.skipped} skipped${e.notSelected ? ` (${e.notSelected} not selected)` : ""}`;
 }
-function workflowRowItems(entries, lang = "en") {
+const ROW_SUMMARY_LAST = 4;   // every part that may drop is gone
+// level: forces a level, for a specimen. Without it the summary measures itself: it starts whole and drops one part at a
+// time until it fits, again on every change of the row's width. One step past the last level, where the kept parts and
+// the name's floor do not fit together, it lets the name go below the floor (data-text-floor, see ListCtrl).
+function WorkflowRowSummary({ entry: e, lang = "en", level: forced }) {
+  const box = React.useRef(null);
+  const [auto, setAuto] = React.useState({ level: 0, pass: 0 });
+  const level = forced != null ? forced : auto.level;
+  React.useLayoutEffect(() => {
+    const el = box.current;
+    if (forced != null || !el || auto.level > ROW_SUMMARY_LAST) return;
+    if (el.scrollWidth > el.clientWidth) setAuto((v) => ({ ...v, level: v.level + 1 }));
+  }, [forced, auto]);
+  React.useEffect(() => {
+    // the row, not the summary: the summary's own width changes with the level
+    const row = box.current && box.current.closest(".tasty-listctrl__row");
+    if (forced != null || !row) return undefined;
+    let live = true, width = row.clientWidth;
+    const again = () => { if (live) setAuto((v) => ({ level: 0, pass: v.pass + 1 })); };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      if (row.clientWidth !== width) { width = row.clientWidth; again(); }
+    }) : null;
+    if (ro) ro.observe(row);
+    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(again);
+    return () => { live = false; if (ro) ro.disconnect(); };
+  }, [forced]);
+
+  const { needs, rollup, count, tail } = rowSummaryText(e, lang);
+  const part = { flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)",
+    fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)" };
+  return (
+    <span ref={box} title={rowSummaryTitle(e, lang)} data-level={level} data-text-floor={level > ROW_SUMMARY_LAST ? "off" : undefined}
+      style={{ display: "inline-flex", flex: "0 1 auto", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", alignItems: "center",
+        gap: "var(--tasty-workflow-row-summary-gap)" }}>
+      {/* 2026-10-07 — a running workflow stopped on a person says so at workflow level; rollup stays "running" */}
+      {needs && (
+        <span style={{ ...part, color: "var(--tasty-workflow-phase-awaiting-label)" }}>
+          <span aria-hidden="true">!</span>{level < 4 ? needs : e.awaiting}
+        </span>
+      )}
+      <span style={{ ...part, color: sLabel(e.rollup) }}>
+        <span aria-hidden="true">{WORKFLOW_STATUS[e.rollup].glyph}</span>{level < 3 && rollup}
+      </span>
+      {level < 2 && (
+        <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-workflow-row-count-font-size)",
+          color: "var(--tasty-workflow-row-count-fg)" }}>{count}{level < 1 && tail}</span>
+      )}
+    </span>
+  );
+}
+// The summary's words: needs input ("" when none), rollup, the counter and the counter's tail.
+function rowSummaryText(e, lang) {
+  return {
+    needs: e.awaiting > 0 ? wrCount("workflow_list.awaiting", lang, e.awaiting, e.awaiting) : "",
+    rollup: WORKFLOW_STATUS[e.rollup].label,
+    count: e.jobs ? wr("workflow_list.job_count", lang, e.jobs.done, e.jobs.total) : `${e.done}/${e.total}`,
+    tail: e.jobs
+      ? (e.jobs.notStarted ? ` \u00b7 ${wr("workflow.count.not_started", lang, e.jobs.notStarted)}` : "") + runStateText(e.workflow, lang)
+      : workflowSkipText(e),
+  };
+}
+function rowSummaryTitle(e, lang) {
+  const { needs, rollup, count, tail } = rowSummaryText(e, lang);
+  return [needs, rollup, count + tail].filter(Boolean).join(" \u00b7 ");
+}
+function workflowRowItems(entries, lang = "en", level) {
   return entries.map((e) => ({
     id: e.workflow.id,
     icon: <Icon name="gitTree" size="var(--tasty-icon-size-sm)" />,
     label: e.workflow.name,
     description: `${e.timing ? `${e.timing} · ` : ""}${e.workflow.workspace} \u00b7 ${e.workflow.updated}`,
-    trailing: (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-workflow-row-summary-gap)" }}>
-        {e.workflow.kind && <Tag>{wr(`workflow_list.kind.${e.workflow.kind}`, lang)}</Tag>}
-        {/* 2026-10-07 — a running workflow stopped on a person says so at workflow level; rollup stays "running" */}
-        {e.awaiting > 0 && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)",
-            fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-workflow-phase-awaiting-label)" }}>
-            <span aria-hidden="true">!</span>{wrCount("workflow_list.awaiting", lang, e.awaiting, e.awaiting)}
-          </span>
-        )}
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)",
-          fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: sLabel(e.rollup) }}>
-          <span aria-hidden="true">{WORKFLOW_STATUS[e.rollup].glyph}</span>{WORKFLOW_STATUS[e.rollup].label}
-        </span>
-        <span style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-workflow-row-count-font-size)",
-          color: "var(--tasty-workflow-row-count-fg)" }}>{e.jobs
-            ? wr("workflow_list.job_count", lang, e.jobs.done, e.jobs.total) + (e.jobs.notStarted ? ` \u00b7 ${wr("workflow.count.not_started", lang, e.jobs.notStarted)}` : "") + runStateText(e.workflow, lang)
-            : `${e.done}/${e.total}${workflowSkipText(e)}`}</span>
-      </span>
-    ),
+    // keyed by its text, so new words are measured from the whole summary again
+    trailing: <WorkflowRowSummary key={rowSummaryTitle(e, lang)} entry={e} lang={lang} level={level} />,
   }));
+}
+// The workflow list: the rows above in a ListCtrl whose names keep their floor.
+function WorkflowList({ entries, lang = "en", level, onSelect }) {
+  return <ListCtrl textMinWidth="var(--tasty-workflow-row-name-min-width)" items={workflowRowItems(entries, lang, level)} onSelect={onSelect} />;
 }
 
 // ── Workspace popup ─────────────────────────────────────────────────
@@ -652,7 +706,7 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
             <div className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
               {rows.length === 0
                 ? <WorkflowEmpty variant="search" query={q} />
-                : <ListCtrl items={workflowRowItems(rows, lang)} onSelect={(id) => { setOpenId(id); setSel(null); }} />}
+                : <WorkflowList entries={rows} lang={lang} onSelect={(id) => { setOpenId(id); setSel(null); }} />}
             </div>
             <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
               padding: "var(--tasty-space-sm) var(--tasty-space-md)",
@@ -668,4 +722,4 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
   );
 }
 
-export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, workflowRowItems, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount, BudgetWhy };
+export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount, BudgetWhy };

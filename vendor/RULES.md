@@ -2210,6 +2210,10 @@ Sits on: `base`
 
 On hover, every state's card reads `text-on-active` for its state label and the glyph beside it. The bar and the border keep the state's hue.
 
+A requesting task (its start conditions are met, its execution has not started yet) is drawn as ready: same glyph, word and colors.
+
+In the workflow list, a cancelled run reads `Cancelled` with the glyph and `workflow-status-cancelled-label` of a cancelled task or job, never `Skipped`. The mark is the run's own value, not worked out from task states. The rollup's precedence is running, ready, waiting that can still run, cancelled, partially failed or failed, then succeeded or skipped.
+
 ### Workflow node.running
 
 Sits on: `base`
@@ -2480,8 +2484,17 @@ Inside the fixed limits: 4px grid, UI type 14px or less, borders 1px, radius 4px
 | Modifier hint row | `modhint-row-min-height` 24px | `space-sm` 8px | `icon-size-sm` 14px | Caption | Left | Ellipsis |
 | Notification item | - | `notification-item-pad-x` 12px | `notification-item-glyph-size` 14px | Body title, caption body, micro meta | Top left | Clamps to notification-item-body-lines |
 | File picker row | `tree-row-height` 22px | `fp-inset-start` 12px | `icon-size-md` 16px | Body, mono micro meta | Left, size and date right | Ellipsis |
-| Workflow row | `workflow-row-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, caption | Left | Ellipsis |
+| Workflow row | `workflow-row-height` 36px | `listctrl-row-padding-x` 12px | `icon-size-md` 16px | Body, caption | Left | Name keeps 120px, trailing parts drop first, see below |
 | Keycap, Tag, Badge | `kbd-size` 16px | `tag-padding-x` 8px | - | Micro | Center | No wrap, no ellipsis in keycaps |
+
+**Workflow row.** The name's column keeps `workflow-row-name-min-width` 120px. When the row is too narrow for that and the summary on the right, parts of the summary drop in this order:
+
+1. The counter's tail: `· n not started`, `· open` or `· closed`, `· n skipped (k not selected)`.
+2. The counter: `n/total`, `n/total jobs`.
+3. The rollup's word. Its glyph stays.
+4. The needs-input word. `! n` stays.
+
+A part drops whole and is never ellipsized. The rollup glyph, `! n` and the chevron never drop. The summary's tooltip has the full text at every width. The name goes below 120px only where 120px and the parts that never drop do not fit together. The description line ellipsizes. The row has no kind tag.
 
 **Density.** One density. The UI scale multiplies it as a whole, except hairlines and fixed host chrome, which stay outside the scale.
 
