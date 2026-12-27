@@ -1,7 +1,7 @@
 import React from "react";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
-import { BarsPane, ToolbarsPane, DEFAULT_BARS, DEFAULT_TOOLBARS } from "../../ui_kits/terminal/overlays/settings_bars.jsx";
+import { BarsPane, ToolbarsPane, DEFAULT_BARS, DEFAULT_TOOLBARS, START_LENGTH } from "../../ui_kits/terminal/overlays/settings_bars.jsx";
 import { barsCopy as t } from "../../ui_kits/terminal/overlays/settings_bars_copy.js";
 import { DraftContext, useDraftStore } from "../../ui_kits/terminal/overlays/settings_draft.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
@@ -12,6 +12,7 @@ import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/ove
 // or by data-force, so the check reads it without pressing anything.
 
 const noop = () => {};
+const ACROSS = START_LENGTH.toolbar.across;
 const THEMES = [["Mocha", "mocha"], ["Latte", "latte"]];
 const cap = { fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)", maxWidth: "var(--tasty-settings-content-max-width)" };
 const row = { display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" };
@@ -21,8 +22,8 @@ const bar = (on, widgets = [], width) => ({ on, widgets, ...(width ? { width } :
 const FOUR = {
   bars: {
     left: bar(true, [{ kind: "logo", length: 40 }, { kind: "workspaces", length: "fill" }, { kind: "notifications", length: 60 }], "medium"),
-    top: bar(true, [{ kind: "toolbar", n: 1, length: 272 }, { kind: "plugin", id: "k8s-lens", name: "k8s-lens", length: 200 }]),
-    right: bar(true, [{ kind: "toolbar", n: 2, length: 92 }], "narrow"),
+    top: bar(true, [{ kind: "toolbar", n: 1, length: ACROSS }, { kind: "plugin", id: "k8s-lens", name: "k8s-lens", length: 200 }]),
+    right: bar(true, [{ kind: "toolbar", n: 2, length: 120 }], "narrow"),
     bottom: bar(true, []),
   },
   corners: { tl: "top", tr: "right", bl: "left", br: "bottom" },
@@ -33,16 +34,16 @@ const withToolbarLength = (n) => ({ ...FOUR, bars: { ...FOUR.bars, top: { ...FOU
 const OFF_KEPT = { ...FOUR, bars: { ...FOUR.bars, right: { ...FOUR.bars.right, on: false } } };
 const WIDTHS = {
   ...DEFAULT_BARS,
-  bars: { ...DEFAULT_BARS.bars, left: { ...DEFAULT_BARS.bars.left, width: "narrow" }, right: bar(true, [{ kind: "toolbar", n: 2, length: 92 }], "wide") },
+  bars: { ...DEFAULT_BARS.bars, left: { ...DEFAULT_BARS.bars.left, width: "narrow" }, right: bar(true, [{ kind: "toolbar", n: 2, length: 120 }], "wide") },
   next: 3,
 };
 const TWO = {
   ...DEFAULT_BARS,
-  bars: { ...DEFAULT_BARS.bars, top: bar(true, [{ kind: "toolbar", n: 2, length: 272 }]) },
+  bars: { ...DEFAULT_BARS.bars, top: bar(true, [{ kind: "toolbar", n: 2, length: ACROSS }]) },
   corners: { ...DEFAULT_BARS.corners, tl: "top" },
   next: 3,
 };
-const TWO_ITEMS = { 1: ["tools", "plugins", "settings"], 2: ["settings", "collapse"] };
+const TWO_ITEMS = { 1: DEFAULT_TOOLBARS[1], 2: ["settings", "collapse"] };
 // Toolbar 2 with two ids that are not app items, written in the settings by hand: a plugin id and a long one.
 const LONG_ID = "acme-cloud-dashboard-plugin/open-deployments-panel-for-the-current-cluster";
 const UNKNOWN_ITEMS = { 1: DEFAULT_TOOLBARS[1], 2: ["tools", "git-helper/git", LONG_ID, "collapse"] };
@@ -51,7 +52,7 @@ const EMPTY_SECOND = { 1: DEFAULT_TOOLBARS[1], 2: [] };
 const NO_SIDEBAR = {
   bars: {
     left: bar(false, [], "medium"),
-    top: bar(true, [{ kind: "logo", length: 100 }, { kind: "notifications", length: 232 }, { kind: "toolbar", n: 1, length: 272 }]),
+    top: bar(true, [{ kind: "logo", length: 100 }, { kind: "notifications", length: 232 }, { kind: "toolbar", n: 1, length: ACROSS }]),
     right: bar(false, [], "narrow"),
     bottom: bar(false, []),
   },
@@ -120,7 +121,7 @@ const MENU_ROOM = "var(--tasty-size-200)";
 function BarsSpec() {
   return (
     <Spec id="settings-bars-edit-the-layout" title="Appearance › Bars — edit the bars where they are"
-      when={<>Appearance › <b>Bars</b>, after Display, edits the main window's four bars. At the top is a <b>picture of the window</b>: a schematic, not to scale, with each bar drawn where it is and its widgets as chips along it in order. Each <b>edge is one control</b>: a bar where the edge has one, a dashed slot with a plus where it has none. Choosing an edge rings it in the accent and opens <b>its bar below the picture</b>: Use this bar, the <b>width step</b> for a sidebar (Narrow, Medium, Wide), and its <b>widgets</b> as rows with their order and <b>length</b>: a number of px along the bar that the user sets (Fixed), or Fill for Workspaces on a sidebar. A widget never grows or shrinks to its content; a new one starts at its kind's length (table below). Across a top or bottom bar, the app starts Logo, Notifications and a toolbar at the larger of that length and their content's length measured in the app; the kit starts them at the table length (in the gallery font the default toolbar's content length equals it, 272). Where two bars meet, a <b>corner button</b> gives the corner to the other bar; the picture redraws at once. A widget row moves up and down, goes to another bar with <b>Move to</b>, and is removed with its close button; <b>Add widget</b> puts one at the end of the bar. Nothing is dragged: every change is a button or a menu, and every control takes the keyboard. A place a widget <b>cannot go</b> stays in the menu, <b>disabled, with its reason as its tooltip</b>, as the command palette's unavailable row: Workspaces goes on the sidebars only; Logo, Workspaces and Notifications are placed once; a bar that is off takes nothing. Toolbars are added as many times as the user wants and numbered in the order they were added; removing one removes its items too. A bar turned off <b>keeps its widgets</b>, drawn disabled, and gets them back when it is turned on. <b>Every layout is allowed</b>: both sidebars may be off and the Workspaces widget may be removed, down to no bar at all; nothing blocks it and no notice is shown, since a bar only shows buttons for convenience and every key and command works whatever the layout. The section edits the window's draft like every other section: the picture follows each edit, and the main window takes the layout on <b>Save</b>.</>}>
+      when={<>Appearance › <b>Bars</b>, after Display, edits the main window's four bars. At the top is a <b>picture of the window</b>: a schematic, not to scale, with each bar drawn where it is and its widgets as chips along it in order. Each <b>edge is one control</b>: a bar where the edge has one, a dashed slot with a plus where it has none. Choosing an edge rings it in the accent and opens <b>its bar below the picture</b>: Use this bar, the <b>width step</b> for a sidebar (Narrow, Medium, Wide), and its <b>widgets</b> as rows with their order and <b>length</b>: a number of px along the bar that the user sets (Fixed), or Fill for Workspaces on a sidebar. A widget never grows or shrinks to its content; a new one starts at its kind's length (table below). Across a top or bottom bar, the app starts Logo, Notifications and a toolbar at the larger of that length and their content's length measured in the app; the kit starts them at the table length (in the gallery font the default toolbar's content length equals it, 376). Where two bars meet, a <b>corner button</b> gives the corner to the other bar; the picture redraws at once. A widget row moves up and down, goes to another bar with <b>Move to</b>, and is removed with its close button; <b>Add widget</b> puts one at the end of the bar. Nothing is dragged: every change is a button or a menu, and every control takes the keyboard. A place a widget <b>cannot go</b> stays in the menu, <b>disabled, with its reason as its tooltip</b>, as the command palette's unavailable row: Workspaces goes on the sidebars only; Logo, Workspaces and Notifications are placed once; a bar that is off takes nothing. Toolbars are added as many times as the user wants and numbered in the order they were added; removing one removes its items too. A bar turned off <b>keeps its widgets</b>, drawn disabled, and gets them back when it is turned on. <b>Every layout is allowed</b>: both sidebars may be off and the Workspaces widget may be removed, down to no bar at all; nothing blocks it and no notice is shown, since a bar only shows buttons for convenience and every key and command works whatever the layout. The section edits the window's draft like every other section: the picture follows each edit, and the main window takes the layout on <b>Save</b>.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
         <LiveSections />
       </Stage>
@@ -209,7 +210,7 @@ function BarsSpec() {
           ["bar", "edge name (body semibold) · Use this bar (Switch) · Width (Select, sidebars only) · Widgets heading · rows · Add widget"],
           ["widget row", "index · name (plugin widgets: an accent-agent dot) · Length select (Fixed; Fill too for Workspaces on a sidebar) · px field when Fixed, 1 to 8192: what is typed stays in the field while it has focus; whole digits go to the draft, put inside the range by the field (9000 → 8192, 0 → 1) with no edge, no line and no notice; anything else leaves the draft at its last value; Enter or leaving the field shows the draft's value · up · down · Move to · remove · row-min-height, separator below"],
           ["not allowed", "the menu item stays, disabled, with the reason as its tooltip (to its right): Sidebars only · Already placed · This bar is off"],
-          ["start length (px, UI scale 1)", "a new widget starts Fixed at its kind's length, measured and rounded up to 4px: down, what the default layout draws; across, what the gallery's top and bottom bars draw · Logo 40 down, 100 across · Notifications 60 down, 232 across · Toolbar 92 down, 272 across (Tools, Plugins, Settings) · across, Logo, Notifications and a toolbar start at the larger of these and their content's length in the app, so no label starts cut (bar-and-widget-overflow) · Workspaces starts at Fill (sidebars only, as in the default layout; Fixed starts it at 240) · a plugin's widget 48 down, 160 across (it has no content length; these hold the stopped form)"],
+          ["start length (px, UI scale 1)", "a new widget starts Fixed at its kind's length, measured and rounded up to 4px: down, what the default layout draws; across, what the gallery's top and bottom bars draw · Logo 40 down, 100 across · Notifications 60 down, 232 across · Toolbar 120 down, 376 across (Tools, Plugins, Accounts, Settings) · across, Logo, Notifications and a toolbar start at the larger of these and their content's length in the app, so no label starts cut (bar-and-widget-overflow) · Workspaces starts at Fill (sidebars only, as in the default layout; Fixed starts it at 240) · a plugin's widget 48 down, 160 across (it has no content length; these hold the stopped form)"],
           ["moving a widget", "to a bar on the same axis it keeps its length (Fill only on a sidebar) · to the other axis it starts again at its kind's length there"],
           ["removing Toolbar N", "removes its items too (Toolbars) · added again it is a new number with no items"],
           ["bar off", "its widgets stay, drawn disabled (ink none: disabled) · Add widget disabled and adds nothing · the picture shows a slot"],
@@ -237,9 +238,9 @@ function BarsSpec() {
 function ToolbarsSpec() {
   return (
     <Spec id="settings-toolbars-edit-a-toolbars-items" title="Appearance › Toolbars — a toolbar's items"
-      when={<>Appearance › <b>Toolbars</b>, after Bars, edits the items of one toolbar. The <b>Toolbar</b> select at the top names each toolbar with the <b>bar it is on</b> (Toolbar 1 · Left sidebar), so the one being edited is always named. Under it a <b>preview</b> draws the chosen toolbar as its bar draws it: down a sidebar, or across a top or bottom bar. Then its <b>items</b> in order: icon, name, a <b>Menu</b> tag for an item that opens a menu, and up, down and remove. Toolbars hold the <b>app's items only</b>: <b>Add item</b> offers Tools, Plugins, Settings and Collapse, and one already in this toolbar is disabled with its reason; items from plugins come later. An id in the settings that is <b>not an app item</b> (a plugin id written by hand) is shown, not run: the bar and the preview draw the <b>unknownItem</b> glyph alone as an icon button, with the id as its tooltip, and a press does nothing. Its row has the same glyph and the id as written in mono, so it can be seen, moved and removed; the settings keep the id as written. A toolbar with no items says so; with no toolbar on any bar the section says where to add one. Like Bars, the section edits the draft and the main window takes it on Save.</>}>
+      when={<>Appearance › <b>Toolbars</b>, after Bars, edits the items of one toolbar. The <b>Toolbar</b> select at the top names each toolbar with the <b>bar it is on</b> (Toolbar 1 · Left sidebar), so the one being edited is always named. Under it a <b>preview</b> draws the chosen toolbar as its bar draws it: down a sidebar, or across a top or bottom bar. Then its <b>items</b> in order: icon, name, a <b>Menu</b> tag for an item that opens a menu, and up, down and remove. Toolbars hold the <b>app's items only</b>: <b>Add item</b> offers Tools, Plugins, Accounts, Settings and Collapse, and one already in this toolbar is disabled with its reason; items from plugins come later. An id in the settings that is <b>not an app item</b> (a plugin id written by hand) is shown, not run: the bar and the preview draw the <b>unknownItem</b> glyph alone as an icon button, with the id as its tooltip, and a press does nothing. Its row has the same glyph and the id as written in mono, so it can be seen, moved and removed; the settings keep the id as written. A toolbar with no items says so; with no toolbar on any bar the section says where to add one. Like Bars, the section edits the draft and the main window takes it on Save.</>}>
       <Views>
-        <View name="settings-toolbars-default" wide label="the default: Toolbar 1 on the left sidebar · Tools (Menu), Plugins, Settings · preview down the sidebar">
+        <View name="settings-toolbars-default" wide label="the default: Toolbar 1 on the left sidebar · Tools (Menu), Plugins, Accounts, Settings · preview down the sidebar">
           <div style={row}>{both("tdef", "Appearance › Toolbars · default", () => <ToolbarsPane />)}</div>
         </View>
         <View name="settings-toolbars-two" wide label="two toolbars · Toolbar 2 on the top bar chosen · Settings, Collapse · preview across the bar">
@@ -262,7 +263,7 @@ function ToolbarsSpec() {
             ))}
           </div>
         </View>
-        <View name="settings-toolbars-add-item" wide label="Add item open · Tools, Plugins and Settings already in this toolbar, disabled · the tooltip on Tools open">
+        <View name="settings-toolbars-add-item" wide label="Add item open · Tools, Plugins, Accounts and Settings already in this toolbar, disabled · the tooltip on Tools open">
           <div style={row}>{both("tadd", "Add item · Toolbar 1", () => <ToolbarsPane addOpen tip="tools" />, "var(--tasty-size-240)")}</div>
         </View>
         <View name="settings-toolbars-empty" wide label="a toolbar just added, with no items · no toolbar placed at all">
@@ -288,14 +289,14 @@ function ToolbarsSpec() {
           ["which toolbar", "Toolbar select (field-width-lg): Toolbar N · the bar it is on · toolbars numbered in the order they were added"],
           ["preview", "the bar kit's Toolbar inside its Bar, down a sidebar or across a band · border-default (partition) · a picture: no pointer, no keys"],
           ["item row", "index · icon icon-size-sm · name · Menu tag (dropdown items) · up · down · remove"],
-          ["Add item", "the app's items only: Tools, Plugins, Settings, Collapse · one already in this toolbar: disabled, tooltip Already in this toolbar"],
+          ["Add item", "the app's items only: Tools, Plugins, Accounts, Settings, Collapse · one already in this toolbar: disabled, tooltip Already in this toolbar"],
           ["unknown id", "an id that is not an app item, as written in the settings, shown only · bar and preview: the unknownItem glyph as the icon button (IconButton sm, as Collapse), the id as its tooltip and name, a press does nothing · row: the unknownItem glyph · the id in font-mono, one line, ellipsis, the whole id as its tooltip · up · down · remove · the settings keep it as written"],
           ["empty", "No items in this toolbar. · with no toolbar placed: No toolbar is placed. Add one to a bar in Bars."],
           ["Collapse", "an app item like the others; its glyph follows the side its toolbar is on"],
           ["save", "draft: the preview and the list follow each edit; the main window takes them on Save"],
         ]}
         tokens={[{ tok: "--tasty-font-mono", use: "unknown id" }]} />
-      <Note><b>Copy.</b> <code>settings.toolbars.*</code> and <code>settings.appearance.subtab.toolbars</code> in <code>ui_kits/terminal/overlays/settings_bars_copy.js</code>; the app's item names keep their keys (Tools, Plugins, Settings, Collapse). The unknown item's tooltip is its id alone, with no copy of its own; the ids drawn are examples.</Note>
+      <Note><b>Copy.</b> <code>settings.toolbars.*</code> and <code>settings.appearance.subtab.toolbars</code> in <code>ui_kits/terminal/overlays/settings_bars_copy.js</code>; the app's item names keep their keys (Tools, Plugins, Settings, Collapse), and Accounts is a new key, <code>accounts_window.title</code> in <code>accounts_window_copy.js</code>. The unknown item's tooltip is its id alone, with no copy of its own; the ids drawn are examples.</Note>
       <Dont><b>Don't</b> show a toolbar without the bar it is on, or put the same item twice in one toolbar.</Dont>
     </Spec>
   );

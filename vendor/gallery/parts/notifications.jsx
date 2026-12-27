@@ -49,6 +49,7 @@ function LnbBed({ children }) {
       <div style={{ padding: "var(--tasty-space-sm)", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", display: "flex", flexDirection: "column", gap: "var(--tasty-size-2)" }}>
         <Button variant="ghost" size="sm" block leadingIcon={<Icon name="tools" />} style={{ justifyContent: "flex-start" }}>Tools</Button>
         <Button variant="ghost" size="sm" block leadingIcon={<Icon name="plug" />} style={{ justifyContent: "flex-start" }}>Plugins</Button>
+        <Button variant="ghost" size="sm" block leadingIcon={<Icon name="user" />} style={{ justifyContent: "flex-start" }}>Accounts</Button>
         <Button variant="ghost" size="sm" block leadingIcon={<Icon name="settings" />} style={{ justifyContent: "flex-start" }}>Settings</Button>
       </div>
     </div>
@@ -61,7 +62,7 @@ function Lnb() {
   return (
     <>
       <Spec id="lnb-summary-expanded-sidebar" title="LNB summary — expanded sidebar"
-        when={<>A small block <b>directly above</b> the Tools · Plugins · Settings block, with its own top rule. The whole block is <b>one button</b>: click (or the existing notifications shortcut) toggles the popup. Line 1: bell · <b>Notifications</b> · one count pill per level with unread items, fixed order <b>error › warning › info</b>. Line 2 (only when something is unread): the <b>newest unread</b> title, one line, ellipsis, with its level glyph and elapsed time. With nothing unread the block is one muted line. Workspace rows get <b>no</b> new badge; their blue count stays the surface-attention count.</>}>
+        when={<>A small block <b>directly above</b> the Tools · Plugins · Accounts · Settings block, with its own top rule. The whole block is <b>one button</b>: click (or the existing notifications shortcut) toggles the popup. Line 1: bell · <b>Notifications</b> · one count pill per level with unread items, fixed order <b>error › warning › info</b>. Line 2 (only when something is unread): the <b>newest unread</b> title, one line, ellipsis, with its level glyph and elapsed time. With nothing unread the block is one muted line. Workspace rows get <b>no</b> new badge; their blue count stays the surface-attention count.</>}>
         {stage(THEMES.map(([label, attr]) => (
           <Themed key={label} attr={attr}>
             <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>

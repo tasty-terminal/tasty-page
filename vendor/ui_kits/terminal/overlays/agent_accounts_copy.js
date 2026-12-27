@@ -1,18 +1,16 @@
-// Tasty UI kit — copy of the Claude Code and Codex account screens (2026-12-10): the Accounts popup, the run that was
-// not started because of its account, and the Resume with another account popup. Values for each plugin's
-// lang/*.toml, section [claude] for the Claude Code plugin and [codex] for the Codex plugin, keys "accounts.<name>".
-// The two plugins use the same keys and the same values. Only accounts.title differs: it names the product, and it is
-// also the plugin's Tools menu label. Codex wrote every value; send a change back to Codex rather than editing it here.
+// Tasty UI kit — copy of the Claude Code and Codex account screens (2026-12-10): the account page each plugin gives the
+// Accounts window (2026-12-27), the run that was not started because of its account, and the Resume with another account
+// popup. Values for each plugin's lang/*.toml, section [claude] for the Claude Code plugin and [codex] for the Codex
+// plugin, keys "accounts.<name>". The two plugins use the same keys and the same values. Only accounts.page_title differs:
+// it is the product's name, in every language, and the Accounts window's list shows it. Codex wrote every value; send a
+// change back to Codex rather than editing it here. close is the Resume and setup popups' button; the page has none.
 // {} is the one placeholder: an account name, for run_failed_missing the ID of an account that no longer exists, and for
 // resume_remote_list and system_default_remote_desc the remote host name.
 
 export const ACCOUNT_LANGS = ["en", "ko", "ja", "zh-Hans"];
 
-// accounts.title, per plugin
-export const ACCOUNT_TITLES = {
-  claude: {"en": "Claude Code accounts", "ko": "Claude Code 계정", "ja": "Claude Code のアカウント", "zh-Hans": "Claude Code 账号"},
-  codex: {"en": "Codex accounts", "ko": "Codex 계정", "ja": "Codex のアカウント", "zh-Hans": "Codex 账号"},
-};
+// accounts.page_title, per plugin: a product name, not translated
+export const ACCOUNT_PAGE_TITLES = { claude: "Claude Code", codex: "Codex" };
 
 export const ACCOUNT_COPY = {
   "system_default": {"en": "System default", "ko": "시스템 기본값", "ja": "システムの既定", "zh-Hans": "系统默认"},
@@ -42,7 +40,7 @@ export const ACCOUNT_COPY = {
   "status_unreadable": {"en": "Can't read account", "ko": "계정을 읽을 수 없음", "ja": "アカウントを読み取れない", "zh-Hans": "无法读取账号"},
   "sign_in_again": {"en": "Sign in again", "ko": "다시 로그인", "ja": "再ログイン", "zh-Hans": "重新登录"},
   "run_failed_title": {"en": "Not started", "ko": "시작되지 않음", "ja": "未開始", "zh-Hans": "未启动"},
-  "run_failed_expired": {"en": "The sign-in for account {} has expired. Sign in again in the Accounts popup.", "ko": "‘{}’ 계정의 로그인이 만료되었습니다. 계정 팝업에서 다시 로그인하세요.", "ja": "アカウント「{}」のログインの有効期限が切れました。アカウントのポップアップで再ログインしてください。", "zh-Hans": "账号 {} 的登录已过期。请在账号弹窗中重新登录。"},
+  "run_failed_expired": {"en": "The sign-in for account {} has expired. Sign in again in the Accounts window.", "ko": "‘{}’ 계정의 로그인이 만료되었습니다. 계정 창에서 다시 로그인하세요.", "ja": "アカウント「{}」のログインの有効期限が切れました。アカウントのウィンドウで再ログインしてください。", "zh-Hans": "账号 {} 的登录已过期。请在账号窗口中重新登录。"},
   "run_failed_unreadable": {"en": "Account {} can't be read. Delete and re-add this account (if it's the default, first select “Make default” on another account or on “System default”).", "ko": "‘{}’ 계정을 읽을 수 없습니다. 이 계정을 삭제한 뒤 다시 추가하세요(기본 계정이면 먼저 다른 계정이나 ‘시스템 기본값’에서 ‘기본으로 설정’을 선택하세요).", "ja": "アカウント「{}」を読み取れません。このアカウントを削除してから追加し直してください（既定のアカウントの場合は、先に別のアカウントか「システムの既定」で「既定にする」を選択してください）。", "zh-Hans": "无法读取账号 {}。请删除此账号后重新添加（如果此账号是默认账号，请先将其他账号或“系统默认”设为默认）。"},
   "run_failed_missing": {"en": "Account {} no longer exists. Resume with another account or add an account.", "ko": "‘{}’ 계정이 더 이상 존재하지 않습니다. 다른 계정으로 대화를 재개하거나 계정을 추가하세요.", "ja": "アカウント「{}」はすでに削除されています。別のアカウントで会話を再開するか、アカウントを追加してください。", "zh-Hans": "账号 {} 已不存在。请使用其他账号继续对话或添加账号。"},
   "run_failed_remote": {"en": "The remote server has no account {}. Add the account on that server.", "ko": "원격 서버에 ‘{}’ 계정이 없습니다. 해당 서버에서 계정을 추가하세요.", "ja": "リモートサーバーにアカウント「{}」がありません。そのサーバーでアカウントを追加してください。", "zh-Hans": "远程服务器上没有账号 {}。请在该服务器上添加账号。"},
@@ -62,11 +60,8 @@ export function at(key, lang = "en", arg) {
   return arg === undefined ? v : v.replace("{}", () => arg); // a callback keeps $& and the like in a name as typed
 }
 
-// accountTitle(product, lang): accounts.title of the claude or codex plugin.
-export function accountTitle(product, lang = "en") {
-  const e = ACCOUNT_TITLES[product] || ACCOUNT_TITLES.claude;
-  return e[lang] || e.en;
-}
+// accountPageTitle(product): accounts.page_title of the claude or codex plugin.
+export const accountPageTitle = (product) => ACCOUNT_PAGE_TITLES[product] || ACCOUNT_PAGE_TITLES.claude;
 
 // runFailedBody(cause, lang, arg): a notification body, the cause sentence and run_failed_no_switch after one space.
 // cause is expired, unreadable, missing or remote.

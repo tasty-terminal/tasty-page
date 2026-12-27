@@ -14,6 +14,7 @@ import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, Toolba
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 import { PaletteFrame, PALETTE_APP_COMMANDS } from "../parts/overlay-frames.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
+import { START_LENGTH } from "../../ui_kits/terminal/overlays/settings_bars.jsx";
 import { bct, barCommandName } from "../../ui_kits/terminal/bar_commands_copy.js";
 
 // Tasty Gallery: Layouts, bars and widgets. A bar stands on one edge of the main window: a sidebar on the left or the
@@ -49,7 +50,7 @@ const WorkBed = () => <div style={{ flex: 1, minWidth: "var(--tasty-size-120)", 
 // A main window cut down to a sidebar and the work area. scale sets --tasty-ui-scale for what is inside, as the
 // Display setting does.
 function Window({ side = "left", width = "medium", scale = "md", height = 360, frameWidth, children, label }) {
-  const bar = <Sidebar side={side} width={width} workspaces={WORKSPACES} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onSettings={noop} />;
+  const bar = <Sidebar side={side} width={width} workspaces={WORKSPACES} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onAccounts={noop} onSettings={noop} />;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
       {label && <span style={cap}>{label}</span>}
@@ -263,7 +264,7 @@ function WorkArea({ children }) {
 // The widgets each bar holds in these frames. The left sidebar is the default one (the kit Sidebar); the others are
 // laid from widgets: a sidebar may hold the workspace widget, a top or bottom bar may not.
 const BAR_WIDGETS = {
-  left: (w) => <Sidebar width={w} workspaces={WORKSPACES} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onSettings={noop} notifications={NOTIFS} />,
+  left: (w) => <Sidebar width={w} workspaces={WORKSPACES} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onAccounts={noop} onSettings={noop} notifications={NOTIFS} />,
   right: (w) => (
     <Bar side="right" width={w}>
       <WorkspacesWidget workspaces={WORKSPACES.slice(0, 3)} activeWs="infra" heading="Pinned" />
@@ -391,7 +392,7 @@ function BandAtScale({ scale, side = "top" }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
       <span style={cap}>{`${side} bar · UI scale ${SCALES.find(([k]) => k === scale)[1]} · height ${Math.round(32 * SCALES.find(([k]) => k === scale)[1] * 10) / 10}`}</span>
-      <div style={{ width: 720, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", "--tasty-ui-scale": `var(--tasty-ui-scale-${scale})` }}>
+      <div style={{ width: 920, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", "--tasty-ui-scale": `var(--tasty-ui-scale-${scale})` }}>
         {BAR_WIDGETS[side]()}
       </div>
     </div>
@@ -544,7 +545,7 @@ function WidgetsSpec() {
         </WidgetColumn>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
           <span style={cap}>across a top bar</span>
-          <div style={{ width: 760, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+          <div style={{ width: 860, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
             <Bar side="top">
               <LogoWidget axis="horizontal" />
               <NotificationsWidget axis="horizontal" counts={NOTIFS.counts} />
@@ -559,7 +560,7 @@ function WidgetsSpec() {
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
               <span style={cap}>default sidebar (kit Sidebar), its head row with Collapse</span>
               <div style={{ height: 480, display: "flex", alignSelf: "flex-start", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
-                <Sidebar width="medium" workspaces={WORKSPACES.slice(0, 3)} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onSettings={noop} notifications={NOTIFS} />
+                <Sidebar width="medium" workspaces={WORKSPACES.slice(0, 3)} activeWs="prod" onWs={noop} onToggle={noop} onTools={noop} onPlugins={noop} onAccounts={noop} onSettings={noop} notifications={NOTIFS} />
               </div>
             </div>
             <SplitFrame width="medium" height={480} label="a bar of Logo, Workspaces, Notifications, toolbar">
@@ -621,14 +622,14 @@ function WidgetsSpec() {
               <span style={cap}>top bar · Tools, git-helper/git (unknown), Settings · the tooltip open</span>
               <UnknownItemTip>
                 <div style={{ width: 520, height: "var(--tasty-size-96)", display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
-                  <Bar side="top"><Toolbar axis="horizontal" items={[DEFAULT_TOOLBAR[0], UNKNOWN_ITEM("git-helper/git"), DEFAULT_TOOLBAR[2]]} /></Bar>
+                  <Bar side="top"><Toolbar axis="horizontal" items={[DEFAULT_TOOLBAR[0], UNKNOWN_ITEM("git-helper/git"), DEFAULT_TOOLBAR[3]]} /></Bar>
                 </div>
               </UnknownItemTip>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
               <span style={cap}>left sidebar · the same toolbar down the bar · at rest</span>
               <div style={{ height: "var(--tasty-size-180)", display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
-                <Bar side="left" width="medium"><Toolbar items={[DEFAULT_TOOLBAR[0], UNKNOWN_ITEM("git-helper/git"), DEFAULT_TOOLBAR[2]]} /></Bar>
+                <Bar side="left" width="medium"><Toolbar items={[DEFAULT_TOOLBAR[0], UNKNOWN_ITEM("git-helper/git"), DEFAULT_TOOLBAR[3]]} /></Bar>
               </div>
             </div>
           </div>
@@ -643,7 +644,7 @@ function WidgetsSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["splits across a bar", "1px separator between every two neighbours, band-separator-inset short of both ends"], ["splits down a sidebar", "1px separator, full width, between every two neighbours except above Workspaces · none before the first widget or after the last · the default sidebar: none under the logo row, one above the notifications, one above the toolbar"], ["logo", "mark 22 and wordmark, one row in every bar"], ["notifications", "sidebar: the two-line block · top or bottom bar: line 1, as wide as its content"], ["workspaces", "sidebars only · categories off: heading, rows, New Workspace, with its own lines under the heading, between rows (inset 32) and under the last row · categories on: the category sections, as today · no split above it either way"], ["toolbar down a sidebar", "full-width ghost rows, label at the start, gap toolbar-item-gap 2"], ["toolbar across a bar", "ghost buttons as wide as icon and label, gap toolbar-item-gap-inline 4"], ["action", "runs on a press"], ["dropdown", "chevronDown 12 after the label (at the row's end down a sidebar); the press wash while open"], ["count", "danger Badge at the item's end, before a dropdown's chevron"], ["Collapse", "icon-only item, label as tooltip and accessible name"], ["unknown item", "an id the app does not know (written by hand): the unknownItem glyph as an icon-only item, the id as its tooltip and accessible name · shown only: a press does nothing · at the start of the row down a sidebar"], ["menu", "left sidebar above, left-aligned · right sidebar above, right-aligned · top bar below · bottom bar above; kept inside the room, a sidebar item near the top opens below"], ["focus", "none in the app: out of the Tab order (tabIndex -1), no ring drawn"]]}
+        specs={[["splits across a bar", "1px separator between every two neighbours, band-separator-inset short of both ends"], ["splits down a sidebar", "1px separator, full width, between every two neighbours except above Workspaces · none before the first widget or after the last · the default sidebar: none under the logo row, one above the notifications, one above the toolbar"], ["logo", "mark 22 and wordmark, one row in every bar"], ["notifications", "sidebar: the two-line block · top or bottom bar: line 1, as wide as its content"], ["workspaces", "sidebars only · categories off: heading, rows, New Workspace, with its own lines under the heading, between rows (inset 32) and under the last row · categories on: the category sections, as today · no split above it either way"], ["toolbar down a sidebar", "full-width ghost rows, label at the start, gap toolbar-item-gap 2"], ["toolbar across a bar", "ghost buttons as wide as icon and label, gap toolbar-item-gap-inline 4"], ["action", "runs on a press"], ["app items", "Tools (dropdown) · Plugins, with its count · Accounts, no count: opens the Accounts window (overlays-windows accountswindow) · Settings · Collapse (icon only) · Toolbar 1 starts with Tools, Plugins, Accounts, Settings"], ["dropdown", "chevronDown 12 after the label (at the row's end down a sidebar); the press wash while open"], ["count", "danger Badge at the item's end, before a dropdown's chevron"], ["Collapse", "icon-only item, label as tooltip and accessible name"], ["unknown item", "an id the app does not know (written by hand): the unknownItem glyph as an icon-only item, the id as its tooltip and accessible name · shown only: a press does nothing · at the start of the row down a sidebar"], ["menu", "left sidebar above, left-aligned · right sidebar above, right-aligned · top bar below · bottom bar above; kept inside the room, a sidebar item near the top opens below"], ["focus", "none in the app: out of the Tab order (tabIndex -1), no ring drawn"]]}
         tokens={[{ tok: "--tasty-toolbar-item-gap", use: "2, down a sidebar" }, { tok: "--tasty-toolbar-item-gap-inline", use: "4, across a bar" }, { tok: "--tasty-toolbar-dropdown-glyph-size", use: "12, the dropdown's chevron" }]} />
       <Do><b>Do</b> keep the label on the app's toolbar items across a top or bottom bar: the bar is as wide as the window, and a label tells Tools from Plugins without a hover. An unknown item has no label of its own and draws its glyph alone.</Do>
       <Dont><b>Don't</b> open a dropdown's menu toward the window's edge: it opens toward the work area, from the item's edge that faces it.</Dont>
@@ -741,7 +742,7 @@ function NotificationsFromBarSpec() {
       <Views>
         <View name="notifications-from-bar-keep-in-room" label="a summary near the window's right end: placed below it, then moved left until the popup fits (keepInRoom)" wide>
           <div inert="" style={row}>
-            <MainWindow width={680} height={480} bars={{ top: true }} barWidgets={barsWith({ top: NOTIF_BARS.topEnd })} label="680 window · the summary after the toolbar · the popup moved left, its right edge on the window's">
+            <MainWindow width={800} height={480} bars={{ top: true }} barWidgets={barsWith({ top: NOTIF_BARS.topEnd })} label="800 window · the summary after the toolbar · the popup moved left, its right edge on the window's">
               <NotifLayer mode="top" />
             </MainWindow>
           </div>
@@ -820,7 +821,7 @@ const PALETTE_WITH_BAR_COMMANDS = [...PALETTE_APP_COMMANDS, ...BAR_COMMAND_KEYS.
 // and the other three with one None slot each.
 function KeybindingsCrop() {
   return (
-    <div style={{ width: "100%", overflow: "hidden", height: "var(--tasty-size-320)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
+    <div style={{ width: "100%", overflow: "hidden", height: "var(--tasty-size-360)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)" }}>
       <div inert="" style={{ pointerEvents: "none", position: "relative", width: "max-content" }}>
         <Kit_SettingsWindow frame="bare" initialL1="Keybindings" initialL2="General" onTheme={noop} uiScale="md" onUiScale={noop} onClose={noop} />
       </div>
@@ -921,7 +922,7 @@ function FitSpec() {
               <div style={{ width: 520, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
                 <Bar side="top"><NotificationsWidget axis="horizontal" length={120} counts={NOTIFS.counts} /><Toolbar axis="horizontal" length={160} items={DEFAULT_TOOLBAR} /></Bar>
               </div>
-              <span style={cap}>the toolbar beside it at length 160: every label gives way (Tools to nothing, Plugins and Settings to their first letter) and no item is cut</span>
+              <span style={cap}>the toolbar beside it at length 160: every label gives way to nothing and no item is cut</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
               <span style={cap}>top bar · toolbar at length 360 (shorter content: it stands from the start)</span>
@@ -930,19 +931,19 @@ function FitSpec() {
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-              <span style={cap}>sidebar · toolbar at length 64: the third row, Settings, is cut at the widget's end · notifications at length 120: the label ends in …</span>
+              <span style={cap}>sidebar · toolbar at length 64: the third row, Accounts, is cut at the widget's end and Settings is past it · notifications at length 120: the label ends in …</span>
               <div style={{ height: 300, display: "flex", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
                 <Bar side="left" width="narrow"><Toolbar length={64} items={DEFAULT_TOOLBAR} /><NotificationsWidget length={120} counts={NOTIFS.counts} latest={NOTIFS.latest} /></Bar>
               </div>
             </div>
           </div>
         </View>
-        <View name="toolbar-start-length-across" label="a toolbar's start length across a top or bottom bar: the larger of 272 and its items' length in the app, so every label starts whole" wide>
+        <View name="toolbar-start-length-across" label="a toolbar's start length across a top or bottom bar: the larger of 376 and its items' length in the app, so every label starts whole" wide>
           <div inert="" style={{ pointerEvents: "none", display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-              <span style={cap}>Toolbar 1 moved to the top bar: the app starts it at the larger of 272 and its items' length measured in the app; in the gallery font that length is 272, so the frame draws it at 272, every label whole</span>
+              <span style={cap}>Toolbar 1 moved to the top bar: the app starts it at the larger of 376 and its items' length measured in the app; in the gallery font that length is 376, so the frame draws it at 376, every label whole</span>
               <div style={{ width: 520, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
-                <Bar side="top"><Toolbar axis="horizontal" length={272} items={DEFAULT_TOOLBAR} /></Bar>
+                <Bar side="top"><Toolbar axis="horizontal" length={START_LENGTH.toolbar.across} items={DEFAULT_TOOLBAR} /></Bar>
               </div>
             </div>
           </div>
@@ -988,7 +989,7 @@ function PluginBand({ label, length = 200, name = PLUGIN, stopped = true, lang =
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
       <span style={cap}>{label}</span>
-      <div style={{ width: 640, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
+      <div style={{ width: 760, display: "flex", flexDirection: "column", border: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         <Bar side="top" style={{ borderBottom: 0 }}>
           <LogoWidget axis="horizontal" />
           <PluginWidget axis="horizontal" length={length} name={name} stopped={stopped} lang={lang}><PluginContent axis="horizontal" /></PluginWidget>

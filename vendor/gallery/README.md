@@ -26,7 +26,7 @@ The move kept the 15 URLs, so each page stayed at `/design/gallery/<key>/`. One 
 | Foundations | Location map | `rules-map` | Every location in Mocha and Latte |
 | Components | Components | `components` | Buttons, Badge, Tag, Kbd, form controls, Tab, TreeRow, MenuItem, feedback, CenterState, HelpHint, Tooltip, hint text, Table, ListCtrl, Scrollbar |
 | Overlays | Dialogs | `overlays-dialogs` | Scrim and frame, scrim over each ground, approval, convert, file handler, preset, markdown open, rename, category, transfer, info modal, script confirm, delete permanently |
-| Overlays | Windows | `overlays-windows` | Palette, ports, remote, remote attach, file picker, settings, settings bars and toolbars, permissions, plugins window, settings file and save slots, scripts, git viewer, clipboard, notifications, capture region select, move and resize, preset editor |
+| Overlays | Windows | `overlays-windows` | Palette, ports, remote, remote attach, file picker, settings, settings bars and toolbars, permissions, plugins window, accounts window, settings file and save slots, scripts, git viewer, clipboard, notifications, capture region select, move and resize, preset editor |
 | Overlays | Popups and menus | `overlays-popups` | Tools menu, menu body and submenus, fallback context menu, search bar, switch overlays, modifier hints, categories, notice column, opaque mode over a page |
 | Overlays | Banners | `overlays-banners` | Banner family and its instances |
 | Overlays | Tutorial | `overlays-tutorial` | Marker, callout, topic list, composite |

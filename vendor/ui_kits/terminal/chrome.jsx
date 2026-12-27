@@ -40,6 +40,7 @@ const ic = {
   plus: <DSIcon name="plus" />,
   settings: <DSIcon name="settings" />,
   plug: <DSIcon name="plug" />,
+  user: <DSIcon name="user" />,
   tools: <DSIcon name="tools" />,
   search: <DSIcon name="search" />,
   bell: <DSIcon name="bell" />,
@@ -229,7 +230,7 @@ function useCategoryCollapse(categories) {
 // (notification_summary.jsx, 2026-10-17). Always drawn; all-zero = muted label / bell only.
 const NO_NOTIFS = { counts: { error: 0, warning: 0, info: 0 }, latest: null, open: false };
 // The workspace part of the sidebar, as the app draws it: the head above and the notification summary and the
-// Tools, Plugins and Settings footer below are pinned, and the part between them (the heading or the categories, the
+// Tools, Plugins, Accounts and Settings footer below are pinned, and the part between them (the heading or the categories, the
 // rows and New Workspace) scrolls when the column is shorter than the sidebar. When the active workspace changes, the
 // part scrolls just enough to show its row, as the app does (sidebar view.rs should_scroll_to_active_workspace): not on
 // the first render, only on a change. The last active workspace is kept by the Sidebar (prevActive), which stays
@@ -312,6 +313,8 @@ function focusRingPad(el) {
 
 // onTools(rect, button): the Tools button's client rect, where the menu anchors, and the button element that was
 // clicked, so a host can return focus to that button when the menu closes.
+// onAccounts: a press on Accounts, the default toolbar's third item. The row is drawn only when the host passes it: the
+// landing and the guide draw a released app that has no Accounts window yet and leave it out.
 // collapsed: the bar is gone. The sidebar draws nothing, and the host draws the bar reopen button on the work area's
 // edge (bar_reopen.jsx). There is no rail between open and gone. The Sidebar stays mounted, so the workspace part
 // finds its place again when the bar opens. onToggle: a press on the Collapse button.
@@ -325,7 +328,7 @@ function focusRingPad(el) {
 // the root zooms by --tasty-ui-scale and its width is the step divided by the scale, so the sidebar keeps the step's
 // pixels at every scale and only what is inside it grows or shrinks.
 const SIDEBAR_WIDTH = { narrow: "var(--tasty-sidebar-width-narrow)", medium: "var(--tasty-sidebar-width-medium)", wide: "var(--tasty-sidebar-width-wide)" };
-function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, collapsed = false, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, side = "left", width = "medium" }) {
+function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onAccounts, onTools, collapsed = false, onToggle, pluginAlert = 0, categories = null, workspacesHeading = "Workspaces", notifications = NO_NOTIFS, onNotifications, collapsible = true, scrollList = true, side = "left", width = "medium" }) {
   const NotifSummary = NotificationSummary;
   const Heading = ({ children }) => (
     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", textTransform: "uppercase",
@@ -409,6 +412,8 @@ function Sidebar({ workspaces, activeWs, onWs, onSettings, onPlugins, onTools, c
           trailingIcon={pluginAlert > 0 ? <Badge variant="danger"
             style={{ marginLeft: "auto" }}>{pluginAlert}</Badge> : null}
           style={{ justifyContent: "flex-start" }}>Plugins</Button>
+        {onAccounts && <Button variant="ghost" size="sm" block leadingIcon={ic.user} onClick={onAccounts}
+          style={{ justifyContent: "flex-start" }}>Accounts</Button>}
         <Button variant="ghost" size="sm" block leadingIcon={ic.settings} onClick={onSettings}
           style={{ justifyContent: "flex-start" }}>Settings</Button>
       </div>

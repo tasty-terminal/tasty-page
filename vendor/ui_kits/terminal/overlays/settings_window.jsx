@@ -8,12 +8,13 @@ import { ListCtrl } from "../../../components/data/ListCtrl.jsx";
 import { HelpHint } from "../../../components/feedback/HelpHint.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
+import { keyEventValue } from "../../../components/forms/KeyRecorder.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { Switch } from "../../../components/forms/Switch.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { FileDetectorsPane, FileHandlersPane } from "./file_handlers.jsx";
-import { KbPluginsSubtab } from "./kb_plugins_subtab.jsx";
+import { KbPluginsSubtab, KBP_RECORD_LABELS } from "./kb_plugins_subtab.jsx";
 import { KbSubEventsSubtab, SUB_EVENTS_SAMPLE } from "./kb_sub_events_subtab.jsx";
 import { subEventCopy } from "./sub_event_copy.js";
 import { MacPermissionsPane } from "./macos_permissions.jsx";
@@ -32,6 +33,7 @@ import { BarsPane, ToolbarsPane } from "./settings_bars.jsx";
 import { barCommandName, bct } from "../bar_commands_copy.js";
 import { dwCopy } from "../display_window_copy.js";
 import { cq } from "./capture_queue_copy.js";
+import { ACCOUNTS_WINDOW_COPY, openAccountsCommand } from "./accounts_window_copy.js";
 
 // Tasty UI kit — Settings window (L1 top tabs + L2 sidebar + content).
 // Mirrors tasty-terminal/tasty → src/view/settings/ui.rs (+ settings/ui/tabs/*, keybindings_tab.rs).
@@ -52,9 +54,48 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
   );
 }
 
+// The slot of a row with no binding (the app's empty kb_record_slot): border only, and no + after it. A click, or Enter
+// or Space on it, starts the record; the next key that is not a modifier alone is the binding. Esc or leaving the slot
+// ends the record and keeps the row empty. While it records it draws as the other record slots do (KbpRecordSlots) and
+// grows when the prompt is longer than the slot.
+// slotState: "hover" or "recording" holds that look for a gallery frame.
+function KbNoneSlot({ action, os, onRecord, slotState }) {
+  const [recordingOwn, setRecording] = React.useState(false);
+  const [hoverOwn, setHover] = React.useState(false);
+  const recording = recordingOwn || slotState === "recording";
+  const hover = hoverOwn || slotState === "hover";
+  const text = recording ? KBP_RECORD_LABELS.recording : KBP_RECORD_LABELS.none;
+  const onKeyDown = (e) => {
+    if (!recordingOwn) return;
+    // Every key belongs to the record while it waits, so none closes the window or moves focus.
+    if (endChildEscape(e, () => setRecording(false))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    const value = keyEventValue(e, os);
+    if (value == null) return;
+    setRecording(false);
+    onRecord(value);
+  };
+  return (
+    <button type="button" aria-label={action + ": " + text} title={recording ? undefined : "Click, then press the shortcut"}
+      onClick={() => setRecording(true)} onKeyDown={onKeyDown} onBlur={() => setRecording(false)}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{ flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
+        width: recording ? "auto" : "var(--tasty-kb-record-width)", minWidth: "var(--tasty-kb-record-width)", height: "var(--tasty-kb-record-height)", padding: "0 var(--tasty-space-sm)",
+        border: "var(--tasty-border-width) solid " + (recording ? "var(--tasty-border-focus)" : hover ? "var(--tasty-kb-record-border-hover)" : "var(--tasty-kb-record-border)"),
+        borderRadius: "var(--tasty-radius)", background: recording ? "var(--tasty-surface-raised)" : "transparent",
+        fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-kb-record-empty-fg)", whiteSpace: "nowrap", cursor: "pointer" }}>
+      {text}
+    </button>
+  );
+}
+
 // One shortcut row, as the app draws it (tasty keybindings_tab/entries.rs): the whole translated label, then a record
 // slot per binding and the add slot, or one None slot when nothing is bound. The shape is the gallery's shortcut rows
-// (overlays-windows, settings control metrics). The kit draws the slots at rest; it records nothing.
+// (overlays-windows, settings control metrics). The kit draws the binding slots and the add slot at rest and they
+// record nothing; only the None slot records (KbNoneSlot).
+// slotState: passed to the None slot, to hold its hover or recording look for a gallery frame.
 // action: the row's name in the draft and in the command palette. label: what the row draws, the action and a colon
 // when not given. keys: the binding as the kit seeds it. Inside a SettingsWindow a combo in the window's draft under
 // keybindings.bindings shows instead, until Save or Cancel.
@@ -62,8 +103,8 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
 // the combo as written; only the drawing changes.
 const RECORD_SLOT = { height: "var(--tasty-kb-record-height)", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
   border: "var(--tasty-border-width) solid var(--tasty-kb-record-border)", borderRadius: "var(--tasty-radius)", fontSize: "var(--tasty-font-size-caption)" };
-function KeyRow({ action, label = action + ":", keys, os }) {
-  const [bindings] = useDraft("keybindings.bindings", {});
+function KeyRow({ action, label = action + ":", keys, os, slotState }) {
+  const [bindings, setBindings] = useDraft("keybindings.bindings", {});
   const list = [].concat(bindings[action] ?? keys).filter((k) => k && k !== "None");
   return (
     <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-settings-label-width) minmax(0, 1fr)", columnGap: "var(--tasty-settings-label-gap)", alignItems: "center", minHeight: "var(--tasty-settings-row-min-height)",
@@ -73,7 +114,7 @@ function KeyRow({ action, label = action + ":", keys, os }) {
         {list.map((k) => <span key={k} style={{ ...RECORD_SLOT, width: "var(--tasty-kb-record-width)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-primary)" }}>{bindingKeycap(k, os)}</span>)}
         {list.length > 0
           ? <span style={{ ...RECORD_SLOT, width: "var(--tasty-kb-record-add-width)", color: "var(--tasty-text-muted)" }}><DsIcon name="plus" size="var(--tasty-icon-size-sm)" /></span>
-          : <span style={{ ...RECORD_SLOT, width: "var(--tasty-kb-record-width)", color: "var(--tasty-kb-record-empty-fg)" }}>None</span>}
+          : <KbNoneSlot key={action} action={action} os={os} slotState={slotState} onRecord={(value) => setBindings((b) => ({ ...b, [action]: value }))} />}
       </span>
     </div>
   );
@@ -1281,7 +1322,9 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_top_bar_label")} label={bct("settings.keybindings.toggle_top_bar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_bottom_bar_label")} label={bct("settings.keybindings.toggle_bottom_bar_label")} keys="None" />
             <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_left_sidebar_label")} label={bct("settings.keybindings.toggle_left_sidebar_label")} keys={keyOs === "macos" ? "alt+shift+b" : "ctrl+shift+b"} /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_right_sidebar_label")} label={bct("settings.keybindings.toggle_right_sidebar_label")} keys="None" />
             {/* 2026-12-10: the two display window commands (display_window_copy.js), no default key. */}
-            <KeyRow os={keyOs} action={dwCopy("display_window.new")} label={dwCopy("display_window.new")} keys="None" /><KeyRow os={keyOs} action={dwCopy("display_window.list_title")} label={dwCopy("display_window.list_menu_item")} keys="None" /></>}
+            <KeyRow os={keyOs} action={dwCopy("display_window.new")} label={dwCopy("display_window.new")} keys="None" /><KeyRow os={keyOs} action={dwCopy("display_window.list_title")} label={dwCopy("display_window.list_menu_item")} keys="None" />
+            {/* 2026-12-27: the command that opens the Accounts window (accounts_window_copy.js), no default key. */}
+            <KeyRow os={keyOs} action={openAccountsCommand()} label={ACCOUNTS_WINDOW_COPY["settings.keybindings.open_accounts_label"].en} keys="None" /></>}
           {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" />
             {/* 2026-12-10: arm, move here and pop out the focused window's active workspace, no default key
                 (display_window_copy.js). Every keybinding command is a palette command too. */}
@@ -1478,4 +1521,4 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   return <Scrim onClose={onClose}>{drafted}</Scrim>;
 }
 
-export { SettingsWindow, SettingsL1Band, SettingsL2Sidebar };
+export { SettingsWindow, SettingsL1Band, SettingsL2Sidebar, KeyRow };

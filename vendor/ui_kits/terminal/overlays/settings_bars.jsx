@@ -10,6 +10,7 @@ import { Switch } from "../../../components/forms/Switch.jsx";
 import { MenuItem } from "../../../components/navigation/MenuItem.jsx";
 import { Bar, Toolbar, collapseItem } from "../bay.jsx";
 import { useDraft } from "./settings_draft.jsx";
+import { ACCOUNTS_WINDOW_COPY } from "./accounts_window_copy.js";
 import { barsCopy } from "./settings_bars_copy.js";
 import { endChildEscape } from "./shared.jsx";
 
@@ -31,8 +32,8 @@ import { endChildEscape } from "./shared.jsx";
 //
 // Toolbars edits one toolbar's items: a picker that names each toolbar with the bar it is on, a preview of the chosen
 // toolbar drawn as its bar draws it (down a sidebar or across a top or bottom bar), and its items with their order.
-// Toolbars hold the app's items only (Tools, Plugins, Settings, Collapse); items from plugins come later. Add item
-// offers those four; one already in this toolbar is disabled with its reason. An id in the settings that is not an app
+// Toolbars hold the app's items only (Tools, Plugins, Accounts, Settings, Collapse); items from plugins come later. Add item
+// offers those five; one already in this toolbar is disabled with its reason. An id in the settings that is not an app
 // item (a plugin id written by hand, git-helper/git) is shown, not run: the toolbar in its bar and the preview draw the
 // unknownItem glyph alone as an icon button with the id as its tooltip, and a press does nothing. Its row keeps the
 // same glyph and the id as written in mono (one line, ellipsis, the whole id as the tooltip), so it can be seen, moved
@@ -54,6 +55,7 @@ const edgeName = (edge, lang) => t(`settings.bars.edge_${edge}`, lang);
 const APP_NAMES = {
   tools: { en: "Tools", ko: "도구", ja: "ツール", "zh-Hans": "工具" },
   plugins: { en: "Plugins", ko: "플러그인", ja: "プラグイン", "zh-Hans": "插件" },
+  accounts: ACCOUNTS_WINDOW_COPY["accounts_window.title"],
   settings: { en: "Settings", ko: "설정", ja: "設定", "zh-Hans": "设置" },
   collapse: { en: "Collapse", ko: "접기", ja: "折りたたむ", "zh-Hans": "折叠" },
 };
@@ -64,6 +66,7 @@ const PLUGIN_WIDGETS = [{ kind: "plugin", id: "k8s-lens", name: "k8s-lens" }];
 const APP_ITEMS = [
   { id: "tools", icon: "tools", kind: "dropdown" },
   { id: "plugins", icon: "plug", kind: "action" },
+  { id: "accounts", icon: "user", kind: "action" },
   { id: "settings", icon: "settings", kind: "action" },
   { id: "collapse", kind: "action" },
 ];
@@ -71,11 +74,11 @@ const APP_ITEMS = [
 // A widget's length is the user's, in px along the bar, inside the UI zoom; it never follows the content. A new widget
 // starts Fixed at its kind's length on that bar's axis (down a sidebar, across a top or bottom bar), measured at UI scale
 // 1 and rounded up to 4px: down, what the default layout draws it at; across, what the gallery's top and bottom bars
-// draw it at (a toolbar: Tools, Plugins and Settings). Across, the app starts Logo, Notifications and a toolbar at the
+// draw it at (a toolbar: Tools, Plugins, Accounts and Settings). Across, the app starts Logo, Notifications and a toolbar at the
 // larger of that and their content's length measured in the app (its font and language, at UI scale 1, rounded up to
 // 4px), so a label never starts cut; after that the length is the user's and does not follow the content. This kit
 // measures nothing and starts them at the table length: in the gallery font the default toolbar's content length is
-// the table length (272). Workspaces is the exception: it goes on sidebars only and starts at Fill, as in the default
+// the table length (376). Workspaces is the exception: it goes on sidebars only and starts at Fill, as in the default
 // layout; Fixed starts it at 240. A plugin's widget is drawn by the plugin and has no content length either; it starts
 // at 48 down and 160 across, which hold the stopped form (bay.jsx PluginWidget). Moving a widget to a bar on the other axis starts it again
 // at its kind's length there; a Fill workspace moved to the other sidebar keeps Fill.
@@ -83,7 +86,7 @@ const START_LENGTH = {
   logo: { down: 40, across: 100 },
   workspaces: { down: 240 },
   notifications: { down: 60, across: 232 },
-  toolbar: { down: 92, across: 272 },
+  toolbar: { down: 120, across: 376 },
   plugin: { down: 48, across: 160 },
 };
 const axisOf = (edge) => (SIDEBAR[edge] ? "down" : "across");
@@ -92,7 +95,7 @@ const startLength = (kind, edge) => START_LENGTH[kind][axisOf(edge)];
 // The default layout: the left sidebar alone with Logo, Workspaces (Fill), Notifications and Toolbar 1.
 const DEFAULT_BARS = {
   bars: {
-    left: { on: true, width: "medium", widgets: [{ kind: "logo", length: 40 }, { kind: "workspaces", length: "fill" }, { kind: "notifications", length: 60 }, { kind: "toolbar", n: 1, length: 92 }] },
+    left: { on: true, width: "medium", widgets: [{ kind: "logo", length: 40 }, { kind: "workspaces", length: "fill" }, { kind: "notifications", length: 60 }, { kind: "toolbar", n: 1, length: 120 }] },
     top: { on: false, widgets: [] },
     right: { on: false, width: "medium", widgets: [] },
     bottom: { on: false, widgets: [] },
@@ -100,7 +103,7 @@ const DEFAULT_BARS = {
   corners: { tl: "left", tr: "right", bl: "left", br: "right" },
   next: 2,
 };
-const DEFAULT_TOOLBARS = { 1: ["tools", "plugins", "settings"] };
+const DEFAULT_TOOLBARS = { 1: ["tools", "plugins", "accounts", "settings"] };
 
 const widgetName = (w, lang) => {
   if (w.kind === "toolbar") return t("settings.bars.widget_toolbar", lang, w.n);

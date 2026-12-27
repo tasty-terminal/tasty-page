@@ -2,7 +2,7 @@ import React from "react";
 import * as DS_ns from "../../components/index.js";
 
 // Tasty UI kit — LNB notification summary (2026-10-17).
-// A small block directly ABOVE the Tools · Plugins · Settings block of the sidebar.
+// A small block directly ABOVE the Tools · Plugins · Accounts · Settings block of the sidebar.
 // The whole block is ONE button: click (or the existing notifications shortcut) toggles the popup.
 // It is a separate axis from surface attention — workspace rows get no new badge.
 //

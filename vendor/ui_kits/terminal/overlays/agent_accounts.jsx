@@ -1,9 +1,10 @@
-// Tasty UI kit — the account screens of the Claude Code and Codex plugins (2026-12-10).
-// Two popups the plugin declares and paints itself, with the same parts for both plugins:
-//   AccountsPopup  Window scope, centered, covers its scope. Opened from the plugin's Tools menu entry
-//                  (accounts.title) and the matching command. Lists System default and the added accounts,
-//                  marks the default for new runs, adds an account through the product's official CLI sign-in,
-//                  signs an expired account in again, and deletes an account.
+// Tasty UI kit — the account screens of the Claude Code and Codex plugins (2026-12-10; page form 2026-12-27).
+// One page and one popup the plugin declares and paints itself, with the same parts for both plugins:
+//   AccountsPage   The plugin's page in the Accounts window (accounts_window.jsx), listed there by accounts.page_title.
+//                  It took the place of the Window scope popup it was and of its Tools menu entry and command. The window
+//                  gives the header, the close button and the page's size; the page paints everything inside. Lists
+//                  System default and the added accounts, marks the default for new runs, adds an account through the
+//                  product's official CLI sign-in, signs an expired account in again, and deletes an account.
 //   ResumePopup    Surface scope, on the agent surface whose session moves. Resumes that conversation with another
 //                  account, the user's explicit run. On a surface attached to a remote server the list is that
 //                  server's accounts (the server runs the session and resolves its account), headed by
@@ -12,7 +13,7 @@
 // Copy: agent_accounts_copy.js. Tokens: --tasty-account-* in tokens/components.css.
 import React from "react";
 import { Button, IconButton, Icon, Input, Tag, Spinner, ListCtrl, Tooltip } from "../../../components/index.js";
-import { at, accountTitle } from "./agent_accounts_copy.js";
+import { at } from "./agent_accounts_copy.js";
 
 const SHELL = {
   width: "var(--tasty-account-popup-width)", background: "var(--tasty-bg-panel)",
@@ -120,25 +121,28 @@ function AddArea({ add, lang }) {
   );
 }
 
-export function AccountsPopup({ product = "claude", lang = "en", accounts = [], defaultId = "system", add = null, blockedTip = false }) {
+// The page fills the area the Accounts window gives it. The rows take what they need and scroll once they would push the
+// note, the add form and the footer off the page; the footer stays at the page's bottom.
+export function AccountsPage({ product = "claude", lang = "en", accounts = [], defaultId = "system", add = null, blockedTip = false }) {
   const rows = [{ id: "system" }, ...accounts];
   const phase = add ? add.phase : null;
   return (
-    <div lang={lang} data-accounts-popup={product} style={SHELL}>
-      <Header title={accountTitle(product, lang)} lang={lang} />
-      <div>
+    <div lang={lang} data-accounts-page={product} style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minWidth: 0, minHeight: 0, background: "var(--tasty-bg-panel)", textAlign: "left" }}>
+      <div className="tasty-scroll" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>
         {rows.map((a) => <AccountRow key={a.id} account={a} isDefault={a.id === defaultId} lang={lang} blockedTip={blockedTip} />)}
       </div>
-      <div style={{ padding: "var(--tasty-account-row-pad-y) var(--tasty-account-pad-x)" }}>
+      <div style={{ flex: "none", padding: "var(--tasty-account-row-pad-y) var(--tasty-account-pad-x)" }}>
         <p style={MUTED}>{at(accounts.length ? "default_note" : "empty_note", lang)}</p>
       </div>
-      {add ? <AddArea add={add} lang={lang} /> : null}
-      <Footer>
-        {phase === "form" ? <><Button variant="ghost">{at("cancel", lang)}</Button><Button variant="primary">{at("sign_in", lang)}</Button></> : null}
-        {phase === "signing" ? <Button variant="ghost">{at("cancel", lang)}</Button> : null}
-        {phase === "failed" ? <><Button variant="ghost">{at("cancel", lang)}</Button><Button variant="primary">{at("try_again", lang)}</Button></> : null}
-        {!phase || phase === "canceled" ? <Button variant="secondary" leadingIcon={<Icon name="plus" />}>{at("add", lang)}</Button> : null}
-      </Footer>
+      {add ? <div style={{ flex: "none" }}><AddArea add={add} lang={lang} /></div> : null}
+      <div style={{ flex: "none", marginTop: "auto" }}>
+        <Footer>
+          {phase === "form" ? <><Button variant="ghost">{at("cancel", lang)}</Button><Button variant="primary">{at("sign_in", lang)}</Button></> : null}
+          {phase === "signing" ? <Button variant="ghost">{at("cancel", lang)}</Button> : null}
+          {phase === "failed" ? <><Button variant="ghost">{at("cancel", lang)}</Button><Button variant="primary">{at("try_again", lang)}</Button></> : null}
+          {!phase || phase === "canceled" ? <Button variant="secondary" leadingIcon={<Icon name="plus" />}>{at("add", lang)}</Button> : null}
+        </Footer>
+      </div>
     </div>
   );
 }

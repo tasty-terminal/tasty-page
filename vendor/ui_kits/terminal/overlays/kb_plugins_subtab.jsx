@@ -185,4 +185,4 @@ function KbPluginsSubtab({ plugins = KBP_PLUGINS, saved: saved0 = KBP_SAVED, see
   );
 }
 
-export { KbPluginsSubtab, KbpRecordSlots, KBP_PLUGINS, KBP_SAVED, useKbpDrafts, kbpLabel };
+export { KbPluginsSubtab, KbpRecordSlots, KBP_RECORD_LABELS, KBP_PLUGINS, KBP_SAVED, useKbpDrafts, kbpLabel };

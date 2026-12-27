@@ -8,6 +8,8 @@ import { PluginsWindow, pluginAttentionCount } from "./overlays/plugins_window.j
 import { PortsWindow } from "./overlays/port_scanner.jsx";
 import { RemoteTool } from "./overlays/remote_tool.jsx";
 import { SettingsWindow } from "./overlays/settings_window.jsx";
+import { AccountsWindow, ACCOUNT_PROVIDERS } from "./overlays/accounts_window.jsx";
+import { AccountsPage } from "./overlays/agent_accounts.jsx";
 import { isCloseEscape, Scrim } from "./overlays/shared.jsx";
 import { DisplayWindowsList } from "./overlays/display_windows_list.jsx";
 import { ToolsMenu } from "./overlays/tools_menu.jsx";
@@ -176,6 +178,8 @@ function App() {
   // The settings the window saved last. Save writes the draft here and closes the window, as the app does; the next
   // open starts from these values. Cancel and close drop the draft and leave them as they were. No toast: the app shows none.
   const [savedSettings, setSavedSettings] = React.useState(undefined);
+  // The Accounts window opens on the page viewed last in this run, the first row the first time.
+  const [accountPage, setAccountPage] = React.useState("claude");
   React.useEffect(() => {
     document.documentElement.style.setProperty("--tasty-ui-scale", `var(--tasty-ui-scale-${uiScale})`);
   }, [uiScale]);
@@ -493,7 +497,7 @@ function App() {
   const terminal = (key, session) => surfaceBox(key, <TerminalPane session={session} focused={keysOn(key)}
     searchOpen={searchOn(key)} onSearchClose={closeSearch} />);
 
-  // Windows (Settings, Plugins, Listening ports, Remote connections, the palette) cover the whole window under a scrim
+  // Windows (Settings, Plugins, Accounts, Listening ports, Remote connections, the palette) cover the whole window under a scrim
   // and hold the keys while open (RULES.md section 4, Popup focus, Window scope keeps its border; Under a popup that
   // holds key focus). The DOM focus goes with them, so the first Tab never lands behind the scrim:
   // - Open: the window takes the focus on its first control, unless a control in it already took it (the palette's
@@ -504,7 +508,7 @@ function App() {
   //   control outside the windows is the page's, and a Tab from the page body is the window's only while the last
   //   pointer press or focus was in the windows' layer.
   // - Close: the focus goes back to the control that had the focus when the window opened, if that control
-  //   is still on the page (the Settings or Plugins button, a surface, a control in the notifications popup). A control
+  //   is still on the page (the Settings, Plugins or Accounts button, a surface, a control in the notifications popup). A control
   //   that went with the window (a Tools row) leaves the focus to the surface that holds key focus, so it never falls to
   //   the page body under a shell drawn focused (When the popup lets go: a popup that closes gives key focus back to the
   //   selected surface). So does a window that changed the active tab (the palette's New Terminal): the control that
@@ -637,7 +641,7 @@ function App() {
           categories={categories} workspacesHeading="Workspaces"
           collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(true)}
           pluginAlert={(pluginAttentionCount - removedAttention.length) || 0}
-          onSettings={() => setOverlay("settings")} onPlugins={() => setOverlay("plugins")}
+          onSettings={() => setOverlay("settings")} onPlugins={() => setOverlay("plugins")} onAccounts={() => setOverlay("accounts")}
           onTools={(rect) => setToolsAnchor((a) => (a ? null : rect))}
           notifications={{ counts: notifs.counts, latest: notifs.latest, open: !!notifAnchor }}
           onNotifications={(rect) => { setNotifKeys(true); setNotifAnchor((a) => (a ? null : rect)); }} />
@@ -701,6 +705,9 @@ function App() {
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "remote" && <RemoteTool onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "display_windows" && <Scrim onClose={() => setOverlay(null)}><DisplayWindowsList layouts={KIT_DISPLAY_LAYOUTS} onClose={() => setOverlay(null)} /></Scrim>}
+      {overlay === "accounts" && <AccountsWindow providers={ACCOUNT_PROVIDERS} selectedId={accountPage} onSelect={setAccountPage} onClose={() => setOverlay(null)}>
+        <AccountsPage key={accountPage} product={accountPage} />
+      </AccountsWindow>}
       {overlay === "plugins" && <PluginsWindow onClose={() => setOverlay(null)} onFlash={flash}
         onConfigure={() => setOverlay("settings")}
         removedAttention={removedAttention} onRemoveAttention={(id) => setRemovedAttention((r) => r.includes(id) ? r : [...r, id])} />}

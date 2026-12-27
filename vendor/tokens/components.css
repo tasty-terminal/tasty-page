@@ -1218,8 +1218,20 @@
   --tasty-transfer-footer-pad-y:    var(--tasty-space-sm); /* 2026-11-05 ground-ink rules */
   --tasty-transfer-well-pad-y:      var(--tasty-space-sm); /* 8 — failure-reason well */
   --tasty-transfer-well-pad-x:      var(--tasty-space-md); /* 2026-11-05 ground-ink rules */
-  /* Accounts popup and Resume with another account popup of the Claude Code and Codex plugins (2026-12-10) */
-  --tasty-account-popup-width:      var(--tasty-size-440); /* both popups */
+  /* Accounts window (2026-12-27): the OS window that shows the account pages plugins provide. Its header band is the plugins window's */
+  --tasty-accounts-window-width:      var(--tasty-size-760); /* default inner width */
+  --tasty-accounts-window-height:     var(--tasty-size-520); /* default inner height */
+  --tasty-accounts-window-min-width:  calc(1 * var(--tasty-accounts-list-width) + 1 * var(--tasty-border-width) + 1 * var(--tasty-account-popup-width)); /* 641 — sum of <number> * var(--tasty-…) terms, the form the app reads. The list, its rule and a page as wide as the account popups */
+  --tasty-accounts-window-min-height: var(--tasty-size-360); /* smallest inner height */
+  --tasty-accounts-list-width:        var(--tasty-size-200); /* the page list on the left; its 1px rule stands after it */
+  --tasty-accounts-list-focus-ring:       var(--tasty-accent-primary-raised);    /* selected row, list holds key focus: focus-ring cell on active, Mocha 3.17 · Latte 3.84 (border-focus would be 2.27 in Mocha) */
+  --tasty-accounts-list-focus-ring-hover: var(--tasty-accent-primary-on-active); /* the same row under the pointer: focus-ring cell on active+hover, Mocha 3.44 · Latte 3.57 */
+  --tasty-accounts-header-height:     var(--tasty-plugins-header-height);    /* 48 */
+  --tasty-accounts-header-pad-left:   var(--tasty-plugins-header-pad-left);  /* 19, inside the window's 1px border */
+  --tasty-accounts-header-pad-right:  var(--tasty-plugins-header-pad-right); /* 15, inside the window's 1px border */
+  --tasty-accounts-header-glyph:      var(--tasty-plugins-header-glyph);     /* window-header ornament, no contrast target */
+  /* Account page, Resume with another account popup and setup popup of the Claude Code and Codex plugins (2026-12-10; the page was a popup until 2026-12-27) */
+  --tasty-account-popup-width:      var(--tasty-size-440); /* the Resume and setup popups; also the account page's least width (accounts-window-min-width) */
   --tasty-account-pad-x:            var(--tasty-space-md); /* 12 — header, rows, add form, footer */
   --tasty-account-header-pad-y:     var(--tasty-space-md); /* 12 */
   --tasty-account-row-pad-y:        var(--tasty-space-sm); /* 8 — one account row */

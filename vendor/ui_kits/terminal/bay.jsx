@@ -212,7 +212,7 @@ function PluginWidget({ axis = "vertical", length, name, stopped = false, lang =
 }
 
 // Toolbar: a small bar of its own, its items laid the bar's way. Two kinds of item:
-//   action   — a press runs it (Plugins, Settings, a plugin's action).
+//   action   — a press runs it (Plugins, Accounts, Settings, a plugin's action).
 //   dropdown — a press opens a menu (Tools, a plugin's menu). A chevronDown after the label marks it. It stays in its
 //              open look (the press wash) while its menu is open.
 // Both draw the ghost button: icon and label, in a sidebar full width with the label at the start, in a top or bottom
@@ -280,6 +280,7 @@ function Toolbar({ axis = "vertical", length, items = [] }) {
 const DEFAULT_TOOLBAR = [
   { id: "tools", kind: "dropdown", icon: "tools", label: "Tools" },
   { id: "plugins", kind: "action", icon: "plug", label: "Plugins" },
+  { id: "accounts", kind: "action", icon: "user", label: "Accounts" },
   { id: "settings", kind: "action", icon: "settings", label: "Settings" },
 ];
 // The Collapse item: an icon item whose glyph points to the edge the bar goes to.

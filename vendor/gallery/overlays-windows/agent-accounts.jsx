@@ -4,7 +4,7 @@ import React from "react";
 import { NotificationItem } from "../../components/index.js";
 import { Section, Spec, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
-import { AccountsPopup, ResumePopup } from "../../ui_kits/terminal/overlays/agent_accounts.jsx";
+import { AccountsPage, ResumePopup } from "../../ui_kits/terminal/overlays/agent_accounts.jsx";
 import { ACCOUNT_LANGS, at, runFailedBody } from "../../ui_kits/terminal/overlays/agent_accounts_copy.js";
 
 // sample accounts: names are what the user typed when adding, IDs stand for the plugin's stable account IDs
@@ -23,62 +23,70 @@ const Row = ({ children }) => (
   <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-space-lg)", alignItems: "flex-start", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)" }}>{children}</div>
 );
 
-function PopupSpec() {
+// The page in the area the Accounts window gives it at its default size: what the list, its rule and the header leave.
+const PAGE_AREA = {
+  width: "calc(var(--tasty-accounts-window-width) - var(--tasty-accounts-list-width) - var(--tasty-border-width))",
+  height: "calc(var(--tasty-accounts-window-height) - var(--tasty-accounts-header-height))",
+  maxWidth: "100%", background: "var(--tasty-bg-panel)",
+};
+const Page = (props) => <div style={PAGE_AREA}><AccountsPage {...props} /></div>;
+
+function PageSpec() {
   return (
-    <Spec id="agent-accounts-popup" title="Accounts popup"
-      when={<>The Claude Code plugin and the Codex plugin each declare this popup and paint it themselves, with the same parts and the same words; only the title names the product (<b>Claude Code accounts</b>, <b>Codex accounts</b>), and that title is also the plugin's Tools menu entry and command. Window scope, centered, covering its scope like the other tool popups. The first row is always <b>System default</b>: runs use the sign-in already on this computer, which is what every run uses while no account is added. Each added account is one row: the name typed when it was added, its account ID in mono, and its state. One row carries the <b>Default</b> tag: new runs use it. Choosing another default changes new runs only; a session already running keeps the account it started with, and its restart and restore keep it too. <b>Add account</b> opens a name field under the list, and <b>Sign in</b> starts the product's official CLI sign-in for that name. While it runs the popup waits with Cancel; canceling or failing adds nothing. An expired account signs in again on its row. Delete asks on the row first; the default account cannot be deleted until another row is the default, so the default never points at nothing. Nothing here shows a token, a secret or a local folder path.</>}>
+    // The id keeps the specimen's former name: ids are stable (gallery/README.md, "One specimen").
+    <Spec id="agent-accounts-popup" title="Accounts page"
+      when={<>The Claude Code plugin and the Codex plugin each give the <b>Accounts window</b> one page and paint it themselves, with the same parts and the same words. The window's list names the page after the product (<b>Claude Code</b>, <b>Codex</b>). The window has the header and the close button, so the page has neither, and it fills the area the window gives it. It was a popup with its own Tools menu entry and command; those are gone. The first row is always <b>System default</b>: runs use the sign-in already on this computer, which is what every run uses while no account is added. Each added account is one row: the name typed when it was added, its account ID in mono, and its state. One row carries the <b>Default</b> tag: new runs use it. Choosing another default changes new runs only; a session already running keeps the account it started with, and its restart and restore keep it too. <b>Add account</b> opens a name field under the list, and <b>Sign in</b> starts the product's official CLI sign-in for that name. While it runs the page waits with Cancel; canceling or failing adds nothing. An expired account signs in again on its row. Delete asks on the row first; the default account cannot be deleted until another row is the default, so the default never points at nothing. Nothing here shows a token, a secret or a local folder path.</>}>
       <Views>
         <View name="accounts-system-default-only" label="No account added — System default is the default" wide>
-          <Row><AccountsPopup /></Row>
+          <Row><Page /></Row>
         </View>
         <View name="accounts-list" label="Accounts and the default — personal is the default, its delete is disabled" wide>
-          <Row><AccountsPopup accounts={[WORK, PERSONAL]} defaultId={PERSONAL.id} /></Row>
+          <Row><Page accounts={[WORK, PERSONAL]} defaultId={PERSONAL.id} /></Row>
         </View>
         <View name="accounts-add-form" label="Add — the name field, then Sign in with no name" wide>
           <Row>
-            <Frame label="name typed, focused"><AccountsPopup accounts={[WORK]} defaultId="system" add={{ phase: "form", name: "review", focused: true }} /></Frame>
-            <Frame label="Sign in with no name"><AccountsPopup accounts={[WORK]} defaultId="system" add={{ phase: "form", name: "", error: "empty", focused: true }} /></Frame>
+            <Frame label="name typed, focused"><Page accounts={[WORK]} defaultId="system" add={{ phase: "form", name: "review", focused: true }} /></Frame>
+            <Frame label="Sign in with no name"><Page accounts={[WORK]} defaultId="system" add={{ phase: "form", name: "", error: "empty", focused: true }} /></Frame>
           </Row>
         </View>
         <View name="accounts-add-signing-in" label="Add — the official CLI sign-in is running" wide>
-          <Row><AccountsPopup accounts={[WORK]} defaultId="system" add={{ phase: "signing", name: "review" }} /></Row>
+          <Row><Page accounts={[WORK]} defaultId="system" add={{ phase: "signing", name: "review" }} /></Row>
         </View>
         <View name="accounts-add-canceled" label="Add — canceled, nothing added" wide>
-          <Row><AccountsPopup accounts={[WORK]} defaultId="system" add={{ phase: "canceled" }} /></Row>
+          <Row><Page accounts={[WORK]} defaultId="system" add={{ phase: "canceled" }} /></Row>
         </View>
         <View name="accounts-add-failed" label="Add — the sign-in failed, nothing added" wide>
-          <Row><AccountsPopup accounts={[WORK]} defaultId="system" add={{ phase: "failed", name: "review" }} /></Row>
+          <Row><Page accounts={[WORK]} defaultId="system" add={{ phase: "failed", name: "review" }} /></Row>
         </View>
         <View name="accounts-delete-blocked" label="Delete on the default row — disabled, the reason in a tooltip on the pointer" wide>
-          <Row><div style={{ paddingTop: "var(--tasty-space-xl)" }}><AccountsPopup accounts={[WORK, PERSONAL]} defaultId={PERSONAL.id} blockedTip /></div></Row>
+          <Row><Page accounts={[WORK, PERSONAL]} defaultId={PERSONAL.id} blockedTip /></Row>
         </View>
         <View name="accounts-delete-confirm" label="Delete — the row asks first" wide>
-          <Row><AccountsPopup accounts={[{ ...WORK, state: "confirm" }, PERSONAL]} defaultId={PERSONAL.id} /></Row>
+          <Row><Page accounts={[{ ...WORK, state: "confirm" }, PERSONAL]} defaultId={PERSONAL.id} /></Row>
         </View>
         <View name="accounts-row-problems" label="Expired and unreadable accounts, and signing an expired account in again" wide>
           <ThemePair render={() => (
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
-              <Frame label="expired · unreadable"><AccountsPopup accounts={[{ ...WORK, status: "expired" }, { ...CI, status: "unreadable" }, PERSONAL]} defaultId={PERSONAL.id} /></Frame>
-              <Frame label="Sign in again running · then canceled · then failed (Sign in again is back after both)"><AccountsPopup accounts={[{ ...WORK, status: "expired", state: "signing" }, { ...CI, status: "expired", state: "reauth_canceled" }, { ...PERSONAL, status: "expired", state: "reauth_failed" }]} defaultId={PERSONAL.id} /></Frame>
+              <Frame label="expired · unreadable"><Page accounts={[{ ...WORK, status: "expired" }, { ...CI, status: "unreadable" }, PERSONAL]} defaultId={PERSONAL.id} /></Frame>
+              <Frame label="Sign in again running · then canceled · then failed (Sign in again is back after both)"><Page accounts={[{ ...WORK, status: "expired", state: "signing" }, { ...CI, status: "expired", state: "reauth_canceled" }, { ...PERSONAL, status: "expired", state: "reauth_failed" }]} defaultId={PERSONAL.id} /></Frame>
             </div>
           )} />
         </View>
-        <View name="accounts-codex" label="The Codex plugin — the same popup, its own title" wide>
-          <Row><AccountsPopup product="codex" accounts={[WORK, PERSONAL]} defaultId={WORK.id} /></Row>
+        <View name="accounts-codex" label="The Codex plugin — the same page, named Codex in the window's list" wide>
+          <Row><Page product="codex" accounts={[WORK, PERSONAL]} defaultId={WORK.id} /></Row>
         </View>
         <View name="accounts-languages" label="ko, ja, zh-Hans — expired row and the delete question" wide>
           <Row>{OTHER_LANGS.map((lang) => (
-            <Frame key={lang} label={lang}><AccountsPopup lang={lang} accounts={[{ ...WORK, status: "expired" }, { ...CI, state: "confirm" }, PERSONAL]} defaultId={PERSONAL.id} /></Frame>
+            <Frame key={lang} label={lang}><Page lang={lang} accounts={[{ ...WORK, status: "expired" }, { ...CI, state: "confirm" }, PERSONAL]} defaultId={PERSONAL.id} /></Frame>
           ))}</Row>
         </View>
       </Views>
       <Meta
         specs={[
-          ["popup", "declared by each plugin · Window scope · centered · covers its scope (scrim, shadow-modal) · width account-popup-width · height follows the rows up to the scope, the list scrolls past it"],
-          ["opened by", "the plugin's Tools menu entry and command, both labeled accounts.title"],
-          ["header", "accounts.title, 14 semibold, ellipsis · close IconButton sm"],
+          ["page", "declared by each plugin for the Accounts window · fills the page area, bg-panel · no border, radius, shadow, scrim, header or close button of its own"],
+          ["opened by", "the Accounts window's list, named accounts.page_title (Claude Code, Codex: product names, the same in every language) · no Tools menu entry and no command of its own"],
+          ["layout", "rows, note, add form from the top, the footer at the page's bottom · when they don't fit, the rows scroll and the note, the form and the footer stay"],
           ["row", "name (body, text-primary, ellipsis) over the account ID (mono caption, muted) · System default: its name over accounts.system_default_desc, no ID, no delete · then state Tag, Sign in again, Default Tag or Make default, delete · 1px rule under each row"],
-          ["close", "IconButton sm, accounts.close as its name and tooltip"],
           ["default", "exactly one row · Tag accent accounts.default_tag · every other row: Button ghost sm accounts.make_default, except an unreadable row, which has none · the choice applies to new runs only"],
           ["delete", "IconButton sm trash, accounts.delete as its name and tooltip · disabled on the default row: a disabled IconButton takes no pointer, so a wrapper around it carries the shared Tooltip accounts.delete_default_blocked, shown when the pointer rests on it (view accounts-delete-blocked draws it open) · pressing it opens the question on the row: accounts.delete_confirm with the name, Cancel (ghost sm) and Delete (danger sm)"],
           ["states", "expired: Tag warning accounts.status_expired and Button secondary sm accounts.sign_in_again · unreadable (its stored data is missing or not where it was): Tag danger accounts.status_unreadable, delete only, no Make default · neither changes which row is the default"],
@@ -89,15 +97,15 @@ function PopupSpec() {
           ["never shown", "a token, a secret, a credential file or a local folder path, in any state"],
         ]}
         tokens={[
-          { tok: "--tasty-account-popup-width", use: "popup width" },
-          { tok: "--tasty-account-pad-x", use: "header, rows, form, footer" },
-          { tok: "--tasty-account-header-pad-y", use: "header" },
+          { tok: "--tasty-accounts-window-width", use: "the page's width: less the list and its rule" },
+          { tok: "--tasty-accounts-window-height", use: "the page's height: less the header" },
+          { tok: "--tasty-account-pad-x", use: "rows, form, footer" },
           { tok: "--tasty-account-row-pad-y", use: "row, note, form" },
           { tok: "--tasty-account-footer-pad-y", use: "footer" },
           { tok: "--tasty-account-gap", use: "between parts" },
           { tok: "--tasty-accent-danger-raised", use: "name errors, failed lines", color: "var(--tasty-accent-danger-raised)" },
         ]} />
-      <Note>The Claude Code and Codex plugins differ in how an account signs in and where its sign-in lives, and in nothing on this screen. The two read the same keys from their own lang files, <code>[claude]</code> and <code>[codex]</code>, and only <code>accounts.title</code> has a different value.</Note>
+      <Note>The Claude Code and Codex plugins differ in how an account signs in and where its sign-in lives, and in nothing on this screen. The two read the same keys from their own lang files, <code>[claude]</code> and <code>[codex]</code>, and only <code>accounts.page_title</code> has a different value.</Note>
       <Dont><b>Don't</b> show the sign-in's own output, a token or the account's folder to explain a state. The state Tag and the row's name say which account it is.</Dont>
     </Spec>
   );
@@ -141,7 +149,7 @@ function RunFailedSpec() {
           ["not used", "a toast of its own, a prompt to pick another account, or any fallback run"],
         ]}
         tokens={[{ tok: "--tasty-notifications-popup-width", use: "frame width here" }]} />
-      <Do><b>Do</b> name the account in every failure, so the user knows which one to sign in again or add. The Accounts popup shows the same account with its state Tag.</Do>
+      <Do><b>Do</b> name the account in every failure, so the user knows which one to sign in again or add. The Accounts page shows the same account with its state Tag.</Do>
     </Spec>
   );
 }
@@ -183,7 +191,7 @@ function ResumeSpec() {
           ["footer", "Cancel (ghost) · Resume (primary) accounts.resume_button, disabled until a row is chosen and when the list is empty"],
         ]}
         tokens={[{ tok: "--tasty-account-popup-width", use: "popup width" }, { tok: "--tasty-account-pad-x", use: "insets" }, { tok: "--tasty-account-gap", use: "between parts" }]} />
-      <Dont><b>Don't</b> offer this from the Accounts popup or from Make default. Changing the default never moves a running session; only this popup does, one surface at a time.</Dont>
+      <Dont><b>Don't</b> offer this from the Accounts page or from Make default. Changing the default never moves a running session; only this popup does, one surface at a time.</Dont>
     </Spec>
   );
 }
@@ -191,7 +199,7 @@ function ResumeSpec() {
 export function AgentAccountsSection() {
   return (
     <Section id="agentaccounts" title="Claude Code and Codex accounts">
-      <PopupSpec />
+      <PageSpec />
       <RunFailedSpec />
       <ResumeSpec />
     </Section>

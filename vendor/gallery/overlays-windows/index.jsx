@@ -28,6 +28,7 @@ import { PluginApprovalSpecs } from "./plugin-approval.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
 import { CaptureQueueSection } from "./capture-queue.jsx";
+import { AccountsWindowSection } from "./accounts-window.jsx";
 import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { PluginSetupSection } from "./plugin-setup.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
@@ -263,6 +264,7 @@ const NAV = [
   { id: "budget", label: "Misc · Resource budget" },
   { id: "gitviewer", label: "Git viewer" },
   { id: "clipboard", label: "Clipboard viewer" },
+  { id: "accountswindow", label: "Accounts window" },
   { id: "agentaccounts", label: "Claude Code and Codex accounts" },
   { id: "pluginsetup", label: "Integration setup a plugin offers" },
   { id: "notifications", label: "Notifications" },
@@ -1718,6 +1720,7 @@ function Page() {
         </Spec>
       </Section>
 
+      <AccountsWindowSection />
       <AgentAccountsSection />
       <PluginSetupSection />
 
