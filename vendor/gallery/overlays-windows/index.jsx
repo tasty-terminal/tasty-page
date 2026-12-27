@@ -1304,7 +1304,7 @@ function Page() {
               <div key={label} data-theme={th || undefined} style={{ width: 480, display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)" }}>
                 <div className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label} · Keybindings › General</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-kb-row-gap)" }}>
-                  {[["New tab", ["Ctrl+T"]], ["Close tab", ["Ctrl+W", "Ctrl+F4"], 1], ["Split right", []]].map(([act, keys, hov]) => (
+                  {[["New tab:", ["Ctrl+T"]], ["Close active:", ["Ctrl+W", "Ctrl+F4"], 1], ["Pane split vertical:", []]].map(([act, keys, hov]) => (
                     <div key={act} style={{ display: "grid", gridTemplateColumns: "var(--tasty-settings-label-width) 1fr", columnGap: "var(--tasty-settings-label-gap)", alignItems: "center" }}>
                       <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{act}</span>
                       <span style={{ display: "flex", gap: "var(--tasty-space-xs)", flexWrap: "wrap" }}>

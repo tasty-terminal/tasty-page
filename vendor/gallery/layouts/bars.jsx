@@ -10,7 +10,7 @@ import { BarReopenButton } from "../../ui_kits/terminal/bar_reopen.jsx";
 import { WorkAreaTabStrip } from "./bar-reopen.jsx";
 import { Sidebar, WorkspaceRow, WorkspaceRunningCount, TitleBar } from "../../ui_kits/terminal/chrome.jsx";
 import { RemoteWarnMark } from "../../ui_kits/terminal/overlays/remote_row.jsx";
-import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, placeNotifications, keepInRoom, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
+import { Bar, LogoWidget, NotificationsWidget, WorkspacesWidget, Toolbar, ToolbarItem, DEFAULT_TOOLBAR, collapseItem, placeNotifications, PluginWidget, pluginStoppedLabel } from "../../ui_kits/terminal/bay.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 import { PaletteFrame, PALETTE_APP_COMMANDS } from "../parts/overlay-frames.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
@@ -691,8 +691,8 @@ const barsWith = (over) => ({ ...BAR_WIDGETS, ...over });
 // itself at its own size (the notifications popup width and height tokens), capped by keepInRoom's width and maxHeight
 // when the frame is smaller. mode:
 //   top | bottom    from that bar's open summary (kit placeNotifications, then keepInRoom).
-//   key             opened from the keys or the palette while no bar shows a summary: space-xs inside the work area's
-//                   left end, its bottom space-xs above the status bar's top (then keepInRoom).
+//   key             opened from the keys or the palette while no bar shows a summary: placeNotifications with no
+//                   anchor, from the work area and the status bar.
 function NotifLayer({ mode }) {
   const ref = React.useRef(null);
   const pop = React.useRef(null);
@@ -712,7 +712,7 @@ function NotifLayer({ mode }) {
     if (mode === "top" || mode === "bottom") { setAt(placeNotifications(mode, rel(summary(mode)), size, room, gap)); return; }
     const status = rel(q("[data-status-bar]"));
     const work = rel(q("[data-work-area]"));
-    setAt(keepInRoom({ left: work.left + gap, top: status.top - gap - size.h }, size, room));
+    setAt(placeNotifications(null, null, size, room, gap, { work, status }));
   }, [mode]);
   return (
     <div ref={ref} data-notif-layer={mode} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -773,7 +773,7 @@ function NotificationsFromBarSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["left sidebar", "on the summary's right · space-xs · bottoms aligned (as today)"], ["right sidebar", "on the summary's left · space-xs · bottoms aligned"], ["top bar", "below the summary · top = summary bottom + space-xs · left = summary left"], ["bottom bar", "above the summary · bottom = summary top − space-xs · left = summary left · over the status bar and the work area"], ["gap", "space-xs at the UI scale, the sidebar popup's gap (a dropdown's menu keeps 0: it is a menu)"], ["then", "keepInRoom: inside the window below the title bar, each axis on its own, at its own size"], ["summary", "draws its open look while the popup is open"], ["from the keys", "a summary in view: the same spot as a press · no bar shows a summary: opens anyway, no bar or widget brought out · work area's left end + space-xs, bottom = status bar top − space-xs"], ["kit", <><code>placeNotifications(side, anchor, size, room, gap)</code> in <code>ui_kits/terminal/bay.jsx</code></>]]}
+        specs={[["left sidebar", "on the summary's right · space-xs · bottoms aligned (as today)"], ["right sidebar", "on the summary's left · space-xs · bottoms aligned"], ["top bar", "below the summary · top = summary bottom + space-xs · left = summary left"], ["bottom bar", "above the summary · bottom = summary top − space-xs · left = summary left · over the status bar and the work area"], ["gap", "space-xs at the UI scale, the sidebar popup's gap (a dropdown's menu keeps 0: it is a menu)"], ["then", "keepInRoom: inside the window below the title bar, each axis on its own, at its own size"], ["summary", "draws its open look while the popup is open"], ["from the keys", "a summary in view: the same spot as a press · no bar shows a summary: opens anyway, no bar or widget brought out · work area's left end + space-xs, bottom = status bar top − space-xs"], ["kit", <><code>placeNotifications(side, anchor, size, room, gap, bed)</code> in <code>ui_kits/terminal/bay.jsx</code></>]]}
         tokens={[{ tok: "--tasty-space-xs", use: "4, summary to popup" }, { tok: "--tasty-notifications-popup-width", use: "352, the popup's own width" }, { tok: "--tasty-shadow-popover", use: "the popup's shadow (anchored, no scrim)" }]} />
       <Dont><b>Don't</b> open the popup toward the window's edge, center it on the summary, or put it on the summary's right in a top or bottom bar: it opens toward the work area from the summary's start, as a dropdown opens from its item.</Dont>
     </Spec>

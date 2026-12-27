@@ -219,7 +219,7 @@ function MenuButton({ icon, label, iconOnly = false, items, onPick, open: fixed,
 // The rules go in as raw HTML: as a text child, the server would escape the quotes and the page would not hydrate.
 const PICTURE_CSS = [
   // The focus ring draws inside the edge's border and the chosen edge's accent line, with a gap of at least 1px
-// (focus-ring-offset), so a chosen edge with focus shows both, on a bar and on a dashed slot.
+  // (focus-ring-offset), so a chosen edge with focus shows both, on a bar and on a dashed slot.
   ".tasty-bars-edge{appearance:none;margin:0;font:inherit;cursor:pointer;position:relative;outline-offset:calc(-1 * (var(--tasty-border-width) + var(--tasty-selection-edge-width) + var(--tasty-focus-ring-offset) + var(--tasty-focus-ring-width)))}",
   ".tasty-bars-edge::after{content:\"\";position:absolute;inset:0;pointer-events:none;background:transparent}",
   ".tasty-bars-edge:hover::after{background:var(--tasty-overlay-hover)}",

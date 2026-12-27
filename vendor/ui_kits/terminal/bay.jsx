@@ -3,6 +3,7 @@ import { Badge } from "../../components/core/Badge.jsx";
 import { Button } from "../../components/core/Button.jsx";
 import { Icon } from "../../components/core/Icon.jsx";
 import { IconButton } from "../../components/core/IconButton.jsx";
+import { Tooltip } from "../../components/feedback/Tooltip.jsx";
 import { NotificationSummary } from "./notification_summary.jsx";
 import { SIDEBAR_WIDTH, WorkspaceRow } from "./chrome.jsx";
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
@@ -50,6 +51,16 @@ const VERTICAL = { left: true, right: true, top: false, bottom: false };
 const EDGE = { left: "borderRight", right: "borderLeft", top: "borderBottom", bottom: "borderTop" };
 const SEP = "var(--tasty-border-width) solid var(--tasty-separator)";
 
+// The tooltip of a bar item opens toward the work area: a left sidebar's on the right, a right sidebar's on the left, the
+// top bar's below, the bottom bar's above (gallery Layouts, Bars and widgets). Bar tells its items which edge it is on;
+// an item drawn outside a Bar goes by its axis.
+const BarSide = React.createContext(null);
+const TIP_SIDE = { left: "right", right: "left", top: "bottom", bottom: "top" };
+function useTipSide(axis) {
+  const side = React.useContext(BarSide);
+  return TIP_SIDE[side] || (axis === "vertical" ? "right" : "bottom");
+}
+
 function Bar({ side = "top", width = "medium", children, style, ...rest }) {
   const vertical = VERTICAL[side];
   const size = vertical
@@ -61,12 +72,14 @@ function Bar({ side = "top", width = "medium", children, style, ...rest }) {
       <div className="tasty-scroll" style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: vertical ? "column" : "row",
         alignItems: "stretch", overflowX: vertical ? "hidden" : "auto", overflowY: vertical ? "auto" : "hidden",
         padding: vertical ? 0 : "0 var(--tasty-band-pad-x)" }}>
-        {React.Children.toArray(children).filter(Boolean).map((child, i) => (
-          <React.Fragment key={i}>
-            {i > 0 && (!vertical || !OPENS_ITSELF.has(child.type)) && <BarSplit vertical={vertical} />}
-            {child}
-          </React.Fragment>
-        ))}
+        <BarSide.Provider value={side}>
+          {React.Children.toArray(children).filter(Boolean).map((child, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && (!vertical || !OPENS_ITSELF.has(child.type)) && <BarSplit vertical={vertical} />}
+              {child}
+            </React.Fragment>
+          ))}
+        </BarSide.Provider>
       </div>
     </div>
   );
@@ -153,12 +166,13 @@ const OPENS_ITSELF = new Set([WorkspacesWidget]);
 //   across a bar     one line from the widget's start: glyph, name, label. The label gives way first (it shrinks to
 //                    nothing), then the name ellipsizes; the glyph keeps its size.
 // The rules of every widget hold: a length shorter than the form cuts it at the widget's end, a longer one leaves the
-// rest as bar ground. The tooltip (title) holds the name and the label on two lines. Like every bar widget it takes the
+// rest as bar ground. The Tooltip holds the name and the label on two lines. Like every bar widget it takes the
 // pointer only and has no press of its own.
 const PLUGIN_STOPPED_LABEL = { en: "Runtime error", ko: "실행 오류", ja: "実行エラー", "zh-Hans": "运行时错误" };
 const pluginStoppedLabel = (lang = "en") => PLUGIN_STOPPED_LABEL[lang] || PLUGIN_STOPPED_LABEL.en;
 const ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: "var(--tasty-line-height-ui)" };
 function PluginWidget({ axis = "vertical", length, name, stopped = false, lang = "en", children }) {
+  const tipSide = useTipSide(axis);
   if (!stopped) return <Widget axis={axis} length={length}>{children}</Widget>;
   const label = pluginStoppedLabel(lang);
   const glyph = (
@@ -168,25 +182,31 @@ function PluginWidget({ axis = "vertical", length, name, stopped = false, lang =
   );
   const nameEl = <span data-part="name" style={{ ...ONE_LINE, fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{name}</span>;
   const labelEl = <span data-part="label" style={{ ...ONE_LINE, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-accent-warning-raised)" }}>{label}</span>;
-  const common = { "data-plugin-widget": "stopped", role: "status", "aria-label": `${name}: ${label}`, title: `${name}\n${label}`, lang };
+  const common = { "data-plugin-widget": "stopped", role: "status", "aria-label": `${name}: ${label}`, lang };
+  // The tooltip's anchor takes the form's place in the widget, so the form keeps its width and its ellipsis.
+  const tip = { placement: tipSide, content: <>{name}<br />{label}</>, style: { display: "flex", minWidth: 0, flex: "0 1 auto" } };
   if (axis === "vertical") {
     return (
       <Widget axis="vertical" length={length}>
-        <div {...common} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>{glyph}{nameEl}</div>
-          <div style={{ display: "flex", minWidth: 0, paddingLeft: "calc(var(--tasty-icon-size-sm) + var(--tasty-space-sm))" }}>{labelEl}</div>
-        </div>
+        <Tooltip {...tip}>
+          <div {...common} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0, padding: "var(--tasty-space-sm) var(--tasty-space-md)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>{glyph}{nameEl}</div>
+            <div style={{ display: "flex", minWidth: 0, paddingLeft: "calc(var(--tasty-icon-size-sm) + var(--tasty-space-sm))" }}>{labelEl}</div>
+          </div>
+        </Tooltip>
       </Widget>
     );
   }
   return (
     <Widget axis="horizontal" length={length}>
-      <div {...common} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0, padding: "0 var(--tasty-space-sm)" }}>
-        {glyph}
-        {/* the name takes what it needs first; the label gets only the room left, so it gives way first */}
-        <span style={{ display: "flex", minWidth: 0, flexGrow: 0, flexShrink: 1, flexBasis: "auto" }}>{nameEl}</span>
-        <span style={{ display: "flex", minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 }}>{labelEl}</span>
-      </div>
+      <Tooltip {...tip}>
+        <div {...common} style={{ flex: "0 1 auto", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0, padding: "0 var(--tasty-space-sm)" }}>
+          {glyph}
+          {/* the name takes what it needs first; the label gets only the room left, so it gives way first */}
+          <span style={{ display: "flex", minWidth: 0, flexGrow: 0, flexShrink: 1, flexBasis: "auto" }}>{nameEl}</span>
+          <span style={{ display: "flex", minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 }}>{labelEl}</span>
+        </div>
+      </Tooltip>
     </Widget>
   );
 }
@@ -213,12 +233,15 @@ const OPEN_CSS = ".tasty-btn.tasty-bay-open::after,.tasty-btn.tasty-bay-open:hov
 // No ">" in the rule: a server render escapes it inside <style>, and the page would not match on hydration.
 const ITEM_CSS = ".tasty-bay-item span:not([data-keep]):not([data-keep] *){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
 function ToolbarItem({ axis = "vertical", kind = "action", icon, label, count = 0, iconOnly = false, force, onClick, open = false, unknown = false }) {
+  const tipSide = useTipSide(axis);
   const forced = force ? { "data-force": FORCE[force] } : null;
   // The bars take no keyboard focus in the app (pointer only): the item is out of the Tab order.
   if (iconOnly) {
     return (
       <span style={{ display: "flex", flex: "none", justifyContent: axis === "vertical" && !unknown ? "flex-end" : "flex-start", padding: axis === "vertical" ? "0 var(--tasty-space-xs)" : 0 }}>
-        <IconButton size="sm" aria-label={label} title={label} tabIndex={-1} onClick={unknown ? undefined : onClick} data-toolbar-unknown={unknown ? "" : undefined} {...forced}><Icon name={icon} /></IconButton>
+        <Tooltip placement={tipSide} content={label}>
+          <IconButton size="sm" aria-label={label} tabIndex={-1} onClick={unknown ? undefined : onClick} data-toolbar-unknown={unknown ? "" : undefined} {...forced}><Icon name={icon} /></IconButton>
+        </Tooltip>
       </span>
     );
   }
@@ -291,12 +314,14 @@ function placeDropdown(side, anchor, size, room) {
 // Along the bar it takes the summary's start, as a dropdown takes its item's. Then keepInRoom, so a summary near the
 // window's right end gives a popup moved left until it fits. The keys (toggle_notifications) and the palette open it at
 // the same spot while a bar shows the summary. While none does (the widget not placed, its bar off or collapsed) they
-// still open it, bring out no bar or widget, and place it space-xs inside the work area's left end with its bottom
-// space-xs above the status bar's top, then keepInRoom.
-function placeNotifications(side, anchor, size, room, gap = 4) {
+// still open it and bring out no bar or widget: with no anchor this function places it from bed ({ work, status }, the
+// rects of the work area and the status bar), space-xs inside the work area's left end with its bottom space-xs above
+// the status bar's top, then keepInRoom.
+function placeNotifications(side, anchor, size, room, gap = 4, bed = null) {
   const h = Math.min(size.h, room.bottom - room.top);
   const w = Math.min(size.w, room.right - room.left);
-  const at = side === "left" ? { left: anchor.right + gap, top: anchor.bottom - h }
+  const at = !anchor ? { left: bed.work.left + gap, top: bed.status.top - gap - h }
+    : side === "left" ? { left: anchor.right + gap, top: anchor.bottom - h }
     : side === "right" ? { left: anchor.left - gap - w, top: anchor.bottom - h }
     : side === "top" ? { left: anchor.left, top: anchor.bottom + gap }
     : { left: anchor.left, top: anchor.top - gap - h };

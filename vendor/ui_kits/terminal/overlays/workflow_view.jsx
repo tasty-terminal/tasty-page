@@ -769,7 +769,7 @@ function RunnerBadge({ runner, hint = true }) {
       {hint && (crashed || stalled) && (
         <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
-          resume with <span style={{ fontFamily: "var(--tasty-font-mono)" }}>tasty dag runner start</span>
+          Resume with: <span style={{ fontFamily: "var(--tasty-font-mono)" }}>tasty agent task-run --action start</span>
         </span>
       )}
     </span>
@@ -852,7 +852,7 @@ function CycleBanner({ ids }) {
 
 // ── Empty states ────────────────────────────────────────────────────
 // 2026-11-10 (graph view): WorkflowEmpty is the graph component's one status block, for both graphs.
-//   "missing"  the workflow a surface points at is gone (existing app copy dag.empty.missing*)
+//   "missing"  the workflow a surface points at is gone (existing app copy workflow.empty.missing*)
 //   copy       { icon, title, body } — the child graph's and the shared states' own copy
 //   loading    a Spinner takes the glyph slot; the block does not move between loading → empty
 //   action     one button under the hint (base closed: select base surface)
@@ -867,7 +867,7 @@ function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = f
     ? { icon: "filter", title: "No workflows match the current filters", body: "Clear the filter or widen the scope to all workspaces." }
     : variant === "popup"
     ? { icon: "gitTree", title: "No workflows yet", body: "Tasks grouped by dependency appear here." }
-    : { icon: "gitTree", title: "No workflows in this workspace", body: "An agent creates one with tasty dag add; it appears here as soon as the host registers it." };
+    : { icon: "gitTree", title: "No workflows on this machine", body: "Create one with: `tasty agent workflow-submit ...`" };
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-xl)", textAlign: "center", fontFamily: "var(--tasty-font-ui)" }}>

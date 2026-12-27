@@ -20,7 +20,7 @@ export const BAR_COMMANDS_COPY = {
 };
 
 // bct(key, lang) reads one value, en when the language has none. barCommandName drops the trailing colon (either
-// width), the form the palette and the kit's Keybindings rows draw.
+// width), the form the palette draws and the name the kit's Keybindings rows keep a binding under; the rows draw bct.
 export function bct(key, lang = "en") {
   const row = BAR_COMMANDS_COPY[key];
   if (!row) return key;

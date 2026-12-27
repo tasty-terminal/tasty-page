@@ -353,7 +353,7 @@ function Page() {
 
       <Section id="states" title="Empty · cycle">
         <Spec id="empty-states-and-the-cycle-warning" title="Empty states and the cycle warning"
-          when={<>Three non-happy states: <b>no workflows in this workspace</b> (surface), <b>no filter match</b> (popup list), and <b>cycle detected</b> — a warning strip pinned to the canvas top. The cyclic graph <b>keeps rendering</b> behind it: this surface observes, it never hides state.</>}>
+          when={<>Three non-happy states: <b>no workflows on this machine</b> (surface), <b>no filter match</b> (popup list), and <b>cycle detected</b> — a warning strip pinned to the canvas top. The cyclic graph <b>keeps rendering</b> behind it: this surface observes, it never hides state.</>}>
           <Stage variant="grid" style={{ flexDirection: "column", gap: 16, padding: 20, alignItems: "stretch" }}>
             <div style={{ display: "flex", minHeight: 160, border: "var(--tasty-border-width) solid var(--tasty-border-default)",
               borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-panel)" }}>
@@ -370,7 +370,7 @@ function Page() {
             tokens={[{ tok: "--tasty-workflow-cycle-bg", use: "banner wash", color: "var(--tasty-workflow-cycle-bg)" }, { tok: "--tasty-workflow-cycle-fg", use: "banner text", color: "var(--tasty-workflow-cycle-fg)" }, { tok: "--tasty-glyph-dim", use: "empty glyph", color: "var(--tasty-glyph-dim)" }]} />
         </Spec>
         <Spec id="workflow-list-popup-empty-and-no-match" title="Workflow list popup — empty and no match"
-          when={<>The popup list uses the <b>same WorkflowEmpty</b> as the surface (one shared function): glyph, title, hint, stacked in the <b>vertical centre</b> of the list area (not the 1/3 point). <b>No match</b> is the <code>search</code> variant and echoes the query. <b>No workflow at all</b> is its own <code>popup</code> variant: the popup spans every workspace, so the surface hint with a workspace-scoped command does not fit; it keeps the app's two strings.</>}>
+          when={<>The popup list uses the <b>same WorkflowEmpty</b> as the surface (one shared function): glyph, title, hint, stacked in the <b>vertical centre</b> of the list area (not the 1/3 point). <b>No match</b> is the <code>search</code> variant and echoes the query. <b>No workflow at all</b> is its own <code>popup</code> variant.</>}>
           <Stage variant="solo" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, padding: 20 }}>
             {[["popup — no workflows", "popup", ""], ["popup — filter “deploy”", "search", "deploy"]].map(([cap, v, q]) => (
               <div key={cap} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -380,7 +380,7 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["shared", "WorkflowEmpty — surface · search · popup"], ["position", "centred in the list area, both axes"], ["no match", "search glyph · “No workflows match “{q}”” · “Clear the filter or widen the scope to all workspaces.”"], ["no workflows", "gitTree glyph · “No workflows yet” · “Tasks grouped by dependency appear here.” (existing keys)"], ["glyph", "24 · glyph-dim"]]}
+            specs={[["shared", "WorkflowEmpty — surface · search · popup"], ["position", "centred in the list area, both axes"], ["no match", "search glyph · “No workflows match “{q}”” · “Clear the filter or widen the scope to all workspaces.”"], ["no workflows", "gitTree glyph · “No workflows yet” · “Tasks grouped by dependency appear here.”"], ["glyph", "24 · glyph-dim"]]}
             tokens={[{ tok: "--tasty-glyph-dim", use: "glyph", color: "var(--tasty-glyph-dim)" }, { tok: "--tasty-text-secondary", use: "title", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-text-muted", use: "hint", color: "var(--tasty-text-muted)" }]} />
           <Note>i18n: the search title is new — <code>dag.popup.no_match</code> “No workflows match “{"{q}"}”” / ““{"{q}"}” 검색어와 일치하는 워크플로 없음” / ““{"{q}"}” に一致するワークフローはありません” · hint <code>dag.popup.no_match_hint</code> “Clear the filter or widen the scope to all workspaces.” / “필터를 지우거나 범위를 모든 워크스페이스로 넓히세요.” / “フィルターを消すか、範囲をすべてのワークスペースに広げてください。”. The old “No matching workflows” / “Try a different filter.” go.</Note>
         </Spec>

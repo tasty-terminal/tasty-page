@@ -22,8 +22,8 @@ import { rt } from "./remote_row_copy.js";
 
 export const REMOTE_ROW_STATES = ["connected", "connecting", "reconnecting", "disconnected", "not_connected"];
 export const REMOTE_REASONS = ["profile_missing", "workspace_missing", "occupied", "chain", "endpoint", "self", "incompatible", "target_changed"];
-// the reason's argument: profile name or remote workspace name
-export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "remote", endpoint: "profile", self: "profile", incompatible: "profile", target_changed: "profile" };
+// the reason's argument: profile name, remote workspace name, or for chain the remote workspace number
+export const REASON_ARG = { profile_missing: "profile", workspace_missing: "remote", occupied: "remote", chain: "number", endpoint: "profile", self: "profile", incompatible: "profile", target_changed: "profile" };
 
 const TRYING = { connecting: true, reconnecting: true };
 // a row that had a screen in this run says Reconnect; one that never connected says Connect · the state word is the fallback when the menu is not given shape
@@ -39,7 +39,8 @@ export function remoteStateWord(state, lang = "en") {
 
 export function remoteReasonText(ws, lang = "en") {
   if (!ws.remoteReason) return null;
-  const arg = REASON_ARG[ws.remoteReason] === "profile" ? ws.remoteProfile : ws.remoteName;
+  const kind = REASON_ARG[ws.remoteReason];
+  const arg = kind === "profile" ? ws.remoteProfile : kind === "number" ? ws.remoteNumber : ws.remoteName;
   return rt("remote.row.reason." + ws.remoteReason, lang, arg);
 }
 
@@ -102,7 +103,7 @@ export function RemoteWarnMark({ title }) {
 // kind: connecting · idle · held · failed · closed (empty workspace) · reconnecting · gave_up · user · server · failed · closed (over the last screen).
 // One button: Connect / Reconnect (disabled with a Spinner while trying), or Close locally when closed.
 // shape = the last screen is kept under the scrim → shadow-modal; the empty workspace has no scrim → shadow-popover.
-export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profile = "host", remote, kind = "connecting", reason, seconds = 300,
+export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profile = "host", remote, number = "3", kind = "connecting", reason, seconds = 300,
   shape = false, width = "var(--tasty-remote-row-popup-width)" }) {
   const remoteName = remote || name;
   const warn = kind === "failed" || kind === "gave_up" || kind === "closed";
@@ -121,7 +122,7 @@ export function RemoteConnectionPopup({ lang = "en", name = "tasty-core", profil
   // Over a last screen (shape) the row did lose its connection, so the title is Disconnected; the body is the same.
   if (kind === "held") { title = rt(shape ? "remote.row.popup.user_title" : "remote.row.popup.idle_title", lang); body = rt("remote.row.popup.held_body", lang); }
   if (kind === "idle") title = rt("remote.row.popup.idle_title", lang);
-  if (kind === "failed") { title = rt("remote.row.popup.failed_title", lang); body = remoteReasonText({ remoteReason: reason, remoteProfile: profile, remoteName }, lang); }
+  if (kind === "failed") { title = rt("remote.row.popup.failed_title", lang); body = remoteReasonText({ remoteReason: reason, remoteProfile: profile, remoteName, remoteNumber: number }, lang); }
   // closed: the remote workspace is gone. It was closed elsewhere (another client, the remote Tasty) while this row
   // was connected in this run, or a connect or Reconnect found it missing (after a restart too). The failed kind never
   // carries workspace_missing: that reason is always this kind. The title says it was closed; the body is the reason.

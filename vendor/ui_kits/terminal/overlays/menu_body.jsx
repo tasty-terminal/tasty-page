@@ -238,13 +238,13 @@ function useMenu({ items, active, open, live, takeFocus, onRun, onClose }) {
 
 // One box: the first one (place) or a submenu (from). It draws its own open submenu after itself, so the boxes sit
 // side by side in the layer and neither cuts the other.
-function MenuBox({ m, o, level, items, label, place, from, tick, tip }) {
+function MenuBox({ m, o, level, items, label, place, from, tick, fonts, tip }) {
   const { path, open } = m.state;
   const marked = path.length - 1 === level ? path[level] : -1;
   const openRow = open > level && canRun(items[path[level]]) && items[path[level]].items ? path[level] : -1;
   const boxRef = React.useRef(null);
   const listRef = React.useRef(null);
-  const own = React.useRef(null); // the box's own width and its height at each width it has been drawn at
+  const own = React.useRef(null); // the box's own width and its height at each width it has been drawn at, in the fonts of that count
   const auto = React.useRef(0); // where the box last scrolled itself to
   const [pos, setPos] = React.useState(null);
   const [scrolled, setScrolled] = React.useState(0);
@@ -273,19 +273,20 @@ function MenuBox({ m, o, level, items, label, place, from, tick, tip }) {
 
   // The box's size: as wide as its longest row between the menu's limits, then cut to the room. A box cut in height
   // scrolls, and a scrollbar that takes room would narrow its rows, so that width is added before the limits. The own
-  // sizes are measured once, with the box uncut, and fitted again to every new room, so a cut box grows back.
+  // sizes are measured with the box uncut and fitted again to every new room, so a cut box grows back. They are
+  // measured again when fonts load (fonts counts those), since a late font changes how wide the rows are.
   const fit = () => {
     const el = boxRef.current, list = listRef.current;
     const keep = { width: el.style.width, maxHeight: el.style.maxHeight };
     const overflow = list.style.overflowY, top = list.scrollTop;
     const restore = () => { Object.assign(el.style, keep); list.style.overflowY = overflow; list.scrollTop = top; };
-    if (!own.current) {
+    if (!own.current || own.current.fonts !== fonts) {
       el.style.width = "max-content";
       el.style.maxHeight = "none";
       const w = el.getBoundingClientRect().width;
       list.style.overflowY = "scroll";
       const bar = Math.max(0, list.offsetWidth - list.clientWidth);
-      own.current = { w, bar, h: new Map() };
+      own.current = { w, bar, h: new Map(), fonts };
       restore();
     }
     const n = own.current;
@@ -315,7 +316,7 @@ function MenuBox({ m, o, level, items, label, place, from, tick, tip }) {
     const next = { left: at.left, top: at.top, width: w, maxHeight: h };
     setPos((q) => (q && q.left === next.left && q.top === next.top && q.width === next.width && q.maxHeight === next.maxHeight ? q : next));
   };
-  useBeforePaint(fit, [tick, from && from.pos, from && from.row, from && from.scrolled]);
+  useBeforePaint(fit, [tick, fonts, from && from.pos, from && from.row, from && from.scrolled]);
 
   // The marked row, or the parent of the open submenu, is shown whole when the mark moves and when a fit changes the
   // box. The marked row keeps the mark and, in a menu that takes the keys, the focus.
@@ -372,7 +373,7 @@ function MenuBox({ m, o, level, items, label, place, from, tick, tip }) {
         )}
       </div>
       {openRow >= 0 && pos && (
-        <MenuBox key={openRow} m={m} o={o} level={level + 1} items={items[openRow].items} label={items[openRow].label} tick={tick} tip={-1}
+        <MenuBox key={openRow} m={m} o={o} level={level + 1} items={items[openRow].items} label={items[openRow].label} tick={tick} fonts={fonts} tip={-1}
           from={{ boxRef, listRef, pos, row: openRow, scrolled }} />
       )}
     </>
@@ -395,7 +396,7 @@ export function MenuRows({ items, onRun }) {
 // label: the first box's accessible name; a submenu takes its parent row's label.
 // place({ w, h }, room): the first box's top left corner, at the size it is drawn at. room(): the rect the boxes may
 // take, { top, right, bottom, left }, in the coordinates of the layer the menu is drawn in (its containing block).
-// It is read when the menu opens, on every window resize and whenever the layer changes size.
+// It is read when the menu opens, on every window resize, whenever the layer changes size and when fonts load.
 // minWidth, maxWidth: the menu's width limits, a token's name or px. wrap: a label past the max wraps; without it, it ends in ….
 // live: the pointer and the keys work. takeFocus: the menu takes key focus once placed and the marked row holds it.
 // live without it: the focus stays where it was, as under an OS menu, and the menu reads its keys on the window.
@@ -405,6 +406,7 @@ export function MenuBody({ items, label, place, room, minWidth, maxWidth, wrap =
   active = [], open = 0, held = live, tip = -1, className, boxProps, onRun, onClose }) {
   const m = useMenu({ items, active, open, live, takeFocus, onRun, onClose });
   const [tick, setTick] = React.useState(0);
+  const [fonts, setFonts] = React.useState(0);
   const mark = React.useRef(null);
   React.useEffect(() => {
     const refit = () => setTick((n) => n + 1);
@@ -413,7 +415,22 @@ export function MenuBody({ items, label, place, room, minWidth, maxWidth, wrap =
     const layer = mark.current && mark.current.parentElement;
     const ro = typeof ResizeObserver === "undefined" || !layer ? null : new ResizeObserver(refit);
     if (ro) ro.observe(layer);
-    return () => { window.removeEventListener("resize", refit); if (ro) ro.disconnect(); };
+    // A font that arrives after the menu opened changes the rows' own widths: the boxes are measured again.
+    // A load that ends between the first measure (a layout effect) and this effect sends no loadingdone here, so ready
+    // is taken whatever the status is.
+    const set = document.fonts;
+    let gone = false;
+    const remeasure = () => { if (!gone) setFonts((n) => n + 1); };
+    if (set) {
+      set.ready.then(remeasure);
+      set.addEventListener("loadingdone", remeasure);
+    }
+    return () => {
+      gone = true;
+      window.removeEventListener("resize", refit);
+      if (ro) ro.disconnect();
+      if (set) set.removeEventListener("loadingdone", remeasure);
+    };
   }, []);
   const o = { room, minWidth, maxWidth, wrap, live, takeFocus, held, className, boxProps };
   return (
@@ -421,7 +438,7 @@ export function MenuBody({ items, label, place, room, minWidth, maxWidth, wrap =
       {/* MenuItem draws every row state, keyboard-active included; the menu only drops the focus ring the fill replaces.
           The transition rule weighs nothing (:where), so a row's own rules stay. */}
       <style ref={mark}>{`.tasty-menubody:focus-visible,.tasty-menubody .tasty-menuitem:focus-visible{outline:none}:where(.tasty-menubody, .tasty-menubody *){transition-property:none}`}</style>
-      <MenuBox m={m} o={o} level={0} items={items} label={label} place={place} tick={tick} tip={tip} />
+      <MenuBox m={m} o={o} level={0} items={items} label={label} place={place} tick={tick} fonts={fonts} tip={tip} />
     </>
   );
 }

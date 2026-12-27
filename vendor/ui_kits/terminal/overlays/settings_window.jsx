@@ -29,7 +29,7 @@ import { KbShareEntry, ShareFilePage } from "./settings_share.jsx";
 import { WindowToast } from "./settings_share_parts.jsx";
 import { barsCopy } from "./settings_bars_copy.js";
 import { BarsPane, ToolbarsPane } from "./settings_bars.jsx";
-import { barCommandName } from "../bar_commands_copy.js";
+import { barCommandName, bct } from "../bar_commands_copy.js";
 import { dwCopy } from "../display_window_copy.js";
 import { cq } from "./capture_queue_copy.js";
 
@@ -52,18 +52,29 @@ function ThemeSwatch({ id, label, colors, active, onClick }) {
   );
 }
 
-// keys is the binding as the kit seeds it. Inside a SettingsWindow a combo in the window's draft under
+// One shortcut row, as the app draws it (tasty keybindings_tab/entries.rs): the whole translated label, then a record
+// slot per binding and the add slot, or one None slot when nothing is bound. The shape is the gallery's shortcut rows
+// (overlays-windows, settings control metrics). The kit draws the slots at rest; it records nothing.
+// action: the row's name in the draft and in the command palette. label: what the row draws, the action and a colon
+// when not given. keys: the binding as the kit seeds it. Inside a SettingsWindow a combo in the window's draft under
 // keybindings.bindings shows instead, until Save or Cancel.
-// os: the platform the window draws keycaps for (its keyOs), so the keycap is drawn as that platform shows a binding (bindingKeycap). The draft keeps
+// os: the platform the window draws keycaps for (its keyOs), so the slot is drawn as that platform shows a binding (bindingKeycap). The draft keeps
 // the combo as written; only the drawing changes.
-function KeyRow({ action, keys, os }) {
+const RECORD_SLOT = { height: "var(--tasty-kb-record-height)", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
+  border: "var(--tasty-border-width) solid var(--tasty-kb-record-border)", borderRadius: "var(--tasty-radius)", fontSize: "var(--tasty-font-size-caption)" };
+function KeyRow({ action, label = action + ":", keys, os }) {
   const [bindings] = useDraft("keybindings.bindings", {});
-  keys = bindingKeycap(bindings[action] ?? keys, os);
+  const list = [].concat(bindings[action] ?? keys).filter((k) => k && k !== "None");
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, minHeight: "var(--tasty-settings-row-min-height)",
+    <div style={{ display: "grid", gridTemplateColumns: "var(--tasty-settings-label-width) minmax(0, 1fr)", columnGap: "var(--tasty-settings-label-gap)", alignItems: "center", minHeight: "var(--tasty-settings-row-min-height)",
       /* b10: no divider — rows sit kb-row-gap (8) apart in the parent */ }}>
-      <span style={{ flex: 1, fontSize: 13, color: "var(--tasty-text-secondary)" }}>{action}</span>
-      <Kbd keys={keys} />
+      <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{label}</span>
+      <span style={{ display: "flex", gap: "var(--tasty-space-xs)", flexWrap: "wrap" }}>
+        {list.map((k) => <span key={k} style={{ ...RECORD_SLOT, width: "var(--tasty-kb-record-width)", background: "var(--tasty-surface-raised)", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-primary)" }}>{bindingKeycap(k, os)}</span>)}
+        {list.length > 0
+          ? <span style={{ ...RECORD_SLOT, width: "var(--tasty-kb-record-add-width)", color: "var(--tasty-text-muted)" }}><DsIcon name="plus" size="var(--tasty-icon-size-sm)" /></span>
+          : <span style={{ ...RECORD_SLOT, width: "var(--tasty-kb-record-width)", color: "var(--tasty-kb-record-empty-fg)" }}>None</span>}
+      </span>
     </div>
   );
 }
@@ -639,40 +650,45 @@ function HookHandlers() {
 // Appearance override badge). "Apply" writes the selected preset into the draft;
 // the already-active preset (no diff). Footer "Save" still commits the whole
 // settings draft — a different scope, so the two never sit on the same row.
+// The presets are the app's four (tasty crates/tasty-settings/src/keybindings/presets.rs), each binding a list of the
+// tokens the settings file stores (alt+t), never a drawn key. Current is the Tasty preset, the one the kit starts on.
 const KB_PRESETS = [
-  { id: "default", name: "Default", desc: "Tasty stock bindings", rows: [
-    { action: "Copy", cur: "Ctrl+C", next: "Ctrl+C" },
-    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+V" },
-    { action: "New tab", cur: "Alt+T", next: "Alt+T" },
-    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Ctrl+Shift+P" },
-    { action: "Split vertical", cur: "Alt+E", next: "Alt+E" },
-    { action: "Find", cur: "Ctrl+F", next: "Ctrl+F" },
+  { id: "tasty", name: "Tasty", desc: "Tasty stock bindings", rows: [
+    { action: "Copy", cur: ["ctrl+c", "alt+c", "ctrl+shift+c"], next: ["ctrl+c", "alt+c", "ctrl+shift+c"] },
+    { action: "Paste", cur: ["ctrl+v", "alt+v", "ctrl+shift+v"], next: ["ctrl+v", "alt+v", "ctrl+shift+v"] },
+    { action: "New tab", cur: ["alt+t"], next: ["alt+t"] },
+    { action: "Command palette", cur: ["ctrl+shift+p", "alt+shift+p"], next: ["ctrl+shift+p", "alt+shift+p"] },
+    { action: "Pane split vertical", cur: ["alt+e"], next: ["alt+e"] },
+    { action: "Find", cur: ["ctrl+f", "alt+f"], next: ["ctrl+f", "alt+f"] },
   ] },
-  { id: "mac", name: "Mac", desc: "⌘-based, native-app muscle memory", rows: [
-    { action: "Copy", cur: "Ctrl+C", next: "⌘C" },
-    { action: "Paste", cur: "Ctrl+V", next: "⌘V" },
-    { action: "New tab", cur: "Alt+T", next: "⌘T" },
-    { action: "Command palette", cur: "Ctrl+Shift+P", next: "⌘⇧P" },
-    { action: "Split vertical", cur: "Alt+E", next: "⌘E" },
-    { action: "Find", cur: "Ctrl+F", next: "⌘F" },
+  { id: "mac", name: "Mac", desc: "macOS app conventions", rows: [
+    { action: "Copy", cur: ["ctrl+c", "alt+c", "ctrl+shift+c"], next: ["alt+c"] },
+    { action: "Paste", cur: ["ctrl+v", "alt+v", "ctrl+shift+v"], next: ["alt+v"] },
+    { action: "New tab", cur: ["alt+t"], next: ["alt+t"] },
+    { action: "Command palette", cur: ["ctrl+shift+p", "alt+shift+p"], next: ["alt+shift+p"] },
+    { action: "Pane split vertical", cur: ["alt+e"], next: ["alt+e"] },
+    { action: "Find", cur: ["ctrl+f", "alt+f"], next: ["alt+f"] },
   ] },
-  { id: "emacs", name: "Emacs", desc: "C-x / C-c prefix chords", rows: [
-    { action: "Copy", cur: "Ctrl+C", next: "Alt+W" },
-    { action: "Paste", cur: "Ctrl+V", next: "Ctrl+Y" },
-    { action: "New tab", cur: "Alt+T", next: "Ctrl+X 2" },
-    { action: "Command palette", cur: "Ctrl+Shift+P", next: "Alt+X" },
-    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+X 3" },
-    { action: "Find", cur: "Ctrl+F", next: "Ctrl+S" },
+  { id: "windows", name: "Windows", desc: "Windows terminal conventions", rows: [
+    { action: "Copy", cur: ["ctrl+c", "alt+c", "ctrl+shift+c"], next: ["ctrl+c"] },
+    { action: "Paste", cur: ["ctrl+v", "alt+v", "ctrl+shift+v"], next: ["ctrl+v"] },
+    { action: "New tab", cur: ["alt+t"], next: ["alt+t"] },
+    { action: "Command palette", cur: ["ctrl+shift+p", "alt+shift+p"], next: ["ctrl+shift+p"] },
+    { action: "Pane split vertical", cur: ["alt+e"], next: ["alt+shift+e"] },
+    { action: "Find", cur: ["ctrl+f", "alt+f"], next: ["ctrl+f"] },
   ] },
-  { id: "vim", name: "Vim", desc: "modal, hjkl pane motions", rows: [
-    { action: "Copy", cur: "Ctrl+C", next: "y" },
-    { action: "Paste", cur: "Ctrl+V", next: "p" },
-    { action: "New tab", cur: "Alt+T", next: ":tabnew" },
-    { action: "Command palette", cur: "Ctrl+Shift+P", next: ":" },
-    { action: "Split vertical", cur: "Alt+E", next: "Ctrl+W v" },
-    { action: "Find", cur: "Ctrl+F", next: "/" },
+  { id: "linux", name: "Linux", desc: "Linux terminal conventions", rows: [
+    { action: "Copy", cur: ["ctrl+c", "alt+c", "ctrl+shift+c"], next: ["ctrl+shift+c"] },
+    { action: "Paste", cur: ["ctrl+v", "alt+v", "ctrl+shift+v"], next: ["ctrl+shift+v"] },
+    { action: "New tab", cur: ["alt+t"], next: ["alt+t"] },
+    { action: "Command palette", cur: ["ctrl+shift+p", "alt+shift+p"], next: ["ctrl+shift+p"] },
+    { action: "Pane split vertical", cur: ["alt+e"], next: ["alt+shift+e"] },
+    { action: "Find", cur: ["ctrl+f", "alt+f"], next: ["ctrl+f"] },
   ] },
 ];
+// Changed compares what is stored, so one binding drawn two ways is not a change.
+const sameBindings = (a, b) => a.join() === b.join();
+const bindingList = (list, os) => (list.length ? list.map((b) => bindingKeycap(b, os)).join(", ") : "None");
 
 // os: the platform the window draws keycaps for (its keyOs). Both binding columns are drawn by the one keycap rule
 // (bindingKeycap), as the app draws its preset table's two columns with one display function, so a row reads the
@@ -689,13 +705,13 @@ function PresetDiffTable({ preset, presetName, os }) {
       <div style={{ ...head }}>Current</div>
       <div style={{ ...head }}>{presetName}</div>
       {preset.rows.map((r) => {
-        const changed = r.cur !== r.next;
+        const changed = !sameBindings(r.cur, r.next);
         return (
           <React.Fragment key={r.action}>
             <div style={{ ...cell, color: "var(--tasty-text-secondary)" }}>{r.action}</div>
-            <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{bindingKeycap(r.cur, os)}</div>
+            <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{bindingList(r.cur, os)}</div>
             <div style={{ ...cell, fontFamily: "var(--tasty-font-mono)", fontSize: 12,
-              color: changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{bindingKeycap(r.next, os)}</div>
+              color: changed ? "var(--tasty-accent-primary-raised)" : "var(--tasty-text-muted)" }}>{bindingList(r.next, os)}</div>
           </React.Fragment>
         );
       })}
@@ -704,7 +720,7 @@ function PresetDiffTable({ preset, presetName, os }) {
 }
 
 function PresetSubtab({ os }) {
-  const [activeId, setActiveId] = useDraft("keybindings.preset", "default");
+  const [activeId, setActiveId] = useDraft("keybindings.preset", "tasty");
   const [view, setView] = React.useState("list");
   const [selId, setSelId] = React.useState(null);
   const sel = KB_PRESETS.find((p) => p.id === selId) || null;
@@ -723,7 +739,7 @@ function PresetSubtab({ os }) {
   const [, setSubSlots] = useDraft("keybindings.sub_events", SUB_EVENTS_SAMPLE);
   const openPreset = (id) => { setSelId(id); setView("detail"); };
   const apply = () => { if (sel) { setActiveId(sel.id); setSubSlots((list) => list.map((s) => ({ ...s, keys: "" }))); } };
-  const changed = sel ? sel.rows.filter((r) => r.cur !== r.next).length : 0;
+  const changed = sel ? sel.rows.filter((r) => !sameBindings(r.cur, r.next)).length : 0;
 
   return (
     <DrillDown
@@ -1051,11 +1067,14 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
   // full-bleed — outside the standard padded/scrolling content wrapper.
   // Import / Export and Tasty Hub own their column too, since they swap between a page and a screen with a back bar.
   const fullBleed = (l1 === "Keybindings" && l2 === "Preset") || l2 === "Import / Export" || (l1 === "General" && l2 === "Tasty Hub");
-  // shareOnly: the sections General › Import / Export opens Export with, when Keybindings › Import / Export led there.
-  const [shareOnly, setShareOnly] = React.useState(null);
-  const openShare = (only) => { setShareOnly(only); setL1("General"); setL2("Import / Export"); setFilter(""); };
-  const pickL2 = (s) => { setShareOnly(null); setL2(s); };
-  const pickL1 = (t) => { setShareOnly(null); setL1(t); setL2(L2[t][0] || null); setFilter(""); };
+  // What General › Import / Export shows: its screen, the sections to export and the ones picked from a file. The window
+  // holds it, as the app does, so it stands after a visit to another section. It is no setting, so it is not in the draft:
+  // it would mark the window as having unsaved edits. null: the page's first state.
+  const [share, setShare] = React.useState(null);
+  // Keybindings › Import / Export leads there. only: the sections Export opens with; without them the page itself opens.
+  const openShare = (only) => { setShare(only ? { view: "export", selected: only } : null); setL1("General"); setL2("Import / Export"); setFilter(""); };
+  const pickL2 = (s) => setL2(s);
+  const pickL1 = (t) => { setL1(t); setL2(L2[t][0] || null); setFilter(""); };
   const shown = L2[l1].filter((s) => s.toLowerCase().includes(filter.toLowerCase()));
 
   // 2026-10-08 (batch 8) — label column = the SUBTAB's longest label, clamped to
@@ -1257,35 +1276,35 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
         <>
           {l2 === "General" && <><KeyRow os={keyOs} action="New workspace" keys="Alt+N" /><KeyRow os={keyOs} action="Toggle settings" keys="Ctrl+," /><KeyRow os={keyOs} action="Command palette" keys="Ctrl+Shift+P" />
             {/* The bar and sidebar toggle commands (bar_commands_copy.js): Toggle left sidebar keeps the key of the app's former
-                toggle_sidebar, ctrl+shift+b (alt+shift+b in the macOS preset, drawn by bindingKeycap); the other three have no
+                toggle_sidebar, ctrl+shift+b (alt+shift+b in the Mac preset, drawn by bindingKeycap); the other three have no
                 default key, one None slot each. */}
-            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_top_bar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_bottom_bar_label")} keys="None" />
-            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_left_sidebar_label")} keys={keyOs === "macos" ? "alt+shift+b" : "ctrl+shift+b"} /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_right_sidebar_label")} keys="None" />
+            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_top_bar_label")} label={bct("settings.keybindings.toggle_top_bar_label")} keys="None" /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_bottom_bar_label")} label={bct("settings.keybindings.toggle_bottom_bar_label")} keys="None" />
+            <KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_left_sidebar_label")} label={bct("settings.keybindings.toggle_left_sidebar_label")} keys={keyOs === "macos" ? "alt+shift+b" : "ctrl+shift+b"} /><KeyRow os={keyOs} action={barCommandName("settings.keybindings.toggle_right_sidebar_label")} label={bct("settings.keybindings.toggle_right_sidebar_label")} keys="None" />
             {/* 2026-12-10: the two display window commands (display_window_copy.js), no default key. */}
-            <KeyRow os={keyOs} action={dwCopy("display_window.new")} keys="None" /><KeyRow os={keyOs} action={dwCopy("display_window.list_title")} keys="None" /></>}
+            <KeyRow os={keyOs} action={dwCopy("display_window.new")} label={dwCopy("display_window.new")} keys="None" /><KeyRow os={keyOs} action={dwCopy("display_window.list_title")} label={dwCopy("display_window.list_menu_item")} keys="None" /></>}
           {l2 === "Workspace" && <><KeyRow os={keyOs} action="Close workspace" keys="Alt+Shift+W" /><KeyRow os={keyOs} action="Rename workspace" keys="F3" /><KeyRow os={keyOs} action="Switch workspace" keys="Alt+1" />
             {/* 2026-12-10: arm, move here and pop out the focused window's active workspace, no default key
                 (display_window_copy.js). Every keybinding command is a palette command too. */}
-            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_label").replace(/[:：]$/, "")} keys="None" />
-            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_here_label").replace(/[:：]$/, "")} keys="None" />
-            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.pop_out_workspace_label").replace(/[:：]$/, "")} keys="None" /></>}
-          {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
-          {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" keys="Ctrl+W" /></>}
-          {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_label").replace(/[:：]$/, "")} label={dwCopy("settings.keybindings.move_workspace_label")} keys="None" />
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.move_workspace_here_label").replace(/[:：]$/, "")} label={dwCopy("settings.keybindings.move_workspace_here_label")} keys="None" />
+            <KeyRow os={keyOs} action={dwCopy("settings.keybindings.pop_out_workspace_label").replace(/[:：]$/, "")} label={dwCopy("settings.keybindings.pop_out_workspace_label")} keys="None" /></>}
+          {l2 === "Pane" && <><KeyRow os={keyOs} action="Split vertical" label="Pane split vertical:" keys="Alt+E" /><KeyRow os={keyOs} action="Split horizontal" label="Pane split horizontal:" keys="Alt+Shift+E" /><KeyRow os={keyOs} action="Focus next pane" keys="Ctrl+]" /></>}
+          {l2 === "Tab" && <><KeyRow os={keyOs} action="New tab" keys="Alt+T" /><KeyRow os={keyOs} action="Next tab" keys="None" /><KeyRow os={keyOs} action="Close tab" label="Close active:" keys="Ctrl+W" /></>}
+          {l2 === "Surface" && <><KeyRow os={keyOs} action="Convert surface" label="Convert Surface:" keys="Alt+'" /><KeyRow os={keyOs} action="Focus next surface" keys="Alt+]" /></>}
           {/* Clipboard holds the host's own copy and paste. The clipboard history viewer is the Clipboard Viewer plugin's
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
           {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" />
             <KeyRow os={keyOs} action="Screenshot to clipboard" keys="Ctrl+Alt+S" />
             {/* 2026-12-10 — after Screenshot to clipboard: start sequential capture and the two pastes from the screenshot queue
                 (capture_queue_copy.js), no default key. Every keybinding command is a palette command too. */}
-            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_start_label").replace(/[:：]$/, "")} keys="None" />
-            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_one_label").replace(/[:：]$/, "")} keys="None" />
-            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_all_label").replace(/[:：]$/, "")} keys="None" /></>}
-          {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" keys="Ctrl+0" /></>}
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_start_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_start_label")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_one_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_paste_one_label")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_all_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_paste_all_label")} keys="None" /></>}
+          {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" label="Zoom in:" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" label="Zoom out:" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" label="Zoom reset:" keys="Ctrl+0" /></>}
           {/* Checked against the app for reveal and open surface only: it has no reveal action to bind, so there is no
               reveal row, and Explorer: open surface is its action, unbound in its tasty preset. */}
-          {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
-          {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
+          {l2 === "Explorer" && <><KeyRow os={keyOs} action="Explorer: open surface" label="Open Explorer:" keys="None" /><KeyRow os={keyOs} action="Explorer: toggle favorites" keys="None" /></>}
+          {l2 === "Scripts" && <><KeyRow os={keyOs} action="deploy-staging.lua" label="deploy-staging.lua" keys="Ctrl+Alt+1" /><KeyRow os={keyOs} action="rotate-logs.lua" label="rotate-logs.lua" keys="Ctrl+Alt+2" /></>}
           {l2 === "Preset" && <PresetSubtab os={keyOs} />}
           {/* 2026-11-10 (R-56) — macOS only. One Row (Select field-width-md, Cmd default) + RowCaption.
               settings.keybindings.alt_key_label / alt_key_cmd / alt_key_option / alt_key_desc. */}
@@ -1360,7 +1379,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
             <Tag mono>clipboard</Tag><Tag mono>fs:read</Tag><Tag mono>{"ipc:" + l2 + ".*"}</Tag>
           </div>
           <Mono>Keybindings</Mono>
-          <KeyRow os={keyOs} action={l2 + ": run"} keys="Ctrl+Alt+G" />
+          <KeyRow os={keyOs} action={l2 + ": run"} label={l2 + ": run"} keys="Ctrl+Alt+G" />
           <Row label="Binding mode:"><SSelect options={["Inherit (manifest)", "Custom", "Disabled"]} style={{ width: "var(--tasty-field-width-lg)" }} /></Row>
         </>
       );
@@ -1385,7 +1404,7 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
           <span style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>High contrast (coming soon)</span>
         </>
       );
-    if (l2 === "Import / Export") return <ShareFilePage key={shareOnly ? "only" : "all"} only={shareOnly} onFlash={setToast} />;
+    if (l2 === "Import / Export") return <ShareFilePage state={share} onState={setShare} onFlash={setToast} />;
     if (l2 === "Tasty Hub") return <HubPageDemo onFlash={setToast} />;
     if (l2 === "Permissions") {
 

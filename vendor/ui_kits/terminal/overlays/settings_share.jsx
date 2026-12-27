@@ -3,7 +3,8 @@
 //   ResultNotice   what the last export or import left to say, first on that page
 //   ExportScreen   choose sections, then the file picker in save mode
 //   ImportScreen   what a file or a Tasty Hub slot holds, before anything changes. Both sources use this one screen
-//   ShareFilePage  the three wired together, as the Settings window mounts it
+//   ShareFilePage  the three wired together, as the Settings window mounts it. The window holds the screen it is on and
+//                  what is selected (state, onState), so they stand while another section shows
 //   KbShareEntry   Keybindings › Import / Export: the way here with only Keyboard shortcuts selected
 // Import and export act at once and work with saved settings. They do not go through the window's draft, so Save and Cancel
 // neither apply nor undo them, and unsaved edits are settled first (UnsavedPopup).
@@ -275,11 +276,16 @@ export function useSettledAsk(lang, slots = false) {
   return [ask, popup];
 }
 
-// only: sections selected on arrival (Keybindings sends ["keybindings"]), which opens Export.
-export function ShareFilePage({ lang = "en", only = null, onFlash = () => {} }) {
-  const [view, setView] = React.useState(only ? "export" : "home");
-  const [selected, setSelected] = React.useState(only || SHARE_SECTIONS);
-  const [picked, setPicked] = React.useState(undefined);
+// state: { view, selected, picked }, held by the host; a part left out, or null, is the first state. onState takes an
+// updater, as React's setter does. Without onState the page holds its own. The file picker and the waits (busy, reading)
+// stay here: leaving the page ends them.
+export function ShareFilePage({ lang = "en", state = null, onState, onFlash = () => {} }) {
+  const [own, setOwn] = React.useState(null);
+  const { view = "home", selected = SHARE_SECTIONS, picked } = (onState ? state : own) || {};
+  const put = (part) => (onState || setOwn)((s) => ({ ...s, ...part }));
+  const setView = (v) => put({ view: v });
+  const setSelected = (v) => put({ selected: v });
+  const setPicked = (v) => put({ picked: v });
   const [picker, setPicker] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [reading, setReading] = React.useState(false);
