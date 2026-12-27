@@ -1,15 +1,15 @@
 name: Design
 
 # Guards the design source in vendor/, which the Tasty app follows.
-# Every change builds the site and checks that the design pages keep their
-# contrast, that the token tiers follow their rules, that both token lists
-# match the token CSS, and that the icon files and the icon component draw
-# the same glyphs.
+# Version tag pushes and manual runs build the site and check that the design
+# pages keep their contrast, that the token tiers follow their rules, that both
+# token lists match the token CSS, and that the icon files and the icon
+# component draw the same glyphs.
 
 on:
   push:
-    branches: [develop, release, main]
-  pull_request:
+    tags: ['v*']
+  workflow_dispatch:
 
 concurrency:
   group: design-${{ github.ref }}

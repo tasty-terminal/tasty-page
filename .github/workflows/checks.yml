@@ -1,19 +1,21 @@
 name: Checks
 
 # Compares the user guide in content/ with the Tasty source it describes.
+# It runs on version tag pushes, once a day, and by hand. Branch pushes and pull
+# requests do not start it.
 # The Tasty source is checked out into .tasty-src:
-#   develop and any other branch (pull requests into them, scheduled and manual
-#     runs) -> Tasty develop
-#   release (and pull requests into release) -> Tasty release
-#   main (and pull requests into main) -> the Tasty tag with the same name as the
-#     latest tag reachable in this repository
-# A release candidate is checked before its tag exists, so release follows the
-# Tasty release candidate.
+#   a version tag -> the Tasty tag with the same name
+#   the daily run -> Tasty develop
+#   a manual run on release -> Tasty release
+#   a manual run on main -> the Tasty tag with the same name as the latest tag
+#     reachable in this repository
+#   a manual run on develop or any other branch -> Tasty develop
+# Check a release candidate with a manual run on release before its tag exists.
+# That run follows the Tasty release candidate.
 # The daily run catches Tasty changes that land while this repository is quiet.
 on:
   push:
-    branches: [develop, release, main]
-  pull_request:
+    tags: ['v*']
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -32,19 +34,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The main side needs the tags to find its Tasty version.
+          # A manual run on main needs the tags to find its Tasty version.
           fetch-depth: 0
 
       - name: Choose the Tasty ref
         id: tasty
         env:
           EVENT: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "$EVENT" = "pull_request" ]; then
-            branch="$BASE_REF"
-          elif [ "$EVENT" = "schedule" ]; then
+          if [ "$REF_TYPE" = "tag" ]; then
+            echo "Tasty ref for tag $REF_NAME: $REF_NAME"
+            echo "ref=$REF_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" = "schedule" ]; then
             branch=develop
           else
             branch="$REF_NAME"

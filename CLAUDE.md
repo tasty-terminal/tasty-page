@@ -23,10 +23,11 @@
 
 Tasty와 같은 `develop`·`release`·`main` 세 브랜치를 쓴다.
 
-- `develop`: 최신 페이지다. 기획서, 문구, 갤러리 디자인 작업을 포함해 모든 커밋은 `develop`에 먼저 들어간다. 작업 브랜치는 `develop`에서 갈라 `develop` 위로 rebase해 fast-forward로 합친다. push하면 빌드와 검사만 하고 배포하지 않는다.
-- `release`: 릴리스 후보다. Tasty를 릴리스할 때 `develop`의 한 시점을 골라 fast-forward로 옮긴다. 여기에 직접 커밋하지 않는다. 릴리스 문제는 `develop`에 고쳐 넣고 `release`를 다시 fast-forward한다. push하면 빌드와 검사만 하고 배포하지 않는다.
+- `develop`: 최신 페이지다. 기획서, 문구, 갤러리 디자인 작업을 포함해 모든 커밋은 `develop`에 먼저 들어간다. 작업 브랜치는 `develop`에서 갈라 `develop` 위로 rebase해 fast-forward로 합친다. push하면 Pages 워크플로가 사이트 빌드와 링크·sitemap·번역 검사만 하고 배포하지 않는다.
+- `release`: 릴리스 후보다. Tasty를 릴리스할 때 `develop`의 한 시점을 골라 fast-forward로 옮긴다. 여기에 직접 커밋하지 않는다. 릴리스 문제는 `develop`에 고쳐 넣고 `release`를 다시 fast-forward한다. push하면 Pages 워크플로가 사이트 빌드와 링크·sitemap·번역 검사만 하고 배포하지 않는다.
 - `main`: 게시용 페이지다. `release`의 커밋으로 fast-forward로만 옮기고 직접 커밋하지 않는다. 배포는 `main`에 push하거나 `main`에서 Pages 워크플로를 수동으로 실행할 때만 한다.
-- 승격: Tasty 릴리스 때 `release`를 `develop`의 고른 커밋으로 fast-forward해 push하고 검사를 통과시킨다. 그다음 `main`을 그 커밋으로 fast-forward하고, 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다. 이 단계에 pull request를 쓰지 않는다. `main` 쪽 검사는 도달할 수 있는 태그로 Tasty 버전을 정하므로 태그를 붙이기 전에는 직전 릴리스와 대조된다.
+- 승격: Tasty 릴리스 때 `release`를 `develop`의 고른 커밋으로 fast-forward해 push한 뒤, `release`에서 `checks`와 `design` 워크플로를 수동으로 실행해 통과시킨다. 그다음 `main`을 그 커밋으로 fast-forward하고, 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다. 이 단계에 pull request를 쓰지 않는다. 태그를 push하면 두 워크플로가 다시 돌고, `checks`는 같은 이름의 Tasty 태그와 대조한다. 이 검사는 배포와 동시에 돌아 배포를 막지 않으므로, 태그를 붙이기 전에 `release`에서 통과를 확인한다.
+- 검사: 개발 중의 빌드와 검사는 debug 프로필로 한다(2026-12-27 결정). `checks`(가이드와 Tasty 소스 대조)와 `design`(디자인 정본 검사) CI는 버전 태그(`v*`) push와 수동 실행에서만 돌고, `checks`는 매일 한 번 더 돈다. 브랜치 push와 pull request에서는 둘 다 돌지 않으므로, 개발 중에 이 내용을 확인하는 것은 로컬 검사(pre-commit의 `tasty.localCheck`와 "디자인 작업 규칙"의 명령)뿐이다.
 - 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경도 `develop`에 넣는다. 이런 변경만 먼저 배포할 수는 없다. `main`은 `develop`의 커밋으로만 옮기므로, 배포하려면 그 커밋까지의 `develop`을 승격한다.
 - merge 커밋은 만들지 않는다. `develop`·`release`·`main`은 fast-forward로만 옮기고 역병합 단계는 없다(2026-12-15 결정). 그 전의 승격이 만든 merge 커밋은 이력에 남아 있다.
 
