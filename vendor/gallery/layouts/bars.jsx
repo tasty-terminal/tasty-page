@@ -811,9 +811,9 @@ function UnknownItemTip({ children }) {
 const BAR_COMMAND_KEYS = ["settings.keybindings.toggle_top_bar_label", "settings.keybindings.toggle_bottom_bar_label", "settings.keybindings.toggle_left_sidebar_label", "settings.keybindings.toggle_right_sidebar_label"];
 const BAR_COMMAND_LANGS = ["en", "ko", "ja", "zh-Hans"];
 // The palette frame's rows: the app's first ten, then the four bar commands, Toggle left sidebar with its keycap and
-// the other three with none. Where the app lists them is
-// the app's order of commands; the query "bar" shows them whatever that order is, as no other row of these matches it
-// (sidebar holds bar, so the sidebar commands come after the two whose bar starts a word).
+// the other three with none. The query "bar" matches these four and no other row. By the app's score (paletteScore,
+// the app's match_score) Toggle top bar and then Toggle bottom bar come first, as their bar starts a word; the two
+// sidebar commands, whose bar is inside sidebar, follow. No two scores tie, so the order of the commands does not matter.
 const PALETTE_WITH_BAR_COMMANDS = [...PALETTE_APP_COMMANDS, ...BAR_COMMAND_KEYS.map((k) => ({ label: barCommandName(k), sc: k === "settings.keybindings.toggle_left_sidebar_label" ? "Ctrl+Shift+B" : "", icon: "command" }))];
 
 // The settings window's Keybindings › General, cut to its top: the four rows, Toggle left sidebar with its default key

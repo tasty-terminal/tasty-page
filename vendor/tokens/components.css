@@ -288,8 +288,9 @@
   --tasty-tab-fg-raised:           var(--tasty-text-muted-raised); /* 2026-11-27 inactive tab label on the focused pane's strip: tab-fg reads 4.05 on raised in Latte */
   /* Tab title — attention tint. The title color carries FOUR states in one
      channel; resolution order is needs-input → completion → active → rest.
-     Attention clears on focus, so an active tab never shows an attention tint
-     (the ordering is defensive, not a live collision). */
+     The attention kind sets the title color first on the active tab too: the
+     focus-driven clear touches only the surface that holds key focus, so an
+     active tab can keep the tint. */
   --tasty-tab-fg-needs-input:      var(--tasty-accent-warning-raised); /* 2026-11-05 ground-ink rules */
   --tasty-tab-fg-completion:       var(--tasty-accent-primary-raised); /* 2026-11-05 ground-ink rules */
   --tasty-tab-indicator:           var(--tasty-accent-primary);

@@ -15,7 +15,8 @@ int-vs-string spelling of a number, plus the top-level fields and group descript
 A new token is placed right after its CSS predecessor.
 --pure ignores <prev-json> for key order, descriptions and spelling (used to measure what
 the CSS alone can give).
-A token in <prev-json> that is not in the CSS is an error: tokens are never removed here.
+A token in <prev-json> that is not in the CSS is an error. In a token refactor
+(vendor/RULES.md), pass as <prev-json> a copy of the old JSON whose keys carry the new names.
 Only the exact spelling var(--tasty-<name>) becomes a JSON alias. Any other variable
 syntax is rejected earlier by verify_token_tiers.py, which runs before this script.
 """
