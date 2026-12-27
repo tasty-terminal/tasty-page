@@ -1,4 +1,4 @@
-<!-- source-hash: a595a5369c4d -->
+<!-- source-hash: f156b2d512a7 -->
 # Settings
 
 Tasty’s shell, fonts, language, and other preferences can be configured in the settings window or by editing `~/.tasty/config.toml` directly. Keybindings and themes have their own guides.
@@ -97,6 +97,8 @@ Set **Link click modifier** to **Disable left-click opening** to prevent left-cl
 | **Colors** | Override the current theme's colours entry by entry — [Themes](themes.md) |
 | **General** | **Default Font Settings**: **Font family:** · **Custom font file:** · **Font size:** (default 14) · **Line height:** · **Font DPI scaling:** (Auto / Fixed). Plus **Ligatures:** · **Background opacity:** |
 | **Display** | **UI Scale** — Small / Medium / Large |
+| **Bars** | Turn bars on or off, set sidebar widths, and arrange widgets |
+| **Toolbars** | Edit and preview toolbar items |
 | **Tasty** | Button, sidebar, and tab colours — **Accent** · **Sidebar background** · **Active tab indicator** (Underline / Fill / Dot) |
 | **Terminal** | The terminal Surface's **Focused background** · **Unfocused background** and font override |
 | **Explorer** | Explorer-only font override |
@@ -109,6 +111,12 @@ For fonts, the defaults under **General** apply to terminal · Markdown · explo
 Open the **Font family** list and type part of a name in the search field at the top to filter it; the search text clears when the list closes. **monospace (default)** always stays at the top whatever you type, so you can return to the default font at any time.
 
 If a **Font family** or **Custom font file** value cannot be used, an error appears below that input. Font names that are not installed on this computer also show an error. The error text and red indicator are hidden while the input has focus, while the font list is open, or while the entered value is being checked. You can **Save** values that cannot be used; the values are saved unchanged, and another font is used for display. Immediately after you press **Save**, one warning notification appears in the main window for each unusable value, with that value shown in the notification body. Saving the same value again does not create another notification, and no notifications appear while you are entering values in the settings window. If there are multiple main windows, notifications appear in the focused main window. Their duration follows the **Toast duration** setting under **Overlay** on the **General** tab.
+
+In **Bars**, choose an edge in the **Main window** picture to edit its bar (**Left sidebar**, **Top bar**, **Right sidebar**, or **Bottom bar**). Click a corner button to extend the other adjoining bar into that corner. Turning off **Use this bar:** keeps its widgets in place. For a sidebar, set **Width:** to **Narrow**, **Medium**, or **Wide**.
+
+In the **Widgets** list, you can reorder widgets, choose **Move to** to move a widget to another bar, or choose **Remove**. **Add widget** lists **Logo**, **Workspaces**, **Notifications**, and **Toolbar N**. Hover over a dimmed entry to see why it is unavailable (**Sidebars only**, **This bar is off**, or **Already placed**). Choose **Fixed** to set a length from 1 to 8192. Only the **Workspaces** widget on a sidebar also offers **Fill**.
+
+In **Toolbars**, select a toolbar on a bar to see its items and preview. Use **Add item** to add **Tools**, **Plugins**, **Settings**, or **Collapse**. You can reorder or remove items in the list. **Collapse** collapses the bar that contains the toolbar. Removing a toolbar also deletes its item list. Each new toolbar starts empty. Press **Save** to apply your bar and toolbar changes.
 
 ### Keybindings
 
@@ -298,6 +306,27 @@ You can change **Frame rate** settings in the **Terminal** tab of the settings w
 
 `reconnect_timeout_secs` in `[remote_attach]` is the automatic reconnect window for saved remote rows, in seconds: default 300, range 0–3600. At 0, automatic reconnecting is disabled. It does not retry connections you end yourself. If either file value is out of range, the entire `[remote_attach]` section is reset to its defaults (`heartbeat_timeout_secs = 30`, `reconnect_timeout_secs = 300`) and saved back to the settings file; a warning is written only to the log.
 
+`[bars]` stores the bar layout for the main window. `next_toolbar` is the number to assign to the next new toolbar and defaults to `2`. Layout changes made in the file take effect the next time Tasty starts.
+
+| Table | Values and order |
+|------|------|
+| `[bars.left]` · `[bars.right]` | Use `on` to turn the sidebar on or off. Set `width` to `"narrow"` (176 px), `"medium"` (212 px), or `"wide"` (256 px). These widths are independent of the UI scale. List `widgets` from top to bottom. |
+| `[bars.top]` · `[bars.bottom]` | Use `on` to turn the bar on or off. List `widgets` from left to right. These bars have no `width` key or separate thickness setting. |
+| `[bars.corners]` | For each of `top_left`, `top_right`, `bottom_left`, and `bottom_right`, specify one of the two edges that meet at that corner. For example, `top_left` accepts `"top"` or `"left"`. The chosen bar extends to the edge of the window, and the adjoining bar stops where the two meet. If the chosen bar is off, the adjoining bar extends into the corner. |
+| `[bars.toolbars]` | Each key is a toolbar number in quotes. Its value is an array of item IDs in display order. Use `"tools"` for **Tools**, `"plugins"` for **Plugins**, `"settings"` for **Settings**, and `"collapse"` for **Collapse**. |
+
+Each entry in `widgets` has a `kind` and a `length`. Set `kind` to `"logo"`, `"workspaces"`, `"notifications"`, or `"toolbar"`. For a toolbar, also specify its number (`n`). The toolbar displays the items listed under that number in `[bars.toolbars]`. Set `length` to an integer from 1 to 8192, measured in pixels at a UI scale of 1 (Medium). Only a Workspaces widget on a sidebar can use `"fill"`. Tasty discards Workspaces widgets on the top and bottom bars.
+
+Across all four bars, you can place Logo, Workspaces, and Notifications once each, and each numbered toolbar once. Tasty checks the bars in order (left, top, right, bottom), including bars that are off, and keeps only the first occurrence of each widget. For example, to move the logo to the top bar, remove it from the left sidebar’s `widgets` list.
+
+When Tasty reads the file, it makes the following corrections and saves them back to the file.
+
+- If `length` is missing, less than 1, or an unsupported string, Tasty uses the default length for that widget. On sidebars, the defaults are 40 for Logo, `"fill"` for Workspaces, 60 for Notifications, and 92 for a toolbar. On the top and bottom bars, they are 100 for Logo, 232 for Notifications, and 272 for a toolbar. Tasty caps lengths above 8192 at 8192.
+- Tasty discards widgets with an unknown `kind`. It resets an unknown `width` to `"medium"` and an unknown corner value to the default shown below for that corner.
+- If a toolbar’s `n` is missing or invalid, Tasty assigns it a new number starting from `next_toolbar` and creates an empty item list. Tasty removes item lists from `[bars.toolbars]` if the corresponding toolbar is on none of the bars.
+
+A value of the wrong type, such as `length = true` or `n = "1"`, causes an error when Tasty reads the settings file. Tasty no longer uses the old `sidebar` key in `[bars]` or `sidebar_width` in `[appearance]` and removes both the next time it saves the file.
+
 If font values in the settings file (such as `font_family` in `[appearance.default_font]`) cannot be used, one warning notification appears in the main window for each value after Tasty starts. The notification body shows the value, and another font is used for display. The window where notifications appear and their duration follow the appearance description above. Unusable font values applied by an agent through commands are recorded only in the log, without warning notifications.
 
 ```toml
@@ -323,7 +352,8 @@ startup_command = ""
 
 [appearance]
 theme = "mocha"                  # ~/.tasty/themes/<id>.toml
-ui_scale = "medium"              # "small" | "medium" | "large"; also sets the sidebar width
+ui_scale = "medium"              # "small" | "medium" | "large" — scales text, icons, and spacing in bars and the height of the top and bottom bars
+                                 # Set sidebar widths with width in [bars.left] and [bars.right]
 ligatures = true
 background_opacity = 1.0
 active_tab_indicator = "underline"   # "underline" | "fill" | "dot"
@@ -336,6 +366,41 @@ font_scale_mode = "auto"         # "auto" | "fixed"
 
 [appearance.terminal_font]       # leave empty to follow default_font
 font_size = 15.0
+
+[bars]
+next_toolbar = 2
+
+[bars.left]
+on = true
+width = "medium"
+widgets = [
+  { kind = "logo", length = 40 },
+  { kind = "workspaces", length = "fill" },
+  { kind = "notifications", length = 60 },
+  { kind = "toolbar", length = 92, n = 1 },
+]
+
+[bars.right]
+on = false
+width = "medium"
+widgets = []
+
+[bars.top]
+on = false
+widgets = []
+
+[bars.bottom]
+on = false
+widgets = []
+
+[bars.corners]
+top_left = "left"
+top_right = "right"
+bottom_left = "left"
+bottom_right = "right"
+
+[bars.toolbars]
+"1" = ["tools", "plugins", "settings"]
 
 [notification]
 enabled = true

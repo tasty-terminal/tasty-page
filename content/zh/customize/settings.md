@@ -1,4 +1,4 @@
-<!-- source-hash: a595a5369c4d -->
+<!-- source-hash: f156b2d512a7 -->
 # 设置
 
 Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接编辑 `~/.tasty/config.toml` 进行配置。按键绑定和主题在各自的指南中详细说明。
@@ -97,6 +97,8 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 | **颜色** <!-- en: Colors --> | 按项覆盖当前主题的颜色——[主题](themes.md) |
 | **常规** | **默认字体设置** <!-- en: Default Font Settings -->：**字体：** <!-- en: Font family: --> · **自定义字体文件：** <!-- en: Custom font file: --> · **字号：** <!-- en: Font size: -->（默认 14）· **行高：** <!-- en: Line height: --> · **字体 DPI 缩放：** <!-- en: Font DPI scaling: -->（自动 / 固定）。以及 **连字：** <!-- en: Ligatures: --> · **背景不透明度：** <!-- en: Background opacity: --> |
 | **显示** <!-- en: Display --> | **界面缩放** <!-- en: UI Scale -->——小 / 中 / 大 |
+| **栏** <!-- en: Bars --> | 启用或关闭栏、设置侧边栏宽度、调整小组件布局 |
+| **工具栏** <!-- en: Toolbars --> | 编辑和预览工具栏项目 |
 | **Tasty** | 按钮、侧边栏、标签页的颜色——**强调色** <!-- en: Accent --> · **侧边栏背景** <!-- en: Sidebar background --> · **活动标签页指示器** <!-- en: Active tab indicator -->（下划线 / 填充 / 圆点） |
 | **终端** | 终端 Surface 的 **获焦点时的背景** <!-- en: Focused background --> · **未获焦点时的背景** <!-- en: Unfocused background --> 和单独的字体设置 |
 | **文件浏览器** <!-- en: Explorer --> | 文件浏览器专用的单独字体设置 |
@@ -109,6 +111,12 @@ Tasty 的 Shell、字体、语言等可在设置窗口中更改，也可直接�
 打开 **字体族** 列表后，可在顶部搜索框输入部分名称进行筛选，关闭列表会清除搜索词。**monospace（默认）** <!-- en: monospace (default) --> 项始终位于最顶部，不受搜索词影响，可随时返回默认字体。
 
 **字体族** 或 **自定义字体文件** 的值无法使用时，会在对应输入框下方显示错误。本机未安装的字体名称也会显示为错误。输入框有焦点或字体列表打开时，以及正在检查输入值期间，会隐藏错误文字和红色标记。无法使用的值也可以 **保存**，值会原样保存，界面会使用其他字体显示。点击 **保存** 后，主窗口会立即为每个无法使用的值显示一条警告通知，通知正文中会显示对应的值。再次保存相同的值不会增加通知，在设置窗口中输入时也不会显示通知。有多个主窗口时，通知会显示在有焦点的主窗口中，显示时长遵循 **常规** 标签页中 **叠加层** 下的 **短暂提示显示时长** 设置。
+
+在 **栏** 的 **主窗口** <!-- en: Main window --> 示意图中，选择要编辑的边（**左侧边栏** <!-- en: Left sidebar -->、**顶部栏** <!-- en: Top bar -->、**右侧边栏** <!-- en: Right sidebar -->、**底部栏** <!-- en: Bottom bar -->）。点击角落的按钮，相邻的另一栏就会延伸到该角。关闭 **启用此栏：** <!-- en: Use this bar: --> 后，已放置的小组件仍会保留。侧边栏的 **宽度：** <!-- en: Width: --> 可选 **窄** <!-- en: Narrow -->、**中等** <!-- en: Medium --> 或 **宽** <!-- en: Wide -->。
+
+在 **小组件** <!-- en: Widgets --> 列表中，可以调整顺序，也可以选择 **移至其他栏** <!-- en: Move to --> 或 **移除** <!-- en: Remove -->。**添加小组件** <!-- en: Add widget --> 菜单中有 **标志** <!-- en: Logo -->、**工作区** <!-- en: Workspaces -->、**通知** 和 **工具栏 N** <!-- en: Toolbar N -->。将指针悬停在灰色菜单项上即可查看原因：**仅可放置在侧边栏** <!-- en: Sidebars only -->、**此栏已关闭** <!-- en: This bar is off --> 或 **已放置** <!-- en: Already placed -->。长度选 **固定** <!-- en: Fixed --> 时，可指定 1~8192 的值。只有侧边栏中的工作区还可以选择 **填充** <!-- en: Fill -->。
+
+在 **工具栏** 中选择已放置在栏中的工具栏，即可查看项目列表和预览。点击 **添加项目** <!-- en: Add item --> 可添加 **工具** <!-- en: Tools -->、**插件**、**设置** 和 **折叠** <!-- en: Collapse -->，也可在列表中调整顺序或移除项目。**折叠** 会收起工具栏所在的栏。移除工具栏时，其项目列表也会被删除。新工具栏的项目列表为空。编辑完栏和工具栏后，点击 **保存** 应用更改。
 
 ### 按键绑定
 
@@ -288,6 +296,27 @@ title = "내 클립보드"
 
 `[remote_attach]` 中的 `reconnect_timeout_secs` 为已保存远程行的自动重新连接尝试时长，单位为秒，默认 300，范围 0~3600。0 禁用自动重新连接，不重试手动断开的连接。文件中的任一值超出范围时，会将整个 `[remote_attach]` 恢复为默认值（`heartbeat_timeout_secs = 30`、`reconnect_timeout_secs = 300`），重新写入配置文件，警告仅写入日志。
 
+`[bars]` 保存主窗口的栏布局。`next_toolbar` 是分配给新工具栏的编号，默认值为 `2`。在文件中修改的布局会在下次启动 Tasty 时生效。
+
+| 配置表 | 取值与排列顺序 |
+|------|------|
+| `[bars.left]` · `[bars.right]` | 用 `on` 启用或关闭侧边栏。`width` 可设为 `"narrow"`（176 像素）、`"medium"`（212 像素）或 `"wide"`（256 像素），宽度不受界面缩放影响。`widgets` 按从上到下的顺序排列。 |
+| `[bars.top]` · `[bars.bottom]` | 用 `on` 启用或关闭顶部栏或底部栏。`widgets` 按从左到右的顺序排列。这两个栏没有 `width` 键，也没有单独的厚度设置。 |
+| `[bars.corners]` | `top_left`、`top_right`、`bottom_left`、`bottom_right` 的值分别取对应角上两条边中的一条。例如，`top_left` 可设为 `"top"` 或 `"left"`。指定的栏延伸到窗口边缘，相邻的栏到此栏为止。如果指定的栏已关闭，相邻的栏会延伸到该角。 |
+| `[bars.toolbars]` | 键是用引号括起的工具栏编号，值是按显示顺序排列的项目 ID 数组。**工具** 对应 `"tools"`，**插件** 对应 `"plugins"`，**设置** 对应 `"settings"`，**折叠** 对应 `"collapse"`。 |
+
+`widgets` 中的每个项目都要指定类型（`kind`）和长度（`length`）。类型可选 `"logo"`、`"workspaces"`、`"notifications"` 或 `"toolbar"`，工具栏还要指定编号（`n`）。工具栏显示 `[bars.toolbars]` 中相同编号的项目列表。长度取 1~8192 的整数，单位为界面缩放比例为 1（中）时的像素。`"fill"` 仅适用于侧边栏中的工作区。配置在顶部栏或底部栏中的工作区会被丢弃。
+
+四个栏中，标志、工作区和通知各只能放置一次，每个编号的工具栏也只能放置一次。重复时，按左、上、右、下的顺序只保留首次出现的小组件，已关闭的栏也计入此顺序。例如，要把标志移到顶部栏，需要从左侧边栏的 `widgets` 中移除标志。
+
+Tasty 读取配置文件时会修正以下值并重新保存：
+
+- 如果 `length` 缺失、小于 1 或为无效字符串，则使用该类型的初始长度。侧边栏中，标志为 40，工作区为 `"fill"`，通知为 60，工具栏为 92。顶部栏和底部栏中，标志为 100，通知为 232，工具栏为 272。超过 8192 的长度会缩短为 8192。
+- 如果 `kind` 无法识别，则丢弃该小组件。无法识别的 `width` 会恢复为 `"medium"`，无法识别的角落配置值会恢复为下方示例中的默认值。
+- 如果工具栏缺少 `n` 或编号无效，则从 `next_toolbar` 开始分配新编号，并创建空的项目列表。如果某个编号的工具栏未放置在任何栏中，则从 `[bars.toolbars]` 中删除该编号的列表。
+
+值的类型错误（如 `length = true` 或 `n = "1"`）会导致配置文件读取失败。`[bars]` 中的旧键 `sidebar` 和 `[appearance]` 中的旧键 `sidebar_width` 已停用，下次保存时会从文件中移除。
+
 配置文件中的字体值（如 `[appearance.default_font]` 中的 `font_family`）无法使用时，启动 Tasty 后，主窗口会为每个值显示一条警告通知。通知正文中会显示对应的值，界面会使用其他字体显示。显示通知的窗口和显示时长遵循上方外观部分的说明。智能体通过命令应用的字体值即使无法使用，也只写入日志，不会显示警告通知。
 
 ```toml
@@ -313,7 +342,8 @@ startup_command = ""
 
 [appearance]
 theme = "mocha"                  # ~/.tasty/themes/<id>.toml
-ui_scale = "medium"              # "small" | "medium" | "large" — 侧边栏宽度也使用此值
+ui_scale = "medium"              # "small" | "medium" | "large" — 应用于栏内的文字、图标、间距以及顶部栏和底部栏的高度
+                                 # 侧边栏宽度由 [bars.left] 和 [bars.right] 中的 width 指定
 ligatures = true
 background_opacity = 1.0
 active_tab_indicator = "underline"   # "underline" | "fill" | "dot"
@@ -326,6 +356,41 @@ font_scale_mode = "auto"         # "auto" | "fixed"
 
 [appearance.terminal_font]       # 留空时使用 default_font
 font_size = 15.0
+
+[bars]
+next_toolbar = 2
+
+[bars.left]
+on = true
+width = "medium"
+widgets = [
+  { kind = "logo", length = 40 },
+  { kind = "workspaces", length = "fill" },
+  { kind = "notifications", length = 60 },
+  { kind = "toolbar", length = 92, n = 1 },
+]
+
+[bars.right]
+on = false
+width = "medium"
+widgets = []
+
+[bars.top]
+on = false
+widgets = []
+
+[bars.bottom]
+on = false
+widgets = []
+
+[bars.corners]
+top_left = "left"
+top_right = "right"
+bottom_left = "left"
+bottom_right = "right"
+
+[bars.toolbars]
+"1" = ["tools", "plugins", "settings"]
 
 [notification]
 enabled = true

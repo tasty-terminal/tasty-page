@@ -96,6 +96,8 @@ GUI 서버에 붙었을 때는 서버의 `notification.enabled`가 켜져 있어
 | **색상** <!-- en: Colors --> | 현재 테마의 색을 항목별로 덮어쓰기 — [테마](themes.md) |
 | **일반** | **기본 폰트 설정** <!-- en: Default Font Settings -->: **폰트:** <!-- en: Font family: --> · **커스텀 폰트 파일:** <!-- en: Custom font file: --> · **글자 크기:** <!-- en: Font size: --> (기본 14) · **줄 높이:** <!-- en: Line height: --> · **폰트 DPI 스케일링:** <!-- en: Font DPI scaling: --> (자동 / 고정). 그리고 **합자(Ligatures):** <!-- en: Ligatures: --> · **배경 투명도:** <!-- en: Background opacity: --> |
 | **디스플레이** <!-- en: Display --> | **UI 배율** <!-- en: UI Scale --> — 작게 / 보통 / 크게 |
+| **바** <!-- en: Bars --> | 바 켜기·끄기, 사이드바 너비와 위젯 배치 |
+| **도구 모음** <!-- en: Toolbars --> | 항목 편집과 미리보기 |
 | **Tasty** | 버튼·사이드바·탭의 색 — **강조색** <!-- en: Accent --> · **사이드바 배경** <!-- en: Sidebar background --> · **활성 탭 표시** <!-- en: Active tab indicator --> (밑줄 / 채움 / 점) |
 | **터미널** | 터미널 서피스의 **포커스 배경** <!-- en: Focused background --> · **비포커스 배경** <!-- en: Unfocused background --> 과 개별 폰트 설정 |
 | **탐색기** <!-- en: Explorer --> | 탐색기 전용 개별 폰트 설정 |
@@ -108,6 +110,12 @@ GUI 서버에 붙었을 때는 서버의 `notification.enabled`가 켜져 있어
 **폰트** 목록을 열면 맨 위 검색칸에 이름 일부를 입력해 거를 수 있고, 목록을 닫으면 검색어는 지워집니다. **monospace (기본)** <!-- en: monospace (default) --> 항목은 검색어와 관계없이 맨 위에 있어 언제든 기본 폰트로 돌아갈 수 있습니다.
 
 **폰트**나 **커스텀 폰트 파일**의 값을 쓸 수 없으면 해당 입력 아래에 오류가 표시됩니다. 이 컴퓨터에 설치되지 않은 폰트 이름도 오류로 표시됩니다. 입력칸에 포커스가 있거나 폰트 목록이 열려 있을 때, 입력한 값을 확인하는 중에는 오류 문구와 빨간 표시가 숨겨집니다. 쓸 수 없는 값도 **저장**할 수 있으며, 값은 그대로 저장되고 화면은 다른 폰트로 표시됩니다. **저장**을 누른 직후에는 쓸 수 없는 값마다 메인 윈도우에 경고 알림이 하나씩 뜨고, 알림 본문에 해당 값이 표시됩니다. 같은 값을 다시 저장해도 알림이 더 생기지 않으며, 설정 윈도우에서 입력하는 동안에는 알림이 뜨지 않습니다. 메인 윈도우가 여럿이면 포커스된 메인 윈도우에 뜨며, 표시 시간은 **일반** 탭의 **오버레이**에 있는 **토스트 표시 시간** 설정을 따릅니다.
+
+**바**의 **메인 윈도우** <!-- en: Main window --> 그림에서 편집할 가장자리(**왼쪽 사이드바** <!-- en: Left sidebar --> · **상단바** <!-- en: Top bar --> · **오른쪽 사이드바** <!-- en: Right sidebar --> · **하단바** <!-- en: Bottom bar -->)를 고릅니다. 모서리 버튼을 누르면 맞닿은 다른 바가 그 모서리까지 이어집니다. **이 바 사용:** <!-- en: Use this bar: --> 을 꺼도 놓인 위젯은 남습니다. 사이드바의 **너비:** <!-- en: Width: --> 에서는 **좁게** <!-- en: Narrow --> · **보통** <!-- en: Medium --> · **넓게** <!-- en: Wide --> 중 하나를 고릅니다.
+
+**위젯** <!-- en: Widgets --> 목록에서 순서를 바꾸거나 **다른 바로 이동** <!-- en: Move to --> 또는 **제거** <!-- en: Remove --> 를 고릅니다. **위젯 추가** <!-- en: Add widget --> 에는 **로고** <!-- en: Logo --> · **워크스페이스** <!-- en: Workspaces --> · **알림** · **도구 모음 N** <!-- en: Toolbar N --> 이 있습니다. 흐린 메뉴 항목에 포인터를 두면 **사이드바에만 배치 가능** <!-- en: Sidebars only -->, **이 바가 꺼져 있음** <!-- en: This bar is off -->, **이미 배치됨** <!-- en: Already placed --> 중 해당 이유가 표시됩니다. 길이는 **고정** <!-- en: Fixed --> 으로 1~8192를 지정합니다. 사이드바의 워크스페이스에서만 **채우기** <!-- en: Fill --> 도 고를 수 있습니다.
+
+**도구 모음**에서 바에 놓인 도구 모음을 고르면 항목과 미리보기가 보입니다. **항목 추가** <!-- en: Add item --> 로 **도구** <!-- en: Tools --> · **플러그인** · **설정** · **접기** <!-- en: Collapse --> 를 넣고, 목록에서 순서를 바꾸거나 항목을 지웁니다. **접기**는 그 도구 모음이 놓인 바를 접습니다. 도구 모음을 제거하면 항목 목록도 지워지며, 새 도구 모음은 빈 목록으로 시작합니다. 바와 도구 모음 편집을 마치면 **저장**을 눌러 적용하세요.
 
 ### 단축키
 
@@ -288,6 +296,27 @@ CLI에서 역할을 바꾸려면 `tasty tool network role master`처럼 역할�
 
 `[remote_attach]`의 `reconnect_timeout_secs`는 저장된 원격 행의 자동 재연결 시도 시간입니다. 단위는 초이며 기본값은 300, 범위는 0~3600입니다. 0이면 자동 재연결을 끄고, 직접 끊은 연결에는 이 재시도를 적용하지 않습니다. 파일의 두 값 중 하나라도 범위 밖이면 `[remote_attach]` 전체를 기본값(`heartbeat_timeout_secs = 30`, `reconnect_timeout_secs = 300`)으로 되돌려 설정 파일에 다시 저장하고, 경고는 로그에만 남깁니다.
 
+`[bars]`에는 메인 윈도우의 바 배치가 저장됩니다. `next_toolbar`는 새 도구 모음에 줄 번호이며 기본값은 `2`입니다. 파일에서 바꾼 배치는 다음에 Tasty를 시작할 때 적용됩니다.
+
+| 설정 표 | 값과 배치 순서 |
+|------|------|
+| `[bars.left]` · `[bars.right]` | `on`으로 사이드바를 켜거나 끕니다. `width`는 `"narrow"`(176px), `"medium"`(212px), `"wide"`(256px) 중 하나이며 UI 배율과 무관합니다. `widgets`는 위에서부터 나열합니다. |
+| `[bars.top]` · `[bars.bottom]` | `on`으로 상단바·하단바를 켜거나 끕니다. `widgets`는 왼쪽부터 나열합니다. `width` 키나 별도의 두께 설정은 없습니다. |
+| `[bars.corners]` | `top_left`, `top_right`, `bottom_left`, `bottom_right`에 그 모서리에서 만나는 두 변 중 하나를 적습니다. 예를 들어 `top_left`에는 `"top"` 또는 `"left"`를 씁니다. 지정한 바는 윈도우 끝까지 이어지고 맞닿은 바는 그 앞에서 끝납니다. 지정한 바가 꺼져 있으면 맞닿은 바가 모서리까지 이어집니다. |
+| `[bars.toolbars]` | 키는 따옴표로 감싼 도구 모음 번호이고, 값은 항목 ID를 표시 순서대로 적은 배열입니다. **도구**는 `"tools"`, **플러그인**은 `"plugins"`, **설정**은 `"settings"`, **접기**는 `"collapse"`입니다. |
+
+`widgets`의 각 항목에는 종류(`kind`)와 길이(`length`)를 적습니다. 종류는 `"logo"`, `"workspaces"`, `"notifications"`, `"toolbar"`이며, 도구 모음에는 번호(`n`)도 적습니다. 도구 모음은 `[bars.toolbars]`에서 같은 번호의 항목 목록을 표시합니다. 길이는 UI 배율 1(보통) 기준 픽셀 수로 1~8192의 정수를 씁니다. `"fill"`은 사이드바의 워크스페이스에만 쓸 수 있습니다. 상단바·하단바에 적은 워크스페이스는 버립니다.
+
+로고·워크스페이스·알림은 네 바를 통틀어 한 번씩, 도구 모음은 번호마다 한 번씩 놓을 수 있습니다. 겹치면 꺼진 바까지 포함해 왼쪽, 위, 오른쪽, 아래 순서로 처음 나온 것만 남습니다. 예를 들어 로고를 상단바로 옮기려면 왼쪽 사이드바의 `widgets`에서 로고를 빼세요.
+
+Tasty는 파일을 읽을 때 다음 값을 보정해 다시 저장합니다.
+
+- `length`가 없거나 1 미만이거나 쓸 수 없는 문자열이면 종류별 시작 길이를 씁니다. 사이드바에서는 로고 40, 워크스페이스 `"fill"`, 알림 60, 도구 모음 92입니다. 상단바·하단바에서는 로고 100, 알림 232, 도구 모음 272입니다. 8192를 넘는 길이는 8192로 줄입니다.
+- 모르는 `kind`의 위젯은 버립니다. 모르는 `width`는 `"medium"`으로, 모르는 모서리 값은 아래 예시의 기본값으로 되돌립니다.
+- 도구 모음의 `n`이 없거나 번호가 잘못됐으면 `next_toolbar`부터 새 번호를 주고 빈 항목 목록을 만듭니다. 어느 바에도 놓이지 않은 번호의 목록은 `[bars.toolbars]`에서 지웁니다.
+
+`length = true`나 `n = "1"`처럼 값의 타입이 틀리면 설정 파일 읽기 오류가 납니다. 예전 키인 `[bars]`의 `sidebar`와 `[appearance]`의 `sidebar_width`는 더 이상 쓰지 않으며 다음 저장 때 파일에서 빠집니다.
+
 설정 파일에 적은 글꼴 값(`[appearance.default_font]`의 `font_family` 등)을 쓸 수 없으면 Tasty를 시작한 뒤 메인 윈도우에 값마다 경고 알림이 하나씩 뜹니다. 알림 본문에는 해당 값이 표시되며, 화면은 다른 폰트로 표시됩니다. 알림이 뜨는 윈도우와 표시 시간은 위 외관 설명을 따릅니다. 에이전트가 명령으로 적용한 글꼴 값은 쓸 수 없어도 경고 알림 없이 로그에만 남깁니다.
 
 ```toml
@@ -313,7 +342,8 @@ startup_command = ""
 
 [appearance]
 theme = "mocha"                  # ~/.tasty/themes/<id>.toml
-ui_scale = "medium"              # "small" | "medium" | "large" — 사이드바 폭도 이 값을 따름
+ui_scale = "medium"              # "small" | "medium" | "large" — 바 안의 글자·아이콘·간격과 상단바·하단바 높이에 적용
+                                 # 사이드바 너비는 [bars.left]·[bars.right]의 width로 지정
 ligatures = true
 background_opacity = 1.0
 active_tab_indicator = "underline"   # "underline" | "fill" | "dot"
@@ -326,6 +356,41 @@ font_scale_mode = "auto"         # "auto" | "fixed"
 
 [appearance.terminal_font]       # 비워 두면 default_font 를 따름
 font_size = 15.0
+
+[bars]
+next_toolbar = 2
+
+[bars.left]
+on = true
+width = "medium"
+widgets = [
+  { kind = "logo", length = 40 },
+  { kind = "workspaces", length = "fill" },
+  { kind = "notifications", length = 60 },
+  { kind = "toolbar", length = 92, n = 1 },
+]
+
+[bars.right]
+on = false
+width = "medium"
+widgets = []
+
+[bars.top]
+on = false
+widgets = []
+
+[bars.bottom]
+on = false
+widgets = []
+
+[bars.corners]
+top_left = "left"
+top_right = "right"
+bottom_left = "left"
+bottom_right = "right"
+
+[bars.toolbars]
+"1" = ["tools", "plugins", "settings"]
 
 [notification]
 enabled = true
