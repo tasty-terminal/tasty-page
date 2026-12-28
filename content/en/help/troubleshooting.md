@@ -1,4 +1,4 @@
-<!-- source-hash: cad6c800f8c8 -->
+<!-- source-hash: e98bbb0b40d8 -->
 # Troubleshooting
 
 Causes and remedies for Tasty installation, input, display, restoration, and notification issues are organized by symptom. For CLI connection failures or slow responses, also see connection diagnostics. If the problem remains, report it with your environment details and logs.
@@ -286,7 +286,7 @@ In both cases, the settings took effect without restarting Tasty or the login se
 
 To undo the change, delete the file you created and rerun the `daemon-reload` command you used to apply the settings.
 
-If memory runs out after you remove the target from monitoring, the kernel's OOM killer selects a process to terminate, usually the one using the most memory. In the case we observed, only the memory-intensive command failed, and Tasty kept running. Depending on system settings, a different process may be selected or several processes may be terminated together. The system may slow down while memory is tight because monitoring no longer ends jobs early.
+If memory runs out after you remove the target from monitoring, the kernel's OOM killer selects a process to terminate, usually the one using the most memory. When that happens, only that command fails and Tasty keeps running. Depending on system settings, a different process may be selected or several processes may be terminated together. The system may slow down while memory is tight because monitoring no longer ends jobs early.
 
 On a shared machine or one where desktop responsiveness matters, you can raise the threshold with `ManagedOOMMemoryPressureLimit=` instead of turning off monitoring.
 
