@@ -3,8 +3,8 @@ name: Design
 # Guards the design source in vendor/, which the Tasty app follows.
 # Version tag pushes and manual runs build the site and check that the design
 # pages keep their contrast, that the token tiers follow their rules, that both
-# token lists match the token CSS, and that the icon files and the icon
-# component draw the same glyphs.
+# token lists match the token CSS, that direct size primitive uses do not grow,
+# and that the icon files and the icon component draw the same glyphs.
 
 on:
   push:
@@ -64,6 +64,12 @@ jobs:
 
       - name: Test the tooltip placement
         run: node --test scripts/tooltip-place.test.mjs
+
+      # The gallery, kits and components must not gain direct size primitive uses.
+      - name: Check direct size primitive uses against the baseline
+        run: |
+          node --test scripts/check-size-primitives.test.mjs
+          node scripts/check-size-primitives.mjs
 
       - run: npm ci
 

@@ -88,7 +88,7 @@
   astro.config.mjs      정적 출력, React 아일랜드
   vendor/               Tasty UI 디자인 정본. 사이트가 그대로 import한다
   public/fonts/         D2Coding 원본 글꼴과 OFL 전문. 빌드가 그대로 복사한다 (아래 "D2Coding 글꼴 파일")
-  scripts/              check-links · check-sitemap · check-translations · check-contrast · check-icons · check-tokens-copy · stamp · design-tokens/
+  scripts/              check-links · check-sitemap · check-translations · check-contrast · check-icons · check-tokens-copy · check-size-primitives · stamp · design-tokens/
   src/pages/            라우트
   src/components/ src/layouts/ src/lib/ src/styles/
 ```
@@ -194,6 +194,9 @@
   변수 함수 표기와 토큰 이름 문법은 별개의 규칙이며, 세부 기준은 [`vendor/TOKENS.md`의 Adding a token](../../vendor/TOKENS.md#adding-a-token)과 검사기 docstring에 있다.
 - `scripts/design-tokens/gen_tokens_json.py`로 `vendor/tokens/tasty.tokens.json`을 다시 만들고 `git diff --exit-code`로 커밋된 파일과 차이가 없는지 확인한다. 이어 `scripts/design-tokens/verify_tokens_json.py`로 이름, 값, 별칭, Latte 값과 CSS에서 추론한 `$type`을 대조한다. 최상위 `$description` 한 필드를 제외하면 JSON은 손으로 고치지 않는다.
 - `test_verify_ground_ink_tokens.py`로 바탕·잉크 토큰 목록 대조 스크립트를 시험한 뒤 렌더링 대비 검사 스크립트의 단위 시험을 실행한다. 로컬에서도 [Design 워크플로](../../.github/workflows/design.yml#L59-L60)와 같은 파일 목록을 `node --test`에 명시한다. 인자 없는 `node --test`는 종료 경로 시험(Linux 전용), 브라우저 임시 폴더 시험(Linux 전용), 배너 더보기 메뉴 시험, 모션 감소 설정의 팝업 키 입력 시험, 랜딩 사이드바 서랍 시험, 대비 측정 브라우저 시험도 자동으로 찾아 실행하므로 빌드 결과(`dist`)와 Chromium이 필요하다.
+- `check-size-primitives.test.mjs`를 실행한 뒤 [`check-size-primitives.mjs`](../../scripts/check-size-primitives.mjs)로 `vendor/gallery`·`vendor/ui_kits`·`vendor/components`의 소스에서 size primitive를 직접 쓴 줄(`var(--tasty-size-<숫자>`와 `` var(--tasty-size-${…} ``)을 파일별로 세어 기준선 `scripts/size-primitives.baseline.json`과 대조한다.
+  - 기준선보다 늘면 실패한다. 줄어도 `npm run check-size-primitives -- --update`로 기준선을 낮출 때까지 실패한다. `--update`는 기준선을 올리거나 파일을 더하지 않는다.
+  - 토큰 이름을 다른 꼴로 조립한 것(`` `var(--tasty-${token})` ``)과 숫자 literal은 보지 못한다.
 - `npm ci`와 `npm run build`를 실행한다. 빌드 직후 `node --test scripts/contrast-cli.test.mjs`를 별도 단계로 실행한다. 이 시험은 Linux 전용이며 `/proc`를 읽고 `mkfifo`로 FIFO를 만든다. 이어 Chromium을 설치하고 `npm run check-contrast`를 실행한다(위 "렌더링 대비 검사").
 - Chromium에서 작은 HTML을 측정하는 시험은 `scan()`·`measureMarks()`·`measureRows()`·`measureGallery()`·`recordAlts()`·`measurePointer()`·`recordReading()`·`walkFocus()`·`ringClip()`·`ringBand()`를 검증한다. [contrast-browser.test.mjs](../../scripts/contrast-browser.test.mjs)
 - `scripts/design-tokens/verify_ground_ink_tokens.py`로 `vendor/tokens/ground-ink-rules.json`의 토큰 목록을 토큰 CSS와 대조한다.
@@ -229,6 +232,7 @@ npm run check-sitemap   # 빌드 결과의 공개 페이지와 sitemap.xml 대�
 npm run check-contrast  # 빌드 결과의 갤러리·사이트 페이지 렌더링 대비 검사
 npm run check-icons     # vendor 아이콘 파일과 Icon 컴포넌트의 글리프 대조
 npm run check-tokens-copy  # vendor/tokens.css의 1단계 값과 primitives.css 대조
+npm run check-size-primitives  # vendor 소스의 size primitive 직접 사용과 기준선 대조
 npm run check-translations -- en ja zh  # 번역 가이드와 한국어 원본의 구조 대조 (아래 "번역 구조 검사")
 
 # 번역 파일에 원본 해시 스탬프 (아래 "번역 모델")
