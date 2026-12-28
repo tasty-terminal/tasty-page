@@ -11,11 +11,14 @@ import { Spec, Stage, Meta, Note, Dont } from "../parts/specimen.jsx";
 
 
 const RW = "var(--tasty-move-source-ring-width)";
-// Ring = dashed stroke fully INSIDE the rect (stroke centred at rw/2). Painted last.
-function MoveRing() {
+// Where the top edge of a ring starts when its rect has tab cells at the top: under the active tab's Underline bar, so
+// no dash crosses the bar. The same for an active and an inactive tab. A Dot or Fill mark has no bar: the ring starts at 0.
+const UNDER_BAR = "var(--tasty-tab-indicator-width)";
+// Ring = dashed stroke fully INSIDE the rect (stroke centred at rw/2), top (a CSS length) below its upper edge. Painted last.
+function MoveRing({ top = "0px" }) {
   return (
     <svg aria-hidden style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 3 }}>
-      <rect x="1" y="1" style={{ x: `calc(${RW} / 2)`, y: `calc(${RW} / 2)`, width: `calc(100% - ${RW})`, height: `calc(100% - ${RW})`,
+      <rect x="1" y="1" style={{ x: `calc(${RW} / 2)`, y: `calc(${top} + ${RW} / 2)`, width: `calc(100% - ${RW})`, height: `calc(100% - ${RW} - ${top})`,
         fill: "none", stroke: "var(--tasty-move-source-ring)", strokeWidth: RW,
         strokeDasharray: "var(--tasty-move-source-dash) var(--tasty-move-source-dash-gap)" }} />
     </svg>
@@ -46,7 +49,7 @@ function TabCell({ label, active, hover, ring, cue, ground = "mantle", onContext
         <span style={{ width: "var(--tasty-tab-close-size)", height: "var(--tasty-tab-close-size)", display: "inline-flex", alignItems: "center", justifyContent: "center",
           color: "var(--tasty-text-secondary)", visibility: active || hover ? "visible" : "hidden" }}><Icon name="close" size="var(--tasty-icon-size-xs)" /></span>
       </span>
-      {ring && <MoveRing />}
+      {ring && <MoveRing top={UNDER_BAR} />}
     </div>
   );
 }
@@ -85,7 +88,7 @@ function Pane({ tabs, ring, onTabMenu, children }) {
           onContextMenu={onTabMenu ? (e) => onTabMenu(e, t) : undefined} />)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", gap: "var(--tasty-border-width)", background: "var(--tasty-separator)" }}>{children}</div>
-      {ring && <MoveRing />}
+      {ring && <MoveRing top={UNDER_BAR} />}
     </div>
   );
 }
@@ -161,13 +164,13 @@ function GalleryMoveSource() {
               <Pane ring tabs={TABS_R()}><Surface cmd="npm run dev" /></Pane>
             </Screen></div>, "latte")}
         <Meta
-          specs={[["shape", "dashed ring, 4 on / 4 off"], ["weight", <>2px <span className="tok">--tasty-focus-ring-width</span></>], ["placement", "INSIDE the rect — never on the shared divider"], ["surface", "surface rect"], ["tab", "tab cell rect (24 × tab width)"], ["pane", "pane rect = tab strip + content"], ["workspace", "its sidebar row · in a display window, the whole work area (every pane)"], ["motion", "none — static"], ["input", "pass-through"]]}
+          specs={[["shape", "dashed ring, 4 on / 4 off"], ["weight", <>2px <span className="tok">--tasty-focus-ring-width</span></>], ["placement", "INSIDE the rect — never on the shared divider"], ["surface", "surface rect"], ["tab", "tab cell rect (24 × tab width) · top edge under the 2px tab indicator"], ["pane", "pane rect = tab strip + content · top edge under the 2px tab indicator"], ["workspace", "its sidebar row · in a display window, the whole work area (every pane), top edge under the 2px tab indicator"], ["motion", "none — static"], ["input", "pass-through"]]}
           tokens={[{ tok: "--tasty-move-source-ring", use: "ring (→ accent-move → pink)", color: "var(--tasty-move-source-ring)" }, { tok: "--tasty-move-source-ring-width", use: "2px" }, { tok: "--tasty-move-source-dash", use: "dash 4" }, { tok: "--tasty-move-source-dash-gap", use: "gap 4" }]} />
         <Note><b>Same language, different rect.</b> A pane ring encloses the tab strip, a surface ring does not — that alone tells the three apart, and the menu already names the kind in the toast. <b>Why pink.</b> Blue, yellow, green, peach, mauve, lavender and sky already mean completion, needs-input, occupancy, agent, attach and remote; pink is the one Catppuccin hue with no state attached, and it stays far from all of them at a 2px edge. <b>Inside, not outside:</b> split surfaces share a 1px divider, so an outside ring would paint over the neighbour.</Note>
       </Spec>
 
       <Spec id="tab-cell-ring-over-every-tab-state" title="Tab cell — ring over every tab state"
-        when={<>The tab ring sits on top of the cell whatever its state. The <b>active</b> tab keeps the mantle strip fill and uses the active title colour. The app draws the tab first, then draws the <code>move-source-ring</code> over it, with dashes crossing the active tab's 2px <code>tab-indicator</code> top bar and the indicator showing between the dashes. A hovered inactive tab uses <code>tab-bg-hover</code>.</>}>
+        when={<>The tab ring sits on top of the cell whatever its state. The <b>active</b> tab keeps the mantle strip fill and uses the active title colour. The app draws the tab first, then draws the <code>move-source-ring</code> over it, with the ring's top edge starting under the active tab's 2px <code>tab-indicator</code> top bar, so the bar stays whole and no dash crosses it. The ring keeps the same rect on an inactive tab, which has no bar. A hovered inactive tab uses <code>tab-bg-hover</code>.</>}>
         {stage(
           <div style={{ display: "grid", gridTemplateColumns: "80px auto auto", gap: 8, alignItems: "center" }}>
             <span />{cap("rest")}{cap("move source")}
@@ -180,7 +183,7 @@ function GalleryMoveSource() {
             ))}
           </div>
         )}
-        <Meta specs={[["rect", "tab cell, incl. its right separator"], ["active indicator", "dashes over it, gaps show it"], ["title / icon", "unchanged — attention tint still applies"]]} />
+        <Meta specs={[["rect", "tab cell, incl. its right separator · top edge starts tab-indicator-width 2 down"], ["active indicator", "whole — the ring starts under it"], ["title / icon", "unchanged — attention tint still applies"]]} />
       </Spec>
 
       <Spec id="target-not-visible-move-glyph-on-the-nearest-visible-container" title="Target not visible — move glyph on the nearest visible container"
@@ -227,4 +230,4 @@ function GalleryMoveSource() {
   );
 }
 
-export { GalleryMoveSource, TabCell, Pane, Surface, Screen, WsRow, MoveRing, MoveGlyph };
+export { GalleryMoveSource, TabCell, Pane, Surface, Screen, WsRow, MoveRing, MoveGlyph, UNDER_BAR };

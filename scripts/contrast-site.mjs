@@ -12,7 +12,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { LANGS } from "../src/lib/langs.mjs";
-import { installPageLib, pageLib, stylesSettled } from "./contrast-page.mjs";
+import { installPageLib, installPaint, pageLib, stylesSettled } from "./contrast-page.mjs";
 import { NO_WATCHDOG, tracked } from "./contrast-watchdog.mjs";
 
 const VIEWPORTS = [{ name: "wide", width: 1440, height: 1000 }, { name: "narrow", width: 390, height: 844 }];
@@ -138,14 +138,14 @@ export function siteRules(data) {
 
 export function emptySiteTally(rules) {
   return {
-    pages: 0, text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {},
+    pages: 0, text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, sideUnder: 0, sideUnknown: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {},
     rows: Object.fromEntries(rules.rows.map((r) => [r.id, { found: 0, measured: 0, inkHits: 0, below: [], mismatch: [], notes: [] }])),
     altsFound: {}, errors: [], passes: {}, focusMissing: [], focusFrames: [], focusClipped: [],
   };
 }
 
 function mergeScan(t, s, page, viewport) {
-  t.text += s.text; t.glyph += s.glyph; t.inputs += s.inputs; t.svgs += s.svgs; t.pseudo += s.pseudo; t.paintServer += s.paintServer;
+  t.text += s.text; t.glyph += s.glyph; t.inputs += s.inputs; t.svgs += s.svgs; t.pseudo += s.pseudo; t.paintServer += s.paintServer; t.sideUnder += s.sideUnder; t.sideUnknown += s.sideUnknown;
   s.below.forEach((b) => t.below.push({ ...b, page, viewport }));
   s.picture.forEach((b) => t.picture.push({ ...b, page, viewport }));
   s.badExempt.forEach((b) => t.badExempt.push({ ...b, page }));
@@ -182,6 +182,7 @@ export async function measurePointer(tab, rec, row, alt, rules, theme) {
   await tab.mouse.move(point.x, point.y);
   if (row.state === "press") await tab.mouse.down();
   await stylesSettled(tab);
+  if (row.kind !== "edge") await installPaint(tab);
   const r = await tab.evaluate(({ row: x, tokens, name }) => window.__contrast.measureAimed(x, tokens, name), { row, tokens: rules.tokens, name: theme });
   if (row.state === "press") { await tab.mouse.move(0, 0); await tab.mouse.up(); }
   return r;
@@ -209,6 +210,7 @@ export const tocRows = (rules) => rules.rows.filter(tocCurrent);
 export async function measureRest(tab, t, rules, theme, page, viewport) {
   await stylesSettled(tab);
   await installPageLib(tab);
+  await installPaint(tab);
   const rows = restRows(rules);
   const args = { rows, allRows: rules.rows, family: [...rules.family], tokens: rules.tokens, theme, scanArgs: needsScanArgs(rules, theme) };
   const m = await tab.evaluate(({ rows: list, allRows, family, tokens, theme: name, scanArgs }) => {
@@ -239,6 +241,7 @@ export async function measureToc(tab, t, rules, theme, page) {
   await tab.waitForSelector(TOC_CURRENT, { timeout: 10000 });
   await stylesSettled(tab);
   await installPageLib(tab);
+  await installPaint(tab);
   const m = await tab.evaluate(({ rows: list, allRows, family, tokens, theme: name }) => ({ rows: window.__contrast.measureRows(list, allRows, family, tokens, name) }),
     { rows, allRows: rules.rows, family: [...rules.family], tokens: rules.tokens, theme });
   m.rows.forEach((res) => mergeRow(t, rules, res, page, "toc"));
@@ -466,6 +469,7 @@ async function drawerPass(env, origin, t, rules, theme) {
       await tab.mouse.move(0, 0);
       await tab.waitForFunction(() => getComputedStyle(document.querySelector("#site-drawer")).visibility === "visible");
       await stylesSettled(tab);
+      await installPaint(tab);
       const m = await tab.evaluate(({ rows: x, allRows, family, tokens, name, scanArgs }) => {
         const lib = window.__contrast;
         return { rows: lib.measureRows(x, allRows, family, tokens, name), scan: lib.scan(document.querySelector("#site-drawer"), scanArgs) };
@@ -498,6 +502,7 @@ async function landingDrawerPass(env, origin, t, rules, theme) {
       await tab.mouse.move(0, 0);
       await tab.waitForFunction(() => getComputedStyle(document.querySelector(".window .tasty-sidebar-drawer__panel")).visibility === "visible");
       await stylesSettled(tab);
+      await installPaint(tab);
       const scan = await tab.evaluate((scanArgs) => window.__contrast.scan(document.querySelector(".window"), scanArgs), needsScanArgs(rules, theme));
       mergeScan(t, scan, page, "landing drawer");
       await tab.close();
@@ -513,6 +518,7 @@ async function searchPass(env, origin, t, rules, theme) {
     await installPageLib(tab);
     const measure = async (list) => {
       await stylesSettled(tab);
+      await installPaint(tab);
       const m = await tab.evaluate(({ rows: x, allRows, family, tokens, name, scanArgs }) => {
         const lib = window.__contrast;
         return { rows: lib.measureRows(x, allRows, family, tokens, name), scan: lib.scan(document.querySelector(".search__results"), scanArgs) };
@@ -547,6 +553,7 @@ async function langPass(env, origin, t, rules, theme) {
     await tab.click(".lang-switch__toggle");
     await tab.mouse.move(0, 0);
     await stylesSettled(tab);
+    await installPaint(tab);
     const m = await tab.evaluate(({ rows: x, allRows, family, tokens, name, scanArgs }) => {
       const lib = window.__contrast;
       return { rows: lib.measureRows(x, allRows, family, tokens, name), scan: lib.scan(document.querySelector(".lang-switch"), scanArgs) };
@@ -673,7 +680,7 @@ export function summarize(t, rules, theme, pageCount, report) {
   }
   const bad = unlocated.length + unmeasured.length + below.length + mismatch.length + t.below.length + t.picture.length + t.badExempt.length + t.errors.length + t.focusMissing.length + t.focusClipped.length;
   const measured = t.text + t.glyph + t.inputs;
-  console.log(`${theme} site: pages ${t.pages} of ${pageCount} (each wide and narrow), rows ${rules.rows.length} (unlocated ${unlocated.length}, nothing measured ${unmeasured.length}, below ${below.length}, wrong ink ${mismatch.length}), text ${t.text} (generated ${t.pseudo}), shapes ${t.glyph} in ${t.svgs} svgs (${t.paintServer} gradient paints not measured), inputs ${t.inputs}, below on page ${t.below.length}, on a picture ${t.picture.length}, page errors ${t.errors.length}`);
+  console.log(`${theme} site: pages ${t.pages} of ${pageCount} (each wide and narrow), rows ${rules.rows.length} (unlocated ${unlocated.length}, nothing measured ${unmeasured.length}, below ${below.length}, wrong ink ${mismatch.length}), text ${t.text} (generated ${t.pseudo}), shapes ${t.glyph} in ${t.svgs} svgs (${t.paintServer} gradient paints not measured), inputs ${t.inputs}, on a fill beside its ancestors ${t.sideUnder} (${t.sideUnknown} more not told), below on page ${t.below.length}, on a picture ${t.picture.length}, page errors ${t.errors.length}`);
   console.log(`  measured through a fixture, no built page has the markup: ${FIXTURE_ROWS.join(", ")}`);
   console.log(`  exempt: ${Object.entries(t.exemptUses).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
   console.log(`  no grade: ${Object.entries(t.gradeNone).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);

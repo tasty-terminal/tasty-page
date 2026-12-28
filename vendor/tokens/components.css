@@ -964,6 +964,9 @@
   --tasty-plugins-add-pad-y:        calc(1 * var(--tasty-space-sm) + 1 * var(--tasty-space-md)); /* 20 — sum of <number> * var(--tasty-…) terms, the form the app reads. Add plugin tab: header edge to the path picker, the app's central panel frame 8 plus vspace(spacing_md). Top edge only since 2026-11-26: the bottom reads --tasty-plugins-add-pad-bottom */
   --tasty-plugins-add-pad-bottom:   var(--tasty-size-22); /* 2026-11-26 Add plugin tab: scroll body bottom, the kit's 22 kept. The app's bottom is a separate action bar (item spacing 4, bar padding 12, panel frame 8), not this scroll body edge, so the top 20 does not carry to it */
   --tasty-plugins-link-underline-offset: var(--tasty-size-2); /* 2026-11-26 homepage link in the detail and attention identity lines: underline below the text */
+  --tasty-plugins-filter-min-width: var(--tasty-size-120); /* 2026-12-29 Installed tab filter in the header: the least width it narrows to before the tabs scroll */
+  --tasty-plugins-confirm-glyph-pad-top: var(--tasty-size-2); /* 2026-12-29 uninstall confirm in a Tasty Hub row: the warning glyph's drop onto the first text line */
+  --tasty-plugins-confirm-text-min-width: var(--tasty-size-200); /* 2026-12-29 uninstall confirm in a Tasty Hub row: the text's least width, then the buttons wrap below */
   --tasty-plugins-header-glyph:     var(--tasty-accent-decorative); /* window-header ornament — peach, but decorative: NOT accent-attention */
   --tasty-plugins-tab-focus-ring:   var(--tasty-accent-primary-raised); /* 2026-11-25 keyboard focus ring of a tab on the tab bar's surface-active pill (RULES focus-ring: active ground). Unused since the tab bar follows the app (tabs on the header's mantle, no pill): the ring there is base.css's border-focus. Kept, as tokens are never removed */
   /* Plugin avatar — the square initial mark that stands in for a plugin icon

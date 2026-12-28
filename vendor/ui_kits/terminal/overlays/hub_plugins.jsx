@@ -97,8 +97,8 @@ function UninstallConfirm({ p, job, lang, autoFocus, showFocus, onCancel, onGo }
   const runs = jobRuns(job);
   return (
     <div style={{ display: "flex", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--tasty-space-sm)", paddingTop: "var(--tasty-space-xs)" }}>
-      <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-size-2)", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
-      <div style={{ flex: "1 1 0", minWidth: "var(--tasty-size-200)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+      <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-plugins-confirm-glyph-pad-top)", color: "var(--tasty-accent-attention-raised)" }}><Icon name="alertTriangle" size="var(--tasty-icon-size-md)" /></span>
+      <div style={{ flex: "1 1 0", minWidth: "var(--tasty-plugins-confirm-text-min-width)", display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
         <span style={{ fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{hpReused("plugins.uninstall_confirm_title", lang, p.name)}</span>
         <span style={MUTED}>{hpReused("plugins.uninstall_note", lang)}</span>
         {job.step === "confirm" ? <NeedsConfirm lang={lang} /> : <JobStatus job={job} lang={lang} />}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { missingCellRows, pageLib } from "./contrast-page.mjs";
+import { elementOrders, missingCellRows, pageLib } from "./contrast-page.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
 import { FOCUS_FRAMES, FOCUS_PAGES, belowRecord, chromeFailures, emptySiteTally, measureRest, mismatchRecord, printChromeFailures, reportChrome, summarize, walkFocus } from "./contrast-site.mjs";
 
@@ -59,6 +59,69 @@ test("two cells can cover different parts of one contract key", () => {
 test("an unlocated result is not also reported as a missing cell", () => {
   const measured = measurementResults(selectParts(rows, ["window button"]), "unlocated");
   assert.deepEqual(missingCellRows(rows, measured), ["Title bar|rest|crust|title", "Title bar|rest|crust|button"]);
+});
+
+// A tab's context whose snapshot holds no element. The stand-in tabs do not run setPaint(), so ancestors alone are read.
+const noPaint = () => ({ newCDPSession: async () => ({ send: async () => ({ documents: [{ nodes: { nodeType: [], nodeName: [], parentIndex: [] }, layout: { nodeIndex: [], paintOrders: [] } }], strings: [] }), detach: async () => {} }) });
+
+test("compose: a partial layer that surely fills its area takes that area from the grounds under it", () => {
+  const { compose, hex } = pageLib();
+  const rect = (left, right) => [{ left, right, top: 0, bottom: 20 }];
+  const fill = (color, area, fills = true) => ({ colors: [[color, color, color, 1]], bare: true, fills, area });
+  const read = (...layers) => compose(layers).grounds.map(hex).sort();
+  // Top first. White is also the ground that lies anywhere, so it always stays.
+  assert.deepEqual(read(fill(255, rect(0, 30)), fill(0, rect(0, 30))), ["#ffffff"]);
+  assert.deepEqual(read(fill(255, rect(0, 20)), fill(0, rect(0, 30))), ["#000000", "#ffffff"]);
+  assert.deepEqual(read(fill(255, rect(10, 20)), fill(0, rect(0, 30))), ["#000000", "#ffffff"]);
+  assert.deepEqual(read(fill(255, rect(15, 30)), fill(255, rect(0, 15)), fill(0, rect(0, 30))), ["#ffffff"]);
+  // What rounding leaves at an edge is no ground.
+  assert.deepEqual(read(fill(255, rect(0, 29.7)), fill(0, rect(0, 30))), ["#ffffff"]);
+  assert.deepEqual(read(fill(255, rect(0, 30)), { colors: [[0, 0, 0, 1]], bare: false }), ["#000000", "#ffffff"]);
+  assert.deepEqual(read(fill(255, rect(0, 30), false), fill(0, rect(0, 30))), ["#000000", "#ffffff"]);
+  // An L is left: 3px deep under the cut and 6px deep beside it, where 3.5px is no ground.
+  const slack = (left, right, top, bottom) => [{ left, right, top, bottom, slack: [0, 3] }];
+  assert.deepEqual(read(fill(255, slack(0, 20, 4, 10)), fill(0, slack(0, 40, 7, 13))), ["#000000", "#ffffff"]);
+  assert.deepEqual(read(fill(255, slack(0, 40, 4, 10)), fill(0, slack(0, 40, 7, 13))), ["#ffffff"]);
+});
+
+test("compose: fills of one color that touch are one area, and what is left of it is measured whole", () => {
+  const { compose, hex } = pageLib();
+  const fill = (color, top, bottom, left = 0, right = 40) => ({ colors: [[color, color, color, 1]], bare: true, fills: true, area: [{ left, right, top, bottom, slack: [0, 3] }] });
+  const read = (...layers) => compose(layers).grounds.map(hex).sort();
+  // Two black fills meet at 12, and the white ones over them leave a band across that edge. A ground is deeper than 3.5px.
+  const band = (top, bottom) => read(fill(255, bottom, 24), fill(255, 0, top), fill(0, 12, 22), fill(0, 2, 12));
+  assert.deepEqual(band(9, 15), ["#000000", "#ffffff"]);
+  assert.deepEqual(band(10, 14), ["#000000", "#ffffff"]);
+  assert.deepEqual(band(11, 13), ["#ffffff"]);
+  // The same bands with each white fill painted right after a black one: the order of the fills does not change them.
+  assert.deepEqual(read(fill(255, 15, 24), fill(0, 12, 22), fill(255, 0, 9), fill(0, 2, 12)), ["#000000", "#ffffff"]);
+  assert.deepEqual(read(fill(255, 13, 24), fill(0, 12, 22), fill(255, 0, 11), fill(0, 2, 12)), ["#ffffff"]);
+  // Of two widths they stay apart, and 3px of each is no ground.
+  assert.deepEqual(read(fill(255, 15, 24), fill(255, 0, 9), fill(0, 12, 22, 0, 30), fill(0, 2, 12)), ["#ffffff"]);
+});
+
+test("compose: what a layer leaves of a ground and what it makes of it are one area where they are one color", () => {
+  const { compose, hex } = pageLib();
+  const fill = (color, top, bottom) => ({ colors: [color], bare: true, fills: true, area: [{ left: 0, right: 40, top, bottom, slack: [0, 3] }] });
+  const read = (...layers) => compose(layers).grounds.map(hex).sort();
+  const black = [0, 0, 0, 1], white = [255, 255, 255, 1];
+  // The black fill keeps 3px below the layer over it and 3px under it, where a ground is deeper than 3.5px. Half black
+  // leaves both black, a band of 6px. Half red makes another color of one, and neither is deep enough alone.
+  assert.deepEqual(read(fill([0, 0, 0, 0.5], 0, 10), fill(black, 7, 13)), ["#000000", "#808080", "#ffffff"]);
+  assert.deepEqual(read(fill([255, 0, 0, 0.5], 0, 10), fill(black, 7, 13)), ["#ff8080", "#ffffff"]);
+  // An opaque fill of the same color takes in the 3px it leaves, so 4px are left under the white one.
+  assert.deepEqual(read(fill(white, 0, 9), fill(black, 0, 10), fill(black, 7, 13)), ["#000000", "#ffffff"]);
+});
+
+test("elementOrders leaves out generated boxes, shadow trees and template content, and gives -1 without a layout node", () => {
+  // #document, HTML, ::before with a child, DIV, a B in its shadow root, TEMPLATE, its content with P, text, SPAN.
+  const strings = ["#document", "HTML", "::before", "I", "DIV", "#document-fragment", "B", "TEMPLATE", "P", "#text", "SPAN"];
+  const nodes = {
+    nodeType: [9, 1, 1, 1, 1, 1, 1, 11, 1, 3, 1], nodeName: [0, 1, 2, 3, 4, 6, 7, 5, 8, 9, 10],
+    parentIndex: [-1, 0, 1, 2, 1, 4, 1, 6, 7, 4, 4], pseudoType: { index: [2], value: [2] }, shadowRootType: { index: [5], value: [2] },
+  };
+  const layout = { nodeIndex: [0, 1, 2, 4, 5, 9, 10], paintOrders: [0, 1, 1, 3, 3, 3, 5] };
+  assert.deepEqual(elementOrders({ documents: [{ nodes, layout }], strings }), { names: ["HTML", "DIV", "TEMPLATE", "SPAN"], orders: [1, 3, -1, 5] });
 });
 
 function themedElement(theme, parent = null) {
@@ -516,7 +579,7 @@ test("measureRest: a row missing the token on one paint and the grade on another
   const noScan = { text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {} };
   globalThis.window = { __contrast: { measureRows: lib.measureRows, scan: () => noScan } };
   // The tab runs the page function here, against the stand-in DOM. Settling and installing the library do nothing.
-  const tab = { evaluate: async (fn, a) => (a && a.rows ? fn(a) : undefined), addScriptTag: async () => {} };
+  const tab = { evaluate: async (fn, a) => (a && a.rows ? fn(a) : undefined), addScriptTag: async () => {}, context: noPaint };
   const row = { id: "header-icon", kind: "glyph", selector: ".icon-btn", token: "ink", grade: 3, state: "rest" };
   const rules = { rows: [row], family: new Set(), tokens: { ink: { mocha: "#e0e0e0" } }, noGrade: () => [], exemptIds: [], grades: {} };
   const t = emptySiteTally(rules);
@@ -1093,7 +1156,7 @@ test("records: below and wrong ink records leave out otherRow, which only decide
   const measured = [{ id: "header-icon", found: [".icon-btn"], measured: 2, inkHits: 0, results: [result("a", true), result("b", false)] }];
   page([]);
   globalThis.window = { __contrast: { measureRows: () => measured, scan: () => noScan } };
-  const tab = { evaluate: async (fn, a) => (a && a.rows ? fn(a) : undefined), addScriptTag: async () => {} };
+  const tab = { evaluate: async (fn, a) => (a && a.rows ? fn(a) : undefined), addScriptTag: async () => {}, context: noPaint };
   const t = emptySiteTally(failRules);
   await measureRest(tab, t, failRules, "mocha", "guide/", "wide");
   delete globalThis.window;

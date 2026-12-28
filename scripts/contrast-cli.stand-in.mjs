@@ -21,11 +21,11 @@ const mode = () => process.env.CONTRAST_CLI_STAND_IN;
 const GALLERY = {
   cells: 1, rows: [{ contract: "Stand-in", state: "rest", host: "base", part: "label", status: "ok" }], diagnostics: [],
   text: 1, svgs: 0, emptySvgs: 0, glyph: 0, inputs: 0, below: [], exemptUses: {}, badExempt: [], gradeNone: [],
-  picture: 0, paintServer: 0, marks: 0, marksJudged: 0, marksPicture: 0, hscroll: false,
+  picture: 0, paintServer: 0, marks: 0, marksJudged: 0, marksPicture: 0, sideUnder: 0, sideUnknown: 0, sidePartial: [], hscroll: false,
 };
 const REST = {
   rows: [],
-  scan: { text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {} },
+  scan: { text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, paintServer: 0, sideUnder: 0, sideUnknown: 0, below: [], picture: [], badExempt: [], exemptUses: {}, gradeNone: {} },
 };
 
 // The row finish-fail measures in place of the passing one.
@@ -41,6 +41,9 @@ function evaluate(fn) {
   return undefined;
 }
 
+// A DOMSnapshot of a page without elements.
+const NO_ELEMENTS = { documents: [{ nodes: { nodeType: [], nodeName: [], parentIndex: [] }, layout: { nodeIndex: [], paintOrders: [] } }], strings: [] };
+
 function page() {
   let closed = false;
   return {
@@ -51,6 +54,7 @@ function page() {
     waitForTimeout: async () => {},
     evaluate: async (fn) => evaluate(fn),
     addScriptTag: async () => {},
+    context: () => ({ newCDPSession: async () => ({ send: async () => NO_ELEMENTS, detach: async () => {} }) }),
     close: async () => { closed = true; },
   };
 }

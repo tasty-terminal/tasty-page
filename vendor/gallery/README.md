@@ -105,7 +105,7 @@ The rules are in `RULES.md` section 14. `measureGallery()` in [`scripts/contrast
 
 Exempt ids: `ansi-content`, `terminal-attributes`, `html-page`, `plugin-webview`, `third-party-plugin`, `image-content`, `capture-picture`, `code-highlight`, `brand`, `os-window-controls`, `dimmed`, `under-scrim`, `decorative-grid`. Opacity alone never exempts anything.
 
-The check walks ancestors for the ground, so a specimen paints its ground on an ancestor. A sibling laid over ink, as with a scrim, is not seen: mark what is under it `under-scrim`.
+The ground is what the ancestors paint, and what any other element, such as a sibling, paints under the ink. The browser's paint order tells under from over. What is laid over ink, as with a scrim, is not read as its ground: mark what is under it `under-scrim`. `RULES.md` section 14 has the rule (**Ground under the ink**).
 
 ### Files
 

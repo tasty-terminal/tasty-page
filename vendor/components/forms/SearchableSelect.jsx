@@ -223,10 +223,10 @@ export function SearchableSelect({
         aria-haspopup="listbox" aria-expanded={isOpen}
         onClick={() => (isOpen ? close(false) : openList())} onKeyDown={onTriggerKey}>
         <span className="tasty-sselect__value" data-empty={!selectedOpt} title={label}>{label}</span>
+        <span className="tasty-sselect__chevron" data-open={isOpen} data-disabled={disabled}>
+          <Icon name="chevronDown" size="var(--tasty-icon-size-sm)" />
+        </span>
       </button>
-      <span className="tasty-sselect__chevron" data-open={isOpen} data-disabled={disabled}>
-        <Icon name="chevronDown" size="var(--tasty-icon-size-sm)" />
-      </span>
       {isOpen && (
         <div className="tasty-sselect__menu" role="listbox">
           <label className="tasty-sselect__field" data-focus={focusSearch || undefined}>

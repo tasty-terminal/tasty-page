@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath } from "./lib/browser-test.mjs";
-import { installPageLib } from "./contrast-page.mjs";
+import { elementOrders, installPageLib, installPaint } from "./contrast-page.mjs";
 import { measureGallery } from "./contrast-gallery.mjs";
 import { emptySiteTally, measurePointer, measureRest, measureToc, recordAlts, recordReading, walkFocus } from "./contrast-site.mjs";
 
@@ -794,4 +794,392 @@ test("ringClip: a radius over half a side within the slack is taken at the size 
   const over = await clipOf(tab, "over"), half = await clipOf(tab, "half");
   assert.ok(over && !over.unknown && half && half.lost > 0, JSON.stringify([over, half]));
   assert.deepEqual([over.lost, over.band], [half.lost, half.band]);
+});
+
+// The ground under #t as scan reads it, against the pixels Chromium paints there with the text's own color made
+// transparent. read: every ground scan compares, lowest contrast first; painted: the colors at points of the text's place.
+const SIDE = "body { margin: 0; background: #ffffff; color: #000000; font: 16px/20px monospace } .box { position: relative; width: 200px; height: 60px } .fill { background: #204080 }";
+async function groundAt(tab) {
+  await installPaint(tab);
+  const read = await tab.evaluate(() => {
+    const out = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22, nonText: 22, display: 22, displayMinPx: 99, displayBoldMinPx: 99 } });
+    const mine = out.below.filter((r) => r.text === "target");
+    return { ground: mine[0]?.ground, count: mine.length, picture: out.picture.length, sideUnder: out.sideUnder, sideUnknown: out.sideUnknown };
+  });
+  return { ...read, painted: await paintedAt(tab) };
+}
+async function paintedAt(tab) {
+  const place = await tab.evaluate(() => {
+    const t = document.getElementById("t");
+    const [p] = window.__contrast.textPlace([...t.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()));
+    t.style.color = "transparent";
+    return p;
+  });
+  const y = (place.top + place.bottom) / 2;
+  return pixelsAt(tab, [[place.left + 2, y], [(place.left + place.right) / 2, y], [place.right - 2, y]]);
+}
+async function pixelsAt(tab, points) {
+  const png = (await tab.screenshot()).toString("base64");
+  return tab.evaluate(async ({ data, points }) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    return points.map(([x, y]) => window.__contrast.hex([...ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data]));
+  }, { data: png, points });
+}
+
+// Chromium can round a translucent layer one step away from RULES.md's rounding, and a group of layers drawn through an
+// opacity, which it rounds once more, two steps (by).
+const close = (a, b, by = 1) => [1, 3, 5].every((i) => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) <= by);
+
+const UNDER = [
+  ["an opaque absolute sibling before the text's own box", `<div class="box"><div class="fill" style="position: absolute; inset: 0"></div><span id="t" style="position: relative">target</span></div>`],
+  ["an inert sibling that takes no pointer", `<div class="box"><div inert class="fill" style="position: absolute; inset: 0; pointer-events: none"></div><span id="t" style="position: relative">target</span></div>`],
+  ["a block sibling after the text, pulled up over it", `<div id="t">target</div><div class="fill" style="margin-top: -20px; height: 20px"></div>`],
+  ["a float", `<div class="fill" style="float: left; width: 100px; height: 20px; margin-right: -100px"></div><div id="t">target</div>`],
+  ["a sibling with a negative z-index after the text", `<div class="box" style="z-index: 0"><span id="t">target</span><div class="fill" style="position: absolute; inset: 0; z-index: -1"></div></div>`],
+  ["a sibling with a negative z-index in no nearer stacking context, under the box around it", `<div style="position: relative; z-index: 0"><div class="box"><div style="background: #808080"><span id="t">target</span></div><div class="fill" style="position: absolute; inset: 0; z-index: -1"></div></div></div>`],
+  ["a sibling with a negative z-index in no stacking context, over the body's background on the canvas", `<div class="box"><span id="t">target</span><div class="fill" style="position: absolute; inset: 0; z-index: -1"></div></div>`],
+  ["a cousin in a lower stacking context", `<div class="box"><div style="position: absolute; inset: 0; z-index: 1"><div class="fill" style="height: 60px"></div></div><div style="position: absolute; inset: 0; z-index: 2"><p id="t" style="margin: 0">target</p></div></div>`],
+  ["a translucent sibling", `<div class="box"><div style="position: absolute; inset: 0; background: rgb(32 64 128 / 0.5)"></div><span id="t" style="position: relative">target</span></div>`],
+  ["a sibling under an opacity of its own", `<div class="box"><div class="fill" style="position: absolute; inset: 0; opacity: 0.5"></div><span id="t" style="position: relative">target</span></div>`],
+  ["two siblings, the later one on top", `<div class="box"><div class="fill" style="position: absolute; inset: 0"></div><div style="position: absolute; inset: 0; background: #c04020"></div><span id="t" style="position: relative">target</span></div>`],
+  ["an earlier flex item the text's item is pulled over", `<div style="display: flex"><div class="fill" style="width: 100px; height: 20px"></div><div id="t" style="margin-left: -100px">target</div></div>`],
+  ["a block in an overflow clip, with the text in the parent", `<div style="overflow: hidden"><div class="fill" style="height: 20px"></div></div><div id="t" style="margin-top: -20px">target</div>`],
+];
+const OVER = [
+  ["a scrim after the text", `<div class="box"><span id="t">target</span><div style="position: absolute; inset: 0; background: rgb(0 0 0 / 0.5)"></div></div>`],
+  ["a sibling with a positive z-index before the text", `<div class="box"><div class="fill" style="position: absolute; inset: 0; z-index: 1"></div><span id="t" style="position: relative">target</span></div>`],
+  ["an absolute sibling before text in normal flow", `<div class="box"><div class="fill" style="position: absolute; inset: 0"></div><span id="t">target</span></div>`],
+  ["text with a negative z-index under a block sibling", `<div style="position: relative; z-index: 0"><div id="t" style="position: relative; z-index: -1">target</div><div class="fill" style="margin-top: -20px; height: 20px"></div></div>`],
+  ["a later inline-block pulled over the text", `<div><span id="t">target</span><span class="fill" style="display: inline-block; width: 100px; height: 20px; margin-left: -100px"></span></div>`],
+];
+
+for (const [name, html] of UNDER) {
+  test(`scan reads what another element paints under the text: ${name}`, async (t) => {
+    const got = await groundAt(await fixture(t, `<style>${SIDE}</style>${html}`));
+    assert.deepEqual([got.count, got.sideUnknown], [1, 0], JSON.stringify(got));
+    assert.ok(got.painted.every((c) => close(c, got.ground)), JSON.stringify(got));
+    assert.ok(got.sideUnder === 1 || /negative z-index in no nearer/.test(name), JSON.stringify(got));
+    assert.notEqual(got.ground, "#ffffff");
+  });
+}
+
+for (const [name, html] of OVER) {
+  test(`scan leaves out what another element paints over the text: ${name}`, async (t) => {
+    const got = await groundAt(await fixture(t, `<style>${SIDE}</style>${html}`));
+    assert.deepEqual([got.count, got.ground, got.sideUnder, got.sideUnknown], [1, "#ffffff", 0, 0], JSON.stringify(got));
+    // The pixels are the cover's, so it does lie on the text and only the order leaves it out.
+    assert.ok(got.painted.every((c) => c !== "#ffffff"), JSON.stringify(got));
+  });
+}
+
+test("scan: a negative z-index in no stacking context lies under the body's own background when the root paints one too", async (t) => {
+  const got = await groundAt(await fixture(t, `<style>${SIDE} html { background: #808080 }</style><div class="box"><span id="t">target</span><div class="fill" style="position: absolute; inset: 0; z-index: -1"></div></div>`));
+  assert.deepEqual([got.count, got.ground, got.sideUnder, got.sideUnknown], [1, "#ffffff", 0, 0], JSON.stringify(got));
+  assert.deepEqual(got.painted, ["#ffffff", "#ffffff", "#ffffff"], JSON.stringify(got));
+});
+
+test("scan: an inline chip on the next line that meets only the space around the glyphs is not their ground", async (t) => {
+  const tab = await fixture(t, `<style>${SIDE} p { margin: 0; width: 120px; line-height: normal } code { background: #204080; padding: 3px 0; font: inherit }</style>
+    <p><span id="t">target</span><br><code>chip chip</code></p>`);
+  const meets = await tab.evaluate(() => {
+    const [p] = window.__contrast.textPlace(document.getElementById("t").firstChild);
+    return { depth: p.bottom - document.querySelector("code").getBoundingClientRect().top, spare: p.slack[1] };
+  });
+  // The chip does reach into the line's rectangle, by no more than its space without ink.
+  assert.ok(meets.depth > 0.5 && meets.depth <= meets.spare + 0.5, JSON.stringify(meets));
+  const got = await groundAt(tab);
+  assert.deepEqual([got.ground, got.sideUnder], ["#ffffff", 0], JSON.stringify(got));
+});
+
+test("scan: a sibling under part of the text adds its color and keeps the ground beside it", async (t) => {
+  const half = (color) => `<style>${SIDE} body { color: ${color} }</style><div class="box"><div class="fill" style="position: absolute; left: 0; top: 0; width: 25px; height: 60px"></div><span id="t" style="position: relative">target</span></div>`;
+  const dark = await groundAt(await fixture(t, half("#000000")));
+  const light = await groundAt(await fixture(t, half("#eeeeee")));
+  assert.deepEqual([dark.ground, light.ground], ["#204080", "#ffffff"], JSON.stringify([dark, light]));
+  assert.deepEqual([dark.painted[0], dark.painted[2]], ["#204080", "#ffffff"], JSON.stringify(dark));
+});
+
+test("scan: a painter scrolled out of its box is not under a text beside the box, and is not counted as unknown", async (t) => {
+  const got = await groundAt(await fixture(t, `<style>${SIDE}</style><div style="height: 40px; overflow: auto"><div style="height: 60px"></div><div class="fill" style="height: 20px"></div></div><div style="height: 20px"></div><div id="t" style="position: relative">target</div>`));
+  assert.deepEqual([got.ground, got.sideUnder, got.sideUnknown], ["#ffffff", 0, 0], JSON.stringify(got));
+});
+
+test("scan: text under a zoom has a place on screen, and a sibling under it is its ground", async (t) => {
+  const tab = await fixture(t, `<style>${SIDE}</style><div style="zoom: 1.25"><div class="box"><div class="fill" style="position: absolute; left: 0; top: 0; width: 80px; height: 24px"></div><span id="t" style="position: relative">target</span></div></div>`);
+  const place = await tab.evaluate(() => {
+    const node = document.getElementById("t").firstChild;
+    const [p] = window.__contrast.textPlace(node);
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const r = range.getBoundingClientRect();
+    return { height: p.bottom - p.top, width: p.right - p.left, whole: r.width, tall: r.height };
+  });
+  // The line is 20px of its own, so no more than 25 on screen.
+  assert.ok(Math.abs(place.width - place.whole) < 0.1 && Math.abs(place.height - Math.min(25, place.tall)) < 0.1, JSON.stringify(place));
+  const got = await groundAt(tab);
+  assert.deepEqual([got.ground, got.painted], ["#204080", ["#204080", "#204080", "#204080"]], JSON.stringify(got));
+});
+
+test("elementOrders lists the elements of querySelectorAll in its order", async (t) => {
+  const tab = await fixture(t, `<!-- c --><style>#a::before { content: "q" } li::marker { content: "z" }</style><div id="a">a<i>i</i></div>
+    <template><p>in</p></template><select><option>1</option></select><input placeholder="x"><textarea>t</textarea><video controls></video>
+    <details open><summary>s</summary>body</details><details><summary>s</summary><b>shut</b></details><iframe srcdoc="<p>q</p>"></iframe><li>l</li>
+    <div id="none" style="display: contents"><u>u</u></div><svg><path d="M0 0h5v5z"/></svg><div id="host"></div>`);
+  await tab.evaluate(() => { document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = "<em>shadow</em>"; });
+  const session = await tab.context().newCDPSession(tab);
+  const { names, orders } = elementOrders(await session.send("DOMSnapshot.captureSnapshot", { computedStyles: [], includePaintOrder: true }));
+  const page = await tab.evaluate(() => { const all = [...document.querySelectorAll("*")]; return { names: all.map((e) => e.nodeName), none: all.findIndex((e) => e.id === "none"), a: all.findIndex((e) => e.id === "a") }; });
+  assert.deepEqual(names, page.names);
+  assert.equal(orders[page.none], -1);
+  assert.ok(orders[page.a] >= 0);
+});
+
+test("a paint snapshot of another page is refused, and a stale one fails the scan", async (t) => {
+  const tab = await fixture(t, `<p>one</p>`);
+  const message = (fn) => tab.evaluate((source) => { try { (0, eval)(source)(); return null; } catch (e) { return e.message; } }, String(fn));
+  assert.match(await message(() => window.__contrast.setPaint({ names: ["HTML"], orders: [0] })), /does not match/);
+  await installPaint(tab);
+  await tab.evaluate(() => document.body.append(document.createElement("p")));
+  assert.match(await message(() => window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22 } })), /stale/);
+});
+
+const CHEVRON = `<style>${SIDE} .select { position: relative; display: inline-flex } select { appearance: none; width: 120px; height: 28px; border: 0; background: #204080; color: #ffffff }
+  .chevron { position: absolute; right: 8px; top: 8px; width: 12px; height: 12px } svg { display: block }</style>
+  <main data-gallery-page><span class="select"><select><option>one</option></select><span class="chevron"><svg width="12" height="12"><path d="M1 3l5 5 5-5" fill="none" stroke="#304878" stroke-width="2"/></svg></span></span></main>`;
+
+test("measureGallery reads a chevron over a sibling select on the select's fill", async (t) => {
+  const tab = await fixture(t, CHEVRON);
+  const args = { rows: [], tokens: {}, grades: {}, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" };
+  const glyphs = (m) => m.below.filter((b) => b.kind === "glyph").map((b) => b.ground);
+  // Without a snapshot the chevron is read on the page's white, where it passes.
+  assert.deepEqual(glyphs(await tab.evaluate(measureGallery, args)), []);
+  await installPaint(tab);
+  const m = await tab.evaluate(measureGallery, args);
+  assert.deepEqual([glyphs(m), m.sideUnder], [["#204080"], 1], JSON.stringify(m));
+});
+
+test("measureGallery reads two translucent fills that lie on each other under part of a text together", async (t) => {
+  const fill = `<div style="position: absolute; left: 0; top: 0; width: 25px; height: 60px; background: rgb(0 0 0 / 0.5)"></div>`;
+  const tab = await fixture(t, `<style>${SIDE}</style><main data-gallery-page><div class="box">${fill}${fill}<span id="t" style="position: relative">target</span></div></main>`);
+  await installPaint(tab);
+  const m = await tab.evaluate(measureGallery, { rows: [], tokens: {}, grades: {}, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" });
+  // One fill alone leaves the black text above 4.5.
+  assert.deepEqual(m.below.map((b) => [b.text, b.grade]), [["target", 4.5]], JSON.stringify(m));
+  const painted = await paintedAt(tab);
+  assert.ok(close(m.below[0].ground, "#404040") && close(painted[0], m.below[0].ground), JSON.stringify([m.below, painted]));
+  assert.equal(painted[2], "#ffffff");
+});
+
+// Two fills of other elements under one black text, [left, width, background, top, height] each, half black and as high as the box unless given: the
+// grounds scan and measureGallery read at the text grade, the lowest one scan reads, the grounds a contract row lists, and the pixels at the given
+// x, in the middle of the text or at the y of an [x, y].
+async function twoFills(t, fills, xs) {
+  const box = (attrs) => `<div class="box" ${attrs}>${fills.map(([left, width, background = "rgb(0 0 0 / 0.5)", top = 0, height = 60]) => `<div style="position: absolute; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px; background: ${background}"></div>`).join("")}<span id="t" data-part="label" style="position: relative">target</span></div>`;
+  const args = { rows: [{ component: "Demo", state: "rest", host: "base", part: "label", token: "ink", role: "text" }], tokens: { ink: { mocha: "#000000" } }, grades: { text: { grade: 4.5, kind: "text" } }, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" };
+  const gallery = async (attrs) => {
+    const tab = await fixture(t, `<style>${SIDE}</style><main data-gallery-page>${box(attrs)}</main>`);
+    await installPaint(tab);
+    return tab.evaluate(measureGallery, args);
+  };
+  const tab = await fixture(t, `<style>${SIDE}</style>${box("")}`);
+  const lowest = (await groundAt(tab)).ground;
+  const y = await tab.evaluate(() => { const r = document.getElementById("t").getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+  const pixels = await pixelsAt(tab, xs.map((x) => (Array.isArray(x) ? x : [x, y])));
+  const scanned = await tab.evaluate(() => {
+    document.getElementById("t").style.color = "";
+    return window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 4.5, nonText: 3, display: 3, displayMinPx: 99, displayBoldMinPx: 99 } }).below.map((b) => b.ground);
+  });
+  const free = await gallery(""), row = await gallery(`data-contract="Demo" data-state="rest" data-host="base"`);
+  return { scan: scanned, gallery: free.below.map((b) => b.ground), sideUnder: free.sideUnder, lowest, listed: row.sidePartial.map((p) => p.partial).flat().sort(), pixels };
+}
+
+test("scan and measureGallery do not composite two partial fills that do not lie on each other", async (t) => {
+  for (const right of [30, 25]) {
+    const got = await twoFills(t, [[0, 25], [right, 40]], [12, 45]);
+    assert.deepEqual([got.scan, got.gallery, got.sideUnder], [[], [], 1], JSON.stringify(got));
+    assert.equal(got.listed.length, 1, JSON.stringify(got));
+    for (const c of [got.lowest, ...got.listed, ...got.pixels]) assert.ok(close(c, "#808080"), JSON.stringify(got));
+  }
+});
+
+test("scan and measureGallery composite two partial fills where they lie on each other", async (t) => {
+  const got = await twoFills(t, [[0, 30], [20, 30]], [10, 25, 40, 55]);
+  assert.deepEqual([got.scan.length, got.gallery.length, got.listed.length], [1, 1, 2], JSON.stringify(got));
+  for (const c of [got.scan[0], got.gallery[0], got.lowest, got.listed[0], got.pixels[1]]) assert.ok(close(c, "#404040"), JSON.stringify(got));
+  for (const c of [got.listed[1], got.pixels[0], got.pixels[2]]) assert.ok(close(c, "#808080"), JSON.stringify(got));
+  assert.equal(got.pixels[3], "#ffffff");
+});
+
+test("scan and measureGallery leave out a partial fill that another one covers", async (t) => {
+  const got = await twoFills(t, [[0, 25, "#000000"], [0, 25, "#ffffff"]], [12, 45]);
+  assert.deepEqual([got.scan, got.gallery, got.lowest], [[], [], "#ffffff"], JSON.stringify(got));
+  assert.ok(!got.listed.includes("#000000"), JSON.stringify(got));
+  assert.deepEqual(got.pixels, ["#ffffff", "#ffffff"]);
+});
+
+test("scan and measureGallery keep what a fill leaves uncovered of the partial fill below it", async (t) => {
+  const got = await twoFills(t, [[0, 40, "#000000"], [0, 20, "#ffffff"]], [10, 30, 50]);
+  assert.deepEqual([got.scan, got.gallery, got.lowest], [["#000000"], ["#000000"], "#000000"], JSON.stringify(got));
+  assert.ok(got.listed.includes("#000000"), JSON.stringify(got));
+  assert.deepEqual(got.pixels, ["#ffffff", "#000000", "#ffffff"]);
+});
+
+test("scan and measureGallery keep a part left uncovered beside a fill that is deep enough only at its full height", async (t) => {
+  const place = await (await fixture(t, `<style>${SIDE}</style><div class="box"><span id="t">target</span></div>`)).evaluate(() => window.__contrast.textPlace(document.getElementById("t").firstChild)[0]);
+  // A fill counts when it reaches in by more than this. The black one is just deeper, and the white one splits its height in two that are not.
+  const limit = 0.5 + place.slack[1], height = Math.floor(limit) + 1, upper = Math.floor(height / 2), top = Math.floor(place.bottom) - height;
+  assert.ok(upper >= 1 && height > limit && height - upper <= limit, JSON.stringify(place));
+  const rows = Array.from({ length: height }, (_, i) => [30, top + i]);
+  const got = await twoFills(t, [[0, 40, "#000000", top, height], [0, 20, "#ffffff", 0, top + upper]], [[10, top], [10, top + height - 1], [50, top], ...rows]);
+  assert.deepEqual(got.pixels, ["#ffffff", "#000000", "#ffffff", ...rows.map(() => "#000000")], JSON.stringify(got));
+  assert.deepEqual([got.scan, got.gallery, got.lowest], [["#000000"], ["#000000"], "#000000"], JSON.stringify(got));
+});
+
+test("scan and measureGallery keep a band left uncovered across the edge where two fills of one color touch", async (t) => {
+  const place = await (await fixture(t, `<style>${SIDE}</style><div class="box"><span id="t">target</span></div>`)).evaluate(() => window.__contrast.textPlace(document.getElementById("t").firstChild)[0]);
+  // The band in the middle of the text is just deeper than a ground has to be, and what is left of each black fill is not.
+  const limit = 0.5 + place.slack[1], height = Math.floor(limit) + 1, edge = Math.round((place.top + place.bottom) / 2), top = edge - Math.floor(height / 2), bottom = top + height;
+  assert.ok(top < edge && height > limit && edge - top <= limit && bottom - edge <= limit && top > place.top && bottom < place.bottom, JSON.stringify(place));
+  const rows = Array.from({ length: height }, (_, i) => [30, top + i]);
+  const got = await twoFills(t, [[0, 200, "#000000", 0, edge], [0, 200, "#000000", edge, 60 - edge], [0, 200, "#ffffff", 0, top], [0, 200, "#ffffff", bottom, 60 - bottom]], [[30, top - 1], [30, bottom], [30, (top + bottom) / 2], ...rows]);
+  assert.deepEqual(got.pixels, ["#ffffff", "#ffffff", "#000000", ...rows.map(() => "#000000")], JSON.stringify(got));
+  assert.deepEqual([got.scan, got.gallery, got.lowest], [["#000000"], ["#000000"], "#000000"], JSON.stringify(got));
+});
+
+test("scan and measureGallery keep a band left uncovered across the edge where two fills of one color touch, each cut before the next is painted", async (t) => {
+  const place = await (await fixture(t, `<style>${SIDE}</style><div class="box"><span id="t">target</span></div>`)).evaluate(() => window.__contrast.textPlace(document.getElementById("t").firstChild)[0]);
+  // The band in the middle of the text is just deeper than a ground has to be, and what is left of each black fill is not.
+  const limit = 0.5 + place.slack[1], height = Math.floor(limit) + 1, edge = Math.round((place.top + place.bottom) / 2), top = edge - Math.floor(height / 2), bottom = top + height;
+  assert.ok(top < edge && height > limit && edge - top <= limit && bottom - edge <= limit && top > place.top && bottom < place.bottom, JSON.stringify(place));
+  const rows = Array.from({ length: height }, (_, i) => [30, top + i]);
+  const got = await twoFills(t, [[0, 200, "#000000", 0, edge], [0, 200, "#ffffff", 0, top], [0, 200, "#000000", edge, 60 - edge], [0, 200, "#ffffff", bottom, 60 - bottom]], [[30, top - 1], [30, bottom], [30, (top + bottom) / 2], ...rows]);
+  assert.deepEqual(got.pixels, ["#ffffff", "#ffffff", "#000000", ...rows.map(() => "#000000")], JSON.stringify(got));
+  assert.deepEqual([got.scan, got.gallery, got.lowest], [["#000000"], ["#000000"], "#000000"], JSON.stringify(got));
+});
+
+test("scan and measureGallery keep a band of one color that a translucent fill covers in part", async (t) => {
+  const place = await (await fixture(t, `<style>${SIDE}</style><div class="box"><span id="t">target</span></div>`)).evaluate(() => window.__contrast.textPlace(document.getElementById("t").firstChild)[0]);
+  // The black band is just deeper than a ground has to be. Half black over its upper part leaves it black, and neither part is deep enough alone.
+  const limit = 0.5 + place.slack[1], height = Math.floor(limit) + 1, upper = Math.floor(height / 2), top = Math.round((place.top + place.bottom - height) / 2);
+  assert.ok(upper >= 1 && height > limit && height - upper <= limit && top > place.top && top + height < place.bottom, JSON.stringify(place));
+  const rows = Array.from({ length: height }, (_, i) => [30, top + i]);
+  const got = await twoFills(t, [[0, 200, "#000000", top, height], [0, 200, "rgb(0 0 0 / 0.5)", 0, top + upper]], [[30, top - 1], [30, top + height], ...rows]);
+  assert.ok(close(got.pixels[0], "#808080"), JSON.stringify(got));
+  assert.deepEqual(got.pixels.slice(1), ["#ffffff", ...rows.map(() => "#000000")], JSON.stringify(got));
+  assert.deepEqual([got.scan, got.gallery, got.lowest], [["#000000"], ["#000000"], "#000000"], JSON.stringify(got));
+});
+
+test("scan and measureGallery read a translucent fill over a partial one of its size only as the two together", async (t) => {
+  const got = await twoFills(t, [[0, 25, "#000000"], [0, 25, "rgb(255 255 255 / 0.5)"]], [12, 45]);
+  for (const c of [got.lowest, ...got.listed, got.pixels[0]]) assert.ok(close(c, "#808080"), JSON.stringify(got));
+  assert.deepEqual([got.listed.length, got.pixels[1]], [1, "#ffffff"], JSON.stringify(got));
+});
+
+// What an element under one opacity and its descendants paint goes through that opacity once.
+const layer = (style, inner = "") => `<div style="position: absolute; ${style}">${inner}</div>`;
+for (const [name, html, ground] of [
+  ["a sibling and its child", layer("inset: 0; opacity: 0.5; background: #000000", layer("inset: 0; background: #000000")), "#808080"],
+  ["a sibling and its translucent child", layer("inset: 0; opacity: 0.5; background: #000000", layer("inset: 0; background: rgb(255 255 255 / 0.5)")), "#c0c0c0"],
+  ["a group in a group", layer("inset: 0; opacity: 0.5; background: #000000", layer("inset: 0; opacity: 0.5; background: #ffffff", layer("inset: 0; background: #ffffff"))), "#c0c0c0"],
+]) {
+  test(`scan and measureGallery apply an opacity once to all that is painted inside it: ${name}`, async (t) => {
+    const box = (color) => `<div class="box">${html}<span id="t" style="position: relative; color: ${color}">target</span></div>`;
+    const got = await groundAt(await fixture(t, `<style>${SIDE}</style>${box("#000000")}`));
+    assert.deepEqual([got.count, got.picture, got.sideUnknown], [1, 0, 0], JSON.stringify(got));
+    assert.ok(close(got.ground, ground) && got.painted.every((c) => close(c, got.ground, 2)), JSON.stringify(got));
+    // An ink that is below 4.5 on the ground, so the gallery lists it.
+    const tab = await fixture(t, `<style>${SIDE}</style><main data-gallery-page>${box("#606060")}</main>`);
+    await installPaint(tab);
+    const m = await tab.evaluate(measureGallery, { rows: [], tokens: {}, grades: {}, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" });
+    assert.deepEqual([m.below.length, m.picture], [1, 0], JSON.stringify(m));
+    assert.ok(close(m.below[0].ground, ground), JSON.stringify(m.below));
+  });
+}
+
+test("scan and measureGallery report fills under one opacity that cannot be put together exactly as a picture", async (t) => {
+  const html = `<div class="box">${layer("inset: 0; opacity: 0.5", layer("left: 0; top: 0; width: 30px; height: 60px; background: #000000") + layer("left: 20px; top: 0; width: 30px; height: 60px; background: #000000"))}<span id="t" style="position: relative">target</span></div>`;
+  const got = await groundAt(await fixture(t, `<style>${SIDE}</style>${html}`));
+  assert.deepEqual([got.picture, got.count], [1, 0], JSON.stringify(got));
+  const tab = await fixture(t, `<style>${SIDE}</style><main data-gallery-page>${html}</main>`);
+  await installPaint(tab);
+  const m = await tab.evaluate(measureGallery, { rows: [], tokens: {}, grades: {}, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" });
+  assert.deepEqual([m.picture, m.below], [1, []], JSON.stringify(m));
+});
+
+test("scan reads fills side by side under one opacity each on its own", async (t) => {
+  const html = `<div class="box">${layer("inset: 0; opacity: 0.5", layer("left: 0; top: 0; width: 25px; height: 60px; background: #000000") + layer("left: 25px; top: 0; width: 40px; height: 60px; background: #000000"))}<span id="t" style="position: relative">target</span></div>`;
+  const got = await groundAt(await fixture(t, `<style>${SIDE}</style>${html}`));
+  assert.deepEqual([got.picture, got.count], [0, 1], JSON.stringify(got));
+  assert.ok(close(got.ground, "#808080") && got.painted.every((c) => close(c, got.ground, 2)), JSON.stringify(got));
+});
+
+// A line along one axis has a client rectangle with no height or no width, and still paints its stroke.
+for (const [name, line, axis, beside, edge] of [
+  ["horizontal", `x1="10" y1="15" x2="90" y2="15"`, "height", "left: 0; top: 40px; width: 200px; height: 20px", "left: 0; top: 31px; width: 200px; height: 29px"],
+  ["vertical", `x1="50" y1="5" x2="50" y2="25"`, "width", "left: 110px; top: 0; width: 90px; height: 60px", "left: 101px; top: 0; width: 99px; height: 60px"],
+]) {
+  test(`scan and measureGallery read a ${name} line on the sibling its stroke lies on`, async (t) => {
+    // The viewBox draws the stroke 4px wide on screen.
+    const read = async (fill) => {
+      const html = `<div class="box"><div class="fill" style="position: absolute; ${fill}"></div><svg viewBox="0 0 100 30" width="200" height="60" style="position: absolute; left: 0; top: 0"><line ${line} stroke="#000000" stroke-width="2"/></svg></div>`;
+      const tab = await fixture(t, `<style>${SIDE}</style>${html}`);
+      await installPaint(tab);
+      const { size, at, ...got } = await tab.evaluate((axis) => {
+        const el = document.querySelector("line"), r = el.getBoundingClientRect();
+        const out = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22, nonText: 22, display: 22 } });
+        el.style.stroke = "transparent";
+        return { size: r[axis], at: [(r.left + r.right) / 2, (r.top + r.bottom) / 2], ground: out.below.map((b) => b.ground), sideUnder: out.sideUnder, sideUnknown: out.sideUnknown };
+      }, axis);
+      assert.equal(size, 0);
+      // The last pixel of the stroke, toward the fill at its edge.
+      const last = axis === "height" ? [at[0], at[1] + 1.5] : [at[0] + 1.5, at[1]];
+      const page = await fixture(t, `<style>${SIDE}</style><main data-gallery-page>${html}</main>`);
+      await installPaint(page);
+      const m = await page.evaluate(measureGallery, { rows: [], tokens: {}, grades: {}, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" });
+      return { ...got, gallery: m.below.map((b) => [b.kind, b.ground]), gallerySide: m.sideUnder, pixels: await pixelsAt(tab, [at, last]) };
+    };
+    const on = { ground: ["#204080"], sideUnder: 1, sideUnknown: 0, gallery: [["glyph", "#204080"]], gallerySide: 1 };
+    assert.deepEqual(await read("inset: 0"), { ...on, pixels: ["#204080", "#204080"] });
+    assert.deepEqual(await read(edge), { ...on, pixels: ["#ffffff", "#204080"] });
+    assert.deepEqual(await read(beside), { ground: ["#ffffff"], sideUnder: 0, sideUnknown: 0, gallery: [], gallerySide: 0, pixels: ["#ffffff", "#ffffff"] });
+  });
+}
+
+test("scan: a shape that is only a ring stands on what its stroke crosses, not on what is inside it", async (t) => {
+  const ring = (left) => `<style>${SIDE}</style><div class="box"><div class="fill" style="position: absolute; left: ${left}px; top: 24px; width: 10px; height: 10px"></div>
+    <svg style="position: absolute; left: 0; top: 0" width="200" height="60"><rect x="1" y="1" width="198" height="58" fill="none" stroke="#000000" stroke-width="2"/></svg></div>`;
+  const read = async (left) => {
+    const tab = await fixture(t, ring(left));
+    await installPaint(tab);
+    return tab.evaluate(() => {
+      const out = window.__contrast.scan(document.body, { exemptIds: [], noGradeInks: [], grades: { text: 22, nonText: 22, display: 22 } });
+      return [out.below.map((b) => b.ground), out.sideUnder];
+    });
+  };
+  assert.deepEqual(await read(95), [["#ffffff"], 0]);
+  assert.deepEqual(await read(-5), [["#204080"], 1]);
+});
+
+test("measureGallery reads a contract part on the sibling under it, and lists one that covers part of it", async (t) => {
+  const cell = (width) => `<style>${SIDE}</style><main data-gallery-page><div class="box" data-contract="Demo" data-state="rest" data-host="base">
+    <div class="fill" style="position: absolute; left: 0; top: 0; width: ${width}; height: 60px"></div><span data-part="label" style="position: relative; color: #ffffff">target</span></div></main>`;
+  const args = { rows: [{ component: "Demo", state: "rest", host: "base", part: "label", token: "ink", role: "text" }], tokens: { ink: { mocha: "#ffffff" } }, grades: { text: { grade: 4.5, kind: "text" } }, partMap: {}, exemptIds: [], noGradeTokens: [], theme: "mocha" };
+  const read = async (width) => {
+    const tab = await fixture(t, cell(width));
+    await installPaint(tab);
+    return tab.evaluate(measureGallery, args);
+  };
+  const whole = await read("200px"), part = await read("20px");
+  assert.deepEqual([whole.rows[0].ground, whole.rows[0].status, whole.sidePartial.length], ["#204080", "ok", 0], JSON.stringify(whole));
+  assert.deepEqual([part.rows[0].ground, part.sidePartial.map((p) => p.partial)], ["#ffffff", [["#204080"]]], JSON.stringify(part));
+});
+
+test("measureRest takes the snapshot itself and reads a sibling's fill", async (t) => {
+  const tab = await fixture(t, `<style>${SIDE}</style><div class="box"><div class="fill" style="position: absolute; inset: 0"></div><p id="t" style="position: relative; margin: 0; color: #304878">target</p></div>`);
+  const rules = { rows: [], family: new Set(), tokens: {}, exemptIds: [], noGrade: () => [], grades: { text: 4.5, nonText: 3, display: 3, displayMinPx: 24, displayBoldMinPx: 18.66 } };
+  const tally = emptySiteTally(rules);
+  await measureRest(tab, tally, rules, "mocha", "", "wide");
+  assert.deepEqual([tally.below.map((b) => b.ground), tally.sideUnder], [["#204080"], 1]);
 });

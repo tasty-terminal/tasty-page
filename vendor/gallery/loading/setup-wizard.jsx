@@ -51,7 +51,10 @@ function FrameSpec() {
           <Row><Win step="language" /></Row>
         </View>
         <View name="setup-boot-themes" label="First run · Mocha and Latte" wide>
-          <ThemePair render={(t) => <BootWindow theme={t}><SetupWizard host="boot" step="keybindings" /></BootWindow>} />
+          <Row>
+            <Frame label="Mocha"><Boot hostTheme="mocha" step="keybindings" /></Frame>
+            <Frame label="Latte"><Boot hostTheme="latte" step="keybindings" /></Frame>
+          </Row>
         </View>
         <View name="setup-boot-large" label="First run in a larger window — the panel keeps its size and stays centered" wide>
           <Row><BootWindow w={960} h={600}><SetupWizard host="boot" step="appearance" /></BootWindow></Row>

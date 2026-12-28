@@ -38,6 +38,11 @@ export function pageLib() {
     return null;
   };
   const over = (t, u) => [0, 1, 2].map((i) => Math.floor(t[i] * t[3] + u[i] * (1 - t[3]) + 0.5)).concat(1);
+  // Source-over that keeps the alpha and does not round, for what is put together before it lies on a ground.
+  const blend = (t, u) => {
+    const a = t[3] + u[3] * (1 - t[3]);
+    return a > 0 ? [0, 1, 2].map((i) => (t[i] * t[3] + u[i] * u[3] * (1 - t[3])) / a).concat(a) : [0, 0, 0, 0];
+  };
   const lum = (c) => {
     const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
     return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
@@ -353,15 +358,24 @@ export function pageLib() {
     return t[0] === "repeat-x" ? ["repeat", "no-repeat"] : t[0] === "repeat-y" ? ["no-repeat", "repeat"] : [t[0], t[0]];
   };
   // The screen scale of e along x and y: the product of the scales its own transform and its ancestors' put on it.
-  // null when one of them also turns, skews, mirrors or zooms it, or moves it in depth (a z translation, by transform or
+  // null when one of them also turns, skews, mirrors or (without zoomed) zooms it, or moves it in depth (a z translation, by transform or
   // by the translate property, which a perspective above draws larger or smaller), which a scale per axis does not
   // describe. A translation in the plane only moves it. A scale along z, and a transform about an origin off the plane
   // (transform-origin with a z), move it in depth too, so they are not known either.
-  const scaleOf = (e) => {
+  // zoomed: a zoom counts as a scale. Chromium gives every client rectangle in viewport pixels under a zoom too, and the
+  // computed lengths before it, so a place on screen takes the zoom of the element (zoomOf()). A ring is not checked
+  // against the paint there, so its readers leave zoomed out.
+  const zoomOf = (e) => e.currentCSSZoom ?? 1;
+  const scaleOf = (e, zoomed = false) => {
     let sx = 1, sy = 1;
+    if (zoomed) {
+      const z = zoomOf(e);
+      if (!(z > 0)) return null;
+      sx = sy = z;
+    }
     for (let a = e; a; a = a.parentElement) {
       const s = getComputedStyle(a);
-      if (s.zoom && s.zoom !== "1" && s.zoom !== "normal") return null;
+      if (s.zoom && s.zoom !== "1" && s.zoom !== "normal" && !(zoomed && a.currentCSSZoom)) return null;
       // A box-less element's transform does not reach its descendants.
       if (s.display === "contents") continue;
       if (s.rotate && s.rotate !== "none") return null;
@@ -403,7 +417,7 @@ export function pageLib() {
   const boxesOf = (e, which) => {
     const frags = [...e.getClientRects()];
     if (which === "border-box" || frags.length === 0) return frags;
-    const scale = scaleOf(e);
+    const scale = scaleOf(e, true);
     if (!scale) return null;
     const s = getComputedStyle(e);
     const inset = Object.fromEntries(SIDES.map((d, k) => [d, (parseFloat(s[`border${d}Width`]) + (which === "content-box" ? parseFloat(s[`padding${d}`]) : 0)) * scale[k % 2 === 0 ? 1 : 0]]));
@@ -441,8 +455,9 @@ export function pageLib() {
   // An inline element whose overflow does clip: an svg viewport or a replaced element. A non-replaced HTML inline's
   // overflow has no effect.
   const REPLACED = /^(img|video|canvas|iframe|embed|object|audio|input|textarea|select)$/i;
-  const shown = (rects, el, from) => {
-    if (!scaleOf(el)) return null;
+  // none: what to return when every rectangle is clipped away.
+  const shown = (rects, el, from, none = null) => {
+    if (!scaleOf(el, true)) return null;
     for (let e = el; e; e = e.parentElement) {
       const s = getComputedStyle(e);
       if ((s.clip && s.clip !== "auto") || (s.clipPath && s.clipPath !== "none")) return null;
@@ -481,7 +496,7 @@ export function pageLib() {
       }
       if (!lines && !inFlowInline(s)) atom = null;
     }
-    return out.length ? out : null;
+    return out.length ? out : none;
   };
   // Where the text of a node stands: one rectangle per line, from its first to its last character that is not white
   // space. A text rectangle is the font's content area, which can be taller than the line: CSS centres the line-height
@@ -497,7 +512,8 @@ export function pageLib() {
     range.setStart(node, start);
     range.setEnd(node, text.replace(/\s+$/, "").length);
     const ps = getComputedStyle(node.parentElement);
-    const lh = parseFloat(ps.lineHeight), size = parseFloat(ps.fontSize);
+    const zoom = zoomOf(node.parentElement);
+    const lh = parseFloat(ps.lineHeight) * zoom, size = parseFloat(ps.fontSize) * zoom;
     const vertical = /^(vertical|sideways)/.test(ps.writingMode || "");
     return [...range.getClientRects()].map((r) => {
       const cut = lh < r.height ? (r.height - lh) / 2 : 0;
@@ -511,7 +527,18 @@ export function pageLib() {
   // null. Under an element, text with no box is left out, and any text whose place is not known leaves the element's
   // place not known.
   const textPlace = (node) => shown(nodeRects(node), node.parentElement, node.parentElement);
-  const boxPlace = (el) => shown([el.getBoundingClientRect()], el, el.parentElement);
+  // The box of an element on screen. A shape's box leaves its stroke out, so a horizontal or vertical line has none
+  // along one axis: there it is as wide as the stroke is drawn (getScreenCTM() holds the scale), if it has one.
+  const drawnBox = (el) => {
+    const r = el.getBoundingClientRect();
+    if ((r.width > 0) === (r.height > 0) || !isShape(el)) return r;
+    const s = getComputedStyle(el), m = el.getScreenCTM?.();
+    if (!m || !s.stroke || s.stroke === "none" || !/^[\d.]+px$/.test(s.strokeWidth)) return r;
+    const half = (x, y) => (parseFloat(s.strokeWidth) / 2) * (s.vectorEffect === "non-scaling-stroke" ? 1 : Math.hypot(x, y));
+    const dx = r.width > 0 ? 0 : half(m.a, m.c), dy = r.height > 0 ? 0 : half(m.b, m.d);
+    return { left: r.left - dx, right: r.right + dx, top: r.top - dy, bottom: r.bottom + dy };
+  };
+  const boxPlace = (el) => shown([drawnBox(el)], el, el.parentElement);
   const elementPlace = (el, pseudo) => {
     if (pseudo) return null;
     const tag = el.tagName.toLowerCase();
@@ -534,29 +561,30 @@ export function pageLib() {
     }
     return boxPlace(el);
   };
-  const layersOf = (e, underBorder, line, place) => {
+  // The root's background, or the body's when the root has none, paints the whole canvas.
+  const onCanvas = (e) => {
+    const { documentElement: root, body } = e.ownerDocument;
+    if (e === root) return true;
+    if (e !== body) return false;
+    const r = getComputedStyle(root);
+    return r.backgroundImage === "none" && !(parse(r.backgroundColor)?.[3] > 0);
+  };
+  // strict: e is not an ancestor of the text (sideLayers()), so its inline box is measured across its lines too.
+  const layersOf = (e, underBorder, line, place, strict = false) => {
     const s = getComputedStyle(e);
     const images = s.backgroundImage && s.backgroundImage !== "none" ? splitLayers(s.backgroundImage) : [];
     const clipAt = (i) => listAt(s.backgroundClip, i, "border-box");
     const reaches = (i) => !underBorder || clipAt(i) === "border-box";
-    // The root's background, or the body's when the root has none, paints the whole canvas.
-    const onCanvas = () => {
-      const { documentElement: root, body } = e.ownerDocument;
-      if (e === root) return true;
-      if (e !== body) return false;
-      const r = getComputedStyle(root);
-      return r.backgroundImage === "none" && !(parse(r.backgroundColor)?.[3] > 0);
-    };
     const boxes = new Map();
     // Whether the text lies in the given box along the given axes. Without a place, for the canvas, and where the box is
     // not known (boxesOf()), it does. An inline box is as tall as its own font's content area, and a child in a larger
     // font (a sup, a bigger word) reaches past it with glyph space, not ink, so across its lines it is not measured.
-    const across = s.display === "inline" ? (/^(vertical|sideways)/.test(s.writingMode || "") ? 0 : 1) : -1;
+    const across = s.display === "inline" && !strict ? (/^(vertical|sideways)/.test(s.writingMode || "") ? 0 : 1) : -1;
     const inBox = (which, ks = [0, 1]) => {
       ks = ks.filter((k) => k !== across);
       if (ks.length === 0) return true;
       if (!place || which === "text") return true;
-      if (!boxes.has("canvas")) boxes.set("canvas", onCanvas());
+      if (!boxes.has("canvas")) boxes.set("canvas", onCanvas(e));
       if (boxes.get("canvas")) return true;
       if (!boxes.has(which)) boxes.set(which, boxesOf(e, which));
       const b = boxes.get(which);
@@ -589,24 +617,67 @@ export function pageLib() {
     }
     return out;
   };
-  // Every ground the layers make (top first), each composited source-over from white up: a layer of several colors
-  // puts each of them on each ground below, so layers of several translucent colors multiply the grounds. A layer that
-  // leaves part of the place bare (layersOf()) also keeps each ground below as it is. Equal 8-bit grounds
-  // count once, and an opaque layer paints the same colors on any ground, but across translucent layers the count
-  // still multiplies: a two-stop gradient reads 17 colors (129 in hsl or hwb), so two translucent ones over a third
-  // gradient pair up to 4913 colors and three up to 83521. A layer makes at most MAX_PAIRS grounds, those it paints
-  // and those it leaves bare: past that it is put on as many of the grounds below as fit, the first of them, and the
-  // ground is reported as a picture, unless an opaque layer that leaves nothing bare paints over them all again. Scan time
-  // per text on such grounds, Chromium 149 on the build machine, without the limit: two translucent gradients over a
-  // third 9.5 ms, three 87 ms, a translucent hsl gradient over another 360 ms. A page has hundreds of texts and is
-  // scanned in two themes and two widths, so the limit keeps the first case and reports the other two, which then
-  // take 19 ms and 18 ms.
+  // Every ground the layers make (top first), each composited source-over from white up: a layer of several colors puts
+  // each of them on each ground below, so layers of several translucent colors multiply the grounds. A layer that
+  // leaves part of the place bare (layersOf()) also keeps each ground below as it is. A layer with an area, the
+  // rectangles of the place that another element's partial fill covers (sideLayers()), paints only on the grounds that
+  // reach into that area, and what it makes there lies where the two meet, so fills that do not touch are not put on
+  // each other. Where such a layer surely paints all of its area (fills), a ground below keeps only the part of its own
+  // area outside it, and none is left of a ground it covers. Pieces of one color that touch along a whole side are one
+  // area here (joined()), whether left by the layer, made by it or its own. A shallow piece is carried through the layers
+  // that remain, since a later one can paint its color beside it, and depth is measured once, when all are painted: a
+  // color with no piece deeper than deep() asks for is no ground. A ground without an area lies anywhere in the place,
+  // and so does what a layer without one makes of it, so nothing is taken from it. Equal 8-bit grounds count once, and
+  // an opaque layer paints the same colors on any ground, but across translucent layers the count still multiplies: a
+  // two-stop gradient reads 17 colors (129 in hsl or hwb), so two translucent ones over a third gradient pair up to 4913
+  // colors and three up to 83521. A layer makes at most MAX_PAIRS grounds, those it paints and those it leaves bare:
+  // past that it is put on as many of the grounds below as fit, the first of them, and the ground is reported as a
+  // picture, unless an opaque layer that leaves nothing bare paints over them all again. Scan time per text on such
+  // grounds, Chromium 149 on the build machine, without the limit: two translucent gradients over a third 9.5 ms, three
+  // 87 ms, a translucent hsl gradient over another 360 ms. A page has hundreds of texts and is scanned in two themes and
+  // two widths, so the limit keeps the first case and reports the other two, which then take 19 ms and 18 ms.
   const MAX_PAIRS = 8192;
+  // Whether a rectangle reaches into another along both axes by more than a place may reach out of a box (along()).
+  const deep = (p, b) => {
+    const dx = EDGE + (p.slack?.[0] ?? 0), dy = EDGE + (p.slack?.[1] ?? 0);
+    return Math.min(p.right, b.right) - Math.max(p.left, b.left) > dx && Math.min(p.bottom, b.bottom) - Math.max(p.top, b.top) > dy;
+  };
+  // Whether two rectangles share any space at all.
+  const overlap = (p, b) => Math.min(p.right, b.right) > Math.max(p.left, b.left) && Math.min(p.bottom, b.bottom) > Math.max(p.top, b.top);
+  // The rectangles where those of a place, or of an area in it, meet others that deep, each with its line's slack.
+  const shared = (place, boxes, meets = deep) => place.flatMap((p) => boxes.filter((b) => meets(p, b)).map((b) => ({
+    left: Math.max(p.left, b.left), right: Math.min(p.right, b.right), top: Math.max(p.top, b.top), bottom: Math.min(p.bottom, b.bottom), slack: p.slack,
+  })));
+  // What is left of an area without the rectangles of another: around each cut up to four pieces of each rectangle, those
+  // above and below it at full width and those beside it at full height. They overlap at the corners, so any rectangle in
+  // what is left lies in one of them. One that lies in another is dropped. A shallow piece stays, since it can be one with
+  // another of its color: compose() drops it after all layers are painted.
+  const without = (area, cuts) => cuts.reduce((left, c) => joined([], left.flatMap((r) => {
+    if (!overlap(r, c)) return [r];
+    return [{ ...r, bottom: Math.max(r.top, c.top) }, { ...r, top: Math.min(r.bottom, c.bottom) }, { ...r, right: c.left }, { ...r, left: c.right }].filter((b) => overlap(b, b));
+  })), area);
+  // Two areas as one, without the rectangles that lie in another of them. Two rectangles of one width that touch or
+  // overlap one above the other, or of one height side by side, become one when their slack is the same, until no two do.
+  // Others that touch, such as the two parts of an L, stay apart. No area is anywhere in the place.
+  const joined = (a, b) => {
+    if (a === null || b === null) return null;
+    const inside = (r, o) => r.left >= o.left && r.right <= o.right && r.top >= o.top && r.bottom <= o.bottom;
+    const level = (r, o) => [0, 1].every((k) => (r.slack?.[k] ?? 0) === (o.slack?.[k] ?? 0));
+    const line = (r, o, from, to, start, end) => r[from] === o[from] && r[to] === o[to] && r[start] <= o[end] && r[end] >= o[start];
+    const meet = (r, o) => level(r, o) && (line(r, o, "left", "right", "top", "bottom") || line(r, o, "top", "bottom", "left", "right"));
+    const put = (all, r) => {
+      if (all.some((o) => inside(r, o))) return all;
+      const rest = all.filter((o) => !inside(o, r)), o = rest.find((x) => meet(r, x));
+      if (!o) return [...rest, r];
+      return put(rest.filter((x) => x !== o), { ...r, left: Math.min(r.left, o.left), right: Math.max(r.right, o.right), top: Math.min(r.top, o.top), bottom: Math.max(r.bottom, o.bottom) });
+    };
+    return [...a, ...b].reduce((all, r) => put(all, r), []);
+  };
   const compose = (layers) => {
-    let grounds = [[255, 255, 255, 1]], capped = false;
+    let grounds = [{ v: [255, 255, 255, 1], area: null }], capped = false, cut = false;
     for (let i = layers.length - 1; i >= 0; i -= 1) {
-      const { colors, bare } = layers[i];
-      const opaque = colors.every((c) => c[3] >= 1);
+      const { colors, bare, area = null, fills = false } = layers[i];
+      const opaque = colors.every((c) => c[3] >= 1), cuts = fills && area !== null;
       // Grounds each kept ground adds, and those the layer adds once whatever lies below.
       const each = (opaque ? 0 : colors.length) + (bare ? 1 : 0);
       const once = opaque ? colors.length : 0;
@@ -617,23 +688,268 @@ export function pageLib() {
       }
       if (opaque && !bare) capped = false;
       const next = new Map();
-      const add = (v) => next.set(hex(v), v);
-      for (const c of opaque ? colors : []) add(over(c, under[0]));
-      for (const g of bare ? under : []) add(g);
-      for (const g of opaque ? [] : under) for (const c of colors) add(over(c, g));
+      const add = (v, at) => {
+        const key = hex(v), same = next.get(key);
+        next.set(key, { v, area: joined(same ? same.area : [], at) });
+      };
+      for (const c of opaque ? colors : []) add(over(c, under[0].v), area);
+      for (const g of bare ? under : []) {
+        const left = cuts && g.area !== null ? without(g.area, area) : g.area;
+        if (left === null || left.length) add(g.v, left);
+      }
+      for (const g of opaque ? [] : under) {
+        const at = area === null ? g.area : g.area === null ? area : shared(g.area, area, cuts ? overlap : deep);
+        if (at === null || at.length) for (const c of colors) add(over(c, g.v), at);
+      }
       grounds = [...next.values()];
+      cut ||= cuts;
     }
-    return { grounds, capped };
+    if (cut) grounds = grounds.map((g) => (g.area === null ? g : { ...g, area: g.area.filter((b) => deep(b, b)) })).filter((g) => g.area === null || g.area.length);
+    return { grounds: grounds.map((g) => g.v), capped };
+  };
+  // The paint order of the page, from a DOMSnapshot the runner takes (installPaint()): for each element, in the order of
+  // querySelectorAll("*"), the number of the paint layer it is drawn in, or -1 without a box. The page's own scripts
+  // cannot read that number. Without it (setPaint() not called) the ground is read from ancestors alone.
+  // painters: the elements that paint a fill, with their boxes as they were when the snapshot was taken, listed under
+  // every BAND pixels of height they cross, so a reading looks only at those near it.
+  const BAND = 64;
+  let paint = null;
+  const hasPaint = () => paint !== null;
+  const setPaint = ({ names, orders }) => {
+    paint = null;
+    const all = [...document.querySelectorAll("*")];
+    const at = all.length === names.length ? all.findIndex((e, i) => e.nodeName !== names[i]) : Math.min(all.length, names.length);
+    if (at >= 0) throw new Error(`the paint snapshot does not match the page: ${names.length} elements, the page has ${all.length}, first difference at ${at}`);
+    const index = new Map(all.map((e, i) => [e, i]));
+    const painters = new Map();
+    all.filter((e) => {
+      if (orders[index.get(e)] < 0) return false;
+      const s = getComputedStyle(e);
+      return (s.backgroundImage !== "none" || parse(s.backgroundColor)?.[3] > 0 || overlays(e).length > 0) && visible(e);
+    }).forEach((e) => {
+      const painter = { el: e, box: e.getBoundingClientRect(), shown: undefined };
+      for (let k = Math.floor(painter.box.top / BAND); k <= Math.floor(painter.box.bottom / BAND); k += 1) {
+        if (!painters.has(k)) painters.set(k, []);
+        painters.get(k).push(painter);
+      }
+    });
+    paint = { count: all.length, orders, index, painters, stacks: new Map() };
+  };
+  const freshPaint = () => {
+    const now = paint === null ? 0 : document.querySelectorAll("*").length;
+    if (paint !== null && now !== paint.count) throw new Error(`the paint snapshot is stale: it holds ${paint.count} elements, the page has ${now}`);
+  };
+  const paintersAt = (rects) => {
+    const found = new Set();
+    for (const r of rects) {
+      for (let k = Math.floor(r.top / BAND); k <= Math.floor(r.bottom / BAND); k += 1) {
+        for (const c of paint.painters.get(k) ?? []) if (c.box.left < r.right && c.box.right > r.left && c.box.top < r.bottom && c.box.bottom > r.top) found.add(c);
+      }
+    }
+    return found;
+  };
+  // Whether a painter that is neither an ancestor nor a descendant meets the box of a text node, a shape or an input. It
+  // is quick to tell, and most meet none, so their place need not be worked out for sideLayers().
+  const meetsPainter = (node) => {
+    if (paint === null) return false;
+    const isText = node.nodeType === 3;
+    const range = isText ? document.createRange() : null;
+    if (isText) range.selectNodeContents(node);
+    const el = isText ? node.parentElement : node;
+    return [...paintersAt([isText ? range.getBoundingClientRect() : drawnBox(node)])].some((c) => !c.el.contains(el) && !el.contains(c.el));
+  };
+  // How an element takes part in the paint order. context: it makes a stacking context. stacked: its layer is drawn
+  // whole, at its place in the stacking context. atom: 2 for a float and 3 for an inline-block, a flex or grid item or an
+  // inline replaced element, which draws all it holds at once in that step of its layer; 0 for any other box. own: the
+  // step its own background is drawn in, 1 for a block and 3 for an inline box. The root is a context. The body is
+  // one here while its background is the canvas (onCanvas()), which is painted before any negative z-index. Where the root
+  // paints its own, the body is a box like any other.
+  const LAYER_CHANGE = /(?:^|[\s,])(?:transform|translate|rotate|scale|perspective|filter|backdrop-filter|opacity|mix-blend-mode|clip-path|mask|mask-image|isolation|z-index|position|contain|view-transition-name)(?=$|[\s,])/;
+  const stackOf = (e) => {
+    const known = paint.stacks.get(e);
+    if (known) return known;
+    const s = getComputedStyle(e);
+    let p = e.parentElement;
+    while (p && getComputedStyle(p).display === "contents") p = p.parentElement;
+    const item = !!p && /(?:flex|grid)$/.test(getComputedStyle(p).display);
+    const positioned = s.position !== "static";
+    const set = (v, plain) => !!v && v !== plain;
+    const z = positioned || item ? parseInt(s.zIndex, 10) : NaN;
+    const context = p === null || onCanvas(e) || !Number.isNaN(z) || /^(?:fixed|sticky)$/.test(s.position) || Number(s.opacity) < 1
+      || set(s.mixBlendMode, "normal") || s.isolation === "isolate" || set(s.clipPath, "none") || set(s.maskImage, "none") || set(s.viewTransitionName, "none")
+      || set(s.transform, "none") || set(s.translate, "none") || set(s.rotate, "none") || set(s.scale, "none") || set(s.perspective, "none")
+      || set(s.filter, "none") || set(s.backdropFilter, "none") || /\b(?:layout|paint|strict|content)\b/.test(s.contain || "") || LAYER_CHANGE.test(s.willChange || "");
+    const flow = !/^(?:absolute|fixed)$/.test(s.position);
+    const float = flow && !item && set(s.cssFloat, "none");
+    const inline = /^inline/.test(s.display);
+    const atom = float ? 2 : flow && (item || (inline && s.display !== "inline") || (s.display === "inline" && (REPLACED.test(e.tagName) || e.tagName.toLowerCase() === "svg"))) ? 3 : 0;
+    const res = { context, z: Number.isNaN(z) ? 0 : z, stacked: context || positioned, atom, own: inline ? 3 : 1, reordered: item && set(s.order, "0") };
+    paint.stacks.set(e, res);
+    return res;
+  };
+  // Whether a is painted before b: true, false, or null where that is not told. Each is { el, ink }: the element's own
+  // background and border, or with ink what is drawn on it, its text or its shape.
+  // An ancestor's background comes before what it holds, but for a negative z-index in no nearer stacking context.
+  // Otherwise the two part below their nearest common ancestor. A side whose outermost stacking context there has a
+  // negative z-index goes first: the snapshot numbers a layer before the layers inside it, those with a negative z-index
+  // too, though they are drawn under its content. Past that the snapshot's number of the nearest stacked element
+  // decides. Within one layer the steps of CSS 2 appendix E do, block backgrounds, floats, then inline content, and
+  // the document order within a step. A box whose overflow clips has a number of its own but is drawn with the layer
+  // around it, so only stacked elements count.
+  const before = (a, b) => {
+    const negative = (e, end) => {
+      let z = 0;
+      for (let x = e; x && x !== end; x = x.parentElement) { const k = stackOf(x); if (k.context) z = k.z; }
+      return z < 0;
+    };
+    if (a.el === b.el) return !a.ink && b.ink ? true : a.ink && !b.ink ? false : null;
+    if (a.el.contains(b.el)) return !(negative(b.el, a.el) && !stackOf(a.el).context);
+    if (b.el.contains(a.el)) return negative(a.el, b.el) && !stackOf(b.el).context;
+    let common = a.el.parentElement;
+    while (common && !common.contains(b.el)) common = common.parentElement;
+    const under = negative(a.el, common), upper = negative(b.el, common);
+    if (under !== upper) return under;
+    const layer = (e) => { let x = e; while (x.parentElement && !stackOf(x).stacked) x = x.parentElement; return x; };
+    const la = layer(a.el), lb = layer(b.el);
+    if (la !== lb) {
+      const na = paint.orders[paint.index.get(la)] ?? -1, nb = paint.orders[paint.index.get(lb)] ?? -1;
+      return na < 0 || nb < 0 || na === nb ? null : na < nb;
+    }
+    const step = ({ el, ink }) => {
+      let at = { step: ink ? 3 : stackOf(el).own, el };
+      for (let x = el; x && x !== common; x = x.parentElement) if (stackOf(x).atom) at = { step: stackOf(x).atom, el: x };
+      return at;
+    };
+    const sa = step(a), sb = step(b);
+    if (sa.step !== sb.step) return sa.step < sb.step;
+    if (stackOf(sa.el).reordered || stackOf(sb.el).reordered) return null;
+    return paint.index.get(sa.el) < paint.index.get(sb.el);
+  };
+  // Whether what the clips on e's chain of containing blocks leave of it is surely nothing, so that a painter scrolled
+  // out of its box is told apart from one that shown() cannot place.
+  const offScreen = (e) => {
+    const { holders, unknown } = clipHolders(e);
+    if (unknown) return false;
+    return holders.some((h) => {
+      const s = getComputedStyle(h), [b] = boxesOf(h, "padding-box") ?? [];
+      const x = s.overflowX !== "visible", y = s.overflowY !== "visible";
+      return !!b && [...e.getClientRects()].every((r) => (x && (r.right <= b.left || r.left >= b.right)) || (y && (r.bottom <= b.top || r.top >= b.bottom)));
+    });
+  };
+  // Whether the stroke or the fill of a shape has ink in one of the rectangles, tried at points a pixel apart, or further
+  // where there would be more than INK_SAMPLES. True where the shape cannot be asked, as an svg text cannot.
+  const INK_SAMPLES = 20000;
+  const inkIn = (shape, rects) => {
+    const m = typeof shape.isPointInStroke === "function" ? shape.getScreenCTM()?.inverse() : null;
+    if (!m) return true;
+    const s = getComputedStyle(shape);
+    const stroke = s.stroke !== "none" && parseFloat(s.strokeWidth) > 0, fill = s.fill !== "none";
+    return rects.some((r) => {
+      const w = r.right - r.left, h = r.bottom - r.top;
+      const step = Math.max(Math.min(1, w / 2, h / 2), Math.sqrt((w * h) / INK_SAMPLES));
+      for (let y = r.top + step / 2; y < r.bottom; y += step) {
+        for (let x = r.left + step / 2; x < r.right; x += step) {
+          const p = new DOMPoint(x, y).matrixTransform(m);
+          if ((stroke && shape.isPointInStroke(p)) || (fill && shape.isPointInFill(p))) return true;
+        }
+      }
+      return false;
+    });
+  };
+  // The painters of sideLayers(), top first, with the opacities they are drawn through applied: { el, groups, layers } in,
+  // groups the elements with an opacity below 1 from the outermost in, and { el, layers } out. Such an element is drawn
+  // whole, with all it holds, and then once through its opacity. So the layers inside it, those of a group in it put
+  // together first, become one layer over nothing, and the opacity goes on that. One layer alone, and layers that do not
+  // meet, take the opacity as they are. Layers that meet are put together when each surely paints the same area in one
+  // color. Any others would need every part of the place told apart, so they are a picture (null).
+  const foldGroups = (items) => {
+    const out = [], seen = new Set();
+    for (const item of items) {
+      const [group] = item.groups;
+      if (!group) { out.push({ el: item.el, layers: item.layers }); continue; }
+      if (seen.has(group)) continue;
+      seen.add(group);
+      const inside = foldGroups(items.filter((x) => x.groups[0] === group).map((x) => ({ ...x, groups: x.groups.slice(1) }))).flatMap((x) => x.layers);
+      out.push({ el: item.el, layers: throughOpacity(inside, Number(getComputedStyle(group).opacity)) });
+    }
+    return out;
+  };
+  const throughOpacity = (layers, opacity) => {
+    const faint = (l) => l && { ...l, colors: l.colors.map((v) => [v[0], v[1], v[2], v[3] * opacity]), hides: false };
+    const meet = (a, b) => !a?.area || !b?.area || a.area.some((p) => b.area.some((q) => Math.min(p.right, q.right) > Math.max(p.left, q.left) && Math.min(p.bottom, q.bottom) > Math.max(p.top, q.top)));
+    if (!layers.some((a, i) => layers.slice(i + 1).some((b) => meet(a, b)))) return layers.map(faint);
+    const [first] = layers;
+    const same = (a, b) => a === b || (a !== null && b !== null && a.length === b.length && a.every((p, i) => ["left", "right", "top", "bottom"].every((k) => p[k] === b[i][k])));
+    if (!layers.every((l) => l && l.fills && l.colors.length === 1 && same(l.area, first.area))) return [null];
+    return [faint({ ...first, colors: [layers.map((l) => l.colors[0]).reduceRight((under, c) => blend(c, under), [0, 0, 0, 0])] })];
+  };
+  // What elements that are neither ancestors nor descendants of el paint under the place, top first: { el, layers },
+  // the layers as layersOf() gives them. ink: the place holds el's text or shape, not its own background or border.
+  // An element counts when what stays of its box on screen reaches into a rectangle of the place, along both axes, by
+  // more than the place may reach out of a box (along()): an inline chip on the next line that meets only the space
+  // above or below the glyphs is not under them. What is painted over the place is left out: a scrim or a popup is not a
+  // ground. Where the order or the painter's box on screen is not known it is left out too and counted (unknown).
+  // The place of an svg shape is its box, which a ring or an open path leaves mostly without ink, so there a painter
+  // under part of the box counts only when the stroke or the fill crosses it (inkIn()).
+  // A painter that covers part of the place leaves the rest bare, and its layers carry the part it covers as their area
+  // (compose()), with fills where the layer surely paints all of that part. An opacity below the common ancestor is
+  // applied once to all that is painted inside its element (foldGroups()).
+  const sideLayers = (el, ink, place) => {
+    const res = { sides: [], unknown: 0 };
+    if (paint === null || !place) return res;
+    for (const c of paintersAt(place)) {
+      if (!place.some((p) => deep(p, c.box)) || c.el.contains(el) || el.contains(c.el)) continue;
+      const first = before({ el: c.el, ink: false }, { el, ink });
+      if (first === false) continue;
+      if (c.shown === undefined) c.shown = shown([...c.el.getClientRects()], c.el, c.el.parentElement, offScreen(c.el) ? [] : null);
+      if (first === null || c.shown === null) { res.unknown += 1; continue; }
+      if (!place.some((p) => c.shown.some((b) => deep(p, b)))) continue;
+      const whole = holds(c.shown, place);
+      if (!whole && ink && isShape(el)) {
+        const met = place.flatMap((p) => c.shown.map((b) => ({ left: Math.max(p.left, b.left), right: Math.min(p.right, b.right), top: Math.max(p.top, b.top), bottom: Math.min(p.bottom, b.bottom) }))).filter((r) => r.right > r.left && r.bottom > r.top);
+        if (!inkIn(el, met)) continue;
+      }
+      const area = whole ? null : shared(place, c.shown);
+      const groups = [];
+      for (let x = c.el; x && !x.contains(el); x = x.parentElement) if (Number(getComputedStyle(x).opacity) < 1) groups.unshift(x);
+      // Read over the part it covers, so that bare tells whether the layer paints all of that part.
+      const layers = layersOf(c.el, false, false, area ?? place, true).map((l) => l && { colors: l.colors, bare: l.bare || !whole, fills: !l.bare, hides: l.hides && whole, area });
+      res.sides.push({ el: c.el, groups, layers });
+    }
+    res.sides.sort((x, y) => (before({ el: x.el, ink: false }, { el: y.el, ink: false }) ? 1 : -1));
+    res.sides = foldGroups(res.sides);
+    return res;
+  };
+  // The ancestors of el from start up, each with the sides painted between its background and what stands above it.
+  const withSides = (start, sides) => {
+    const steps = [];
+    let i = 0;
+    for (let e = start; e; e = e.parentElement) {
+      const upper = [];
+      while (i < sides.length && before({ el: e, ink: false }, { el: sides[i].el, ink: false })) upper.push(sides[i++]);
+      steps.push({ e, sides: upper });
+    }
+    if (i < sides.length) steps.push({ e: null, sides: sides.slice(i) });
+    return steps;
   };
   // The ground under el in CSS paint order: its own layers when own (only those reaching under a border for a border),
-  // then its ancestors', down to the first layer that hides the rest. faded: under an element that is not fully opaque,
+  // then its ancestors', down to the first layer that hides the rest. side: what other elements paint under the place
+  // (sideLayers()) goes between them, where it is painted; sides counts those read. faded: under an element that is not fully opaque,
   // or one inside such an element, what lies below shows through, so no layer there hides it. A picture above that
   // layer, or more pairs than MAX_PAIRS (compose()), makes the ground a picture. place: where the text stands, or null
   // (layersOf()).
-  const groundUnder = (el, own, border, faded, place = null) => {
+  const groundUnder = (el, own, border, faded, place = null, side = false) => {
     const layers = [];
-    let picture = false;
-    walk: for (let e = own ? el : el.parentElement; e; e = e.parentElement) {
+    let picture = false, sides = 0;
+    const found = side ? sideLayers(el, own, place) : { sides: [], unknown: 0 };
+    walk: for (const { e, sides: upper } of withSides(own ? el : el.parentElement, found.sides)) {
+      for (const layer of upper.flatMap((x) => x.layers)) {
+        sides += 1;
+        if (layer === null) { picture = true; continue; }
+        layers.push(layer);
+        if (layer.hides) break walk;
+      }
+      if (e === null) break;
       const opaque = !faded || opacityOf(e) === 1;
       for (const layer of layersOf(e, border && e === el, faded, place)) {
         if (layer === null) { picture = true; continue; }
@@ -642,14 +958,15 @@ export function pageLib() {
       }
     }
     const { grounds, capped } = compose(layers);
-    return { grounds, picture: picture || capped };
+    return { grounds, picture: picture || capped, sides, unknown: found.unknown };
   };
   // The ground under an element as every value it can read: a gradient contributes each color it paints, its stops
   // and the way between them as readGradient() reads it, so the lowest ratio across the result is the lowest it
   // paints. A picture has no value, so it is reported. A layer hides what lies below it whatever the opacity above it,
   // since inkOn() composites the ink, not the ground, through that opacity. place: where the text or the shape stands
-  // (textPlace(), elementPlace()), or null where that is not known.
-  const groundsOf = (el, includeSelf = true, place = null) => groundUnder(el, includeSelf, false, false, place);
+  // (textPlace(), elementPlace()), or null where that is not known. side: also read what elements that are not ancestors
+  // paint under it.
+  const groundsOf = (el, includeSelf = true, place = null, side = false) => groundUnder(el, includeSelf, false, false, place, side);
   const markGrounds = (el, own, border) => groundUnder(el, own, border, true);
   const measureMarks = (scope, left, label) => {
     const res = { marks: 0, judged: 0, picture: 0, below: [] };
@@ -760,12 +1077,12 @@ export function pageLib() {
       if (pseudo) ink = parse(cs.borderLeftColor);
       else {
         const inks = rowInks(el, () => {});
-        if (inks.length) return { inks, ground: groundsOf(el, true, boxPlace(el)) };
+        if (inks.length) return { inks, ground: groundsOf(el, true, boxPlace(el), true) };
         ink = parse(cs.color);
       }
     } else if (row.kind === "mark" && !el.textContent.trim()) ink = parse(cs.backgroundColor);
     else ink = parse(cs.color);
-    const ground = groundsOf(el, true, elementPlace(el, pseudo));
+    const ground = groundsOf(el, true, elementPlace(el, pseudo), true);
     const own = pseudo ? parse(cs.backgroundColor) : null;
     if (own && own[3] > 0) ground.grounds = ground.grounds.map((g) => over(own, g));
     return { ink, ground };
@@ -800,7 +1117,7 @@ export function pageLib() {
   // A text row reads an element that shows text. A family row spans a whole drawing, so it reads the element holding the text.
   const showsText = (row, el, pseudo, family) => pseudo || el.tagName === "INPUT" || (family ? directText(el) : el.textContent.trim() !== "");
   const sameState = (row, o) => o.state === row.state || (row.state === "rest" && o.state === "selected");
-  const measureRows = (rows, allRows, family, tokens, theme) => rows.map((row) => {
+  const measureRows = (rows, allRows, family, tokens, theme) => (freshPaint(), rows).map((row) => {
     const res = { id: row.id, found: [], measured: 0, inkHits: 0, results: [] };
     for (const alt of alternatives(row.selector)) {
       const pseudo = pseudoOf(alt);
@@ -831,7 +1148,8 @@ export function pageLib() {
 
   // Everything on screen outside a gallery specimen, whether a row names it or not.
   const scan = (scope, { exemptIds, noGradeInks, grades }) => {
-    const out = { text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, below: [], exemptUses: {}, badExempt: [], gradeNone: {}, picture: [], paintServer: 0 };
+    const out = { text: 0, glyph: 0, inputs: 0, svgs: 0, pseudo: 0, below: [], exemptUses: {}, badExempt: [], gradeNone: {}, picture: [], paintServer: 0, sideUnder: 0, sideUnknown: 0 };
+    freshPaint();
     const exemptOf = (el) => { const e = el.closest("[data-audit-exempt]"); return e ? e.getAttribute("data-audit-exempt") : null; };
     scope.querySelectorAll("[data-audit-exempt]").forEach((e) => {
       if (!outsideGallery(e)) return;
@@ -848,7 +1166,9 @@ export function pageLib() {
     const judge = (kind, el, ink, grade, text, pseudo, layer, place = null) => {
       if (kind === "text") out.text += 1; else if (kind === "glyph") out.glyph += 1; else out.inputs += 1;
       if (pseudo) out.pseudo += 1;
-      const { grounds, picture } = groundsOf(el, true, place);
+      const { grounds, picture, sides, unknown } = groundsOf(el, true, place, true);
+      if (sides) out.sideUnder += 1;
+      if (unknown) out.sideUnknown += 1;
       const own = pseudo ? parse(getComputedStyle(el, pseudo).backgroundColor) : null;
       const mine = own && own[3] > 0 ? grounds.map((g) => over(own, g)) : grounds;
       const used = layer ? mine.map((g) => over(layer, g)) : mine;
@@ -925,6 +1245,8 @@ export function pageLib() {
     return m ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: r.left + 2, y: r.top + 2 };
   };
   const measureAimed = (row, tokens, theme) => {
+    // An edge row reads ancestors alone, so it can run on the snapshot of an earlier row.
+    if (row.kind !== "edge") freshPaint();
     const { pointer, target, pseudo } = window.__aimed;
     const reached = pointer.matches(":hover");
     if (!reached || !rowShown(target)) return { reached, measured: false };
@@ -1145,10 +1467,48 @@ export function pageLib() {
     return r ? withClip(el, { ...r, frame }) : { frame, at: where(el), got: "none", ground: "none", ratio: 0, inkOk: false, below: false };
   };
 
-  return { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, opacityOf, visible, svgInks, shapeInks, rowInks, rowShown, judgeInks, judgeSvgPart, judgeNoSvgPaint, inkOn, measureRows, scan, alternatives, pseudoOf, bare, pick, aim, measureAimed, measureFocus, inRound, ringClipLoss, ringBand, ringClip, measureMarks, inClosedSlot, textColorOf, slotFill };
+  return { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, opacityOf, visible, svgInks, shapeInks, rowInks, rowShown, judgeInks, judgeSvgPart, judgeNoSvgPaint, inkOn, measureRows, scan, alternatives, pseudoOf, bare, pick, aim, measureAimed, measureFocus, inRound, ringClipLoss, ringBand, ringClip, measureMarks, inClosedSlot, textColorOf, slotFill, compose, setPaint, hasPaint, freshPaint, sideLayers, withSides, meetsPainter, textPlace, elementPlace, boxPlace };
 }
 
 export const installPageLib = (tab) => tab.addScriptTag({ content: `window.__contrast = (${pageLib})();` });
+
+// The elements of a DOMSnapshot in the order of querySelectorAll("*") on its page, with the paint order of each, -1 for
+// one without a layout node. The snapshot also lists what that call leaves out: generated boxes (pseudoType), what is in a
+// shadow root (shadowRootType) and a template's content (under a nodeType 11). A frame's document is a document of its own.
+export function elementOrders({ documents, strings }) {
+  const { nodes, layout } = documents[0];
+  const orderAt = new Map(layout.nodeIndex.map((node, i) => [node, layout.paintOrders[i]]));
+  const extra = new Set([...(nodes.pseudoType?.index ?? []), ...(nodes.shadowRootType?.index ?? [])]);
+  const outside = [];
+  const names = [], orders = [];
+  nodes.nodeType.forEach((type, i) => {
+    outside[i] = type === 11 || extra.has(i) || (nodes.parentIndex[i] >= 0 && outside[nodes.parentIndex[i]]);
+    if (type !== 1 || outside[i]) return;
+    names.push(strings[nodes.nodeName[i]]);
+    orders.push(orderAt.get(i) ?? -1);
+  });
+  return { names, orders };
+}
+
+// Gives the page library the paint order of what the tab shows now, so call it after installPageLib(), which starts the
+// library anew, and right before the measurement. The page can change between the snapshot and the reading of it, so a
+// snapshot that does not match is taken once more.
+export async function installPaint(tab) {
+  const session = await tab.context().newCDPSession(tab);
+  try {
+    for (let i = 0; ; i += 1) {
+      const paint = elementOrders(await session.send("DOMSnapshot.captureSnapshot", { computedStyles: [], includePaintOrder: true }));
+      try {
+        await tab.evaluate((p) => window.__contrast.setPaint(p), paint);
+        return;
+      } catch (error) {
+        if (i > 0) throw error;
+      }
+    }
+  } finally {
+    await session.detach();
+  }
+}
 
 // The Node runner indexes contract definitions and browser results by the same row identity.
 const contractRowKey = ({ component, contract, state, host, part }) => `${component ?? contract}|${state}|${host}|${part}`;

@@ -106,7 +106,7 @@ function FollowupsB12Section() {
           <XCol label="spec annotation — the dashed bands are NOT drawn" w={560}>
             <XCell w={560} h={220} status="2 of 5 selected"><QBody>
               {QROWS.map((r, i) => <QK.DetailRow key={i} {...r} state={i >= 3 ? "selected" : undefined} />)}
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "var(--tasty-explorer-autoscroll-zone)", border: "var(--tasty-border-width) dashed var(--tasty-text-muted)", pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 var(--tasty-space-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>24 · 0 → 20 rows/s</div>
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "var(--tasty-explorer-autoscroll-zone)", border: "var(--tasty-border-width) dashed var(--tasty-text-on-active)", pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "0 var(--tasty-space-sm)", fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-on-active)" }}>24 · 0 → 20 rows/s</div>
             </QBody></XCell>
           </XCol>
         </QStage>

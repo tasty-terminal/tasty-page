@@ -3,23 +3,52 @@
 
 // Runs in the page. Colors round per channel to 8 bits and a translucent layer composites source-over, as RULES.md says.
 export function measureGallery({ rows, tokens, grades, partMap, exemptIds, noGradeTokens, theme }) {
-  const { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, visible, inkOn, inClosedSlot, textColorOf, slotFill } = window.__contrast;
-  // The ground under an element: its own fill and overlays, then each ancestor's, down to the first opaque fill.
-  const groundOf = (el, includeSelf = true) => {
-    const stack = [];
-    let picture = false;
-    for (let e = includeSelf ? el : el.parentElement; e; e = e.parentElement) {
+  const { selectParts, validateParts, expectedTheme, parse, over, ratio, hex, near, overlays, visible, inkOn, inClosedSlot, textColorOf, slotFill, compose, hasPaint, freshPaint, sideLayers, withSides, meetsPainter, textPlace, elementPlace, boxPlace } = window.__contrast;
+  freshPaint();
+  // The ground under an element: its own fill and overlays, then each ancestor's, down to the first opaque fill, with
+  // what other elements paint under the place in between (sideLayers() in contrast-page.mjs). color is the one
+  // ground of the layers over the whole place, each with its first color. alts holds the other grounds, when a layer covers
+  // only part of the place or has several colors: compose() in contrast-page.mjs puts every color of a layer on each
+  // ground below it, and keeps the grounds below a partial one. A partial fill of another element carries the area it
+  // covers, so partial fills are read together only where they lie on each other, and one that surely paints all of its
+  // area takes that area from the partial fills below it. Pieces of one color are joined before their depth is measured,
+  // so a band of one color counts even where another fill covers a part of it. Fills under one opacity that sideLayers()
+  // cannot put together exactly come as null, a picture.
+  // The grounds can double with each partial layer, so past its limit (MAX_PAIRS, 8192, set there by scan time) the ground
+  // is a picture. place is null where it is not known or no snapshot was taken, and then ancestors alone are read.
+  // includeSelf false reads under el's own box, not under its text.
+  const groundOf = (el, includeSelf = true, place = null) => {
+    const layers = [];
+    let picture = false, sides = 0;
+    const found = sideLayers(el, includeSelf, place);
+    walk: for (const { e, sides: upper } of withSides(includeSelf ? el : el.parentElement, found.sides)) {
+      for (const layer of upper.flatMap((x) => x.layers)) {
+        sides += 1;
+        if (layer === null) { picture = true; continue; }
+        layers.push(layer);
+        if (layer.hides) break walk;
+      }
+      if (e === null) break;
       const s = getComputedStyle(e);
       if (s.backgroundImage !== "none") picture = true;
-      overlays(e).forEach((c) => stack.push(c));
+      overlays(e).forEach((c) => layers.push({ colors: [c], bare: false }));
       const c = parse(s.backgroundColor);
-      if (c && c[3] > 0) { stack.push(c); if (c[3] >= 1) break; }
+      if (c && c[3] > 0) { layers.push({ colors: [c], bare: false }); if (c[3] >= 1) break; }
     }
-    let base = [255, 255, 255, 1];
-    for (let i = stack.length - 1; i >= 0; i -= 1) base = over(stack[i], base);
-    return { color: base, picture };
+    const color = layers.filter((l) => !l.bare).reduceRight((under, l) => over(l.colors[0], under), [255, 255, 255, 1]);
+    let alts = [];
+    if (layers.some((l) => l.bare || l.colors.length > 1)) {
+      const { grounds, capped } = compose(layers);
+      if (capped) picture = true;
+      alts = grounds.filter((g) => hex(g) !== hex(color));
+      // A partial fill of the ground's own color is still listed (sidePartial).
+      if (alts.length === 0) alts = [color];
+    }
+    return { color, alts, picture, sides, unknown: found.unknown };
   };
-  const out = { cells: 0, rows: [], diagnostics: [], text: 0, svgs: 0, emptySvgs: 0, glyph: 0, inputs: 0, below: [], exemptUses: {}, badExempt: [], gradeNone: [], picture: 0, paintServer: 0 };
+  // The place of a reading outside the cells, only where another element's fill meets it: nothing else here reads it.
+  const placeOf = (read, node) => (meetsPainter(node) ? read(node) : null);
+  const out = { cells: 0, rows: [], diagnostics: [], text: 0, svgs: 0, emptySvgs: 0, glyph: 0, inputs: 0, below: [], exemptUses: {}, badExempt: [], gradeNone: [], picture: 0, paintServer: 0, sideUnder: 0, sideUnknown: 0, sidePartial: [] };
   const svgInks = (svg) => window.__contrast.svgInks(svg, () => { out.paintServer += 1; });
 
   const label = (el) => {
@@ -64,7 +93,12 @@ export function measureGallery({ rows, tokens, grades, partMap, exemptIds, noGra
       const shadow = () => { const m = /(rgba?\([^)]+\)|color\([^)]+\))/.exec(cs.boxShadow); return m ? parse(m[1]) : null; };
       // An edge, a ring or a filled part stands on what is under it, not on itself.
       const ownFill = /^(border|outline|shadow|backgroundColor)/.test(prop);
-      const ground = groundOf(ownFill ? el.parentElement : el).color;
+      const under = ownFill ? groundOf(el, false, hasPaint() ? boxPlace(el) : null) : groundOf(el, true, hasPaint() ? elementPlace(el, map.pseudo) : null);
+      const ground = under.color;
+      if (under.sides) out.sideUnder += 1;
+      if (under.unknown) out.sideUnknown += 1;
+      // The row compares its token on one ground, so what covers part of it is listed, not judged.
+      if (under.alts.length) out.sidePartial.push({ ...base, ground: hex(ground), partial: [...new Set(under.alts.map(hex))] });
       // A row with no token says the part paints nothing in this state (contrast-page.test.mjs, "a contract row without
       // a token"). A value parse() cannot read is a read failure, not nothing. A shadow is nothing only when the
       // computed value is none: any layer list, transparent or not, is reported as it stands.
@@ -125,14 +159,19 @@ export function measureGallery({ rows, tokens, grades, partMap, exemptIds, noGra
     return noGradeTokens.map((t) => tokens[t] && tokens[t][name]).filter(Boolean).map((v) => parse(v)).filter(Boolean);
   };
   // layer is a fill painted between the element's ground and its ink, such as a details slot's own background.
-  const judge = (kind, el, ink, grade, text, layer) => {
+  // place: where the ink stands (textPlace(), elementPlace()). Of the grounds there, the one with the lowest ratio counts.
+  const judge = (kind, el, ink, grade, text, layer, place = null) => {
     if (kind === "text") out.text += 1; else if (kind === "glyph") out.glyph += 1; else out.inputs += 1;
     const marked = el.closest("[data-ink-grade]");
     const native = el.closest(":disabled, [aria-disabled='true']");
-    const { color: under, picture } = groundOf(el);
-    const ground = layer ? over(layer, under) : under;
-    const got = inkOn(ink, el, ground);
-    const rt = ratio(got, ground);
+    const { color, alts, picture, sides, unknown } = groundOf(el, true, place);
+    if (sides) out.sideUnder += 1;
+    if (unknown) out.sideUnknown += 1;
+    const { ground, got, rt } = [color, ...alts].map((under) => {
+      const g = layer ? over(layer, under) : under;
+      const drawn = inkOn(ink, el, g);
+      return { ground: g, got: drawn, rt: ratio(drawn, g) };
+    }).reduce((low, x) => (x.rt < low.rt ? x : low));
     if (marked || native) {
       const why = marked ? marked.getAttribute("data-ink-why") : "disabled";
       // Disabled frees the disabled tokens from a grade, not every ink under a disabled ancestor.
@@ -152,14 +191,14 @@ export function measureGallery({ rows, tokens, grades, partMap, exemptIds, noGra
     if (el.closest("svg") || skip(el) || exemptOf(el) || !visible(el)) continue;
     const ink = parse(textColorOf(el));
     if (!ink || ink[3] === 0) continue;
-    judge("text", el, ink, 4.5, t.slice(0, 40), slotFill(el));
+    judge("text", el, ink, 4.5, t.slice(0, 40), slotFill(el), placeOf(textPlace, n));
   }
   scope.querySelectorAll("input:not([type=checkbox]):not([type=radio]), textarea").forEach((el) => {
     if (skip(el) || exemptOf(el) || !visible(el)) return;
     const empty = !el.value;
     const ink = parse(getComputedStyle(el, empty && el.placeholder ? "::placeholder" : undefined).color);
     if (empty && !el.placeholder) return;
-    if (ink) judge("input", el, ink, 4.5, (el.value || el.placeholder).slice(0, 40));
+    if (ink) judge("input", el, ink, 4.5, (el.value || el.placeholder).slice(0, 40), undefined, placeOf(elementPlace, el));
   });
   scope.querySelectorAll("svg").forEach((el) => {
     if (skip(el) || exemptOf(el) || !visible(el)) return;
@@ -168,7 +207,7 @@ export function measureGallery({ rows, tokens, grades, partMap, exemptIds, noGra
     if (inks.length === 0) out.emptySvgs += 1;
     inks.forEach(({ shape, ink }) => {
       const isText = shape.tagName.toLowerCase() === "text";
-      judge(isText ? "text" : "glyph", shape, ink, isText ? 4.5 : 3, isText ? shape.textContent.trim().slice(0, 40) : el.getAttribute("aria-label") || shape.getAttribute("class") || "svg");
+      judge(isText ? "text" : "glyph", shape, ink, isText ? 4.5 : 3, isText ? shape.textContent.trim().slice(0, 40) : el.getAttribute("aria-label") || shape.getAttribute("class") || "svg", undefined, placeOf(elementPlace, shape));
     });
   });
   // The dashed annotation marks (measureMarks in contrast-page.mjs), outside the frozen cells and exemptions.

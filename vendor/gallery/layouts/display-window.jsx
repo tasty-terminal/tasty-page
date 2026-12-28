@@ -9,7 +9,7 @@ import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/ove
 import { dwCopy } from "../../ui_kits/terminal/display_window_copy.js";
 import { PaletteFrame, ToolsMenuFrame } from "../parts/overlay-frames.jsx";
 import { Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
-import { Pane, Surface, Screen, MoveRing } from "./move-source.jsx";
+import { Pane, Surface, Screen, MoveRing, UNDER_BAR } from "./move-source.jsx";
 
 // Tasty Gallery — Layouts › Display window. A window that shows one workspace of its own: how it looks, how it is
 // opened and opened again, and how it is attached to a main window. Mounted by layouts/index.jsx.
@@ -21,7 +21,8 @@ const Cap = ({ children }) => <div className="g-cap" style={capS}>{children}</di
 // workspace status bar. No sidebar. panes: [{ tabs, surfaces: [{ focused, cmd }] }]. A right click on a tab opens the
 // tab header menu (display_window_menus.js tabHeaderMenu) at the pointer, inside the window, as the OS menu opens;
 // a click elsewhere or Escape closes it. menu: the menu's options (attached, mains, pending); pinned comes from pinnedTabs.
-// ring: the armed workspace's dashed move ring around the work area (all its panes); the status bar stays.
+// ring: the armed workspace's dashed move ring around the work area (all its panes), its top edge under the tab
+// indicator; the status bar stays.
 // pinnedTabs: the labels of the tabs that have a pin; the menu of such a tab has Unpin on.
 function DisplayWindow({ ws = "logs", panes, w = 520, h = 260, theme, ring = false, menu = { mains: [{ n: 1, ws: "api" }] }, pinnedTabs = [] }) {
   const ref = React.useRef(null);
@@ -46,7 +47,7 @@ function DisplayWindow({ ws = "logs", panes, w = 520, h = 260, theme, ring = fal
         {panes.map((p, i) => (
           <Pane key={i} tabs={p.tabs} onTabMenu={onTabMenu}>{p.surfaces.map((s, j) => <Surface key={j} {...s} />)}</Pane>
         ))}
-        {ring && <MoveRing />}
+        {ring && <MoveRing top={UNDER_BAR} />}
       </div>
       <div inert="" style={{ pointerEvents: "none", flex: "none", display: "flex", flexDirection: "column" }}><StatusBar surfaceId="s_01HY" /></div>
       {open && <div onMouseDown={(e) => e.stopPropagation()}><FallbackMenu items={tabHeaderMenu({ where: "display", ...menu, pinned: open.pinned })} click={{ x: open.x, y: open.y }} /></div>}
@@ -435,7 +436,7 @@ export function DisplayWindowPopOutSpec() {
           ["keybindings", "Settings › Keybindings › Workspace: settings.keybindings.move_workspace_label · move_workspace_here_label · pop_out_workspace_label · no default key · the focused window's active workspace · palette commands too (every keybinding command is) · a display window's palette has the two move commands, no pop out (display-window-palette-workspace) · no keybinding for tab, pane or surface pop out"],
           ["armed and pop out", "pop out neither uses nor clears the armed move · an armed item that is popped out stays armed"],
           ["workspace pair", "context_menu.move_workspace · context_menu.move_workspace_here (on only while a workspace is armed) · sidebar row menu after Move Up and Move Down · a display window's tab header menu after the pane pair"],
-          ["arming", "toast.workspace_cut, as the tab, pane and surface moves say theirs · the dashed move ring on the sidebar row, or around a display window's work area"],
+          ["arming", "toast.workspace_cut, as the tab, pane and surface moves say theirs · the dashed move ring on the sidebar row, or around a display window's work area, its top edge under the 2px tab indicator"],
           ["replace", "the armed workspace takes the place of the one chosen; that one closes, as every move replaces"],
           ["main window emptied", "its last content moved into another window by Move … here: a new empty workspace (one terminal), the window stays open, as after pop out"],
           ["display window emptied", "its last surface, tab, pane or workspace moved out: the workspace goes and the window closes, no question"],

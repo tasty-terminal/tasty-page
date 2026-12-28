@@ -998,7 +998,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
           </div>
           {/* the shrink weight lets this cluster reach its least width before the tabs start to scroll */}
           <div data-plugins-header-end="" style={{ flex: "0 1000 auto", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "var(--tasty-space-sm)",
-            minWidth: tab === "installed" ? (osClose ? "var(--tasty-size-120)" : "calc(1 * var(--tasty-size-120) + 2 * var(--tasty-space-sm) + 1 * var(--tasty-control-height))") : "max-content" }}>
+            minWidth: tab === "installed" ? (osClose ? "var(--tasty-plugins-filter-min-width)" : "calc(1 * var(--tasty-plugins-filter-min-width) + 2 * var(--tasty-space-sm) + 1 * var(--tasty-control-height))") : "max-content" }}>
             {tab === "installed" && (
               <Input icon={ic.search} placeholder="Filter installed…"
                 value={q} onChange={(e) => filter(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", flex: "0 1 auto", minWidth: 0, marginRight: osClose ? undefined : "var(--tasty-space-sm)" }} />
