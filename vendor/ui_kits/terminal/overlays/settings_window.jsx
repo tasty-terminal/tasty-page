@@ -1335,9 +1335,10 @@ function SettingsWindow({ theme, onTheme, uiScale, onUiScale, onClose, os = DEFA
               command, so its key is in Plugins with the plugin's other commands (Open clipboard viewer, Ctrl+Shift+H). */}
           {l2 === "Clipboard" && <><KeyRow os={keyOs} action="Copy" keys="Ctrl+C" /><KeyRow os={keyOs} action="Paste" keys="Ctrl+V" />
             <KeyRow os={keyOs} action="Screenshot to clipboard" keys="Ctrl+Alt+S" />
-            {/* 2026-12-10 — after Screenshot to clipboard: start sequential capture and the two pastes from the screenshot queue
+            {/* 2026-12-10 — after Screenshot to clipboard: both sequential capture modes and the two pastes from the screenshot queue
                 (capture_queue_copy.js), no default key. Every keybinding command is a palette command too. */}
             <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_start_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_start_label")} keys="None" />
+            <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_frozen_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_frozen_label")} keys="None" />
             <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_one_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_paste_one_label")} keys="None" />
             <KeyRow os={keyOs} action={cq("settings.keybindings.screenshot_queue_paste_all_label").replace(/[:：]$/, "")} label={cq("settings.keybindings.screenshot_queue_paste_all_label")} keys="None" /></>}
           {l2 === "Zoom" && <><KeyRow os={keyOs} action="Terminal font: zoom in" label="Zoom in:" keys="Ctrl+=" /><KeyRow os={keyOs} action="Terminal font: zoom out" label="Zoom out:" keys="Ctrl+-" /><KeyRow os={keyOs} action="Terminal font: reset" label="Zoom reset:" keys="Ctrl+0" /></>}

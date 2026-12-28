@@ -169,7 +169,7 @@ export function CaptureQueueSection() {
   return (
     <Section id="capturequeue" title="Sequential capture and the screenshot queue">
       <Spec id="capture-queue-capture-popup" title="Sequential capture popup"
-        when={<>The command <b>{cq("settings.keybindings.screenshot_queue_start_label").replace(/:$/, "")}</b> (a keybinding command with no default key, so also a palette command, and the button at the foot of the screenshot queue popup) opens this popup in the window that asked, Window scope. It covers nothing outside its frame: a drag that starts anywhere outside it, on Tasty or on the desktop, selects an area. While the mode runs the screen takes the capture dim, as the capture region select's picture does; the popup is not dimmed. The popup is moved by its title bar. From the moment a drag starts outside it the popup is hidden, so the area never holds it. When that drag ends and the mode goes on, the popup comes back where it was, also when the drag gave no valid area (a rectangle too small, a failed capture); such a drag adds nothing to the queue and counts nothing. Each screenshot goes to the right end of the one row of tiles in paste order, the row scrolls to show it, and the success toast counts the whole queue. Inside the popup a click selects a tile, a drag reorders the row (the row does not scroll for a reorder), the wheel scrolls it sideways, a double-click opens the viewer and Delete deletes the selected screenshot. <b>{cq("screenshot_queue.end_capture")}</b>, the title bar × and <b>Esc</b> end the mode (Esc also while the popup is hidden and while the viewer is open); the queued screenshots stay for the screenshot queue popup and the paste keys. The system clipboard is never touched.</>}>
+        when={<>The command <b>{cq("settings.keybindings.screenshot_queue_frozen_label").replace(/:$/, "")}</b> opens this popup in the window that asked, Window scope. It covers nothing outside its frame: a drag that starts anywhere outside it, on Tasty or on the desktop, selects an area. While the mode runs the screen takes the capture dim, as the capture region select's picture does; the popup is not dimmed. The popup is moved by its title bar. From the moment a drag starts outside it the popup is hidden, so the area never holds it. When that drag ends and the mode goes on, the popup comes back where it was, also when the drag gave no valid area (a rectangle too small, a failed capture); such a drag adds nothing to the queue and counts nothing. Each screenshot goes to the right end of the one row of tiles in paste order, the row scrolls to show it, and the success toast counts the whole queue. Inside the popup a click selects a tile, a drag reorders the row (the row does not scroll for a reorder), the wheel scrolls it sideways, a double-click opens the viewer and Delete deletes the selected screenshot. <b>{cq("screenshot_queue.end_capture")}</b>, the title bar × and <b>Esc</b> end the mode (Esc also while the popup is hidden and while the viewer is open); the queued screenshots stay for the screenshot queue popup and the paste keys. The system clipboard is never touched.</>}>
         {stage(THEMES.map(([l, t]) => (
           <Framed key={l} theme={t} label={l + " · five queued, the newest shown, the second selected"}>
             <CapturePopup queue={QUEUE} selectedId={2} />
@@ -323,8 +323,8 @@ export function CaptureQueueSection() {
         <CopyTable keys={["settings.general.screenshot_history_label", "settings.general.screenshot_history_desc"]} />
       </Spec>
 
-      <Spec id="capture-queue-keybindings" title="Settings · Keybindings › Clipboard · the three commands"
-        when={<>Three commands join Settings › Keybindings › Clipboard right after Screenshot to clipboard, each with <b>no default key</b>: start sequential capture, paste the next queued screenshot and paste all queued screenshots. As every keybinding command they are palette commands too. They are apart from Paste, which keeps pasting the system clipboard.</>}>
+      <Spec id="capture-queue-keybindings" title="Settings · Keybindings › Clipboard · the four commands"
+        when={<>Four commands join Settings › Keybindings › Clipboard right after Screenshot to clipboard, each with <b>no default key</b>: start sequential capture on the desktop or from a frozen preview, paste the next queued screenshot and paste all queued screenshots. As every keybinding command they are palette commands too. They are apart from Paste, which keeps pasting the system clipboard.</>}>
         <Views>
           <View name="capq-keybindings-clipboard" label="Settings › Keybindings › Clipboard" wide>
             <div style={{ position: "relative", flex: "none", width: 1140, height: 740 }}>
@@ -332,7 +332,7 @@ export function CaptureQueueSection() {
             </div>
           </View>
         </Views>
-        <Meta specs={[["rows", "settings.keybindings.screenshot_queue_start_label · screenshot_queue_paste_one_label · screenshot_queue_paste_all_label"], ["place", "Keybindings › Clipboard, after Screenshot to clipboard"], ["default key", "none for all three"], ["palette", "the label without its colon"]]} />
+        <Meta specs={[["rows", "settings.keybindings.screenshot_queue_start_label · screenshot_queue_frozen_label · screenshot_queue_paste_one_label · screenshot_queue_paste_all_label"], ["place", "Keybindings › Clipboard, after Screenshot to clipboard"], ["default key", "none for all four"], ["palette", "the label without its colon"]]} />
         <CopyTable keys={keysOf(["settings.keybindings."])} />
       </Spec>
     </Section>

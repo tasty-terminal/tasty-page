@@ -1,4 +1,4 @@
-<!-- source-hash: 17d42231963d -->
+<!-- source-hash: 308d323a91c6 -->
 # Working with the terminal
 
 You can copy the output you need, search terminal history, and open file paths as you work. You can also select text without a mouse and receive notifications when work finishes.
@@ -58,18 +58,23 @@ When you copy or cut from a text field, copy text selected in a label, or use a 
 
 ### Screenshot to clipboard
 
-Press `Ctrl+Alt+S` and pick an area of the screen: the PNG file is saved under `~/.tasty/screenshots/` and both its path and the image go to the clipboard. Pasting into a terminal gives the path; pasting into an app that accepts pictures, such as an image editor, gives the image. Pressed in a remote mirror workspace, the file is saved on the remote computer and goes to the remote clipboard.
+Press `Ctrl+Alt+S` and select an area of your screen. Tasty saves a PNG under `~/.tasty/screenshots/` on your computer and copies the image and path to your local clipboard, even in a mirror workspace. Paste into Paint to insert the image or into a local terminal to enter the path.
 
 - **macOS**: picks the area with `screencapture`. Screen recording permission is required.
-- **Linux**: on Wayland it uses `grim`·`slurp`, or `gnome-screenshot` if they are missing. On X11 it uses the installed tool in the order `gnome-screenshot` → `scrot` → ImageMagick `import`. If one tool fails, the next one is tried.
-- **Windows**: captures the whole screen across all monitors, without area selection.
-- If the image cannot be put on the clipboard (the picture cannot be read, or on Linux it is larger than one X11 transfer allows, and so on), only the path goes in.
+- **Linux** — On X11, drag directly on the display you want. If the built-in picker is unavailable, Tasty tries `gnome-screenshot`, `scrot`, then ImageMagick `import`. Wayland requires `grim` with `slurp`, `gnome-screenshot`, or a screenshot portal that supports area selection.
+- **Windows** — Drag to select an area across your displays.
+- If Tasty can copy only the file path, a warning tells you the image is missing.
 - If you cancel the area selection with Esc, no other tool opens and the clipboard is left as is. The same applies when the tool ends without leaving a file.
-- The result appears as a notification in the window where you pressed the shortcut. Copying both the image and the path shows a success; copying only the path shows a warning; a missing or failing tool, or a failed save or copy, shows the reason. Cancelling with Esc shows nothing, and a tool that ends without a file (some tools end this way when cancelled) only says "No screenshot was taken." If you move to another window while picking the area, the notification still appears in the first window, and not at all if that window was closed.
+- The window where you pressed the shortcut shows a confirmation when both the image and the path are copied. If saving or copying fails, the notification explains why. Tasty shows a cancellation message when the tool reports a cancellation. If the tool provides neither a file nor a cancellation signal, Tasty says “No screenshot was taken.” Closing the original window dismisses the notification even if you moved to another window.
 
 ### Screenshot queue
 
-Assign keys for sequential capture, pasting one screenshot, and pasting all screenshots under **Settings → Keybindings → Clipboard**. These commands have no default keys. Drag outside the movable panel to select areas of the screen as it looked when capture started. The panel stays out of the saved images. Double-click a thumbnail to view it. Press Esc or choose End capture to finish. Start again to capture a changed screen. On macOS this uses the main display.
+Sequential captures stay in the local queue and leave your clipboard unchanged. Tasty sends queued images to a remote terminal only when you paste them there.
+
+Assign keys to the capture and queue paste commands under **Settings → Keybindings → Clipboard**. They have no default keys.
+
+- Choose **Start sequential capture** and drag on any display. After each screenshot is saved, select another area. Press Esc to finish. The screenshots you took stay in the queue.
+- Choose **Capture from frozen preview** to select multiple areas of the screen as it looked when you started. Drag outside the movable panel. The panel stays out of the screenshots. On macOS, only this mode is limited to the main display.
 
 Open **Tools → Screenshot queue** and drag thumbnails to reorder them. Click the terminal and paste one or all. Once the terminal accepts a PNG path, the screenshot moves to History. Drag it back to the queue to use it again. Lowering the history size under **Settings → General** removes the oldest items first. The default is 10. Quitting Tasty clears both lists.
 

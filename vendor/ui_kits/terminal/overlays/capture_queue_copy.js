@@ -1,4 +1,4 @@
-// Copy for sequential capture, the screenshot queue popup, its toasts, the history size setting and the three
+// Copy for sequential capture, the screenshot queue popup, its toasts, the history size setting and the four
 // keybinding commands. Values for tasty lang/*.toml under the table each key names ([screenshot_queue], [toast],
 // [transfer.error], [settings.general], [settings.keybindings]). Codex wrote every value in en, ko, ja and zh-Hans
 // (zh-Hans terms from i18n/zh-Hans/glossary.json). Send a change back to Codex rather than editing a value by hand.
@@ -7,7 +7,7 @@
 // toast.screenshot_start_failed. The ko value of toast.screenshot_queue_added is the user's own wording.
 // settings.number.range_between, toast.screen_recording_permission_required and titlebar.close are the app's existing
 // keys, repeated here with their values so the frames can draw them; they are not new.
-// The three settings.keybindings rows end with a colon as every Keybindings row; a button or palette row that names
+// The four settings.keybindings rows end with a colon as every Keybindings row; a button or palette row that names
 // the command drops it.
 export const CAPTURE_QUEUE_COPY = {
   "screenshot_queue.capture_title": {"en": "Sequential capture", "ko": "연속 캡처", "ja": "連続キャプチャ", "zh-Hans": "连续截图"},
@@ -40,6 +40,7 @@ export const CAPTURE_QUEUE_COPY = {
   "settings.general.screenshot_history_label": {"en": "Screenshot history size:", "ko": "스크린샷 히스토리 보관 개수:", "ja": "スクリーンショット履歴の保存件数:", "zh-Hans": "截图历史记录保留数量："},
   "settings.general.screenshot_history_desc": {"en": "Set how many pasted screenshots to keep in history (0 to 100). Tasty keeps history only in memory, so it disappears when Tasty quits. Tasty deletes the screenshot’s image file when its entry is deleted from history or evicted because the limit is exceeded. Tasty keeps the image file when an entry is returned from history to the queue. Set to 0 to turn off history.", "ko": "붙여넣은 스크린샷의 히스토리 보관 개수를 설정합니다(0개에서 100개까지). 히스토리는 메모리에만 보관하므로 Tasty를 종료하면 사라집니다. 히스토리에서 항목을 삭제하거나 보관 한도를 넘어 항목이 밀려나면 해당 스크린샷의 이미지 파일을 삭제합니다. 히스토리 항목을 대기열로 되돌리면 이미지 파일은 남습니다. 0으로 설정하면 히스토리를 끕니다.", "ja": "貼り付けたスクリーンショットを履歴に残す枚数を 0〜100 枚で設定します。履歴はメモリにのみ保持されるため、Tasty を終了すると消えます。履歴から項目を削除した場合や、保存件数の上限を超えて項目が履歴から外れた場合は、該当するスクリーンショットの画像ファイルを削除します。履歴の項目をキューに戻すと、画像ファイルは残ります。0 にすると履歴は無効になります。", "zh-Hans": "设置历史记录中保留的已粘贴截图数量，范围为 0 到 100。历史记录仅保存在内存中，退出 Tasty 时消失。条目从历史记录中删除或因超出保留上限被移出时，删除对应截图的图像文件。将历史记录条目移回队列时，保留图像文件。设为 0 可关闭历史记录。"},
   "settings.keybindings.screenshot_queue_start_label": {"en": "Start sequential capture:", "ko": "연속 캡처 시작:", "ja": "連続キャプチャを開始:", "zh-Hans": "开始连续截图："},
+  "settings.keybindings.screenshot_queue_frozen_label": {"en": "Capture from frozen preview:", "ko": "고정 화면에서 연속 캡처 시작:", "ja": "静止画から連続キャプチャ:", "zh-Hans": "从静态预览开始连续截图："},
   "settings.keybindings.screenshot_queue_paste_one_label": {"en": "Paste next queued screenshot:", "ko": "대기열의 다음 스크린샷 붙여넣기:", "ja": "キューの次のスクリーンショットを貼り付け:", "zh-Hans": "粘贴队列中的下一张截图："},
   "settings.keybindings.screenshot_queue_paste_all_label": {"en": "Paste all queued screenshots:", "ko": "대기열의 모든 스크린샷 붙여넣기:", "ja": "キューのすべてのスクリーンショットを貼り付け:", "zh-Hans": "粘贴队列中的所有截图："},
   "settings.number.range_between": {"en": "Between {} and {}. Value to save: {}.", "ko": "{} 이상 {} 이하입니다. 저장할 값: {}.", "ja": "{} 以上 {} 以下です。保存する値: {}。", "zh-Hans": "介于 {} 和 {} 之间。将保存的值：{}。"},
