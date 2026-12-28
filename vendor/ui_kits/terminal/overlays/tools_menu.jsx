@@ -4,6 +4,7 @@ import { gt } from "./graph_copy.js";
 import { dwCopy } from "../display_window_copy.js";
 import { cq } from "./capture_queue_copy.js";
 import { st } from "./setup_wizard_copy.js";
+import { nwt } from "./network_window_copy.js";
 
 // Tasty UI kit — tools menu popup (sidebar "Tools" button).
 // Mirrors tasty-terminal/tasty → src/adapters/ui/tools_menu.rs (+ sidebar/tools.rs anchor math).
@@ -25,6 +26,7 @@ const TOOLS_BUILTIN = [
   ] },
   { id: "ports", label: "Listening ports…" },
   { id: "remote", label: "Remote connections…" },
+  { id: "network", label: nwt("tools_menu_item") }, // the Network window (network_window.jsx)
   { id: "presets", label: "Presets" },
   { id: "setup", label: st("tools_menu_item") },
   { id: "tutorial", label: "Tutorial…" },

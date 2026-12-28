@@ -138,9 +138,16 @@ function GraphStrip({ tone = "warning", action = null, children }) {
 // dirFixed the flow direction cannot change: the direction button shows disabled, with dirTitle
 // frames   (selected) => node | null               — group frames (a run's jobs, 2026-12-10), drawn over the edges and
 //                                                    under the cards, so an edge that enters a frame passes under its header
+// reveal   { id, n } | null                        — pans, never zooms, until that card is whole in sight. A new n asks again
+//                                                    (the network graph: keys and Find move to a card the canvas may not show)
+// coverWhen true | false | undefined               — the host says whether an open drawer covers the canvas (the network graph:
+//                                                    by its window's width). A drawer that covers then holds the keys: it takes
+//                                                    the focus from what it hides, and the cards and the chrome are inert.
+//                                                    undefined: under graph-drawer-cover-below of canvas width, nothing inert
+// labels   { zoomOut, zoomIn, fit, names, blocks }  — the zoom buttons and the two LOD captions in the host's language
 // an edge may carry its own path (d); otherwise it is the elbow from s to t
 function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirChange, dirFixed = false, dirTitle,
-  selected, onSelect, minimap = true, chrome = true, drawer = null, banner = null, still = false, initialZoom, style, frames = null }) {
+  selected, onSelect, minimap = true, chrome = true, drawer = null, banner = null, still = false, initialZoom, style, frames = null, reveal = null, coverWhen, labels = {} }) {
   ensureCss();
   const ref = React.useRef(null);
   const [vp, setVp] = React.useState({ w: 800, h: 480 });
@@ -150,6 +157,7 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
   const fitted = React.useRef("");
   const [geo, setGeo] = React.useState({ drawerW: DRAWER_W, coverBelow: COVER_BELOW, reveal: REVEAL });
 
+  const narrow = (w) => (coverWhen === undefined ? w < geo.coverBelow : coverWhen);
   const fit = React.useCallback((box) => {
     const b = box || vp;
     const pad = 16;
@@ -157,13 +165,13 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
     const kk = initialZoom ? initialZoom : k;
     let x = Math.max(pad, (b.w - g.width * kk) / 2);
     // fit with the drawer already open (a selection carried in) also keeps the selected card in sight
-    if (drawer && b.w >= geo.coverBelow && selected && g.pos[selected]) {
+    if (drawer && !narrow(b.w) && selected && g.pos[selected]) {
       const right = x + (g.pos[selected].x + NODE_W) * kk, limit = b.w - geo.drawerW - geo.reveal;
       if (right > limit) x -= right - limit;
     }
     setZ(kk);
     setO({ x, y: Math.max(pad, (b.h - g.height * kk) / 2) });
-  }, [g.width, g.height, g.pos, vp, initialZoom, drawer, selected, geo]);
+  }, [g.width, g.height, g.pos, vp, initialZoom, drawer, selected, geo, coverWhen]);
 
   React.useLayoutEffect(() => {
     const el = ref.current;
@@ -184,7 +192,7 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
   }, [shapeKey, vp, fit]);
 
   const open = !!drawer;
-  const cover = open && vp.w < geo.coverBelow;
+  const cover = open && narrow(vp.w);
 
   // Drawer slide (graph-drawer-motion 120, ease-ui): on open the slot mounts off the right edge
   // ("in") and moves into place on the next frame ("open"); on close it slides back out ("out")
@@ -209,7 +217,14 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
     }
     return undefined;
   }, [slide]);
-  const slotCover = vp.w < geo.coverBelow;
+  const slotCover = narrow(vp.w);
+  // Inert only once the drawer stands in the canvas, so the focus goes from the card straight to the drawer's close button.
+  const hidden = coverWhen !== undefined && cover && slide !== "gone";
+  React.useLayoutEffect(() => {
+    const el = ref.current, held = document.activeElement;
+    if (hidden && el && held && el.contains(held) && !held.closest("[data-graph-drawer]")) el.querySelector("[data-graph-drawer] button")?.focus({ preventScroll: true });
+  }, [hidden]);
+  const under = hidden ? "" : undefined;
   const covered = open && !cover ? geo.drawerW : 0;
 
   // Keep the selected card in sight: when the drawer opens over it, pan just enough to put the
@@ -222,6 +237,16 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
     if (right > limit) setO((prev) => ({ ...prev, x: prev.x - (right - limit) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, open, cover]);
+
+  const revealId = reveal ? reveal.id : null, revealN = reveal ? reveal.n : 0;
+  React.useEffect(() => {
+    const p = revealId && g.pos[revealId];
+    if (!p || vp.w < 2) return;
+    const into = (at, size, low, high) => (at < low || size > high - low ? low - at : at + size > high ? high - at - size : 0);
+    const dx = into(o.x + p.x * z, NODE_W * z, geo.reveal, vp.w - covered - geo.reveal), dy = into(o.y + p.y * z, NODE_H * z, geo.reveal, vp.h - geo.reveal);
+    if (dx || dy) setO({ x: o.x + dx, y: o.y + dy }); // absolute: it stands in for the drawer pan above when both run
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealId, revealN]);
 
   const zoomBy = (steps, cx, cy) => {
     setZ((prev) => {
@@ -276,7 +301,7 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
         cursor: "grab", background: "var(--tasty-workflow-canvas-bg)",
         backgroundImage: "radial-gradient(var(--tasty-workflow-canvas-dot) var(--tasty-workflow-canvas-dot-size), transparent 0)",
         backgroundSize: "var(--tasty-workflow-canvas-dot-gap) var(--tasty-workflow-canvas-dot-gap)", ...style }}>
-      <div style={{ position: "absolute", top: 0, left: 0, width: g.width, height: g.height,
+      <div inert={under} style={{ position: "absolute", top: 0, left: 0, width: g.width, height: g.height,
         transform: `translate(${o.x}px, ${o.y}px) scale(${z})`, transformOrigin: "0 0" }}>
         <svg width={g.width} height={g.height} style={{ position: "absolute", top: 0, left: 0, overflow: "visible" }} aria-hidden="true">
           {edges.map((e) => {
@@ -305,12 +330,12 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
       {banner && <div style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 1 }}>{banner}</div>}
 
       {chrome && (
-        <div data-graph-chrome="" className="tasty-graph-chrome" style={{ position: "absolute", zIndex: 2,
+        <div data-graph-chrome="" inert={under} className="tasty-graph-chrome" style={{ position: "absolute", zIndex: 2,
           right: covered ? `calc(var(--tasty-graph-drawer-width) + var(--tasty-workflow-chrome-inset))` : "var(--tasty-workflow-chrome-inset)",
           bottom: "var(--tasty-workflow-chrome-inset)", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--tasty-space-sm)" }}>
           {showMap && <Minimap g={g} workflow={{ nodes }} colorOf={colorOf} z={z} ox={o.x} oy={o.y} vw={vp.w} vh={vp.h} dir={dir} />}
           <ZoomCluster z={z} compact={compactChrome} onZoom={(s) => zoomBy(s)} onFit={() => fit()}
-            dir={dir} dirDisabled={dirFixed} dirTitle={dirTitle} onDir={() => onDirChange && onDirChange(td ? "lr" : "td")} />
+            dir={dir} dirDisabled={dirFixed} dirTitle={dirTitle} labels={labels} onDir={() => onDirChange && onDirChange(td ? "lr" : "td")} />
         </div>
       )}
       {lod !== "full" && (
@@ -319,7 +344,7 @@ function GraphCanvas({ g, nodes, edges, renderNode, colorOf, dir = "td", onDirCh
           borderRadius: "var(--tasty-radius-sm)", border: "var(--tasty-border-width) solid var(--tasty-workflow-chrome-border)",
           background: "var(--tasty-workflow-chrome-bg)", fontFamily: "var(--tasty-font-label)",
           fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" }}>
-          {lod === "compact" ? "names only — zoom in for status" : "status blocks — zoom in for names"}
+          {lod === "compact" ? labels.names || "names only — zoom in for status" : labels.blocks || "status blocks — zoom in for names"}
         </div>
       )}
       {slide !== "gone" && lastDrawer.current && (

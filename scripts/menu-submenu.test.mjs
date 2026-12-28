@@ -171,7 +171,7 @@ test("the Tools menu answers the same way and keeps its two display window rows 
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Tools");
     const press = async (key) => { await page.keyboard.press(key); return menuState(page, TOOLS); };
     const rows = await page.locator(`${TOOLS} [data-menu-level="0"] [role="menuitem"]`).allTextContents();
-    assert.deepEqual(rows, ["Command palette…", "Display windows", "Listening ports…", "Remote connections…", "Presets", "Setup…", "Tutorial…",
+    assert.deepEqual(rows, ["Command palette…", "Display windows", "Listening ports…", "Remote connections…", "Network…", "Presets", "Setup…", "Tutorial…",
       "Workflows", "Open child graph", "Open File…", "Screenshot queue…", "Clipboard Viewer", "Git"]);
     assert.deepEqual((await press("ArrowUp")).marked, ["Git"]);
     assert.deepEqual((await press("ArrowDown")).marked, ["Command palette…"], "Down at the last row");

@@ -1235,6 +1235,36 @@
   --tasty-accounts-header-pad-left:   var(--tasty-plugins-header-pad-left);  /* 19, inside the window's 1px border */
   --tasty-accounts-header-pad-right:  var(--tasty-plugins-header-pad-right); /* 15, inside the window's 1px border */
   --tasty-accounts-header-glyph:      var(--tasty-plugins-header-glyph);     /* window-header ornament, no contrast target */
+  /* Network window (2026-12-28): the OS window with the Configure, Nodes and Network tabs. Its header band, tabs and list are the plugins window's */
+  --tasty-network-window-width:       var(--tasty-plugins-window-width);     /* 880 — default inner width */
+  --tasty-network-window-height:      var(--tasty-plugins-window-height);    /* 560 — default inner height */
+  --tasty-network-window-min-width:   var(--tasty-size-640); /* smallest inner width */
+  --tasty-network-window-min-height:  var(--tasty-size-360); /* smallest inner height */
+  --tasty-network-narrow-below:       var(--tasty-size-560); /* window narrower than this (a UI scale over 114% at the smallest size): the Nodes tab drills down and the resource rows stack */
+  --tasty-network-header-height:      var(--tasty-plugins-header-height);    /* 48 */
+  --tasty-network-header-pad-left:    var(--tasty-plugins-header-pad-left);  /* 19, inside the window's 1px border */
+  --tasty-network-header-pad-right:   var(--tasty-plugins-header-pad-right); /* 15, inside the window's 1px border */
+  --tasty-network-header-glyph:       var(--tasty-plugins-header-glyph);     /* window-header ornament, no contrast target */
+  --tasty-network-list-width:         var(--tasty-plugins-list-width);       /* 240 — machine list of the Nodes tab */
+  --tasty-network-list-focus-ring:       var(--tasty-accent-primary-raised);    /* selected row with key focus: focus-ring cell on active, Mocha 3.17 · Latte 3.84 (border-focus would be 2.27 in Mocha) */
+  --tasty-network-list-focus-ring-hover: var(--tasty-accent-primary-on-active); /* the same row under the pointer: focus-ring cell on active+hover, Mocha 3.44 · Latte 3.57 */
+  --tasty-network-canvas-min-height:  var(--tasty-size-240); /* the graph never gets lower: the Configure tab scrolls instead. Three rows of cards fit at 100% */
+  --tasty-network-layer-gap:          var(--tasty-size-48);  /* between two rows of the graph: room for the flow's turn and the extra links' lanes above and below it */
+  --tasty-network-edge-flow:          var(--tasty-workflow-edge-depends); /* solid: the path from the master */
+  --tasty-network-edge-link:          var(--tasty-workflow-edge-dim);     /* dashed: another link that was found */
+  --tasty-network-edge-failed:        var(--tasty-accent-danger);         /* dashed, with a cross: a link that failed. glyph-danger on base */
+  --tasty-network-edge-dash:          var(--tasty-border-dash);           /* 4 on */
+  --tasty-network-edge-dash-gap:      var(--tasty-border-dash-gap);       /* 4 off */
+  --tasty-network-bar-over:           var(--tasty-accent-danger);         /* resource bar past the budget: a full bar in this ink. glyph-danger on crust, the bar's track */
+  --tasty-network-legend-line-width:  var(--tasty-size-32);  /* the line sample before a legend entry */
+  --tasty-network-detail-label-max-width: var(--tasty-size-96); /* label column of the graph's detail: a longer label wraps */
+  --tasty-network-alert-text-basis:   var(--tasty-size-240); /* text of the failed-configuration row: with less room its buttons go to the next line */
+  --tasty-network-axis-label-min-width: var(--tasty-size-48); /* CPU and Memory before the amounts of a stacked resource row, so both amounts start at one x */
+  --tasty-network-live-specimen-tools-room: var(--tasty-size-80);  /* live window specimen: the room under the window for the Tools button */
+  --tasty-network-live-specimen-tools-width: var(--tasty-size-160); /* live window specimen: the Tools button */
+  --tasty-network-header-specimen-height: var(--tasty-size-80);  /* header specimen: where the frame cuts the window, below its header */
+  --tasty-network-header-specimen-narrow-width: var(--tasty-size-240); /* header specimen: a window too narrow for its tabs */
+  --tasty-network-theme-specimen-basis: var(--tasty-size-240); /* response state specimen: the narrowest Mocha or Latte box before the two stack */
   /* Account page, Resume with another account popup and setup popup of the Claude Code and Codex plugins (2026-12-10; the page was a popup until 2026-12-27) */
   --tasty-account-popup-width:      var(--tasty-size-440); /* the Resume and setup popups; also the account page's least width (accounts-window-min-width) */
   --tasty-account-pad-x:            var(--tasty-space-md); /* 12 — header, rows, add form, footer */

@@ -1087,4 +1087,4 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
 const pluginAttentionCount = ATTENTION_LIST.length + PLUGIN_LIST.filter((p) => p.installed && p.status === "error").length;
 
-export { PluginsWindow, PluginAvatar, AddPluginBar, TrustBox, ADD_BLOCKED, SAMPLE_MANIFEST, pluginAttentionCount };
+export { PluginsWindow, PluginsSeg, PluginAvatar, AddPluginBar, TrustBox, ADD_BLOCKED, SAMPLE_MANIFEST, pluginAttentionCount };

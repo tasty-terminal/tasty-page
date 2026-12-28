@@ -797,7 +797,8 @@ function RunnerBadge({ runner, hint = true }) {
 // dirDisabled (2026-11-10, graph view): a graph whose flow is fixed (the child graph, always left → right)
 // keeps the direction button in place, disabled, with dirTitle saying why — not hidden, so the cluster
 // keeps one shape on both graphs. Disabled ink = text-disabled, no grade (RULES section 12).
-function ZoomCluster({ z, onZoom, onFit, dir, onDir, compact, dirDisabled = false, dirTitle }) {
+// labels: { zoomOut, zoomIn, fit }, the button names of a host that has them in its own language.
+function ZoomCluster({ z, onZoom, onFit, dir, onDir, compact, dirDisabled = false, dirTitle, labels = {} }) {
   const btn = (label, glyph, fn, key, disabled) => (
     <button key={key} type="button" aria-label={label} title={label} onClick={disabled ? undefined : fn} aria-disabled={disabled || undefined}
       {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : {})}
@@ -812,16 +813,16 @@ function ZoomCluster({ z, onZoom, onFit, dir, onDir, compact, dirDisabled = fals
     <div style={{ display: "inline-flex", alignItems: "center", height: "var(--tasty-workflow-chrome-height)",
       borderRadius: "var(--tasty-radius)", boxSizing: "border-box", overflow: "hidden",
       border: "var(--tasty-border-width) solid var(--tasty-workflow-chrome-border)", background: "var(--tasty-workflow-chrome-bg)" }}>
-      {btn("Zoom out", "\u2212", () => onZoom(-1), "out")}
+      {btn(labels.zoomOut || "Zoom out", "\u2212", () => onZoom(-1), "out")}
       {!compact && (
         <span style={{ minWidth: "var(--tasty-size-46)", textAlign: "center", fontFamily: "var(--tasty-font-mono)",
           fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-workflow-chrome-fg)" }}>
           {Math.round(z * 100)}%
         </span>
       )}
-      {btn("Zoom in", "+", () => onZoom(1), "in")}
+      {btn(labels.zoomIn || "Zoom in", "+", () => onZoom(1), "in")}
       <span style={{ width: "var(--tasty-border-width)", alignSelf: "stretch", background: "var(--tasty-workflow-chrome-border)" }} />
-      {btn("Fit to view", <Icon name="move" size="var(--tasty-icon-size-sm)" />, onFit, "fit")}
+      {btn(labels.fit || "Fit to view", <Icon name="move" size="var(--tasty-icon-size-sm)" />, onFit, "fit")}
       {btn(dirDisabled ? (dirTitle || "Direction is fixed") : dir === "lr" ? "Flow top to bottom" : "Flow left to right", <Icon name="swap" size="var(--tasty-icon-size-sm)" />, onDir, "dir", dirDisabled)}
     </div>
   );

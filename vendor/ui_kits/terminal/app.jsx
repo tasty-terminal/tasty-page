@@ -9,6 +9,7 @@ import { PortsWindow } from "./overlays/port_scanner.jsx";
 import { RemoteTool } from "./overlays/remote_tool.jsx";
 import { SettingsWindow } from "./overlays/settings_window.jsx";
 import { AccountsWindow, ACCOUNT_PROVIDERS } from "./overlays/accounts_window.jsx";
+import { NetworkWindow, useSampleNetwork } from "./overlays/network_window.jsx";
 import { AccountsPage } from "./overlays/agent_accounts.jsx";
 import { isCloseEscape, Scrim } from "./overlays/shared.jsx";
 import { DisplayWindowsList } from "./overlays/display_windows_list.jsx";
@@ -18,7 +19,7 @@ import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, Prompt, C } from ".
 // Tasty UI kit — interactive app shell.
 
 // The Tools rows this shell can run (runTool below).
-const TOOLS_RUNNABLE = ["palette", "ports", "remote", "presets", "clipboard", "git", "display_windows"];
+const TOOLS_RUNNABLE = ["palette", "ports", "remote", "network", "presets", "clipboard", "git", "display_windows"];
 // The kept display window layouts the kit's Display windows popup lists: one whose window is open, two closed.
 const KIT_DISPLAY_LAYOUTS = [{ name: "logs", sub: "~/work/api", open: true }, { name: "db-console", sub: "~/work/api/db", open: false },
   { name: "release-watch", sub: "~/work/tasty", open: false }];
@@ -431,12 +432,15 @@ function App() {
   // TOOLS_RUNNABLE names the rows runTool answers; the kit has no Setup, Tutorial, Workflows, child graph or file picker
   // window here, so those rows draw disabled (ToolsMenu hostRuns). Display windows… (in the Display windows submenu) opens the
   // Display windows popup; New display window draws disabled, since the kit draws one window. Screenshot
-  // queue… draws disabled too: the kit keeps no screenshot queue.
+  // queue… draws disabled too: the kit keeps no screenshot queue. The sample network is held here, so a configuration started in
+  // the Network window goes on when it closes.
+  const [network, dispatchNetwork] = useSampleNetwork();
   const runTool = (id) => {
     setToolsAnchor(null);
     if (id === "palette") openPalette();
     else if (id === "ports") setOverlay("ports");
     else if (id === "remote") setOverlay("remote");
+    else if (id === "network") setOverlay("network");
     else if (id === "presets") flash("Layout Presets");
     else if (id === "clipboard") flash("Clipboard History");
     else if (id === "git") flash("git-helper: open panel");
@@ -704,6 +708,7 @@ function App() {
         saved={savedSettings} onKeep={setSavedSettings} onSave={(values) => { setSavedSettings(values); setOverlay(null); }} />}
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "remote" && <RemoteTool onClose={() => setOverlay(null)} onFlash={flash} />}
+      {overlay === "network" && <NetworkWindow network={network} onClose={() => setOverlay(null)} onConfigure={() => dispatchNetwork({ type: "configure" })} onCopy={(id) => navigator.clipboard?.writeText(id).then(() => flash("Copied"), () => {})} />}
       {overlay === "display_windows" && <Scrim onClose={() => setOverlay(null)}><DisplayWindowsList layouts={KIT_DISPLAY_LAYOUTS} onClose={() => setOverlay(null)} /></Scrim>}
       {overlay === "accounts" && <AccountsWindow providers={ACCOUNT_PROVIDERS} selectedId={accountPage} onSelect={setAccountPage} onClose={() => setOverlay(null)}>
         <AccountsPage key={accountPage} product={accountPage} />

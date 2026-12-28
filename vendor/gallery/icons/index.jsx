@@ -125,12 +125,13 @@ const GROUPS = [
   {
     id: "system",
     title: "Tools & system",
-    when: <>The sidebar footer and global tools — each anchors a menu or window. <code>tools</code> opens the Tools menu, <code>settings</code> the Settings window, <code>plug</code> the Plugins window, <code>user</code> the Accounts window.</>,
+    when: <>The sidebar footer and global tools — each anchors a menu or window. <code>tools</code> opens the Tools menu, <code>settings</code> the Settings window, <code>plug</code> the Plugins window, <code>user</code> the Accounts window, <code>network</code> the Network window.</>,
     icons: [
       { name: "tools", role: "Tools menu" },
       { name: "settings", role: "Settings window" },
       { name: "plug", role: "Plugins" },
       { name: "user", role: "Accounts window" },
+      { name: "network", role: "Network window" },
       { name: "unknownItem", role: "a toolbar item the app does not know (an id written by hand) · a preset surface kind that is no longer registered · shown only" },
       { name: "rocket", role: "getting started / launch" },
       { name: "command", role: "generic command / palette entry" },
