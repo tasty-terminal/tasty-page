@@ -118,9 +118,9 @@ function WindowTabFocusSpec() {
 
 // The plugins window's header tabs under the pointer. The stage holds the live kit window cut below its header, so
 // hovering a tab there shows the fill. The check does not hover, so each frame pins it with the kit's hoverTab.
-// In the live crop only the three header tabs take the pointer and keyboard: the rest of the window, cut or not, is
+// In the live crop only the four header tabs take the pointer and keyboard: the rest of the window, cut or not, is
 // inert, so Tab cycles through the tabs and never scrolls the crop to a control below its edge.
-const PLUGIN_TABS = ["Installed", "Attention", "Add plugin"];
+const PLUGIN_TABS = ["Installed", "Attention", "Tasty Hub", "Add plugin"];
 function inertAllBut(node, keep) {
   for (const child of Array.from(node.children)) {
     if (keep.includes(child)) continue;
@@ -185,7 +185,7 @@ function PluginsNarrowCrop({ tab, end }) {
 function PluginsTabHoverSpec() {
   return (
     <Spec id="plugins-window-header-tab-hover" title="Plugins window — header tab hover"
-      when={<>Installed (with a count), Attention (with a danger badge for its count), and Add plugin sit side by side on the Plugins window header's mantle. Only the selected tab has a <span className="tok">surface-raised</span> fill and a 1px <span className="tok">border-strong</span> border that stay the same on hover, while an unselected tab under the pointer takes the <span className="tok">overlay-hover</span> fill and keeps its label and count ink. You can hover a tab in the live stage, which is cropped below the header, while the two frames below pin hover on Add plugin and Attention for the gallery check.</>}>
+      when={<>Installed (with a count), Attention (with a danger badge for its count), Tasty Hub and Add plugin sit side by side on the Plugins window header's mantle. Only the selected tab has a <span className="tok">surface-raised</span> fill and a 1px <span className="tok">border-strong</span> border that stay the same on hover, while an unselected tab under the pointer takes the <span className="tok">overlay-hover</span> fill and keeps its label and count ink. You can hover a tab in the live stage, which is cropped below the header, while the two frames below pin hover on Add plugin and Attention for the gallery check.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)" }}>
         <div style={col}><span className="g-cap" style={cap}>live · hover a tab</span><PluginsHeaderCrop live /></div>
       </Stage>
@@ -204,7 +204,7 @@ function PluginsTabHoverSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["rest", "unselected: no fill · label text-muted"], ["hover", <>unselected: <span className="tok">--tasty-overlay-hover</span> over the header mantle · radius 4 · label and count ink unchanged</>], ["selected", "surface-raised · 1px border-strong inside · label text-primary · no hover change"], ["badge", "Attention count stays the danger badge on hover"], ["narrow window", "web kit only (app minimum width 720) · the close button, where it shows, and the Installed-only filter keep their size at the right · plug icon, title and tabs scroll sideways in the remaining width by scrollbar, wheel or moving focus with Tab · the focused tab’s ring stays visible at both ends"]]}
+        specs={[["rest", "unselected: no fill · label text-muted"], ["hover", <>unselected: <span className="tok">--tasty-overlay-hover</span> over the header mantle · radius 4 · label and count ink unchanged</>], ["selected", "surface-raised · 1px border-strong inside · label text-primary · no hover change"], ["badge", "Attention count stays the danger badge on hover"], ["narrow window", "at the app's minimum width 720 the Installed-only filter narrows from 200, to 120 at the least, so all four tabs stay whole · narrower, in the web kit only, the close button, where it shows, and the narrowed filter stay at the right · plug icon, title and tabs scroll sideways in the remaining width by scrollbar, wheel or moving focus with Tab · the focused tab’s ring stays visible at both ends"]]}
         tokens={[{ tok: "--tasty-overlay-hover", use: "hover fill" }, { tok: "--tasty-surface-raised", use: "selected tab", color: "var(--tasty-surface-raised)" }, { tok: "--tasty-text-muted", use: "unselected label", color: "var(--tasty-text-muted)" }]} />
     </Spec>
   );

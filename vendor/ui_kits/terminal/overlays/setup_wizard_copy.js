@@ -2,6 +2,8 @@
 // "setup.<name>". Codex wrote every value; send a change back to Codex rather than editing it here.
 // {} is the one placeholder kind, filled in order as plain text: a shell name, a path, a file, a folder, a count, a
 // plugin name or a reason, as each key's use in setup_wizard.jsx shows.
+// The plugin step (2026-12-28) also draws hub.plugins.* keys where the words are the same (hub_plugins_copy.js), and
+// plugin_uncertified is drawn by the Plugins window's approval detail only.
 // REUSED holds existing app keys the wizard shows unchanged, letter for letter from the app's lang files, so the
 // gallery can draw them in every language. They are not new keys. One exception: boot.shell_setup.git_bash_required
 // holds the Shell recovery specimen's value, which ends with the found Git Bash path ({}); the app's lang files still
@@ -52,18 +54,22 @@ export const SETUP_COPY = {
   "cli_msi": {"en": "The Windows installer manages this copy, so setup leaves PATH as is. Run the installer again with its PATH option, or add the folder below to PATH yourself.", "ko": "이 복사본은 Windows 설치 프로그램이 관리하므로 설정 마법사는 PATH를 그대로 둡니다. PATH 옵션을 켜고 설치 프로그램을 다시 실행하거나 아래 폴더를 직접 PATH에 추가하세요.", "ja": "このコピーは Windows インストーラーが管理しているため、セットアップでは PATH をそのままにします。PATH オプションを有効にしてインストーラーを再実行するか、以下のフォルダーを手動で PATH に追加してください。", "zh-Hans": "此副本由 Windows 安装程序管理，设置向导会保留现有的 PATH。启用 PATH 选项并重新运行安装程序，或手动将下方的文件夹添加到 PATH。"},
   "cli_unknown_source": {"en": "Setup can't determine how this copy was installed, so it leaves PATH as is. To use tasty from a terminal, add the folder below to PATH yourself.", "ko": "이 복사본이 어떻게 설치되었는지 확인할 수 없어 설정 마법사는 PATH를 그대로 둡니다. 터미널에서 tasty를 사용하려면 아래 폴더를 직접 PATH에 추가하세요.", "ja": "このコピーのインストール方法を特定できないため、セットアップでは PATH をそのままにします。ターミナルで tasty を使用するには、以下のフォルダーを手動で PATH に追加してください。", "zh-Hans": "设置向导无法确定此副本的安装方式，因此会保留现有的 PATH。要在终端中使用 tasty，请手动将下方的文件夹添加到 PATH。"},
   "effect_kept": {"en": "Done. This change is kept even if you cancel setup.", "ko": "완료했습니다. 설정을 취소해도 이 변경 사항은 유지됩니다.", "ja": "完了しました。セットアップをキャンセルしても、この変更は残ります。", "zh-Hans": "操作已完成。取消设置也会保留此更改。"},
-  "plugins_title": {"en": "Install bundled plugins", "ko": "기본 제공 플러그인 설치", "ja": "同梱プラグインをインストール", "zh-Hans": "安装随附插件"},
-  "plugins_sub": {"en": "These plugins come with Tasty. Clear the ones you don't want.", "ko": "Tasty에 기본으로 포함된 플러그인입니다. 설치하지 않을 플러그인은 선택을 해제하세요.", "ja": "これらのプラグインは Tasty に同梱されています。不要なプラグインのチェックを外してください。", "zh-Hans": "这些插件随 Tasty 提供。取消勾选不需要的插件。"},
-  "plugins_select_all": {"en": "Select all", "ko": "모두 선택", "ja": "すべて選択", "zh-Hans": "全选"},
+  "plugins_title": {"en": "Install official plugins", "ko": "공식 플러그인 설치", "ja": "公式プラグインをインストール", "zh-Hans": "安装官方插件"},
+  "plugins_sub": {"en": "Choose plugins to download from Tasty Hub, or continue without them.", "ko": "Tasty Hub에서 다운로드할 플러그인을 선택하거나 설치하지 않고 계속하세요.", "ja": "Tasty Hub からダウンロードするプラグインを選択するか、インストールせずに続行してください。", "zh-Hans": "选择要从 Tasty Hub 下载的插件，也可以跳过安装并继续。"},
+  "plugins_intro": {"en": "Tasty connects to Tasty Hub only after you press a button.", "ko": "Tasty는 버튼을 누른 후에만 Tasty Hub에 연결합니다.", "ja": "Tasty はいずれかのボタンを押してから初めて Tasty Hub に接続します。", "zh-Hans": "只有按下其中一个按钮后，Tasty 才会连接到 Tasty Hub。"},
+  "plugins_show": {"en": "Show plugins on Tasty Hub", "ko": "Tasty Hub 플러그인 보기", "ja": "Tasty Hub のプラグインを表示", "zh-Hans": "显示 Tasty Hub 上的插件"},
+  "plugins_get_all": {"en": "Get all official plugins", "ko": "공식 플러그인 모두 설치", "ja": "公式プラグインをすべてインストール", "zh-Hans": "安装所有官方插件"},
+  "plugins_all_official": {"en": "All official plugins", "ko": "모든 공식 플러그인", "ja": "すべての公式プラグイン", "zh-Hans": "所有官方插件"},
   "plugins_selected": {"en": "{} selected", "ko": "{}개 선택됨", "ja": "{} 件選択済み", "zh-Hans": "已选 {} 个"},
   "plugins_install": {"en": "Install", "ko": "설치", "ja": "インストール", "zh-Hans": "安装"},
   "plugins_skip": {"en": "Skip", "ko": "건너뛰기", "ja": "スキップ", "zh-Hans": "跳过"},
-  "plugins_nothing": {"en": "Nothing to install.", "ko": "설치할 플러그인이 없습니다.", "ja": "インストールするプラグインはありません。", "zh-Hans": "没有要安装的插件。"},
+  "plugins_downloading": {"en": "Downloading {} of {}…", "ko": "다운로드 중({}/{})…", "ja": "ダウンロード中（{} / {} 件）…", "zh-Hans": "正在下载第 {} 个，共 {} 个…"},
+  "plugins_version_warn": {"en": "These plugins are made for a different Tasty version and may not work correctly: {}", "ko": "다음 플러그인은 다른 Tasty 버전용으로 만들어져 제대로 작동하지 않을 수 있습니다: {}", "ja": "次のプラグインは別のバージョンの Tasty 向けに作られているため、正しく動作しない可能性があります：{}", "zh-Hans": "以下插件适用于其他版本的 Tasty，可能无法正常工作：{}"},
+  "plugins_partial": {"en": "{} installed, {} not installed.", "ko": "{}개를 설치했고 {}개는 설치하지 않았습니다.", "ja": "{} 件をインストールし、{} 件はインストールしませんでした。", "zh-Hans": "已安装 {} 个，未安装 {} 个。"},
   "plugin_certified": {"en": "Certified", "ko": "인증됨", "ja": "認証済み", "zh-Hans": "已认证"},
   "plugin_uncertified": {"en": "Uncertified", "ko": "미인증", "ja": "未認証", "zh-Hans": "未认证"},
-  "plugin_uncertified_note": {"en": "Tasty can't verify how this plugin was built.", "ko": "Tasty는 이 플러그인이 어떻게 빌드되었는지 확인할 수 없습니다.", "ja": "Tasty はこのプラグインがどのようにビルドされたか確認できません。", "zh-Hans": "Tasty 无法验证此插件的构建方式。"},
-  "plugin_excluded_mismatch": {"en": "Excluded because its files don't match its build certificate.", "ko": "플러그인 파일이 빌드 인증서와 일치하지 않아 설치 대상에서 제외됩니다.", "ja": "ファイルがビルド証明書と一致しないため、インストール対象外です。", "zh-Hans": "文件与构建证书不匹配，已从安装列表中排除。"},
-  "plugin_excluded_reserved": {"en": "Excluded because the plugin is unofficial.", "ko": "공식 플러그인이 아니므로 설치 대상에서 제외됩니다.", "ja": "公式プラグインではないため、インストール対象外です。", "zh-Hans": "此插件未经官方认可，已从安装列表中排除。"},
+  "plugin_excluded_mismatch": {"en": "Not installed because the downloaded file does not match the hash from Tasty Hub.", "ko": "다운로드한 파일의 해시가 Tasty Hub에서 제공한 해시와 일치하지 않아 설치하지 않았습니다.", "ja": "ダウンロードしたファイルのハッシュ値が Tasty Hub から取得したハッシュ値と一致しないため、インストールしませんでした。", "zh-Hans": "下载文件的哈希值与 Tasty Hub 提供的哈希值不一致，因此未安装。"},
+  "plugin_download_failed": {"en": "Could not download the plugin. {}", "ko": "플러그인을 다운로드하지 못했습니다. {}", "ja": "プラグインをダウンロードできませんでした。{}", "zh-Hans": "无法下载插件。{}"},
   "plugin_installed": {"en": "Installed", "ko": "설치됨", "ja": "インストール済み", "zh-Hans": "已安装"},
   "plugins_installed_note": {"en": "Installed plugins start when you finish setup. They stay installed if you cancel.", "ko": "설정을 완료하면 설치된 플러그인이 시작됩니다. 설정을 취소해도 설치 상태는 유지됩니다.", "ja": "セットアップを完了すると、インストール済みのプラグインが起動します。キャンセルしてもインストール済みのままです。", "zh-Hans": "完成设置后，已安装的插件会启动。取消设置也会保留已安装的插件。"},
   "review_title": {"en": "{} settings", "ko": "{} 설정", "ja": "{} の設定", "zh-Hans": "{} 设置"},
@@ -73,7 +79,7 @@ export const SETUP_COPY = {
   "summary_cli_ready": {"en": "Ready", "ko": "사용 가능", "ja": "使用可能", "zh-Hans": "可用"},
   "summary_cli_not_set": {"en": "Not set up", "ko": "미설정", "ja": "未設定", "zh-Hans": "未设置"},
   "summary_installed": {"en": "{} installed", "ko": "{}개 설치됨", "ja": "{} 件インストール済み", "zh-Hans": "已安装 {} 个"},
-  "summary_skipped": {"en": "{} skipped", "ko": "{}개 건너뜀", "ja": "{} 件スキップ済み", "zh-Hans": "已跳过 {} 个"},
+  "summary_not_installed": {"en": "{} not installed", "ko": "{}개 미설치", "ja": "{} 件未インストール", "zh-Hans": "未安装 {} 个"},
   "install_later": {"en": "To install them later, open Plugins in the sidebar.", "ko": "나중에 설치하려면 사이드바에서 플러그인을 여세요.", "ja": "後でインストールするには、サイドバーのプラグインを開いてください。", "zh-Hans": "要稍后安装，请打开侧边栏中的插件。"},
   "saving": {"en": "Saving…", "ko": "저장 중…", "ja": "保存中…", "zh-Hans": "正在保存…"},
   "save_failed": {"en": "Could not save settings. {}", "ko": "설정을 저장하지 못했습니다. {}", "ja": "設定を保存できませんでした。{}", "zh-Hans": "无法保存设置。{}"},

@@ -12,6 +12,8 @@ import { ic, Icon } from "../chrome.jsx";
 import { Scrim, Spinner as TastyKit_Spinner, endChildEscape } from "./shared.jsx";
 import { attnEmpty, installedEmpty } from "./plugins_attention_copy.js";
 import { NeedsConfirm } from "./plugin_auth.jsx";
+import { HUB_PLUGINS, HubPlugins, JobStatus, PluginVersionWarning, UpdateCheck, useHubPlugins } from "./hub_plugins.jsx";
+import { hp } from "./hub_plugins_copy.js";
 
 // Tasty UI kit — Plugins window (lifecycle: install / enable / uninstall).
 // Mirrors tasty-terminal/tasty → src/view/plugins.rs + src/view/plugins/ui/{list,add}.rs
@@ -22,9 +24,10 @@ const PwSpinner = Spinner || TastyKit_Spinner;
 // ── Plugins — installed list + add/install new plugins ──────────────────
 // Opened from the sidebar "Plugins" entry. The Settings › Plugins tab is for
 // per-plugin *configuration*; this window is for lifecycle: enable / disable
-// installed plugins, and add new ones from a LOCAL FOLDER via the Add plugin tab.
-// There is no online catalog/marketplace (deferred — docs/dev-guide/plugin-packaging.md): you install from a path or a cloned repo, Tasty verifies the
-// folder's tasty-plugin.toml + signature, and copies it into ~/.tasty/plugins.
+// installed plugins, and add new ones in two ways (2026-12-28). The Tasty Hub tab lists the official plugins on
+// Tasty Hub (hub_plugins.jsx) and contacts it only when its button is pressed. The Add plugin tab takes a LOCAL
+// FOLDER: a path or a cloned repo, whose tasty-plugin.toml + signature Tasty verifies before it copies the folder
+// into ~/.tasty/plugins. Check for updates, under the installed list, asks Tasty Hub when pressed, never by itself.
 const PLUGIN_LIST = [
   { id: "git-helper", name: "git-helper", author: "tasty-labs", version: "1.4.2", cat: "Source control",
     installed: true, status: "running", agent: false, installs: "126k", rating: "4.9", builtin: true,
@@ -61,11 +64,15 @@ const PLUGIN_LIST = [
     cmd: "pomodoro: start", key: "" },
 ];
 
+// The Tasty Hub plugins that are not in the sample list above, as this window's list holds a plugin once it is installed.
+const ALL_PLUGINS = [...PLUGIN_LIST, ...HUB_PLUGINS.filter((h) => !PLUGIN_LIST.some((p) => p.id === h.id))
+  .map((h) => ({ id: h.id, name: h.name, author: h.publisher, version: h.v, cat: "Official", installed: false, status: "running", agent: false, desc: h.desc }))];
+
 // ── Needs-attention cases ───────────────────────────────────────────────
 // Plugins that are installed/bundled but were REJECTED at registration
 // (signature/trust) or are ENABLED-but-failing (health error). Mirrors
 // tasty-host-plugin/src/bundle_sig.rs TrustDecision + builtin.rs Skipped
-// reasons. NOT a marketplace — only local/bundled plugins (docs/dev-guide/plugin-packaging.md).
+// reasons. Only plugins on this computer show up here, never the list on Tasty Hub.
 const ATTN = {
   // 2026-10-19 (plugin-install-warning-and-choice): signature reasons are NOT a dead end any more —
   // the item stays unregistered until the user explicitly picks "Register anyway".
@@ -692,30 +699,35 @@ function PluginsSeg({ value, label, count, danger, on, hover, onPick, onPointer 
   );
 }
 
-// hoverTab: a frame pins the pointer hover on one header tab ("installed" | "attention" | "add").
+// hoverTab: a frame pins the pointer hover on one header tab ("installed" | "attention" | "hub" | "add").
 // lang: the language of the empty Attention tab and empty Installed list copy, the filter's no-match text included
 // (en, ko, ja, zh-Hans; plugins_attention_copy.js). Other copy is English.
 // osClose: the window has an OS title bar with a close button, so the header has none. The app's window is an OS window
 // and tells which; here the window is drawn in a page with no title bar, so the header's button shows by default.
 // initialTab, initialAdd: the tab a frame opens on, and what its Add plugin tab holds ({ path, manifest }).
+// hub: null when the settings file has no hub address: no Tasty Hub tab and no Check for updates. A frame pins what the
+// tab shows with HubPlugins' props ({ view, rows, … }), the check with updates ({ phase, reason, checked }) and one plugin's
+// download or prompt with initialJob ({ id, what, step, reason }). initialSelected: the row the Installed tab opens on.
 function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention, hoverTab = null, lang = "en",
-  osClose = false, initialTab = "installed", initialAdd = null }) {
+  osClose = false, initialTab = "installed", initialAdd = null, hub = {}, updates, initialJob = null, initialSelected = "git-helper" }) {
   // 2026-11-08 — removed reserved-id folders. The app keeps this (so the sidebar badge drops too); a
   // standalone window falls back to its own state.
   const [ownRemoved, setOwnRemoved] = React.useState([]);
   const removed = removedAttention || ownRemoved;
   const removeAttention = (it) => onRemoveAttention ? onRemoveAttention(it.id) : setOwnRemoved((r) => [...r, it.id]);
-  const [tab, setTab] = React.useState(initialTab); // installed | attention | add
+  const [tab, setTab] = React.useState(initialTab); // installed | attention | hub | add
   const [pointerTab, setPointerTab] = React.useState(null);
   const [q, setQ] = React.useState("");
   const [installed, setInstalled] = React.useState(() =>
-    Object.fromEntries(PLUGIN_LIST.map((p) => [p.id, p.installed])));
+    Object.fromEntries(ALL_PLUGINS.map((p) => [p.id, p.installed])));
   const [enabled, setEnabled] = React.useState(() =>
-    Object.fromEntries(PLUGIN_LIST.map((p) => [p.id, p.installed && p.status !== "idle"])));
-  const [selId, setSelId] = React.useState("git-helper");
+    Object.fromEntries(ALL_PLUGINS.map((p) => [p.id, p.installed && p.status !== "idle"])));
+  const [updated, setUpdated] = React.useState({}); // id → the version an update put in place
+  const plugins = ALL_PLUGINS.map((p) => (updated[p.id] ? { ...p, version: updated[p.id] } : p));
+  const [selId, setSelId] = React.useState(initialSelected);
   const [confirmId, setConfirmId] = React.useState(null); // uninstall confirm is bound to one plugin id
   // 2026-10-09 b10 — changing the selection cancels the confirm; Esc cancels it; focus lands on Cancel when it opens.
-  const pick = (id) => { setSelId(id); setConfirmId(null); };
+  const pick = (id) => { setSelId(id); setConfirmId(null); if (id !== selId) hubState.drop(); };
   const barRef = React.useRef(null);
   const cancelBack = useConfirmReturn(barRef, !!confirmId);
   React.useEffect(() => {
@@ -726,18 +738,16 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   }, [confirmId]);
 
   // As the app's list.rs: the filter looks at the name, the authors and the description, not the category.
-  const matches = (p) => {
-    const n = q.trim().toLowerCase();
+  const matches = (p, query = q) => {
+    const n = query.trim().toLowerCase();
     return !n || `${p.name} ${p.author} ${p.desc}`.toLowerCase().includes(n);
   };
-  // The list is INSTALLED-ONLY. There is no catalog/marketplace browse — adding a
-  // plugin means pointing Tasty at a LOCAL folder (the “Add plugin” tab). Online
-  // catalog browse + install-by-id are deferred (docs/dev-guide/plugin-packaging.md).
-  const list = PLUGIN_LIST.filter((p) => installed[p.id] && matches(p));
+  // The list is INSTALLED-ONLY. A plugin comes in from the Tasty Hub tab or, from a local folder, the Add plugin tab.
+  const list = plugins.filter((p) => installed[p.id] && matches(p));
   // As the app's list.rs: nothing installed reads plugins.empty before the filter is looked at, so a leftover or
   // blank query never turns it into no_matches. no_matches is only for installed plugins the query hides.
-  const [installedEmptyText, installedEmptyLang] = installedEmpty(lang, PLUGIN_LIST.some((p) => installed[p.id]));
-  const sel = PLUGIN_LIST.find((p) => p.id === selId);
+  const [installedEmptyText, installedEmptyLang] = installedEmpty(lang, plugins.some((p) => installed[p.id]));
+  const sel = plugins.find((p) => p.id === selId);
   const selVisible = sel && installed[sel.id] && matches(sel);
 
   // A confirmed Uninstall takes the plugin out of the list with the confirm and its buttons, so, as on the Attention
@@ -773,11 +783,20 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   };
   const toggleEnabled = (p) => setEnabled((m) => ({ ...m, [p.id]: !m[p.id] }));
 
-  const installedCount = PLUGIN_LIST.filter((p) => installed[p.id]).length;
+  const installedCount = plugins.filter((p) => installed[p.id]).length;
+  const hubState = useHubPlugins({
+    installed: plugins.filter((p) => installed[p.id]).map((p) => ({ id: p.id, v: p.version })), initialJob, initialCheck: updates,
+    onInstalled: (p, what) => {
+      setUpdated((m) => ({ ...m, [p.id]: p.v }));
+      if (what === "install") { setInstalled((m) => ({ ...m, [p.id]: true })); setEnabled((m) => ({ ...m, [p.id]: true })); }
+      onFlash && onFlash(hp(what === "install" ? "installed_toast" : "updated_toast", lang, p.name));
+    },
+    onRemoved: (p) => uninstall(p),
+  });
 
   // Attention = rejected/unregistered (signature/trust) + enabled-but-failing
   // (health error, pulled live from the installed list).
-  const healthErrors = PLUGIN_LIST
+  const healthErrors = plugins
     .filter((p) => installed[p.id] && enabled[p.id] && p.status === "error")
     .map((p) => ({ id: p.id, name: p.name, author: p.author, version: p.version, cat: p.cat,
       reason: "health-error", desc: p.desc,
@@ -788,7 +807,11 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
   // A tab change drops the Installed tab's uninstall confirm: the confirm goes with the tab it is drawn in, so a
   // confirm left on a hidden tab never takes the Esc meant for the one on screen (the Attention tab's Remove confirm).
   // Picking the tab already shown changes no tab, so its confirm stays.
-  const pickTab = (value) => { if (value !== tab) setConfirmId(null); setTab(value); };
+  const pickTab = (value) => { if (value !== tab) { setConfirmId(null); hubState.drop(); } setTab(value); };
+  // A filter that takes the selected row out of the list drops what a new selection or another tab does: a version
+  // warning not answered and the line of an update that did not go through. So no question out of view takes the Esc
+  // or is open again when the row comes back. A running update goes on, and a filter that keeps the row closes nothing.
+  const filter = (value) => { if (selVisible && !matches(sel, value)) hubState.drop(); setQ(value); };
   const segProps = (value) => ({ value, on: tab === value, hover: tab !== value && (hoverTab || pointerTab) === value,
     onPick: pickTab, onPointer: setPointerTab });
 
@@ -807,6 +830,9 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
       );
     const isInstalled = installed[sel.id];
     const isOn = enabled[sel.id];
+    // A new version Check for updates found, and the update of this plugin while it is asked about, runs or did not work.
+    const next = hub && hubState.updates.find((p) => p.id === sel.id);
+    const job = hub && hubState.jobOf(sel.id)?.what === "update" ? hubState.jobOf(sel.id) : null;
     return (
       <>
         <div className="tasty-scroll" style={{ flex: 1, overflow: "auto", padding: "var(--tasty-space-lg)",
@@ -887,7 +913,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
         </div>
 
         {/* action bar */}
-        <div ref={barRef} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
+        <div ref={barRef} data-hub-job-bar={sel.id} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-plugins-inset)",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)", flex: "none" }}>
           {isInstalled && confirmId === sel.id && (
             <>
@@ -905,17 +931,23 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
               <Button variant="danger" leadingIcon={<DsIcon name="lock" />} onClick={() => uninstallConfirmed(sel)}>Uninstall</Button>
             </>
           )}
-          {isInstalled && confirmId !== sel.id && (
+          {/* 2026-12-28 — an update made for another Tasty version asks first: the warning takes the bar's place, as the
+              uninstall confirm does. While it runs its status takes the switch's place and the bar's buttons are disabled. */}
+          {isInstalled && confirmId !== sel.id && next && job?.step === "warn" && (
+            <PluginVersionWarning p={next} what="update" lang={lang} autoFocus={!initialJob} onCancel={() => hubState.on.cancel(next)} onGo={() => hubState.on.proceed(next, "update")} />
+          )}
+          {isInstalled && confirmId !== sel.id && job?.step !== "warn" && (
             <>
-              <label style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", cursor: "pointer" }}>
+              {job ? <div lang={lang} style={{ flex: "1 1 0", minWidth: 0 }}><JobStatus job={job} lang={lang} /></div> : <label style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", cursor: "pointer" }}>
                 <Switch checked={isOn} onChange={() => toggleEnabled(sel)} />
                 <span style={{ fontSize: "var(--tasty-font-size-body)", color: "var(--tasty-text-secondary)" }}>{isOn ? "Enabled" : "Disabled"}</span>
-              </label>
-              <div style={{ flex: 1 }} />
-              <Button variant="ghost" leadingIcon={ic.settings}
+              </label>}
+              {!job && <div style={{ flex: 1 }} />}
+              {next && <Button variant="secondary" disabled={hubState.running} leadingIcon={<DsIcon name="lock" />} onClick={() => hubState.on.go(next, "update")}>{hp(job && !hubState.running ? "try_again" : "update", lang)}</Button>}
+              <Button variant="ghost" leadingIcon={ic.settings} disabled={!!job && hubState.running}
                 onClick={() => onConfigure && onConfigure()}>Configure</Button>
-              <Button variant="secondary" data-confirm-opener="" onClick={() => setConfirmId(sel.id)}
-                style={{ color: "var(--tasty-accent-danger-raised)" }}>Uninstall</Button>
+              <Button variant="secondary" data-confirm-opener="" disabled={hubState.running} onClick={() => setConfirmId(sel.id)}
+                style={hubState.running ? undefined : { color: "var(--tasty-accent-danger-raised)" }}>Uninstall</Button>
             </>
           )}
         </div>
@@ -925,7 +957,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
   return (
     <Scrim onClose={onClose}>
-      <div data-plugins-window="" style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div ref={hubState.boxRef} data-plugins-window="" style={{ width: "var(--tasty-plugins-window-width)", height: "var(--tasty-plugins-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
         {/* header */}
@@ -937,15 +969,16 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
               (osClose) that second space goes too, and the search ends where the button did, at the header's right
               padding */}
           {/* as the app's header (plugins ui.rs): the left group (plug, title, tabs) comes first and the right cluster
-              (close when it shows, then the filter on Installed) sits at the right edge and keeps its size. The app's window is never
-              narrower than 720, so the two always fit there. A web window can be narrower: the left group then takes
+              (close when it shows, then the filter on Installed) sits at the right edge. 2026-12-28: four tabs and the
+              full filter need more than the app's narrowest window, 720, so the filter gives way first, from
+              field-width-lg down to size-120, and at 720 every tab is whole. A web window can be narrower: the left group then takes
               what is left and scrolls sideways (its scrollbar under the tabs, a wheel, or Tab moving focus), so every
               tab stays reachable. The group's box reaches past its place by the ring's reach on all four sides (padding
               taken back by the margin), and focus scrolling keeps that reach clear (scroll padding), so a tab's keyboard
               ring, focus-ring-offset off its box, is not cut at either end. Sideways the reach has 1px more, as the
               scroll offset snaps to whole pixels and can stop up to 1px short. Chrome does not scroll a tab that is
               partly in view when focus reaches it, so the group brings the focused tab fully into view itself. */}
-          <div className="tasty-scroll" data-plugins-header-start="" style={{ flex: "1 1 0", minWidth: 0, overflowX: "auto", overflowY: "hidden", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
+          <div className="tasty-scroll" data-plugins-header-start="" style={{ flex: "1 1 auto", minWidth: 0, overflowX: "auto", overflowY: "hidden", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
             paddingBlock: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset))", marginBlock: "calc(-1 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset))",
             paddingInline: "calc(1 * var(--tasty-focus-ring-width) + 1 * var(--tasty-focus-ring-offset) + 1 * var(--tasty-border-width))",
             marginInline: "calc(-1 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset) + -1 * var(--tasty-border-width))",
@@ -959,16 +992,19 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
             <div style={{ flex: "none", display: "flex", gap: "var(--tasty-plugins-tab-gap)" }}>
               <PluginsSeg {...segProps("installed")} label="Installed" count={installedCount} />
               <PluginsSeg {...segProps("attention")} label="Attention" count={attentionCount} danger />
+              {hub && <PluginsSeg {...segProps("hub")} label="Tasty Hub" />}
               <PluginsSeg {...segProps("add")} label="Add plugin" />
             </div>
           </div>
-          <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          {/* the shrink weight lets this cluster reach its least width before the tabs start to scroll */}
+          <div data-plugins-header-end="" style={{ flex: "0 1000 auto", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "var(--tasty-space-sm)",
+            minWidth: tab === "installed" ? (osClose ? "var(--tasty-size-120)" : "calc(1 * var(--tasty-size-120) + 2 * var(--tasty-space-sm) + 1 * var(--tasty-control-height))") : "max-content" }}>
             {tab === "installed" && (
               <Input icon={ic.search} placeholder="Filter installed…"
-                value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", marginRight: osClose ? undefined : "var(--tasty-space-sm)" }} />
+                value={q} onChange={(e) => filter(e.target.value)} style={{ width: "var(--tasty-field-width-lg)", flex: "0 1 auto", minWidth: 0, marginRight: osClose ? undefined : "var(--tasty-space-sm)" }} />
             )}
             {!osClose && (
-              <IconButton aria-label="Close" onClick={onClose}>
+              <IconButton aria-label="Close" onClick={onClose} style={{ flex: "none" }}>
                 <Icon name="close" />
               </IconButton>
             )}
@@ -980,17 +1016,24 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
             <AddPluginForm
               initial={initialAdd}
               onAdded={(m) => { onFlash && onFlash("Added " + m.name); setTab("installed"); }} />
+          ) : tab === "hub" && hub ? (
+            <div className="tasty-scroll" style={{ flex: 1, minWidth: 0, overflow: "auto", padding: "var(--tasty-plugins-add-pad-y) var(--tasty-space-xl) var(--tasty-plugins-add-pad-bottom)" }}>
+              <div style={{ maxWidth: "var(--tasty-measure-xl)" }}>
+                <HubPlugins {...hubState.list} {...hub} lang={lang} avatar={(p) => <PluginAvatar plugin={p} size="sm" />} />
+              </div>
+            </div>
           ) : tab === "attention" ? (
             <AttentionPanel items={attention} onFlash={onFlash} onConfigure={onConfigure} onRemove={removeAttention} lang={lang} />
           ) : (
           <React.Fragment>
-          {/* list */}
-          <div ref={listRef} className="tasty-scroll" style={{ width: "var(--tasty-plugins-list-width)", flex: "none", overflow: "auto", padding: "var(--tasty-space-sm)",
-            background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)",
+          {/* list: the rows scroll, Check for updates stays under them */}
+          <div style={{ width: "var(--tasty-plugins-list-width)", flex: "none", display: "flex", flexDirection: "column", background: "var(--tasty-bg-sidebar)", borderRight: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+          <div ref={listRef} className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--tasty-space-sm)",
             display: "flex", flexDirection: "column", gap: "var(--tasty-plugins-list-row-gap)" }}>
             {list.map((p) => {
               const on = p.id === selId;
               const isOn = installed[p.id] && enabled[p.id];
+              const next = hub && hubState.updates.find((u) => u.id === p.id);
               return (
                 <div key={p.id} data-installed-row={p.id} tabIndex={-1} onClick={() => pick(p.id)} style={{ display: "flex", alignItems: "center",
                   gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-space-sm)", borderRadius: "var(--tasty-radius)", cursor: "pointer",
@@ -1004,9 +1047,13 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
                     </div>
                     <div style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)",
                       overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {p.author} · v{p.version}
+                      {/* old → new takes the whole line, so the version never shortens */}
+                      {next ? `v${p.version} → ${next.v}` : <>{p.author} · v{p.version}</>}
                     </div>
                   </div>
+                  {/* info ink on mantle; no hue holds 4.5 on the selected fill, so there it is the row ink (RULES.md, text-info) */}
+                  {next && <span lang={lang} style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
+                    color: on ? "var(--tasty-text-on-active)" : "var(--tasty-accent-info-raised)" }}>{hp("update_tag", lang)}</span>}
                   {installed[p.id] ? (
                     !isOn && <span style={{ flex: "none", fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
                       color: on ? "var(--tasty-text-on-active)" : "var(--tasty-text-muted)" }}>off</span>
@@ -1023,6 +1070,8 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
               </div>
             )}
           </div>
+          {hub && <UpdateCheck {...hubState.check} lang={lang} disabled={!installedCount || hubState.running} />}
+          </div>
 
           {/* detail */}
           <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -1038,4 +1087,4 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
 const pluginAttentionCount = ATTENTION_LIST.length + PLUGIN_LIST.filter((p) => p.installed && p.status === "error").length;
 
-export { PluginsWindow, AddPluginBar, TrustBox, ADD_BLOCKED, SAMPLE_MANIFEST, pluginAttentionCount };
+export { PluginsWindow, PluginAvatar, AddPluginBar, TrustBox, ADD_BLOCKED, SAMPLE_MANIFEST, pluginAttentionCount };

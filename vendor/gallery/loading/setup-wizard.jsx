@@ -1,13 +1,16 @@
 // Tasty Gallery — Chrome · Startup › First-run setup wizard (2026-12-10).
-// Kit: ui_kits/terminal/overlays/setup_wizard.jsx and plugin_auth.jsx. Copy: setup_wizard_copy.js, plugin_auth_copy.js.
+// Kit: ui_kits/terminal/overlays/setup_wizard.jsx, hub_plugins.jsx and plugin_auth.jsx. Copy: setup_wizard_copy.js,
+// hub_plugins_copy.js, plugin_auth_copy.js.
 // Tokens: --tasty-setup-*.
 import React from "react";
 import { MenuItem, Button } from "../../components/index.js";
 import { Section, Spec, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
-import { SetupWizard, BootWindow, ReopenWindow, BUNDLED, SUMMARY } from "../../ui_kits/terminal/overlays/setup_wizard.jsx";
+import { SetupWizard, BootWindow, ReopenWindow, SUMMARY } from "../../ui_kits/terminal/overlays/setup_wizard.jsx";
 import { HUB_THEMES } from "../../ui_kits/terminal/overlays/hub_themes.jsx";
 import { ht } from "../../ui_kits/terminal/overlays/hub_themes_copy.js";
+import { HUB_PLUGINS } from "../../ui_kits/terminal/overlays/hub_plugins.jsx";
+import { hp } from "../../ui_kits/terminal/overlays/hub_plugins_copy.js";
 import { st, SETUP_LANGS } from "../../ui_kits/terminal/overlays/setup_wizard_copy.js";
 
 const OTHER_LANGS = SETUP_LANGS.filter((l) => l !== "en");
@@ -27,7 +30,14 @@ const Win = (p) => <ReopenWindow><SetupWizard host="window" {...p} /></ReopenWin
 
 const GIT_BASH = "C:/Program Files/Git/bin/bash.exe";
 const UNIX_SHELL = { os: "unix", check: "valid", value: "/bin/zsh", integration: { kind: "on", shell: "zsh" } };
-const REOPEN_ROWS = BUNDLED.map((p, i) => (i < 4 ? { ...p, kind: "installed" } : p.kind === "mismatch" ? { ...p, kind: "certified" } : p));
+// The plugin step's rows. kinds: id → the row's kind, or { kind, reason, before }.
+const CLAUDE = "com.tasty.claude", CODEX = "com.tasty.codex", EXPLORER = "com.tasty.explorer", MARKDOWN = "com.tasty.markdown", GIT = "com.tasty.git-viewer";
+const pluginRows = (kinds) => HUB_PLUGINS.map((p) => (kinds[p.id] ? { ...p, ...(typeof kinds[p.id] === "string" ? { kind: kinds[p.id] } : kinds[p.id]) } : p));
+const CHOSEN = [CLAUDE, CODEX, EXPLORER, MARKDOWN];
+const all = (kind) => Object.fromEntries(CHOSEN.map((id) => [id, kind]));
+const unreachable = (lang) => ({ kind: "failed", reason: hp("reason_unreachable", lang) });
+const PARTIAL = (lang) => pluginRows({ [CLAUDE]: "installed", [CODEX]: "mismatch", [EXPLORER]: unreachable(lang), [MARKDOWN]: "installed" });
+const REOPEN_ROWS = pluginRows(all({ kind: "installed", before: true }));
 
 function FrameSpec() {
   return (
@@ -49,14 +59,14 @@ function FrameSpec() {
       </Views>
       <Meta
         specs={[
-          ["panel", "setup-wizard-width 600 × setup-wizard-height 440 · rail setup-rail-width 160 + content · the content scrolls past its height, the rail and footer stay · a pinned strip (the OS prompt wait, installing) sits under the content, above the footer, and does not scroll"],
+          ["panel", "setup-wizard-width 600 × setup-wizard-height 440 · rail setup-rail-width 160 + content · the content scrolls past its height, the rail and footer stay · a pinned strip (on the plugin step: the version warning, downloading, the OS prompt wait, installing, a run that did not install everything) sits under the content, above the footer, and does not scroll"],
           ["host · first run", "boot surface: the window's bg-app, panel centered, no border, no shadow · minimum window 640 × 480 · the brand lockup is not drawn (it does not fit over the panel at 480)"],
           ["host · reopened", "Window scope modal, centered over the shared Scrim (scrim-bg over the whole window, as the Plugins window) · bg-panel · border-frame · shadow-modal · Esc = Cancel"],
           ["rail row", "control-height 28 · current: surface-active + selection edge accent-primary + text-on-active · done: check glyph accent-success-raised, label text-secondary · ahead: text-muted · display only"],
           ["content", "pad setup-pad 16 · title 14 / 600 text-primary · counter n / 7 mono caption muted, right · sub body text-muted"],
-          ["footer", "pad setup-footer-pad-y 12 × setup-pad 16 · rule above · Quit or Cancel (ghost) · note slot (caption, wraps) · Back (secondary, not on step 1) · Skip (ghost, plugin step only) · primary"],
+          ["footer", "pad setup-footer-pad-y 12 × setup-pad 16 · rule above · Quit or Cancel (ghost) · note slot (caption, wraps) · Back (secondary, not on step 1) · on the plugin step Skip (ghost), or Try again (secondary, lock glyph) after a run that did not install everything · primary"],
           ["primary", "Next · Install (lock glyph) on the plugin step with something selected · Start Tasty (first run) or Finish (reopened) on the last step"],
-          ["busy", "while the OS prompt is open, plugins install or settings save: every button disabled, the window keeps drawing"],
+          ["busy", "while the version warning or the OS prompt is open, plugins download or install, or settings save: every button disabled, the window keeps drawing"],
           ["keys", "Enter = the primary when it is enabled · Esc = Cancel when reopened, nothing on the first run (Quit is only its button or closing the window)"],
         ]}
         tokens={[
@@ -241,55 +251,78 @@ function CliSpec() {
 }
 
 function PluginsSpec() {
+  const tall = (p) => <>{["mocha", "latte"].map((t) => <Tall key={t} frame={t} step="plugins" plugins={p} />)}</>;
+  const pair = (p) => <><Boot step="plugins" plugins={p} /><Boot step="plugins" hostTheme="latte" plugins={p} /></>;
+  const MIXED = [CLAUDE, GIT, "git-helper"];
   return (
-    <Spec id="setup-wizard-plugins" title="Step 6 — bundled plugins and the system prompt"
-      when={<>The plugins that come with Tasty are listed, all selected; clearing one leaves it out. Each row says whether the package is <b>certified</b> or <b>uncertified</b>; an uncertified one stays selectable with a line saying Tasty can't confirm how it was built. A package whose files don't match its certificate, or a <code>com.tasty.*</code> id that is not official, is <b>left out</b> before anything is asked: no checkbox, the reason in danger ink. <b>Install</b> asks the operating system once for every selected plugin — the button carries a lock and the line beside it says the system will ask. While the OS prompt is open the list and every button are disabled and the step says it is waiting; the prompt is answered in the OS window. Approved goes straight to the installed list (a prompt-less approval is the same). Canceled, failed and no way to confirm say that nothing was installed; the rows can be changed again, the primary becomes <b>Try again</b> (it asks again) and <b>Skip</b> goes on without installing. With nothing selected, or everything left out, nothing is asked and the primary is Next.</>}>
+    <Spec id="setup-wizard-plugins" title="Step 6 — official plugins from Tasty Hub and one system prompt"
+      when={<>The step offers the official plugins on Tasty Hub. It starts <b>closed</b>: Tasty connects only when one of its two buttons is pressed. <b>Show plugins on Tasty Hub</b> lists them to choose from, nothing selected; <b>Get all official plugins</b> takes every one and goes straight on. <b>Install</b> downloads the chosen plugins one after another and compares each file's hash with the one Tasty Hub gives. A file that did not arrive or did not match is left out with its reason. Then the operating system asks <b>once</b> for all that did. When some did not go through, the step says how many and offers <b>Try again</b> for those alone. Next is there in every state where nothing is running, so a hub that can't be reached never holds up setup.</>}>
       <Views>
-        <View name="setup-plugins-select" label="Selection — all selected, one uncertified, one left out" wide><Row><Boot step="plugins" /></Row></View>
-        <View name="setup-plugins-nothing" label="Nothing selected · everything left out — Next, no prompt" wide>
+        <View name="setup-plugins-closed" label="As the step opens — nothing asked yet, no connection" wide><Row>{pair({})}</Row></View>
+        <View name="setup-plugins-loading" label="Loading the list" wide><Row>{pair({ phase: "loading" })}</Row></View>
+        <View name="setup-plugins-select" label="The list — nothing selected, so the primary is Next" wide><Row>{pair({ phase: "select" })}</Row></View>
+        <View name="setup-plugins-selected" label="Some selected · all selected — Install and Skip" wide>
+          <Row><Boot step="plugins" plugins={{ phase: "select", selected: CHOSEN }} /><Boot step="plugins" plugins={{ phase: "select", selected: HUB_PLUGINS.map((p) => p.id) }} /></Row>
+        </View>
+        <View name="setup-plugins-list-whole" label="The whole list — two rows made for another Tasty version, long text" wide><Row>{tall({ phase: "select", selected: CHOSEN })}</Row></View>
+        <View name="setup-plugins-unreachable" label="Tasty Hub can't be reached — Try again, or Next without plugins" wide><Row>{pair({ phase: "unreachable" })}</Row></View>
+        <View name="setup-plugins-empty" label="Tasty Hub has no plugins · no hub address in the settings file" wide>
+          <Row><Boot step="plugins" plugins={{ phase: "empty" }} /><Boot step="plugins" plugins={{ phase: "noHub" }} /></Row>
+        </View>
+        <View name="setup-plugins-version-warning" label="Install pressed with plugins made for another Tasty version selected — asked once for all" wide>
+          <Row>{pair({ phase: "versionWarn", selected: MIXED })}</Row>
+        </View>
+        <View name="setup-plugins-downloading" label="Downloading the third of four · the second did not match its hash" wide>
+          <Row>{pair({ phase: "downloading", rows: pluginRows({ [CLAUDE]: "downloaded", [CODEX]: "mismatch", [EXPLORER]: "downloading", [MARKDOWN]: "pending" }) })}</Row>
+        </View>
+        <View name="setup-plugins-waiting" label="All downloaded — waiting for the one system prompt · then installing" wide>
+          <Row><Boot step="plugins" plugins={{ phase: "waiting", rows: pluginRows(all("downloaded")) }} /><Boot step="plugins" plugins={{ phase: "installing", rows: pluginRows(all("downloaded")) }} /></Row>
+        </View>
+        <View name="setup-plugins-installed" label="Installed — they start when setup finishes" wide><Row>{tall({ phase: "installed", rows: pluginRows(all("installed")) })}</Row></View>
+        <View name="setup-plugins-partial" label="Some did not go through — how many, each reason, Try again and Next" wide><Row>{pair({ phase: "partial", rows: PARTIAL() })}</Row></View>
+        <View name="setup-plugins-none-downloaded" label="None downloaded — no system prompt, nothing installed" wide>
+          <Row>{pair({ phase: "noneDownloaded", rows: pluginRows(all(unreachable())) })}</Row>
+        </View>
+        <View name="setup-plugins-results" label="The system prompt canceled · failed · no way to confirm — nothing installed" wide>
           <Row>
-            <Boot step="plugins" plugins={{ unchecked: BUNDLED.map((p) => p.id) }} />
-            <Boot step="plugins" plugins={{ phase: "nothing", rows: BUNDLED.slice(4, 6).map((p, i) => ({ ...p, kind: i ? "mismatch" : "reserved", name: i ? p.name : "agent-stream-plus", id: i ? p.id : "com.tasty.agent-stream-plus" })) }} />
+            <Tall frame="mocha" step="plugins" plugins={{ phase: "canceled", selected: CHOSEN }} />
+            <Tall frame="latte" step="plugins" plugins={{ phase: "failed", selected: CHOSEN, reason: "polkit agent exited with status 127" }} />
+            <Tall frame="mocha" step="plugins" plugins={{ phase: "unavailable", selected: CHOSEN, reason: "no authentication agent is running" }} />
           </Row>
         </View>
-        <View name="setup-plugins-waiting" label="Waiting for the system prompt with the six bundled plugins — the wait pinned above the footer, everything disabled · then installing" wide>
-          <Row>
-            <Boot step="plugins" plugins={{ phase: "waiting" }} />
-            <Boot step="plugins" plugins={{ phase: "installing" }} />
-          </Row>
-        </View>
-        <View name="setup-plugins-results" label="Canceled · failed · no way to confirm — nothing installed, Try again and Skip in the footer" wide>
-          <Row>
-            <Boot step="plugins" plugins={{ phase: "canceled" }} />
-            <Boot step="plugins" plugins={{ phase: "failed", reason: "polkit agent exited with status 127" }} />
-            <Boot step="plugins" plugins={{ phase: "unavailable", reason: "no authentication agent is running" }} />
-          </Row>
-        </View>
-        <View name="setup-plugins-installed" label="Installed — they start when setup finishes" wide>
-          <Row><Boot step="plugins" plugins={{ phase: "installed", unchecked: ["com.tasty.git-viewer"] }} /></Row>
-        </View>
-        <View name="setup-plugins-reopen" label="Reopened — already installed rows have no checkbox" wide>
-          <Row><Win step="plugins" plugins={{ rows: REOPEN_ROWS }} /></Row>
+        <View name="setup-plugins-reopen" label="Reopened — plugins installed before have no checkbox" wide>
+          <Row><Win step="plugins" plugins={{ phase: "select", rows: REOPEN_ROWS }} /></Row>
         </View>
       </Views>
       <Meta
         specs={[
-          ["header", "Select all checkbox (checked when every selectable row is) · n selected, caption muted, right"],
-          ["row", "slot 16: Checkbox · or check glyph (installed) · or alertCircle danger (left out) · name body text-primary · version mono caption muted · Tag right: Certified (success) · Uncertified (warning) · Installed (success) · description caption muted · 1px rule under each row"],
-          ["uncertified", "selectable, selected by default · setup.plugin_uncertified_note under the description"],
-          ["left out", "no checkbox · name text-secondary · reason caption accent-danger-raised · never counted, never in the prompt"],
-          ["before", "NeedsConfirm under the list: lock glyph + plugin_auth.needs_confirm, caption muted · Install primary with the lock glyph · Skip ghost"],
-          ["waiting", "AuthStatus waiting: Spinner 14 + plugin_auth.waiting, waiting_note under it · in the panel's pinned strip: under the scrolling content, above the footer, across the content column, pad setup-gap × setup-pad, rule above · stays in view at any list length · checkboxes and every footer button disabled · no in-app cancel"],
-          ["after", "installing: Spinner + plugin_auth.installing in the same pinned strip · canceled (info) · failed (danger, OS reason) · unavailable (warning, reason) — each + nothing_installed · rows editable again · footer: Skip (ghost) + Try again (primary, lock glyph), which asks again"],
-          ["installed", "rows turn Installed · setup.plugins_installed_note (success): they start when setup finishes and stay if it is canceled · Next"],
-          ["reopened", "plugins installed before show Installed and no checkbox; only the rest are selectable"],
+          ["closed", "setup.plugins_intro caption muted · two Buttons secondary sm, gap setup-gap 8, wrap: plugins_show (search glyph) · plugins_get_all (download glyph) · footer Next"],
+          ["get all", "loads the list with every row selected and goes on as Install does, the version warning included"],
+          ["loading · empty · not reached", "CenterState natural in the list's place, words from hub.plugins.* · not reached: the reason and Try again · empty and not reached: setup.install_later under it · Next enabled in all three"],
+          ["no hub address", "setup.install_later alone, no buttons, no sub"],
+          ["header", "Checkbox All official plugins: checked, mixed or clear · n selected, caption muted, right · gone while a run goes on and after it"],
+          ["row", "slot 16: Checkbox · Spinner (downloading) · check glyph (downloaded, installed) · alertCircle accent-danger (did not go through) · name body text-primary · version mono caption muted · Tag right: Certified or Installed (success) · description caption muted · 1px rule under each"],
+          ["selection", "nothing to begin with, as taking everything is its own button and checkbox · Install (primary, lock) and Skip (ghost) show with the first selected row, NeedsConfirm under the list · no search and no pages, the step scrolls"],
+          ["another Tasty version", "StatusLine warning small under the description, hub.plugins.version_warn_body · the row stays selectable"],
+          ["version warning", "Install with such a row selected: the Plugins window's warning in the pinned strip, without its tinted box as the first run stands on crust · setup.plugins_version_warn with the names · Cancel (first focus, Esc) goes back to the list · Install anyway goes on with all of the selection · everything else disabled"],
+          ["downloading", "pinned strip: Spinner + setup.plugins_downloading, the plugin's number and the total · a plugin whose turn is to come keeps its checked, disabled checkbox"],
+          ["did not go through", "name text-secondary · the reason in place of the description, caption accent-danger-raised: plugin_excluded_mismatch (hash) or plugin_download_failed with a hub.plugins.reason_* sentence · never in the system prompt"],
+          ["waiting · installing", "AuthStatus in the pinned strip: under the scrolling content, above the footer, pad setup-gap × setup-pad, rule above · one prompt for every downloaded plugin · all controls disabled, no in-app cancel"],
+          ["installed", "rows turn Installed · setup.plugins_installed_note (success) · Next · rows that were not chosen have an empty slot"],
+          ["partial", "pinned StatusLine warning setup.plugins_partial, both numbers counting only what was chosen this time, not plugins installed before · footer Try again (secondary, lock), only for the ones that did not go through, and Next (primary)"],
+          ["none downloaded", "the system is not asked · pinned StatusLine danger plugin_auth.nothing_installed · the same footer"],
+          ["prompt refused", "canceled (info) · failed (danger, OS reason) · unavailable (warning, reason) — each + nothing_installed under the list · rows editable again · footer Skip and Try again (primary, lock), which asks again · after Skip, Finish names every chosen plugin that was waiting for the prompt with this reason"],
+          ["reopened", "plugins installed before show Installed and no checkbox; only the rest are selectable · updating them is the Plugins window's work"],
+          ["keys", "Enter is the footer's primary, as on every step · on the buttons of the step it presses the focused one"],
         ]}
         tokens={[
-          { tok: "--tasty-accent-danger-raised", use: "left-out glyph and reason · failed", color: "var(--tasty-accent-danger-raised)" },
-          { tok: "--tasty-accent-warning-raised", use: "no way to confirm", color: "var(--tasty-accent-warning-raised)" },
+          { tok: "--tasty-accent-danger", use: "did not go through, glyph", color: "var(--tasty-accent-danger)" },
+          { tok: "--tasty-accent-danger-raised", use: "did not go through, reason", color: "var(--tasty-accent-danger-raised)" },
+          { tok: "--tasty-accent-warning-raised", use: "another Tasty version · partial", color: "var(--tasty-accent-warning-raised)" },
+          { tok: "--tasty-accent-success-raised", use: "downloaded · installed", color: "var(--tasty-accent-success-raised)" },
           { tok: "--tasty-text-muted", use: "needs_confirm · waiting_note", color: "var(--tasty-text-muted)" },
         ]} />
-      <Dont><b>Don't</b> draw a password field or a progress bar for the OS prompt, offer a cancel of Tasty's own while it is open, or ask the system when nothing is selected.</Dont>
+      <Dont><b>Don't</b> connect to Tasty Hub when the step opens, ask the system once per plugin or before every download has ended, draw a password field for the prompt, or hold Next because the hub did not answer.</Dont>
     </Spec>
   );
 }
@@ -318,16 +351,28 @@ function ReviewSpec() {
 }
 
 function FinishSpec() {
+  const pair = (s) => tallPair({ step: "finish", finish: { summary: { ...SUMMARY, ...s } } });
+  // The chosen plugins as notInstalled: kind for all of them, or own[id] for the ones with another.
+  const chosen = (kind, own = {}) => HUB_PLUGINS.filter((p) => CHOSEN.includes(p.id)).map((p) => ({ name: p.name, ...(own[p.id] || kind) }));
   return (
     <Spec id="setup-wizard-finish" title="Step 7 — summary, save and a failed save"
-      when={<>The last step lists what each step chose. Plugins counts what was installed and what was skipped; a plugin refused in step 6 because its files don't match its build certificate (or its id is an unofficial <code>com.tasty.*</code>) is not counted but listed by name with its reason. When some were skipped, a line says where to install them later. <b>Start Tasty</b> (first run) or <b>Finish</b> (reopened) saves the settings once; while saving every button is disabled and the note slot says so. If the save fails the wizard stays on this step with the reason in the note slot and the button enabled again, so pressing it tries again.</>}>
+      when={<>The last step lists what each step chose. Plugins counts what was installed and, when some of the chosen ones did not go through in step 6, how many, each by name with its reason: why its file was left out or, when the system prompt was canceled, failed or had no way to confirm and the step was then skipped, what the prompt came to. When none was installed or some did not go through, a line says where to install them later. <b>Start Tasty</b> (first run) or <b>Finish</b> (reopened) saves the settings once; while saving every button is disabled and the note slot says so. If the save fails the wizard stays on this step with the reason in the note slot and the button enabled again, so pressing it tries again.</>}>
       <Views>
         <View name="setup-finish-first-run" label="First run — Start Tasty" wide><Row><Boot step="finish" /></Row></View>
-        <View name="setup-finish-excluded" label="First run — one skipped, one refused in step 6: its name and reason under the counts" wide>
-          <Row><Boot step="finish" finish={{ summary: { ...SUMMARY, installed: 4, skipped: 1, excluded: [{ name: "Clipboard viewer", kind: "mismatch" }] } }} /></Row>
+        <View name="setup-finish-not-installed" label="First run — two did not go through in step 6: their names and reasons under the counts" wide>
+          <Row><Boot step="finish" finish={{ summary: { ...SUMMARY, installed: 2, notInstalled: [{ name: "Codex", kind: "mismatch" }, { name: "Explorer", ...unreachable() }] } }} /></Row>
         </View>
-        <View name="setup-finish-reopen" label="Reopened — Finish, everything installed" wide>
-          <Row><Win step="finish" finish={{ summary: { language: "English", appearance: "Light · D2Coding · 13 pt", keybindings: "macOS", shell: "/bin/zsh", cli: "not", installed: 6, skipped: 0, excluded: [] } }} /></Row>
+        <View name="setup-finish-prompt-failed" label="First run — the system prompt failed, then Skip: every chosen plugin with that reason" wide>
+          <Row>{pair({ installed: 0, notInstalled: chosen({ kind: "authFailed", reason: "polkit agent exited with status 127" }) })}</Row>
+        </View>
+        <View name="setup-finish-prompt-canceled" label="First run — one did not match its hash, the system prompt for the rest was canceled, then Skip" wide>
+          <Row>{pair({ installed: 0, notInstalled: chosen({ kind: "canceled" }, { [CODEX]: { kind: "mismatch" } }) })}</Row>
+        </View>
+        <View name="setup-finish-no-plugins" label="First run — the plugin step passed without plugins" wide>
+          <Row><Boot step="finish" finish={{ summary: { ...SUMMARY, installed: 0 } }} /></Row>
+        </View>
+        <View name="setup-finish-reopen" label="Reopened — Finish" wide>
+          <Row><Win step="finish" finish={{ summary: { language: "English", appearance: "Light · D2Coding · 13 pt", keybindings: "macOS", shell: "/bin/zsh", cli: "not", installed: 6, notInstalled: [] } }} /></Row>
         </View>
         <View name="setup-finish-saving" label="Saving" wide><Row><Boot step="finish" finish={{ phase: "saving" }} /></Row></View>
         <View name="setup-finish-failed" label="The save failed — stays here, the reason in the note slot" wide><Row><Boot step="finish" finish={{ phase: "failed" }} /></Row></View>
@@ -335,7 +380,7 @@ function FinishSpec() {
       <Meta
         specs={[
           ["summary row", "step label body text-muted, 120 column · value body text-primary · shell path mono · 1px rule under each"],
-          ["plugins row", "setup.summary_installed · setup.summary_skipped (only when any was skipped) · setup.install_later caption muted under it while any is skipped · then one line per plugin refused in step 6: alertCircle 14 accent-danger-raised, name caption text-secondary, its step 6 reason (setup.plugin_excluded_mismatch · plugin_excluded_reserved) caption accent-danger-raised under it · refused plugins are in neither count"],
+          ["plugins row", "setup.summary_installed · setup.summary_not_installed (only when any did not go through) · setup.install_later caption muted under them when none was installed or any did not go through · then one line for each that did not: alertCircle 14 accent-danger, name caption text-secondary, its step 6 reason caption accent-danger-raised under it: mismatch setup.plugin_excluded_mismatch · failed setup.plugin_download_failed · canceled plugin_auth.canceled · authFailed plugin_auth.failed · unavailable plugin_auth.unavailable, the last two with the system's reason · plugins that were not chosen are not counted"],
           ["saving", "Spinner 14 + setup.saving in the note slot, caption muted · every button disabled"],
           ["failed", "StatusLine danger setup.save_failed with the reason in the note slot · buttons back to rest · the primary saves again"],
         ]} />
@@ -372,15 +417,18 @@ function EntrySpec() {
 function LanguagesSpec() {
   return (
     <Spec id="setup-wizard-languages" title="ko, ja, zh-Hans — the longest steps"
-      when={<>The rail labels, the command-line step, the waiting and failed plugin step and the failed save in the other three languages.</>}>
+      when={<>The rail labels, the command-line step, the plugin step closed, selected, warning about another Tasty version, waiting and partly installed, and the failed save in the other three languages.</>}>
       <Views>
         {OTHER_LANGS.map((lang) => (
           <View key={lang} name={"setup-languages-" + lang} label={lang} wide>
             <Row>
               <Boot lang={lang} step="cli" cli={{ state: "linked" }} />
               <Boot lang={lang} step="cli" cli={{ os: "win", state: "msiOtherFirst" }} />
-              <Boot lang={lang} step="plugins" plugins={{ phase: "waiting" }} />
-              <Boot lang={lang} step="plugins" plugins={{ phase: "unavailable", reason: "no authentication agent is running" }} />
+              <Boot lang={lang} step="plugins" />
+              <Boot lang={lang} step="plugins" plugins={{ phase: "select", selected: CHOSEN }} />
+              <Boot lang={lang} step="plugins" plugins={{ phase: "versionWarn", selected: [CLAUDE, GIT] }} />
+              <Boot lang={lang} step="plugins" plugins={{ phase: "waiting", rows: pluginRows(all("downloaded")) }} />
+              <Boot lang={lang} step="plugins" plugins={{ phase: "partial", rows: PARTIAL(lang) }} />
               <Win lang={lang} step="finish" finish={{ phase: "failed" }} />
             </Row>
           </View>
@@ -402,7 +450,7 @@ export function SetupWizardSection() {
       <FinishSpec />
       <EntrySpec />
       <LanguagesSpec />
-      <Note>Keys and values are in <code>ui_kits/terminal/overlays/setup_wizard_copy.js</code> (<code>[setup]</code>) and <code>plugin_auth_copy.js</code> (<code>[plugin_auth]</code>). The shell step reuses <code>boot.shell_setup.*</code>, the theme cards <code>settings.appearance.theme.dark / light</code> and the preset samples the Keybindings tab's action labels.</Note>
+      <Note>Keys and values are in <code>ui_kits/terminal/overlays/setup_wizard_copy.js</code> (<code>[setup]</code>), <code>hub_plugins_copy.js</code> (<code>[hub.plugins]</code>) and <code>plugin_auth_copy.js</code> (<code>[plugin_auth]</code>). The shell step reuses <code>boot.shell_setup.*</code>, the theme cards <code>settings.appearance.theme.dark / light</code> and the preset samples the Keybindings tab's action labels.</Note>
       <Do><b>Do</b> keep every step's values staged until the last step, and say on the step itself when something written there stays after a cancel.</Do>
     </Section>
   );
