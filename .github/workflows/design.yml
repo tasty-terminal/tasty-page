@@ -59,6 +59,9 @@ jobs:
       - name: Test the contrast checker
         run: node --test scripts/contrast-page.test.mjs scripts/contrast-site.test.mjs scripts/contrast-watchdog.test.mjs scripts/contrast-args.test.mjs scripts/contrast-report.test.mjs
 
+      - name: Test the pairing of the stage clip measurement
+        run: node --test scripts/stage-clip.test.mjs
+
       - name: Test the tooltip placement
         run: node --test scripts/tooltip-place.test.mjs
 

@@ -170,6 +170,16 @@
 
 브라우저는 `CHROMIUM_PATH`, Playwright 캐시의 Chromium, `/snap/bin/chromium` 순으로 찾는다. 의존성은 `playwright-core`뿐이라 `npm ci`는 브라우저를 받지 않는다. 로컬에서는 `npx playwright-core install chromium`으로 한 번 받는다. CI에서는 `design.yml`이 빌드 뒤 `npx playwright-core install --with-deps chromium`으로 `playwright-core`와 맞는 Chromium을 받아 이 검사를 실행한다.
 
+### Stage 안쪽 잘림 측정
+
+`npm run stage-clip`은 갤러리 표본 틀(`Stage`) 안에서 내용이 잘리는 상자를 390px와 1440px 폭에서 잰다. 통과 기준이 없는 측정 도구라 잘림이 있어도 종료 코드는 0이고, CI에서는 폭 대조와 요약 표의 시험([`scripts/stage-clip.test.mjs`](../../scripts/stage-clip.test.mjs))만 돌린다. 빌드 머신에서 `npm run build` 뒤에 실행한다.
+
+- 재는 것: `Stage` 자손 중 `overflow`가 `hidden`이나 `clip`인 축에서 내용이 상자보다 1px 넘게 큰 요소다. 축마다 따로 판정하므로 스크롤되는 축의 넘침은 세지 않는다. `Stage` 자체의 가로 스크롤도 세지 않는다([`scripts/stage-clip.mjs`](../../scripts/stage-clip.mjs)의 `measureStageClips()`).
+- 조건: 기본 언어 경로의 갤러리 페이지 전부를 Mocha로 연다. `?audit=1`을 붙여 모든 `Stage`를 한 번에 그린다. 토큰 페이지는 재지 않는다.
+- 출력: 기본은 JSON 줄이다. 폭과 페이지마다 `Stage` 수와 잘림 수를 적은 줄이 하나씩 있고 잘림마다 한 줄이 이어진다. `--summary`는 두 폭을 나란히 놓은 표를 낸다. `kind 390/1440` 열은 잘림의 종류를 폭마다 `box`, `ellipsis`(말줄임 텍스트), `tiny`(1px 이하 상자)로 적고, `nested 390/1440` 열은 같은 `Stage`의 다른 잘림 상자 안에 있는지를 폭마다 `nested`나 `no`로 적는다. 두 열 모두 그 폭에 잘림이 없으면 `-`로 적는다. 한 폭이라도 `box`인 쌍은 이 표에 줄로 나온다. 말줄임 텍스트와 1px 이하 상자는 폭마다 그 폭의 종류로 `Stage`별 개수를 내고, `--all`을 더하면 개수 대신 모든 쌍을 줄로 낸다. `--page <키>`는 한 페이지만 재고, `--out <파일>`은 JSON 줄을 파일에도 쓴다.
+- 분류 후보(`pairClips()`): 두 폭의 값이 같으면 `same`으로, 앱도 똑같이 자르는 상자일 수 있다. 390px에만 있거나 390px에서 더 크면 `narrow`로, 좁은 `Stage`에서 표본 틀이 눌린 것일 수 있다. 1440px에만 있거나 더 크면 `wide`다. 어느 쪽인지는 표본 소스를 읽어 확정한다.
+- 종료 코드: 페이지 오류가 있거나 페이지가 안정되지 않으면 1, 인자가 틀렸거나 빌드가 없으면 2다.
+
 ### vendor 검사
 
 `vendor/`는 Tasty UI 디자인의 정본이다. 디자인 변경은 디자이너 Claude 세션이
