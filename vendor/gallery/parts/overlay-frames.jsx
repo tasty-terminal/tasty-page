@@ -470,7 +470,7 @@ function TransferProgressFrame({ name = "sprint-42-demo.mp4", pct = 27, done = "
 // so ko / ja / zh-Hans are not set in the mono stack. Same well, same danger ink.
 // note: a closing sentence under the well, in the body's ink (the screenshot queue's upload failure passes
 // transfer.error.queue_kept there, and has no Retry).
-function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason = "capacity exceeded — transfers folder is at its 500 MiB limit", title = "Transfer failed", reasonKind = "machine", body = "could not be received.", note = null }) {
+function TransferErrorFrame({ retry = false, name = "sprint-42-demo.mp4", reason = "capacity exceeded — transfers folder is at its 500 MiB limit", title = "Transfer failed", reasonKind = "machine", body = "could not be transferred.", note = null }) {
   const reasonFont = reasonKind === "sentence"
     ? { fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)" }
     : { fontFamily: "var(--tasty-font-mono)", fontSize: 12 };
