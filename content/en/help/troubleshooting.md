@@ -1,4 +1,4 @@
-<!-- source-hash: 1ec8f2a96715 -->
+<!-- source-hash: cad6c800f8c8 -->
 # Troubleshooting
 
 Causes and remedies for Tasty installation, input, display, restoration, and notification issues are organized by symptom. For CLI connection failures or slow responses, also see connection diagnostics. If the problem remains, report it with your environment details and logs.
@@ -203,6 +203,7 @@ Open **Listening ports…** from the **Tools** menu in the sidebar. It shows the
 
 - **The window does not respond to clicks, key input or the CLI** — In Tasty with a graphical interface (GUI), a record is written when progress is detected to have stopped for more than roughly 5 seconds. Not every hang produces a record. Tasty does not recover on its own while frozen. Follow [Crash and hang reports and logs](error-reports.md) to copy the logs and collect any stack sample you need, then force-quit Tasty and start it again. If you suspect a GPU-related hang, also check for GPU driver updates.
 - **It exited suddenly** — look for `crash-reports/crash-*.log` in the data folder and keep it with the logs. **Copy `debug.log` before starting Tasty again.**
+- **On Linux, the window and all its tabs disappeared during a build or test without an error message** — see [Tasty exits under heavy load on Linux](#tasty-exits-under-heavy-load-on-linux).
 
 ### A notice says saving stopped while Tasty was running
 
@@ -211,6 +212,85 @@ If the **Tasty stopped and needs a restart** notice appears in the top right of 
 - In this state, key input and clicks do not reach the terminal or any other part of the window, and `tasty` commands are rejected. **Continue** or × on the notice only closes the notice.
 - Quit Tasty with the window's close button and start it again. In this state it quits right away without asking again.
 - The cause is written at the bottom of the notice and also in `~/.tasty/debug.log`. If the same notice comes back after a restart, check the free space and permissions of the disk that holds the store, and attach the log when you report the problem.
+
+## Tasty exits under heavy load on Linux
+
+**Symptom** — while a memory-intensive command such as a build or test is running, the Tasty window and all its tabs disappear at once. All running commands end, and Tasty shows no error message. This can happen even before memory runs out. In one confirmed case, 48GiB of the system's 60GiB of RAM was still available.
+
+**Cause** — in this case, `systemd-oomd`, which the distribution enables by default, terminated Tasty. The service monitors memory pressure (PSI), the proportion of time processes spend stalled waiting for memory, rather than the amount of memory available. When memory pressure stays above the threshold for a set time, the service terminates entire process groups (cgroups) under the monitored target, starting with those with the most memory reclaim activity. Commands started in Tasty belong to the same group as Tasty and terminate with it. We observed this during tasks that write many large files, such as compiling or linking.
+
+- Ubuntu 26.04 monitors all processes belonging to the logged-in user (`user@<UID>.service`) with a memory pressure threshold of 50% for 20 seconds.
+- Fedora 45 monitors user slices such as `app.slice` with a memory pressure threshold of 80% for 20 seconds.
+- On one Ubuntu 24.04 server installation, `systemd-oomd` was inactive.
+
+Defaults vary by distribution and release. We have not checked other distributions or releases. Use the commands below to check the settings on your machine.
+
+### Check whether systemd-oomd terminated Tasty
+
+Check the log immediately after Tasty exits.
+
+```sh
+journalctl -b | grep -i "systemd-oomd"
+```
+
+A `Killed` line like the one below indicates that `systemd-oomd` terminated Tasty if its timestamp matches the time Tasty exited and its path points to the scope containing Tasty. The command searches the entire log for the current boot, so earlier lines and lines for other scopes are not evidence for this exit. The numbers are examples, and `<scope>` stands for the scope containing Tasty.
+
+```text
+Killed /user.slice/.../<scope> due to memory pressure for ... being 76.37% > 50.00% for > 20s with reclaim activity
+```
+
+If your account lacks permission to read the system log, this line stays hidden even when it is in the log. If you do not see a matching `Killed` line, even if other lines appear, add `sudo` before `journalctl` in the same command and check again with administrator privileges.
+
+Use these commands to check the current monitoring targets and memory pressure thresholds and see whether the `systemd-oomd` service is running.
+
+```sh
+oomctl
+systemctl is-active systemd-oomd
+```
+
+Under `Memory Pressure Monitored CGroups` in the `oomctl` output, `Path` gives the path of each monitored target and `Memory Pressure Limit` gives its memory pressure threshold. `systemctl is-active systemd-oomd` shows whether the service is running.
+
+### Remove a target from memory pressure monitoring
+
+Changing a monitoring target requires administrator privileges. This changes system settings.
+
+systemd reads `.conf` files for the same target in filename order across all directories. If multiple files specify the same setting, the value in the last file read takes effect. Your distribution already includes a file that enables monitoring, so choose a name for the new file that sorts after it. If `oomctl` still shows the corresponding `Path` after you apply the settings, rename the new file so it sorts later and rerun the `daemon-reload` command you used to apply the settings.
+
+**Ubuntu** — if the service monitors the logged-in user's entire service, create a file with a name ending in `.conf` under `/etc/systemd/system/user@.service.d/` and add the following contents.
+
+```text
+[Service]
+ManagedOOMMemoryPressure=auto
+```
+
+Apply the settings with this command.
+
+```sh
+sudo systemctl daemon-reload
+```
+
+**Fedora** — if the service monitors user slices, create a file with a name ending in `.conf` under `/etc/systemd/user/slice.d/` and add the following contents.
+
+```text
+[Slice]
+ManagedOOMMemoryPressure=auto
+```
+
+Apply the user settings with this command.
+
+```sh
+systemctl --user daemon-reload
+```
+
+In both cases, the settings took effect without restarting Tasty or the login session. Run `oomctl` and check that the corresponding `Path` has disappeared from the monitored targets.
+
+To undo the change, delete the file you created and rerun the `daemon-reload` command you used to apply the settings.
+
+If memory runs out after you remove the target from monitoring, the kernel's OOM killer selects a process to terminate, usually the one using the most memory. In the case we observed, only the memory-intensive command failed, and Tasty kept running. Depending on system settings, a different process may be selected or several processes may be terminated together. The system may slow down while memory is tight because monitoring no longer ends jobs early.
+
+On a shared machine or one where desktop responsiveness matters, you can raise the threshold with `ManagedOOMMemoryPressureLimit=` instead of turning off monitoring.
+
+With monitoring enabled, reducing the number of parallel build jobs reduces the amount of memory used at once. When we built tests for the same Rust project on a 16-core machine, `CARGO_BUILD_JOBS=4` reduced peak memory use from about 28–32GiB to 12–17GiB.
 
 ## My settings or window layout look like they were reset
 

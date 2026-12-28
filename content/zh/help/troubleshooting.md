@@ -1,4 +1,4 @@
-<!-- source-hash: 1ec8f2a96715 -->
+<!-- source-hash: cad6c800f8c8 -->
 # 故障排除
 
 本页按症状列出 Tasty 安装、输入、显示、恢复和通知问题的原因及解决方法。如果 CLI 无法连接或响应缓慢，也可查看连接诊断。问题仍未解决时，可附上运行环境和日志报告问题。
@@ -203,6 +203,7 @@ Tasty 检测到 XIM 输入法服务器退出或被替换后，会停止向旧服
 
 - **窗口对点击、按键输入、CLI 完全无响应** — 带图形界面的 Tasty（GUI）检测到进度停止超过约 5 秒时会留下记录。并非每次无响应都会产生记录。 Tasty 不会从无响应状态自行恢复。按[崩溃、无响应报告与日志](error-reports.md)中的说明复制日志并收集所需的堆栈样本，再强制退出并重新启动 Tasty。如果怀疑与 GPU 有关，也检查 GPU 驱动程序更新。
 - **突然退出** — 查找数据文件夹中的 `crash-reports/crash-*.log`，与日志一并保留。**重新启动前复制 `debug.log`。**
+- **在 Linux 上构建或运行测试时，窗口和所有标签页一起消失，没有错误提示** — 参见[Linux 上运行高负载任务时 Tasty 整体退出](#linux-上运行高负载任务时-tasty-整体退出)。
 
 ### 运行期间提示已停止保存时
 
@@ -211,6 +212,85 @@ Tasty 检测到 XIM 输入法服务器退出或被替换后，会停止向旧服
 - 此状态下，按键输入和点击不会传递给终端或其他界面，`tasty` 命令也会被拒绝。提示中的**继续** <!-- en: Continue --> 或 × 只会关闭提示。
 - 使用窗口关闭按钮退出 Tasty，然后重新运行。此状态下会直接退出，不会再次询问。
 - 原因显示在提示下方，也会记录在 `~/.tasty/debug.log` 中。如果重新运行后仍显示相同提示，检查存储所在磁盘的剩余空间和权限，报告问题时附上日志。
+
+## Linux 上运行高负载任务时 Tasty 整体退出
+
+**症状** — 运行构建或测试等占用大量内存的命令时，Tasty 窗口和其中的所有标签页同时消失，正在运行的命令也全部终止。Tasty 没有显示错误提示。即使内存尚未耗尽，也可能出现这种情况。在已确认的案例中，60GiB RAM 中仍有 48GiB 可用。
+
+**原因** — 发行版默认启用的 `systemd-oomd` 终止了 Tasty。该服务依据内存压力（PSI）而非剩余内存量作出判断。内存压力表示进程因等待内存而停顿的时间占比。当内存压力持续超过阈值达到一定时间时，服务会从监控对象下的进程组（cgroup）中优先选择内存回收最活跃的组，并终止组内所有进程。在 Tasty 中运行的命令与 Tasty 属于同一组，因此也会一起终止。在编译或链接等写入大量大文件的任务中已观察到这一现象。
+
+- Ubuntu 26.04 监控登录用户的所有进程（`user@<UID>.service`），内存压力阈值为 50%，持续时间为 20 秒。
+- Fedora 45 监控用户 slice（如 `app.slice`），内存压力阈值为 80%，持续时间为 20 秒。
+- 在一台安装了 Ubuntu 24.04 服务器版的机器上，`systemd-oomd` 未运行（inactive）。
+
+默认值因发行版及其发布版本而异。尚未核实其他发行版和发布版本。使用以下命令查看当前设备的设置。
+
+### 确认是否由 systemd-oomd 终止了 Tasty
+
+Tasty 退出后，立即使用以下命令查看日志。
+
+```sh
+journalctl -b | grep -i "systemd-oomd"
+```
+
+如果 Tasty 退出时记录了如下所示的 `Killed` 行，且其中的路径指向 Tasty 所属的 scope，就说明 `systemd-oomd` 终止了 Tasty。该命令检索本次启动以来的全部日志，因此更早的记录或其他 scope 的记录不能作为判断此次退出原因的依据。数值仅为示例，`<scope>` 处显示 Tasty 所属的 scope。
+
+```text
+Killed /user.slice/.../<scope> due to memory pressure for ... being 76.37% > 50.00% for > 20s with reclaim activity
+```
+
+如果当前账号没有读取系统日志的权限，即使日志中有这一行，也不会显示。即使有其他输出，只要没有看到符合上述条件的 `Killed` 行，就在同一命令的 `journalctl` 前加上 `sudo`，以管理员权限再次检查。
+
+使用以下命令查看当前监控对象和内存压力阈值，并检查 `systemd-oomd` 服务是否正在运行。
+
+```sh
+oomctl
+systemctl is-active systemd-oomd
+```
+
+在 `oomctl` 输出的 `Memory Pressure Monitored CGroups` 下，`Path` 表示监控对象的路径，`Memory Pressure Limit` 表示该对象的内存压力阈值。`systemctl is-active systemd-oomd` 显示服务是否正在运行。
+
+### 从内存压力监控范围中移除
+
+更改监控对象需要管理员权限。此操作会更改系统设置。
+
+对于同一监控对象，systemd 按文件名顺序读取 `.conf` 文件，无论文件位于哪个目录。如果多个文件指定了同一设置，最后读取的文件中的值生效。发行版已包含启用监控的配置文件，因此新文件的名称必须排在该文件名之后。应用设置后，如果 `oomctl` 的输出中仍有相应的 `Path`，将新文件改为排序更靠后的名称，再次运行应用设置时使用的 `daemon-reload` 命令。
+
+**Ubuntu** — 如果监控的是登录用户的整个服务，在 `/etc/systemd/system/user@.service.d/` 下创建一个文件名以 `.conf` 结尾的文件，写入以下内容。
+
+```text
+[Service]
+ManagedOOMMemoryPressure=auto
+```
+
+使用以下命令应用设置。
+
+```sh
+sudo systemctl daemon-reload
+```
+
+**Fedora** — 如果监控的是用户 slice，在 `/etc/systemd/user/slice.d/` 下创建一个文件名以 `.conf` 结尾的文件，写入以下内容。
+
+```text
+[Slice]
+ManagedOOMMemoryPressure=auto
+```
+
+使用以下命令应用用户设置。
+
+```sh
+systemctl --user daemon-reload
+```
+
+在这两种情况下，设置均已生效，无需重启 Tasty 或登录会话。运行 `oomctl`，确认相应的 `Path` 已从监控对象中消失。
+
+要撤销更改，删除创建的文件，再次运行应用设置时使用的 `daemon-reload` 命令。
+
+从监控范围中移除后，如果内存确实耗尽，内核的 OOM killer 会选择要终止的进程，通常是占用内存最多的进程。在已确认的案例中，只有占用大量内存的那条命令执行失败，Tasty 仍在运行。根据系统设置，也可能选中其他进程，或同时终止多个进程。不过，内存紧张时，系统少了提前终止任务的机制，在此期间可能会变慢。
+
+在多人共用或对桌面响应速度要求较高的设备上，也可以保留监控，使用 `ManagedOOMMemoryPressureLimit=` 提高阈值。
+
+保持监控开启并降低构建工具的并行任务数，可以减少同时占用的内存。在一台 16 核设备上对同一 Rust 项目进行测试构建时，使用 `CARGO_BUILD_JOBS=4` 后，峰值内存用量从约 28–32GiB 降至 12–17GiB。
 
 ## 设置或窗口布局看似被重置时
 
