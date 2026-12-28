@@ -8,6 +8,10 @@
 // also with the menu open, while the open menu keeps the ⋯ drawn and lit.
 // The open menu closes on a press on the banner's surface outside the menu box ([data-banner-surface], the terminal area
 // that holds the card), and stays open for a press on the tab bar or outside the scope and for focus leaving the card.
+// The first frame that draws the open menu has the menu focused and the terminal unfocused. Tab into a row of a menu that
+// let the key focus go marks no row. Esc closes the menu that holds the key focus wherever the page's focus is, unless
+// the site's search results, language menu or drawer is open: then the first Esc closes only that one, also while it is
+// held down, and the menu closes on the next press.
 // The tests drive the gallery's live specimen on Overlays > Banners, which calls the same hook. They need the build
 // (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
 import assert from "node:assert/strict";
@@ -26,7 +30,7 @@ const LIMIT_MS = 10000;
 const TRIGGER = `#${SPEC} [data-banner-card] [aria-label="More options"]:not([inert] *)`;
 
 // Register cleanup with the test so it also runs if the page stops answering.
-async function withTrigger(t, run) {
+async function withTrigger(t, run, viewport = { width: 1440, height: 900 }) {
   assert.ok(existsSync(join(dist, PAGE, "index.html")), `No built ${PAGE}index.html. Run npm run build first.`);
   const server = await serve();
   let browser = null;
@@ -37,7 +41,7 @@ async function withTrigger(t, run) {
   }, { timeout: LIMIT_MS });
 
   browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(LIMIT_MS);
   const url = `${urlFor(server, PAGE)}#${SPEC}`;
   await page.goto(url, { waitUntil: "load", timeout: LIMIT_MS });
@@ -380,4 +384,189 @@ test("the open menu closes on a press on its surface and stays open for a press 
     await page.keyboard.press("Escape");
     await waitExpanded(page, "false");
   });
+});
+
+// The open menu's border state, and the index of the row drawn keyboard-active (-1 for none).
+const menuState = (trigger) => trigger.evaluate((t) => {
+  const menu = t.closest("[data-banner-card]").querySelector('[role="menu"]');
+  return {
+    expanded: t.getAttribute("aria-expanded"),
+    focus: menu ? menu.getAttribute("data-popup-focus") : null,
+    active: menu ? [...menu.querySelectorAll("[data-more-row]")].findIndex((r) => r.classList.contains("tasty-menuitem--active")) : null,
+  };
+});
+const HOLDS_KEYS = { expanded: "true", focus: "focused", active: -1 };
+// click() opens the menu with no mousedown, so nothing takes the key focus from it.
+const openHoldingKeys = async (page, trigger) => {
+  await trigger.evaluate((t) => t.click());
+  await waitExpanded(page, "true");
+  await settle(page);
+  assert.deepEqual(await menuState(trigger), HOLDS_KEYS, "menu just opened");
+};
+
+test("the first frame of the open menu draws the menu focused and the terminal unfocused", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    // A guard: the specimen draws both from the hook's one value, so no known code fails here.
+    const read = (open) => trigger.evaluate((t, open) => new Promise((resolve) => {
+      const measure = () => {
+        const menu = t.closest("[data-banner-card]").querySelector('[role="menu"]');
+        const term = t.closest("[data-banner-surface]").querySelector("[data-terminal-content]");
+        return { focus: menu ? menu.getAttribute("data-popup-focus") : null, color: getComputedStyle(term).color };
+      };
+      if (!open) { resolve(measure()); return; }
+      t.click();
+      requestAnimationFrame(() => resolve(measure()));
+    }), open);
+    const closed = await read(false);
+    const first = await read(true);
+    await settle(page);
+    const settled = await read(false);
+    assert.equal(closed.focus, null, "menu before it opens");
+    assert.equal(first.focus, "focused", "menu in the first frame");
+    assert.notEqual(first.color, closed.color, "terminal ink in the first frame is still the focused one");
+    assert.deepEqual(first, settled, "first frame against the settled one");
+  });
+});
+
+test("Tab into a row marks it only while the menu holds the key focus", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    const tabToRow = async () => {
+      for (let i = 0; i < 5; i++) {
+        await page.keyboard.press("Tab");
+        if (await page.evaluate(() => document.activeElement.hasAttribute("data-more-row"))) { await settle(page); return; }
+      }
+      assert.fail("Tab reached no menu row");
+    };
+    // Control: with the key focus, the row Tab reaches is keyboard-active.
+    await openHoldingKeys(page, trigger);
+    await tabToRow();
+    assert.deepEqual(await menuState(trigger), { ...HOLDS_KEYS, active: 0 }, "Tab with the key focus held");
+
+    // A press on the tab bar takes the key focus and leaves the menu open.
+    const tabBar = trigger.locator("xpath=ancestor::*[@data-banner-surface][1]/preceding-sibling::*[1]");
+    const height = await tabBar.evaluate((el) => el.clientHeight);
+    await tabBar.click({ position: { x: 4, y: height / 2 } });
+    await settle(page);
+    const released = { expanded: "true", focus: "unfocused", active: -1 };
+    assert.deepEqual(await menuState(trigger), released, "after a press on the tab bar");
+    await tabToRow();
+    assert.deepEqual(await menuState(trigger), released, "Tab with the key focus let go");
+  });
+});
+
+test("Esc closes the menu that holds the key focus with the page's focus outside the card", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    await openHoldingKeys(page, trigger);
+    await trigger.evaluate((button) => {
+      const outside = document.createElement("button");
+      outside.id = "banner-more-outside";
+      outside.textContent = "outside";
+      button.closest("[data-banner-surface]").parentElement.after(outside);
+    });
+    const outside = page.locator("#banner-more-outside");
+    await outside.focus();
+    await page.keyboard.press("Shift+Escape");
+    await settle(page);
+    assert.deepEqual(await menuState(trigger), HOLDS_KEYS, "Shift+Esc");
+    // The Esc that cancels an input method's composition belongs to the input method.
+    await outside.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", isComposing: true, bubbles: true, cancelable: true })));
+    await settle(page);
+    assert.deepEqual(await menuState(trigger), HOLDS_KEYS, "Esc while composing");
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
+    assert.ok(await outside.evaluate((el) => el === document.activeElement), "Esc moved the focus off the outside control");
+
+    // With no layer over the menu, a held Esc closes it once and does nothing else.
+    await openHoldingKeys(page, trigger);
+    await outside.focus();
+    await holdEscape(page);
+    await page.keyboard.up("Escape");
+    await settle(page);
+    assert.deepEqual([await menuState(trigger), await outside.evaluate((el) => el === document.activeElement)],
+      [{ expanded: "false", focus: null, active: null }, true], "after a held Esc with only the menu open");
+  });
+});
+
+// Presses Esc and keeps it down: a key already down repeats. The caller releases it.
+const holdEscape = async (page) => {
+  await page.keyboard.down("Escape");
+  for (let i = 0; i < 3; i++) await page.keyboard.down("Escape");
+  await settle(page);
+};
+
+// One Esc, held down, closes only the site layer opened over the menu; the menu stays open and keeps the key focus.
+const escClosesLayer = async (page, trigger, isOpen, name) => {
+  assert.equal(await isOpen(), true, `${name} did not open`);
+  assert.deepEqual(await menuState(trigger), HOLDS_KEYS, `menu under the open ${name}`);
+  await holdEscape(page);
+  assert.equal(await isOpen(), false, `${name} while the first Esc is held`);
+  assert.deepEqual(await menuState(trigger), HOLDS_KEYS, `menu while the Esc that closed the ${name} is held`);
+  await page.keyboard.up("Escape");
+  await settle(page);
+  assert.deepEqual(await menuState(trigger), HOLDS_KEYS, `menu after the Esc that closed the ${name}`);
+};
+
+test("Esc closes the site's search results before the banner menu", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    const input = page.locator("#site-search");
+    await openHoldingKeys(page, trigger);
+    await input.focus();
+    await page.keyboard.type("banner");
+    await page.locator(".search__results[data-open]").waitFor({ state: "attached" });
+    await escClosesLayer(page, trigger, () => page.locator(".search__results").evaluate((el) => el.hasAttribute("data-open")), "search results");
+    // Chromium clears a search field on Esc; the page keeps that.
+    assert.equal(await input.inputValue(), "", "search text after Esc");
+    assert.equal(await input.evaluate((el) => el === document.activeElement), false, "Esc left the focus in the search field");
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
+
+    // With no results open the field has nothing to close, so its Esc reaches the menu.
+    await openHoldingKeys(page, trigger);
+    await input.focus();
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
+  });
+});
+
+test("Esc on a search result link closes the site's search results before the banner menu", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    const input = page.locator("#site-search");
+    const results = page.locator(".search__results");
+    await openHoldingKeys(page, trigger);
+    await input.focus();
+    // "banner" matches nothing in the search index, so it would give no link to focus.
+    await page.keyboard.type("terminal");
+    await page.locator(".search__results[data-open] a").first().waitFor({ state: "attached" });
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.ok(await page.evaluate(() => document.activeElement.matches(".search__results a")), "Tab did not reach a result link");
+    assert.deepEqual(await menuState(trigger), HOLDS_KEYS, "menu after Tab to a result link");
+    await escClosesLayer(page, trigger, () => results.evaluate((el) => el.hasAttribute("data-open")), "search results");
+    assert.equal(await results.evaluate((el) => el.contains(document.activeElement)), false, "Esc left the focus in the closed results");
+    assert.equal(await input.inputValue(), "terminal", "search text after Esc on a result link");
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
+  });
+});
+
+test("Esc closes the site's language menu before the banner menu", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    await openHoldingKeys(page, trigger);
+    await page.locator(".lang-switch summary").focus();
+    await page.keyboard.press("Enter");
+    await escClosesLayer(page, trigger, () => page.locator(".lang-switch").evaluate((el) => el.open), "language menu");
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
+  });
+});
+
+test("Esc closes the site's drawer before the banner menu", { timeout: PAGE_MS }, async (t) => {
+  await withTrigger(t, async (page, trigger) => {
+    await openHoldingKeys(page, trigger);
+    await page.locator(".menu-btn").focus();
+    await page.keyboard.press("Enter");
+    await escClosesLayer(page, trigger, () => page.evaluate(() => document.body.hasAttribute("data-nav-open")), "drawer");
+    await page.keyboard.press("Escape");
+    await waitExpanded(page, "false");
+  }, { width: 390, height: 844 });
 });

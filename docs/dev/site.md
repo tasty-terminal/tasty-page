@@ -189,7 +189,12 @@
 - `scripts/design-tokens/verify_ground_ink_tokens.py`로 `vendor/tokens/ground-ink-rules.json`의 토큰 목록을 토큰 CSS와 대조한다.
 - `npm run check-tokens-copy`로 `vendor/tokens.css`가 되풀이하는 1단계 값이 `vendor/tokens/primitives.css`와 같은지 확인한다.
 - `npm run check-icons`로 `vendor/icons/*.svg`와 `vendor/components/core/Icon.jsx`가 같은 글리프를 그리는지 원문을 비교한다.
-- 배너 더보기 메뉴 단계는 워크플로가 취소되지 않았고 Chromium 설치에 성공했으면 앞 검사가 실패해도 [`scripts/banner-more.test.mjs`](../../scripts/banner-more.test.mjs)를 3분 제한으로 실행한다. 빌드된 갤러리에서 한 JS 작업 안에 트리거의 `click()`을 두 번 호출하거나, 다른 컨트롤에서 누른 Space를 트리거에서 뗄 때 문서의 `keyup` 핸들러에서 트리거의 `click()`을 0·1·2회 호출해 메뉴 토글을 확인한다. 포인터 시험은 열린 메뉴의 트리거를 눌러 닫는 동작, 트리거와 터미널 본문에서 각각 뗄 때의 메뉴 상태, 다시 열릴 때의 포커스를 확인한다.
+- 배너 더보기 메뉴 단계는 워크플로가 취소되지 않았고 Chromium 설치에 성공했으면 앞 검사가 실패해도 [`scripts/banner-more.test.mjs`](../../scripts/banner-more.test.mjs)를 3분 제한으로 실행한다. 빌드된 갤러리에서 한 JS 작업 안에 트리거의 `click()`을 두 번 호출하거나, 다른 컨트롤에서 누른 Space를 트리거에서 뗄 때 문서의 `keyup` 핸들러에서 트리거의 `click()`을 0·1·2회 호출해 메뉴 토글을 확인한다. 포인터 시험은 열린 메뉴의 트리거를 눌러 닫는 동작, 트리거와 터미널 본문에서 각각 뗄 때의 메뉴 상태, 다시 열릴 때의 포커스를 확인한다. 키와 포커스 시험은 다음을 확인한다.
+  - 메뉴를 연 첫 프레임에서 메뉴는 focused, 터미널은 unfocused로 그려진다.
+  - 키를 놓은 메뉴에서는 Tab으로 행에 들어가도 행에 keyboard-active 표시가 생기지 않는다.
+  - 메뉴가 키를 쥔 동안에는 포커스가 카드 밖에 있어도 Esc가 메뉴를 닫는다.
+  - 사이트의 검색 결과, 언어 메뉴, 서랍이 열려 있으면 첫 Esc는 그것만 닫고 다음 Esc가 메뉴를 닫는다. 검색 결과는 포커스가 검색 입력에 있을 때와 결과 링크에 있을 때를 모두 확인한다.
+  - 눌린 채인 Esc의 반복은 메뉴를 닫지 않는다. 위 층을 닫은 Esc를 떼고 새로 눌러야 메뉴가 닫힌다.
 - 다음 단계는 같은 조건과 3분 제한으로 [`scripts/reduce-keys.test.mjs`](../../scripts/reduce-keys.test.mjs)를 실행한다. 모션 감소 설정을 켠 상태와 기본 상태에서 Tools 메뉴를 열었을 때의 포커스와 첫 ↓ 입력, 갤러리 방 크기가 바뀔 때의 메뉴 크기 조정을 확인한다. 모션 감소 설정에서는 메뉴가 포커스를 받는 순간의 ↓ 입력과 Columns 선택기의 첫 Tab·Esc 동작도 확인한다. 세부 판정은 시험 파일에 있다.
   랜딩 검색의 포커스는 [`searchCloseFocus`](../../scripts/reduce-keys.test.mjs#L203)와 [`searchTabFocus`](../../scripts/reduce-keys.test.mjs#L263)에서 확인한다.
 - 다음 단계는 같은 조건과 3분 제한으로 [`scripts/menu-submenu.test.mjs`](../../scripts/menu-submenu.test.mjs)를 실행한다. 갤러리의 실제 메뉴에서 서브메뉴가 포인터·클릭·키로 열리고 접히는 동작과 창 가장자리에서의 위치를 확인한다. 세부 판정은 시험 파일에 있다.

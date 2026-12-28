@@ -95,17 +95,23 @@ function MoreLabel({ text, app, after }) {
   );
 }
 
+// The layout effect runs only in the browser; a server render (the gallery's static frames) takes the plain effect.
+const useBeforePaint = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
 // ── keys and focus for the open ⋯ menu, matched to the app (RULES.md "Popup focus") ──
 // The menu opens holding the popup key focus and takes DOM focus, with no row active. Popup key ownership and widget
 // focus are separate, as in the app: Tab and Shift+Tab move widget focus as usual, through the enabled rows and to
 // the trigger or Dismiss (Dismiss only while the pointer is on the card), and the menu stays open and keeps the key focus (focused border, terminal unfocused).
-// The keyboard-active row is the row with widget focus, whether ↑↓ or Tab moved it there; focus on the trigger,
+// While the menu holds the key focus, the keyboard-active row is the row with widget focus, whether ↑↓ or Tab moved it
+// there; Tab into a row of a menu that let the key focus go marks no row. Focus on the trigger,
 // Dismiss or the menu box leaves no row active, and so does focus leaving the rows for anywhere else (a press on the
 // tab bar takes it off the row): the menu stays open and only the row's mark goes. ↑↓ move focus over the enabled rows and ↵ runs the focused row.
 // Disabled rows take no focus. The trigger and Dismiss draw their own rings. Esc with no modifier (isCloseEscape, as
 // the app's popup basic Esc; Shift+Esc and the like close nothing) closes the menu while it holds the key focus, wherever
-// widget focus is in the banner card, and lets the focus go, as the app's Esc releases the popup's key focus to the surface
-// (escape_gate.rs); it does not move focus to the trigger. A row run that leaves the banner there gives focus back to
+// widget focus is on the page, unless another handler already used that Esc (defaultPrevented: a layer over the menu that
+// closes on Esc calls preventDefault, so one Esc closes one layer) or an input method is composing. The repeats of a held
+// Esc close nothing and end here, so the press that closed a layer over the menu never goes on to close the menu. Focus in the card is
+// let go, as the app's Esc releases the popup's key focus to the surface (escape_gate.rs); it does not move focus to the trigger. A row run that leaves the banner there gives focus back to
 // the trigger while the column is shown (the card hovered); with the pointer off the card the column hides as the menu
 // closes, and the focus is let go as on Esc.
 // A press outside the menu box closes it only when it lands on the banner's surface, the trigger and the card included,
@@ -159,19 +165,23 @@ function useBannerMoreMenu({ open, setOpen, rowCount, onRun }) {
       setReleased(true);
     };
     const onKey = (e) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (!isCloseEscape(e) || releasedRef.current) return;
       e.preventDefault(); e.stopPropagation();
+      if (e.repeat) return;
       if (inCard(document.activeElement)) document.activeElement.blur();
       close(false);
     };
-    const onIn = (e) => setKb(rows().indexOf(e.target));
+    const onIn = (e) => { if (!releasedRef.current) setKb(rows().indexOf(e.target)); };
     // widget focus leaving a row for anything but another row clears the active mark; the menu stays open
     const onOut = (e) => { if (rows().indexOf(e.relatedTarget) < 0) setKb(-1); };
     document.addEventListener("mousedown", onDown);
-    if (card) { card.addEventListener("keydown", onKey); card.addEventListener("focusin", onIn); card.addEventListener("focusout", onOut); }
+    document.addEventListener("keydown", onKey);
+    if (card) { card.addEventListener("focusin", onIn); card.addEventListener("focusout", onOut); }
     return () => {
       document.removeEventListener("mousedown", onDown);
-      if (card) { card.removeEventListener("keydown", onKey); card.removeEventListener("focusin", onIn); card.removeEventListener("focusout", onOut); }
+      document.removeEventListener("keydown", onKey);
+      if (card) { card.removeEventListener("focusin", onIn); card.removeEventListener("focusout", onOut); }
     };
   }, [open]);
   const run = (i) => { close(onRun(i) !== false); };
@@ -206,7 +216,8 @@ function BannerMore({ app, open, setOpen, onAction, onKeys, hidden = false }) {
   // a row run returns focus to the trigger unless it closes the banner ("notice"); a hidden column lets that focus go
   const { anchor: wrap, kb, keys, run, triggerProps, menuProps, rowProps } = useBannerMoreMenu({ open, setOpen, rowCount,
     onRun: (i) => { const which = i === 0 ? "notice" : "capture"; onAction && onAction(which); return which !== "notice"; } });
-  React.useEffect(() => { onKeys && onKeys(keys); }, [keys]);
+  // before paint, so the host's terminal bed changes in the same frame as the menu's border
+  useBeforePaint(() => { onKeys && onKeys(keys); }, [keys]);
   const act = (which) => run(which === "notice" ? 0 : 1);
   // 2026-11-03 — name unknown (remote mirror, before first poll, lookup failed): the actions exist but can't run.
   // Same two rows, disabled (no hover, no click, menu stays open, nothing saved, keyboard skips them),
@@ -284,7 +295,7 @@ function Banner({ data, recessed, zIndex, backgrounded, onClose, onMenuKeys }) {
   const { hidden, cardProps, columnProps, dismissProps } = useBannerAffordance({ more, menuOpen });
   // the host paints the surface under the open menu unfocused while the menu holds key focus
   const [menuKeys, setMenuKeys] = React.useState(false);
-  React.useEffect(() => { onMenuKeys && onMenuKeys(menuKeys); }, [menuKeys]);
+  useBeforePaint(() => { onMenuKeys && onMenuKeys(menuKeys); }, [menuKeys]);
   React.useEffect(() => () => { onMenuKeys && onMenuKeys(false); }, []);
   const onAction = (which) => { if (which === "notice") onClose && onClose(); };
   return (

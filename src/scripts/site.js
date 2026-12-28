@@ -30,6 +30,9 @@
     });
   });
 
+  /* Each Esc handler below calls preventDefault when it closes something, so that
+     one Esc closes one layer: a gallery specimen's open menu reads the mark. */
+
   /* <details> opens and closes by itself. These close the language list the way a popup closes. */
   var langSwitch = document.querySelector(".lang-switch");
   if (langSwitch) {
@@ -38,6 +41,7 @@
     });
     langSwitch.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || !langSwitch.open) return;
+      e.preventDefault();
       langSwitch.open = false;
       langSwitch.querySelector("summary").focus();
     });
@@ -112,7 +116,9 @@
       closeNav(false);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeNav(true);
+      if (e.key !== "Escape" || !isOpen()) return;
+      e.preventDefault();
+      closeNav(true);
     });
     /* The page under the scrim takes no focus. On a page whose drawer ends the
        document, Tab leaves the page first, so this watches where focus lands. */
@@ -293,7 +299,20 @@
       else if (e.key === "Enter") {
         var list = items();
         if (activeIdx >= 0 && list[activeIdx]) { e.preventDefault(); list[activeIdx].click(); }
-      } else if (e.key === "Escape") { close(); searchInput.blur(); }
+      } else if (e.key === "Escape") {
+        var wasOpen = searchResults.hasAttribute("data-open");
+        close();
+        searchInput.blur();
+        /* preventDefault also stops Chromium from clearing the field, so clear it here. */
+        if (wasOpen) { e.preventDefault(); searchInput.value = ""; }
+      }
+    });
+    /* Esc on a result link: the input's handler does not hear it. */
+    searchResults.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !searchResults.hasAttribute("data-open")) return;
+      e.preventDefault();
+      close();
+      if (searchResults.contains(document.activeElement)) document.activeElement.blur();
     });
     document.addEventListener("click", function (e) {
       if (!e.target.closest(".search")) close();
