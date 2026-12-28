@@ -424,6 +424,7 @@
   --tasty-tooltip-font-size:       var(--tasty-font-size-caption); /* 12 */
   --tasty-tooltip-line-height:     var(--tasty-line-height-ui);
   --tasty-tooltip-max-width:       var(--tasty-size-240);   /* wraps 2–3 sentences */
+  --tasty-tooltip-min-width:       var(--tasty-size-120);   /* hovered left / right bubble: less room than this on its side → top, then bottom */
   /* Terminal path link under the pointer on a mirror — a tooltip below the link run
      says where the path lives: the "Remote" word in tooltip ink, then remote glyph +
      host in the remote hue. Not shown for a local path or any URL with a scheme. */

@@ -74,6 +74,7 @@ A demo may hide states behind a tab, a fold or an open menu. The check does not 
 - Explorer view modes.
 - Any open menu or Select: use the `open` prop.
 - Tooltip: use the `open` prop. An open bubble is drawn in place, next to its anchor. A hovered one opens in the top layer and is closed while the check runs.
+- `Stage` gives its box to the tooltips under it through the `TooltipBounds` context (`components/feedback/tooltip-bounds.js`), so an open bubble does not start left of the stage. A frozen state-grid cell gives null, and its bubble stays where it is.
 
 Rows below a scroll fold stay in the DOM and are measured, so a list needs no frame. Do not virtualize a specimen.
 

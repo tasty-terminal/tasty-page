@@ -3,6 +3,7 @@
 // Nothing here restyles a component: mirrorPseudoStates copies the component's own :hover, :active and :focus
 // rules onto a data attribute, so a frozen cell can only show what the live component shows.
 import React, { useEffect, useRef, useState } from "react";
+import { TooltipBounds } from "../../components/feedback/tooltip-bounds.js";
 import { components as ROWS, grounds as GROUNDS } from "../../tokens/ground-ink-rules.json";
 import { cellFor, FORCE_ALSO } from "./contract-cells.jsx";
 
@@ -59,7 +60,7 @@ function StateCell({ contract, state, host, children }) {
   return (
     <td className="sg-cell" data-contract={contract} data-state={state} data-host={host}
       style={{ background: `var(--tasty-${GROUND[host].token})` }}>
-      <div ref={ref} className="sg-frozen">{children}</div>
+      <div ref={ref} className="sg-frozen"><TooltipBounds.Provider value={null}>{children}</TooltipBounds.Provider></div>
     </td>
   );
 }

@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TooltipBounds } from "./tooltip-bounds.js";
 import { placeTooltip, tooltipMaxWidth } from "./tooltip-place.js";
 
 /**
@@ -15,12 +16,15 @@ import { placeTooltip, tooltipMaxWidth } from "./tooltip-place.js";
  * - Hovered (no `open`): the app draws tooltips on a layer above every surface, so the bubble goes to the top
  *   layer (popover="manual") and no frame clips it. It stays where it is in the DOM, so it keeps the theme and
  *   tokens of the box it sits in. Its place in the window is placeTooltip (tooltip-place.js): top, then bottom, for
- *   a top anchor; any other side kept; clamped to the window edges. It shows only while the anchor is on screen
- *   (not clipped away, not covered), and comes back when the anchor does. Before hydration, and where popover is
- *   missing, it falls back to the in-place bubble below.
- * - Forced (`open`, specimens and kits that place it themselves): drawn in place, next to the anchor. Inside a Stage
- *   ([data-tooltip-bounds]) a bubble that would start left of the stage's scroll start, where no scroll reaches,
- *   is moved right to that start plus the offset. A frozen state-grid cell is left as it is.
+ *   a top anchor; any other side kept, but a left or right side with less room than --tasty-tooltip-min-width goes
+ *   top, then bottom; clamped to the window edges. It is placed again when the anchor, the window or the bubble's own
+ *   size changes (a font that loads late). It shows only while the anchor is on screen (not clipped away, not
+ *   covered), and comes back when the anchor does. It leaves without a fade when the anchor is clipped or covered, so
+ *   it is not drawn over what covers it, and with the fade when the pointer or focus leaves. Before hydration, and
+ *   where popover is missing, it falls back to the in-place bubble below.
+ * - Forced (`open`, specimens and kits that place it themselves): drawn in place, next to the anchor. Under a
+ *   TooltipBounds provider (tooltip-bounds.js) that names a box, a bubble that would start left of the box's scroll
+ *   start, where no scroll reaches, is moved right to that start plus the offset.
  *
  * `align="end"` puts the bubble's end edge on the anchor's end edge (the Linux settings close button).
  * Tooltips anchored in a pane tab strip or pane head over native content follow Layouts › Pane tab strip.
@@ -47,7 +51,7 @@ const CSS = `
   display: none;
   opacity: 0;
   pointer-events: none;
-  translate: var(--tasty-tooltip-shift, 0px) 0;
+  translate: var(--tooltip-shift, 0px) 0;
   transition: opacity var(--tasty-motion-ui-fast) var(--tasty-ease-ui);
 }
 @supports (transition-behavior: allow-discrete) {
@@ -156,9 +160,10 @@ function liveTooltip(anchor, bubble, settings) {
   const intent = () => anchor.matches(":hover") || anchor.matches(":focus-within");
   const metrics = () => {
     const offset = px(bubble, "--tasty-tooltip-offset"), tokenWidth = px(bubble, "--tasty-tooltip-max-width");
-    return offset === null || tokenWidth === null ? null : { offset, tokenWidth };
+    const minWidth = px(bubble, "--tasty-tooltip-min-width");
+    return offset === null || tokenWidth === null || minWidth === null ? null : { offset, tokenWidth, minWidth };
   };
-  const place = ({ offset, tokenWidth }) => {
+  const place = ({ offset, tokenWidth, minWidth }) => {
     const a = anchor.getBoundingClientRect();
     const root = document.documentElement;
     const bounds = { width: root.clientWidth, height: root.clientHeight };
@@ -166,15 +171,24 @@ function liveTooltip(anchor, bubble, settings) {
     const key = [a.left, a.top, a.right, a.bottom, bounds.width, bounds.height, placement, align, bubble.textContent].join(",");
     if (key === last) return;
     last = key;
-    const mw = tooltipMaxWidth({ anchor: a, bounds, offset, placement, tokenWidth });
+    const mw = tooltipMaxWidth({ anchor: a, bounds, offset, placement, tokenWidth, minWidth });
     bubble.style.maxWidth = mw === null ? "" : mw + "px";
     // Measured at the window's corner, so the room left of the old place does not narrow the wrap.
     bubble.style.left = "0px";
     bubble.style.top = "0px";
     const b = bubble.getBoundingClientRect();
-    const p = placeTooltip({ anchor: a, size: { width: b.width, height: b.height }, bounds, offset, placement, align });
+    const p = placeTooltip({ anchor: a, size: { width: b.width, height: b.height }, bounds, offset, placement, align, minWidth });
     bubble.style.left = p.x + "px";
     bubble.style.top = p.y + "px";
+  };
+  // Judged from the anchor's place, not from the intent: the engine may drop :hover before this frame sees the cover.
+  const close = () => {
+    const rect = visibleRect(anchor);
+    if (rect !== null && !covered(anchor, rect)) { bubble.hidePopover(); return; }
+    bubble.style.transition = "none";
+    bubble.hidePopover();
+    void getComputedStyle(bubble).opacity; // settles the closed style with no transition, before it is given back
+    bubble.style.transition = "";
   };
   const update = () => {
     const want = intent();
@@ -183,7 +197,7 @@ function liveTooltip(anchor, bubble, settings) {
     const m = show ? metrics() : null;
     if (show && m === null) return want; // the tokens cannot be read: nothing is opened or moved this frame
     if (show && !isOpen(bubble)) { last = ""; bubble.showPopover(); place(m); }
-    else if (!show && isOpen(bubble)) bubble.hidePopover();
+    else if (!show && isOpen(bubble)) close();
     else if (show) place(m);
     return want;
   };
@@ -193,17 +207,22 @@ function liveTooltip(anchor, bubble, settings) {
   const wake = () => { if (raf) return; update(); raf = requestAnimationFrame(tick); };
   const events = ["pointerenter", "pointerleave", "focusin", "focusout"];
   events.forEach((t) => anchor.addEventListener(t, wake));
+  // The bubble's own size is not in the key, so a change of it clears the key and the next frame places it again. The
+  // border box is watched, padding and border included, since that is the size place() reads with getBoundingClientRect.
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { last = ""; if (isOpen(bubble)) wake(); }) : null;
+  if (ro) ro.observe(bubble, { box: "border-box" });
   wake(); // hovered or focused already when it switched to the layer
   return () => {
     events.forEach((t) => anchor.removeEventListener(t, wake));
+    if (ro) ro.disconnect();
     if (raf) cancelAnimationFrame(raf);
     if (isOpen(bubble)) bubble.hidePopover();
-    bubble.style.left = bubble.style.top = bubble.style.maxWidth = "";
+    bubble.style.left = bubble.style.top = bubble.style.maxWidth = bubble.style.transition = "";
   };
 }
 
-// Forced bubbles inside a Stage: one watcher per stage moves each bubble that would start left of the stage's scroll
-// start. It reruns when a bubble, an anchor or the stage changes size, when anything in the stage changes its style,
+// Forced bubbles inside a TooltipBounds box (a gallery Stage): one watcher per box, called the stage here, moves each
+// bubble that would start left of the stage's scroll start. It reruns when a bubble, an anchor or the stage changes size, when anything in the stage changes its style,
 // class or children (a kit moving its anchor), and when fonts load.
 const stages = new Map();
 function measureForced(stage, set) {
@@ -212,17 +231,18 @@ function measureForced(stage, set) {
   for (const bubble of set) {
     const r = bubble.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) continue;
-    const prev = parseFloat(bubble.style.getPropertyValue("--tasty-tooltip-shift")) || 0;
+    const prev = parseFloat(bubble.style.getPropertyValue("--tooltip-shift")) || 0;
     const natural = r.left - prev;
     const offset = natural < origin ? px(bubble, "--tasty-tooltip-offset") : 0;
     if (offset === null) continue; // the token cannot be read: this bubble is left where it is
     const shift = natural < origin ? origin + offset - natural : 0;
     if (Math.abs(shift - prev) < 0.5) continue;
-    if (shift === 0) bubble.style.removeProperty("--tasty-tooltip-shift");
-    else bubble.style.setProperty("--tasty-tooltip-shift", shift + "px");
+    if (shift === 0) bubble.style.removeProperty("--tooltip-shift");
+    else bubble.style.setProperty("--tooltip-shift", shift + "px");
   }
 }
 let fontsHooked = false;
+const onFonts = () => stages.forEach((e) => e.run());
 function forcedTooltip(stage, bubble, anchor) {
   let entry = stages.get(stage);
   if (!entry) {
@@ -237,7 +257,7 @@ function forcedTooltip(stage, bubble, anchor) {
   }
   if (!fontsHooked && document.fonts) {
     fontsHooked = true;
-    document.fonts.addEventListener("loadingdone", () => stages.forEach((e) => e.run()));
+    document.fonts.addEventListener("loadingdone", onFonts);
   }
   entry.set.add(bubble);
   entry.ro.observe(bubble);
@@ -247,12 +267,16 @@ function forcedTooltip(stage, bubble, anchor) {
     entry.set.delete(bubble);
     entry.ro.unobserve(bubble);
     entry.ro.unobserve(anchor);
-    bubble.style.removeProperty("--tasty-tooltip-shift");
+    bubble.style.removeProperty("--tooltip-shift");
     if (entry.set.size === 0) {
       entry.ro.disconnect();
       entry.mo.disconnect();
       if (entry.raf) cancelAnimationFrame(entry.raf);
       stages.delete(stage);
+      if (stages.size === 0 && fontsHooked) {
+        document.fonts.removeEventListener("loadingdone", onFonts);
+        fontsHooked = false;
+      }
     }
   };
 }
@@ -262,6 +286,7 @@ export function Tooltip({ content, placement = "top", align = "center", open = f
   const anchorRef = useRef(null);
   const bubbleRef = useRef(null);
   const [layer, setLayer] = useState(false);
+  const bounds = useContext(TooltipBounds);
   const settings = useRef({ placement, align });
   settings.current = { placement, align };
 
@@ -271,12 +296,9 @@ export function Tooltip({ content, placement = "top", align = "center", open = f
     const anchor = anchorRef.current, bubble = bubbleRef.current;
     if (!anchor || !bubble) return undefined;
     if (layer && !open) return liveTooltip(anchor, bubble, () => settings.current);
-    if (open && typeof ResizeObserver !== "undefined") {
-      const stage = anchor.closest("[data-tooltip-bounds]");
-      if (stage && !anchor.closest(".sg-frozen")) return forcedTooltip(stage, bubble, anchor);
-    }
+    if (open && bounds && bounds.contains(anchor) && typeof ResizeObserver !== "undefined") return forcedTooltip(bounds, bubble, anchor);
     return undefined;
-  }, [layer, open]);
+  }, [layer, open, bounds]);
 
   const cls = ["tasty-tooltip", `tasty-tooltip--${placement}`, align === "end" ? "tasty-tooltip--align-end" : "",
     layer && !open ? "tasty-tooltip--layer" : "", open ? "is-open" : "", className].filter(Boolean).join(" ");

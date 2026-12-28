@@ -114,6 +114,14 @@ jobs:
         timeout-minutes: 3
         run: node --test scripts/menu-submenu.test.mjs
 
+      # Drives the gallery's live tooltips: placed again on a size change, gone without a fade under a cover, opened by a
+      # scroll, and the forced bubble inside its stage, in Chromium (scripts/tooltip-live.test.mjs).
+      # It runs once the build and Chromium are in place, even after an earlier check failed.
+      - name: Test the live tooltips
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node --test scripts/tooltip-live.test.mjs
+
       # Drives the plugins window's Add plugin tab on the gallery's live window, and measures its header, in Chromium
       # (scripts/plugins-add.test.mjs).
       # It runs once the build and Chromium are in place, even after an earlier check failed.

@@ -2,7 +2,8 @@
 // belongs to the site layout. See gallery/README.md, "One specimen" and "Specs".
 //   <Spec> one catalogued thing, in this order: heading and when to use, demo, states, views, specs.
 //   <Stage> the live demo. <Views> what the demo hides, drawn as frames. <Meta> layout and tokens tables.
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { TooltipBounds } from "../../components/feedback/tooltip-bounds.js";
 import { StateGrid, ContractTable, resolveToken } from "./state-grid.jsx";
 
 const StatesContext = createContext(null);
@@ -177,6 +178,10 @@ const OverlayContext = createContext(null);
 
 export function Stage({ variant = "", grid = false, children, style, eager = false, minHeight = 220 }) {
   const ref = useRef(null);
+  // State, not the ref alone: a child's layout effect runs before the stage's ref is set, so the tooltips under it
+  // take the box from a second render.
+  const [box, setBox] = useState(null);
+  const attach = useCallback((el) => { ref.current = el; setBox(el); }, []);
   const shown = useNearViewport(ref, eager);
   const [on, setOn] = useState(false);
   const [annotated, setAnnotated] = useState(false);
@@ -184,14 +189,14 @@ export function Stage({ variant = "", grid = false, children, style, eager = fal
   ctx.current.on = on;
   const overlay = shown && (grid || annotated);
   return (
-    <div ref={ref} className={"stage " + variant} data-tooltip-bounds="" data-stage-pending={shown ? undefined : ""} style={shown ? style : { ...style, minHeight }}>
+    <div ref={attach} className={"stage " + variant} data-stage-pending={shown ? undefined : ""} style={shown ? style : { ...style, minHeight }}>
       {overlay && (
         <button type="button" className="stage-overlay-toggle" aria-pressed={on} onClick={() => setOn(!on)}>Grid</button>
       )}
       {shown && (
         <OverlayContext.Provider value={{ ...ctx.current, on }}>
           {grid && on && <div className="gridover" />}
-          {children}
+          <TooltipBounds.Provider value={box}>{children}</TooltipBounds.Provider>
         </OverlayContext.Provider>
       )}
     </div>

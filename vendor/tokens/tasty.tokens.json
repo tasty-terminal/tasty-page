@@ -3442,6 +3442,10 @@
       "$type": "dimension",
       "$value": "{primitive.size-240}"
     },
+    "tooltip-min-width": {
+      "$type": "dimension",
+      "$value": "{primitive.size-120}"
+    },
     "link-remote-fg": {
       "$type": "color",
       "$value": "{semantic.accent-remote-raised}"

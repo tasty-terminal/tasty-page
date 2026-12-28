@@ -47,6 +47,20 @@ test("the cross axis is clamped to the window edges, with no gap", () => {
   assert.deepEqual(place(at(500, 590, 20, 10), { placement: "left" }), { side: "left", x: 396, y: 560 });
 });
 
+test("align end is clamped to the window on the cross axis too", () => {
+  // The end edges line up at x -50 or y -10, so the bubble starts at the window edge instead.
+  assert.deepEqual(place(at(30, 300), { placement: "top", align: "end" }), { side: "top", x: 0, y: 256 });
+  assert.deepEqual(place(at(30, 300), { placement: "bottom", align: "end" }), { side: "bottom", x: 0, y: 324 });
+  assert.deepEqual(place(at(500, 10), { placement: "right", align: "end" }), { side: "right", x: 524, y: 0 });
+  assert.deepEqual(place(at(500, 10), { placement: "left", align: "end" }), { side: "left", x: 396, y: 0 });
+});
+
+test("in a window narrower than the bubble, a left or right bubble starts at 0", () => {
+  const narrow = { width: 80, height: 600 };
+  assert.deepEqual(place(at(30, 300), { placement: "right", bounds: narrow }), { side: "right", x: 0, y: 290 });
+  assert.deepEqual(place(at(30, 300), { placement: "left", bounds: narrow }), { side: "left", x: 0, y: 290 });
+});
+
 test("other placements keep their side and clamp the main axis when they do not fit", () => {
   assert.deepEqual(place(at(500, 580), { placement: "bottom" }), { side: "bottom", x: 460, y: 560 });
   assert.deepEqual(place(at(50, 300), { placement: "left" }), { side: "left", x: 0, y: 290 });
@@ -72,4 +86,28 @@ test("the wrap width drops below the token width only when the room is narrower"
   assert.equal(tooltipMaxWidth({ anchor: at(100, 300), bounds, offset, placement: "left", tokenWidth: 240 }), 96);
   assert.equal(tooltipMaxWidth({ anchor: at(900, 300), bounds, offset, placement: "right", tokenWidth: 240 }), 76);
   assert.equal(tooltipMaxWidth({ anchor: at(0, 300), bounds, offset, placement: "left", tokenWidth: 240 }), 0);
+});
+
+test("a left or right bubble with less room than the minimum width goes above, then below", () => {
+  const minWidth = 120, tokenWidth = 240;
+  const candidates = (placement, anchor, extra = { minWidth }) => tooltipCandidates(placement, { anchor, bounds, offset, ...extra });
+  const width = (placement, anchor, extra = { minWidth }) => tooltipMaxWidth({ anchor, bounds, offset, placement, tokenWidth, ...extra });
+  // Room 96 on the left, 76 on the right.
+  assert.deepEqual(candidates("left", at(100, 300)), ["top", "bottom"]);
+  assert.equal(width("left", at(100, 300)), null);
+  assert.deepEqual(place(at(100, 300), { placement: "left", minWidth }), { side: "top", x: 60, y: 256 });
+  assert.deepEqual(candidates("right", at(900, 300)), ["top", "bottom"]);
+  assert.equal(width("right", at(900, 300)), null);
+  assert.deepEqual(place(at(900, 300), { placement: "right", minWidth }), { side: "top", x: 860, y: 256 });
+  // No room above either.
+  assert.deepEqual(place(at(100, 10), { placement: "left", minWidth }), { side: "bottom", x: 60, y: 34 });
+  // align is kept: the end edges line up above the anchor.
+  assert.deepEqual(place(at(100, 300), { placement: "left", align: "end", minWidth }), { side: "top", x: 20, y: 256 });
+  // Room of exactly the minimum keeps the side.
+  assert.deepEqual(candidates("left", at(124, 300)), ["left"]);
+  assert.equal(width("left", at(124, 300)), 120);
+  // The minimum does not touch top and bottom, and without it a side is always kept.
+  assert.deepEqual(candidates("bottom", at(100, 300)), ["bottom"]);
+  assert.deepEqual(candidates("left", at(100, 300), {}), ["left"]);
+  assert.equal(width("left", at(100, 300), {}), 96);
 });
