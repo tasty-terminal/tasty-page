@@ -927,6 +927,9 @@
   --tasty-port-favorites-row-height: var(--tasty-control-height-tree); /* 22 — denser than a table row */
   --tasty-port-favorites-max-height: var(--tasty-size-112);            /* 5 rows, then scroll */
   --tasty-port-favorites-state-min-width: var(--tasty-size-112);       /* 2026-11-26 state column at a favorites row's end: the dot and its label sit right-aligned in it, so a long detail ellipsises before the dot. The app's ports_favorite_state_min_width */
+  --tasty-port-number-field-width:   var(--tasty-field-width-md);      /* 2026-12-30 Favorites tab: the field that takes a port number */
+  --tasty-port-favorites-note-height: var(--tasty-control-height-tree); /* 2026-12-30 Favorites tab: the one line under the number field (hint, invalid, already there), always reserved so nothing below it moves */
+  --tasty-port-favorites-list-row-height: var(--tasty-table-cell-height); /* 2026-12-30 Favorites tab: a row of the list, a table row's height, so the small delete button fits */
   --tasty-port-star-col-width:       var(--tasty-size-28);             /* leading tight column in the table */
   --tasty-port-process-col-min-width: var(--tasty-size-200);           /* Process column — a MINIMUM, not a fixed width: the column grows with the table and never shrinks below this. The gallery specimen pins 200 only because its stage is fixed. */
   --tasty-port-addr-col-min-width:   var(--tasty-size-140);            /* 2026-10-08 (batch 8) — Address floor AND width: Address stays here; ALL spare width goes to Process */
@@ -1727,6 +1730,8 @@
   --tasty-ports-window-width:          var(--tasty-size-660);  /* listening ports window, default size */
   --tasty-ports-window-height:         var(--tasty-size-520);
   --tasty-ports-pad-x:                 var(--tasty-size-14);  /* 2026-11-26 listening ports window: left and right inset of the header, filter and footer rows. The app's PORTS_PANEL_PAD_X, off the 4px grid by the app's own value */
+  --tasty-ports-tab-height:            var(--tasty-remote-tab-height); /* 2026-12-30 ports window tab, the remote connections tab's; the tab bar is this plus its 1px bottom edge */
+  --tasty-ports-tab-gap:               var(--tasty-remote-tab-gap);    /* 2026-12-30 between ports window tabs */
   --tasty-remote-window-width:         var(--tasty-size-520); /* 2026-11-26 remote connections window, default size 520 × 460 */
   --tasty-remote-window-height:        var(--tasty-size-460);
   --tasty-remote-pad-x:                var(--tasty-size-14);  /* 2026-11-26 remote connections window: left inset of the header and both insets of the list toolbar and list. The app's PANEL_PAD_L, off the 4px grid by the app's own value */

@@ -3,45 +3,44 @@ import { Button } from "../../../components/core/Button.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
 import { Tag } from "../../../components/core/Tag.jsx";
 import { Table } from "../../../components/data/Table.jsx";
+import { CenterState } from "../../../components/feedback/CenterState.jsx";
 import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { Scrim, Spinner, endChildEscape } from "./shared.jsx";
+import { pst } from "./port_scanner_copy.js";
 
 // 2026-10-06 — table metrics: header AND body rows = --tasty-table-cell-height (28, on-scale); header pad-x =
 // --tasty-table-cell-padding-x (12); body scroll min height = one row (table-cell-height). No port-scanner-only sizes.
-// Tasty UI kit — Listening ports popup (Tools › Listening ports...).
+// Tasty UI kit — Ports popup (Tools › Ports…). Copy: port_scanner_copy.js.
 // Mirrors tasty-terminal/tasty → src/adapters/ui/popup/port_scanner.rs
 //   Popup: id "port_scanner", headless, close_on_outside_click.
-//   Size = 660×520 (DESIGN CANONICAL — spec §1 marks this "preserve"; the 7-col
-//   table needs the width). Source now matches: defs.rs:124 = 660×520.
+//   Size = 660×520 (DESIGN CANONICAL — the 7-col table needs the width). The height is fixed, not a maximum, so the
+//   window keeps its size on every tab and in every state.
 //
-// FAVORITES — resolved open decisions:
-//   §6.1 frame stays 660×520. The favorites region is BOUNDED (caption 22 +
-//        list capped at --tasty-port-favorites-max-height 112), so the table
-//        keeps ≥ ~300px and the popup never grows.
-//   §6.2 scroll starts at the 6th favorite (5 × 22px rows = 110 ≤ 112 cap).
-//   §6.3 NONE reuses StatusDot status="idle" (--tasty-status-dot-idle, muted)
-//        with no pulse — reads as "no connection", clearly apart from
-//        LISTEN (green + pulse) and other states (yellow).
-//   §6.4 zero favorites → the CAPTION STAYS (matches the Explorer sidebar
-//        contract) and a single 22px muted line carries the how-to. Cost: 44px.
-//   §6.5 favorites rows are SUMMARY rows, not the 7-col grid — a stopped port
-//        has no proc/ws/tab data, and the summary row never needs the table's
-//        horizontal scroll. Stars + first text column still align with the
-//        table (28px star col + 12px cell padding in both).
-//   §6.6 star toggle is LEADING — a tight 28px column before Port, no header
-//        label. Adds 28px to the min-width budget; the existing horizontal
-//        scroll policy absorbs it.
+// THREE TABS (2026-12-30), under the header: Favorites, the ports running in Tasty, all ports. The popup opens on
+// Favorites every time. The tab is the scope: there is no "Show all" checkbox. The bar is the remote connections
+// popup's (remote_tool.jsx TabBtn). An unselected tab under the pointer changes its ink only, with no fill, so the bar
+// stays plain mantle.
+//
+// FAVORITES TAB:
+//   A favorite is one of two kinds. { kind: "addr", addr, port, label } comes from a star in a table and is judged on its
+//   own address. { kind: "port", port } is typed in by number and is open when any local address, IPv4 or IPv6, listens on
+//   that number. Neither holds a PID, which changes on every restart. A closed favorite stays in the list.
+//   State: open, closed, checking, failed. A failed query is not "closed": nothing is known about the port. Every state
+//   has a word beside its mark, so color is never the only sign.
+//   The number field takes whole numbers from 1 to 65535. A wrong value stays in the field to be corrected. A number that
+//   is already there changes nothing and says so.
+//   Delete is immediate, with no confirm step, as turning a star off is.
 // 2026-10-08 — Process floor (--tasty-port-process-col-min-width) via Table minWidth; fixed widths are floors.
 //        Column budget > 660, so the table body scrolls horizontally at the default size (accepted).
 
 
 
-// ── Listening ports — system ports popup, built on the Table component ──
+// ── The scan (mock) ──────────────────────────────────────────────────
 // ws/tab name the Tasty workspace + tab that opened the port; null = an
-// external/system process (shown only when "Show all" is on, dashed in-table).
+// external/system process (shown only in the All ports tab, dashed in-table).
 const PORTS = [
   { port: 22,    proto: "tcp",  addr: "0.0.0.0",   proc: "sshd",         pid: 712,   state: "LISTEN",     ws: null,        tab: null },
   { port: 3000,  proto: "tcp",  addr: "127.0.0.1", proc: "node",         pid: 48213, state: "LISTEN",     ws: "Project A", tab: "server" },
@@ -55,24 +54,39 @@ const PORTS = [
   { port: 50051, proto: "tcp",  addr: "127.0.0.1", proc: "tasty-host",   pid: 50019, state: "LISTEN",     ws: null,        tab: null },
 ];
 
-// Favorite identity is (addr, port) — never the PID (it changes per restart).
-const favKey = (p) => `${p.addr}:${p.port}`;
-const parseFav = (k) => { const i = k.lastIndexOf(":"); return { addr: k.slice(0, i), port: Number(k.slice(i + 1)) }; };
+const NO_PORTS = [];
 
-// Default demo set: a Tasty-owned port, a system-owned one (proves the section
-// ignores the scope toggle), and one that is not running at all → NONE.
-const FAVS_DEFAULT = ["127.0.0.1:5173", "0.0.0.0:8080", "127.0.0.1:5432", "127.0.0.1:9999"];
-// Built from PORTS via favKey so demo keys can't drift from the scan data
-// (and the IPv6 "::" host keeps its own colons: ":::8443").
-const FAVS_MANY = [...FAVS_DEFAULT,
-  ...PORTS.filter((p) => [3000, 6379, 11434, 8443].includes(p.port)).map(favKey)];
+// A favorite's identity: the address and the port, or the port alone. The two kinds never share a key.
+const favKey = (f) => (f.kind === "port" ? String(f.port) : `${f.addr}:${f.port}`);
+const byNumber = (port) => ({ kind: "port", port });
+const byAddress = (addr, port, label) => ({ kind: "addr", addr, port, label });
+
+// Demo sets. The default mixes both kinds and both answers: a Tasty-owned port, a system-owned one, and two that are not running.
+const FAVS_DEFAULT = [byAddress("127.0.0.1", 5173, "vite"), byNumber(3000), byAddress("0.0.0.0", 8080, "tasty-agent"),
+  byAddress("127.0.0.1", 5432, "postgres"), byNumber(4000), byAddress("127.0.0.1", 9999, "python3")];
+// More than the list shows at once.
+const FAVS_MANY = [...FAVS_DEFAULT, byNumber(8443), byAddress("127.0.0.1", 6379, "redis-server"), byAddress("127.0.0.1", 11434, "ollama"),
+  byAddress("::", 8443, "tasty-agent"), ...[8000, 8081, 9000, 9090, 50051].map(byNumber)];
+// Every state on both kinds, for a gallery frame. `state` holds a row in one state whatever the scan says.
+const FAVS_STATES = [
+  { ...byNumber(3000), state: "open" }, { ...byAddress("127.0.0.1", 5173, "vite"), state: "open" },
+  { ...byNumber(4000), state: "closed" }, { ...byAddress("127.0.0.1", 9999, "python3"), state: "closed" },
+  { ...byNumber(8000), state: "checking" }, { ...byAddress("127.0.0.1", 5432, "postgres"), state: "checking" },
+  { ...byNumber(9000), state: "failed" }, { ...byAddress("2001:db8:85a3::8a2e:370:7334", 8443, "a long process name that takes more room than the row has left for it"), state: "failed" },
+];
+
+// The port number a draft holds, or null when it is not a whole number from 1 to 65535.
+function parsePort(draft) {
+  const text = draft.trim();
+  const n = /^[0-9]+$/.test(text) ? Number(text) : 0;
+  return n >= 1 && n <= 65535 ? n : null;
+}
 
 const Dash = () => <span style={{ color: "var(--tasty-text-muted)" }}>—</span>;
 
 // ── Star toggle — 22×22, gold when registered, muted outline when not ──
-// The one WRITING control in this otherwise read-only popup. No confirm step:
-// click = immediate register / unregister. Hover/active are the derived
-// overlay tokens only.
+// Registers or unregisters the row's address and port. No confirm step: click =
+// immediate. Hover/active are the derived overlay tokens only.
 function PortStar({ on, onToggle, label }) {
   const [hot, setHot] = React.useState(false);
   return (
@@ -90,65 +104,144 @@ function PortStar({ on, onToggle, label }) {
   );
 }
 
-// ── Favorites section — always full, never filtered ──────────────────
-// Independent of the search box, the scope checkbox and any sort: a favorite
-// is judged against the FULL system scan, so a port favorited outside Tasty
-// still reads LISTEN while the table is scoped to Tasty.
-function FavoritesSection({ favs, onToggle }) {
-  const rows = favs.map((k) => {
-    const { addr, port } = parseFav(k);
-    const hit = PORTS.find((p) => p.addr === addr && p.port === port) || null;
-    return { key: k, addr, port, hit };
-  });
+// ── Tab bar ──────────────────────────────────────────────────────────
+// Each tab is a keyboard stop, pressed with Space or Enter. In a window too narrow for the three names each ends in an
+// ellipsis. The focus ring sits inside the tab, clear of its underline, as on the remote connections tabs.
+const PORTS_TABS = ["favorites", "tasty", "all"];
+function PortsTabs({ tab, onTab, hoverTab, lang }) {
+  const [hot, setHot] = React.useState(null);
+  const over = hoverTab || hot;
   return (
-    <div style={{ flex: "none", background: "var(--tasty-port-favorites-bg)",
-      borderBottom: "var(--tasty-border-width) solid var(--tasty-port-favorites-border)" }}>
-      {/* caption — persists at zero favorites so the feature stays discoverable */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
-        height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-ports-pad-x)" }}>
-        <span style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)",
-          textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)", color: "var(--tasty-text-muted)" }}>
-          Favorites{favs.length > 0 && ` · ${favs.length}`}
-        </span>
-        <div style={{ flex: 1 }} />
-        <span style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-placeholder)" }}>
-          system-wide
-        </span>
+    <div role="group" aria-label={pst("tabs_label", lang)} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-ports-tab-gap)", padding: "0 var(--tasty-space-sm)", flex: "none",
+      borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)", background: "var(--tasty-bg-sidebar)" }}>
+      {PORTS_TABS.map((id) => {
+        const on = tab === id;
+        return (
+          <button key={id} type="button" data-ports-tab={id} aria-pressed={on} onClick={() => onTab(id)}
+            onMouseEnter={() => setHot(id)} onMouseLeave={() => setHot(null)}
+            style={{ flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", border: 0, background: "transparent", cursor: "pointer",
+              height: "var(--tasty-ports-tab-height)", padding: "0 var(--tasty-space-md)", fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-body)",
+              color: on ? "var(--tasty-text-primary)" : over === id ? "var(--tasty-text-secondary)" : "var(--tasty-text-muted)",
+              fontWeight: on ? "var(--tasty-font-weight-semibold)" : "var(--tasty-font-weight-normal)",
+              borderBottom: `var(--tasty-tab-indicator-width) solid ${on ? "var(--tasty-accent-primary)" : "transparent"}`,
+              outlineOffset: "calc(-2 * var(--tasty-focus-ring-width) + -1 * var(--tasty-focus-ring-offset))", borderRadius: "var(--tasty-radius-none)" }}>
+            {pst(`tab_${id}`, lang)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Favorites tab ────────────────────────────────────────────────────
+// Judged against the FULL system scan, never the Tasty scope: a favorite opened outside Tasty still reads open.
+function favHit(fav, ports) {
+  return ports.find((p) => p.port === fav.port && p.state === "LISTEN" && (fav.kind === "port" || p.addr === fav.addr)) || null;
+}
+function favState(fav, ports, phase) {
+  if (fav.state) return fav.state;
+  if (phase === "loading") return "checking";
+  if (phase === "failed") return "failed";
+  return favHit(fav, ports) ? "open" : "closed";
+}
+function FavState({ state, lang }) {
+  const word = pst(`state_${state}`, lang);
+  if (state === "checking") {
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
+        <Spinner size="var(--tasty-icon-size-sm)" label={null} />{word}
+      </span>
+    );
+  }
+  return <StatusDot status={{ open: "running", closed: "idle", failed: "error" }[state]} pulse={state === "open"} label={word} />;
+}
+
+const ELLIPSIS = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+// The address and the label start from the same width and only the label grows. In a narrow window the two shrink together and
+// end in an ellipsis, so both stay in view with the port, the state and the delete button, without a sideways scroll.
+function FavoriteRow({ fav, ports, phase, onRemove, lang }) {
+  const key = favKey(fav);
+  const state = favState(fav, ports, phase);
+  const hit = fav.kind === "addr" && state === "open" ? favHit(fav, ports) : null;
+  // The label saved with the address, then what the scan knows of the process now.
+  const detail = [fav.label, hit && hit.proc !== fav.label && hit.proc, hit && hit.pid, hit && hit.ws].filter(Boolean).join(" · ");
+  const remove = pst("remove_favorite", lang, key);
+  return (
+    <div role="listitem" data-favorite={key} data-favorite-state={state} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)", boxSizing: "border-box",
+      height: "var(--tasty-port-favorites-list-row-height)", padding: "0 var(--tasty-ports-pad-x)", fontSize: "var(--tasty-font-size-caption)",
+      borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <span style={{ flex: "none", width: "var(--tasty-port-port-col-width)", fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-primary)" }}>{fav.port}</span>
+      {fav.kind === "port"
+        ? <span style={{ ...ELLIPSIS, flex: "0 1 var(--tasty-port-addr-col-min-width)", minWidth: 0, color: "var(--tasty-text-muted)" }}>{pst("any_address", lang)}</span>
+        : <span title={fav.addr} style={{ ...ELLIPSIS, flex: "0 1 var(--tasty-port-addr-col-min-width)", minWidth: 0, fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-secondary)" }}>{fav.addr}</span>}
+      <span title={detail || undefined} style={{ ...ELLIPSIS, flex: "1 1 var(--tasty-port-addr-col-min-width)", minWidth: 0, color: "var(--tasty-text-muted)" }}>{detail}</span>
+      <span style={{ flex: "none", display: "inline-flex", whiteSpace: "nowrap", minWidth: "var(--tasty-port-favorites-state-min-width)" }}><FavState state={state} lang={lang} /></span>
+      <IconButton size="sm" aria-label={remove} title={remove} onClick={onRemove} style={{ flex: "none" }}><Icon name="trash" /></IconButton>
+    </div>
+  );
+}
+
+// The number field and its button, one line that is always there, then the list or the empty message.
+function FavoritesTab({ favs, ports, phase, onAdd, onRemove, initialDraft, initialNote, lang }) {
+  const [draft, setDraft] = React.useState(initialDraft);
+  const [duplicate, setDuplicate] = React.useState(initialNote === "duplicate");
+  const noteId = React.useId();
+  const field = React.useRef(null);
+  const list = React.useRef(null);
+  const focusField = () => field.current?.querySelector("input")?.focus({ preventScroll: true });
+  const port = parsePort(draft);
+  const invalid = draft.trim() !== "" && port === null;
+
+  const add = () => {
+    if (port === null) return;
+    // Adding from the button leaves it disabled or useless, so the focus goes back to the field either way.
+    focusField();
+    if (!onAdd(byNumber(port))) { setDuplicate(true); return; }
+    setDraft("");
+    setDuplicate(false);
+  };
+  // A new favorite goes to the end of the list, so the list scrolls there to show it.
+  const count = React.useRef(favs.length);
+  React.useEffect(() => {
+    if (favs.length > count.current && list.current) list.current.scrollTop = list.current.scrollHeight;
+    count.current = favs.length;
+  }, [favs.length]);
+  // Deleting a row takes its button away, so the focus goes to the next row's button, the last row's at the end, or the
+  // field when no row is left.
+  const removed = React.useRef(-1);
+  const remove = (at) => { removed.current = at; onRemove(favKey(favs[at])); };
+  React.useEffect(() => {
+    const at = removed.current;
+    if (at < 0) return;
+    removed.current = -1;
+    const buttons = list.current ? list.current.querySelectorAll("button") : [];
+    if (buttons.length) buttons[Math.min(at, buttons.length - 1)].focus(); else focusField();
+  }, [favs]);
+
+  const note = invalid ? pst("add_invalid", lang) : duplicate ? pst("add_duplicate", lang, port) : pst("add_hint_range", lang);
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: "none", padding: "var(--tasty-space-md) var(--tasty-ports-pad-x) var(--tasty-space-xs)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+        <div ref={field} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+          <Input mono inputMode="numeric" autoComplete="off" invalid={invalid} aria-invalid={invalid} aria-label={pst("add_placeholder", lang)} aria-describedby={noteId}
+            placeholder={pst("add_placeholder", lang)} value={draft} style={{ width: "var(--tasty-port-number-field-width)" }}
+            onChange={(e) => { setDraft(e.target.value); setDuplicate(false); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }} />
+          <Button variant="secondary" disabled={port === null} onClick={add}>{pst("add_button", lang)}</Button>
+        </div>
+        <div id={noteId} role="status" data-ports-note={invalid ? "invalid" : duplicate ? "duplicate" : "hint"} style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-port-favorites-note-height)",
+          fontSize: "var(--tasty-font-size-caption)", color: invalid ? "var(--tasty-accent-danger-raised)" : duplicate ? "var(--tasty-text-secondary)" : "var(--tasty-text-muted)" }}>
+          {invalid && <span style={{ display: "inline-flex", flex: "none" }}><Icon name="alertCircle" size="var(--tasty-icon-size-sm)" /></span>}
+          <span title={note} style={{ ...ELLIPSIS, minWidth: 0 }}>{note}</span>
+        </div>
       </div>
-      {rows.length === 0 ? (
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)",
-          height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-ports-pad-x)", color: "var(--tasty-text-muted)" }}>
-          {/* the empty line's star recedes as glyph-dim ink, an opaque role, with no opacity on top */}
-          <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-glyph-dim)" }}><Icon name="star" size="var(--tasty-icon-size-sm)" /></span>
-          {/* one muted italic label on one line, as the app draws [port_scanner] favorites_empty; a narrow window ends it in an ellipsis */}
-          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", fontStyle: "var(--tasty-font-style-absent)" }}>No favorites yet — click a star in the list below to pin a port.</span>
-        </div>
-      ) : (
-        <div className="tasty-scroll" style={{ maxHeight: "var(--tasty-port-favorites-max-height)", overflowY: "auto" }}>
-          {rows.map((r) => (
-            <div key={r.key} style={{ display: "flex", alignItems: "center", height: "var(--tasty-port-favorites-row-height)",
-              padding: "0 var(--tasty-ports-pad-x) 0 0" }}>
-              {/* star column — same 28px width as the table's, so stars line up */}
-              <span style={{ width: "var(--tasty-port-star-col-width)", display: "inline-flex", justifyContent: "center", flex: "none" }}>
-                <PortStar on onToggle={() => onToggle(r.key)} label={`Remove ${r.key} from favorites`} />
-              </span>
-              <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)",
-                color: "var(--tasty-text-primary)", flex: "none" }}>
-                {r.addr}:{r.port}
-              </span>
-              <span style={{ flex: 1, minWidth: "var(--tasty-space-md)", paddingLeft: "var(--tasty-space-md)", overflow: "hidden",
-                textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
-                {r.hit ? `${r.hit.proc} · ${r.hit.pid}${r.hit.ws ? ` · ${r.hit.ws}` : ""}` : "not running"}
-              </span>
-              <span style={{ flex: "none", display: "inline-flex", justifyContent: "flex-end", minWidth: "var(--tasty-port-favorites-state-min-width)" }}>
-                {r.hit
-                  ? <StatusDot status={r.hit.state === "LISTEN" ? "running" : "waiting"} pulse={r.hit.state === "LISTEN"} label={r.hit.state} />
-                  : <StatusDot status="idle" label="NONE" />}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {favs.length === 0
+        ? <CenterState glyph="star" title={pst("favorites_empty_title", lang)} sub={pst("favorites_empty_sub", lang)} />
+        : (
+          <div ref={list} role="list" aria-label={pst("tab_favorites", lang)} className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+            {favs.map((f, i) => <FavoriteRow key={favKey(f)} fav={f} ports={ports} phase={phase} lang={lang} onRemove={() => remove(i)} />)}
+          </div>
+        )}
     </div>
   );
 }
@@ -253,9 +346,13 @@ function ColumnsMenu({ anchor, hidden, onToggle, onClose }) {
   );
 }
 
-// scanMs: how long the mock scan shows "scanning…". 0 opens on the scanned table, for a gallery frame that must not change.
-// columnsOpen: open with the Columns chooser shown, for a gallery frame.
-function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750, columnsOpen = false }) {
+// scanMs: how long the mock scan runs. 0 opens on its result, for a gallery frame that must not change.
+// The rest pins one state for a gallery frame. columnsOpen: the Columns chooser shown. scan: "loading", "failed" or "empty"
+// holds the scan there ("ready" runs the mock). hoverTab: the tab drawn under the pointer. initialDraft: what the number
+// field holds. initialNote: "duplicate" shows that the drafted number is already there.
+function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750, columnsOpen = false, lang = "en", initialTab = "favorites", scan = "ready",
+  hoverTab = null, initialDraft = "", initialNote = null }) {
+  const [tab, setTab] = React.useState(initialTab);
   const [colsOpen, setColsOpen] = React.useState(columnsOpen);
   const [hidden, setHidden] = React.useState([]);
   const colsBtn = React.useRef(null);
@@ -266,30 +363,40 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750,
   const [q, setQ] = React.useState("");
   const [sort, setSort] = React.useState({ key: "port", dir: "asc" });
   const [sel, setSel] = React.useState(null);
-  const [showAll, setShowAll] = React.useState(false);
-  const [loading, setLoading] = React.useState(scanMs > 0);
+  const [reading, setReading] = React.useState(scanMs > 0);
   const [favs, setFavs] = React.useState(favorites);
   const timer = React.useRef(null);
 
-  // Kick off a (mock) scan on open and whenever the scope changes / refresh.
-  const scan = React.useCallback(() => {
-    clearTimeout(timer.current);
-    if (scanMs <= 0) { setLoading(false); return; }
-    setLoading(true);
-    timer.current = setTimeout(() => setLoading(false), scanMs);
-  }, [scanMs]);
-  React.useEffect(() => { scan(); return () => clearTimeout(timer.current); }, [scan, showAll]);
+  const phase = scan === "loading" || scan === "failed" ? scan : reading ? "loading" : "ready";
+  const ports = scan === "empty" ? NO_PORTS : PORTS;
 
-  const toggleFav = React.useCallback((key) => {
-    setFavs((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
-  }, []);
+  // One (mock) scan on open and on refresh. The three tabs read the same one, so changing tab does not start another.
+  const read = React.useCallback(() => {
+    clearTimeout(timer.current);
+    if (scanMs <= 0) { setReading(false); return; }
+    setReading(true);
+    timer.current = setTimeout(() => setReading(false), scanMs);
+  }, [scanMs]);
+  React.useEffect(() => { read(); return () => clearTimeout(timer.current); }, [read]);
+
+  // The chooser and the selected row belong to the table that was shown, so both go when the tab changes.
+  const openTab = (id) => { if (id === tab) return; setTab(id); setColsOpen(false); setSel(null); };
+
+  const removeFav = React.useCallback((key) => setFavs((list) => list.filter((f) => favKey(f) !== key)), []);
+  // Returns whether the favorite is new. One that is already there leaves the list as it is.
+  const addFav = (fav) => {
+    if (favs.some((f) => favKey(f) === favKey(fav))) return false;
+    setFavs([...favs, fav]);
+    return true;
+  };
+  const toggleFav = (fav) => { if (!addFav(fav)) removeFav(favKey(fav)); };
 
   const onSort = (key) =>
     setSort((s) => ({ key, dir: s.key === key && s.dir === "asc" ? "desc" : "asc" }));
 
-  // showAll scope: false → only Tasty-owned ports (ws !== null).
+  // The tab is the scope: "tasty" keeps only Tasty-owned ports (ws !== null).
   const scoped = React.useMemo(
-    () => (showAll ? PORTS : PORTS.filter((p) => p.ws !== null)), [showAll]);
+    () => (tab === "tasty" ? ports.filter((p) => p.ws !== null) : ports), [tab, ports]);
 
   const rows = React.useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -310,9 +417,10 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750,
   const allColumns = [
     { key: "fav", header: "", tight: true, width: "var(--tasty-port-star-col-width)",
       render: (_v, row) => {
-        const k = favKey(row);
-        const on = favs.includes(k);
-        return <PortStar on={on} onToggle={() => toggleFav(k)}
+        const fav = byAddress(row.addr, row.port, row.proc);
+        const k = favKey(fav);
+        const on = favs.some((f) => favKey(f) === k);
+        return <PortStar on={on} onToggle={() => toggleFav(fav)}
           label={`${on ? "Remove" : "Add"} ${k} ${on ? "from" : "to"} favorites`} />;
       } },
     { key: "port", header: "Port", align: "right", mono: true, sortable: true, width: "var(--tasty-port-port-col-width)" },
@@ -335,17 +443,19 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750,
   ];
   const columns = allColumns.filter((c) => !hidden.includes(c.key));
 
-  const listening = scoped.filter((p) => p.state === "LISTEN").length;
-  const emptyMsg = q ? `No ports match “${q}”`
-    : showAll ? "No listening ports on this system."
-    : "No listening ports in Tasty.";
+  // The count beside the heading is the shown tab's: favorites that are open, or ports that listen in the table's scope.
+  // None while the count is unknown, and none for a list with nothing in it.
+  const onFavorites = tab === "favorites";
+  const open = onFavorites ? favs.filter((f) => favState(f, ports, phase) === "open").length : scoped.filter((p) => p.state === "LISTEN").length;
+  const count = phase === "loading" ? pst("scanning", lang) : phase === "failed" || (onFavorites ? favs : scoped).length === 0 ? null : pst("open_count", lang, open);
 
   return (
     <Scrim onClose={onClose}>
-      <div data-ports-window="" style={{ width: "var(--tasty-ports-window-width)", maxHeight: "var(--tasty-ports-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
+      <div data-ports-window="" lang={lang} style={{ width: "var(--tasty-ports-window-width)", height: "var(--tasty-ports-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)", color: "var(--tasty-text-primary)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden",
         boxShadow: "var(--tasty-shadow-modal)" }}>
-        {/* header — the right cluster (filter, columns, refresh, close) sits at the right edge and keeps its size, as in the app's
+        {/* header — one refresh for the three tabs, always left of close. The filter and Columns act on a table, so only
+            the two table tabs have them. The right cluster (filter, columns, refresh, close) sits at the right edge and keeps its size, as in the app's
             draw_header_row (port_scanner.rs), which lays it out right to left after the heading: close, refresh, the
             Columns chooser, then the 200 wide filter. When the window is
             narrower than both, the left group (icon, heading, count) takes what is left and is cut at its end. That cut
@@ -357,17 +467,21 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750,
             <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-text-muted)" }}>
               <Icon name="port" />
             </span>
-            <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Listening ports</span>
-            <span style={{ display: "inline-flex", flex: "none" }}><Tag variant="accent">{loading ? "scanning…" : `${listening} listening`}</Tag></span>
+            <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>{pst("title", lang)}</span>
+            {count && <span style={{ display: "inline-flex", flex: "none", whiteSpace: "nowrap" }}><Tag variant="accent">{count}</Tag></span>}
           </div>
           <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
-            <Input icon={ic.search} placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)" }} />
-            <span ref={colsBtn} style={{ display: "inline-flex", flex: "none" }}>
-              <IconButton aria-label="Columns" aria-expanded={colsOpen} onClick={() => setColsOpen((v) => !v)}>
-                <Icon name="columns" />
-              </IconButton>
-            </span>
-            <IconButton aria-label="Refresh" onClick={() => { scan(); onFlash && onFlash("Ports refreshed"); }}>
+            {!onFavorites && (
+              <>
+                <Input icon={ic.search} placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "var(--tasty-field-width-lg)" }} />
+                <span ref={colsBtn} style={{ display: "inline-flex", flex: "none" }}>
+                  <IconButton aria-label="Columns" aria-expanded={colsOpen} onClick={() => setColsOpen((v) => !v)}>
+                    <Icon name="columns" />
+                  </IconButton>
+                </span>
+              </>
+            )}
+            <IconButton aria-label="Refresh" onClick={() => { read(); onFlash && onFlash("Ports refreshed"); }}>
               <Icon name="refresh" />
             </IconButton>
             <IconButton aria-label="Close" onClick={onClose}>
@@ -375,39 +489,37 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750,
             </IconButton>
           </div>
         </div>
-        {/* filters */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none",
-          borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-          <Checkbox checked={showAll} onChange={(e) => setShowAll(e.target.checked)}
-            label="Show all (system-wide)" />
-        </div>
-        {/* favorites — between the filter row and the table, bounded height */}
-        <FavoritesSection favs={favs} onToggle={toggleFav} />
-        {/* table */}
-        <div className="tasty-scroll" style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
-          {loading ? (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--tasty-space-sm)",
-              padding: "calc(var(--tasty-space-xl) * 2) var(--tasty-ports-pad-x)", color: "var(--tasty-text-muted)" }}>
-              <Spinner size="var(--tasty-icon-size-md)" />
-              <span style={{ fontSize: "var(--tasty-font-size-body)" }}>Collecting…</span>
-            </div>
-          ) : (
+        <PortsTabs tab={tab} onTab={openTab} hoverTab={hoverTab} lang={lang} />
+        {onFavorites ? (
+          <FavoritesTab favs={favs} ports={ports} phase={phase} onAdd={addFav} onRemove={removeFav} initialDraft={initialDraft} initialNote={initialNote} lang={lang} />
+        ) : phase === "loading" ? (
+          <CenterState variant="loading" title={pst("loading", lang)} />
+        ) : phase === "failed" ? (
+          <CenterState variant="error" title={pst("scan_failed_title", lang)} sub={pst("scan_failed_sub", lang)}
+            action={<Button variant="secondary" size="sm" onClick={read}>{pst("retry", lang)}</Button>} />
+        ) : scoped.length === 0 ? (
+          <CenterState glyph="port" title={pst(`empty_${tab}`, lang)} />
+        ) : (
+          <div className="tasty-scroll" style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
             <Table columns={columns} rows={rows} rowKey="port" sort={sort} onSort={onSort}
               selectedKey={sel} onRowClick={(row) => setSel((k) => (k === row.port ? null : row.port))}
-              empty={emptyMsg} />
-          )}
-        </div>
+              empty={`No ports match “${q}”`} />
+          </div>
+        )}
         {/* footer */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none",
           borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
           <span style={{ fontFamily: "var(--tasty-font-label)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>
-            {loading ? "—" : `${rows.length} of ${scoped.length} ports`}
+            {onFavorites ? pst(favs.length === 1 ? "favorites_count_one" : "favorites_count", lang, favs.length)
+              : phase !== "ready" ? "—" : `${rows.length} of ${scoped.length} ports`}
           </span>
           <div style={{ flex: 1 }} />
-          <Button variant="ghost" disabled={sel == null}
-            onClick={() => { onFlash && onFlash(sel != null ? `Copied :${sel}` : ""); }}>
-            Copy address
-          </Button>
+          {!onFavorites && (
+            <Button variant="ghost" disabled={sel == null}
+              onClick={() => { onFlash && onFlash(sel != null ? `Copied :${sel}` : ""); }}>
+              Copy address
+            </Button>
+          )}
           <Button variant="secondary" onClick={onClose}>Close</Button>
         </div>
       </div>
@@ -416,4 +528,4 @@ function PortsWindow({ onClose, onFlash, favorites = FAVS_DEFAULT, scanMs = 750,
   );
 }
 
-export { PortsWindow, PortStar, FAVS_DEFAULT, FAVS_MANY };
+export { PortsWindow, PortStar, FAVS_DEFAULT, FAVS_MANY, FAVS_STATES };

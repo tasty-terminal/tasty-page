@@ -1147,7 +1147,7 @@ test("the Tools menu opens over the drawer, Esc and a press outside it close the
     // A row that opens a window closes both; closing the window focuses the toggle.
     await openDrawer(page);
     await openTools();
-    await menu.locator('[role="menuitem"]', { hasText: "Listening ports…" }).click();
+    await menu.locator('[role="menuitem"]', { hasText: "Ports…" }).click();
     await page.locator("[data-ports-window]").waitFor({ state: "visible" });
     await frames(page);
     assert.equal(await page.locator(TOGGLE).getAttribute("aria-expanded"), "false", "the drawer under the ports window");

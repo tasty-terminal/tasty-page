@@ -6,6 +6,7 @@ import { Tooltip } from "../../../components/feedback/Tooltip.jsx";
 import { ic, Icon } from "../chrome.jsx";
 import { Scrim, bindingKeycap } from "./shared.jsx";
 import { dwCopy } from "../display_window_copy.js";
+import { pst } from "./port_scanner_copy.js";
 
 // Tasty UI kit — command palette popup (Ctrl+Shift+P, and Alt+Shift+P off macOS or Cmd+Shift+P on macOS, as the app's
 // toggle_command_palette; also Tools › Command palette…).
@@ -22,7 +23,7 @@ import { dwCopy } from "../display_window_copy.js";
 // binding field or plugin command carry a SPECIFIC icon (new workspace / new terminal / new
 // markdown / split pane / clipboard history, a plugin command / settings); every other dynamic
 // command falls back to `ic.command`. The 2 rows here without a binding field
-// (Toggle Theme / Listening ports…) are ILLUSTRATIVE only
+// (Toggle Theme / Ports…) are ILLUSTRATIVE only
 // — they won't appear in the live palette; they show intended iconography.
 
 
@@ -56,7 +57,7 @@ const PALETTE_COMMANDS = [
   { label: "Settings", sc: "Ctrl+,", icon: ic.settings, bound: true },
   // illustrative-only (no binding field — not in the live palette):
   { label: "Toggle Theme (Mocha / Latte)", sc: "", icon: <Icon name="theme" />, bound: false },
-  { label: "Listening ports…", sc: "", icon: <Icon name="port" />, bound: false },
+  { label: pst("tools_menu_item"), sc: "", icon: <Icon name="port" />, bound: false },
   // example of a dynamic command with no specific icon → fallback glyph:
   { label: "Toggle Clipboard Viewer", sc: "", icon: icCommand, bound: true },
   // The app's three workspace move binding fields (Settings › Keybindings › Workspace, the rows' labels without the

@@ -1245,8 +1245,8 @@ function Components() {
               { tok: "--tasty-accent-primary", use: "sort arrow", color: "var(--tasty-accent-primary-raised)" },
               { tok: "--tasty-font-mono", use: "port/addr/pid cells" },
             ]} />
-          <Note>Columns can be marked <span className="ic">tight</span> — zero horizontal padding + centered — for narrow icon/control columns (the Listening-ports star toggle sits in a tight 28px leading column).</Note>
-          <Note>This is what the <b>Tools › Listening ports</b> popup is built from. Use <span className="ic">render(value, row)</span> to compose cells — e.g. a <span className="ic">StatusDot</span> for the state column or a <span className="ic">Tag</span> for the PID.</Note>
+          <Note>Columns can be marked <span className="ic">tight</span> — zero horizontal padding + centered — for narrow icon/control columns (the Ports popup's star toggle sits in a tight 28px leading column).</Note>
+          <Note>This is what the <b>Tools › Ports…</b> popup's two table tabs are built from. Use <span className="ic">render(value, row)</span> to compose cells — e.g. a <span className="ic">StatusDot</span> for the state column or a <span className="ic">Tag</span> for the PID.</Note>
         </Spec>
       </Section>
 

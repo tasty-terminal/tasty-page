@@ -157,7 +157,11 @@ test("the first Tab from Columns reaches Proto and Esc returns to Columns (reduc
   await withPage(LANDING, "reduce", async (page, sent) => {
     const tools = await landingTools(page, sent);
     await tools.click();
-    await page.locator(`${TOOLS} [role="menuitem"]`, { hasText: "Listening ports…" }).click();
+    await page.locator(`${TOOLS} [role="menuitem"]`, { hasText: "Ports…" }).click();
+    // The window opens on Favorites, which has no table: Columns comes with a table tab.
+    const table = page.locator('[data-ports-window] [data-ports-tab="tasty"]').first();
+    await ready("the ports window never showed its tabs", table.waitFor({ state: "visible" }));
+    await table.click();
     const columns = page.locator('[data-ports-window] [aria-label="Columns"]').first();
     await ready("the ports window never showed Columns", columns.waitFor({ state: "visible" }));
     await columns.click();

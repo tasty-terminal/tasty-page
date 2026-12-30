@@ -5,6 +5,7 @@ import { dwCopy } from "../display_window_copy.js";
 import { cq } from "./capture_queue_copy.js";
 import { st } from "./setup_wizard_copy.js";
 import { nwt } from "./network_window_copy.js";
+import { pst } from "./port_scanner_copy.js";
 
 // Tasty UI kit — tools menu popup (sidebar "Tools" button).
 // Mirrors tasty-terminal/tasty → src/adapters/ui/tools_menu.rs (+ sidebar/tools.rs anchor math).
@@ -24,7 +25,7 @@ const TOOLS_BUILTIN = [
     { id: "new_display", label: dwCopy("display_window.new") },
     { id: "display_windows", label: dwCopy("display_window.list_menu_item") }, // the list of display window layouts (display_windows_list.jsx)
   ] },
-  { id: "ports", label: "Listening ports…" },
+  { id: "ports", label: pst("tools_menu_item") }, // the Ports popup (port_scanner.jsx)
   { id: "remote", label: "Remote connections…" },
   { id: "network", label: nwt("tools_menu_item") }, // the Network window (network_window.jsx)
   { id: "presets", label: "Presets" },

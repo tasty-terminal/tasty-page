@@ -7,6 +7,7 @@ import { BarReopenButton } from "../../vendor/ui_kits/terminal/bar_reopen.jsx";
 import { CommandPalette, PALETTE_COMMANDS } from "../../vendor/ui_kits/terminal/overlays/command_palette.jsx";
 import { PluginsWindow, pluginAttentionCount } from "../../vendor/ui_kits/terminal/overlays/plugins_window.jsx";
 import { PortsWindow } from "../../vendor/ui_kits/terminal/overlays/port_scanner.jsx";
+import { pst } from "../../vendor/ui_kits/terminal/overlays/port_scanner_copy.js";
 import { RemoteTool } from "../../vendor/ui_kits/terminal/overlays/remote_tool.jsx";
 import { SettingsWindow } from "../../vendor/ui_kits/terminal/overlays/settings_window.jsx";
 import { isCloseEscape } from "../../vendor/ui_kits/terminal/overlays/shared.jsx";
@@ -600,7 +601,7 @@ export function AppShell({ heading = "Workspaces", task = "run tests", doc, side
     }
     if (label.startsWith("Toggle Theme")) setTheme(theme === "latte" ? "mocha" : "latte");
     else if (label === "Settings") setOverlay("settings");
-    else if (label.startsWith("Listening ports")) setOverlay("ports");
+    else if (label === pst("tools_menu_item")) setOverlay("ports");
     else if (label === "New Terminal") newTab();
     else flash(label);
   };

@@ -1,11 +1,11 @@
 import React from "react";
 import { Spec, Stage, Meta, Views, View } from "../parts/specimen.jsx";
 import { mirrorPseudoStates } from "../parts/state-grid.jsx";
-import { RemoteFrame, RemoteFormFrame } from "../parts/overlay-frames.jsx";
+import { PortsFrame, RemoteFrame, RemoteFormFrame } from "../parts/overlay-frames.jsx";
 import { SettingsWindow as Kit_SettingsWindow } from "../../ui_kits/terminal/overlays/settings_window.jsx";
 import { PluginsWindow as Kit_PluginsWindow } from "../../ui_kits/terminal/overlays/plugins_window.jsx";
 
-// Keyboard focus on the tabs of the settings, remote and plugins windows. In the app these tabs take focus
+// Keyboard focus on the tabs of the settings, remote, ports and plugins windows. In the app these tabs take focus
 // by Tab and Shift+Tab and press on Space and Enter, so each shows the control ring. The check does not
 // press keys, so every frame freezes one tab in its focused state: mirrorPseudoStates copies each
 // :focus-visible rule to [data-force~="focus"], and the frame sets that on the tab. The ring is the
@@ -63,7 +63,7 @@ const SETTINGS_CROP = "calc(var(--tasty-border-width) + var(--tasty-settings-l1-
 function WindowTabFocusSpec() {
   return (
     <Spec id="window-tabs-keyboard-focus" title="Window tabs — keyboard focus"
-      when={<>The tabs inside the settings, remote and plugins windows take keyboard focus: <span className="ic">Tab</span> and <span className="ic">Shift+Tab</span> move it, <span className="ic">Space</span> and <span className="ic">Enter</span> press the tab. The settings L1 tab and every remote tab draw the 2px focus ring inside the tab at a −5px offset, with 1px of clearance from its own underline. An outer ring would lose its top edge in the settings window's top band or cross the 2px gap and meet the adjacent remote tab's underline if that tab is open. The pane tab strip is not one of these: it is no keyboard stop and draws no ring (Components › Tab).</>}>
+      when={<>The tabs inside the settings, remote, ports and plugins windows take keyboard focus: <span className="ic">Tab</span> and <span className="ic">Shift+Tab</span> move it, <span className="ic">Space</span> and <span className="ic">Enter</span> press the tab. The settings L1 tab and every remote and ports tab draw the 2px focus ring inside the tab at a −5px offset, with 1px of clearance from its own underline. An outer ring would lose its top edge in the settings window's top band or cross the 2px gap and meet the adjacent remote tab's underline if that tab is open. The pane tab strip is not one of these: it is no keyboard stop and draws no ring (Components › Tab).</>}>
       <Views>
         <View name="settings-l1-tab-focus" wide label="Settings — an L1 tab with keyboard focus (General, while Appearance is open)">
           <div style={col}><span className="g-cap" style={cap}>settings · L1 tab</span>
@@ -99,6 +99,14 @@ function WindowTabFocusSpec() {
           <div style={col}><span className="g-cap" style={cap}>remote · segmented</span>
             <FocusOn pick={byText("div", "Direct (inline)")}><RemoteFormFrame variant="attach" /></FocusOn></div>
         </View>
+        <View name="ports-tab-focus" wide label="Ports — a tab with keyboard focus (Ports in Tasty terminals, while Favorites is open)">
+          <div style={col}><span className="g-cap" style={cap}>ports · tab bar</span>
+            <FocusOn crop="var(--tasty-ports-narrow-window-specimen-height)" pick={(root) => root.querySelector('[data-ports-tab="tasty"]')}><PortsFrame /></FocusOn></div>
+        </View>
+        <View name="ports-selected-tab-focus" wide label="Ports — the open tab with keyboard focus (Favorites, while Favorites is open)">
+          <div style={col}><span className="g-cap" style={cap}>ports · selected tab</span>
+            <FocusOn crop="var(--tasty-ports-narrow-window-specimen-height)" pick={(root) => root.querySelector('[data-ports-tab="favorites"]')}><PortsFrame /></FocusOn></div>
+        </View>
         <View name="plugins-tab-focus" wide label="Plugins — a tab with keyboard focus (Attention, while Installed is open)">
           <div style={col}><span className="g-cap" style={cap}>plugins · tab bar</span>
             <FocusOn crop="var(--tasty-size-120)" pick={byText("button", "Attention")}>
@@ -110,7 +118,7 @@ function WindowTabFocusSpec() {
         </View>
       </Views>
       <Meta
-        specs={[["tabs", "Settings L1 tabs and L2 rows · Remote tab strip and segments · Plugins tab bar"], ["keys", "Tab / Shift+Tab move focus · Space / Enter press"], ["focus", <>control ring: outline <span className="tok">--tasty-focus-ring-width</span> 2px · <span className="tok">--tasty-border-focus</span> · <span className="tok">--tasty-focus-ring-offset</span> 1px off the tab</>], ["settings L1 tab", <>the same 2px ring inside the tab: the tab fills its band at the window's top edge · offset minus (2 × <span className="tok">--tasty-focus-ring-width</span> + <span className="tok">--tasty-focus-ring-offset</span>) = −5, so the ring clears the 2px active underline by 1px on every tab</>], ["remote tab", <>the same 2px ring inside the tab, at the settings L1 tab's −5 offset: the tabs stand 2px apart, and a ring 1px off one tab would reach 1px into the next and meet its accent underline · inside, it stays on its own tab and clears its own underline by 1px</>], ["plugins tab", <>the same ring: the tabs sit side by side on the header's mantle and only the selected one is filled (raised, 1px border-strong), so the ring lies on mantle and reads <span className="tok">--tasty-border-focus</span> (RULES focus-ring)</>], ["not here", "pane tab strip: no keyboard stop, no ring"]]}
+        specs={[["tabs", "Settings L1 tabs and L2 rows · Remote tab strip and segments · Ports tab bar · Plugins tab bar"], ["keys", "Tab / Shift+Tab move focus · Space / Enter press"], ["focus", <>control ring: outline <span className="tok">--tasty-focus-ring-width</span> 2px · <span className="tok">--tasty-border-focus</span> · <span className="tok">--tasty-focus-ring-offset</span> 1px off the tab</>], ["settings L1 tab", <>the same 2px ring inside the tab: the tab fills its band at the window's top edge · offset minus (2 × <span className="tok">--tasty-focus-ring-width</span> + <span className="tok">--tasty-focus-ring-offset</span>) = −5, so the ring clears the 2px active underline by 1px on every tab</>], ["remote and ports tab", <>the same 2px ring inside the tab, at the settings L1 tab's −5 offset: the tabs stand 2px apart, and a ring 1px off one tab would reach 1px into the next and meet its accent underline · inside, it stays on its own tab and clears its own underline by 1px</>], ["plugins tab", <>the same ring: the tabs sit side by side on the header's mantle and only the selected one is filled (raised, 1px border-strong), so the ring lies on mantle and reads <span className="tok">--tasty-border-focus</span> (RULES focus-ring)</>], ["not here", "pane tab strip: no keyboard stop, no ring"]]}
         tokens={[{ tok: "--tasty-border-focus", use: "focus ring", color: "var(--tasty-border-focus)" }, { tok: "--tasty-focus-ring-width", use: "→ 2px" }, { tok: "--tasty-focus-ring-offset", use: "→ 1px" }]} />
     </Spec>
   );

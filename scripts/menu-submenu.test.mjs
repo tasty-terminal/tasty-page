@@ -171,7 +171,7 @@ test("the Tools menu answers the same way and keeps its two display window rows 
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Tools");
     const press = async (key) => { await page.keyboard.press(key); return menuState(page, TOOLS); };
     const rows = await page.locator(`${TOOLS} [data-menu-level="0"] [role="menuitem"]`).allTextContents();
-    assert.deepEqual(rows, ["Command palette…", "Display windows", "Listening ports…", "Remote connections…", "Network…", "Presets", "Setup…", "Tutorial…",
+    assert.deepEqual(rows, ["Command palette…", "Display windows", "Ports…", "Remote connections…", "Network…", "Presets", "Setup…", "Tutorial…",
       "Workflows", "Open child graph", "Open File…", "Screenshot queue…", "Clipboard Viewer", "Git"]);
     assert.deepEqual((await press("ArrowUp")).marked, ["Git"]);
     assert.deepEqual((await press("ArrowDown")).marked, ["Command palette…"], "Down at the last row");
@@ -179,8 +179,8 @@ test("the Tools menu answers the same way and keeps its two display window rows 
     assert.deepEqual(await press("Enter"), { boxes: ["Tools", "Display windows"], marked: ["New display window"], open: ["Display windows"], focused: "New display window" });
     assert.deepEqual((await press("ArrowDown")).marked, ["Display windows…"]);
     assert.deepEqual(await press("Escape"), { boxes: ["Tools"], marked: ["Display windows"], open: [], focused: "Display windows" });
-    await move(page, rowIn(page, TOOLS, "Listening ports…"));
-    assert.deepEqual((await menuState(page, TOOLS)).marked, ["Listening ports…"], "the mark did not follow the pointer");
+    await move(page, rowIn(page, TOOLS, "Ports…"));
+    assert.deepEqual((await menuState(page, TOOLS)).marked, ["Ports…"], "the mark did not follow the pointer");
     assert.deepEqual((await press("Escape")).boxes, []);
   });
 });

@@ -9,7 +9,7 @@ import { Icon as WIcon, Checkbox as WCheckbox, Select as WSelect, Tag as WTag, T
 import { KbPluginsSubtab as Kit_KbPluginsSubtab, KbPluginsSubtab } from "../../ui_kits/terminal/overlays/kb_plugins_subtab.jsx";
 import { MacPermissionsPane } from "../../ui_kits/terminal/overlays/macos_permissions.jsx";
 import { Popup as GalleryNotifications_Popup } from "../parts/notifications.jsx";
-import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, PALETTE_APP_COMMANDS, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, FpRow, ScriptManagerFrame, TOAST_DURATION_HINT, TRANSFER_FOLDER_HINT, TRANSFER_SIZE_HINT, ic } from "../parts/overlay-frames.jsx";
+import { GroundThemes as WGroundThemes, GroundCap as WGroundCap, Backdrop, PaletteFrame, PALETTE_APP_COMMANDS, LocalSshSection, PortsFrame, PORTS_COLUMNS, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, SettingsFrame, SettingsGeneralOverlayFrame, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, ToastDragValue, GitViewerFrame, ClipboardFrame, RemoteFormFrame, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpHostBadge, FpRow, ScriptManagerFrame, TOAST_DURATION_HINT, TRANSFER_FOLDER_HINT, TRANSFER_SIZE_HINT, ic } from "../parts/overlay-frames.jsx";
 import { HelpLabel, HelpViews, bothThemes } from "../parts/settings-help.jsx";
 import { cq as captureCopy } from "../../ui_kits/terminal/overlays/capture_queue_copy.js";
 import { AnomalySection as OverlaysWindowsAnomaly_AnomalySection } from "./settings-anomaly.jsx";
@@ -36,6 +36,7 @@ import { CaptureRegionSection } from "./capture-region.jsx";
 import { CaptureQueueSection } from "./capture-queue.jsx";
 import { AccountsWindowSection } from "./accounts-window.jsx";
 import { NetworkWindowSection } from "./network-window.jsx";
+import { PortsTabsSpecs } from "./ports-window.jsx";
 import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { PluginSetupSection } from "./plugin-setup.jsx";
 import { SettingsTitleBarLinuxSpec } from "./settings-titlebar-linux.jsx";
@@ -282,7 +283,7 @@ const ATTEMPT_LIMIT_HINT = "Total note text kept for one task attempt. Notes pas
 
 const NAV = [
   { id: "palette", label: "Command palette" },
-  { id: "ports", label: "Listening ports" },
+  { id: "ports", label: "Ports" },
   { id: "remote", label: "Remote connections" },
   { id: "remoteattach", label: "Add remote workspace" },
   { id: "filepicker", label: "File picker" },
@@ -351,7 +352,7 @@ function PluginRowG({ name, meta, state = "rest", disabled }) {
 // ── Move & resize — interaction spec helpers ──────────────────
 // A faux popup: crust titlebar (drag handle) over a surface0 body. The titlebar underline is part of the
 // popup frame (Foundations C1), so it reads border-frame like the outline.
-function FauxPopup({ title = "Listening ports", w = 240, h = 150, titlebar = true, region = false, grab = true, children, style }) {
+function FauxPopup({ title = "Ports", w = 240, h = 150, titlebar = true, region = false, grab = true, children, style }) {
   return (
     <div style={{ width: w, background: "var(--tasty-surface-raised)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)",
       borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden", ...style }}>
@@ -650,19 +651,20 @@ function Page() {
         </Spec>
       </Section>
 
-<Section id="ports" title="Listening ports">
-        <Spec id="listening-ports-the-table-popup" title="Listening ports — the Table popup"
-          when={<>Tools › Listening ports. A <b>660×520</b> modal built directly on the <b>Table</b> component — the canonical example of a data-table surface. The header carries a live filter, a <b>Columns</b> IconButton that opens the column chooser, refresh and close. A <b>Show all</b> checkbox toggles between Tasty-owned and system-wide ports, and the scan state shows a <b>Spinner</b>. Rows are sortable, and the State column renders a StatusDot.</>}>
-          <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}><PortsFrame /></Stage>
-          {/* The kit's own window on a narrow screen, cut below its filter row: the right cluster keeps its size at the
+<Section id="ports" title="Ports">
+        <PortsTabsSpecs />
+        <Spec id="listening-ports-the-table-popup" title="Ports — the table of the two port tabs"
+          when={<>Tools › Ports…, the tabs <b>Ports in Tasty terminals</b> and <b>All ports</b>. A <b>660×520</b> modal whose table tabs are built directly on the <b>Table</b> component — the canonical example of a data-table surface. The header carries a live filter, a <b>Columns</b> IconButton that opens the column chooser, refresh and close. The tab sets the scope, Tasty-owned or system-wide ports, and both tabs share the filter, the sort and the hidden columns. Rows are sortable, and the State column renders a StatusDot.</>}>
+          <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)" }}><PortsFrame tab="tasty" /></Stage>
+          {/* The kit's own window on a narrow screen, cut below its tab bar: the right cluster keeps its size at the
               right edge and the left group is cut at its end. It opens on the scanned table (scanMs 0), so the frame
               does not change after the scan. In a column narrower than the window, the box keeps the window's right
               end, where the right cluster is, and cuts its left, as the Columns chooser frame below does. */}
           <Views>
-            <View name="ports-narrow-window" wide label="Listening ports — the header in a narrow window (icon, title and count clipped at the end, right end kept in a narrow frame)">
+            <View name="ports-narrow-window" wide label="Ports — the header in a narrow window (icon, title and count clipped at the end, right end kept in a narrow frame)">
               <div inert="" style={{ overflow: "hidden", display: "flex", justifyContent: "flex-end", width: "100%", maxWidth: "var(--tasty-narrow-window-specimen-width)", height: "var(--tasty-ports-narrow-window-specimen-height)", pointerEvents: "none" }}>
                 <div style={{ position: "relative", flex: "none", width: "var(--tasty-narrow-window-specimen-width)", height: "var(--tasty-ports-window-height)" }}>
-                  <Kit_PortsWindow scanMs={0} onClose={() => {}} />
+                  <Kit_PortsWindow scanMs={0} initialTab="tasty" onClose={() => {}} />
                 </div>
               </div>
             </View>
@@ -670,46 +672,31 @@ function Page() {
                 bottom-left and runs past the window's right edge, so the room leaves space for it on both sides. In a
                 column narrower than the room, the box keeps the room's right end, where the right cluster and the
                 chooser are, and cuts its left. */}
-            <View name="ports-columns-menu" wide label="Listening ports — the Columns chooser open (cropped below the chooser, right end kept in a narrow frame)">
+            <View name="ports-columns-menu" wide label="Ports — the Columns chooser open (cropped below the chooser, right end kept in a narrow frame)">
               <div inert="" style={{ overflow: "hidden", display: "flex", justifyContent: "flex-end", width: "100%", maxWidth: "calc(1 * var(--tasty-ports-window-width) + 2 * var(--tasty-ports-columns-menu-specimen-side))", height: "var(--tasty-ports-columns-menu-specimen-height)", pointerEvents: "none" }}>
                 <div style={{ position: "relative", flex: "none", width: "calc(1 * var(--tasty-ports-window-width) + 2 * var(--tasty-ports-columns-menu-specimen-side))", height: "var(--tasty-ports-window-height)" }}>
-                  <Kit_PortsWindow scanMs={0} columnsOpen onClose={() => {}} />
+                  <Kit_PortsWindow scanMs={0} initialTab="tasty" columnsOpen onClose={() => {}} />
                 </div>
               </div>
             </View>
           </Views>
           <Meta
-            specs={[["frame width", "--tasty-ports-window-width"], ["frame height", "--tasty-ports-window-height"], ["built on", <span className="ic">Table</span>], ["header", "filter Input (200px, field-width-lg) + Columns IconButton + refresh + close"], ["columns chooser", "popover opens flush with the Columns button's bottom-left and can extend past the window's right edge · like all popups, it shifts without resizing to align with any screen edge it would cross · repositions while open to follow the button when the window or viewport resizes or the button moves · menu-bg (raised), 1px menu-border, popover shadow, 4px content margin, 180px minimum content width · \u201cShow columns\u201d in caption size and text-muted-raised · checkboxes in table order (Port, Proto, Address, Process, Workspace, Tab, State) · uncheck to hide a column · Port is the identity and default sort column, always shown with its checkbox checked and disabled"], ["columns chooser keys", "tab from Columns skips the disabled Port checkbox, moves through the remaining checkboxes, then goes to Refresh · Shift+Tab follows the same path in reverse · first Esc closes only the chooser and returns focus to Columns · next Esc closes the ports window"], ["narrow window", "filter, Columns, refresh and close keep their size at the right in the kit and app · the design clips the icon, title and listening count at the end of the remaining width · the app still draws the filter over the title and count"], ["scan", <>Spinner \u2192 \u201cCollecting\u2026\u201d</>], ["footer", "count · Copy address · Close"]]}
+            specs={[["frame width", "--tasty-ports-window-width"], ["frame height", "--tasty-ports-window-height"], ["built on", <span className="ic">Table</span>], ["header", "filter Input (200px, field-width-lg) + Columns IconButton + refresh + close"], ["columns chooser", "popover opens flush with the Columns button's bottom-left and can extend past the window's right edge · like all popups, it shifts without resizing to align with any screen edge it would cross · repositions while open to follow the button when the window or viewport resizes or the button moves · menu-bg (raised), 1px menu-border, popover shadow, 4px content margin, 180px minimum content width · \u201cShow columns\u201d in caption size and text-muted-raised · checkboxes in table order (Port, Proto, Address, Process, Workspace, Tab, State) · uncheck to hide a column · Port is the identity and default sort column, always shown with its checkbox checked and disabled"], ["columns chooser keys", "tab from Columns skips the disabled Port checkbox, moves through the remaining checkboxes, then goes to Refresh · Shift+Tab follows the same path in reverse · first Esc closes only the chooser and returns focus to Columns · next Esc closes the ports window"], ["narrow window", "filter, Columns, refresh and close keep their size at the right in the kit and app · the design clips the icon, title and listening count at the end of the remaining width · the app still draws the filter over the title and count"], ["footer", "count · Copy address · Close"]]}
             tokens={[{ tok: "--tasty-bg-panel", use: "frame", color: "var(--tasty-bg-panel)" }, { tok: "--tasty-surface-active", use: "selected row", color: "var(--tasty-surface-active)" }, { tok: "--tasty-accent-success", use: "LISTEN dot", color: "var(--tasty-accent-success-raised)" }, { tok: "--tasty-font-mono", use: "port/addr/pid" }, { tok: "--tasty-port-columns-menu-min-width", use: "column chooser minimum content width" }]} />
           <Note>The 660px width is <b>design-canonical</b> — the 7-column table (Port · Proto · Address · Process · Workspace · Tab · State) needs it, plus a <b>tight 28px leading star column</b>. Don't narrow the frame; let columns truncate instead.</Note>
         </Spec>
-        <Spec id="favorites-star-toggle-pinned-section-none-badge" title="Favorites — star toggle, pinned section, NONE badge"
-          when={<>Port favorites are keyed by <b>(addr, port)</b> — never the PID, which changes on every restart. A <b>tight 28px leading column</b> in the table carries the star (outline = unregistered, <b>gold starFill</b> = registered, same pair the Explorer sidebar uses); clicking it registers or unregisters <b>immediately</b>, with no confirm step. This is the only writing control in an otherwise read-only popup. A <b>Favorites</b> section sits between the filter row and the table and lists every favorite <b>regardless of the search box, the scope checkbox and the sort</b> — and it always judges LISTEN/NONE against the <b>full system scan</b>, so a favorite that Tasty doesn't own still reads LISTEN. A favorite whose port is not in the scan gets the <b>NONE</b> badge: StatusDot <span className="ic">idle</span>, muted, no pulse — apart from LISTEN (green + pulse) and other states (yellow). Stars can be toggled from <b>either</b> region.</>}>
-          <Stage variant="solo center" style={{ padding: 20, background: "var(--tasty-bg-app)", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex", gap: 18, flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start" }}>
-              {[["mixed — LISTEN + NONE", "4 favorites, one stopped", "mixed"],
-                ["empty — caption persists", "one muted how-to line", "empty"],
-                ["7 favorites — section scrolls", "list capped at 112px (5 rows)", "scrolling"]].map(([label, sub, v]) => (
-                <div key={v} style={{ display: "flex", flexDirection: "column", gap: 6, width: 300 }}>
-                  <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>{label}</div>
-                  <div style={{ border: "1px solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
-                    <PortsFavoritesG favorites={v} />
-                  </div>
-                  <div style={{ fontSize: 11, color: "var(--tasty-text-placeholder)" }}>{sub}</div>
-                </div>
+        <Spec id="ports-star-toggle" title="Star — favorite a port from the table"
+          when={<>A <b>tight 28px leading column</b> in the table carries the star: an outline when the port is not a favorite, a <b>gold starFill</b> when it is, the same pair the Explorer sidebar uses. A star saves the row's <b>address and port</b>, never the PID, which changes on every restart. Pressing it registers or unregisters <b>immediately</b>, with no confirm step. A favorite saved by number only does not fill a star, since it belongs to no one address.</>}>
+          <Stage variant="solo center" style={{ background: "var(--tasty-bg-app)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-lg)" }}>
+              {[["not a favorite", false], ["favorite", true]].map(([label, on]) => (
+                <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}><PortStarG on={on} /><span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span></span>
               ))}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>star states</span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><PortStarG /><span className="g-cap" style={{ fontSize: 12, color: "var(--tasty-text-muted)" }}>unregistered</span></span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><PortStarG on /><span className="g-cap" style={{ fontSize: 12, color: "var(--tasty-text-muted)" }}>registered</span></span>
             </div>
           </Stage>
           <Meta
-            specs={[["identity", <span className="ic">(addr, port)</span>], ["star", "22×22 hit · tight 28px column"], ["section", "caption 22 + list ≤ 112 (5 rows)"], ["row height", "22 (tree density)"], ["scope", "always system-wide"], ["frame", "unchanged — 660 × 520"]]}
-            tokens={[{ tok: "--tasty-port-star-on", use: "registered star", color: "var(--tasty-port-star-on)" }, { tok: "--tasty-port-star-off", use: "outline star", color: "var(--tasty-port-star-off)" }, { tok: "--tasty-port-favorites-bg", use: "section tone", color: "var(--tasty-port-favorites-bg)" }, { tok: "--tasty-port-state-none-dot", use: "NONE dot", color: "var(--tasty-port-state-none-dot)" }, { tok: "--tasty-port-favorites-max-height", use: "scroll cap" }]} />
-          <Do><b>Do</b> keep the favorites rows as <b>summary</b> rows (addr:port · process · state), not the 7-column grid — a stopped port has no process/workspace/tab data to show, and the summary row never needs the table's horizontal scroll. The star column width is shared, so stars still line up across both regions.</Do>
-          <Note>New strings: <span className="ic">ports.favorites</span> ("Favorites") · <span className="ic">ports.favorites_empty</span> ("No favorites yet") · <span className="ic">ports.favorites_empty_hint</span> · <span className="ic">ports.state_none</span> ("NONE") · <span className="ic">ports.favorites_scope</span> ("system-wide"). Leave 20–40% growth room for ko/ja/de — the caption row and the empty line are single-line by design.</Note>
+            specs={[["identity", <span className="ic">(addr, port)</span>], ["star", "22×22 hit · tight 28px column"], ["press", "immediate, no confirm step"]]}
+            tokens={[{ tok: "--tasty-port-star-on", use: "favorite", color: "var(--tasty-port-star-on)" }, { tok: "--tasty-port-star-off", use: "outline star", color: "var(--tasty-port-star-off)" }, { tok: "--tasty-port-star-col-width", use: "column" }]} />
         </Spec>
         <Spec id="process-column-a-minimum-not-a-fixed-width-on-table-2026-10-08" title="Process column — a minimum, not a fixed width (on Table, 2026-10-08)"
           when={<>Drawn on the shared <b>Table</b> with the popup's own columns (star · Port · Proto · Address · Process · Workspace · Tab · State), so header, row height, fonts and padding are the popup's. The <b>Process</b> column has a <b>floor</b>, <span className="tok">--tasty-port-process-col-min-width</span> (200), passed as the Table column's <code>minWidth</code>. It takes spare width and never shrinks below the floor. A column's <code>width</code> is also its floor, so the fixed columns never shrink. The star is 28, Port is 84, Proto is 76, Workspace is 120, Tab is 80 and State is 140. <b>Address</b> is fixed at its floor <span className="tok">--tasty-port-addr-col-min-width</span> (140). It fits <span className="ic">255.255.255.255</span> and <span className="ic">::</span> forms. Longer IPv6 addresses ellipsise. <b>Process takes all the spare width</b>. Address never grows (2026-10-08). The popup's <b>column budget</b> is 868. At the popup's own 660, 208 under budget, the table body <b>scrolls horizontally</b> under the popup's existing scroll policy. Scroll to reach State. <b>No column shrinks away or hides</b>. Process text ellipsises inside its cell. The PID Tag stays visible.</>}>
@@ -1783,7 +1770,7 @@ function Page() {
           <Stage variant="solo center" style={{ padding: 24, background: "var(--tasty-bg-app)", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>TitleBar — whole bar drags</div>
-              <FauxPopup title="Listening ports"><div>title centered · close excluded from the handle</div></FauxPopup>
+              <FauxPopup title="Ports"><div>title centered · close excluded from the handle</div></FauxPopup>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="g-cap" style={{ fontSize: 11, color: "var(--tasty-text-muted)" }}>Region — header band drags, widgets win</div>
@@ -1800,7 +1787,7 @@ function Page() {
           <Dont><b>Don't</b> tint or outline the drag band over a widget — the widget always wins the press, so a visual grip there only invites mis-clicks. Let the cursor carry the affordance.</Dont>
         </Spec>
         <Spec id="8-direction-resize-handle-map-cursors" title="8-direction resize — handle map & cursors"
-          when={<>Opt-in (<span className="ic">resizable</span> popups — today: <b>Listening ports</b> & <b>Remote connections</b>). A <b>band just inside the border</b> holds 8 hit zones: 4 edges + 4 corners (corners take priority). There's <b>no visual grip</b> — the cursor is the only affordance. Dragging an edge moves <b>only that edge</b> (the opposite side stays fixed); a corner moves two. Hover the outlined zones to see each cursor.</>}>
+          when={<>Opt-in (<span className="ic">resizable</span> popups — today: <b>Ports</b> & <b>Remote connections</b>). A <b>band just inside the border</b> holds 8 hit zones: 4 edges + 4 corners (corners take priority). There's <b>no visual grip</b> — the cursor is the only affordance. Dragging an edge moves <b>only that edge</b> (the opposite side stays fixed); a corner moves two. Hover the outlined zones to see each cursor.</>}>
           <Stage variant="solo center" style={{ padding: 28, background: "var(--tasty-bg-app)", gap: 28, flexWrap: "wrap", alignItems: "center" }}>
             <ResizeMap />
             <CursorMatrix />

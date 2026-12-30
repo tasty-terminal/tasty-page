@@ -6,6 +6,7 @@ import { CommandPalette } from "./overlays/command_palette.jsx";
 import { useNotifications, NotificationsPopup } from "./overlays/notifications.jsx";
 import { PluginsWindow, pluginAttentionCount } from "./overlays/plugins_window.jsx";
 import { PortsWindow } from "./overlays/port_scanner.jsx";
+import { pst } from "./overlays/port_scanner_copy.js";
 import { RemoteTool } from "./overlays/remote_tool.jsx";
 import { SettingsWindow } from "./overlays/settings_window.jsx";
 import { AccountsWindow, ACCOUNT_PROVIDERS } from "./overlays/accounts_window.jsx";
@@ -422,7 +423,7 @@ function App() {
     }
     if (label.startsWith("Toggle Theme")) setTheme((t) => (t === "latte" ? "mocha" : "latte"));
     else if (label === "Settings") setOverlay("settings");
-    else if (label.startsWith("Listening ports")) setOverlay("ports");
+    else if (label === pst("tools_menu_item")) setOverlay("ports");
     else if (label === "New Terminal") newTab();
     else flash(label);
   };
@@ -501,7 +502,7 @@ function App() {
   const terminal = (key, session) => surfaceBox(key, <TerminalPane session={session} focused={keysOn(key)}
     searchOpen={searchOn(key)} onSearchClose={closeSearch} />);
 
-  // Windows (Settings, Plugins, Accounts, Listening ports, Remote connections, the palette) cover the whole window under a scrim
+  // Windows (Settings, Plugins, Accounts, Ports, Remote connections, the palette) cover the whole window under a scrim
   // and hold the keys while open (RULES.md section 4, Popup focus, Window scope keeps its border; Under a popup that
   // holds key focus). The DOM focus goes with them, so the first Tab never lands behind the scrim:
   // - Open: the window takes the focus on its first control, unless a control in it already took it (the palette's

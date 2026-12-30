@@ -1,11 +1,12 @@
 import React from "react";
-import { MenuItem, Input, Select, Switch, Checkbox, Button, IconButton, Tag, Kbd, Table, StatusDot, Spinner, Icon, CenterState, Tooltip } from "../../components/index.js";
+import { MenuItem, Input, Select, Switch, Checkbox, Button, IconButton, Tag, Kbd, StatusDot, Spinner, Icon, CenterState, Tooltip } from "../../components/index.js";
 import { Stage } from "./specimen.jsx";
 import { WorkspaceRunningCount } from "../../ui_kits/terminal/chrome.jsx";
 import { AttachConnectionsSection } from "./settings-attach-section.jsx";
 import { HelpLabel } from "./settings-help.jsx";
 import { SettingsNote } from "../../ui_kits/terminal/overlays/settings_note.jsx";
 import { ToolsMenu, toolsItems } from "../../ui_kits/terminal/overlays/tools_menu.jsx";
+import { PortsWindow } from "../../ui_kits/terminal/overlays/port_scanner.jsx";
 import { rt } from "../../ui_kits/terminal/overlays/remote_row_copy.js";
 import { popupBorderColor, popupFocusAttr } from "../../ui_kits/terminal/overlays/shared.jsx";
 import { useBannerMoreMenu, useBannerAffordance, BannerDismiss, MORE_APP_CLASS, MoreAppCss } from "../../ui_kits/terminal/overlays/banner.jsx";
@@ -29,7 +30,7 @@ const NAV = [
   { id: "banner", label: "Banner" },
   { id: "palette", label: "Command palette" },
   { id: "tools", label: "Tools menu" },
-  { id: "ports", label: "Listening ports" },
+  { id: "ports", label: "Ports" },
   { id: "remote", label: "Remote connections" },
   { id: "search", label: "Search bar" },
   { id: "switch", label: "Switch-number overlay" },
@@ -630,11 +631,8 @@ function ToolsMenuFrame({ active, open = false, hostRuns = null, side = "left", 
   );
 }
 
-// ── Listening ports — favorites section (design SoT: the popup's only WRITING
-// control). Star = accent-warning gold when registered, muted outline when not;
-// identity is (addr, port). The section is bounded — caption 22 + list capped at
-// --tasty-port-favorites-max-height (112 = 5 rows) — and ignores the search box,
-// the scope checkbox and the sort: it always reports the FULL system scan.
+// ── Ports popup — the table's star. accent-warning gold when registered, muted outline when not; a star's identity is
+// (addr, port).
 function PortStarG({ on }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none",
@@ -645,62 +643,8 @@ function PortStarG({ on }) {
   );
 }
 
-function PortsFavoritesG({ favorites = "mixed" }) {
-  const sets = {
-    mixed: [["127.0.0.1:5173", "vite · 48990 · Project A", "LISTEN"],
-            ["0.0.0.0:8080", "tasty-agent · 50321 · Project B", "LISTEN"],
-            ["127.0.0.1:5432", "postgres · 1192", "LISTEN"],
-            ["127.0.0.1:9999", "not running", "NONE"]],
-    scrolling: [["127.0.0.1:3000", "node · 48213 · Project A", "LISTEN"],
-            ["127.0.0.1:5173", "vite · 48990 · Project A", "LISTEN"],
-            ["127.0.0.1:5432", "postgres · 1192", "LISTEN"],
-            ["127.0.0.1:6379", "redis-server · 1456", "LISTEN"],
-            ["0.0.0.0:8080", "tasty-agent · 50321 · Project B", "LISTEN"],
-            ["127.0.0.1:9229", "node · 48213 · Project A", "CLOSE_WAIT"],
-            ["127.0.0.1:9999", "not running", "NONE"]],
-    empty: [],
-  };
-  const rows = sets[favorites] || sets.mixed;
-  const cap = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
-  return (
-    <div style={{ flex: "none", background: "var(--tasty-port-favorites-bg)",
-      borderBottom: "var(--tasty-border-width) solid var(--tasty-port-favorites-border)" }}>
-      <div style={{ display: "flex", alignItems: "center", height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-ports-pad-x)" }}>
-        <span style={{ ...cap, textTransform: "uppercase", letterSpacing: "var(--tasty-letter-spacing-caps)" }}>
-          Favorites{rows.length > 0 && ` · ${rows.length}`}
-        </span>
-        <div style={{ flex: 1 }} />
-        <span style={{ ...cap, color: "var(--tasty-text-placeholder)" }}>system-wide</span>
-      </div>
-      {rows.length === 0 ? (
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)", height: "var(--tasty-control-height-tree)", padding: "0 var(--tasty-ports-pad-x)", color: "var(--tasty-text-muted)" }}>
-          <span style={{ display: "inline-flex", flex: "none", color: "var(--tasty-glyph-dim)" }}><Icon name="star" size="var(--tasty-icon-size-sm)" /></span>
-          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", fontStyle: "var(--tasty-font-style-absent)" }}>No favorites yet — click a star in the list below to pin a port.</span>
-        </div>
-      ) : (
-        <div className="tasty-scroll" style={{ maxHeight: "var(--tasty-port-favorites-max-height)", overflowY: "auto" }}>
-          {rows.map(([addr, meta, state]) => (
-            <div key={addr} style={{ display: "flex", alignItems: "center", height: "var(--tasty-port-favorites-row-height)", padding: "0 var(--tasty-ports-pad-x) 0 0" }}>
-              <span style={{ width: "var(--tasty-port-star-col-width)", display: "inline-flex", justifyContent: "center", flex: "none" }}>
-                <PortStarG on />
-              </span>
-              <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)", flex: "none" }}>{addr}</span>
-              <span style={{ flex: 1, minWidth: "var(--tasty-space-md)", paddingLeft: "var(--tasty-space-md)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{meta}</span>
-              <span style={{ flex: "none", display: "inline-flex", justifyContent: "flex-end", minWidth: "var(--tasty-port-favorites-state-min-width)" }}>
-                {state === "NONE"
-                  ? <StatusDot status="idle" label="NONE" />
-                  : <StatusDot status={state === "LISTEN" ? "running" : "waiting"} pulse={state === "LISTEN"} label={state} />}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Listening ports — 660×520 table popup built on the Table component ──
-// Shared with the "Process column" specimen (overlays-windows.jsx) so both draw the same columns.
+// The popup's columns on their own, for the "Process column" specimen (overlays-windows), which draws the table at two
+// widths outside the popup.
 const PortsDash = () => <span style={{ color: "var(--tasty-text-muted)" }}>—</span>;
 const PORTS_COLUMNS = [
   { key: "fav", header: "", tight: true, width: "var(--tasty-port-star-col-width)",
@@ -717,42 +661,12 @@ const PORTS_COLUMNS = [
   { key: "state", header: "State", width: "var(--tasty-port-state-col-width)",
     render: (v) => <StatusDot status={v === "LISTEN" ? "running" : "waiting"} pulse={v === "LISTEN"} label={v} /> },
 ];
-function PortsFrame({ favorites = "mixed" }) {
-  const rows = [
-    { port: 3000, proto: "tcp", addr: "127.0.0.1", proc: "node", pid: 48213, ws: "Project A", tab: "server", state: "LISTEN" },
-    { port: 5173, proto: "tcp", addr: "127.0.0.1", proc: "vite", pid: 48990, ws: "Project A", tab: "dev", state: "LISTEN" },
-    { port: 8080, proto: "tcp", addr: "0.0.0.0", proc: "tasty-agent", pid: 50321, ws: "Project B", tab: "agent", state: "LISTEN" },
-    { port: 8443, proto: "tcp6", addr: "::", proc: "tasty-agent", pid: 50321, ws: "Project B", tab: "agent", state: "LISTEN" },
-    { port: 9229, proto: "tcp", addr: "127.0.0.1", proc: "node", pid: 48213, ws: "Project A", tab: "server", state: "CLOSE_WAIT" },
-  ];
-  const columns = PORTS_COLUMNS;
+// The kit's own Ports popup in a box of its size, on its scanned result (scanMs 0) so the frame does not change. A frame
+// is a picture, so what it holds is inert. Every other prop goes to the window (initialTab, favorites, scan, lang, …).
+function PortsFrame({ theme, tab = "favorites", ...props }) {
   return (
-    <div style={{ width: "var(--tasty-ports-window-width)", flex: "none", height: "var(--tasty-ports-window-height)", display: "flex", flexDirection: "column", background: "var(--tasty-bg-panel)",
-      border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden", boxShadow: "var(--tasty-shadow-modal)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", padding: "var(--tasty-space-md) var(--tasty-ports-pad-x)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-        <span style={{ display: "inline-flex", color: "var(--tasty-text-muted)" }}>{ic.port}</span>
-        <span style={{ fontSize: "var(--tasty-font-size-max)", fontWeight: "var(--tasty-font-weight-semibold)" }}>Listening ports</span>
-        <Tag variant="accent">5 listening</Tag>
-        <div style={{ flex: 1 }} />
-        {/* the app's right cluster, left to right: the 200 wide filter, Columns, refresh, close (port_scanner.rs) */}
-        <Input icon={ic.search} placeholder="Filter…" style={{ width: "var(--tasty-field-width-lg)" }} />
-        <IconButton aria-label="Columns"><Icon name="columns" /></IconButton>
-        <IconButton aria-label="Refresh">{ic.refresh}</IconButton>
-        <IconButton aria-label="Close">{ic.x}</IconButton>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-        <Checkbox label="Show all (system-wide)" />
-      </div>
-      <PortsFavoritesG favorites={favorites} />
-      <div style={{ overflow: "auto", flex: 1, minHeight: 0 }}>
-        <Table columns={columns} rows={rows} rowKey="port" selectedKey={8080} />
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)", padding: "var(--tasty-space-sm) var(--tasty-ports-pad-x)", flex: "none", borderTop: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-        <span style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>5 of 5 ports</span>
-        <div style={{ flex: 1 }} />
-        <Button variant="ghost">Copy address</Button>
-        <Button variant="secondary">Close</Button>
-      </div>
+    <div data-theme={theme} inert="" style={{ position: "relative", flex: "none", width: "var(--tasty-ports-window-width)", height: "var(--tasty-ports-window-height)", pointerEvents: "none" }}>
+      <PortsWindow scanMs={0} initialTab={tab} onClose={() => {}} {...props} />
     </div>
   );
 }
@@ -3487,4 +3401,4 @@ function FilePickerFrame({ state = "loaded", remote = false, indicator = "badge"
   );
 }
 
-export { FpRow, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, TOAST_DURATION_HINT, TRANSFER_FOLDER_HINT, TRANSFER_SIZE_HINT, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortsFavoritesG, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };
+export { FpRow, ic, PopupTabBarG, Backdrop, GroundThemes, GroundCap, PaletteFrame, PALETTE_APP_COMMANDS, ApprovalFrame, RenameFrame, SettingsFrame, SettingsGeneralOverlayFrame, TOAST_DURATION_HINT, TRANSFER_FOLDER_HINT, TRANSFER_SIZE_HINT, SettingsRemoteTransferFrame, SettingsRemoteAttachFrame, TransferProgressFrame, TransferErrorFrame, DownloadRunFrame, DownloadRunLargeFrame, ToastDragValue, ToolsMenuFrame, PortsFrame, PORTS_COLUMNS, PortStarG, RemoteFrame, RemoteFilterButtonG, RemoteFilterMenuG, LocalSshSection, SearchBarFrame, SearchBarG, FileHandlerFrame, FhFooter, PresetFrame, MarkdownOpenFrame, HeldLabel, TabStripMock, SidebarMock, CatSwitchSidebarMock, BannerShellG, BannerScope, MouseCaptureBannerG, MouseCaptureHitZone, BlacklistEditorG, TtlBannerG, StackDemoG, BannerMoreMenuG, BannerMoreDemoG, GitViewerFrame, ClipboardFrame, RemoteFormFrame, ScriptManagerFrame, ShellMock, CollapsedPopupButton, RemoteAttachFrame, RaNewRow, RaWsPeek, FilePickerFrame, FpCrumbMenu, FpHostBadge, ModifierHintPanelG, MH_CAT_SECTIONS, MH_MIXED_SECTIONS, MH_EMPTY_SECTIONS, catIc, CatMenu, CategoryEditFrame, CategoryDeleteFrame };

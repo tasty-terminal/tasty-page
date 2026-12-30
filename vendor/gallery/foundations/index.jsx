@@ -717,8 +717,8 @@ function Foundations() {
                       <div className="g-cap" style={{ fontSize: 11, color: on ? "var(--tasty-accent-success-raised)" : "var(--tasty-text-muted)" }}>{cap}</div>
                       <div style={{ width: 216, background: "var(--tasty-bg-panel)", border: "1px solid " + edge, borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
                         <div style={{ height: 28, display: "flex", alignItems: "center", padding: "0 10px", fontSize: 12,
-                          color: "var(--tasty-text-secondary)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid " + edge }}>Listening ports</div>
-                        <div style={{ padding: "10px 10px 0", fontSize: 12, color: "var(--tasty-text-primary)" }}>Show all (system-wide)</div>
+                          color: "var(--tasty-text-secondary)", background: "var(--tasty-bg-sidebar)", borderBottom: "1px solid " + edge }}>Ports</div>
+                        <div style={{ padding: "10px 10px 0", fontSize: 12, color: "var(--tasty-text-primary)" }}>Port number</div>
                         <div style={{ height: 1, background: "var(--tasty-separator)", margin: "10px 0 0" }} />
                         <div style={{ padding: "8px 10px 12px", fontSize: 11, color: "var(--tasty-text-muted)" }}>Favorites</div>
                       </div>
