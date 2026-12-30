@@ -876,13 +876,13 @@ function CycleBanner({ ids }) {
 //   action     one button under the hint (base closed: select base surface)
 function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = false, action = null }) {
   // "popup" (2026-10-10 b12): the workflow list popup with no workflow in any workspace — no workspace-scoped command.
-  // "filtered" (2026-10-12): no match with an empty/blank query — status filter or "This workspace only" emptied the list.
+  // "filtered" (2026-10-12): no match with an empty/blank query — status filter or the "Needs attention" toggle emptied the list.
   const copy = own ? own : variant === "missing"
     ? { icon: "gitTree", title: `Workflow not found: ${query}`, body: "It may have been deleted. Pick another from the header." }
     : variant === "search"
-    ? { icon: "search", title: `No workflows match “${query}”`, body: "Clear the filter or widen the scope to all workspaces." }
+    ? { icon: "search", title: `No workflows match “${query}”`, body: "Clear the filter." }
     : variant === "filtered"
-    ? { icon: "filter", title: "No workflows match the current filters", body: "Clear the filter or widen the scope to all workspaces." }
+    ? { icon: "filter", title: "No workflows match the current filters", body: "Clear the filter." }
     : variant === "popup"
     ? { icon: "gitTree", title: "No workflows yet", body: "Tasks grouped by dependency appear here." }
     : { icon: "gitTree", title: "No workflows on this machine", body: "Create one with: `tasty agent workflow-submit ...`" };

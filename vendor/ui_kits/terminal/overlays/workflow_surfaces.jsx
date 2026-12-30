@@ -662,9 +662,8 @@ function WorkflowList({ entries, lang = "en", level, onSelect }) {
 }
 
 // ── Workspace popup ─────────────────────────────────────────────────
-function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", initialOpen = null, initialSelected = null, lang = "en" }) {
+function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, initialSelected = null, lang = "en" }) {
   const [q, setQ] = React.useState("");
-  const [mine, setMine] = React.useState(false);
   const [attention, setAttention] = React.useState(false);
   const [status, setStatus] = React.useState("all");
   const [openId, setOpenId] = React.useState(initialOpen);
@@ -674,7 +673,6 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
 
   const rows = entries.filter((e) => {
     if (attention && !e.awaiting && !e.attention && !["failed", "partially_failed"].includes(e.rollup)) return false;
-    if (mine && e.workflow.workspace !== scope) return false;
     if (status !== "all" && e.rollup !== status) return false;
     const needle = q.trim().toLowerCase();
     return !needle || `${e.workflow.name} ${e.workflow.workspace}`.toLowerCase().includes(needle);
@@ -736,7 +734,6 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
             <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
               padding: "var(--tasty-space-xs) var(--tasty-space-md)",
               borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
-              <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)} label="This workspace only" />
               <Checkbox checked={attention} onChange={(e) => setAttention(e.target.checked)} label={wr("workflow_list.attention", lang)} />
             </div>
             <div className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>

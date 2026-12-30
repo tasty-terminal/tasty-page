@@ -411,14 +411,14 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["shared", "WorkflowEmpty — surface · search · popup"], ["position", "centred in the list area, both axes"], ["no match", "search glyph · “No workflows match “{q}”” · “Clear the filter or widen the scope to all workspaces.”"], ["no workflows", "gitTree glyph · “No workflows yet” · “Tasks grouped by dependency appear here.”"], ["glyph", "24 · glyph-dim"]]}
+            specs={[["shared", "WorkflowEmpty — surface · search · popup"], ["position", "centred in the list area, both axes"], ["no match", "search glyph · “No workflows match “{q}”” · “Clear the filter.”"], ["no workflows", "gitTree glyph · “No workflows yet” · “Tasks grouped by dependency appear here.”"], ["glyph", "24 · glyph-dim"]]}
             tokens={[{ tok: "--tasty-glyph-dim", use: "glyph", color: "var(--tasty-glyph-dim)" }, { tok: "--tasty-text-secondary", use: "title", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-text-muted", use: "hint", color: "var(--tasty-text-muted)" }]} />
-          <Note>i18n: the search title is new — <code>dag.popup.no_match</code> “No workflows match “{"{q}"}”” / ““{"{q}"}” 검색어와 일치하는 워크플로 없음” / ““{"{q}"}” に一致するワークフローはありません” · hint <code>dag.popup.no_match_hint</code> “Clear the filter or widen the scope to all workspaces.” / “필터를 지우거나 범위를 모든 워크스페이스로 넓히세요.” / “フィルターを消すか、範囲をすべてのワークスペースに広げてください。”. The old <code>dag_list.empty_filtered*</code> keys go.</Note>
+          <Note>i18n: the search title is new — <code>dag.popup.no_match</code> “No workflows match “{"{q}"}”” / ““{"{q}"}” 검색어와 일치하는 워크플로 없음” / ““{"{q}"}” に一致するワークフローはありません” · hint <code>dag.popup.no_match_hint</code> “Clear the filter.” / “필터를 지우세요.” / “フィルターを消してください。”. The old <code>dag_list.empty_filtered*</code> keys go.</Note>
         </Spec>
         <Spec id="workflow-list-popup-no-match-without-a-query" title="Workflow list popup — no match without a query"
-          when={<>The list can empty with <b>no search text</b>: the status filter or <b>This workspace only</b> alone filters everything out. There is no query to echo, so this is its own <code>filtered</code> variant: <b>filter</b> glyph (the cause is a filter, not the search field), a title without quotes, and the <b>same hint</b> as the search variant. Variant choice: trimmed query non-empty → <code>search</code> (echo the query only, even when status/scope filters are also on — the hint already says “clear the filter”); trimmed query empty and filters active → <code>filtered</code>; no workflow at all → <code>popup</code>.</>}>
+          when={<>The list can empty with <b>no search text</b>: the status filter or <b>Needs attention</b> alone filters everything out. There is no query to echo, so this is its own <code>filtered</code> variant: <b>filter</b> glyph (the cause is a filter, not the search field), a title without quotes, and the <b>same hint</b> as the search variant. Variant choice: trimmed query non-empty → <code>search</code> (echo the query only, even when status/attention filters are also on — the hint already says “clear the filter”); trimmed query empty and filters active → <code>filtered</code>; no workflow at all → <code>popup</code>.</>}>
           <Stage variant="solo" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16, padding: 20 }}>
-            {[["Mocha — status = Failed, no query", null, "filtered", ""], ["Latte — workspace only, no query", "latte", "filtered", ""], ["Mocha — query “deploy” + status filter", null, "search", "deploy"]].map(([cap, th, v, q]) => (
+            {[["Mocha — status = Failed, no query", null, "filtered", ""], ["Latte — needs attention only, no query", "latte", "filtered", ""], ["Mocha — query “deploy” + status filter", null, "search", "deploy"]].map(([cap, th, v, q]) => (
               <div key={cap} {...(th ? { "data-theme": th } : {})} style={{ display: "flex", flexDirection: "column", gap: 6, background: "var(--tasty-bg-panel)" }}>
                 <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{cap}</span>
                 <div style={{ display: "flex", height: 220, border: "var(--tasty-border-width) solid var(--tasty-border-default)", borderRadius: "var(--tasty-radius)", background: "var(--tasty-bg-panel)" }}><WorkflowEmpty variant={v} query={q} /></div>
@@ -426,7 +426,7 @@ function Page() {
             ))}
           </Stage>
           <Meta
-            specs={[["variant", "WorkflowEmpty filtered"], ["when", "query.trim() empty · status filter ≠ all OR workspace-only on · 0 rows"], ["glyph", "filter · 24 · glyph-dim"], ["title", "“No workflows match the current filters”"], ["hint", "same key as search: dag.popup.no_match_hint"], ["query + filters", "search variant, echoes the query only"]]}
+            specs={[["variant", "WorkflowEmpty filtered"], ["when", "query.trim() empty · status filter ≠ all OR needs-attention on · 0 rows"], ["glyph", "filter · 24 · glyph-dim"], ["title", "“No workflows match the current filters”"], ["hint", "same key as search: dag.popup.no_match_hint"], ["query + filters", "search variant, echoes the query only"]]}
             tokens={[{ tok: "--tasty-glyph-dim", use: "glyph", color: "var(--tasty-glyph-dim)" }, { tok: "--tasty-text-secondary", use: "title", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-text-muted", use: "hint", color: "var(--tasty-text-muted)" }]} />
           <Note>i18n (new): <code>dag.popup.no_match_filtered</code> “No workflows match the current filters” / “현재 필터와 일치하는 워크플로 없음” / “現在のフィルターに一致するワークフローはありません”. Hint reuses <code>dag.popup.no_match_hint</code>. The temporary <code>dag_list.empty_filtered*</code> can now be removed.</Note>
         </Spec>
@@ -453,7 +453,7 @@ function Page() {
         </Spec>
 
         <Spec id="workspace-popup-list-single-workflow" title="Workspace popup — list ⇄ single workflow"
-          when={<>A movable 560 × 460 popup. The list carries search, a <b>this workspace only</b> toggle and a status filter; picking a row swaps the whole area for that workflow's canvas via <code>DrillDown</code> — instant, with a back bar that keeps the runner badge in view. Node detail is the same drawer as in the surface, over the canvas (2026-11-10: the bottom sheet is gone — popup and surface share one inside).</>}>
+          when={<>A movable 560 × 460 popup. The list carries search, a status filter and a <b>needs attention</b> toggle; picking a row swaps the whole area for that workflow's canvas via <code>DrillDown</code> — instant, with a back bar that keeps the runner badge in view. Node detail is the same drawer as in the surface, over the canvas (2026-11-10: the bottom sheet is gone — popup and surface share one inside).</>}>
           <Stage style={{ padding: 0, display: "block" }}><PopupStage /></Stage>
           <Meta
             specs={[["frame", "560 × 460 · resizable"], ["titlebar", "28px drag strip"], ["list rows", "36px · ~8 visible"], ["swap", "DrillDown, 0ms"], ["dismiss", <>outside click · <span className="ic">Esc</span> · ×</>]]}
