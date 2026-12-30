@@ -5,6 +5,9 @@
 // Keys are the proposed app keys; "{}" is a placeholder, filled in order.
 // workflow.why.lead, workflow_list.awaiting (+ _one, which only en has) and workflow.detail.open_session are the app's
 // existing keys, repeated here with the app's values so those lines read as the app's.
+// workflow.detail.output_truncated (part of the output was dropped) and workflow.detail.output_emptied (all of it was)
+// are the line of dropped output (2026-12-30); "{}" is the dropped amount with its unit, from dropSize, one total for both
+// streams. Each stream keeps its own end and the two are joined, so output_truncated does not say where the dropped part was.
 // Case: every en value is sentence case. workflow.job_status.*, workflow.status.job_not_started and
 // workflow.phase.deadline_passed are card labels: the card and the job header draw them in capitals by their style.
 
@@ -61,6 +64,8 @@ export const WORKFLOW_RUN_COPY = {
   "workflow.detail.job": {"en": "Job", "ko": "잡", "ja": "ジョブ", "zh-Hans": "作业"},
   "workflow.detail.job_pending_note": {"en": "This task is saved and becomes available when job {} starts. A task that belongs to a run can be referenced only by tasks in the same run.", "ko": "이 작업은 저장되었으며 {} 잡이 시작되면 사용할 수 있습니다. 실행에 속한 작업은 같은 실행의 작업에서만 참조할 수 있습니다.", "ja": "このタスクは保存済みで、ジョブ {} が開始されると利用できるようになります。実行に属するタスクを参照できるのは、同じ実行に属するタスクだけです。", "zh-Hans": "此任务已保存，作业 {} 启动后即可使用。属于某次运行的任务只能由同一次运行中的任务引用。"},
   "workflow.detail.job_not_started_note": {"en": "Skipped because job {} did not start.", "ko": "{} 잡이 시작되지 않아 건너뛰었습니다.", "ja": "ジョブ {} が開始されなかったため、スキップしました。", "zh-Hans": "作业 {} 未开始，已跳过此任务。"},
+  "workflow.detail.output_truncated": {"en": "Some output ({} total) was dropped.", "ko": "출력 일부(총 {})를 버렸습니다.", "ja": "出力の一部（合計 {}）を破棄しました。", "zh-Hans": "已丢弃部分输出（共 {}）。"},
+  "workflow.detail.output_emptied": {"en": "All output ({}) was dropped.", "ko": "출력 전체({})를 버렸습니다.", "ja": "出力全体（{}）を破棄しました。", "zh-Hans": "已丢弃全部输出（{}）。"},
   "workflow.rel.from_job": {"en": "job result", "ko": "잡 결과", "ja": "ジョブの結果", "zh-Hans": "作业结果"},
   "workflow.header.job_progress": {"en": "{} / {} jobs done", "ko": "잡 {} / {} 완료", "ja": "ジョブ {} / {} 件完了", "zh-Hans": "{} / {} 个作业已完成"},
   "workflow_list.job_count": {"en": "{}/{} jobs", "ko": "잡 {}/{}", "ja": "ジョブ {}/{}", "zh-Hans": "{}/{} 个作业"},

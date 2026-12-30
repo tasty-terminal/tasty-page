@@ -6523,6 +6523,18 @@
       "$type": "dimension",
       "$value": "{primitive.size-112}"
     },
+    "workflow-detail-cut-fg": {
+      "$type": "color",
+      "$value": "{semantic.text-secondary}"
+    },
+    "workflow-detail-cut-glyph": {
+      "$type": "color",
+      "$value": "{semantic.text-muted}"
+    },
+    "workflow-detail-cut-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-xs}"
+    },
     "workflow-row-height": {
       "$type": "dimension",
       "$value": "{component.listctrl-row-min-height}"

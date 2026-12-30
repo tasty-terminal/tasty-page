@@ -115,24 +115,61 @@ function WorkflowCanvas({ workflow, dir = "td", onDirChange, selected, onSelect,
 // ── Node detail ─────────────────────────────────────────────────────
 // 2026-11-10: the detail is the shared GraphDrawer (graph_view.jsx) laid over the canvas. Its body
 // is unchanged: state, awaiting notice, why unknown, rows, command, dependencies, error and output.
+// 2026-12-30: output that was dropped is said in one line between the Output header and its log (OutputCut).
 const DetailRow = DrawerRow;
 
-function LogBlock({ label, text, max, onCopy }) {
+// Dropped bytes as people read them: B below 1024, then one decimal in KiB, MiB or GiB. Units are not translated.
+// An amount that would round to 1024.0 takes the next unit.
+function dropSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KiB", "MiB", "GiB"];
+  let v = bytes / 1024, i = 0;
+  while (i < units.length - 1 && Number(v.toFixed(1)) >= 1024) { v /= 1024; i += 1; }
+  return `${v.toFixed(1)} ${units[i]}`;
+}
+
+// The line of dropped output: info glyph + caption text, read only. It wraps and is never cut.
+// emptied: nothing of the output was kept, else part of it was dropped; the text does not say where.
+function OutputCut({ dropped, emptied = false, lang = "en" }) {
+  return (
+    <div data-output-cut={emptied ? "emptied" : "truncated"} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-workflow-detail-cut-gap)", minWidth: 0 }}>
+      <span style={{ display: "inline-flex", flex: "none", height: "calc(var(--tasty-font-size-caption) * var(--tasty-line-height-ui))", alignItems: "center", color: "var(--tasty-workflow-detail-cut-glyph)" }}><Icon name="info" size="var(--tasty-icon-size-sm)" /></span>
+      <span style={{ minWidth: 0, fontSize: "var(--tasty-font-size-caption)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-workflow-detail-cut-fg)", overflowWrap: "anywhere" }}>
+        {wr(emptied ? "workflow.detail.output_emptied" : "workflow.detail.output_truncated", lang, dropSize(dropped))}
+      </span>
+    </div>
+  );
+}
+
+// cut: a line between the header and the log, outside the scrolling box. No text: the header and that line alone.
+function LogBlock({ label, text, max, onCopy, cut = null }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
         <span style={{ flex: 1, fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{label}</span>
-        <IconButton size="sm" aria-label={`Copy ${label}`} title={`Copy ${label}`} onClick={onCopy}>
-          <Icon name="copy" />
-        </IconButton>
+        {text && (
+          <IconButton size="sm" aria-label={`Copy ${label}`} title={`Copy ${label}`} onClick={onCopy}>
+            <Icon name="copy" />
+          </IconButton>
+        )}
       </div>
-      <pre className="tasty-scroll" style={{ margin: 0, maxHeight: max, overflow: "auto", boxSizing: "border-box",
+      {cut}
+      {text && <pre className="tasty-scroll" style={{ margin: 0, maxHeight: max, overflow: "auto", boxSizing: "border-box",
         padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
         border: "var(--tasty-border-width) solid var(--tasty-border-default)", background: "var(--tasty-workflow-detail-log-bg)",
         fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)",
-        lineHeight: "var(--tasty-line-height-term)", color: "var(--tasty-text-secondary)", whiteSpace: "pre" }}>{text}</pre>
+        lineHeight: "var(--tasty-line-height-term)", color: "var(--tasty-text-secondary)", whiteSpace: "pre" }}>{text}</pre>}
     </div>
   );
+}
+
+// The Output block. node.out: the kept text (a placeholder stands in without it). node.outDropped: the bytes dropped, one
+// total for both streams. node.outEmptied: nothing was kept, so no log and no copy button.
+function OutputBlock({ node, lang = "en" }) {
+  const emptied = !!node.outEmptied;
+  const text = emptied ? null : node.out || `$ ${node.cmd}\n… ${node.status === "running" ? "streaming" : "last 200 lines retained"}`;
+  return <LogBlock label="Output tail" max="var(--tasty-workflow-detail-out-max-height)" text={text}
+    cut={node.outDropped > 0 ? <OutputCut dropped={node.outDropped} emptied={emptied} lang={lang} /> : null} />;
 }
 
 // A row that jumps the selection: a task (dependency, waiting-on) or a job (needs, blocking, from_job source).
@@ -429,8 +466,7 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
       </div>
       {node.err && <LogBlock label="Error" text={node.err} max="var(--tasty-workflow-detail-log-max-height)" />}
       {node.status !== "waiting" && node.status !== "ready" && node.kind !== "human_input" && (
-        <LogBlock label="Output tail" max="var(--tasty-workflow-detail-out-max-height)"
-          text={`$ ${node.cmd}\n… ${node.status === "running" ? "streaming" : "last 200 lines retained"}`} />
+        <OutputBlock node={node} lang={lang} />
       )}
     </>
   );
@@ -722,4 +758,4 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, scope = "tasty", ini
   );
 }
 
-export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount, BudgetWhy };
+export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount, BudgetWhy, OutputBlock, OutputCut, dropSize };

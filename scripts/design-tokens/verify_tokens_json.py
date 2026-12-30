@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Compare vendor/tokens/tasty.tokens.json with the token CSS in both directions.
 
-usage: verify_tokens_json.py <project-dir> <json>
+usage: verify_tokens_json.py [<project-dir> <json>]
   e.g. verify_tokens_json.py vendor vendor/tokens/tasty.tokens.json
+Without arguments it compares this repository's vendor/ and vendor/tokens/tasty.tokens.json.
 
 Names, values, aliases and Latte values must match, and each $type must be the type
 gen_tokens_json.py infers from the CSS value. Exits 1 on any difference.
@@ -13,7 +14,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # keep __pycache__ out of the working tree
 import gen_tokens_json as g
 
-after,json_path=sys.argv[1],sys.argv[2]
+if len(sys.argv)==1:
+    after=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','vendor')
+    json_path=os.path.join(after,'tokens','tasty.tokens.json')
+elif len(sys.argv)==3: after,json_path=sys.argv[1:]
+else: sys.exit('usage: verify_tokens_json.py [<project-dir> <json>]')
 with open(json_path,encoding='utf-8') as f: d=json.load(f)
 T=g.collect(after);own=g.tier_of(T)
 tot=0;errs=[]

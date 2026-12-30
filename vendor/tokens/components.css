@@ -1676,6 +1676,10 @@
   --tasty-workflow-detail-log-bg:         var(--tasty-bg-app);
   --tasty-workflow-detail-log-max-height: var(--tasty-size-160); /* error tail — scrolls past this */
   --tasty-workflow-detail-out-max-height: var(--tasty-size-112); /* stdout tail */
+  /* Dropped output — one line between the Output header and its log, on detail-bg (mantle). A notice, never a failed or warning tone. */
+  --tasty-workflow-detail-cut-fg:         var(--tasty-text-secondary); /* text, ≥ 4.5:1 */
+  --tasty-workflow-detail-cut-glyph:      var(--tasty-text-muted);     /* info glyph, non-text ≥ 3:1 */
+  --tasty-workflow-detail-cut-gap:        var(--tasty-space-xs);       /* glyph → text */
 
   /* Workflow list row (popup) — a ListCtrl row plus a trailing summary cluster
      (rollup chip + done/total). Density follows ListCtrl. */

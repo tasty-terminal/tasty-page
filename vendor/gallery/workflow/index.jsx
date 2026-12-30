@@ -10,6 +10,7 @@ import { GraphSharedSection, Frame } from "./graph-shared.jsx";
 import { ChildGraphSection } from "./child-graph.jsx";
 import { RunJobsSection, InputWaitSection } from "./run-jobs.jsx";
 import { BudgetWaitSection } from "./budget-wait.jsx";
+import { OutputCutSection } from "./output-cut.jsx";
 
 // Tasty Gallery — Surfaces · Workflows
 // Specimens for the read-only Workflows surface + workspace popup
@@ -30,6 +31,7 @@ const NAV = [
   { id: "runner", label: "Runner badge" },
   { id: "rows", label: "Workflow list row" },
   { id: "detail", label: "Node detail · drawer" },
+  { id: "output-cut", label: "Node detail · dropped output" },
   { id: "states", label: "Empty · cycle" },
   { id: "surfaces", label: "Surface · popup" },
   { id: "jobs", label: "Runs · jobs" },
@@ -372,11 +374,13 @@ function Page() {
             </div>
           </Stage>
           <Meta
-            specs={[["drawer", "288 · over the canvas · head 36 + scrolling body · 12 padding"], ["narrow", "covers the canvas below 480"], ["error tail", "max 160, scrolls, copy button"], ["output tail", "max 112, scrolls"], ["deps", "22px rows, click to jump"], ["sheet", "gone — workflow-detail-sheet-height has no reader"]]}
+            specs={[["drawer", "288 · over the canvas · head 36 + scrolling body · 12 padding"], ["narrow", "covers the canvas below 480"], ["error tail", "max 160, scrolls, copy button"], ["output tail", "max 112, scrolls · dropped output is one line above it (Dropped output, below)"], ["deps", "22px rows, click to jump"], ["sheet", "gone — workflow-detail-sheet-height has no reader"]]}
             tokens={[{ tok: "--tasty-workflow-detail-bg", use: "drawer fill", color: "var(--tasty-workflow-detail-bg)" }, { tok: "--tasty-graph-drawer-width", use: "288" }, { tok: "--tasty-workflow-detail-log-bg", use: "log bed", color: "var(--tasty-workflow-detail-log-bg)" }, { tok: "--tasty-workflow-detail-log-max-height", use: "160 error tail" }]} />
           <Note>Dependency rows are the graph's keyboard-free navigation: each row shows the upstream task's glyph + relation and jumps the selection there, so a failure can be walked back to its cause without hunting on the canvas. With the drawer over the canvas, the jump pans the newly selected card into view beside it.</Note>
         </Spec>
       </Section>
+
+      <OutputCutSection />
 
       <Section id="states" title="Empty · cycle">
         <Spec id="empty-states-and-the-cycle-warning" title="Empty states and the cycle warning"
