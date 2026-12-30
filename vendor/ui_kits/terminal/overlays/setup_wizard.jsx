@@ -1,11 +1,13 @@
 // Tasty UI kit — the first-run setup wizard (2026-12-10).
-// One panel, drawn in two hosts:
-//   host "boot"    the boot surface of the first run, the same window and fill as the shell setup screen and the
-//                  boot error screen (bg-app, no chrome, no card, no shadow). It opens by itself only when Tasty
-//                  starts with no settings file. Quit leaves without saving; setup opens again on the next start.
-//   host "window"  reopened from Tools › Setup… or Settings › General › Run setup again: a Window scope modal,
-//                  centered over the shared Scrim (ReopenWindow), bg-panel, border-frame, shadow-modal. Cancel
-//                  (or Esc) closes it and changes no setting.
+// One window of its own, the same on the first run and when reopened (2026-12-30). Its content is the panel, 600 × 440
+// (times the UI scale), at a fixed size with nothing around it, on bg-panel. On Linux Tasty draws the title bar above the
+// panel (settings_titlebar_linux.jsx with the window's title), so the window is titlebar-height taller; the row does not
+// follow the UI scale. With OS decorations the row is not drawn. The title is setup.window_title on every OS.
+//   run "first"    opens by itself, without the main window, only when Tasty starts with no settings file. Quit leaves
+//                  without saving, and setup opens again on the next start. Start Tasty closes it and opens the main window.
+//   run "reopen"   opened over the main window from Tools › Setup…, the only way back. Cancel (or Esc) closes it and
+//                  changes no setting. The last button is Finish.
+// Closing the window is Quit on the first run and Cancel when reopened.
 // Seven steps in a left rail: Language · Appearance · Keybindings · Shell · Command line · Plugins · Finish.
 // Settings are saved once, by Finish (Start Tasty on the first run). The command-line link or Path entry (step 5)
 // and the plugin install (step 6) happen in their step and stay if the wizard is canceled.
@@ -20,7 +22,8 @@ import { HubThemes, themeRoles } from "./hub_themes.jsx";
 import { HUB_PLUGINS, RUNNING_TASTY, VersionWarning, fitsTasty, majorMinor } from "./hub_plugins.jsx";
 import { hp } from "./hub_plugins_copy.js";
 import { HubProgress } from "./hub_list.jsx";
-import { Scrim } from "./shared.jsx";
+import { SettingsTitleBarLinux } from "./settings_titlebar_linux.jsx";
+import { CAPTURE_QUEUE_COPY } from "./capture_queue_copy.js";
 
 export const SETUP_STEPS = ["language", "appearance", "keybindings", "shell", "cli", "plugins", "finish"];
 const RAIL_KEY = { language: "step_language", appearance: "step_appearance", keybindings: "step_keybindings", shell: "step_shell", cli: "step_cli", plugins: "step_plugins", finish: "step_finish" };
@@ -70,11 +73,11 @@ function Rail({ step, lang }) {
 // ── Footer ─────────────────────────────────────────────────────────────────
 // [Quit | Cancel] · note slot · [Back] [Skip | Try again] [Next | Install | Finish | Start Tasty]
 // retry: Try again (secondary, lock) beside Next, when some or all of the chosen plugins did not go through.
-// busy: every button disabled (OS authentication, installing, saving); the window keeps drawing.
-function Footer({ host, lang, first, primary, primaryDisabled, skip, retry, busy, note }) {
+// busy: every button disabled (OS authentication, installing, saving), the title bar's close too; the window keeps drawing.
+function Footer({ run, lang, first, primary, primaryDisabled, skip, retry, busy, note }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-setup-gap)", padding: "var(--tasty-setup-footer-pad-y) var(--tasty-setup-pad)", borderTop: RULE }}>
-      <Button variant="ghost" disabled={busy}>{st(host === "boot" ? "quit" : "cancel", lang)}</Button>
+      <Button variant="ghost" disabled={busy}>{st(run === "first" ? "quit" : "cancel", lang)}</Button>
       <div style={{ flex: 1, minWidth: 0 }}>{note}</div>
       {!first && <Button variant="secondary" disabled={busy}>{st("back", lang)}</Button>}
       {skip && <Button variant="ghost" disabled={busy}>{st("plugins_skip", lang)}</Button>}
@@ -87,12 +90,9 @@ function Footer({ host, lang, first, primary, primaryDisabled, skip, retry, busy
 // ── Panel ──────────────────────────────────────────────────────────────────
 // pinned: a status that must stay in view whatever the content's length (the OS prompt wait and the install that
 // follows). It sits under the scrolling content, above the footer, across the content column; the rail runs past it.
-export function WizardPanel({ host = "boot", lang = "en", step = "language", title, sub, counter, body, pinned, footer }) {
-  const shell = host === "window"
-    ? { background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: "var(--tasty-shadow-modal)", overflow: "hidden" }
-    : { background: "var(--tasty-bg-app)" };
+export function WizardPanel({ lang = "en", step = "language", title, sub, counter, body, pinned, footer }) {
   return (
-    <div lang={lang} style={{ width: "var(--tasty-setup-wizard-width)", height: "var(--tasty-setup-wizard-height)", flex: "none", display: "flex", flexDirection: "column", textAlign: "left", ...shell }}>
+    <div lang={lang} style={{ width: "var(--tasty-setup-wizard-width)", height: "var(--tasty-setup-wizard-height)", flex: "none", display: "flex", flexDirection: "column", textAlign: "left", background: "var(--tasty-bg-panel)" }}>
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <Rail step={step} lang={lang} />
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
@@ -108,6 +108,21 @@ export function WizardPanel({ host = "boot", lang = "en", step = "language", tit
         </div>
       </div>
       {footer}
+    </div>
+  );
+}
+
+// ── Window ─────────────────────────────────────────────────────────────────
+// The wizard's OS window: the title bar Tasty draws on Linux (titleBar), then the panel. The 1px edge and the radius are
+// the settings window's and lie outside the panel's 600 × 440. No shadow: it is a window, not a surface floating in one.
+// theme: the theme of the whole window, title bar included. It is the one chosen on the Appearance step; on the page
+// that checks an installed plugin's settings it is the app's current theme, for the title bar as well.
+export function WizardWindow({ lang = "en", theme, titleBar = false, active = true, closeState, closeTooltip = false, busy = false, children }) {
+  return (
+    <div lang={lang} {...(theme ? { "data-theme": theme } : {})} data-setup-window="" style={{ boxSizing: "content-box", width: "var(--tasty-setup-wizard-width)", flex: "none", display: "flex", flexDirection: "column",
+      background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", overflow: "hidden" }}>
+      {titleBar && <SettingsTitleBarLinux title={st("window_title", lang)} active={active} closeState={closeState} tooltipOpen={closeTooltip} closeDisabled={busy} closeLabel={CAPTURE_QUEUE_COPY["titlebar.close"][lang]} />}
+      {children}
     </div>
   );
 }
@@ -442,7 +457,8 @@ function ReviewBody({ lang, invalid = false }) {
 
 // ── Step 7 · Finish ────────────────────────────────────────────────────────
 // phase: rest · saving (every button disabled, Spinner + Saving… in the note slot) · failed (danger line in the note
-// slot, Finish enabled again: pressing it tries the save again; the wizard stays on this step).
+// slot, Finish enabled again: pressing it tries the save again; the wizard stays on this step and the window stays open,
+// on the first run and reopened alike; Quit or Cancel leaves without saving).
 // Plugins row: how many were installed, then how many did not go through, each of those by name with its step 6 reason.
 // Every plugin chosen in step 6 and not installed when the step is left is one of those: a file left out before the OS
 // prompt keeps its download reason (mismatch · failed), and when the prompt was canceled, failed or had no way to confirm
@@ -485,14 +501,15 @@ function FinishBody({ lang, s = SUMMARY }) {
 }
 
 // ── The wizard ─────────────────────────────────────────────────────────────
-// SetupWizard draws one step in one host. Each step's state lives in its own prop:
+// SetupWizard draws the window at one step. run: "first" · "reopen". titleBar, windowActive, closeState, closeTooltip and
+// windowTheme are the window's (WizardWindow); closeTooltip holds the close button's tooltip open, none while busy. Each step's state lives in its own prop:
 //   shell, cli, plugins ({ phase, rows, selected, reason }), review ({ name, index, total, invalid }), finish ({ phase, reason, summary }) ·
 //   installedThemes (the cards after Dark and Light) · hub (the Tasty Hub area on the Appearance step, null for none)
-export function SetupWizard({ host = "boot", lang = "en", step = "language", theme, size, preset, shell, cli, plugins = {}, review, finish = {}, installedThemes, hub }) {
+export function SetupWizard({ run = "first", titleBar = false, windowActive = true, closeState, closeTooltip = false, windowTheme, lang = "en", step = "language", theme, size, preset, shell, cli, plugins = {}, review, finish = {}, installedThemes, hub }) {
   const i = SETUP_STEPS.indexOf(step);
   const counter = `${i + 1} / ${SETUP_STEPS.length}`;
-  const reopenNote = host === "window" ? <p style={MUTED}>{st("note_reopen", lang)}</p> : null;
-  let title, sub, body, pinned = null, primary = { label: st("next", lang) }, primaryDisabled = false, skip = false, retry = false, busy = false, note = reopenNote;
+  let title, sub, body, pinned = null, primary = { label: st("next", lang) }, primaryDisabled = false, skip = false, retry = false, busy = false, note = null;
+  const inWindow = (panel) => <WizardWindow lang={lang} theme={windowTheme} titleBar={titleBar} active={windowActive} closeState={closeState} closeTooltip={closeTooltip} busy={busy}>{panel}</WizardWindow>;
   switch (step) {
     case "language": title = st("language_title", lang); sub = st("language_sub", lang); body = <LanguageBody lang={lang} />; break;
     case "appearance": title = st("appearance_title", lang); sub = st("appearance_sub", lang); body = <AppearanceBody lang={lang} theme={theme} size={size} installed={installedThemes} hub={hub} />; break;
@@ -506,8 +523,8 @@ export function SetupWizard({ host = "boot", lang = "en", step = "language", the
     case "plugins": {
       if (review) {
         title = stf("review_title", lang, review.name); sub = st("review_sub", lang); body = <ReviewBody lang={lang} invalid={review.invalid} />;
-        return <WizardPanel host={host} lang={lang} step={step} title={title} sub={sub} counter={`${review.index} / ${review.total}`} body={body}
-          footer={<Footer host={host} lang={lang} primary={primary} note={note} />} />;
+        return inWindow(<WizardPanel lang={lang} step={step} title={title} sub={sub} counter={`${review.index} / ${review.total}`} body={body}
+          footer={<Footer run={run} lang={lang} primary={primary} note={note} />} />);
       }
       const ph = plugins.phase || "closed";
       const rows = (plugins.rows || HUB_PLUGINS).map((p) => ({ kind: "certified", ...p }));
@@ -528,34 +545,13 @@ export function SetupWizard({ host = "boot", lang = "en", step = "language", the
     }
     case "finish": {
       title = st("finish_title", lang); sub = st("finish_sub", lang); body = <FinishBody lang={lang} s={finish.summary} />;
-      primary = { label: st(host === "boot" ? "start" : "finish", lang) };
+      primary = { label: st(run === "first" ? "start" : "finish", lang) };
       if (finish.phase === "saving") { busy = true; note = <span style={{ ...CAPTION, display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-xs)", color: "var(--tasty-text-muted)" }}><Spinner size="var(--tasty-icon-size-sm)" label={st("saving", lang)} />{st("saving", lang)}</span>; }
       if (finish.phase === "failed") note = <StatusLine tone="danger">{stf("save_failed", lang, finish.reason || "the settings file changed on disk")}</StatusLine>;
       break;
     }
     default: break;
   }
-  return <WizardPanel host={host} lang={lang} step={step} title={title} sub={sub} counter={counter} body={body} pinned={pinned}
-    footer={<Footer host={host} lang={lang} first={i === 0} primary={primary} primaryDisabled={primaryDisabled} skip={skip} retry={retry} busy={busy} note={note} />} />;
-}
-
-// The reopened host: the app window (bg-app) under the shared Scrim, the panel centered in the scrim's room as the
-// Plugins window is. The window is drawn at 800 × 560 by default; the panel keeps its own size.
-export function ReopenWindow({ w = 800, h = 560, theme, children }) {
-  return (
-    <div style={{ display: "inline-block", minWidth: "max-content", border: "var(--tasty-border-width) solid var(--tasty-titlebar-csd-border)", borderRadius: "var(--tasty-titlebar-csd-radius)", overflow: "hidden" }}>
-      <div {...(theme ? { "data-theme": theme } : {})} style={{ position: "relative", width: w, height: h, background: "var(--tasty-bg-app)" }}>
-        <Scrim>{children}</Scrim>
-      </div>
-    </div>
-  );
-}
-
-// The first-run window: the panel centered on the boot surface (bg-app), the window at its minimum 640 × 480 or larger.
-export function BootWindow({ w = 640, h = 480, theme, children }) {
-  return (
-    <div style={{ display: "inline-block", minWidth: "max-content", border: "var(--tasty-border-width) solid var(--tasty-titlebar-csd-border)", borderRadius: "var(--tasty-titlebar-csd-radius)", overflow: "hidden" }}>
-      <div {...(theme ? { "data-theme": theme } : {})} style={{ width: w, height: h, background: "var(--tasty-bg-app)", display: "flex", alignItems: "center", justifyContent: "center" }}>{children}</div>
-    </div>
-  );
+  return inWindow(<WizardPanel lang={lang} step={step} title={title} sub={sub} counter={counter} body={body} pinned={pinned}
+    footer={<Footer run={run} lang={lang} first={i === 0} primary={primary} primaryDisabled={primaryDisabled} skip={skip} retry={retry} busy={busy} note={note} />} />);
 }

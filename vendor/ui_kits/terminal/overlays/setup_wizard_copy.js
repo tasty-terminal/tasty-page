@@ -12,6 +12,7 @@
 export const SETUP_LANGS = ["en", "ko", "ja", "zh-Hans"];
 
 export const SETUP_COPY = {
+  "window_title": {"en": "Tasty setup wizard", "ko": "Tasty 설정 마법사", "ja": "Tasty セットアップウィザード", "zh-Hans": "Tasty 设置向导"},
   "step_language": {"en": "Language", "ko": "언어", "ja": "言語", "zh-Hans": "语言"},
   "step_appearance": {"en": "Appearance", "ko": "외관", "ja": "外観", "zh-Hans": "外观"},
   "step_keybindings": {"en": "Keybindings", "ko": "단축키", "ja": "キーバインド", "zh-Hans": "按键绑定"},
@@ -90,10 +91,7 @@ export const SETUP_COPY = {
   "finish": {"en": "Finish", "ko": "완료", "ja": "完了", "zh-Hans": "完成"},
   "start": {"en": "Start Tasty", "ko": "Tasty 시작", "ja": "Tasty を開始", "zh-Hans": "启动 Tasty"},
   "try_again": {"en": "Try again", "ko": "다시 시도", "ja": "再試行", "zh-Hans": "重试"},
-  "note_reopen": {"en": "Finishing applies your settings changes. Canceling keeps your current settings.", "ko": "완료하면 설정 변경 사항이 적용됩니다. 취소하면 현재 설정이 유지됩니다.", "ja": "完了すると設定の変更が適用されます。キャンセルすると現在の設定が保持されます。", "zh-Hans": "完成时会应用设置更改。取消会保留当前设置。"},
   "tools_menu_item": {"en": "Setup…", "ko": "설정 마법사…", "ja": "セットアップ…", "zh-Hans": "打开设置向导…"},
-  "settings_label": {"en": "First-run setup:", "ko": "초기 설정:", "ja": "初回セットアップ：", "zh-Hans": "初始设置："},
-  "settings_button": {"en": "Run setup again", "ko": "설정 다시 실행", "ja": "セットアップを再実行", "zh-Hans": "重新运行设置向导"},
 };
 
 export const REUSED = {

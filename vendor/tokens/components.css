@@ -1272,9 +1272,9 @@
   --tasty-account-row-pad-y:        var(--tasty-space-sm); /* 8 — one account row */
   --tasty-account-footer-pad-y:     var(--tasty-space-sm); /* 8 */
   --tasty-account-gap:              var(--tasty-space-sm); /* 8 — between a row's parts and between the add form's lines */
-  /* First-run setup wizard, both hosts (2026-12-10) */
-  --tasty-setup-wizard-width:       var(--tasty-size-600); /* the panel, rail + content; fits the 640 × 480 minimum window */
-  --tasty-setup-wizard-height:      var(--tasty-size-440); /* the panel; the content scrolls past it */
+  /* First-run setup wizard, a window of its own (2026-12-10, 2026-12-30) */
+  --tasty-setup-wizard-width:       var(--tasty-size-600); /* the panel, rail + content = the window's content width; times the UI scale */
+  --tasty-setup-wizard-height:      var(--tasty-size-440); /* the panel = the window's content height, times the UI scale; the content scrolls past it; titlebar-height more with the Linux title bar */
   --tasty-setup-rail-width:         var(--tasty-size-160); /* the step rail */
   --tasty-setup-pad:                var(--tasty-space-lg); /* 16 — content padding, footer side padding */
   --tasty-setup-gap:                var(--tasty-space-sm); /* 8 — between a step's lines, list row padding */

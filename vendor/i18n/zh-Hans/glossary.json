@@ -633,7 +633,7 @@
       "scope": [
         "app"
       ],
-      "note": "The Settings row that lets you reopen the setup wizard."
+      "note": "The term for the removed Settings row that reopened the setup wizard, retained in the glossary but no longer shown in the app."
     },
     {
       "id": "focus",
@@ -1623,7 +1623,7 @@
       "scope": [
         "app"
       ],
-      "note": "The guided setup that opens on startup when there is no settings file and can be reopened from Tools or Settings."
+      "note": "The guided setup that opens in its own window on startup when there is no settings file and can be reopened only from the Tools menu."
     },
     {
       "id": "shell",

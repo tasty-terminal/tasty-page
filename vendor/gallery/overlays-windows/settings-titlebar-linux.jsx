@@ -140,6 +140,7 @@ function SettingsTitleBarLinuxSpec() {
           { tok: "--tasty-settings-window-csd-height", use: "736 window height on Linux" },
         ]} />
       <Note>The row reads the window button part of the Title bar and Title bar (inactive) contracts and the Window close button contract, the same as the main window's Linux title bar (Layouts › Title bar). Close discards the draft, like Cancel and the settings shortcut. macOS and Windows keep the OS title bar and the 1100 × 700 window.</Note>
+      <Note>The setup wizard's window draws the same row with its title in the middle, as it has no L1 band to name it: Startup › <a href="../loading/#setup-wizard-frame">Setup wizard</a>.</Note>
       <Dont><b>Don't</b> put “Settings” in the title bar as well: the L1 band already says it one row below.</Dont>
     </Spec>
   );

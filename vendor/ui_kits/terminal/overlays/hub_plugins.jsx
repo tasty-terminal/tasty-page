@@ -53,8 +53,7 @@ const LOCK = <Icon name="lock" />;
 // host's own ground, as a ghost or secondary button has no tint ground (RULES.md section 9). Cancel holds the initial
 // focus and Esc is Cancel; there is no implicit default button. The go-ahead is Secondary, as this is a warning and not a danger.
 // Its go-ahead carries the lock, as it leads to the OS prompt. showFocus: a frame draws the ring on Cancel.
-// plain: no box, for the setup wizard's strip, which has its own rule and stands on crust on the first run, where no
-// warning tint is allowed (RULES.md section 4, Startup).
+// plain: no box, for the setup wizard's strip, which has its own rule above it and needs no box.
 export function VersionWarning({ lang = "en", body, go, plain = false, autoFocus = false, showFocus = false, onCancel, onGo }) {
   return (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
