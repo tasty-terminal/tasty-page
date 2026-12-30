@@ -6,7 +6,7 @@ import React from "react";
 import { MenuItem } from "../../components/index.js";
 import { Section, Spec, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
-import { SetupWizard, SUMMARY } from "../../ui_kits/terminal/overlays/setup_wizard.jsx";
+import { SetupWizard, SUMMARY, RELEASE_REASON, releaseReason } from "../../ui_kits/terminal/overlays/setup_wizard.jsx";
 import { HUB_THEMES } from "../../ui_kits/terminal/overlays/hub_themes.jsx";
 import { ht } from "../../ui_kits/terminal/overlays/hub_themes_copy.js";
 import { HUB_PLUGINS } from "../../ui_kits/terminal/overlays/hub_plugins.jsx";
@@ -40,6 +40,23 @@ const all = (kind) => Object.fromEntries(CHOSEN.map((id) => [id, kind]));
 const unreachable = (lang) => ({ kind: "failed", reason: hp("reason_unreachable", lang) });
 const PARTIAL = (lang) => pluginRows({ [CLAUDE]: "installed", [CODEX]: "mismatch", [EXPLORER]: unreachable(lang), [MARKDOWN]: "installed" });
 const REOPEN_ROWS = pluginRows(all({ kind: "installed", before: true }));
+
+// A release reason in place of a row kind marks a failed download. Only a downloaded package supplies metadata.
+function releaseRows(kinds, lang) {
+  return CHOSEN.map((id, i) => {
+    const p = HUB_PLUGINS.find((plugin) => plugin.id === id);
+    const kind = kinds[i];
+    if (kind === "downloaded" || kind === "installed") return { ...p, certified: false, kind };
+    const row = { id, v: p.v, certified: false, idOnly: true };
+    return Object.hasOwn(RELEASE_REASON, kind)
+      ? { ...row, kind: "failed", reason: releaseReason(kind, lang) }
+      : { ...row, kind };
+  });
+}
+const releasePartial = (lang) => ({
+  source: "release", phase: "partial", rows: releaseRows(["installed", "installed", "timeout", "server"], lang),
+});
+const nothingToGet = { source: "release", phase: "nothingToGet" };
 
 function FrameSpec() {
   return (
@@ -283,10 +300,32 @@ function PluginsSpec() {
   const pair = (p) => <><First step="plugins" plugins={p} /><First step="plugins" windowTheme="latte" plugins={p} /></>;
   const MIXED = [CLAUDE, GIT, "git-helper"];
   return (
-    <Spec id="setup-wizard-plugins" title="Step 6 — official plugins from Tasty Hub and one system prompt"
-      when={<>The step offers the official plugins on Tasty Hub. It starts <b>closed</b>: Tasty connects only when one of its two buttons is pressed. <b>Show plugins on Tasty Hub</b> lists them to choose from, nothing selected; <b>Get all official plugins</b> takes every one and goes straight on. <b>Install</b> downloads the chosen plugins one after another and compares each file's hash with the one Tasty Hub gives. A file that did not arrive or did not match is left out with its reason. Then the operating system asks <b>once</b> for all that did. When some did not go through, the step says how many and offers <b>Try again</b> for those alone. Next is there in every state where nothing is running, so a hub that can't be reached never holds up setup.</>}>
+    <Spec id="setup-wizard-plugins" title="Step 6 — official plugins from Tasty Hub or GitHub and one system prompt"
+      when={<>The step starts <b>closed</b>. Tasty connects only after a button press. <b>Show plugins on Tasty Hub</b> lists plugins with none selected. <b>Install</b> downloads the selection and checks each file against its Hub hash. <b>Get all official plugins</b> downloads missing plugins directly from the latest GitHub release. Until a package arrives, its row identifies the plugin by ID alone. Tasty lists the reason for each failed download. The operating system asks <b>once</b> for all the packages ready to install. If any downloads failed, <b>Try again</b> retries just those plugins. <b>Next</b> lets setup continue if either service is unavailable.</>}>
       <Views>
         <View name="setup-plugins-closed" label="As the step opens — nothing asked yet, no connection" wide><Row>{pair({})}</Row></View>
+        <View name="setup-plugins-closed-hub-only" label="All official plugins already available locally — only the Hub button" wide>
+          <Row>{pair({ getAll: false })}</Row>
+        </View>
+        <View name="setup-plugins-get-all-downloading" label="GitHub release — first package downloaded, second downloading, two pending" wide>
+          <Row>{pair({ source: "release", phase: "downloading", rows: releaseRows(["downloaded", "downloading", "pending", "pending"]) })}</Row>
+        </View>
+        <View name="setup-plugins-get-all-not-reached" label="GitHub release list — connection failed · timeout · server error" wide>
+          <Row>
+            <First step="plugins" plugins={{ source: "release", phase: "unreachable" }} />
+            <First step="plugins" windowTheme="latte" plugins={{ source: "release", phase: "unreachable", reason: releaseReason("timeout") }} />
+            <First step="plugins" plugins={{ source: "release", phase: "unreachable", reason: releaseReason("server") }} />
+          </Row>
+        </View>
+        <View name="setup-plugins-get-all-nothing" label="Nothing new in the latest release — show the Hub list or continue" wide>
+          <Row>{pair(nothingToGet)}</Row>
+        </View>
+        <View name="setup-plugins-get-all-partial" label="GitHub release — two installed, one timeout and one server error" wide>
+          <Row>{pair(releasePartial())}</Row>
+        </View>
+        <View name="setup-plugins-get-all-none" label="GitHub unreachable after the list loaded — all four downloads failed" wide>
+          <Row>{pair({ source: "release", phase: "noneDownloaded", rows: releaseRows(CHOSEN.map(() => "unreachable")) })}</Row>
+        </View>
         <View name="setup-plugins-loading" label="Loading the list" wide><Row>{pair({ phase: "loading" })}</Row></View>
         <View name="setup-plugins-select" label="The list — nothing selected, so the primary is Next" wide><Row>{pair({ phase: "select" })}</Row></View>
         <View name="setup-plugins-selected" label="Some selected · all selected — Install and Skip" wide>
@@ -324,17 +363,20 @@ function PluginsSpec() {
       </Views>
       <Meta
         specs={[
-          ["closed", "setup.plugins_intro caption muted · two Buttons secondary sm, gap setup-gap 8, wrap: plugins_show (search glyph) · plugins_get_all (download glyph) · footer Next"],
-          ["get all", "loads the list with every row selected and goes on as Install does, the version warning included"],
-          ["loading · empty · not reached", "CenterState natural in the list's place, words from hub.plugins.* · not reached: the reason and Try again · empty and not reached: setup.install_later under it · Next enabled in all three"],
+          ["closed", "setup.plugins_intro then setup.plugins_get_all_note in muted captions · secondary sm buttons plugins_show (search) and plugins_get_all (download), wrap with setup-gap 8 · getAll false hides the note and download button together · footer Next"],
+          ["get all", "source release hides setup.plugins_sub · download missing official plugins from the latest GitHub release without a Hub hash check · no Certified tag · source hub is the default"],
+          ["get all, not reached", "CenterState natural error · hub.plugins.load_failed with setup.plugins_release_unreachable, setup.plugins_release_timeout or setup.plugins_release_server · Try again · setup.install_later below · footer Next"],
+          ["get all, nothing to get", "nothingToGet · CenterState natural with plug glyph and setup.plugins_release_nothing · secondary sm plugins_show with search glyph · no install_later · footer Next"],
+          ["loading · empty · not reached", "CenterState natural in the list's place · hub.plugins.loading for both sources · Hub errors offer Try again · Hub empty and error states show setup.install_later below · Next enabled in all three"],
           ["no hub address", "setup.install_later alone, no buttons, no sub"],
           ["header", "Checkbox All official plugins: checked, mixed or clear · n selected, caption muted, right · gone while a run goes on and after it"],
           ["row", "slot 16: Checkbox · Spinner (downloading) · check glyph (downloaded, installed) · alertCircle accent-danger (did not go through) · name body text-primary · version mono caption muted · Tag right: Certified or Installed (success) · description caption muted · 1px rule under each"],
+          ["row, id only", "idOnly · ID in mono body text-primary, text-secondary on failure · version in muted mono caption · no description, tag or version warning · checked disabled checkbox while pending, Spinner while downloading, alertCircle and reason on failure · name and description appear once downloaded"],
           ["selection", "nothing to begin with, as taking everything is its own button and checkbox · Install (primary, lock) and Skip (ghost) show with the first selected row, NeedsConfirm under the list · no search and no pages, the step scrolls"],
           ["another Tasty version", "StatusLine warning small under the description, hub.plugins.version_warn_body · the row stays selectable"],
           ["version warning", "Install with such a row selected: the Plugins window's warning in the pinned strip, without its tinted box · setup.plugins_version_warn with the names · Cancel (first focus, Esc) goes back to the list · Install anyway goes on with all of the selection · everything else disabled"],
           ["downloading", "pinned strip: Spinner + setup.plugins_downloading, the plugin's number and the total · a plugin whose turn is to come keeps its checked, disabled checkbox"],
-          ["did not go through", "name text-secondary · the reason in place of the description, caption accent-danger-raised: plugin_excluded_mismatch (hash) or plugin_download_failed with a hub.plugins.reason_* sentence · never in the system prompt"],
+          ["did not go through", "name or ID text-secondary · reason in caption accent-danger-raised · plugin_excluded_mismatch for a Hub hash mismatch, otherwise plugin_download_failed with the Hub or GitHub reason · both use hub.plugins.reason_write for a save failure · excluded from the system prompt"],
           ["waiting · installing", "AuthStatus in the pinned strip: under the scrolling content, above the footer, pad setup-gap × setup-pad, rule above · one prompt for every downloaded plugin · all controls disabled, no in-app cancel"],
           ["installed", "rows turn Installed · setup.plugins_installed_note (success) · Next · rows that were not chosen have an empty slot"],
           ["partial", "pinned StatusLine warning setup.plugins_partial, both numbers counting only what was chosen this time, not plugins installed before · footer Try again (secondary, lock), only for the ones that did not go through, and Next (primary)"],
@@ -350,7 +392,7 @@ function PluginsSpec() {
           { tok: "--tasty-accent-success-raised", use: "downloaded · installed", color: "var(--tasty-accent-success-raised)" },
           { tok: "--tasty-text-muted", use: "needs_confirm · waiting_note", color: "var(--tasty-text-muted)" },
         ]} />
-      <Dont><b>Don't</b> connect to Tasty Hub when the step opens, ask the system once per plugin or before every download has ended, draw a password field for the prompt, or hold Next because the hub did not answer.</Dont>
+      <Dont><b>Don't</b> connect when the step opens, ask the system once per plugin or before every download has ended, draw a password field for the prompt, or block Next when a service is unreachable. Don't report a GitHub failure as a Tasty Hub error.</Dont>
     </Spec>
   );
 }
@@ -384,11 +426,14 @@ function FinishSpec() {
   const chosen = (kind, own = {}) => HUB_PLUGINS.filter((p) => CHOSEN.includes(p.id)).map((p) => ({ name: p.name, ...(own[p.id] || kind) }));
   return (
     <Spec id="setup-wizard-finish" title="Step 7 — summary, save and a failed save"
-      when={<>The last step lists what each step chose. Plugins counts what was installed and, when some of the chosen ones did not go through in step 6, how many, each by name with its reason: why its file was left out or, when the system prompt was canceled, failed or had no way to confirm and the step was then skipped, what the prompt came to. When none was installed or some did not go through, a line says where to install them later. <b>Start Tasty</b> (first run) or <b>Finish</b> (reopened) saves the settings once; while saving every button is disabled and the note slot says so. If the save fails the wizard stays on this step with the reason in the note slot and the buttons enabled again, on the first run and reopened alike: the window stays open, <b>Start Tasty</b> or <b>Finish</b> tries again, and <b>Quit</b> or <b>Cancel</b> leaves without saving.</>}>
+      when={<>The last step summarizes the choices made during setup. Plugins shows how many of the chosen plugins were installed and how many were left out. For each chosen plugin left out, the summary gives its name or ID and the reason from the download or system prompt. If any were left out or none were installed, a line explains where to install them later. <b>Start Tasty</b> (first run) or <b>Finish</b> (reopened) saves the settings once; while saving every button is disabled and the note slot says so. If the save fails the wizard stays on this step with the reason in the note slot and the buttons enabled again, on the first run and reopened alike: the window stays open, <b>Start Tasty</b> or <b>Finish</b> tries again, and <b>Quit</b> or <b>Cancel</b> leaves without saving.</>}>
       <Views>
         <View name="setup-finish-first-run" label="First run — Start Tasty" wide><Row><First step="finish" /></Row></View>
         <View name="setup-finish-not-installed" label="First run — two did not go through in step 6: their names and reasons under the counts" wide>
           <Row><First step="finish" finish={{ summary: { ...SUMMARY, installed: 2, notInstalled: [{ name: "Codex", kind: "mismatch" }, { name: "Explorer", ...unreachable() }] } }} /></Row>
+        </View>
+        <View name="setup-finish-get-all-failed" label="GitHub download timed out — plugin ID and reason under the counts" wide>
+          <Row>{pair({ installed: 3, notInstalled: [{ name: CODEX, idOnly: true, kind: "failed", reason: releaseReason("timeout") }] })}</Row>
         </View>
         <View name="setup-finish-prompt-failed" label="First run — the system prompt failed, then Skip: every chosen plugin with that reason" wide>
           <Row>{pair({ installed: 0, notInstalled: chosen({ kind: "authFailed", reason: "polkit agent exited with status 127" }) })}</Row>
@@ -411,7 +456,7 @@ function FinishSpec() {
       <Meta
         specs={[
           ["summary row", "step label body text-muted, 120 column · value body text-primary · shell path mono · 1px rule under each"],
-          ["plugins row", "setup.summary_installed · setup.summary_not_installed (only when any did not go through) · setup.install_later caption muted under them when none was installed or any did not go through · then one line for each that did not: alertCircle 14 accent-danger, name caption text-secondary, its step 6 reason caption accent-danger-raised under it: mismatch setup.plugin_excluded_mismatch · failed setup.plugin_download_failed · canceled plugin_auth.canceled · authFailed plugin_auth.failed · unavailable plugin_auth.unavailable, the last two with the system's reason · plugins that were not chosen are not counted"],
+          ["plugins row", "setup.summary_installed · setup.summary_not_installed (only when any did not go through) · setup.install_later caption muted under them when none was installed or any did not go through · then one line for each that did not: alertCircle 14 accent-danger, name or mono ID in caption text-secondary, its step 6 reason caption accent-danger-raised under it: mismatch setup.plugin_excluded_mismatch · failed setup.plugin_download_failed · canceled plugin_auth.canceled · authFailed plugin_auth.failed · unavailable plugin_auth.unavailable, the last two with the system's reason · plugins that were not chosen are not counted"],
           ["saving", "Spinner 14 + setup.saving in the note slot, caption muted · every button disabled"],
           ["failed", "StatusLine danger setup.save_failed with the reason in the note slot · {} = why the settings file could not be saved, the reason the Settings window showed · the window stays open and on this step, buttons back to rest · the primary saves again · Quit or Cancel, closing the window, and Esc when reopened leave without saving"],
         ]} />
@@ -444,7 +489,7 @@ function EntrySpec() {
 function LanguagesSpec() {
   return (
     <Spec id="setup-wizard-languages" title="ko, ja, zh-Hans — the longest steps"
-      when={<>The rail labels, the command-line step, the plugin step closed, selected, warning about another Tasty version, waiting and partly installed, and the failed save in the other three languages.</>}>
+      when={<>The rail, command line, plugin step and failed save in the other three languages. The plugin frames show the two download options, a Hub selection, a version warning, the system prompt, partial installs from each source and a GitHub release with nothing new to download.</>}>
       <Views>
         {OTHER_LANGS.map((lang) => (
           <View key={lang} name={"setup-languages-" + lang} label={lang} wide>
@@ -456,6 +501,8 @@ function LanguagesSpec() {
               <First lang={lang} step="plugins" plugins={{ phase: "versionWarn", selected: [CLAUDE, GIT] }} />
               <First lang={lang} step="plugins" plugins={{ phase: "waiting", rows: pluginRows(all("downloaded")) }} />
               <First lang={lang} step="plugins" plugins={{ phase: "partial", rows: PARTIAL(lang) }} />
+              <First lang={lang} step="plugins" plugins={releasePartial(lang)} />
+              <First lang={lang} step="plugins" plugins={nothingToGet} />
               <Again lang={lang} step="finish" finish={{ phase: "failed" }} />
             </Row>
           </View>

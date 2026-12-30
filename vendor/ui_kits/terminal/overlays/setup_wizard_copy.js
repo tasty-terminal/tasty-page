@@ -4,6 +4,7 @@
 // plugin name or a reason, as each key's use in setup_wizard.jsx shows.
 // The plugin step (2026-12-28) also draws hub.plugins.* keys where the words are the same (hub_plugins_copy.js), and
 // plugin_uncertified is drawn by the Plugins window's approval detail only.
+// The release keys (2026-12-31) cover GitHub downloads through Get all official plugins.
 // REUSED holds existing app keys the wizard shows unchanged, letter for letter from the app's lang files, so the
 // gallery can draw them in every language. They are not new keys. One exception: boot.shell_setup.git_bash_required
 // holds the Shell recovery specimen's value, which ends with the found Git Bash path ({}); the app's lang files still
@@ -60,6 +61,7 @@ export const SETUP_COPY = {
   "plugins_intro": {"en": "Tasty connects to Tasty Hub only after you press a button.", "ko": "Tasty는 버튼을 누른 후에만 Tasty Hub에 연결합니다.", "ja": "Tasty はいずれかのボタンを押してから初めて Tasty Hub に接続します。", "zh-Hans": "只有按下其中一个按钮后，Tasty 才会连接到 Tasty Hub。"},
   "plugins_show": {"en": "Show plugins on Tasty Hub", "ko": "Tasty Hub 플러그인 보기", "ja": "Tasty Hub のプラグインを表示", "zh-Hans": "显示 Tasty Hub 上的插件"},
   "plugins_get_all": {"en": "Get all official plugins", "ko": "공식 플러그인 모두 설치", "ja": "公式プラグインをすべてインストール", "zh-Hans": "安装所有官方插件"},
+  "plugins_get_all_note": {"en": "“Get all official plugins” bypasses Tasty Hub and downloads from the latest official plugin release on GitHub.", "ko": "‘공식 플러그인 모두 설치’를 누르면 Tasty Hub를 거치지 않고 GitHub의 최신 공식 플러그인 릴리스에서 다운로드합니다.", "ja": "「公式プラグインをすべてインストール」を押すと、Tasty Hub を経由せずに GitHub 上の公式プラグインの最新リリースからダウンロードします。", "zh-Hans": "按下“安装所有官方插件”后，会直接从 GitHub 上的官方插件最新发布版下载，不经过 Tasty Hub。"},
   "plugins_all_official": {"en": "All official plugins", "ko": "모든 공식 플러그인", "ja": "すべての公式プラグイン", "zh-Hans": "所有官方插件"},
   "plugins_selected": {"en": "{} selected", "ko": "{}개 선택됨", "ja": "{} 件選択済み", "zh-Hans": "已选 {} 个"},
   "plugins_install": {"en": "Install", "ko": "설치", "ja": "インストール", "zh-Hans": "安装"},
@@ -71,6 +73,10 @@ export const SETUP_COPY = {
   "plugin_uncertified": {"en": "Uncertified", "ko": "미인증", "ja": "未認証", "zh-Hans": "未认证"},
   "plugin_excluded_mismatch": {"en": "Not installed because the downloaded file does not match the hash from Tasty Hub.", "ko": "다운로드한 파일의 해시가 Tasty Hub에서 제공한 해시와 일치하지 않아 설치하지 않았습니다.", "ja": "ダウンロードしたファイルのハッシュ値が Tasty Hub から取得したハッシュ値と一致しないため、インストールしませんでした。", "zh-Hans": "下载文件的哈希值与 Tasty Hub 提供的哈希值不一致，因此未安装。"},
   "plugin_download_failed": {"en": "Could not download the plugin. {}", "ko": "플러그인을 다운로드하지 못했습니다. {}", "ja": "プラグインをダウンロードできませんでした。{}", "zh-Hans": "无法下载插件。{}"},
+  "plugins_release_unreachable": {"en": "Tasty cannot connect to GitHub.", "ko": "GitHub에 연결할 수 없습니다.", "ja": "GitHub に接続できません。", "zh-Hans": "无法连接到 GitHub。"},
+  "plugins_release_timeout": {"en": "GitHub did not respond in time.", "ko": "GitHub가 제한 시간 내에 응답하지 않았습니다.", "ja": "GitHub からの応答がタイムアウトしました。", "zh-Hans": "GitHub 未在规定时间内响应。"},
+  "plugins_release_server": {"en": "GitHub returned an error.", "ko": "GitHub에서 오류를 반환했습니다.", "ja": "GitHub がエラーを返しました。", "zh-Hans": "GitHub 返回了错误。"},
+  "plugins_release_nothing": {"en": "No new official plugins to download from the latest release", "ko": "최신 릴리스에서 새로 다운로드할 공식 플러그인 없음", "ja": "最新リリースから新たにダウンロードできる公式プラグインなし", "zh-Hans": "最新发布版中没有可下载的新官方插件"},
   "plugin_installed": {"en": "Installed", "ko": "설치됨", "ja": "インストール済み", "zh-Hans": "已安装"},
   "plugins_installed_note": {"en": "Installed plugins start when you finish setup. They stay installed if you cancel.", "ko": "설정을 완료하면 설치된 플러그인이 시작됩니다. 설정을 취소해도 설치 상태는 유지됩니다.", "ja": "セットアップを完了すると、インストール済みのプラグインが起動します。キャンセルしてもインストール済みのままです。", "zh-Hans": "完成设置后，已安装的插件会启动。取消设置也会保留已安装的插件。"},
   "review_title": {"en": "{} settings", "ko": "{} 설정", "ja": "{} の設定", "zh-Hans": "{} 设置"},

@@ -11,7 +11,8 @@
 // Seven steps in a left rail: Language · Appearance · Keybindings · Shell · Command line · Plugins · Finish.
 // Settings are saved once, by Finish (Start Tasty on the first run). The command-line link or Path entry (step 5)
 // and the plugin install (step 6) happen in their step and stay if the wizard is canceled.
-// Step 6 lists the official plugins on Tasty Hub (2026-12-28) and connects only when one of its buttons is pressed.
+// Step 6 connects on request to Tasty Hub (source "hub") or the latest GitHub release (source "release", 2026-12-31).
+// getAll controls the release option. See step 6 for nothingToGet, idOnly and the unreachable, timeout and server reasons.
 // Copy: setup_wizard_copy.js (setup.*), hub_plugins_copy.js (hub.plugins.*) and plugin_auth_copy.js (plugin_auth.*). Tokens: --tasty-setup-*.
 import React from "react";
 import { Button, CenterState, Icon, Input, Select, Checkbox, Switch, Tag, Spinner, Kbd } from "../../../components/index.js";
@@ -320,20 +321,31 @@ function CliBody({ lang, os = "unix", state = "unregistered", justDone = false, 
 }
 
 // ── Step 6 · Plugins ───────────────────────────────────────────────────────
-// The official plugins on Tasty Hub, several at a time (2026-12-28). phase:
-//   closed      the first state: two buttons, nothing fetched. noHub: no hub address in the settings file, no buttons
+// source "hub" (default) lets the user choose plugins. "release" downloads all missing official plugins from GitHub
+// without a selection step or a Hub hash check. Only the Hub flow shows plugins_sub.
+// phase:
+//   closed      nothing fetched. getAll: false hides the release button and its note. noHub: no hub address, no buttons
 //   loading · empty · unreachable   one message in the list's place. Next goes on without plugins in each
+//   nothingToGet   no new plugins in the release. Offer the Hub list and keep Next enabled
 //   select      the list, nothing selected to begin with
 //   versionWarn Install was pressed with a plugin made for another Tasty version selected: asked once for all, pinned
-//   downloading each file in turn, its hash checked as it arrives · waiting · installing: one OS prompt for all of them
+//   downloading each file in turn · waiting · installing: one OS prompt for all of them
 //   canceled · failed · unavailable   what the prompt came to: nothing installed
 //   installed · partial · noneDownloaded   partial: some did not download or match · noneDownloaded: none did, so the OS was never asked
-// Get all official plugins is the list with every row selected, going straight on as Install does.
+// Release rows have certified: false. Until a package supplies its name, description and target, idOnly shows the id
+// and release version. The list and failed rows take a localized reason from releaseReason (unreachable, timeout,
+// server). File save failures use hub.plugins.reason_write for both sources. Only Hub downloads can have a mismatch.
 // row.before: installed before this run, so the partial count leaves it out.
 // row.kind: certified (selectable) · installed · downloading · downloaded · pending (chosen, its turn to come) ·
-//   mismatch (the hash differs from the hub's) · failed (reason: a hub.plugins.reason_* sentence)
+//   mismatch (the hash differs from the hub's) · failed (reason: a sentence for the source)
 // The Finish summary's notInstalled also takes what the OS prompt came to: canceled · authFailed · unavailable (reason from
 // the system). A row of this step never has those kinds: its list stays as it was and AuthStatus under it says so.
+export const RELEASE_REASON = {
+  unreachable: "plugins_release_unreachable",
+  timeout: "plugins_release_timeout",
+  server: "plugins_release_server",
+};
+export const releaseReason = (kind, lang) => st(RELEASE_REASON[kind], lang);
 const PLUGIN_ERROR = (p, lang) => {
   switch (p.kind) {
     case "mismatch": return st("plugin_excluded_mismatch", lang);
@@ -347,24 +359,26 @@ const isLeftOut = (p) => p.kind === "mismatch" || p.kind === "failed";
 function PluginRow({ p, lang, checked, busy, done }) {
   const left = isLeftOut(p);
   const installed = p.kind === "installed";
+  const name = p.idOnly ? p.id : p.name;
   const glyph = (name, ink) => <span style={{ display: "inline-flex", color: `var(--tasty-${ink})` }}><Icon name={name} size="var(--tasty-icon-size-md)" /></span>;
   const slot = left ? glyph("alertCircle", "accent-danger")
     : installed || p.kind === "downloaded" ? glyph("check", "accent-success-raised")
     : p.kind === "downloading" ? <Spinner size="var(--tasty-icon-size-md)" label={hp("downloading", lang)} />
     : done ? null
-    : <Checkbox checked={checked || p.kind === "pending"} disabled={busy} readOnly aria-label={p.name} />;
+    : <Checkbox checked={checked || p.kind === "pending"} disabled={busy} readOnly aria-label={name} />;
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-sm)", padding: "var(--tasty-setup-gap) 0", borderBottom: RULE }}>
       <span style={{ display: "inline-flex", flex: "none", width: "var(--tasty-icon-size-md)", justifyContent: "center", marginTop: "var(--tasty-size-2)" }}>{slot}</span>
       <Col gap="var(--tasty-size-2)" style={{ flex: 1 }}>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", flexWrap: "wrap" }}>
-          <span style={{ ...BODY, minWidth: 0, overflowWrap: "anywhere", color: left ? "var(--tasty-text-secondary)" : "var(--tasty-text-primary)" }}>{p.name}</span>
+          <span style={{ ...(p.idOnly ? MONO : {}), ...BODY, minWidth: 0, overflowWrap: "anywhere", color: left ? "var(--tasty-text-secondary)" : "var(--tasty-text-primary)" }}>{name}</span>
           <span style={{ ...MONO, color: "var(--tasty-text-muted)" }}>{p.v}</span>
           <span style={{ flex: 1 }} />
-          {installed ? <Tag variant="success">{st("plugin_installed", lang)}</Tag> : !left && p.certified && <Tag variant="success">{st("plugin_certified", lang)}</Tag>}
+          {!p.idOnly && (installed ? <Tag variant="success">{st("plugin_installed", lang)}</Tag> : !left && p.certified && <Tag variant="success">{st("plugin_certified", lang)}</Tag>)}
         </div>
-        <p style={left ? { ...CAPTION, margin: 0, color: "var(--tasty-accent-danger-raised)" } : MUTED}>{left ? PLUGIN_ERROR(p, lang) : p.desc}</p>
-        {!left && !installed && !fitsTasty(p) && <StatusLine tone="warning" small>{hp("version_warn_body", lang, majorMinor(p.target), majorMinor(RUNNING_TASTY))}</StatusLine>}
+        {left ? <p style={{ ...CAPTION, margin: 0, color: "var(--tasty-accent-danger-raised)" }}>{PLUGIN_ERROR(p, lang)}</p>
+          : !p.idOnly && <p style={MUTED}>{p.desc}</p>}
+        {!p.idOnly && !left && !installed && !fitsTasty(p) && <StatusLine tone="warning" small>{hp("version_warn_body", lang, majorMinor(p.target), majorMinor(RUNNING_TASTY))}</StatusLine>}
       </Col>
     </div>
   );
@@ -373,25 +387,31 @@ function PluginRow({ p, lang, checked, busy, done }) {
 // pinned strip (SetupWizard), not after the list.
 const PLUGINS_BUSY = ["versionWarn", "downloading", "waiting", "installing"];
 const PLUGINS_DONE = ["installed", "partial", "noneDownloaded"];
-const PLUGINS_NO_LIST = ["closed", "noHub", "loading", "empty", "unreachable"];
-function PluginsBody({ lang, phase, rows, selected, reason }) {
+const PLUGINS_NO_LIST = ["closed", "noHub", "loading", "empty", "unreachable", "nothingToGet"];
+function PluginsBody({ lang, phase, rows, selected, reason, source = "hub", getAll }) {
+  const showPlugins = <Button variant="secondary" size="sm" leadingIcon={<Icon name="search" />}>{st("plugins_show", lang)}</Button>;
   const later = <p style={{ ...MUTED, textAlign: phase === "noHub" ? undefined : "center" }}>{st("install_later", lang)}</p>;
   switch (phase) {
     case "closed":
       return (
         <Col>
           <p style={MUTED}>{st("plugins_intro", lang)}</p>
+          {getAll !== false && <p style={MUTED}>{st("plugins_get_all_note", lang)}</p>}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--tasty-setup-gap)" }}>
-            <Button variant="secondary" size="sm" leadingIcon={<Icon name="search" />}>{st("plugins_show", lang)}</Button>
-            <Button variant="secondary" size="sm" leadingIcon={<Icon name="download" />}>{st("plugins_get_all", lang)}</Button>
+            {showPlugins}
+            {getAll !== false && <Button variant="secondary" size="sm" leadingIcon={<Icon name="download" />}>{st("plugins_get_all", lang)}</Button>}
           </div>
         </Col>
       );
     case "noHub": return later;
     case "loading": return <CenterState natural variant="loading" title={hp("loading", lang)} />;
     case "empty": return <Col><CenterState natural glyph="plug" title={hp("empty_title", lang)} />{later}</Col>;
-    case "unreachable":
-      return <Col><CenterState natural variant="error" title={hp("load_failed", lang)} sub={reason || hp("reason_unreachable", lang)} action={<Button variant="secondary" size="sm">{st("try_again", lang)}</Button>} />{later}</Col>;
+    case "nothingToGet":
+      return <CenterState natural glyph="plug" title={st("plugins_release_nothing", lang)} action={showPlugins} />;
+    case "unreachable": {
+      const sub = reason || (source === "release" ? releaseReason("unreachable", lang) : hp("reason_unreachable", lang));
+      return <Col><CenterState natural variant="error" title={hp("load_failed", lang)} sub={sub} action={<Button variant="secondary" size="sm">{st("try_again", lang)}</Button>} />{later}</Col>;
+    }
     default: break;
   }
   const busy = PLUGINS_BUSY.includes(phase);
@@ -464,7 +484,8 @@ function ReviewBody({ lang, invalid = false }) {
 // prompt keeps its download reason (mismatch · failed), and when the prompt was canceled, failed or had no way to confirm
 // and Skip was pressed, the rest carry that (canceled · authFailed · unavailable). Plugins that were not chosen are not
 // counted. install_later follows when none was installed or some did not go through.
-// notInstalled: [{ name, kind, reason }], kind as in PLUGIN_ERROR, reason for failed, authFailed and unavailable.
+// notInstalled: [{ name, idOnly, kind, reason }]. With idOnly, name holds the release id. kind as in PLUGIN_ERROR,
+// reason for failed, authFailed and unavailable.
 export const SUMMARY = { language: "English", appearance: "Dark · D2Coding · 14 pt", keybindings: "Linux", shell: "/bin/zsh", cli: "ready", installed: 4, notInstalled: [] };
 function FinishBody({ lang, s = SUMMARY }) {
   const left = s.notInstalled || [];
@@ -487,7 +508,7 @@ function FinishBody({ lang, s = SUMMARY }) {
                 <div key={x.name} style={{ display: "flex", alignItems: "flex-start", gap: "var(--tasty-space-xs)", marginTop: "var(--tasty-size-2)" }}>
                   <span style={{ display: "inline-flex", flex: "none", marginTop: "var(--tasty-size-2)", color: "var(--tasty-accent-danger)" }}><Icon name="alertCircle" size="var(--tasty-icon-size-sm)" /></span>
                   <Col gap="0">
-                    <span style={{ ...CAPTION, color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{x.name}</span>
+                    <span style={{ ...(x.idOnly ? MONO : CAPTION), color: "var(--tasty-text-secondary)", overflowWrap: "anywhere" }}>{x.name}</span>
                     <p style={{ ...CAPTION, margin: 0, color: "var(--tasty-accent-danger-raised)" }}>{PLUGIN_ERROR(x, lang)}</p>
                   </Col>
                 </div>
@@ -503,7 +524,7 @@ function FinishBody({ lang, s = SUMMARY }) {
 // ── The wizard ─────────────────────────────────────────────────────────────
 // SetupWizard draws the window at one step. run: "first" · "reopen". titleBar, windowActive, closeState, closeTooltip and
 // windowTheme are the window's (WizardWindow); closeTooltip holds the close button's tooltip open, none while busy. Each step's state lives in its own prop:
-//   shell, cli, plugins ({ phase, rows, selected, reason }), review ({ name, index, total, invalid }), finish ({ phase, reason, summary }) ·
+//   shell, cli, plugins ({ phase, source, getAll, rows, selected, reason }), review ({ name, index, total, invalid }), finish ({ phase, reason, summary }) ·
 //   installedThemes (the cards after Dark and Light) · hub (the Tasty Hub area on the Appearance step, null for none)
 export function SetupWizard({ run = "first", titleBar = false, windowActive = true, closeState, closeTooltip = false, windowTheme, lang = "en", step = "language", theme, size, preset, shell, cli, plugins = {}, review, finish = {}, installedThemes, hub }) {
   const i = SETUP_STEPS.indexOf(step);
@@ -529,8 +550,8 @@ export function SetupWizard({ run = "first", titleBar = false, windowActive = tr
       const ph = plugins.phase || "closed";
       const rows = (plugins.rows || HUB_PLUGINS).map((p) => ({ kind: "certified", ...p }));
       const selected = plugins.selected || [];
-      title = st("plugins_title", lang); sub = ph === "noHub" ? null : st("plugins_sub", lang);
-      body = <PluginsBody lang={lang} phase={ph} rows={rows} selected={selected} reason={plugins.reason} />;
+      title = st("plugins_title", lang); sub = ph === "noHub" || plugins.source === "release" ? null : st("plugins_sub", lang);
+      body = <PluginsBody lang={lang} phase={ph} rows={rows} selected={selected} reason={plugins.reason} source={plugins.source} getAll={plugins.getAll} />;
       pinned = pluginsPinned(ph, rows, selected, lang);
       busy = PLUGINS_BUSY.includes(ph);
       // Next is the primary until something is selected, so the step can always be passed without plugins.
