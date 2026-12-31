@@ -27,20 +27,20 @@ const S = (id, over) => ({ id, kind: "surface", state: "active", confidence: "co
 
 // small: base + one parent + two children
 const CHILD_SMALL = [
-  S("s_01HX4K", { nickname: "conductor", role: "conductor" }),
+  S("s_01HX4K", { nickname: "planner", role: "planner" }),
   S("s_01HX7Q", { parent: "s_01HX4K", nickname: "builder", role: "worker", workflows: ["build-and-deploy"] }),
   S("s_01HX9A", { parent: "s_01HX7Q", nickname: "test-runner", role: "tester", state: "idle", evidence: "hook_idle" }),
   S("s_01HXB2", { parent: "s_01HX7Q", nickname: "reviewer", role: "review", state: "needs_input", evidence: "hook_needs_input" }),
 ];
 const CHILD_SMALL_BASE = "s_01HX7Q";
 
-// large: depth 5, six siblings under the base's parent, two more conductors (one on a mirrored remote)
+// large: depth 5, six siblings under the base's parent, three project branches (one on a mirrored remote)
 const CHILD_LARGE = [
   S("s_d0", { nickname: "director", role: "director", workspace: "agents" }),
-  S("s_c1", { parent: "s_d0", nickname: "conductor-tasty", role: "conductor" }),
+  S("s_c1", { parent: "s_d0", nickname: "tasty-planner", role: "planner" }),
   S("s_c11", { parent: "s_c1", nickname: "lane-ui", role: "worker", state: "idle", evidence: "hook_idle" }),
   S("s_c12", { parent: "s_c1", nickname: "lane-ipc", role: "worker", state: "exited", confidence: "reported", evidence: "process_exit" }),
-  S("s_c2", { parent: "s_d0", nickname: "conductor-page", role: "conductor", workspace: "tasty-page", workflows: ["build-and-deploy", "docs-publish"] }),
+  S("s_c2", { parent: "s_d0", nickname: "page-planner", role: "planner", workspace: "tasty-page", workflows: ["build-and-deploy", "docs-publish"] }),
   S("s_w21", { parent: "s_c2", nickname: "copy-en", role: "worker", state: "idle", workspace: "tasty-page", evidence: "hook_idle" }),
   S("s_w22", { parent: "s_c2", nickname: "copy-ko", role: "worker", workspace: "tasty-page" }),
   S("s_w23", { parent: "s_c2", nickname: "designer", role: "designer", workspace: "tasty-page", workflows: ["index-refresh"] }),
@@ -50,7 +50,7 @@ const CHILD_LARGE = [
   S("s_r1", { parent: "s_w23", nickname: "codex-check", role: "crosscheck", workspace: "tasty-page", confidence: "heuristic", evidence: "recent_output" }),
   S("s_x1", { parent: "s_r1", nickname: "subagent", role: "worker", state: "idle", workspace: "tasty-page", evidence: "hook_idle" }),
   S("s_r2", { parent: "s_w23", nickname: "translator", role: "i18n", state: "stale", confidence: "heuristic", evidence: "output_and_hook_silent", workspace: "tasty-page" }),
-  S("s_c3", { parent: "s_d0", nickname: "conductor-android", role: "conductor", remote: true, workspace: "android-lab", profile: "lab-mac" }),
+  S("s_c3", { parent: "s_d0", nickname: "android-planner", role: "planner", remote: true, workspace: "android-lab", profile: "lab-mac" }),
   S("s_c31", { parent: "s_c3", nickname: "gradle", role: "worker", state: "idle", remote: true, workspace: "android-lab", profile: "lab-mac", evidence: "hook_idle" }),
 ];
 const CHILD_LARGE_BASE = "s_w23";
@@ -60,7 +60,7 @@ const CHILD_LARGE_BASE = "s_w23";
 const R = (id, over) => S(id, { remote: true, workspace: "lab-main", profile: "lab-linux", ...over });
 const CHILD_MIRROR = [
   { id: "s_m0", kind: "remote-ancestor", nickname: "orchestrator", workspace: "lab-ops", profile: "lab-linux" },
-  R("s_m1", { parent: "s_m0", nickname: "conductor", role: "conductor" }),
+  R("s_m1", { parent: "s_m0", nickname: "planner", role: "planner" }),
   R("s_m2", { parent: "s_m1", nickname: "worker-a", role: "worker" }),
   R("s_m3", { parent: "s_m1", nickname: "worker-b", role: "worker", state: "idle", evidence: "hook_idle" }),
   R("s_m4", { parent: "s_m2", nickname: "checker", role: "checker", state: "needs_input", evidence: "hook_needs_input" }),
@@ -68,7 +68,7 @@ const CHILD_MIRROR = [
 const CHILD_MIRROR_BASE = "s_m2";
 // across machines (user decision 4-7 to 4-9): A on this computer → B on a remote → C, one graph, ordinary lines
 const CHILD_CROSS = [
-  S("s_L1", { nickname: "conductor", role: "conductor", workspace: "tasty" }),
+  S("s_L1", { nickname: "planner", role: "planner", workspace: "tasty" }),
   R("s_R1", { parent: "s_L1", nickname: "linux-build", role: "worker", profile: "lab-build" }),
   R("s_R3", { parent: "s_R1", nickname: "linux-check", role: "checker", state: "needs_input", profile: "lab-build", evidence: "hook_needs_input" }),
   R("s_R2", { parent: "s_L1", nickname: "linux-test", role: "tester", state: "idle", profile: "lab-build", evidence: "hook_idle" }),
@@ -78,7 +78,7 @@ const CHILD_CROSS = [
 // query reached them through lab-build (via)
 const G = (id, over) => S(id, { remote: true, workspace: "train", profile: "gpu-box", via: ["lab-build"], ...over });
 const CHILD_CHAIN = [
-  S("s_A1", { nickname: "conductor", role: "conductor", workspace: "tasty" }),
+  S("s_A1", { nickname: "planner", role: "planner", workspace: "tasty" }),
   R("s_B1", { parent: "s_A1", nickname: "linux-build", role: "worker", profile: "lab-build", workspace: "ci" }),
   G("s_C1", { parent: "s_B1", nickname: "trainer", role: "worker", state: "idle", evidence: "hook_idle" }),
   G("s_D1", { parent: "s_C1", nickname: "eval", role: "checker", state: "needs_input", evidence: "hook_needs_input" }),
@@ -97,7 +97,7 @@ const CHILD_CHAIN_CUT = [
 // the read-only ancestor s_m0, reached only by asking lab-linux — cannot be followed now, so it is dropped
 // and folded into one gap node above the mirror's top, on a dashed line (the gap rule).
 const CHILD_MIRROR_LOST = [
-  GAP("g_m0", "disconnected", { host: "lab-linux", lastReached: "conductor · s_m1" }),
+  GAP("g_m0", "disconnected", { host: "lab-linux", lastReached: "planner · s_m1" }),
   ...CHILD_MIRROR.filter((n) => n.kind === "surface").map((n) => ({ ...n, state: "unknown", confidence: "unobserved", evidence: "remote_disconnected",
     ...(n.parent === "s_m0" ? { parent: "g_m0" } : {}) })),
 ];
@@ -113,7 +113,7 @@ const CHILD_GAP_SIDES = [
 const CHILD_GAP_CYCLE = [
   GAP("g_loop", "cycle", { host: "lab-linux", pointsBack: "worker-a · s_m2", lastReached: "orchestrator · s_m0" }),
   R("s_m0", { parent: "g_loop", nickname: "orchestrator", role: "director" }),
-  R("s_m1", { parent: "s_m0", nickname: "conductor", role: "conductor" }),
+  R("s_m1", { parent: "s_m0", nickname: "planner", role: "planner" }),
   R("s_m2", { parent: "s_m1", nickname: "worker-a", role: "worker" }),
 ];
 // graph hop, step 1 (2026-11-30): this computer runs linux-build, a child that a surface on another machine
@@ -128,7 +128,7 @@ const CHILD_GAP_CYCLE = [
 // no profile with that machine, so its host text is the Remote word. Nothing above it is drawn.
 const SUMMARY = (id, over) => ({ id, kind: "remote-ancestor", source: "summary", profile: "", received: "10:41:52 · 2m ago", ...over });
 const CHILD_HOP = [
-  SUMMARY("s_a7", { nickname: "conductor", role: "director", state: "active", workspace: "tasty" }),
+  SUMMARY("s_a7", { nickname: "planner", role: "director", state: "active", workspace: "tasty" }),
   S("s_b1", { parent: "s_a7", nickname: "linux-build", role: "worker", workspace: "ci" }),
   S("s_b2", { parent: "s_b1", nickname: "linux-test", role: "tester", state: "idle", evidence: "hook_idle", workspace: "ci" }),
   // a second child the same parent started here: both gather under one summary card (full tree)

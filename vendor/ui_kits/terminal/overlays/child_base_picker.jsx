@@ -58,16 +58,16 @@ const PICKER_WINDOWS = [
   { id: "w2", n: 3, current: true, categories: [
     { id: 0, reserved: true, workspaces: [
       { id: "ws-tasty", name: "tasty", status: "agent", panes: [
-        { tabs: [ONE("conductor", SURF("s_01HX4K", "conductor")), { title: "builder", surfaces: [SURF("s_01HX7Q", "builder"), SURF("s_01HX9A", "test-runner")] }] },
+        { tabs: [ONE("planner", SURF("s_01HX4K", "planner")), { title: "builder", surfaces: [SURF("s_01HX7Q", "builder"), SURF("s_01HX9A", "test-runner")] }] },
         { tabs: [ONE("reviewer", SURF("s_01HXB2", "reviewer")), ONE("zsh", SURF("s_01HXC0", "zsh"))] },
       ] },
       { id: "ws-page", name: "tasty-page", status: "agent", panes: [
-        { tabs: [ONE("conductor-page", SURF("s_c2", "conductor-page")), { title: "copy", surfaces: [SURF("s_w21", "copy-en"), SURF("s_w22", "copy-ko")] }, ONE("designer", SURF("s_w23", "designer"))] },
+        { tabs: [ONE("page-planner", SURF("s_c2", "page-planner")), { title: "copy", surfaces: [SURF("s_w21", "copy-en"), SURF("s_w22", "copy-ko")] }, ONE("designer", SURF("s_w23", "designer"))] },
       ] },
     ] },
     { id: 2, name: "Labs", workspaces: [
       { id: "ws-lab", name: "lab-main", status: "agent", host: "lab-linux", panes: [
-        { tabs: [ONE("conductor", SURF("s_m1", "conductor", { remote: true })), { title: "worker-a", surfaces: [SURF("s_m2", "worker-a", { remote: true }), SURF("s_m4", "checker", { remote: true })] }] },
+        { tabs: [ONE("planner", SURF("s_m1", "planner", { remote: true })), { title: "worker-a", surfaces: [SURF("s_m2", "worker-a", { remote: true }), SURF("s_m4", "checker", { remote: true })] }] },
       ] },
     ] },
   ] },
