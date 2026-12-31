@@ -4,6 +4,7 @@
  * starts. CONTRAST_CLI_STAND_IN picks what the browser does:
  * - finish: every call settles at once and a gallery page measures one row that passes, so the run finishes its measuring;
  * - finish-fail: as finish, but the one row is a mismatch, so the run finishes its measuring and fails;
+ * - never-settles: the page grows on every sample even after all islands and stages are ready;
  * - stall-close-throws: a new context never settles, so the run stalls, and closing the browser throws at once, inside
  *   the timeout path.
  * It answers only the calls a `--gallery-only --page <key>` run makes.
@@ -34,10 +35,7 @@ export const FAIL_ROW = { contract: "Stand-in", state: "rest", host: "base", par
 // The page answers each evaluate by the function it is given.
 function evaluate(fn) {
   if (fn.name === "measureGallery") return mode() === "finish-fail" ? { ...GALLERY, rows: [FAIL_ROW] } : GALLERY;
-  const source = String(fn);
-  if (source.includes("astro-island")) return false;
-  if (source.includes("measureRows")) return REST;
-  if (source.includes("querySelectorAll")) return 1;
+  if (String(fn).includes("measureRows")) return REST;
   return undefined;
 }
 
@@ -46,13 +44,20 @@ const NO_ELEMENTS = { documents: [{ nodes: { nodeType: [], nodeName: [], parentI
 
 function page() {
   let closed = false;
+  let samples = 0;
   return {
     on() {},
     isClosed: () => closed,
     goto: async () => null,
     waitForLoadState: async () => {},
-    waitForTimeout: async () => {},
-    evaluate: async (fn) => evaluate(fn),
+    waitForTimeout: () => new Promise((ok) => setImmediate(ok)),
+    evaluate: async (fn) => {
+      if (fn.name === "settleSample") {
+        const n = mode() === "never-settles" ? ++samples : 1;
+        return { pending: 0, elements: n, text: n, fonts: "loaded" };
+      }
+      return evaluate(fn);
+    },
     addScriptTag: async () => {},
     context: () => ({ newCDPSession: async () => ({ send: async () => NO_ELEMENTS, detach: async () => {} }) }),
     close: async () => { closed = true; },

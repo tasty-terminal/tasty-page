@@ -1,7 +1,7 @@
 /**
  * The site's own pages against site.places in tokens/ground-ink-rules.json (RULES.md section 15).
  * Every built page outside the gallery, in the given theme, wide and narrow, then pointer, press, contents, focus and search
- * passes.
+ * passes. A page that does not settle fails the check before it is measured.
  *
  * A row fails when its selector finds nothing on any page, when it measures no element, when an element is below its
  * grade, or when an element shows an ink no matching row names. Text no row names is still measured at 4.5, or 3 at
@@ -252,7 +252,7 @@ async function tocPass(env, origin, t, rules, theme) {
   if (tocRows(rules).length === 0) return;
   await withTab(env, `toc ${placeOf(TOC_PAGE)}`, async (tab) => {
     try {
-      await openPage(tab, origin, TOC_PAGE);
+      await openPage(tab, origin, TOC_PAGE, env.settleMs);
       await measureToc(tab, t, rules, theme, TOC_PAGE);
     } catch (e) {
       t.errors.push(`${TOC_PAGE}: ${String(e).slice(0, 200)}`);
@@ -261,14 +261,39 @@ async function tocPass(env, origin, t, rules, theme) {
   });
 }
 
-async function settle(tab) {
-  await tab.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
-  let last = -1;
-  for (let i = 0; i < 40; i += 1) {
-    await tab.waitForTimeout(150);
-    const size = await tab.evaluate(() => document.querySelectorAll("*").length);
-    if (size === last && !(await tab.evaluate(() => document.querySelector("astro-island[ssr]") !== null))) break;
-    last = size;
+// Each poll counts as progress for the watchdog, so settling needs its own deadline.
+export const SETTLE_LIMIT_MS = 120000;
+export const SETTLE_SAMPLES = 3;
+
+function settleSample({ root, pending }) {
+  const scope = root ? document.querySelector(root) : document;
+  return {
+    pending: document.querySelectorAll(pending).length,
+    elements: scope.querySelectorAll("*").length,
+    text: (root ? scope : document.body).textContent.length,
+    fonts: document.fonts.status,
+  };
+}
+
+// React can commit the same placeholder tree twice before Stage effects run. Count only
+// complete samples, polling font status too so a font load cannot hold the wait open.
+export async function settlePage(tab, { root, pending, intervalMs, limitMs = SETTLE_LIMIT_MS, now = () => performance.now() }) {
+  const deadline = now() + limitMs;
+  let last = null, consecutive = 0;
+  for (;;) {
+    const sample = await tab.evaluate(settleSample, { root, pending });
+    const remaining = deadline - now();
+    if (sample.pending !== 0 || sample.fonts !== "loaded") consecutive = 0;
+    else if (last && sample.elements === last.elements && sample.text === last.text) consecutive += 1;
+    else consecutive = 1;
+    if (remaining >= 0 && consecutive === SETTLE_SAMPLES) return null;
+    if (remaining <= 0) {
+      const reason = sample.pending ? `${sample.pending} pending islands or stages`
+        : sample.fonts !== "loaded" ? "fonts still loading" : "element or text count still changing";
+      return `did not settle in ${limitMs / 1000}s: ${reason}`;
+    }
+    last = sample;
+    await tab.waitForTimeout(Math.min(intervalMs, remaining));
   }
 }
 
@@ -280,10 +305,13 @@ export const CHECK_LOCALE = "en-US";
 
 // Opens page, waits for it to settle, then fails when the document it settled on has another path, so a page that sends
 // the browser elsewhere, at load or later, is never counted under its own name. Every pass opens its pages through here.
-async function openPage(tab, origin, page) {
+async function openPage(tab, origin, page, settleMs) {
   const asked = urlOf(origin, page);
   await tab.goto(asked, { waitUntil: "load", timeout: 120000 });
-  await settle(tab);
+  await tab.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
+  // Offscreen stages on other language paths stay pending without ?audit=1.
+  const unsettled = await settlePage(tab, { pending: "astro-island[ssr]", intervalMs: 150, limitMs: settleMs });
+  if (unsettled !== null) throw new Error(`${new URL(asked).pathname} ${unsettled}`);
   const got = new URL(tab.url()).pathname;
   if (got !== new URL(asked).pathname) throw new Error(`asked for ${new URL(asked).pathname}, the page went to ${got}`);
 }
@@ -359,7 +387,7 @@ async function restPass(env, origin, pages, t, rules, theme, viewport) {
       await withTab(env, `rest ${placeOf(page)}`, async (tab, where) => {
         tab.on("pageerror", (e) => t.errors.push(`${page}: ${String(e).slice(0, 200)}`));
         try {
-          await openPage(tab, origin, page);
+          await openPage(tab, origin, page, env.settleMs);
           if (SPECIMEN_PAGE.test(page)) {
             const found = await tab.locator("[data-gallery-page]").count();
             if (found !== 1) t.errors.push(`${page}: expected one [data-gallery-page], found ${found}`);
@@ -398,7 +426,7 @@ async function pointerPass(env, origin, t, rules, theme) {
         const page = t.altsFound[key];
         where.at = `pointer ${placeOf(page)} ${row.id} alt ${n + 1}`;
         if (at !== page) {
-          await openPage(tab, origin, page);
+          await openPage(tab, origin, page, env.settleMs);
           await injectFixtures(tab, page);
           await installPageLib(tab);
           at = page;
@@ -447,7 +475,7 @@ async function focusPass(env, origin, t, rules, theme, viewport) {
   if (!rules.rows.some((r) => r.state === "focus")) return;
   for (const page of FOCUS_PAGES[viewport]) {
     const opened = await withTab(env, `focus ${placeOf(page)}`, async (tab, where) => {
-      await openPage(tab, origin, page);
+      await openPage(tab, origin, page, env.settleMs);
       await installPageLib(tab);
       await walkFocus(tab, t, rules, theme, page, where, viewport);
       await tab.close();
@@ -463,7 +491,7 @@ async function drawerPass(env, origin, t, rules, theme) {
   const sidebarRows = restRows(rules).filter((r) => !held(r) && /\.nav-(section|list|desc)/.test(r.selector));
   for (const page of DRAWER_PAGES) {
     const opened = await withTab(env, `drawer ${placeOf(page)}`, async (tab, where) => {
-      await openPage(tab, origin, page);
+      await openPage(tab, origin, page, env.settleMs);
       await installPageLib(tab);
       await tab.click(".menu-btn");
       await tab.mouse.move(0, 0);
@@ -496,7 +524,7 @@ async function drawerPass(env, origin, t, rules, theme) {
 async function landingDrawerPass(env, origin, t, rules, theme) {
   for (const page of LANDING_PAGES) {
     const opened = await withTab(env, `landing drawer ${placeOf(page)}`, async (tab) => {
-      await openPage(tab, origin, page);
+      await openPage(tab, origin, page, env.settleMs);
       await installPageLib(tab);
       await tab.click(".window .tasty-sidebar-drawer-toggle button");
       await tab.mouse.move(0, 0);
@@ -514,7 +542,7 @@ async function landingDrawerPass(env, origin, t, rules, theme) {
 async function searchPass(env, origin, t, rules, theme) {
   const rows = rules.rows.filter((r) => r.selector.includes(".search__results"));
   await withTab(env, `search ${SEARCH_PAGE}`, async (tab, where) => {
-    await openPage(tab, origin, SEARCH_PAGE);
+    await openPage(tab, origin, SEARCH_PAGE, env.settleMs);
     await installPageLib(tab);
     const measure = async (list) => {
       await stylesSettled(tab);
@@ -548,7 +576,7 @@ async function langPass(env, origin, t, rules, theme) {
   const held = (r) => r.selector.includes(".lang-switch__menu") || r.selector.includes("[open]");
   const rows = rules.rows.filter(held);
   await withTab(env, `language list ${placeOf(LANGS[0].landing)}`, async (tab, where) => {
-    await openPage(tab, origin, LANGS[0].landing);
+    await openPage(tab, origin, LANGS[0].landing, env.settleMs);
     await installPageLib(tab);
     await tab.click(".lang-switch__toggle");
     await tab.mouse.move(0, 0);
@@ -575,7 +603,7 @@ async function langPass(env, origin, t, rules, theme) {
 
 // The watchdog, when given, sees every browser call (see contrast-watchdog.mjs). It returns null, measuring nothing more,
 // once the watchdog has expired.
-export async function runSite({ browser, origin, dist, rules, theme, report, watchdog = NO_WATCHDOG }) {
+export async function runSite({ browser, origin, dist, rules, theme, report, watchdog = NO_WATCHDOG, settleMs = SETTLE_LIMIT_MS }) {
   const pages = sitePages(dist);
   const t = emptySiteTally(rules);
   for (const vp of VIEWPORTS) {
@@ -593,7 +621,7 @@ export async function runSite({ browser, origin, dist, rules, theme, report, wat
     } finally {
       handle.end();
     }
-    const env = { context, watchdog, base };
+    const env = { context, watchdog, base, settleMs };
     if (vp.name === "narrow") {
       await drawerPass(env, origin, t, rules, theme);
       await landingDrawerPass(env, origin, t, rules, theme);

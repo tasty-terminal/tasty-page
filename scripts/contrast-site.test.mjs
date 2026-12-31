@@ -3,7 +3,49 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { galleryPages, orderFound, recordFound, sitePages } from "./contrast-site.mjs";
+import { galleryPages, orderFound, recordFound, settlePage, sitePages } from "./contrast-site.mjs";
+
+const ready = { pending: 0, elements: 10, text: 20, fonts: "loaded" };
+
+// The last sample repeats until the deadline. Only waiting advances the clock.
+async function settleWith(samples, limitMs = 2000) {
+  let elapsed = 0, reads = 0, waits = 0;
+  const tab = {
+    evaluate: async () => samples[reads++] ?? samples.at(-1),
+    waitForTimeout: async (ms) => { elapsed += ms; waits += 1; },
+  };
+  const result = await settlePage(tab, { pending: "astro-island[ssr]", intervalMs: 500, limitMs, now: () => elapsed });
+  return { result, reads, waits };
+}
+
+test("settlePage takes three equal samples with two waits", async () => {
+  assert.deepEqual(await settleWith([ready]), { result: null, reads: 3, waits: 2 });
+});
+
+test("settlePage starts counting again when only the text length changes", async () => {
+  const longer = { ...ready, text: 21 };
+  assert.deepEqual(await settleWith([ready, ready, longer], 3000), { result: null, reads: 5, waits: 4 });
+});
+
+test("settlePage times out when the element count keeps changing", async () => {
+  const samples = [1, 2, 3, 4, 5].map((elements) => ({ ...ready, elements }));
+  assert.equal((await settleWith(samples)).result, "did not settle in 2s: element or text count still changing");
+});
+
+test("settlePage reports the islands or stages still pending at the deadline", async () => {
+  assert.equal((await settleWith([{ ...ready, pending: 2 }])).result, "did not settle in 2s: 2 pending islands or stages");
+});
+
+test("settlePage reports fonts still loading at the deadline", async () => {
+  assert.equal((await settleWith([{ ...ready, fonts: "loading" }])).result, "did not settle in 2s: fonts still loading");
+});
+
+test("settlePage requires three fresh samples after pending islands, stages or fonts", async () => {
+  for (const incomplete of [{ pending: 1 }, { fonts: "loading" }]) {
+    const samples = [ready, ready, { ...ready, ...incomplete }, ready];
+    assert.deepEqual(await settleWith(samples, 3000), { result: null, reads: 6, waits: 5 });
+  }
+});
 
 const pages = ["", "guide/", "guide/agents/claude-codex/", "guide/agents/cli/"];
 const rank = new Map(pages.map((p, i) => [p, i]));

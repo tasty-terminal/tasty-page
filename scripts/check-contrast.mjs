@@ -21,6 +21,8 @@
  * CLOSE_GRACE_MS and, at the same time, for the --json report as below, then up to FLUSH_GRACE_MS for stderr, and exits 3,
  * also when the close or the report fails or runs late. It cannot stop a run held by synchronous work in this process
  * (contrast-watchdog.mjs), the report's JSON.stringify included.
+ * Each page has up to SETTLE_LIMIT_MS, capped at the stall limit, to settle before measurement. A page that
+ * takes longer is skipped and reported as a page error in the gallery and the site's rest and contents passes.
  * Report: --json is written by a child process (contrast-report.mjs) within CLOSE_GRACE_MS, and a writer killed past
  * that is waited for up to REAP_GRACE_MS more. A finished run writes it after the time limit has stopped. If the write
  * fails it exits 1, if it runs late 3, each after one stderr line and up to FLUSH_GRACE_MS for stderr, and without the
@@ -45,7 +47,7 @@ import { paintsNote, reportExit, timeoutWriteNote, writeReport } from "./contras
 import { measureGallery } from "./contrast-gallery.mjs";
 import { launchBrowser } from "./lib/browser-launch.mjs";
 import { installPageLib, installPaint, missingCellRows, stylesSettled } from "./contrast-page.mjs";
-import { CHECK_LOCALE, SPECIMEN_ROUTES, emptySiteTally, galleryPages, measureRest, reportChrome, runSite, sitePages, siteRules } from "./contrast-site.mjs";
+import { CHECK_LOCALE, SETTLE_LIMIT_MS, SPECIMEN_ROUTES, emptySiteTally, galleryPages, measureRest, reportChrome, runSite, settlePage, sitePages, siteRules } from "./contrast-site.mjs";
 import { closingTab, createWatchdog, tracked } from "./contrast-watchdog.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,6 +63,7 @@ const EXPECTED_PAGES = 15;
 // 2s to reap the writer and 2s to flush come to about 1159s. That is a subtotal: npm ci, the build, the Chromium install
 // and the steps after this one share the remaining 41s with any overrun of those estimates. The stall limit
 // is above the longest single wait with a limit of its own, 180s (launch, gallery goto and networkidle).
+// The 120s limit for a page to settle is shorter still.
 const TOTAL_S = 900;
 const STALL_S = 300;
 // How long writing the report may take, and past the time limit closing the browser too, then how long stderr may take.
@@ -153,6 +156,7 @@ async function run() {
   }
   const totalS = seconds("CONTRAST_TIMEOUT_S", TOTAL_S);
   const stallS = seconds("CONTRAST_STALL_S", STALL_S);
+  const settleMs = Math.min(SETTLE_LIMIT_MS, stallS * 1000);
   if (stallS >= totalS) fail(`The stall limit (${stallS}s) must be below the total limit (${totalS}s).`);
   // The built pages are listed, and a wrong page key refused, before the time limit starts: no exit here can meet a timeout.
   const { siteOnly, galleryOnly } = opts;
@@ -188,7 +192,7 @@ async function run() {
     current = theme;
     const chrome = emptySiteTally(rules);
     if (!galleryOnly) {
-      const ok = await runSite({ browser, origin, dist, rules, theme, report, watchdog });
+      const ok = await runSite({ browser, origin, dist, rules, theme, report, watchdog, settleMs });
       if (ok === null) return;
       if (!ok) failed = true;
     }
@@ -219,18 +223,14 @@ async function run() {
           tab.on("pageerror", (e) => t.errors.push(`${page.key}: ${String(e).slice(0, 200)}`));
           await tab.goto(`${origin}/${page.path}?audit=1`, { waitUntil: "load", timeout: 180000 });
           await tab.waitForLoadState("networkidle", { timeout: 180000 }).catch(() => {});
-          // Hydration, then stages and fetched tables. Measure once the page stops growing.
-          let last = -1;
-          for (let i = 0; i < 40; i += 1) {
-            await tab.waitForTimeout(500);
-            // React can commit the same placeholder tree twice before Stage effects run.
-            const { size, pending } = await tab.evaluate(() => ({
-              size: document.querySelectorAll("[data-gallery-page] *").length,
-              pending: document.querySelectorAll("astro-island[ssr], [data-gallery-page] [data-stage-pending]").length,
-            }));
-            if (!pending && size === last) break;
-            if (pending && i === 39) throw new Error(page.key + ": " + pending + " pending islands or stages");
-            last = pending ? -1 : size;
+          const unsettled = await settlePage(tab, {
+            root: "[data-gallery-page]",
+            pending: "astro-island[ssr], [data-gallery-page] [data-stage-pending]",
+            intervalMs: 500, limitMs: settleMs,
+          });
+          if (unsettled !== null) {
+            t.errors.push(`${page.key}: ${unsettled}`);
+            return;
           }
           await stylesSettled(tab);
           await installPageLib(tab);

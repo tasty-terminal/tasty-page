@@ -452,6 +452,23 @@ test("a finished run with a failed row writes its report, prints FAILED and exit
   for (const theme of ["mocha", "latte"]) assert.deepEqual(report.themes[theme].mismatch, [{ ...FAIL_ROW, page: "icons" }], theme);
 });
 
+test("a gallery page that never settles is a page error, is not measured, and the run exits 1", async () => {
+  const run = await runCase("unsettled", [...PAGE, "--json", "out.json"], { standIn: "never-settles" });
+  assert.equal(run.code, 1, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stderr, /TIMED OUT/);
+  const lines = run.stdout.split("\n");
+  assert.ok(lines.includes("check-contrast: FAILED"), run.stdout);
+  const error = "icons: did not settle in 1s: element or text count still changing";
+  assert.ok(lines.includes(`  page error ${error}`), run.stdout);
+  const report = JSON.parse(run.report);
+  for (const theme of ["mocha", "latte"]) {
+    assert.ok(lines.some((l) => l.startsWith(`${theme}: cells 0, rows 0 `) && l.endsWith("page errors 1")), run.stdout);
+    assert.deepEqual(report.themes[theme].errors, [error], theme);
+    assert.deepEqual(report.themes[theme].passes, {}, theme);
+    assert.deepEqual(report.themes[theme].chromePasses, {}, theme);
+  }
+});
+
 test("a finished run whose report cannot be written says why, prints no verdict and exits 1", async () => {
   const run = await runCase("done-missdir", [...PAGE, "--json", "missing/out.json"], { standIn: "finish" });
   assert.equal(run.code, 1, run.stderr);
