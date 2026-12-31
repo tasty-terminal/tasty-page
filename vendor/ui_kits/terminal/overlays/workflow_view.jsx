@@ -19,8 +19,7 @@ import { bc } from "./budget_copy.js";
 // Two surfaces, ONE canvas: a full-tab graph surface (WorkflowSurface) and a
 // workspace-scoped popup that drills list → detail (WorkflowWindow).
 //
-// READ-ONLY OBSERVATION, not a node editor: no ports/sockets, no drag-to-move,
-// no connect affordance. Interaction is pan / zoom / select / switch workflow only.
+// The graph layout is read only. A task drawer can accept an answer to a local question.
 //
 // Resolved open decisions (§6 of the request):
 //   1 direction  top-down default, with a direction toggle in the canvas chrome
@@ -98,12 +97,15 @@ const WORKFLOW_PHASE = {
   postprocessing: { label: "Postprocess", glyph: "\u25D1", tone: "running", showRun: true },
   retry_wait:     { label: "Retry wait",  glyph: "\u25D1", tone: "running", showRun: true },
 };
+function waitFinished(wait) {
+  return wait.state === "answered" || ["sent", "rejected:already_answered", "rejected:wait_closed"].includes(wait.answer?.state);
+}
 // 2026-12-10 (run jobs, input waits): a running task with an open input wait (node.wait, any source, not yet answered)
 // takes the awaiting_input look as a provider wait does. An open wait whose deadline passed keeps the look and swaps the
 // label. An answered declared wait (state "answered") is plain running again: nobody has to act.
 function phaseOf(node) {
   if (node.status !== "running") return null;
-  if (node.wait && node.wait.state !== "answered") return node.wait.deadline_passed ? "deadline_passed" : "awaiting_input";
+  if (node.wait && !waitFinished(node.wait)) return node.wait.deadline_passed ? "deadline_passed" : "awaiting_input";
   return node.phase || null;
 }
 // 2026-12-10 (resource budget) — a Ready task the budget gate deferred (node.budget = { reasons, held_for? }). It is
@@ -140,6 +142,7 @@ function waitWhy(node, lang = "en") {
   const w = node.wait;
   if (!w) return `Waiting for a person in the ${node.provider || "agent"} session${node.since ? ` \u00b7 ${node.since}` : ""}`;
   if (w.deadline_passed) return wr("workflow.why.deadline_passed", lang, w.deadline);
+  if (w.owner?.kind === "agent" && !w.handoff) return wr("workflow.input.owner_agent", lang, w.owner.role, w.since);
   if (w.source === "node") return wr("workflow.why.input_node", lang, w.since);
   if (w.source === "declared" && node.kind === "agent") return wr("workflow.why.input_declared_agent", lang, node.provider || "Claude", w.since);
   if (w.source === "declared") return wr("workflow.why.input_declared_run", lang, w.since);
@@ -325,7 +328,7 @@ const WORKFLOW_RUN = {
       reason: "run result lost: pid 5120 ended after a host restart and its exit status could not be collected" },
     { id: "r_check", job: "review", name: "approve:release", kind: "human_input", status: "running", dur: "3m 10s", started: "10:40:57",
       cmd: "human_input", deps: [["build", "from_job"]],
-      wait: { source: "node", since: "3m 10s", deadline: "11:44:00", left: "59m",
+      wait: { source: "node", owner: { kind: "user" }, since: "3m 10s", deadline: "11:44:00", left: "59m",
         prompt: "Release 1.8.0 is built and signed. Ship it to the stable channel?\nThe changelog and the artifact list are in the build job's result.",
         choices: [{ key: "ship", label: "Ship to stable" }, { key: "hold", label: "Hold for another day" }],
         answer_command: "tasty agent task-answer --workspace 3 --task r_check --wait w_7f3a --choice <key>" } },
@@ -384,9 +387,39 @@ const WORKFLOW_DENSE = (() => {
     nodes, runner: { running: true, crashed: false, ready: 6, active: 4 } };
 })();
 
+// The four checks run independently. The list and the drawer read the same tasks.
+const WORKFLOW_CHECKS = {
+  id: "preflight", name: "release-preflight", workspace: "tasty", kind: "keyed", updated: "8s ago",
+  runner: { running: true, crashed: false, ready: 0, active: 4 },
+  nodes: [
+    { id: "hotfix", name: "approve:hotfix", kind: "human_input", status: "running", dur: "1h 2m",
+      wait: { source: "node", owner: { kind: "user" }, since: "1h 2m", deadline: "10:30:00", deadline_passed: true,
+        prompt: "Apply the hotfix to the 1.7 branch?", choices: [{ key: "apply", label: "Apply" }, { key: "skip", label: "Skip" }] } },
+    { id: "canary", name: "deploy:canary", kind: "run", status: "running", dur: "12m", cmd: "./deploy.sh canary",
+      wait: { source: "declared", owner: { kind: "user" }, since: "11m", deadline: "10:58:00", left: "14m",
+        handoff: { reason: "handed_over", role: "review", note: "Only the release manager can approve this change." },
+        prompt: "Which region should receive the canary first?",
+        answer_command: "tasty agent task-answer --id tr-canary --wait-id 1.1 --text <answer>" } },
+    { id: "schema", name: "check:schema", kind: "human_input", status: "running", dur: "6m",
+      wait: { source: "node", owner: { kind: "agent", role: "review", provider: "Claude", surface: 7 }, since: "6m",
+        prompt: "Run both migrations in a single transaction?", deadline: "11:04:00", left: "20m",
+        choices: [{ key: "one", label: "One transaction" }, { key: "separate", label: "Apply separately" }] } },
+    { id: "review", name: "agent:review", kind: "agent", status: "running", phase: "awaiting_input", cmd: "codex: review release notes",
+      provider: "Codex", surface: 9, since: "2m 4s", dur: "2m 4s" },
+  ],
+};
+
+// agent.task_questions returns the oldest first. A provider supplies no prompt.
+const question = (workflow, id) => ({ workflow, node: workflow.nodes.find((n) => n.id === id) });
+const WORKFLOW_QUESTIONS = [
+  question(WORKFLOW_CHECKS, "hotfix"), question(WORKFLOW_CHECKS, "canary"), question(WORKFLOW_CHECKS, "schema"),
+  question(WORKFLOW_RUN, "r_check"), question(WORKFLOW_CHECKS, "review"),
+];
+
 const WORKFLOW_LIST = [
   { workflow: WORKFLOW_BUILD, done: 4, total: 12, rollup: "failed" },
-  { workflow: WORKFLOW_INDEX, done: 2, total: 5, rollup: "running", skipped: 2, notSelected: 2, awaiting: 1 },
+  { workflow: WORKFLOW_INDEX, done: 2, total: 5, rollup: "running", skipped: 2, notSelected: 2 },
+  { workflow: WORKFLOW_CHECKS, done: 0, total: 4, rollup: "running", awaiting: 4 },
   { workflow: WORKFLOW_DENSE, done: 26, total: 55, rollup: "running" },
   { workflow: WORKFLOW_CYCLE, done: 1, total: 4, rollup: "unknown" },
   { workflow: { id: "nightly-bench", name: "nightly-bench", workspace: "tasty-bench", kind: "keyed", updated: "1h ago", nodes: WORKFLOW_INDEX.nodes, runner: { running: false, crashed: false, ready: 0, active: 0 } }, done: 8, total: 8, rollup: "succeeded" },
@@ -898,5 +931,5 @@ function WorkflowEmpty({ variant = "surface", query = "", copy: own, loading = f
 }
 
 export { BUDGET_WHY, budgetReasons, budgetWaiting };
-export { WORKFLOW_JOB_STATUS, WORKFLOW_JOB_STATUS_ORDER, JOB_DEAD, jobLook, jobTitle, runLayout, withJobs, JobFrame, WORKFLOW_RUN, phaseOf, waitWhy, JOB_PAD, JOB_HEAD, WORKFLOW_RUN_CLOSED };
+export { WORKFLOW_QUESTIONS, WORKFLOW_JOB_STATUS, WORKFLOW_JOB_STATUS_ORDER, JOB_DEAD, jobLook, jobTitle, runLayout, withJobs, JobFrame, WORKFLOW_RUN, phaseOf, waitWhy, waitFinished, JOB_PAD, JOB_HEAD, WORKFLOW_RUN_CLOSED };
 export { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, WORKFLOW_PHASE, workflowRollup, nodeLook, nodeTitle, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sBg, sBlock, sLabel, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_PARTIAL, WORKFLOW_CANCELLED, WORKFLOW_LIST, ERR_TAIL, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H };

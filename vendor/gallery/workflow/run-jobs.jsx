@@ -1,5 +1,6 @@
 import React from "react";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
+import { mirrorPseudoStates } from "../parts/state-grid.jsx";
 import { WORKFLOW_RUN, WORKFLOW_RUN_CLOSED, NODE_W, NODE_H, JOB_PAD, JOB_HEAD, WORKFLOW_LIST, WORKFLOW_REL, WORKFLOW_JOB_STATUS_ORDER, WorkflowNode, JobFrame, jobTitle, nodeTitle, elbow, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, InputWaitBlock, JobDetailBody } from "../../ui_kits/terminal/workflow.js";
 import { WORKFLOW_RUN_COPY } from "../../ui_kits/terminal/overlays/workflow_run_copy.js";
 import { Frame } from "./graph-shared.jsx";
@@ -7,8 +8,8 @@ import { Frame } from "./graph-shared.jsx";
 // Tasty Gallery — Surfaces · Workflows › Runs and jobs, input waits (2026-12-10).
 // A workflow of kind run holds jobs: each job is one task graph, opened when the jobs it needs meet its start condition.
 // The graph boxes each job in a frame with a header band; needs run frame to frame, from_job runs from a frame to the
-// task that reads the job's result. Input waits now come from three sources; the drawer shows what is asked and the one
-// command that answers it (no answer field on this screen). Parts: workflow_view.jsx (JobFrame, runLayout, looks),
+// task that reads the job's result. The drawer accepts local replies to node and declared waits.
+// Provider prompts stay in the session. Parts: workflow_view.jsx (JobFrame, runLayout, looks),
 // workflow_surfaces.jsx (edges, drawer bodies), workflow_run_copy.js (copy).
 
 const cap = { fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-micro)", color: "var(--tasty-text-muted)" };
@@ -101,6 +102,12 @@ const W_PASSED = mk({ id: "h_passed", kind: "human_input", name: "approve:hotfix
   wait: { source: "node", since: "1h 2m", deadline: "10:30:00", deadline_passed: true,
     prompt: "Apply the hotfix to the 1.7 branch?", choices: [{ key: "apply", label: "Apply" }, { key: "skip", label: "Skip" }],
     answer_command: "tasty agent task-answer --workspace 3 --task h_passed --wait w_0d44 --choice <key>" } });
+const REVIEW = { kind: "agent", role: "review", provider: "Claude", surface: 7 };
+const withWait = (node, change) => ({ ...node, wait: { ...node.wait, ...change } });
+const W_EXPIRED_ROLE = { ...withWait(W_PASSED, { owner: REVIEW }), id: "expired_role" };
+const READY = { state: "ready", choice: "hold", comment: "Wait for the smoke tests." };
+const TEXT = { state: "ready", text: "Deploy after the backup finishes." };
+const RECORDED = { state: "rejected:already_answered", by: { kind: "agent", id: "claude_s7" }, choice: "ship", comment: "All tests passed." };
 const W_TIMEOUT = mk({ id: "h_timeout", kind: "human_input", name: "approve:hotfix", status: "failed", dur: "1h", exit: null, cmd: "human_input", waitClosed: "input_timeout",
   err: "code: input_timeout" });
 const W_CANCELLED = mk({ id: "h_cancel", kind: "human_input", name: "approve:rollout", status: "cancelled", dur: "4m", cmd: "human_input", waitClosed: "cancelled" });
@@ -128,7 +135,7 @@ const keysOf = (prefix) => Object.keys(WORKFLOW_RUN_COPY).filter((k) => prefix.s
 // A drawer-shaped box (288, the drawer ground) holding one body part in a language.
 const DrawerBox = ({ lang, label, children }) => (
   <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
-    <span style={cap}>{label}</span>
+    {label && <span style={cap}>{label}</span>}
     <div lang={lang} style={{ width: "var(--tasty-graph-drawer-width)", boxSizing: "border-box", padding: "var(--tasty-workflow-detail-padding)",
       display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)", background: "var(--tasty-workflow-detail-bg)",
       border: "var(--tasty-border-width) solid var(--tasty-workflow-detail-border)", borderRadius: "var(--tasty-radius)" }}>{children}</div>
@@ -248,11 +255,35 @@ export function RunJobsSection() {
   );
 }
 
+function ChoiceStateView({ state }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    // WaitChoices installs its stylesheet on first render.
+    mirrorPseudoStates();
+    ref.current?.querySelector('.tasty-wait-choice[aria-checked="false"]')?.setAttribute("data-force", state);
+  }, [state]);
+  return (
+    <View name={`input-wait-choice-${state}`} label={`Choices · ${state}`}>
+      <div ref={ref} inert="">
+        <DrawerBox><InputWaitBlock node={W_NODE} answer={{ state: "idle" }} /></DrawerBox>
+      </div>
+    </View>
+  );
+}
+
+function answerView(name, label, node, answer) {
+  return (
+    <View key={name} name={`input-wait-${name}`} label={label}>
+      <DrawerBox><InputWaitBlock node={node} answer={answer} /></DrawerBox>
+    </View>
+  );
+}
+
 export function InputWaitSection() {
   return (
     <Section id="input" title="Input waits · three sources">
       <Spec id="input-wait-three-sources" title="Waiting for an answer — node, declared agent, declared run, provider"
-        when={<>A task can wait for a person in four ways. <b>node</b>: a <b>human input</b> task (kind <code>human_input</code>, the keyboard glyph, no process, no session). <b>declared</b>: an agent task's session or a run task's command declares a wait. <b>provider</b>: the agent session's own prompt, as before, answered in the session. The card is the <b>NEEDS INPUT</b> card for all of them. This screen has <b>no answer field</b>: the drawer shows the needs-input notice (who asked, how long ago), the <b>Question</b> (prose, kept whole, scrolls past 160), the <b>Choices</b> (key and label) when there are any, the <b>Deadline</b> with the time left when there is one, and <b>Answer with</b>: the one-line command, whole, wrapped anywhere, never cut, with a copy button. A declared agent wait keeps <b>Open session</b>: the session is there to look at. A provider wait keeps its notice and has no command. An agent wait answered before its turn ended is plain running again, with one line saying the session reads the answer at its next turn.</>}>
+        when={<>A <b>human input</b> task asks a question directly. An agent session or a running command can also declare a wait. For local questions assigned to you, the drawer offers a form and a copyable command. A <b>provider</b> prompt opens in the session. All three sources share the <b>NEEDS INPUT</b> card.</>}>
         <Stage style={{ padding: 0, display: "block" }}>
           <Panels h={620}>
             {panel(one(W_NODE), "r_check")}
@@ -263,14 +294,87 @@ export function InputWaitSection() {
           </Panels>
         </Stage>
         <Meta
-          specs={[["notice", "awaiting box (the existing notice's wash and edge) · text-primary caption · node: Waiting for your answer · declared agent: The {provider} session requested an answer · declared run: The command requested an answer · + the time waited"], ["Open session", "declared agent only (and provider, as before) · secondary sm"], ["Question", "caption · prose box on the log bed, pre-wrap, max 160, scrolls"], ["Choices", "caption · key mono text-primary · label text-secondary · only when present"], ["Deadline", "row · {time} · {left} left · only when the wait has one"], ["Answer with", "caption + copy IconButton (Copy answer command) · mono box on the log bed, break-all, never truncated · the string as received (the command's form is the CLI's)"], ["human input", "kind tag Human input · keyboard glyph · no Command or Output block"], ["answered", "declared agent only · plain running card · one secondary line, no box"]]}
+          specs={[["notice", "awaiting box (the existing notice's wash and edge) · text-primary caption · node: Waiting for your answer · declared agent: The {provider} session requested an answer · declared run: The command requested an answer · + the time waited"], ["Open session", "declared agent, assigned role or provider · secondary sm"], ["Question", "caption · prose box on the log bed, pre-wrap, max 160, scrolls"], ["Choices", "Radio rows for a local reply. Read-only rows show the key and label."], ["Reply", "Select or type, then send. Provider prompts offer only Open session."], ["Deadline", "row · {time} · {left} left · only when the wait has one"], ["Answer with", "caption + copy IconButton (Copy answer command) · mono box on the log bed, break-all, never truncated · the string as received (the command's form is the CLI's)"], ["human input", "kind tag Human input · keyboard glyph · no Command or Output block"], ["answered", "declared agent only · plain running card · one secondary line, no box"]]}
           tokens={[{ tok: "--tasty-workflow-phase-awaiting-bg", use: "notice wash", color: "var(--tasty-workflow-phase-awaiting-bg)" }, { tok: "--tasty-workflow-detail-log-bg", use: "question and command bed", color: "var(--tasty-workflow-detail-log-bg)" }, { tok: "--tasty-workflow-detail-log-max-height", use: "160 question" }]} />
         <Note>The sample commands are placeholders: the app shows the one line it receives, and where a choice key goes in it is the command's own form.</Note>
         <CopyTable keys={["workflow.kind.human_input", "workflow.input.notice_node", "workflow.input.notice_declared_agent", "workflow.input.notice_declared_run", "workflow.input.prompt", "workflow.input.choices", "workflow.input.deadline", "workflow.input.time_left", "workflow.input.answer_with", "workflow.input.copy_command", "workflow.input.answered_note"]} />
       </Spec>
 
+      <Spec id="input-wait-answer-form" title="Answer a question on this computer"
+        when={<>Each wait accepts one answer. Choose a row, optionally add a comment, then press <b>Send</b>. With no choices, enter a single line of text. Enter in the field also sends the answer.</>}>
+        <Stage style={{ ...row, padding: "var(--tasty-space-lg)" }}>
+          <DrawerBox label="Choose and send"><InputWaitBlock node={W_NODE} /></DrawerBox>
+          <DrawerBox label="Write and send"><InputWaitBlock node={W_RUN} /></DrawerBox>
+          <DrawerBox label="Remote workflow · read only"><InputWaitBlock node={withWait(W_NODE, { remote: true })} /></DrawerBox>
+        </Stage>
+        <Views>
+          {answerView("choice-idle", "Choices · idle", W_NODE, { state: "idle" })}
+          <ChoiceStateView state="hover" />
+          <ChoiceStateView state="focus" />
+          {answerView("choice-ready", "Choices · ready with a comment", W_NODE, READY)}
+          {answerView("text-idle", "Text · idle", W_RUN, { state: "idle" })}
+          {answerView("text-ready", "Text · ready", W_RUN, TEXT)}
+          {answerView("sending", "Sending · after the busy delay", W_NODE, { ...READY, state: "sending" })}
+        </Views>
+        <Meta specs={[
+          ["Choices", "One radio group. Arrow keys move and select. The selected row has an active fill, a left edge and a check."],
+          ["Choice states", "Hover uses an overlay-hover fill and text-primary ink. Keyboard focus adds a border-focus ring."],
+          ["Input", "Single line. A comment alone or blank text leaves Send disabled."],
+          ["Send", "Primary small button. While sending, disable the form and replace Send with PendingIndicator after 200ms."],
+          ["Answer with", "Keep the command below the form. Remote workflows show the command and read-only choices."],
+        ]} />
+        <CopyTable keys={["workflow.input.answer", "workflow.input.comment", "workflow.input.comment_placeholder", "workflow.input.answer_placeholder", "workflow.input.send", "workflow.input.sending"]} />
+      </Spec>
+
+      <Spec id="input-wait-answer-result" title="Sent and rejected answers"
+        when={<>A successful reply shows the submitted answer. If someone else answered first, show the respondent and the answer the app recorded. A closed wait gives the reason. A format error keeps the draft for correction.</>}>
+        <Views>
+          {answerView("sent-node", "Sent · human input", W_NODE, { ...READY, state: "sent" })}
+          {answerView("sent-agent", "Sent · declared by an agent", W_AGENT, { state: "sent", choice: "one" })}
+          {answerView("already-answered", "Already answered · recorded choice", W_NODE, RECORDED)}
+          {answerView("wait-closed", "Wait closed · attempt ended", W_RUN, { state: "rejected:wait_closed", closed: "attempt_ended" })}
+          {answerView("invalid-choice", "Invalid choice", W_NODE, { ...READY, state: "rejected:invalid_answer" })}
+          {answerView("invalid-text", "Invalid text", W_RUN, { ...TEXT, state: "rejected:invalid_answer" })}
+        </Views>
+        <Meta specs={[
+          ["sent", "Show the key and label with any comment, or the submitted text. A declared agent reads the answer on its next turn."],
+          ["already_answered", "Info notice and recorded answer. Hide the form and command."],
+          ["wait_closed", "Warning notice with the closure reason. Hide the form and command."],
+          ["invalid_answer", "Danger text below the group or invalid field. Editing clears the error and enables Send for a complete answer."],
+        ]} />
+        <CopyTable keys={["workflow.input.sent", "workflow.input.sent_by_you", "workflow.input.recorded_answer", "workflow.input.answered_note", "workflow.input.closed.attempt_ended", ...keysOf(["workflow.input.rejected."])]} />
+      </Spec>
+
+      <Spec id="input-wait-owner" title="Who answers the question"
+        when={<>An assigned role can answer in its session. When the question passes to you, the drawer explains why and makes the answer form available.</>}>
+        <Views>
+          {answerView("user", "User", W_NODE)}
+          {answerView("agent", "Agent role · read only", withWait(W_NODE, { owner: REVIEW }))}
+          {["timeout", "no_session", "handed_over"].map((reason) => answerView(reason, `Handoff · ${reason}`, withWait(W_NODE, {
+            handoff: { reason, role: REVIEW.role, note: reason === "handed_over" ? "I need your approval for a stable release." : undefined },
+          })))}
+        </Views>
+        <Meta specs={[
+          ["user", "Local answer form and copyable command."],
+          ["agent", "Keep the question, choices and deadline read only. Open session targets the role assigned to answer."],
+          ["handoff", "A timeout or unavailable session explains the transfer. A deliberate handoff includes the agent’s own words."],
+        ]} />
+        <CopyTable keys={["workflow.input.owner_agent", "workflow.input.owner_agent_session", "workflow.input.handoff_caption", ...keysOf(["task_question_notice."])]} />
+      </Spec>
+
+      <Spec id="input-wait-answer-in-session" title="Answer in the session"
+        when={<>A provider asks on its own screen. Open that session to read the question and reply.</>}>
+        <Views>
+          <View name="provider-session" label="Provider · session only">
+            <Panels h={420}>{panel(one(W_PROVIDER), W_PROVIDER.id)}</Panels>
+          </View>
+        </Views>
+        <Meta specs={[["provider", "Show the provider and elapsed time. Open session is the only answer action. No form or command."]]} />
+        <CopyTable keys={["workflow.detail.awaiting_notice", "workflow.input.answer_in_session", "workflow.detail.open_session"]} />
+      </Spec>
+
       <Spec id="input-wait-deadline-and-closed" title="Deadline passed, and a wait that closed"
-        when={<>A wait whose <b>deadline passed</b> while nothing closed it (the runner is stopped) keeps the needs-input card with the label <b>DEADLINE PASSED</b>; its notice says when the deadline passed and that an answer is no longer taken, and the answer command goes, as an answer would be refused. A wait that <b>closed</b> leaves the task <b>failed</b> (no answer before the deadline, <code>input_timeout</code>; Tasty restarted during the wait and the session is gone, <code>host_restart</code>) or <b>cancelled</b>; the drawer says why under <b>Why the wait closed</b>, and the tooltip carries the same reason.</>}>
+        when={<>A wait whose <b>deadline passed</b> while nothing closed it (the runner is stopped) keeps the needs-input card with the label <b>DEADLINE PASSED</b>; its notice says when the deadline passed and that an answer is no longer taken, and the drawer hides the form and answer command. A wait that <b>closed</b> leaves the task <b>failed</b> (no answer before the deadline, <code>input_timeout</code>; Tasty restarted during the wait and the session is gone, <code>host_restart</code>) or <b>cancelled</b>; the drawer says why under <b>Why the wait closed</b>, and the tooltip carries the same reason.</>}>
         <Stage variant="grid" style={{ ...row, padding: "var(--tasty-space-lg)" }}>
           <TipCase node={W_PASSED} caption="open · deadline passed" />
           <TipCase node={W_TIMEOUT} caption="failed · input_timeout" />
@@ -278,9 +382,9 @@ export function InputWaitSection() {
           <TipCase node={W_RESTART} caption="failed · host_restart" />
         </Stage>
         <Stage style={{ padding: 0, display: "block" }}>
-          <Panels h={460}>{panel(one(W_PASSED), "h_passed")}{panel(one(W_TIMEOUT), "h_timeout")}{panel(one(W_CANCELLED), "h_cancel")}{panel(one(W_RESTART), "a_restart")}</Panels>
+          <Panels h={460}>{panel(one(W_PASSED), "h_passed")}{panel(one(W_EXPIRED_ROLE), W_EXPIRED_ROLE.id)}{panel(one(W_TIMEOUT), "h_timeout")}{panel(one(W_CANCELLED), "h_cancel")}{panel(one(W_RESTART), "a_restart")}</Panels>
         </Stage>
-        <Meta specs={[["deadline passed", "needs-input card · ! · DEADLINE PASSED (workflow.phase.deadline_passed) · notice names the time · no command, no Open session"], ["closed", "failed or cancelled card, unchanged · caption Why the wait closed + the reason · tooltip Why: {reason}"], ["reasons", "input_timeout · cancelled · host_restart (workflow.input.closed.*)"]]} />
+        <Meta specs={[["deadline passed", "needs-input card · ! · DEADLINE PASSED (workflow.phase.deadline_passed) · notice names the time · no form, command or session action"], ["closed", "failed or cancelled card, unchanged · caption Why the wait closed + the reason · tooltip Why: {reason}"], ["reasons", "input_timeout · cancelled · attempt_ended · host_restart (workflow.input.closed.*)"]]} />
         <CopyTable keys={["workflow.input.deadline_passed_notice", "workflow.phase.deadline_passed", "workflow.tooltip.deadline_passed", "workflow.detail.wait_closed", ...keysOf(["workflow.input.closed."])]} />
       </Spec>
 
@@ -297,7 +401,7 @@ export function InputWaitSection() {
       </Spec>
 
       <Spec id="input-wait-and-jobs-narrow" title="Narrow — the drawer over the canvas, the header in two rows"
-        when={<>Below 480 of canvas the drawer covers the canvas; the input block keeps every part, with the question and the command wrapping inside the full width. Below 640 the header wraps to two rows and still carries the job count. In the popup the same drawer opens beside the canvas. Long languages wrap the notice and the sentences; captions and row labels stay one line.</>}>
+        when={<>Below 480 of canvas the drawer covers the canvas; the input block keeps every part, with the question and the command wrapping inside the full width. Below 640 the header wraps to two rows and still carries the job count. The popup follows the same width rule. Long languages wrap the notice and the sentences; captions and row labels stay one line.</>}>
         <Stage style={{ padding: "var(--tasty-space-lg)", display: "block" }}>
           <div style={row}>
             <Frame label="surface 420 — a human input task, the drawer covers the canvas" w={420} h={620}><WorkflowSurface workflows={[WORKFLOW_RUN]} narrow initialSelected="r_check" /></Frame>
@@ -310,10 +414,16 @@ export function InputWaitSection() {
               <WorkflowWindow initialOpen="release-run" initialSelected="r_check" />
             </div>
           </View>
-          <View name="input-wait-languages" label="the input block and a job body in ko, ja and zh-Hans">
+          <View name="input-wait-popup-narrow" label="320px popup · choice and comment">
+            <Frame w={320} h={460}><WorkflowWindow initialOpen="release-run" initialSelected="r_check" /></Frame>
+          </View>
+          <View wide name="input-wait-languages" label="Form, rejection and job detail in ko, ja and zh-Hans">
             <div style={row}>
               {["ko", "ja", "zh-Hans"].map((l) => (
                 <DrawerBox key={l} lang={l} label={`${l} — node wait`}><InputWaitBlock node={W_NODE} lang={l} /></DrawerBox>
+              ))}
+              {["ko", "ja", "zh-Hans"].map((l) => (
+                <DrawerBox key={l + "r"} lang={l} label={`${l} — already answered`}><InputWaitBlock node={W_NODE} answer={RECORDED} lang={l} /></DrawerBox>
               ))}
               {["ko", "ja", "zh-Hans"].map((l) => (
                 <DrawerBox key={l + "j"} lang={l} label={`${l} — not started job`}><JobDetailBody workflow={WORKFLOW_RUN} job={WORKFLOW_RUN.jobs.find((j) => j.id === "site")} lang={l} onSelect={noop} /></DrawerBox>
@@ -328,7 +438,7 @@ export function InputWaitSection() {
             </div>
           </View>
         </Views>
-        <Meta specs={[["drawer", "covers the canvas below 480 · beside it from 480"], ["header", "two rows below 640 · the job count stays in the identity row"], ["question · command", "wrap inside the drawer width, never cut · the command breaks anywhere"], ["captions · row labels", "one line"]]} />
+        <Meta specs={[["drawer", "covers the canvas below 480 · beside it from 480"], ["320px popup", "The runner badge wraps below the zoom controls to leave room for the back button and title."], ["header", "two rows below 640 · the job count stays in the identity row"], ["question · command", "wrap inside the drawer width, never cut · the command breaks anywhere"], ["captions · row labels", "one line"]]} />
       </Spec>
     </Section>
   );

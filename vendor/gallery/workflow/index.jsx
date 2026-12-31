@@ -2,18 +2,18 @@ import React from "react";
 import { PageStates } from "../parts/specimen.jsx";
 import { STATES } from "./states.jsx";
 import { Kbd } from "../../components/index.js";
-import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_KIND, WORKFLOW_REL, sTok, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, workflowLayout, elbow, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_LIST, WORKFLOW_PARTIAL, WORKFLOW_CANCELLED, WORKFLOW_RUN, WORKFLOW_ROLLUP_ORDER, workflowRollup, nodeTitle } from "../../ui_kits/terminal/workflow.js";
+import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_KIND, WORKFLOW_REL, sTok, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, WorkflowQuestions, workflowQuestionItems, WORKFLOW_QUESTIONS, workflowLayout, elbow, WORKFLOW_BUILD, WORKFLOW_INDEX, WORKFLOW_CYCLE, WORKFLOW_DENSE, WORKFLOW_LIST, WORKFLOW_PARTIAL, WORKFLOW_CANCELLED, WORKFLOW_RUN, WORKFLOW_ROLLUP_ORDER, workflowRollup, nodeTitle } from "../../ui_kits/terminal/workflow.js";
 import { Section, Spec, Stage, Meta, Note, Do, Dont, Views, View } from "../parts/specimen.jsx";
 import { ThemePair } from "../parts/theme-frame.jsx";
 import { focusViews } from "../parts/surface-focus-views.jsx";
 import { GraphSharedSection, Frame } from "./graph-shared.jsx";
 import { ChildGraphSection } from "./child-graph.jsx";
-import { RunJobsSection, InputWaitSection } from "./run-jobs.jsx";
+import { RunJobsSection, InputWaitSection, CopyTable } from "./run-jobs.jsx";
 import { BudgetWaitSection } from "./budget-wait.jsx";
 import { OutputCutSection } from "./output-cut.jsx";
 
 // Tasty Gallery — Surfaces · Workflows
-// Specimens for the read-only Workflows surface + workspace popup
+// Specimens for the Workflows surface + workspace popup
 // Parts live in ui_kits/terminal/overlays/
 // workflow_view.jsx + workflow_surfaces.jsx; this page only catalogues them.
 
@@ -220,7 +220,7 @@ function Page() {
 
       <Section id="phase" title="Running phase · unknown reason">
         <Spec id="running-phase-only-awaiting-input-gets-its-own-look" title="Running phase — only awaiting_input gets its own look"
-          when={<>Typed (v2) tasks report a step while running. <code>executing</code> is the plain running card. <b><code>awaiting_input</code></b> stops the graph on a person, so it swaps the whole state look to the needs-input yellow — bar, border, wash, glyph <code>!</code> and label — and stays readable at the <b>compact</b> tier (glyph + name). <code>postprocessing</code> and <code>retry_wait</code> keep the running tone and only swap the label, with the run number.</>}>
+          when={<>Typed (v2) tasks report a step while running. <code>executing</code> is the plain running card. <b><code>awaiting_input</code></b> waits for the user or an assigned agent, so it swaps the whole state look to the needs-input yellow — bar, border, wash, glyph <code>!</code> and label — and stays readable at the <b>compact</b> tier (glyph + name). <code>postprocessing</code> and <code>retry_wait</code> keep the running tone and only swap the label, with the run number.</>}>
           <Stage variant="grid" style={{ display: "flex", flexWrap: "wrap", gap: 16, padding: 20, alignItems: "flex-start" }}>
             <NodeBox node={mk({ phase: "executing", name: "test:unit" })} caption="executing (default)" />
             <NodeBox node={mk({ kind: "agent", phase: "awaiting_input", provider: "claude", since: "2m 4s", name: "agent:review", dur: "2m" })} caption="awaiting_input" />
@@ -232,7 +232,7 @@ function Page() {
             specs={[["executing", "no change — RUNNING"], ["awaiting_input", "! · NEEDS INPUT · yellow · duration = time waiting"], ["postprocessing", "◑ · POSTPROCESS · RUN n"], ["retry_wait", "◑ · RETRY WAIT · RUN n"], ["v1 tasks", "never have a phase → plain running"]]}
             tokens={[{ tok: "--tasty-workflow-phase-awaiting", use: "bar · border", color: "var(--tasty-workflow-phase-awaiting)" }, { tok: "--tasty-workflow-phase-awaiting-bg", use: "card wash", color: "var(--tasty-workflow-phase-awaiting-bg)" }, { tok: "--tasty-workflow-phase-awaiting-label", use: "glyph + label", color: "var(--tasty-workflow-phase-awaiting-label)" }]} />
           <Note><b>Labels (i18n).</b> needs input · 입력 대기 · 入力待ち — postprocess · 후처리 · 後処理 — retry wait · 재시도 대기 · 再試行待ち — run {"{n}"} · {"{n}"}회차 · {"{n}"}回目. The meta row is caps for Latin scripts only.</Note>
-          <Note><b>Click.</b> Selecting an awaiting node opens the detail panel with a yellow notice and an <b>Open session</b> button (secondary sm) that focuses the agent session surface. It is a user action only; agents never trigger it. The workflow list row adds a mono <code>! 1 needs input</code> before the rollup chip; the rollup itself stays <b>running</b>.</Note>
+          <Note>Selecting a waiting task shows who should answer. Local user questions have a form. A provider prompt offers <b>Open session</b>. The workflow row counts open questions before the rollup, which stays <b>running</b>.</Note>
         </Spec>
         <Spec id="hover-the-why-line-for-skipped-unknown-and-awaiting" title="Hover — the why-line for skipped, unknown and awaiting"
           when={<>The node tooltip is <code>name — label</code> plus one why-line. Unknown also says what unblocks it. The same text sits in the detail panel under <b>Why unknown</b>.</>}>
@@ -333,8 +333,41 @@ function Page() {
       </Section>
 
       <Section id="rows" title="Workflow list row">
+        <Spec id="open-questions-section" title="Open questions"
+          when={<>Below the filters, each open question has a row. Select it to open the workflow with the asking task selected. Collapse the section to see more workflow rows.</>}>
+          <Stage style={{ padding: 0, display: "block" }}><PopupStage /></Stage>
+          <Views>
+            <View wide name="questions-expanded" label="Oldest first · deadline passed, handoff, agent role, user, provider">
+              <Frame w={560}>
+                <WorkflowQuestions items={workflowQuestionItems(WORKFLOW_QUESTIONS)} />
+                <WorkflowList entries={WORKFLOW_LIST.filter((e) => e.awaiting)} />
+              </Frame>
+            </View>
+            <View wide name="questions-collapsed" label="Collapsed · the count stays visible">
+              <Frame w={560} h={460}><WorkflowWindow initialCollapsed /></Frame>
+            </View>
+            <View wide name="questions-empty" label="No open questions · workflows start below the filters">
+              <Frame w={560} h={460}><WorkflowWindow entries={WORKFLOW_LIST.filter((e) => !e.awaiting)} questions={[]} /></Frame>
+            </View>
+            <View name="questions-narrow" label="320px · the question and description truncate first">
+              <Frame w={320} h={460}><WorkflowWindow /></Frame>
+            </View>
+            <View wide name="questions-popup" label="Workflows popup · open questions above the workflow rows">
+              <Frame w={560} h={460}><WorkflowWindow /></Frame>
+            </View>
+          </Views>
+          <Meta specs={[
+            ["Scope", "Open questions with a workflow, in the order returned by the app. Hide the section when empty."],
+            ["Filter", "Text matches questions and workflows. Status and Needs attention apply only to workflows."],
+            ["Row", "First line of the question above task, workflow and time waiting. A provider supplies a session notice in place of the prompt."],
+            ["Owner", "Show a role tag for an assigned agent or Answer in the session for a provider. User and handoff rows have no tag."],
+            ["Deadline", "Time left in muted ink. Deadline passed uses the needs-input label color."],
+          ]} />
+          <CopyTable keys={["workflow_list.questions", "workflow_list.questions_count", "workflow_list.question_meta", "workflow_list.question_role", "workflow.input.time_left", "workflow.phase.deadline_passed", "workflow.input.answer_in_session"]} />
+        </Spec>
+
         <Spec id="one-row-per-workflow-across-all-workspaces" title="One row per workflow — across all workspaces"
-          when={<>A <code>ListCtrl</code> row (36px, icon + label + description) plus the one new part: a trailing cluster of <b>needs input</b> (only when someone has to answer), <b>rollup state</b> (the task states' words, glyphs and colours, plus Partially failed) and a mono <b>done/total</b>. Progress is text, not a bar — at this density <code>7/12</code> is exact where a 60px bar is only a suggestion.</>}>
+          when={<>A <code>ListCtrl</code> row (36px, icon + label + description) plus the one new part: a trailing cluster of <b>needs input</b> (the count of open questions from all sources), <b>rollup state</b> (the task states' words, glyphs and colours, plus Partially failed) and a mono <b>done/total</b>. Progress is text, not a bar — at this density <code>7/12</code> is exact where a 60px bar is only a suggestion.</>}>
           <Stage style={{ padding: 0, display: "block" }}>
             <div style={{ background: "var(--tasty-bg-panel)" }}>
               <WorkflowList entries={WORKFLOW_LIST} onSelect={() => {}} />
@@ -366,7 +399,7 @@ function Page() {
 
       <Section id="detail" title="Node detail · drawer">
         <Spec id="selected-task-side-panel-bottom-sheet" title="Selected task — the drawer over the canvas"
-          when={<>Selecting a node opens the shared <b>288px drawer over the canvas</b> from the right edge, in the tab surface and in the popup alike (2026-11-10: the right panel and the bottom sheet that split the canvas are gone; the child graph uses the same drawer — see <a href="#graph-drawer-over-the-canvas">Graph view</a>). Below 480px of canvas it covers the canvas. The body is unchanged: state and kind, the awaiting notice with <b>Open session</b>, why unknown, the rows, the command, the dependency rows that jump the selection, and the error tail as its own bounded, scrollable, copyable block — never an expanding wall.</>}>
+          when={<>Selecting a node opens the shared <b>288px drawer over the canvas</b> from the right edge, in the tab surface and in the popup alike (2026-11-10: the right panel and the bottom sheet that split the canvas are gone; the child graph uses the same drawer — see <a href="#graph-drawer-over-the-canvas">Graph view</a>). Below 480px of canvas it covers the canvas. The body shows state and kind, the question and available actions, the reason for an unknown result, the rows, the command, the dependency rows that jump the selection, and the error tail as its own bounded, scrollable, copyable block — never an expanding wall.</>}>
           <Stage style={{ padding: 0, display: "block" }}>
             <div style={{ display: "flex", gap: 16, height: 460, padding: 16, background: "var(--tasty-bg-panel)" }}>
               <WorkflowDetail workflow={WORKFLOW_BUILD} id="build_linux" frame="panel" onClose={() => {}} onSelect={() => {}} />
@@ -453,10 +486,10 @@ function Page() {
         </Spec>
 
         <Spec id="workspace-popup-list-single-workflow" title="Workspace popup — list ⇄ single workflow"
-          when={<>A movable 560 × 460 popup. The list carries search, a status filter and a <b>needs attention</b> toggle; picking a row swaps the whole area for that workflow's canvas via <code>DrillDown</code> — instant, with a back bar that keeps the runner badge in view. Node detail is the same drawer as in the surface, over the canvas (2026-11-10: the bottom sheet is gone — popup and surface share one inside).</>}>
+          when={<>A movable 560 × 460 popup. Open questions appear between the filters and the workflows. Picking a question opens its task drawer. Picking a workflow opens its canvas via <code>DrillDown</code> with the runner badge in the back bar. Node detail is the same drawer as in the surface, over the canvas (2026-11-10: the bottom sheet is gone — popup and surface share one inside).</>}>
           <Stage style={{ padding: 0, display: "block" }}><PopupStage /></Stage>
           <Meta
-            specs={[["frame", "560 × 460 · resizable"], ["titlebar", "28px drag strip"], ["list rows", "36px · ~8 visible"], ["swap", "DrillDown, 0ms"], ["dismiss", <>outside click · <span className="ic">Esc</span> · ×</>]]}
+            specs={[["frame", "560 × 460 · resizable"], ["titlebar", "28px drag strip"], ["list rows", "36px minimum · questions and workflows scroll together"], ["swap", "DrillDown, 0ms"], ["dismiss", <>outside click · <span className="ic">Esc</span> · ×</>]]}
             tokens={[{ tok: "--tasty-workflow-popup-width", use: "560 frame" }, { tok: "--tasty-workflow-popup-height", use: "460 frame" }, { tok: "--tasty-drilldown-backbar-height", use: "36 back bar" }, { tok: "--tasty-shadow-modal", use: "lift" }]} />
         </Spec>
 

@@ -4,13 +4,15 @@ import { Icon } from "../../../components/core/Icon.jsx";
 import { IconButton } from "../../../components/core/IconButton.jsx";
 import { Tag } from "../../../components/core/Tag.jsx";
 import { ListCtrl } from "../../../components/data/ListCtrl.jsx";
+import { PendingIndicator } from "../../../components/feedback/PendingIndicator.jsx";
+import { BUSY_DELAY_MS, Notice } from "./settings_share_parts.jsx";
 import { StatusDot } from "../../../components/feedback/StatusDot.jsx";
 import { Checkbox } from "../../../components/forms/Checkbox.jsx";
 import { Input } from "../../../components/forms/Input.jsx";
 import { Select } from "../../../components/forms/Select.jsx";
 import { DrillDown } from "../../../components/navigation/DrillDown.jsx";
 import { WORKFLOW_STATUS, WORKFLOW_STATUS_ORDER, WORKFLOW_ROLLUP_ORDER, nodeLook, WORKFLOW_KIND, WORKFLOW_REL, DIM_STATUS, sTok, sLabel, WORKFLOW_LIST, workflowLayout, elbow, WorkflowNode, RunnerBadge, ZoomCluster, Minimap, CycleBanner, WorkflowEmpty, NODE_W, NODE_H, WORKFLOW_BUILD } from "./workflow_view.jsx";
-import { WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf, budgetReasons, budgetWaiting } from "./workflow_view.jsx";
+import { WORKFLOW_QUESTIONS, waitFinished, WORKFLOW_JOB_STATUS, JOB_DEAD, jobLook, runLayout, withJobs, JobFrame, phaseOf, budgetReasons, budgetWaiting } from "./workflow_view.jsx";
 import { wr } from "./workflow_run_copy.js";
 import { bc } from "./budget_copy.js";
 import { Scrim } from "./shared.jsx";
@@ -211,7 +213,7 @@ const AwaitBox = ({ children }) => (
     padding: "var(--tasty-space-sm)", borderRadius: "var(--tasty-radius-sm)",
     border: "var(--tasty-border-width) solid var(--tasty-workflow-phase-awaiting)", background: "var(--tasty-workflow-phase-awaiting-bg)" }}>{children}</div>
 );
-const AwaitText = ({ children }) => <span style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)", lineHeight: "var(--tasty-line-height-ui)" }}>{children}</span>;
+const AwaitText = ({ children }) => <span style={{ ...bodyStyle, color: "var(--tasty-text-primary)", whiteSpace: "pre-wrap" }}>{children}</span>;
 // A bounded, scrolling, copyable text box on the log bed: wrap = prose (the question), else one command wrapped anywhere.
 // Both keep the text's spaces and line breaks as received (pre-wrap): a command is shown exactly as given.
 function TextBox({ text, prose, max }) {
@@ -225,58 +227,208 @@ function TextBox({ text, prose, max }) {
   );
 }
 
-// ── Input wait (2026-12-10) ──────────────────────────────────────────
-// One block for the three sources that carry an answer command. node = a human input task (no process, no session);
-// declared = an agent or run task that declared a wait (agent: Open session too, as it has a session); provider = the
-// session's own prompt (the existing notice above, answered in the session, no command). The screen has no answer
-// field: the user answers with the command, shown whole (wrapped, never cut) with a copy button.
-//   open             notice (awaiting box) · Question · Choices · Deadline · Answer with
-//   deadline passed  the notice says so and takes the command's place: an answer is refused (wait_closed) until the
-//                    runner closes the wait
-//   answered         declared agent wait answered before its turn ended: a plain note, the card is plain running
-function InputWaitBlock({ node, lang = "en", onOpenSession }) {
+// Only the answering session gets the agent action. A handoff returns ownership to the user.
+const agentOwner = (wait) => !wait.handoff && wait.owner?.kind === "agent";
+function WaitOwnerLine({ node, lang = "en", onOpenSession }) {
   const w = node.wait;
-  if (!w) return null;
-  if (w.state === "answered") return <span style={bodyStyle}>{wr("workflow.input.answered_note", lang)}</span>;
-  const agent = w.source === "declared" && node.kind === "agent";
-  const notice = w.source === "node" ? wr("workflow.input.notice_node", lang, w.since)
-    : agent ? wr("workflow.input.notice_declared_agent", lang, node.provider || "Claude", w.since)
+  const assigned = agentOwner(w);
+  const declaredAgent = w.source === "declared" && node.kind === "agent";
+  const notice = assigned ? wr("workflow.input.owner_agent", lang, w.owner.role, w.since)
+    : w.source === "node" ? wr("workflow.input.notice_node", lang, w.since)
+    : declaredAgent ? wr("workflow.input.notice_declared_agent", lang, node.provider, w.since)
     : wr("workflow.input.notice_declared_run", lang, w.since);
+  const h = w.handoff;
+  return (
+    <AwaitBox>
+      {(!w.deadline_passed || assigned) && <AwaitText>{notice}</AwaitText>}
+      {w.deadline_passed && <AwaitText>{wr("workflow.input.deadline_passed_notice", lang, w.deadline)}</AwaitText>}
+      {h && <AwaitText><b>{wr("workflow.input.handoff_caption", lang)}</b> · {wr(`task_question_notice.${h.reason}`, lang, h.role, h.note || "")}</AwaitText>}
+      {!w.deadline_passed && (assigned || declaredAgent) && (
+        <span style={{ display: "flex" }}>
+          <Button size="sm" variant="secondary" onClick={() => onOpenSession?.(assigned ? w.owner : node)}>
+            {wr(assigned ? "workflow.input.owner_agent_session" : "workflow.detail.open_session", lang)}
+          </Button>
+        </span>
+      )}
+    </AwaitBox>
+  );
+}
+
+const choiceCss = `
+.tasty-wait-choice {
+  display: flex; align-items: center; text-align: left; gap: var(--tasty-space-sm);
+  min-height: var(--tasty-control-height); padding: var(--tasty-space-xs) var(--tasty-space-sm);
+  border: none; border-radius: var(--tasty-radius); background: transparent; cursor: pointer;
+  font: inherit; color: var(--tasty-text-secondary); overflow-wrap: anywhere;
+}
+.tasty-wait-choice:hover { background: var(--tasty-overlay-hover); color: var(--tasty-text-primary); }
+.tasty-wait-choice[aria-checked="true"] {
+  background: var(--tasty-surface-active); color: var(--tasty-text-on-active);
+  box-shadow: inset var(--tasty-selection-edge-width) 0 0 var(--tasty-accent-primary);
+}
+.tasty-wait-choice:focus-visible {
+  outline: var(--tasty-focus-ring-width) solid var(--tasty-border-focus); outline-offset: var(--tasty-focus-ring-offset);
+}
+.tasty-wait-choice:disabled { cursor: default; background: var(--tasty-state-disabled-fill); color: var(--tasty-state-disabled-fg); box-shadow: none; }
+`;
+
+function WaitChoices({ choices, lang = "en", choice, onChoose, disabled, errorId }) {
+  if (typeof document !== "undefined" && !document.getElementById("tasty-wait-choice-css")) {
+    const sheet = document.createElement("style");
+    sheet.id = "tasty-wait-choice-css";
+    sheet.textContent = choiceCss;
+    document.head.appendChild(sheet);
+  }
+  const caption = wr("workflow.input.choices", lang);
+  const selected = choices.findIndex((c) => c.key === choice);
+  function move(e, i) {
+    const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (i + step + choices.length) % choices.length;
+    onChoose(choices[next].key);
+    e.currentTarget.parentElement.children[next].focus();
+  }
+  return (
+    <Group>
+      <span style={capStyle}>{caption}</span>
+      {onChoose ? (
+        <div role="radiogroup" aria-label={caption} aria-invalid={!!errorId} aria-describedby={errorId}
+          style={{ ...bodyStyle, display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)" }}>
+          {choices.map((c, i) => (
+            <button key={c.key} type="button" role="radio" className="tasty-wait-choice" disabled={disabled}
+              tabIndex={i === Math.max(0, selected) ? 0 : -1} aria-checked={i === selected}
+              onClick={() => onChoose(c.key)} onKeyDown={(e) => move(e, i)}>
+              <span style={{ fontFamily: "var(--tasty-font-mono)" }}>{c.key}</span>
+              <span style={{ flex: 1 }}>{c.label}</span>
+              {i === selected && <Icon name="check" size="var(--tasty-icon-size-sm)" />}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <dl style={{ ...bodyStyle, margin: 0, display: "grid", gridTemplateColumns: "fit-content(40%) 1fr", columnGap: "var(--tasty-space-md)", rowGap: "var(--tasty-space-xs)", alignItems: "baseline" }}>
+          {choices.map((c) => (
+            <React.Fragment key={c.key}>
+              <dt style={{ fontFamily: "var(--tasty-font-mono)", color: "var(--tasty-text-primary)" }}>{c.key}</dt>
+              <dd style={{ margin: 0, minWidth: 0 }}>{c.label}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      )}
+    </Group>
+  );
+}
+
+function WaitDeadline({ wait, lang }) {
+  if (!wait.deadline) return null;
+  const value = wait.deadline_passed ? wait.deadline : `${wait.deadline} · ${wr("workflow.input.time_left", lang, wait.left)}`;
+  return <DrawerRows><DetailRow k={wr("workflow.input.deadline", lang)} v={value} mono /></DrawerRows>;
+}
+
+function WaitAnswerForm({ wait, answer = wait.answer, lang = "en", onSent }) {
+  const [draft, setDraft] = React.useState(answer || { state: "idle" });
+  const [pending, setPending] = React.useState(draft.state === "sending");
+  const id = React.useId();
+  const choice = !!wait.choices?.length;
+  const field = choice ? "comment" : "text";
+  const invalid = draft.state === "rejected:invalid_answer";
+  const sending = draft.state === "sending";
+  function edit(change) {
+    const next = { ...draft, ...change };
+    const ready = choice ? !!next.choice : !!next.text.trim();
+    setDraft({ ...next, state: ready ? "ready" : "idle" });
+  }
+  // A fixed sending frame starts after BusyDelay. The live demo simulates a one-second reply.
+  React.useEffect(() => {
+    if (!sending || answer?.state === "sending") return;
+    const show = setTimeout(() => setPending(true), BUSY_DELAY_MS);
+    const reply = setTimeout(() => onSent(wait, { ...draft, state: "sent" }), 1000);
+    return () => { clearTimeout(show); clearTimeout(reply); };
+  }, [sending, draft, onSent, wait, answer]);
+  const errorId = invalid ? id + "-error" : undefined;
+  const error = invalid && <span role="alert" id={errorId} style={{ ...bodyStyle, color: "var(--tasty-accent-danger-raised)" }}>
+    {wr("workflow.input.rejected.invalid_answer", lang)}
+  </span>;
+  return (
+    <form data-answer-state={draft.state} onSubmit={(e) => {
+      e.preventDefault();
+      if (draft.state === "ready") setDraft({ ...draft, state: "sending" });
+    }} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-md)" }}>
+      {choice && <Group>
+        <WaitChoices choices={wait.choices} lang={lang} choice={draft.choice} onChoose={(key) => edit({ choice: key })}
+          disabled={sending} errorId={errorId} />
+        {error}
+      </Group>}
+      <WaitDeadline wait={wait} lang={lang} />
+      <Group>
+        <label htmlFor={id} style={capStyle}>{wr(choice ? "workflow.input.comment" : "workflow.input.answer", lang)}</label>
+        <Input block id={id} disabled={sending} invalid={!choice && invalid} aria-invalid={!choice && invalid}
+          aria-describedby={choice ? undefined : errorId} value={draft[field] || ""}
+          placeholder={wr(choice ? "workflow.input.comment_placeholder" : "workflow.input.answer_placeholder", lang)}
+          onChange={(e) => edit({ [field]: e.target.value })} />
+        {!choice && error}
+      </Group>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        {pending ? <PendingIndicator label={wr("workflow.input.sending", lang)} /> :
+          <Button variant="primary" size="sm" type="submit" disabled={draft.state !== "ready"}>{wr("workflow.input.send", lang)}</Button>}
+      </div>
+    </form>
+  );
+}
+
+function WaitAnswerResult({ node, answer, lang = "en" }) {
+  if (answer.state === "rejected:wait_closed") return (
+    <Notice tone="warning" title={wr("workflow.input.rejected.wait_closed", lang)}>
+      {wr(`workflow.input.closed.${answer.closed}`, lang)}
+    </Notice>
+  );
+  const sent = answer.state === "sent";
+  const by = typeof answer.by === "string" ? answer.by : answer.by?.id || wr("workflow.input.sent_by_you", lang);
+  const label = node.wait.choices?.find((c) => c.key === answer.choice)?.label;
+  return (
+    <div role="status" style={{ ...bodyStyle, display: "flex", flexDirection: "column", gap: "var(--tasty-space-sm)" }}>
+      {sent ? <b style={{ color: "var(--tasty-text-primary)" }}>{wr("workflow.input.sent", lang)} · {by}</b>
+        : <Notice tone="info">{wr("workflow.input.rejected.already_answered", lang, by)}</Notice>}
+      <Group>
+        {!sent && <span style={capStyle}>{wr("workflow.input.recorded_answer", lang)}</span>}
+        {answer.choice && <span><span style={{ fontFamily: "var(--tasty-font-mono)" }}>{answer.choice}</span>{label && ` · ${label}`}</span>}
+        {(answer.comment || answer.text) && <span style={{ whiteSpace: "pre-wrap" }}>{answer.comment || answer.text}</span>}
+      </Group>
+      {sent && node.wait.source === "declared" && node.kind === "agent" && <span>{wr("workflow.input.answered_note", lang)}</span>}
+    </div>
+  );
+}
+
+// A provider prompt stays in its session. A remote wait keeps its copyable command.
+function InputWaitBlock({ node, lang = "en", onOpenSession, answer = node.wait?.answer, onSent }) {
+  const [sent, setSent] = React.useState(null);
+  const showReply = React.useCallback((_, reply) => setSent(reply), []);
+  const w = node.wait;
+  if (!w || w.source === "provider") return null;
+  if (w.state === "answered" && !answer) return <span style={bodyStyle}>{wr("workflow.input.answered_note", lang)}</span>;
+  const result = sent || (waitFinished({ answer }) ? answer : null);
+  const open = !result && !w.deadline_passed && !agentOwner(w);
   return (
     <>
-      <AwaitBox>
-        <AwaitText>{w.deadline_passed ? wr("workflow.input.deadline_passed_notice", lang, w.deadline) : notice}</AwaitText>
-        {agent && !w.deadline_passed && <span style={{ display: "flex" }}><Button size="sm" variant="secondary" onClick={onOpenSession}>{wr("workflow.detail.open_session", lang)}</Button></span>}
-      </AwaitBox>
+      {!result && <WaitOwnerLine node={node} lang={lang} onOpenSession={onOpenSession} />}
       {w.prompt && (
         <Group>
           <span style={capStyle}>{wr("workflow.input.prompt", lang)}</span>
           <TextBox text={w.prompt} prose max="var(--tasty-workflow-detail-log-max-height)" />
         </Group>
       )}
-      {w.choices && w.choices.length > 0 && (
-        <Group>
-          <span style={capStyle}>{wr("workflow.input.choices", lang)}</span>
-          <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: "var(--tasty-space-md)", rowGap: "var(--tasty-space-xs)", alignItems: "baseline" }}>
-            {w.choices.map((c) => (
-              <React.Fragment key={c.key}>
-                <dt style={{ fontFamily: "var(--tasty-font-mono)", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-primary)" }}>{c.key}</dt>
-                <dd style={{ margin: 0, minWidth: 0, ...bodyStyle }}>{c.label}</dd>
-              </React.Fragment>
-            ))}
-          </dl>
-        </Group>
-      )}
-      {w.deadline && (
-        <DrawerRows>
-          <DetailRow k={wr("workflow.input.deadline", lang)} v={w.deadline_passed ? w.deadline : `${w.deadline} · ${wr("workflow.input.time_left", lang, w.left)}`} mono />
-        </DrawerRows>
-      )}
-      {!w.deadline_passed && w.answer_command && (
+      {result ? <WaitAnswerResult node={node} answer={result} lang={lang} />
+        : open && !w.remote ? <WaitAnswerForm wait={w} answer={answer} lang={lang} onSent={onSent || showReply} />
+        : <>
+          {!!w.choices?.length && <WaitChoices choices={w.choices} lang={lang} />}
+          <WaitDeadline wait={w} lang={lang} />
+        </>}
+      {open && w.answer_command && (
         <Group>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
             <span style={{ flex: 1, ...capStyle }}>{wr("workflow.input.answer_with", lang)}</span>
-            <IconButton size="sm" aria-label={wr("workflow.input.copy_command", lang)} title={wr("workflow.input.copy_command", lang)}><Icon name="copy" /></IconButton>
+            <IconButton size="sm" aria-label={wr("workflow.input.copy_command", lang)} title={wr("workflow.input.copy_command", lang)}
+              onClick={() => navigator.clipboard?.writeText(w.answer_command)}><Icon name="copy" /></IconButton>
           </div>
           <TextBox text={w.answer_command} />
         </Group>
@@ -371,7 +523,7 @@ function BudgetWhy({ workflow, node, lang = "en", onSelect }) {
   );
 }
 
-function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cover = false, lang = "en" }) {
+function WorkflowDetail({ workflow, id, onClose, onSelect, onOpenSession, onSent, frame = "drawer", cover = false, lang = "en" }) {
   if (id && id.startsWith("job:") && workflow.jobs) {
     const job = workflow.jobs.find((j) => `job:${j.id}` === id);
     if (!job) return null;
@@ -391,8 +543,7 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
   const node = job ? { ...raw, jobName: job.name, jobState: job.state } : raw;
   const st = nodeLook(node, lang);
   const kind = WORKFLOW_KIND[node.kind] || WORKFLOW_KIND.run;
-  // the provider wait (the session's own prompt) keeps the existing notice; the waits with a command take InputWaitBlock
-  const awaiting = node.status === "running" && node.phase === "awaiting_input" && !node.wait;
+  const providerWait = phaseOf(node) === "awaiting_input" && (!node.wait || node.wait.source === "provider");
   const deps = (node.deps || []).map(([from, rel]) => rel === "from_job"
     ? { rel, job: workflow.jobs && workflow.jobs.find((j) => j.id === from) }
     : { rel, node: workflow.nodes.find((n) => n.id === from) }).filter((d) => d.node || d.job);
@@ -409,14 +560,17 @@ function WorkflowDetail({ workflow, id, onClose, onSelect, frame = "drawer", cov
       {/* 2026-12-10 — a saved task of a job that has not opened, and a task skipped because its job did not start */}
       {node.status === "waiting" && node.jobState === "pending" && <span style={bodyStyle}>{wr("workflow.detail.job_pending_note", lang, node.jobName)}</span>}
       {node.status === "skipped" && node.skip === "job_not_started" && <span style={bodyStyle}>{wr("workflow.detail.job_not_started_note", lang, node.jobName || node.job)}</span>}
-      {/* 2026-10-07 — awaiting_input: say who is waiting on whom, and offer the session. User action only. */}
-      {awaiting && (
+      {providerWait ? (
         <AwaitBox>
-          <AwaitText>The {node.provider || "agent"} session is waiting for a person{node.since ? ` · ${node.since}` : ""}. The graph continues after you answer it.</AwaitText>
-          <span style={{ display: "flex" }}><Button size="sm" variant="secondary">Open session</Button></span>
+          <AwaitText>{wr("workflow.detail.awaiting_notice", lang, node.provider, node.wait?.since || node.since)}</AwaitText>
+          <AwaitText><b>{wr("workflow.input.answer_in_session", lang)}</b></AwaitText>
+          <span style={{ display: "flex" }}><Button size="sm" variant="secondary" onClick={() => onOpenSession?.(node)}>
+            {wr("workflow.detail.open_session", lang)}
+          </Button></span>
         </AwaitBox>
+      ) : (node.status === "running" || node.wait?.answer) && (
+        <InputWaitBlock key={node.id} node={node} lang={lang} onOpenSession={onOpenSession} onSent={onSent} />
       )}
-      {node.status === "running" && <InputWaitBlock node={node} lang={lang} />}
       {/* 2026-12-10 — a wait that closed without an answer: why, under the failed or cancelled state */}
       {node.waitClosed && (
         <Group>
@@ -500,8 +654,23 @@ function workflowHeaderCount(workflow, lang = "en") {
   return `${done} / ${workflow.nodes.length} done${workflowSkipText({ skipped, notSelected })}`;
 }
 
+// Each gallery host keeps its own replies across drawer changes and trips back to the list.
+function useWorkflowAnswers() {
+  const [answers, setAnswers] = React.useState(() => new Map());
+  const record = React.useCallback((wait, answer) => setAnswers((old) => new Map(old).set(wait, answer)), []);
+  function withAnswers(workflow) {
+    if (!workflow || !answers.size) return workflow;
+    return { ...workflow, nodes: workflow.nodes.map((node) => {
+      const answer = answers.get(node.wait);
+      return answer ? { ...node, status: node.wait.source === "node" ? "succeeded" : node.status,
+        wait: { ...node.wait, answer } } : node;
+    }) };
+  }
+  return { answers, record, withAnswers };
+}
+
 // ── Full-tab surface ────────────────────────────────────────────────
-function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelected = null, narrow: forceNarrow, focused, style, lang = "en" }) {
+function WorkflowSurface({ workflows = [WORKFLOW_BUILD], onOpenSession, initialId, initialSelected = null, narrow: forceNarrow, focused, style, lang = "en" }) {
   // A tab surface passes focused, and the canvas takes the bed. A workspace popup does not, and keeps the canvas tone.
   const bed = focused === undefined ? "var(--tasty-workflow-canvas-bg)" : focused ? "var(--tasty-surface-bed-focused)" : "var(--tasty-surface-bed-unfocused)";
   const [workflowId, setWorkflowId] = React.useState(initialId || workflows[0]?.id);
@@ -510,7 +679,8 @@ function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelec
   const [sel, setSel] = React.useState(initialSelected);
   const [narrowAuto, setNarrowAuto] = React.useState(false);
   const box = React.useRef(null);
-  const workflow = workflows.find((d) => d.id === workflowId) || workflows[0];
+  const { record, withAnswers } = useWorkflowAnswers();
+  const workflow = withAnswers(workflows.find((d) => d.id === workflowId) || workflows[0]);
   const narrow = forceNarrow != null ? forceNarrow : narrowAuto;
 
   React.useLayoutEffect(() => {
@@ -562,7 +732,7 @@ function WorkflowSurface({ workflows = [WORKFLOW_BUILD], initialId, initialSelec
       {header}
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <WorkflowCanvas workflow={workflow} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} style={{ backgroundColor: bed }} lang={lang}
-          drawer={sel ? (cover) => <WorkflowDetail workflow={workflow} id={sel} cover={cover} onClose={() => setSel(null)} onSelect={setSel} lang={lang} /> : null} />
+          drawer={sel ? (cover) => <WorkflowDetail workflow={workflow} id={sel} cover={cover} onOpenSession={onOpenSession} onSent={record} onClose={() => setSel(null)} onSelect={setSel} lang={lang} /> : null} />
       </div>
     </div>
   );
@@ -661,8 +831,51 @@ function WorkflowList({ entries, lang = "en", level, onSelect }) {
   return <ListCtrl textMinWidth="var(--tasty-workflow-row-name-min-width)" items={workflowRowItems(entries, lang, level)} onSelect={onSelect} />;
 }
 
+// Keep the API order. Only the text filter reaches questions.
+function workflowQuestionItems(questions, query = "", lang = "en") {
+  const needle = query.trim().toLowerCase();
+  return questions.flatMap(({ workflow, node }) => {
+    if (!workflow || !node || (node.wait && waitFinished(node.wait))) return [];
+    const w = node.wait;
+    const provider = !w || w.source === "provider";
+    const label = provider ? wr("workflow.detail.awaiting_notice", lang, node.provider, node.since || w?.since)
+      : w.prompt.split("\n")[0];
+    const description = wr("workflow_list.question_meta", lang, node.name, workflow.name, w?.since || node.since);
+    const role = !provider && agentOwner(w) ? wr("workflow_list.question_role", lang, w.owner.role) : null;
+    const session = provider && wr("workflow.input.answer_in_session", lang);
+    if (needle && ![w?.prompt, label, node.name, workflow.name, workflow.workspace, role, session].filter(Boolean).join(" ").toLowerCase().includes(needle)) return [];
+    return [{
+      id: `${workflow.id}/${node.id}`, workflowId: workflow.id, taskId: node.id, label, description,
+      trailing: <span style={{ ...capStyle, display: "flex", flexDirection: "column", alignItems: "flex-end", minWidth: 0, overflowWrap: "anywhere" }}>
+        {role && <Tag style={{ maxWidth: "100%" }}><span title={role} style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{role}</span></Tag>}
+        {session}
+        {w?.deadline_passed ? <span style={{ color: "var(--tasty-workflow-phase-awaiting-label)" }}>{wr("workflow.phase.deadline_passed", lang)}</span>
+          : w?.deadline && wr("workflow.input.time_left", lang, w.left)}
+      </span>,
+    }];
+  });
+}
+
+function WorkflowQuestions({ items, lang = "en", initialCollapsed = false, onSelect }) {
+  const [collapsed, setCollapsed] = React.useState(initialCollapsed);
+  if (!items.length) return null;
+  return (
+    <div style={{ flex: "none", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)" }}>
+      <Button variant="ghost" block aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}
+        leadingIcon={<Icon name={collapsed ? "chevronRight" : "chevronDown"} size="var(--tasty-icon-size-sm)" />}
+        style={{ justifyContent: "flex-start" }}>
+        {wr("workflow_list.questions_count", lang, items.length)}
+      </Button>
+      {!collapsed && <ListCtrl items={items} aria-label={wr("workflow_list.questions", lang)} textMinWidth="var(--tasty-workflow-row-name-min-width)"
+        onSelect={(_, item) => onSelect?.(item.workflowId, item.taskId)} />}
+    </div>
+  );
+}
+
 // ── Workspace popup ─────────────────────────────────────────────────
-function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, initialSelected = null, lang = "en" }) {
+function WorkflowWindow({ onClose, onOpenSession, entries = WORKFLOW_LIST, questions = WORKFLOW_QUESTIONS,
+  initialCollapsed = false, initialOpen = null, initialSelected = null, lang = "en" }) {
+  const { answers, record, withAnswers } = useWorkflowAnswers();
   const [q, setQ] = React.useState("");
   const [attention, setAttention] = React.useState(false);
   const [status, setStatus] = React.useState("all");
@@ -671,17 +884,25 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, 
   const [dir, setDir] = React.useState("td");
   const [z, setZ] = React.useState(1); // detail-view zoom — lives in the back bar (S2)
 
-  const rows = entries.filter((e) => {
+  const updated = entries.map((entry) => {
+    if (!entry.awaiting || !answers.size) return entry;
+    const replied = entry.workflow.nodes.filter((n) => answers.has(n.wait)).length;
+    return { ...entry, awaiting: entry.awaiting - replied };
+  });
+  const listed = new Set(entries.map((e) => e.workflow.id));
+  const items = workflowQuestionItems(questions.filter(({ workflow, node }) =>
+    listed.has(workflow?.id) && !answers.has(node.wait)), q, lang);
+  const rows = updated.filter((e) => {
     if (attention && !e.awaiting && !e.attention && !["failed", "partially_failed"].includes(e.rollup)) return false;
     if (status !== "all" && e.rollup !== status) return false;
     const needle = q.trim().toLowerCase();
     return !needle || `${e.workflow.name} ${e.workflow.workspace}`.toLowerCase().includes(needle);
   });
-  const open = entries.find((e) => e.workflow.id === openId);
+  const open = withAnswers(entries.find((e) => e.workflow.id === openId)?.workflow);
 
   return (
     <Scrim onClose={onClose}>
-      <div style={{ width: "var(--tasty-workflow-popup-width)", height: "var(--tasty-workflow-popup-height)", display: "flex",
+      <div style={{ containerType: "inline-size", width: "var(--tasty-workflow-popup-width)", height: "var(--tasty-workflow-popup-height)", display: "flex",
         flexDirection: "column", overflow: "hidden", background: "var(--tasty-bg-panel)", borderRadius: "var(--tasty-radius)",
         border: "var(--tasty-border-width) solid var(--tasty-border-frame)", boxShadow: "var(--tasty-shadow-modal)" }}>
         {/* titlebar — draggable strip; the popup is movable + resizable */}
@@ -696,7 +917,7 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, 
           <IconButton size="sm" aria-label="Close" title="Close" onClick={onClose}><Icon name="close" /></IconButton>
         </div>
 
-        <DrillDown view={open ? "detail" : "list"} title={open ? open.workflow.name : ""}
+        <DrillDown view={open ? "detail" : "list"} title={open ? open.name : ""}
           onBack={() => { setOpenId(null); setSel(null); }}
           /* S2 — the detail view has NO second header. The back bar IS the
              detail's chrome: its actions slot carries the zoom cluster (compact,
@@ -705,17 +926,18 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, 
              the back-bar title already names the workflow, and switching workflows under
              an open node detail has no meaning. */
           actions={open ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
+            <span style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center",
+              gap: "var(--tasty-space-sm)", maxWidth: "calc(100cqi - var(--tasty-workflow-row-name-min-width))" }}>
               <ZoomCluster z={z} onZoom={(d) => setZ((v) => Math.min(2, Math.max(0.5, +(v + d * 0.1).toFixed(2))))}
                 onFit={() => setZ(1)} dir={dir} onDir={setDir} compact />
-              <RunnerBadge runner={open.workflow.runner} hint={false} />
+              <RunnerBadge runner={open.runner} hint={false} />
             </span>
           ) : null}
           detail={open ? (
             <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
               <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-                <WorkflowCanvas workflow={open.workflow} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} minimap={false} lang={lang}
-                  drawer={sel ? (cover) => <WorkflowDetail workflow={open.workflow} id={sel} cover={cover} onClose={() => setSel(null)} onSelect={setSel} lang={lang} /> : null} />
+                <WorkflowCanvas workflow={open} dir={dir} onDirChange={setDir} selected={sel} onSelect={setSel} minimap={false} lang={lang}
+                  drawer={sel ? (cover) => <WorkflowDetail workflow={open} id={sel} cover={cover} onOpenSession={onOpenSession} onSent={record} onClose={() => setSel(null)} onSelect={setSel} lang={lang} /> : null} />
               </div>
             </div>
           ) : null}>
@@ -737,9 +959,11 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, 
               <Checkbox checked={attention} onChange={(e) => setAttention(e.target.checked)} label={wr("workflow_list.attention", lang)} />
             </div>
             <div className="tasty-scroll" style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
-              {rows.length === 0
+              <WorkflowQuestions items={items} lang={lang} initialCollapsed={initialCollapsed}
+                onSelect={(workflowId, taskId) => { setOpenId(workflowId); setSel(taskId); }} />
+              {rows.length === 0 && !items.length
                 ? <WorkflowEmpty variant="search" query={q} />
-                : <WorkflowList entries={rows} lang={lang} onSelect={(id) => { setOpenId(id); setSel(null); }} />}
+                : rows.length > 0 && <WorkflowList entries={rows} lang={lang} onSelect={(id) => { setOpenId(id); setSel(null); }} />}
             </div>
             <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)",
               padding: "var(--tasty-space-sm) var(--tasty-space-md)",
@@ -755,4 +979,5 @@ function WorkflowWindow({ onClose, entries = WORKFLOW_LIST, initialOpen = null, 
   );
 }
 
+export { WaitChoices, WaitAnswerForm, WaitAnswerResult, WaitOwnerLine, WorkflowQuestions, workflowQuestionItems };
 export { WorkflowCanvas, WorkflowDetail, WorkflowSurface, WorkflowWindow, WorkflowList, lodOf, InputWaitBlock, JobDetailBody, workflowHeaderCount, BudgetWhy, OutputBlock, OutputCut, dropSize };

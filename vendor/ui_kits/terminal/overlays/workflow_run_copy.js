@@ -2,6 +2,8 @@
 // sections the keys name ([workflow.*], [workflow_list]). Written by Codex (en, ko, ja, zh-Hans; zh-Hans follows
 // i18n/zh-Hans/glossary.json, terms job, human-input, task, workflow, session) and checked by script (placeholder count,
 // final periods on sentences, none on fragments). Send changes back to Codex rather than editing a value by hand.
+// Local user waits offer a form and the CLI command. Provider prompts stay in the session.
+// workflow.detail.awaiting_notice and task_question_notice.* use the app values.
 // Keys are the proposed app keys; "{}" is a placeholder, filled in order.
 // workflow.why.lead, workflow_list.awaiting (+ _one, which only en has) and workflow.detail.open_session are the app's
 // existing keys, repeated here with the app's values so those lines read as the app's.
@@ -73,9 +75,34 @@ export const WORKFLOW_RUN_COPY = {
   "workflow.run_state.open": {"en": "open", "ko": "런 열림", "ja": "ラン受付中", "zh-Hans": "运行实例开放中"},
   "workflow.run_state.closed": {"en": "closed", "ko": "런 종료", "ja": "ラン終了", "zh-Hans": "运行实例已关闭"},
   "workflow.kind.human_input": {"en": "Human input", "ko": "사람의 입력", "ja": "手動入力", "zh-Hans": "人工输入"},
-  "workflow.input.notice_node": {"en": "Waiting for your answer · {}. The graph continues after you answer with the command below.", "ko": "응답 대기 중 · {}. 아래 명령으로 응답하면 그래프가 이어집니다.", "ja": "応答待ち · {}。下のコマンドで応答するとグラフが続行します。", "zh-Hans": "正在等待回复 · {}。使用下方命令回复后，图将继续执行。"},
-  "workflow.input.notice_declared_agent": {"en": "The {} session requested an answer · {}. The graph continues after you answer with the command below.", "ko": "{} 세션이 응답을 요청했습니다 · {}. 아래 명령으로 응답하면 그래프가 이어집니다.", "ja": "{} セッションが応答を求めました · {}。下のコマンドで応答するとグラフが続行します。", "zh-Hans": "{} 会话已请求回复 · {}。使用下方命令回复后，图将继续执行。"},
-  "workflow.input.notice_declared_run": {"en": "The command requested an answer · {}. The graph continues after you answer with the command below.", "ko": "명령이 응답을 요청했습니다 · {}. 아래 명령으로 응답하면 그래프가 이어집니다.", "ja": "コマンドが応答を求めました · {}。下のコマンドで応答するとグラフが続行します。", "zh-Hans": "命令已请求回复 · {}。使用下方命令回复后，图将继续执行。"},
+  "workflow.input.notice_node": {"en": "Waiting for your answer · {}. The graph continues after you answer.", "ko": "응답 대기 중 · {}. 응답하면 그래프가 이어집니다.", "ja": "応答待ち · {}。応答するとグラフが続行します。", "zh-Hans": "正在等待回复 · {}。回复后，图将继续执行。"},
+  "workflow.input.notice_declared_agent": {"en": "The {} session requested an answer · {}. The graph continues after you answer.", "ko": "{} 세션이 응답을 요청했습니다 · {}. 응답하면 그래프가 이어집니다.", "ja": "{} セッションが応答を求めました · {}。応答するとグラフが続行します。", "zh-Hans": "{} 会话已请求回复 · {}。回复后，图将继续执行。"},
+  "workflow.input.notice_declared_run": {"en": "The command requested an answer · {}. The graph continues after you answer.", "ko": "명령이 응답을 요청했습니다 · {}. 응답하면 그래프가 이어집니다.", "ja": "コマンドが応答を求めました · {}。応答するとグラフが続行します。", "zh-Hans": "命令已请求回复 · {}。回复后，图将继续执行。"},
+  "workflow.input.answer": {"en": "Answer", "ko": "응답", "ja": "応答", "zh-Hans": "回复"},
+  "workflow.input.comment": {"en": "Comment (optional)", "ko": "의견 (선택 사항)", "ja": "コメント（任意）", "zh-Hans": "备注（可选）"},
+  "workflow.input.comment_placeholder": {"en": "Add a comment", "ko": "의견 추가", "ja": "コメントを追加", "zh-Hans": "添加备注"},
+  "workflow.input.answer_placeholder": {"en": "Enter your answer", "ko": "응답 입력", "ja": "応答を入力", "zh-Hans": "输入回复"},
+  "workflow.input.send": {"en": "Send", "ko": "보내기", "ja": "送信", "zh-Hans": "发送"},
+  "workflow.input.sending": {"en": "Sending", "ko": "보내는 중", "ja": "送信中", "zh-Hans": "正在发送"},
+  "workflow.input.sent": {"en": "Answer sent", "ko": "응답 전송 완료", "ja": "応答を送信済み", "zh-Hans": "回复已发送"},
+  "workflow.input.sent_by_you": {"en": "You", "ko": "나", "ja": "あなた", "zh-Hans": "你"},
+  "workflow.input.rejected.already_answered": {"en": "{} already answered this question.", "ko": "이 질문에는 이미 {}의 응답이 있습니다.", "ja": "この質問には {} がすでに応答しました。", "zh-Hans": "{} 已回复此问题。"},
+  "workflow.input.rejected.wait_closed": {"en": "The wait for an answer has ended.", "ko": "응답 대기가 종료되었습니다.", "ja": "応答待機は終了しました。", "zh-Hans": "已停止等待回复。"},
+  "workflow.input.rejected.invalid_answer": {"en": "The answer doesn't match the required format.", "ko": "응답이 지정된 형식과 맞지 않습니다.", "ja": "応答が指定の形式と一致しません。", "zh-Hans": "回复不符合指定格式。"},
+  "workflow.input.recorded_answer": {"en": "Recorded answer", "ko": "기록된 응답", "ja": "記録された応答", "zh-Hans": "已记录的回复"},
+  "workflow.input.closed.attempt_ended": {"en": "Task attempt ended while waiting for an answer", "ko": "응답 대기 중 작업 시도 종료", "ja": "応答待機中にタスクの試行が終了", "zh-Hans": "等待回复时本次任务执行已结束"},
+  "workflow.input.owner_agent": {"en": "The {} role is responsible for answering · {}.", "ko": "{} 역할이 응답을 담당합니다 · {}.", "ja": "{} 役割が応答を担当します · {}。", "zh-Hans": "由角色 {} 负责回复 · {}。"},
+  "workflow.input.owner_agent_session": {"en": "Open session", "ko": "세션 열기", "ja": "セッションを開く", "zh-Hans": "打开会话"},
+  "workflow.input.handoff_caption": {"en": "Passed to you", "ko": "나에게 전달됨", "ja": "あなたに引き継ぎ済み", "zh-Hans": "已转交给你"},
+  "workflow.input.answer_in_session": {"en": "Answer in the session", "ko": "세션에서 직접 답", "ja": "セッションで応答", "zh-Hans": "在会话中回复"},
+  "workflow_list.questions": {"en": "Open questions", "ko": "응답 대기 중인 질문", "ja": "未回答の質問", "zh-Hans": "待回复问题"},
+  "workflow_list.questions_count": {"en": "Open questions · {}", "ko": "응답 대기 중인 질문 · {}", "ja": "未回答の質問 · {}", "zh-Hans": "待回复问题 · {}"},
+  "workflow_list.question_meta": {"en": "{} · {} · {}", "ko": "{} · {} · {}", "ja": "{} · {} · {}", "zh-Hans": "{} · {} · {}"},
+  "workflow_list.question_role": {"en": "Role {}", "ko": "역할 {}", "ja": "役割 {}", "zh-Hans": "角色 {}"},
+  "workflow.detail.awaiting_notice": {"en": "The {} session is waiting for a person · {}. The graph continues after you answer it.", "ko": "{} 세션이 사람의 입력을 기다리고 있습니다 · {}. 답하면 그래프가 이어집니다.", "ja": "{} セッションが入力を待っています · {}。応答するとグラフが続行します。", "zh-Hans": "{} 会话正在等待人工输入 · {}。回复后图将继续执行。"},
+  "task_question_notice.timeout": {"en": "The {} role did not answer in time.", "ko": "{} 역할이 정한 시간 안에 답하지 않았습니다.", "ja": "{} 担当が時間内に回答しませんでした。", "zh-Hans": "{} 角色未在规定时间内回答。"},
+  "task_question_notice.no_session": {"en": "The session for {} is unavailable.", "ko": "{} 역할의 세션을 사용할 수 없습니다.", "ja": "{} 担当のセッションを利用できません。", "zh-Hans": "{} 角色的会话不可用。"},
+  "task_question_notice.handed_over": {"en": "The {} role passed this question to you. {}", "ko": "{} 역할이 질문을 사용자에게 넘겼습니다. {}", "ja": "{} 担当から質問が引き継がれました。{}", "zh-Hans": "{} 角色已将问题转交给您。{}"},
   "workflow.input.prompt": {"en": "Question", "ko": "질문", "ja": "質問", "zh-Hans": "问题"},
   "workflow.input.choices": {"en": "Choices", "ko": "선택지", "ja": "選択肢", "zh-Hans": "选项"},
   "workflow.input.deadline": {"en": "Deadline", "ko": "응답 기한", "ja": "応答期限", "zh-Hans": "截止时间"},
