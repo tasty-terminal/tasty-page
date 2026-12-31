@@ -1,11 +1,12 @@
 name: Pages
 
 # Build the site with Astro and publish it to GitHub Pages.
-# A push to develop or release builds the site and checks its links and sitemap only.
-# A push to main, or a manual run on main, also deploys the build. main is the
-# published site.
-# The deploy condition appears in three places that must stay the same: the
-# configure-pages step, the upload-pages-artifact step, and the deploy job.
+# Pushes to develop and release build and check the site without deploying it.
+# A push to main or a manual run on main deploys only if one of HEAD's v* tags
+# matches the latest Tasty release tag. Otherwise the build fails. Once the
+# matching Tasty release is published, rerun Pages manually on main.
+# Keep the deploy condition identical in four places — the deploy tag check,
+# configure-pages, upload-pages-artifact, and the deploy job.
 
 on:
   push:
@@ -41,6 +42,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release view --repo tasty-terminal/tasty --json tagName,assets > release.json
+
+      # The deploy tag check runs only on main, so test it on every branch.
+      - run: node --test scripts/check-deploy-tag.test.mjs
+
+      - name: Check the deploy tag against the latest release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          # The shallow checkout has no tags. Fetch only version tags.
+          git fetch --no-tags --depth=1 origin '+refs/tags/v*:refs/tags/v*'
+          bash scripts/check-deploy-tag.sh "$(git tag --points-at HEAD --list 'v*')" "$(jq -r .tagName release.json)"
 
       - run: npm run build
 

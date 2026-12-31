@@ -13,11 +13,17 @@
   **배포는 `main` push와 `main`에서 수동 실행할 때만** 한다. 공개 사이트는 사용자가 받을 수 있는
   버전을 설명해야 하기 때문이다. `develop`은 최신 페이지, `release`는 릴리스 후보라 빌드와 검사만 한다. 표시 버전은 공개된 최신
   Tasty 릴리스(`release.json`)이고, 이 파일이 없는 로컬 빌드는 버전을 표시하지 않는다.
-- 승격: Tasty를 릴리스할 때 `release`를 `develop`의 고른 커밋으로 fast-forward해 push하고, `release`에서
+  `main`에서 배포할 때는 빌드 전에 [`scripts/check-deploy-tag.sh`](../../scripts/check-deploy-tag.sh)가
+  HEAD의 `v*` 태그와 `release.json`의 `tagName`을 대조한다. 버전 태그가 없거나 어느 태그도 일치하지 않으면 빌드가 실패해 배포하지 않는다.
+  모든 브랜치의 Pages 빌드에서 [`scripts/check-deploy-tag.test.mjs`](../../scripts/check-deploy-tag.test.mjs)로 이 판정 로직을 시험한다.
+- 승격: Tasty 릴리스를 먼저 게시하고 GitHub에서 최신 릴리스(Latest)로 표시되는지 확인한다.
+  `release`를 `develop`의 고른 커밋으로 fast-forward해 push하고, `release`에서
   `checks.yml`과 `design.yml`을 수동으로 실행해 통과시킨다. 그다음 `main`을 그 커밋으로 fast-forward한다. 그 커밋에 Tasty 릴리스와 같은 태그를 붙여 `git push --atomic origin main <tag>`로 함께 push한다.
   이 단계는 pull request로 하지 않는다. 태그를 push하면 두 워크플로가 다시 돌고, `checks.yml`은 같은 이름의 Tasty 태그와 대조한다.
   이 검사는 배포와 동시에 돌아 배포를 막지 않으므로, 태그를 붙이기 전에 `release`에서 통과를 확인한다.
   기능 설명이나 버전이 바뀌는 변경은 이때 함께 공개한다.
+  Tasty 릴리스를 게시하기 전에 승격해 태그 대조가 실패했다면, 해당 릴리스가 Latest로 표시된 뒤 `main`에서 Pages 워크플로(`pages.yml`)를 수동으로 다시 실행한다.
+  이미 push한 `main`과 태그는 다시 push하지 않는다.
 - merge 커밋은 만들지 않는다. 모든 커밋은 `develop`에 먼저 들어가고 `release`와 `main`은 fast-forward로만 옮긴다(2026-12-15 결정).
   그래서 공개된 Tasty 버전의 기능 설명이나 버전이 바뀌지 않는 변경(문구, 메타데이터 등)도 `develop`에 넣고 다음 승격 때 배포한다.
   이런 변경만 먼저 배포하는 길은 없다([CLAUDE.md](../../CLAUDE.md) "게시용 페이지와 최신 페이지"). 배포 조건은 push된 커밋의 `pages.yml`이 정한다.
