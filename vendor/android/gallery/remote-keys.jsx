@@ -1,5 +1,5 @@
-// Keys (S5): the keys the app keeps, reached from the Remote page's More. What creating, importing and deleting a key do
-// is the product's; this section draws them.
+// Keys (S5): reached from More on Remote or from Add key on a host when no keys are saved.
+// This section shows how the app creates, imports and deletes keys.
 import React from "react";
 import { Cluster, Section, Spec, Stage, View, Views } from "../../gallery/parts/specimen.jsx";
 import { PopupField } from "../parts/input-popup.jsx";

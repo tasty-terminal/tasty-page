@@ -3,7 +3,8 @@
 // language the app ships. They are not reviewed translations; the app's i18n work owns the translations and may start
 // from these. A key missing here draws in English. Generated as written; the only edits since are removing keys that
 // remote.js no longer has, so every key here is a key there, appending drafts made the same way for keys added
-// to remote.js later, and replacing a key's drafts with new ones made the same way when its English changed. The settings.js drafts are the last block.
+// to remote.js later, and replacing a key's drafts with new ones made the same way when the English changed
+// or drafts differed from it in meaning or final punctuation. The settings.js drafts are the last block.
 export const SAMPLES = {
   menu_remote: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
   remote_title: { ja: "リモート", ko: "원격", "zh-Hans": "远程" },
@@ -294,13 +295,13 @@ export const SAMPLES = {
   host_delete_failed_band: { ja: "削除されませんでした。変更はありません。", ko: "삭제되지 않았습니다. 변경된 내용은 없습니다.", "zh-Hans": "未删除。未做任何更改。" },
   add_profile_failed_body: { ja: "Tasty は SSH 設定に Host ブロックを追加しました。ホストは作成できませんでした。", ko: "Tasty가 SSH 설정에 Host 블록을 추가했습니다. 호스트는 생성하지 못했습니다.", "zh-Hans": "Tasty 已将 Host 块添加到 SSH 配置中。未能创建主机。" },
   add_value_chars: { ja: "制御文字、および以下の記号は使用できません：\" ' \\ % ${", ko: "제어 문자, 다음 기호는 사용할 수 없습니다: \" ' \\ % ${", "zh-Hans": "不能使用控制字符或以下符号：\" ' \\ % ${" },
-  add_alias_too_long: { ja: "別名は %1$d バイトまで入力できます", ko: "별칭의 최대 길이는 %1$d바이트입니다", "zh-Hans": "别名最长为 %1$d 字节。" },
+  add_alias_too_long: { ja: "別名は %1$d バイトまで入力できます", ko: "별칭의 최대 길이는 %1$d바이트입니다", "zh-Hans": "别名最长为 %1$d 字节" },
   remote_session_released: { ja: "このアプリで終了", ko: "이 앱에서 종료", "zh-Hans": "由此应用关闭" },
-  remote_session_lost: { ja: "接続が切断されました", ko: "연결이 끊겼습니다", "zh-Hans": "连接已断开。" },
+  remote_session_lost: { ja: "接続が切断されました", ko: "연결이 끊겼습니다", "zh-Hans": "连接已断开" },
   import_key_title: { ja: "鍵をインポート", ko: "키 가져오기", "zh-Hans": "导入密钥" },
   import_key_ok: { ja: "インポート", ko: "가져오기", "zh-Hans": "导入" },
   inspect_stopped_band: { ja: "接続先ごとの設定値はありません。ホストの登録が中断されました。", ko: "연결 대상별 설정값이 없습니다. 호스트 등록이 중단되었습니다.", "zh-Hans": "没有针对连接目标的设置值。主机注册已中断。" },
-  inspect_stopped_changed: { ja: "ホストの設定を読み込んでいる間に、設定が変更されました。", ko: "호스트 설정을 읽는 중에 설정이 변경되었습니다.", "zh-Hans": "读取主机配置时，配置发生了变化。" },
+  inspect_stopped_changed: { ja: "読み込み中にホストが変更されました。", ko: "호스트를 읽는 동안 호스트가 변경되었습니다.", "zh-Hans": "读取主机时，主机发生了变化。" },
   inspect_stopped_passphrase: { ja: "制限時間内にパスフレーズが入力されませんでした。", ko: "제한 시간 내에 암호 문구를 입력하지 않았습니다.", "zh-Hans": "未在规定时间内输入口令。" },
   explorer_up: { ja: "上の階層へ", ko: "상위 폴더로", "zh-Hans": "转到上级文件夹" },
   explorer_reload: { ja: "フォルダーを再読み込み", ko: "폴더 새로고침", "zh-Hans": "刷新文件夹" },
@@ -309,7 +310,7 @@ export const SAMPLES = {
   explorer_open_git: { ja: "このフォルダーを Git で開く", ko: "Git에서 이 폴더 열기", "zh-Hans": "在 Git 中打开此文件夹" },
   explorer_size_unknown: { ja: "サイズ不明", ko: "크기 알 수 없음", "zh-Hans": "大小未知" },
   explorer_kind_other: { ja: "特殊ファイル", ko: "특수 파일", "zh-Hans": "特殊文件" },
-  explorer_link_pending: { ja: "リンク先を読み込み中…", ko: "링크 대상을 읽는 중…", "zh-Hans": "正在读取链接目标…" },
+  explorer_link_pending: { ja: "リンク先を読み込み中", ko: "링크 대상을 읽는 중", "zh-Hans": "正在读取链接目标" },
   explorer_link_folder: { ja: "フォルダー %1$s へのリンク", ko: "폴더 %1$s 링크", "zh-Hans": "指向文件夹 %1$s 的链接" },
   explorer_link_file: { ja: "ファイル %1$s へのリンク", ko: "파일 %1$s 링크", "zh-Hans": "指向文件 %1$s 的链接" },
   explorer_link_other: { ja: "%1$s へのリンク", ko: "%1$s 링크", "zh-Hans": "指向 %1$s 的链接" },

@@ -33,6 +33,7 @@ const HEAD = { shell: "posix", set: false, version: "2.43.0" };
 // lines from 2.31, so OLD (2.31 or later, under 2.36) draws those marks without -z. From 2.15 no version makes the
 // worktree list fail: the one way left is an option error that stays after the list is read again without -z, so the
 // frames of that case show an ordinary version, HEAD's.
+const TOO_OLD = { ...HEAD, version: "2.11.0" };
 const OLD = { ...HEAD, version: "2.34.1" };
 // A shell no measure has covered yet, detected as POSIX, such as the one on a NAS. In the measures no view is off for
 // any detected kind (posix, powershell, cmd), so a view the shell cannot carry is only the place kept for when the
@@ -182,6 +183,15 @@ export function LogView({ commits = LOG, pressed, t = s }) {
   return <>{commits.map((c) => <LogRow key={c.oid} c={c} pressed={pressed} t={t} />)}</>;
 }
 
+// SFTP stat result, what came back, and the row's mark when the path cannot open.
+const STAT_RESULTS = new Map([
+  [true, { result: "Folder" }],
+  [false, { result: "Not found", mark: "git_wt_missing", tone: "warning" }],
+  ["notFolder", { result: "Found, but not a folder", mark: "git_wt_not_folder", tone: "warning" }],
+  ["denied", { result: "Permission denied", mark: "git_wt_denied", tone: "warning" }],
+  [null, { result: "Still unchecked, timed out or lost the connection during stat", mark: "git_wt_unchecked", tone: "neutral" }],
+]);
+
 // The worktrees view. A row opens Explorer at that path when the way to Explorer is on for it: the shared conditions
 // (path style, the same destination, checked) and the path itself (UTF-8, there now). When a shared condition is off,
 // one reason line over the rows says why, every row is off, and the app has not checked whether a path is there, so no
@@ -189,14 +199,13 @@ export function LogView({ commits = LOG, pressed, t = s }) {
 // what Git gave and shows either way; the other four come from the app's check and show only when the shared conditions hold.
 //
 // Every mark a row has shows, on the name line after the path (P2's nameEnd), so the second line keeps the row's
-// whole width for the branch and the lock's reason. A row has two marks at most: Main, Locked or Can prune, and one
-// own reason. A row that does not open is a disabled row: its path and glyph in the disabled ink, its marks and second
+// whole width for the branch and the lock's reason. Main, Locked or Can prune may stand beside one
+// mark for the row's own reason. A row that does not open is a disabled row: its path and glyph in the disabled ink, its marks and second
 // line as they are, since they are read; its reason is the mark or the shared line.
 function WorktreeRow({ w, shared, pressed, t = s }) {
-  const own = w.badName ? ["warning", "explorer_mark_not_utf8"] : shared ? null
-    : w.valid === false ? ["warning", "git_wt_missing"] : w.valid === "notFolder" ? ["warning", "git_wt_not_folder"]
-    : w.valid === "denied" ? ["warning", "git_wt_denied"] : w.valid === null ? ["neutral", "git_wt_unchecked"] : null;
-  const off = Boolean(shared || own);
+  const own = w.badName ? { mark: "explorer_mark_not_utf8", tone: "warning" } : shared ? null : STAT_RESULTS.get(w.valid);
+  const reason = own?.mark ? t(own.mark) : shared ? t("git_wt_explorer_off", t(shared)) : null;
+  const off = Boolean(reason);
   const where = w.bare ? t("git_wt_bare") : w.detached ? t("git_detached", w.detached) : w.branch;
   const detail = [where, w.locked && t("git_wt_lock_reason", w.locked)].filter(Boolean).join(" · ");
   const p = pressed === w.path && !off;
@@ -204,10 +213,11 @@ function WorktreeRow({ w, shared, pressed, t = s }) {
     w.main && <Mark key="main" pressed={p}>{t("git_wt_main")}</Mark>,
     w.locked && <Mark key="locked" tone="warning" glyph={false} pressed={p}>{t("git_wt_locked")}</Mark>,
     w.prunable && <Mark key="prunable" pressed={p}>{t("git_wt_prunable")}</Mark>,
-    own && <Mark key="own" tone={own[0]} pressed={p}>{t(own[1])}</Mark>,
+    own?.mark && <Mark key="own" tone={own.tone} pressed={p}>{reason}</Mark>,
   ].filter(Boolean);
   return (
-    <ListRow name={w.path} namePath nameEnd={marks.length > 0 ? <>{marks}</> : undefined} detail={detail} chevron={!off} disabled={off} pressed={p} />
+    <ListRow name={w.path} namePath nameEnd={marks.length > 0 ? <>{marks}</> : undefined} detail={detail}
+      chevron={!off} disabled={off} reason={reason} reasonKeepsDetail pressed={p} />
   );
 }
 // The lines over the rows: how many worktrees there are, then, when a shared condition is off, why no row opens. On the
@@ -265,7 +275,7 @@ const SCREEN = [
   ["git-target-differs", "Detection and the Git command reached different destinations", { head: null, view: null },
     <Replace title={s("git_target_differs_title")} body={s("git_target_differs_body")} actions={one(s("btn_set_shell"))} />],
   ["git-missing", "No git on the host, from detection: the shell is not asked again", { head: { ...HEAD, version: null }, view: null }, <Replace title={s("git_missing_title")} />],
-  ["git-too-old", "Git older than 2.15", { head: { ...HEAD, version: "2.11.0" }, view: null }, <Replace title={s("git_too_old_title", "2.11.0")} body={s("git_too_old_body")} />],
+  ["git-too-old", "Git older than 2.15", { head: TOO_OLD, view: null }, <Replace title={s("git_too_old_title", TOO_OLD.version)} body={s("git_too_old_body")} />],
   ["git-path-failed", "The path cannot be reached", { head: HEAD, view: null, path: "/srv/build/tasty" },
     <Replace title={s("git_path_failed_title")} detail={GIT_STDERR(["fatal: cannot change to '/srv/build/tasty': Permission denied"])} />],
   ["git-not-repo", "Not a repository", { head: HEAD, view: null, path: "/home/dev/downloads" },
@@ -331,6 +341,9 @@ function GitPages({ lang }) {
       <Phone lang={lang}><GitPage t={t} view={null}><Replace title={t("git_safe_dir_title")} body={t("git_safe_dir_body")} /></GitPage></Phone>
       <Phone lang={lang}><DiffPage t={t} title="sftp.rs" sub="crates/tasty-net/src/sftp.rs" path files={[{ path: "crates/tasty-net/src/sftp.rs", lines: FILE_DIFF.slice(0, 9) }]} head={t("git_diff_uncommitted")}
         bands={<Band tone="warning" text={t("git_cut_band")} />} /></Phone>
+      <Phone lang={lang}><GitPage t={t} path={BARE_PATH} view="worktrees" off={statusOff} reasons={<Reason>{t("git_off_status_bare")}</Reason>}>
+        <WorktreesView t={t} worktrees={BARE_WORKTREES} />
+      </GitPage></Phone>
       <Window lang={lang}><ExplorerPage t={t} git="cross_shell_unknown" entries={ENTRIES.slice(0, 2)} /></Window>
       <Window lang={lang}><ExplorerPage t={t} git="cross_no_git" entries={ENTRIES.slice(0, 2)} /></Window>
     </>
@@ -384,18 +397,23 @@ export function RemoteGitSection() {
               ["Status", `First the branch row: the branch in mono, or ${s("git_detached", "the short id")}, and under it the upstream with how far ahead and behind, or ${s("git_no_upstream")}. Then a row per entry: the path in mono cut at its start, a mark for the change, and under it whether the change is staged; a rename adds where it came from (decided 2026-12-04, C16: it needs the old path in the app's model). Every entry row opens its uncommitted diff: an Untracked row shows the whole file as added lines (decided 2026-12-04, C15), and a Conflict row the ordinary uncommitted diff`],
               ["Status marks", `${s("git_st_modified")}, ${s("git_st_added")} (success), ${s("git_st_deleted")} (danger), ${s("git_st_renamed")}, ${s("git_st_copied")}, ${s("git_st_type")}, ${s("git_st_untracked")}, ${s("git_st_conflict")} (warning, with its glyph). The word carries the meaning; the hue only repeats it`],
               ["Log", "A row per commit: the summary cut at its end, the refs as marks after it: the first ref Git gives, then a count of the rest, so the summary keeps most of the row; under it the short id, the author and the committer time. Every row opens the commit's diff, whose head lists every ref"],
-              ["Worktrees", `Over the rows, ${s("git_wt_count", WORKTREES.length)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), and the app's stat of the path: ${s("git_wt_missing")} (not found), ${s("git_wt_not_folder")} (there, but a file, a link or anything else), ${s("git_wt_denied")} (permission denied), ${s("git_wt_unchecked")} (not checked yet, or the stat timed out or lost its connection); a folder has no mark. With marks on the name line the path is still cut at its start, so its last folder stays; the marks are kept whole`],
-              ["Open in Explorer", `A worktree row closes the popup and opens Explorer at its path in a new tab, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")}, ${s("git_wt_not_folder")}, ${s("git_wt_denied")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
+              ["Worktrees", `Over the rows, ${s("git_wt_count", WORKTREES.length)}. Then a row per worktree: the path in mono cut at its start, under it the branch, ${s("git_detached", "the short id")} or ${s("git_wt_bare")} (the bare record has no branch and no commit), and a lock's reason, the second line keeping the row's whole width. Every mark the row has, on the name line after the path, which gives way: ${s("git_wt_main")}, ${s("git_wt_locked")} (warning, no glyph) or ${s("git_wt_prunable")} (never both: a lock keeps Git from pruning), and the row's own reason it does not open: ${s("explorer_mark_not_utf8")} (the path Git gave), or the mark from the SFTP stat table below. With marks on the name line the path is still cut at its start, so its last folder stays; the marks are kept whole`],
+              ["Open in Explorer", `A worktree row closes the popup and opens Explorer at its path in a new tab, and ends in a chevron, only when the path style and the destination allow it, they have been checked, and the path itself is UTF-8, checked and there. A row that does not open is a disabled row (P2): the path in the disabled ink, no chevron, its marks and second line as they are. Its description also gives the reason. When a shared condition is off, a line over the rows says ${s("git_wt_explorer_off", "the reason")} and every row is off. The app checks whether a path is there only when the shared conditions hold, so then no row shows ${s("git_wt_missing")}, ${s("git_wt_not_folder")}, ${s("git_wt_denied")} or ${s("git_wt_unchecked")}; ${s("explorer_mark_not_utf8")} comes from Git and still shows`],
               ["Bands", `Over the view's content, no close: ${s("git_old_band", OLD.version)} (info, on Status), ${s("git_cut_band")} (warning, on any view and the diff), ${s("git_wt_no_z_band")} (info, on Worktrees)`],
               ["Empty", `${s("git_status_empty")} under the branch row, ${s("git_log_empty")}, and ${s("git_diff_empty")} on the diff page. Worktrees always lists the main worktree`],
               ["Run again", "Decided 2026-12-04 (C17): runs the selected view's command again, the view stays and the bar runs on the title row's bottom edge. Off while no view is selected"],
             ]} />
+          <SpecTable head={["SFTP stat of a UTF-8 path when shared conditions hold", "Worktree mark"]}
+            rows={Array.from(STAT_RESULTS.values(), ({ result, mark }) => [result, mark ? s(mark) : "None"])} />
           <Prose k="remoteGitNote" />
         </Spec>
 
         <Spec id="remote-git-states" title="Git: page and view states" when={COPY.remoteGitStatesWhen}>
           <Views>
             {SCREEN.map(([name, label, page, content]) => <View key={name} name={name} label={label}><Phone><GitPage {...page}>{content}</GitPage></Phone></View>)}
+            <View name="git-cancelled" label="Cancelled while opening, queued or reopening on return. The popup closes without a band">
+              <Window><ExplorerPage entries={ENTRIES.slice(0, 2)} /></Window>
+            </View>
           </Views>
           <Views>{VIEW_STATES.map(viewFrame)}</Views>
           <SpecTable head={["Detection settles", "Opens", "Needs", "When it does not hold", "Frames"]} mono={[4]}
@@ -407,7 +425,7 @@ export function RemoteGitSection() {
           <SpecTable head={["State", "Scope and form", "Frame", "Words", "Buttons"]} mono={[2, 3]}
             rows={[
               ["Connection states", "Each as the connection table below says: a state that stops the views takes the page's place; waiting for a network and the may-be-lost hint are bands over the view, which stays", "See the connection table", "conn_*", "See the connection table"],
-              ["Detecting", "Page: progress block, no button", "git-detecting", "git_detecting", "None"],
+              ["Detecting", "A progress block without Cancel, as when reading a folder. View and diff commands can run longer and have Cancel (git-view-running and git-diff-running)", "git-detecting", "git_detecting", "None"],
               ["Shell not detected", "Page: Replace. A shell the user set is never replaced. Explorer's Git row says the same as its reason (explorer-git-shell)", "git-shell-unknown", "git_shell_unknown_*", "Set shell: the popup closes and the host's page opens, where the shell is set"],
               ["Different destinations per command", "Page: Replace. Detection's exec and the Git command's exec reached different destinations, hops included. Not the SFTP and Git comparison, which only turns off the way to Explorer", "git-target-differs", "git_target_differs_*", "Set shell"],
               ["No git", "Page: Replace, the head without a version. Settled by detection's Git mark, not by an exit status. Explorer's Git row says it as its reason (explorer-git-none)", "git-missing", "git_missing_title", "None: the shell is not asked again"],
@@ -419,7 +437,7 @@ export function RemoteGitSection() {
               ["Empty result: no changes, no commits (a repository with none yet included), no differences", "View: Replace (empty), not a failure", "git-status-empty, git-log-empty, git-diff-empty", "git_status_empty, git_log_empty, git_diff_empty", "None"],
               ["Exit: status, signal, 255, session lost, no status", "View: Replace in the view's place, what git wrote under it. A signal's name is shown as the record gives it, without SIG", "git-view-exit, -signal, -exit-255, -session-lost, -no-exit", "git_exit_title, git_signal_title, git_exit_255_*, conn_session_lost_title, git_no_exit_title", "Try again (decided 2026-12-04, C19); Reconnect for a lost session"],
               ["Exec failures", "View: Replace. A buffer passed names the stream the app had not read, stdout or stderr, as the record does; no size is claimed", "git-view-empty-command, -overflow, -timeout, -cancelled, -idle, -unregistered, -no-setup, -other", "git_exec_*, file_timeout, conn_cancelled, file_unknown_target, file_no_setup", "Try again (decided 2026-12-04, C19); none for not registered and SSH not set up"],
-              ["Ended, then stopped by Tasty", "View: the command's result as the title, and under it Tasty's own reason as a sentence of its own: its time limit, the user's cancel, or the display limit (that last is drawn as the result with the cut short band, git-status-cut)", "git-view-then-stopped", "git_then_stopped", "Try again (decided 2026-12-04, C19)"],
+              ["Ended, then stopped by Tasty", "View: the command's result as the title, and under it Tasty's own reason as a sentence of its own: its time limit, the user's cancel, or the display limit (that last is drawn as the result with the cut short band, git-status-cut). Keep the reason's own punctuation. The template adds no final period", "git-view-then-stopped", "git_then_stopped", "Try again (decided 2026-12-04, C19)"],
               ["Channel or session request refused", "View: Replace; the session stays", "git-view-channel", "conn_channel_failed_*", "Try again"],
               ["Way to Explorer off", "Worktree rows: one shared reason line, every row off; or the row's own mark. On the Git page the shell and Git are settled, so the shared reasons are the path style, the destination (SFTP against the Git command's exec, final destination and hops) and not checked yet", "git-worktrees-explorer-off, git-worktrees-unchecked; the own marks in the Phone: worktrees cluster", "git_wt_explorer_off, cross_path_style_unknown, cross_target_differs, cross_not_checked, git_wt_missing, git_wt_not_folder, git_wt_denied, git_wt_unchecked, explorer_mark_not_utf8", "None"],
               ["Diagnosis", "Title row action of the Git view page only: Settings check for the Git command. It is there on the views and on every page state, the failures included. The diff page has no title row actions; from a diff failure, Back returns to the view page, where the diagnosis opens", "Every frame of the Git view page; none on the diff page", "git_check_command", "—"],
@@ -428,8 +446,11 @@ export function RemoteGitSection() {
             rows={[
               ["Opening", "git-opening", "conn_opening", "Cancel", "Nothing yet: no head, no views", "Then detection, then the first view"],
               ["Another connection in front", "git-queued", "conn_queued_title, conn_queued_body", "Cancel, Cancel other", "Nothing yet", "As opening"],
-              ["Cancelled while opening", "The popup closes and what was under it shows as it was, with no band", "None", "None: the popup is closed", "Nothing", "From the row that opened it: Explorer's or the host page's"],
-              ["Closed in the background", "explorer-background, the same on the Git page", "conn_reopenable_title, conn_background_body", "None", "The path and the selected view", "Once, on return: drawn as opening (explorer-background-back), then the selected view runs again"],
+              ...["opening", "waiting in line", "reopening on return"].map((when) => [
+                `Cancelled while ${when}`, "git-cancelled", "None", "None", "The popup closes without a band. The surface underneath stays as it was", "From Explorer or the host page",
+              ]),
+              ["Closed in the background", "explorer-background, the same on the Git page", "conn_reopenable_title, conn_background_body", "None", "The path and the selected view", "Once on return"],
+              ["Reopening on return", "explorer-background-back, the same on the Git page", "conn_opening", "Cancel", "The path and the selected view", "The selected view runs again"],
               ["No network, waiting", "git-no-network-wait", "conn_no_network_title, conn_no_network_wait", "None", "The head, the switch and the view, under the band", "Nothing to open: the view never left"],
               ["No network, closed", "explorer-no-network-closed, the same on the Git page", "conn_no_network_title, conn_no_network_closed", "Reconnect, off until a network is back", "The path and the selected view", "After Reconnect: the selected view"],
               ["A network is back", "explorer-network-back, the same on the Git page", "conn_reopenable_title, conn_network_back_body", "Reconnect", "The path and the selected view", "After Reconnect: the selected view"],
@@ -440,7 +461,18 @@ export function RemoteGitSection() {
               ["Channel refused for a view's command", "git-view-channel", "conn_channel_failed_title, conn_channel_failed_body", "Try again", "The session, the head and the switch", "That view"],
               ["App state signal missing", "explorer-no-signal, the same on the Git page", "conn_no_signal_title, conn_no_signal_body", "Try again", "Nothing", "As opening"],
               ["Host deleted while opening", "git-host-gone", "conn_profile_gone_title", "Go to Remote: the popup closes", "Nothing", "None"],
-              ["Authentication, host key, no user name, SSH config, local network, could not connect, internal error", "explorer-auth, explorer-host-key-unknown, explorer-host-key-rejected, explorer-user-missing, explorer-config, explorer-local-denied-ask, explorer-local-denied-settings, explorer-local-blocked-granted, explorer-failed, explorer-app-error; each the same on the Git page", "conn_* of those frames", "As each Explorer frame", "Nothing: these come while opening", "As opening"],
+              ...[
+                ["Authentication failed", "explorer-auth", "conn_auth_failed", "Try again"],
+                ["New host key not accepted", "explorer-host-key-unknown", "conn_host_key_unknown, conn_host_key_unknown_body", "Try again"],
+                ["Host key rejected", "explorer-host-key-rejected", "conn_host_key_rejected, conn_host_key_rejected_body, conn_host_key_reason_*", "Try again"],
+                ["No user name", "explorer-user-missing", "conn_user_missing", "None. The user name or SSH config popup opens"],
+                ["SSH config problem", "explorer-config", "conn_config_problem", "Try again"],
+                ["Local network refused, can ask", "explorer-local-denied-ask", "conn_local_denied, conn_local_denied_body", "Ask for permission"],
+                ["Local network refused, cannot ask again", "explorer-local-denied-settings", "conn_local_denied, conn_local_denied_body", "Open settings"],
+                ["Blocked by Android, permission now given", "explorer-local-blocked-granted", "conn_local_blocked, conn_local_blocked_body", "Try again"],
+                ["Could not connect", "explorer-failed", "conn_failed", "Try again"],
+                ["Internal error", "explorer-app-error", "conn_app_error", "Try again"],
+              ].map(([cause, frame, words, buttons]) => [cause, `${frame}, the same on the Git page`, words, buttons, "Nothing yet", "As opening"]),
             ]} />
           <Prose k="remoteGitStatesNote" />
         </Spec>
@@ -452,6 +484,7 @@ export function RemoteGitSection() {
             <Cluster label="Tablet: one file"><Phone width={TABLET} height={TABLET_HEIGHT}>{fileDiff()}</Phone></Cluster>
           </Stage>
           <Views>
+            <View name="git-diff-back-pressed" label="Back pressed on a file diff"><Phone>{fileDiff({ pressed: "back" })}</Phone></View>
             <View name="git-diff-empty" label="No differences"><Phone>{fileDiff({ children: <Replace tone="empty" glyph="file" title={s("git_diff_empty")} /> })}</Phone></View>
             <View name="git-diff-cut" label="Cut short at the display limit: the last unit that did not end is dropped; what ended stays, under the band"><Phone>{commitDiff({ files: COMMIT_DIFF.slice(0, 1), bands: <Band tone="warning" text={s("git_cut_band")} /> })}</Phone></View>
             <View name="git-diff-running" label="Being read"><Phone>{fileDiff({ children: <ProgressBlock title={s("git_running")} actions={cancel()} /> })}</Phone></View>

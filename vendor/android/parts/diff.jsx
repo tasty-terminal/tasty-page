@@ -3,7 +3,7 @@
 // mono face at body size, the size of the editor (P6) and the app's terminal. A long line wraps and its following rows
 // have no numbers, as in the editor, so a number marks where a line starts and nothing scrolls sideways on a phone.
 //
-// Color roles are the desktop Git viewer's, on the same ground: the page is bg-app (crust), and a hunk header, an added
+// Inside the Git popup's panel, PageFrame paints bg-app. As in the desktop viewer, a hunk header, an added
 // line and a removed line fill their row with the tint of their hue over it (git-diff-hunk-bg, -add-bg, -del-bg). Line
 // ink is the hue's raised ink; numbers on a filled row take text-muted-raised, on a context row text-muted. The sign
 // column holds +, - or nothing, so a line's kind never rests on color alone.

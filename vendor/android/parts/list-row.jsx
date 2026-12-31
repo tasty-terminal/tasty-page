@@ -4,8 +4,9 @@
 // heading is a row too, and a list that scrolls shows the lane.
 //
 // A row that cannot be used stays in place, its name in text-disabled. Its reason takes the detail line in text-muted,
-// because a reason is read (vendor/RULES.md section 3, Disabled). A pressed row takes overlay-active, and each ink
-// takes the step the rules give on that ground.
+// because a reason is read (vendor/RULES.md section 3, Disabled). Where a mark or band already gives the reason,
+// the row keeps its detail and carries the reason in its description. A pressed row takes overlay-active, and each
+// ink takes the step the rules give on that ground.
 //
 // Long names: an alias, a key name or a label is cut at its end. A path is cut at its start, so its last part stays.
 // Marks never shrink, except beside an end button (below): the name gives way first. The half limit is on the end slot;
@@ -38,41 +39,44 @@ const v = (name) => `var(--tasty-${name})`;
 const cut = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 
 // A text line cut at its start, for a path.
-export function PathText({ children, style }) {
-  return <span style={{ ...cut, direction: "rtl", textAlign: "left", fontFamily: v("font-mono"), ...style }}><bdi>{children}</bdi></span>;
+export function PathText({ children, style, ...props }) {
+  return <span {...props} style={{ ...cut, direction: "rtl", textAlign: "left", fontFamily: v("font-mono"), ...style }}><bdi>{children}</bdi></span>;
 }
 
 // lead: a RowCheck before the text. icon: leading glyph. name and detail: the two lines; mono or path draw a line in the mono face. end: marks, a value
 // or an end button. nameEnd: a mark on the name line, after the name, when the detail line needs the row's whole width;
-// the name gives way first, cut as it is without a mark: a path at its start, so its last part stays. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line.
+// the name gives way first, cut as it is without a mark: a path at its start, so its last part stays. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line
+// unless reasonKeepsDetail puts it in the row description alone.
 // pressed: a finger on it. rule: the row starts a group without a heading.
-export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, endWide, chevron, disabled, reason, pressed, rule, selected }) {
-  const sub = disabled && reason ? reason : detail;
+export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, endWide, chevron, disabled, reason, reasonKeepsDetail, pressed, rule, selected }) {
+  const showReason = disabled && reason && !reasonKeepsDetail;
+  const sub = showReason ? reason : detail;
+  const disabledInk = disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null;
+  const Name = namePath ? PathText : "span";
   const subInk = disabled ? v("text-muted") : detailTone ? v(detailTone) : v(pressed ? "text-muted-raised" : "text-muted");
-  const nameStyle = { ...cut, fontSize: v("android-popup-font-size"), lineHeight: v("line-height-ui"), color: disabled ? v("text-disabled") : v("text-primary"),
+  const nameStyle = { ...cut, minWidth: 0, fontSize: v("android-popup-font-size"), lineHeight: v("line-height-ui"), color: disabled ? v("text-disabled") : v("text-primary"),
     fontFamily: nameMono || namePath ? v("font-mono") : undefined, fontWeight: selected ? v("font-weight-semibold") : undefined };
+  const label = <Name {...disabledInk} style={nameStyle}>{name}</Name>;
   const subStyle = { ...cut, fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), color: subInk, fontFamily: detailMono || detailPath ? v("font-mono") : undefined };
   return (
-    <div role="listitem" aria-disabled={disabled || undefined} data-list-row=""
+    <div role="listitem" aria-disabled={disabled || undefined} aria-description={disabled && reasonKeepsDetail ? reason : undefined} data-list-row=""
       style={{ position: "relative", flex: "none", boxSizing: "border-box", height: v("android-popup-row-height"), display: "flex", alignItems: "center", gap: v("space-md"),
         padding: `0 ${v("android-popup-padding-x")}`, background: pressed && !disabled ? v("overlay-active") : "transparent",
         ...(rule ? { borderTop: `${v("border-width")} solid ${v("menu-separator")}` } : null) }}>
       {lead}
       {icon && (
-        <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+        <span {...disabledInk}
           style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name={icon} size={v("icon-size-md")} /></span>
       )}
       <div style={{ flex: endWide ? "none" : 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         {nameEnd
-          ? <span style={{ display: "flex", alignItems: "center", gap: v("space-sm"), minWidth: 0 }}>{namePath ? <PathText style={{ ...nameStyle, minWidth: 0 }}>{name}</PathText> : <span style={{ ...nameStyle, minWidth: 0 }}>{name}</span>}{nameEnd}</span>
-          : namePath
-            ? <PathText style={nameStyle}>{name}</PathText>
-            : <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)} style={nameStyle}>{name}</span>}
-        {sub && (detailPath && !disabled ? <PathText style={subStyle}>{sub}</PathText> : <span style={subStyle}>{sub}</span>)}
+          ? <span style={{ display: "flex", alignItems: "center", gap: v("space-sm"), minWidth: 0 }}>{label}{nameEnd}</span>
+          : label}
+        {sub && (detailPath && !showReason ? <PathText style={subStyle}>{sub}</PathText> : <span style={subStyle}>{sub}</span>)}
       </div>
       {end && <span style={{ flex: endWide ? 1 : "none", minWidth: 0, maxWidth: endWide ? undefined : "50%", display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: v("space-xs") }}>{end}</span>}
       {chevron && (
-        <span {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+        <span {...disabledInk}
           style={{ flex: "none", display: "inline-flex", color: disabled ? v("text-disabled") : v("text-secondary") }}><Icon name="chevronRight" size={v("icon-size-md")} /></span>
       )}
     </div>

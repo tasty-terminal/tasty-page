@@ -51,8 +51,8 @@ export function HostPage({ h = HOSTS[0], bands = null, check, busy, pressed, key
           {keys.map((k) => (
             <ListRow key={k} icon="lock" name={k} nameMono end={<>{missing.includes(k) && <Mark cut tone="warning">{s("problem_missing_key_short")}</Mark>}<RowButton icon="close" label={s("host_remove_key", k)} /></>} />
           ))}
-          <ListRow icon="plus" name={s("host_add_key")} detail={noStored ? s("host_add_key_no_stored") : undefined} chevron={noStored && !limit && !unreadable}
-            disabled={limit || unreadable || noneLeft} reason={limit ? s("host_add_key_limit") : unreadable ? s("host_add_key_unreadable") : noneLeft && s("host_add_key_none_left")} pressed={pressed === "add-key"} />
+          <ListRow icon="plus" name={s("host_add_key")} detail={!busy && noStored ? s("host_add_key_no_stored") : undefined} chevron={!busy && noStored && !limit && !unreadable}
+            disabled={busy || limit || unreadable || noneLeft} reason={busy ? s("host_busy") : limit ? s("host_add_key_limit") : unreadable ? s("host_add_key_unreadable") : noneLeft && s("host_add_key_none_left")} pressed={pressed === "add-key"} />
           <GroupHeading label={s("remote_sessions_heading")} rule />
           {h.open + h.closed === 0
             ? <ListRow name={s("remote_host_no_sessions")} />
@@ -85,15 +85,15 @@ const reconnect = (disabled) => <FrameButton label={s("btn_reconnect")} disabled
 const remote = (lines = STDERR) => <RemoteText label={s("text_from_remote")} lines={lines} />;
 const details = (line) => <RemoteText label={s("text_details")} lines={[line]} />;
 
-// The host key rejected band, one per reason: [frame name, label, reason word key, the line under Details]. The words
+// The host key rejected band, one per reason: [frame name, detail description, reason word key, the line under Details]. The words
 // name the reason; the place in a file, the sizes, or the text of a reason with no words of its own go under Details,
 // untranslated. Unknown is not a reason here: it is the band New host key not accepted.
 const HOST_KEY_REJECTED = [
-  ["conn-host-key-rejected", "Host key rejected: the key changed. Details: the known_hosts file and line", "conn_host_key_reason_changed", "/data/ssh/known_hosts:12"],
-  ["conn-host-key-revoked", "Host key rejected: the key is revoked. Details: the file, with the line when a @revoked line in known_hosts holds the key", "conn_host_key_reason_revoked", "/data/ssh/known_hosts:7"],
-  ["conn-host-key-revoked-list", "Host key rejected: the revoked keys list can't be read. Details: the file", "conn_host_key_reason_revoked_list", "/data/ssh/revoked_keys"],
-  ["conn-host-key-rsa-short", "Host key rejected: the RSA key is too short. Details: its bits and the required size", "conn_host_key_reason_rsa_short", "RSA 768 bits, RequiredRSASize 1024"],
-  ["conn-host-key-other", "Host key rejected for a reason with no words: Details holds its text as it comes", "conn_host_key_reason_other", "host key refused by policy"],
+  ["conn-host-key-rejected", "the known_hosts file and line", "conn_host_key_reason_changed", "/data/ssh/known_hosts:12"],
+  ["conn-host-key-revoked", "the file, with the line when a @revoked line in known_hosts holds the key", "conn_host_key_reason_revoked", "/data/ssh/known_hosts:7"],
+  ["conn-host-key-revoked-list", "the file", "conn_host_key_reason_revoked_list", "/data/ssh/revoked_keys"],
+  ["conn-host-key-rsa-short", "its bits and the required size", "conn_host_key_reason_rsa_short", "RSA 768 bits, RequiredRSASize 1024"],
+  ["conn-host-key-other", "the original reason text", "conn_host_key_reason_other", "host key refused by policy"],
 ];
 
 // [frame name, label, band props or null, check state]. Each state of the connection table and of FileFailure.
@@ -112,7 +112,7 @@ const CONNECTION = [
   ["conn-no-signal", "App state signal missing: the watch starts again when the app next comes up, so a later try can open", { tone: "error", title: s("conn_no_signal_title"), text: s("conn_no_signal_body"), actions: retry }],
   ["conn-auth", "Authentication failed", { tone: "error", title: s("conn_auth_failed"), detail: remote(LONG_STDERR), actions: retry }],
   ["conn-host-key-unknown", "New host key not accepted", { tone: "error", title: s("conn_host_key_unknown"), text: s("conn_host_key_unknown_body"), actions: retry }],
-  ...HOST_KEY_REJECTED.map(([name, label, reason, line]) => [name, label, { tone: "error", title: s("conn_host_key_rejected"), text: s("conn_host_key_rejected_body", s(reason)), detail: details(line), actions: retry }]),
+  ...HOST_KEY_REJECTED.map(([name, detail, reason, line]) => [name, `Host key rejected: ${s(reason)}. Details: ${detail}`, { tone: "error", title: s("conn_host_key_rejected"), text: s("conn_host_key_rejected_body", s(reason)), detail: details(line), actions: retry }]),
   ["conn-user-missing", "No user name: goes on to the user name popup or the SSH config guidance popup, not drawn here", { tone: "error", title: s("conn_user_missing") }],
   ["conn-config", "SSH config problem", { tone: "error", title: s("conn_config_problem"), detail: <RemoteText label={s("text_from_config")} lines={["/data/ssh/config line 14: Bad configuration option: identitesonly"]} />, actions: retry }],
   ["conn-local-denied-ask", "Local network off, can ask", { tone: "error", title: s("conn_local_denied"), text: s("conn_local_denied_body"), actions: <FrameButton label={s("btn_ask_permission")} /> }],
@@ -150,7 +150,7 @@ export const PROFILE_FAILURES = [
 
 const pageWith = (props) => <HostPage {...props} />;
 // The Remote page's sessions after build-box is deleted: only the other hosts' sessions are left.
-const AFTER_DELETE = { open: 0, closed: [["win-dev", "lost", "Connection reset by 203.0.113.7 port 22"], ["win-dev", "released"]] };
+const AFTER_DELETE = { open: 0, closed: [["win-dev", "lost", "Connection reset by 203.0.113.7 port 22", true], ["win-dev", "released"]] };
 
 export function RemoteHostSection() {
   const win = HOSTS[2];
@@ -273,7 +273,7 @@ export function RemoteHostSection() {
               ["Sessions", "This host's open and recently closed sessions. A closed session counts here by the Remote page's rule: only when this host alone answers to the session's host, port and user. The hint that this connection may be lost follows the same rule"],
               ["Save results", "Renaming the host, setting its shell or its keys. Saved: a success band; a rename gives its info band about SSH config instead. Not saved: an error band saying nothing changed, with the cause. Nothing changed (the profile already had these values): stays here with no band, the row shows the value. Saved, sync failed: a warning band"],
               ["Delete host results", "Deleted: back on Remote with a success band. Not deleted (failed before writing): back on Remote with the host still listed and an error band saying nothing changed. Nothing changed (already gone): back on Remote, no band. Deleted, sync failed: back on Remote with a warning band. When the host left the file but the app could not let go of what it had registered for it, the result is still one of these four and the page says nothing more: nothing is left for the user to do"],
-              ["Saving the host", "Check connection, Open terminal, Tasty workspaces, Explorer and Git are not available and say Saving this host"],
+              ["Saving the host", "Check connection, Open terminal, Tasty workspaces, Explorer, Git and Add key are not available and say Saving this host"],
             ]} />
           <Prose k="remoteHostPageNote" />
         </Spec>
@@ -299,7 +299,7 @@ export function RemoteHostSection() {
               ["Host deleted", "Replace", "conn_profile_gone_title", "Go to Remote"],
               ["Authentication failed", "Error band, text sent by the remote", "conn_auth_failed", "Try again"],
               ["New host key not accepted", "Error band", "conn_host_key_unknown, conn_host_key_unknown_body", "Try again"],
-              ["Host key rejected", "Error band. Its second line is Reason: and the reason's words, one of five: the key changed, the key is revoked, the revoked keys list can't be read, the RSA key is too short, other. Details holds what goes with the reason, untranslated: the file and line (changed; revoked, the line when it is a @revoked line), the file (revoked list), the bits and RequiredRSASize (RSA key too short), the text as it comes (other: a reason this version has no words for). A host key that is new and not accepted is not one of these reasons: it is New host key not accepted", "conn_host_key_rejected, conn_host_key_rejected_body, conn_host_key_reason_changed, conn_host_key_reason_revoked, conn_host_key_reason_revoked_list, conn_host_key_reason_rsa_short, conn_host_key_reason_other", "Try again"],
+              ["Host key rejected", `Error band. Its second line gives one of five reasons after Reason: ${HOST_KEY_REJECTED.map(([, , reason]) => s(reason)).join(", ")}. Details holds what goes with the reason, untranslated: the file and line (changed; revoked, the line when it is a @revoked line), the file (revoked list), the bits and RequiredRSASize (RSA key too short), the text as it comes (other: a reason this version has no words for). A host key that is new and not accepted is not one of these reasons: it is New host key not accepted`, "conn_host_key_rejected, conn_host_key_rejected_body, conn_host_key_reason_changed, conn_host_key_reason_revoked, conn_host_key_reason_revoked_list, conn_host_key_reason_rsa_short, conn_host_key_reason_other", "Try again"],
               ["No user name", "Error band, then the user name popup or the SSH config guidance popup (outside this request, not drawn). The guidance popup leads to SSH config", "conn_user_missing", "None on the band: the popup gives the way on"],
               ["SSH config problem", "Error band, text from SSH config", "conn_config_problem", "Try again"],
               ["Local network refused", "Error band", "conn_local_denied, conn_local_denied_body", "One, by the permission when shown: Ask for permission, Open settings or Try again"],
@@ -319,6 +319,7 @@ export function RemoteHostSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["On the host page", "Check connection is one attempt, so a state is a band over the page and the row keeps the last result. Screens that hold a connection (Explorer, Git, viewers) show the same words and buttons as a Replace"],
+              ["After a successful check", "The session lost band and the warning that a session may be lost still apply when this host alone matches the session's host, port and user. The connection row keeps the last check result"],
               ["Words", "The band's first line names the state; a second line says more when there is more"],
               ["Failures at the app's edge", "An error band: the kind's words, then the reason that comes with it under Details. Saving adds Not saved. Nothing changed. above the kind"],
             ]} />

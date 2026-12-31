@@ -4,9 +4,10 @@
  *
  *   npm run build && node vendor/android/check/check-android.mjs [--dist <dir>] [--json <file>]
  *
- * Opens every built page under android-gallery/, on each language path, in Mocha and Latte, wide and narrow. Fails on: a
- * page error, page-level horizontal scroll, no noindex in the head, anything but one [data-gallery-page], nothing measured
- * in it, an ink below its grade, a frozen cell that differs from its contract row or has none, a frozen cell whose
+ * Opens every built page under android-gallery/, on each language path, in Mocha and Latte, wide and narrow. Fails on a
+ * page error, a page that does not finish mounting, page-level horizontal scroll, no noindex in the head,
+ * anything but one [data-gallery-page], a contract on that wrapper,
+ * nothing measured in it, an ink below its grade, a frozen cell that differs from its contract row or has none, a frozen cell whose
  * data-parts the measure rejects, an unknown exempt id, or text cut by the top or bottom edge of a box that scrolls or
  * clips, or a box that scrolls vertically outside a scroll specimen (see findClipped).
  *
@@ -20,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { BASE } from "../../../src/lib/base.mjs";
 import { PART_MAP } from "../../gallery/parts/part-map.js";
+import { CHECK_LOCALE } from "../../../scripts/contrast-site.mjs";
 import { measureGallery } from "../../../scripts/contrast-gallery.mjs";
 import { installPageLib, stylesSettled } from "../../../scripts/contrast-page.mjs";
 
@@ -73,16 +75,48 @@ async function launch() {
   return chromium.launch({ executablePath });
 }
 
+// Astro can clear ssr before React effects mount the audit stages and force the frozen states.
+// StateCell marks each direct child aria-hidden when it applies the state. Once all three checks
+// pass, watch text as well as elements because the tables fill in values without adding elements.
 async function waitForSpecimens(tab) {
-  await tab.waitForLoadState("networkidle", { timeout: 180000 }).catch(() => {});
-  let last = -1;
-  for (let i = 0; i < 40; i += 1) {
-    await tab.waitForTimeout(250);
-    const size = await tab.evaluate(() => document.querySelectorAll("[data-gallery-page] *").length);
-    if (size === last && !(await tab.evaluate(() => document.querySelector("astro-island[ssr]") !== null))) break;
-    last = size;
+  const limit = 120000;
+  let pending = "waiting for the first gallery sample";
+  async function settle() {
+    let last;
+    let stable = 0;
+    while (stable < 3) {
+      const sample = await tab.evaluate(() => {
+        const page = document.querySelector("[data-gallery-page]");
+        const islands = document.querySelectorAll("astro-island[ssr]").length;
+        const stages = document.querySelectorAll("[data-gallery-page] .stage:empty").length;
+        const children = document.querySelectorAll('[data-gallery-page] .sg-frozen > :not([aria-hidden="true"])').length;
+        const missing = [];
+        if (islands) missing.push(`islands with ssr: ${islands}`);
+        if (stages) missing.push(`unmounted stages: ${stages}`);
+        if (children) missing.push(`frozen cell children without aria-hidden="true": ${children}`);
+        return { missing, elements: page?.querySelectorAll("*").length, text: page?.textContent.length };
+      });
+      pending = sample.missing.join(", ") || "gallery element count or text length not yet stable";
+      if (sample.missing.length) stable = 0;
+      else if (stable && sample.elements === last.elements && sample.text === last.text) stable += 1;
+      else stable = 1;
+      last = sample;
+      if (stable < 3) await tab.waitForTimeout(250);
+    }
+    pending = "fonts still loading";
+    await tab.evaluate(async () => { await document.fonts.ready; });
+    pending = "styles still changing";
+    await stylesSettled(tab);
   }
-  await stylesSettled(tab);
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(`page did not settle in ${limit / 1000}s: ${pending}`), limit);
+  });
+  try {
+    return await Promise.race([settle(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // The gallery shows every row: a specimen draws a popup or list in full, and only a scroll specimen ([data-scroll-specimen],
@@ -141,13 +175,20 @@ async function measurePage(context, origin, path, args, theme, viewport) {
   const tab = await context.newPage();
   tab.on("pageerror", (e) => problems.push(`page error: ${String(e).slice(0, 200)}`));
   await tab.goto(`${origin}/${path}?audit=1`, { waitUntil: "load", timeout: 180000 });
-  await waitForSpecimens(tab);
+  const unsettled = await waitForSpecimens(tab);
+  if (unsettled) {
+    problems.push(unsettled);
+    await tab.close();
+    return { path, theme, viewport: viewport.name, scrollWidth: null, robots: null, measured: null, problems };
+  }
   const shape = await tab.evaluate(() => ({
     wrappers: document.querySelectorAll("[data-gallery-page]").length,
+    wrapperIsCell: !!document.querySelector("[data-gallery-page][data-contract]"),
     robots: document.head.querySelector('meta[name="robots"]')?.content ?? "",
     scrollWidth: document.documentElement.scrollWidth,
   }));
   if (shape.wrappers !== 1) problems.push(`expected one [data-gallery-page], found ${shape.wrappers}`);
+  if (shape.wrapperIsCell) problems.push("[data-gallery-page] is a contract cell, so the measure skips its specimens");
   if (!shape.robots.includes("noindex")) problems.push(`no noindex in the head: "${shape.robots}"`);
   if (shape.scrollWidth > viewport.width) problems.push(`page scrolls sideways: scrollWidth ${shape.scrollWidth} at ${viewport.width}`);
   let m = null;
@@ -191,7 +232,7 @@ async function run() {
   const results = [];
   for (const theme of THEMES) {
     for (const viewport of VIEWPORTS) {
-      const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+      const context = await browser.newContext({ locale: CHECK_LOCALE, viewport: { width: viewport.width, height: viewport.height } });
       await context.addInitScript((name) => localStorage.setItem("tasty-theme", name), theme);
       for (const path of pages) {
         const r = await measurePage(context, origin, path, args, theme, viewport);

@@ -45,7 +45,7 @@ export function HostRow({ h, pressed, t = s }) {
 // by the remote and never as the app's own words) or "other"
 // (a cause this version does not know: text is the record's text, shown as it is, and can retry is the record's value).
 // Can retry follows the record: of the known kinds only lost has it.
-export function Sessions({ open = 1, closed = [["build-box", "lost", "Connection reset by 203.0.113.7 port 22"], ["win-dev", "released"], ["win-dev", "other", "idle limit reached"]] }) {
+export function Sessions({ open = 1, closed = [["build-box", "lost", "Connection reset by 203.0.113.7 port 22", true], ["win-dev", "released"], ["win-dev", "other", "idle limit reached"]] }) {
   return (
     <>
       <GroupHeading label={s("remote_sessions_heading")} rule />
@@ -55,7 +55,7 @@ export function Sessions({ open = 1, closed = [["build-box", "lost", "Connection
       {closed.map(([alias, cause, text, retry, unmatched], i) => (
         <React.Fragment key={i}>
           <ListRow name={alias} nameMono={unmatched} detail={cause === "other" ? text : s(cause === "lost" ? "remote_session_lost" : "remote_session_released")}
-            end={(cause === "lost" || retry) && <Mark tone="info">{s("remote_session_retryable")}</Mark>} />
+            end={retry && <Mark tone="info">{s("remote_session_retryable")}</Mark>} />
           {cause === "lost" && text && (
             <div style={{ padding: "0 var(--tasty-android-popup-padding-x) var(--tasty-space-sm)" }}><RemoteText label={s("text_from_remote")} lines={[text]} /></div>
           )}
@@ -136,7 +136,7 @@ export function RemotePageSection() {
             <View name="remote-hosts-no-sessions" label="No sessions"><Phone><RemotePage hosts={HOSTS.slice(0, 3).map((h) => ({ ...h, open: 0, closed: 0 }))} sessions={{ open: 0, closed: [] }} /></Phone></View>
             <View name="remote-hosts-session-unmatched" label="A closed session no single host answers for: user@host, and the port when it is not 22">
               <Phone><RemotePage hosts={HOSTS.map((h) => ({ ...h, closed: { "build-box": 0, "win-dev": 1 }[h.alias] ?? h.closed }))}
-                sessions={{ closed: [["dev@build.example.com:2222", "lost", "Connection reset by 203.0.113.7 port 2222", undefined, true], ["win-dev", "released"]] }} /></Phone>
+                sessions={{ closed: [["dev@build.example.com:2222", "lost", "Connection reset by 203.0.113.7 port 2222", true, true], ["win-dev", "released"]] }} /></Phone>
             </View>
             <View name="remote-hosts-pressed" label="A host pressed"><Phone><RemotePage pressed="win-dev" /></Phone></View>
             <View name="remote-hosts-more" label="More: the other ways in">
@@ -152,7 +152,7 @@ export function RemotePageSection() {
               ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias, then one problem mark; a long alias is cut before the mark. Detail line, with the row's whole width: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole at the row unit's 48 dp. A closed session counts on a host's row only when that host alone answers to the session's host, port and user; one that two hosts or none answer to counts in the Sessions summary only"],
               ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
               ["Sessions group", `A summary row of the sessions this app opened, then one row per recent closing kept: alias, why it closed, and ${s("remote_session_retryable")} when the record says it can be retried. Closings past the kept number drop off without a row. The row's name: a session record gives the host, port and user, not the alias. When one host alone answers to them, its alias. When two or more do, or none, user@host in mono, with :port when the port is not 22; no alias is guessed`],
-              ["Why a session closed", `The session record's cause, one of three kinds. Released: ${s("remote_session_released")}, not a failure, no mark. Lost: ${s("remote_session_lost")} with ${s("remote_session_retryable")}; the record's detail, the server's disconnect message or the connection's error as it came, shows under the row in a box labeled ${s("text_from_remote")}, display only and gone with the page. A kind this version does not know: the record's own text on the detail line, and the mark as the record says. Why the app closed a connection (in the background, the network changed) is not kept with the session; the host page says it while that screen is open`],
+              ["Why a session closed", `The session record's cause, one of three kinds. Released: ${s("remote_session_released")}, not a failure, no mark. Lost: ${s("remote_session_lost")} with ${s("remote_session_retryable")} when the record allows a retry; the record's detail, the server's disconnect message or the connection's error as it came, shows under the row in a box labeled ${s("text_from_remote")}, display only and gone with the page. A kind this version does not know: the record's own text on the detail line, and the mark as the record says. Why the app closed a connection (in the background, the network changed) is not kept with the session; the host page says it while that screen is open`],
               ["No hosts", "Replace with the two ways to add hosts. The title row keeps its actions"],
               ["Hosts file set aside", `When the hosts file is read to the end but cannot be used (not UTF-8, not TOML, a version this app does not read, or a rule broken), or the read stops at the size limit (over the limit), the app renames it aside in the same folder. Only when the rename succeeds does it write an empty one and show the page empty; when the rename fails, it writes nothing and the page stays an error: the same Replace as remote-hosts-load-failed, with the kind's words (${s("fail_profile_bad_file")} or ${s("fail_profile_too_large")}) and Details. After a rename that succeeded, the next open of the page shows one warning band over the No hosts content: ${s("remote_profiles_reset_title")}, then what happened. It shows once: closing it or leaving the page ends it, and it does not come back. Its one button is Close. The band does not name the kept file: it sits in the app's own storage, where the user cannot open it, and a timestamped name gives nothing to act on. Keys and SSH config are not part of the hosts file, so the band says they are unchanged`],
               ["Hosts file not opened", "A failure to open or read the file (Io) leaves it as it is and stays a Replace with the kind's words and its reason under Details. A file that could not be set aside shows the same Replace, with its kind's words"],

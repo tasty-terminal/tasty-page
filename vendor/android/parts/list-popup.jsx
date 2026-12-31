@@ -216,7 +216,7 @@ export function ListPopup({ title, label, sub, back, backLabel, note, children, 
         <div data-audit-exempt="under-scrim" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>{under}</div>
         <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", display: "flex", alignItems: drop ? "flex-start" : "center", justifyContent: drop ? "flex-end" : "center",
           padding: drop ? `calc(${drop.top}px + var(--tasty-space-xs)) calc(${drop.right}px + var(--tasty-android-popup-margin)) var(--tasty-android-popup-margin) var(--tasty-android-popup-margin)` : fit ? `${fit.margin}px var(--tasty-android-popup-margin)` : "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
-          <div role="menu" aria-label={title || label} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
+          <div role="menu" aria-label={typeof title === "string" && title ? title : label} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: drop ? "var(--tasty-shadow-popover)" : "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden", visibility: fit ? "visible" : "hidden" }}>
             {(title || back) && (!fit || fit.title) && (

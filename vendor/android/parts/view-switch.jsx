@@ -3,7 +3,7 @@
 // the others are in the secondary ink. A view that cannot be used stays in place in the disabled ink, and the reason
 // is a line under the strip, so the strip never changes its shape. A name is one line, cut at its end.
 //
-// The strip sits on the page ground (bg-app) over a menu-separator rule, as the title row sits over its rule. A view under
+// In the Git popup, PageFrame paints bg-app over the panel. The strip sits on it above a menu-separator rule. A view under
 // a finger takes overlay-active, and its inks take the step the rules give on that ground, as a pressed list row does:
 // a name in the secondary ink reads text-secondary-raised, and the selected view's edge reads accent-primary-raised.
 import React from "react";

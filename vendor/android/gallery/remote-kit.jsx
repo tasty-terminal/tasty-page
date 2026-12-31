@@ -70,9 +70,11 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, popup = null
     const at = content.getBoundingClientRect();
     const free = height - (at.top - box.top) - (box.bottom - at.bottom);
     const items = [...content.children];
-    const fit = items.findIndex((c) => c.getBoundingClientRect().bottom - at.top > free + 0.5);
+    const parts = items.map((c) => c.getBoundingClientRect());
+    const fit = parts.findIndex((part) => part.bottom - at.top > free + 0.5);
+    const oversized = parts.some((part) => part.height > free + 0.5);
     setLong({ over: content.closest("[data-surface-focused]") ? "the tab bar and the surface's head" : "the title row", bar: Boolean(content.nextElementSibling), free: Math.round(free),
-      whole: fit < 0 ? items.length : fit, count: items.length });
+      whole: fit < 0 ? items.length : fit, count: items.length, oversized });
   }, [height]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
@@ -83,7 +85,9 @@ export function Phone({ width = PHONE, height = PHONE_HEIGHT, lang, popup = null
       {long && (
         <span style={caption}>
           Shown in full. In the app at {width} by {height}, the page scrolls
-          {long.whole >= 0 && <>: {long.over}{long.bar ? " and the bar under it stay" : long.over === "the title row" ? " stays" : " stay"}, and the {long.free} dp between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The rest scrolls under them with the scroll lane at the right, coming to rest with the top edge of a part at the top; the lane is the one the Popup menus section's Scrolling spec shows</>}.
+          {long.whole >= 0 && <>: {long.over}{long.bar ? " and the bar under it stay" : long.over === "the title row" ? " stays" : " stay"}, and the {long.free} dp between show {long.whole > 0 ? <>the first {long.whole} of the content's {long.count} parts whole (a part is a row, a group heading, a band or a text block)</> : "the top of the content's first part"}. The scroll lane stays on the right, as shown in Scrolling under Popup menus. {long.oversized
+            ? "A part is taller than the available space, so the content rests where scrolling stops"
+            : "The content comes to rest with the top edge of a part at the top"}</>}.
         </span>
       )}
     </div>
@@ -139,7 +143,7 @@ export function KeyboardPage({ width = PHONE, height = PHONE_HEIGHT, keyboard = 
 // "list" for a ListPopup. For a list, children are its rows; for an input, children are the field or the body and
 // actions the buttons. sub: a list's second title line. wide: a popup with a long text and a list may be wider.
 // short: an input popup with a field as the app draws it in this height, for a scroll specimen; scrollTo as InputPopup's.
-export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, sub, actions, keyboard = 0, lang, wide, short = false, scrollTo, children }) {
+export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "input", title, label, sub, actions, keyboard = 0, lang, wide, short = false, scrollTo, children }) {
   const [real, setReal] = useState(null);
   const under = <div style={{ height: "100%", display: "flex", flexDirection: "column" }}><ScreenWidth.Provider value={width}>{page}</ScreenWidth.Provider></div>;
   const tall = real && ((kind === "list" && real.rows < real.count) || (kind === "input" && !real.fits));
@@ -147,7 +151,7 @@ export function OverPage({ width = PHONE, height = PHONE_HEIGHT, page, kind = "i
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", flex: "none", width: `${width}px` }}>
       <div lang={lang} style={{ width: `${width}px`, minHeight: `${height}px`, display: "flex", flexDirection: "column", outline: "var(--tasty-border-width) solid var(--tasty-border-frame)" }}>
         {kind === "list"
-          ? <ListPopup title={title} sub={sub} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
+          ? <ListPopup title={title} label={label} sub={sub} under={under} keyboard={keyboard} expanded onFit={setReal}>{children}</ListPopup>
           : <InputPopup title={title} under={under} keyboard={keyboard} expanded={!short} short={short} scrollTo={scrollTo} wide={wide} onFit={setReal} actions={actions}>{children}</InputPopup>}
       </div>
       {tall && !short && <span style={caption}>Shown in full. In the app at {width} by {height}, the popup is taller than the space, as the Popup menus and Rename tab sections show.</span>}

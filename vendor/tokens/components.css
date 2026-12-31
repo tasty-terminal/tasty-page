@@ -1907,7 +1907,7 @@
   --tasty-android-popup-lane-width:   var(--tasty-size-24); /* Scroll lane at the right of a list that scrolls. The rows give up this width */
   --tasty-android-popup-lane-glyph:   var(--tasty-icon-size-md); /* Chevron at each end of the lane */
   --tasty-android-popup-thumb-width:  var(--tasty-space-xs); /* Thumb in the lane */
-  --tasty-android-doc-placeholder-cell: var(--tasty-size-48); /* Repeat cell of the glyph in the document viewer's placeholder image for an image lost with the connection (C22) */
+  --tasty-android-doc-placeholder-cell: var(--tasty-size-12); /* Repeat the image glyph from the top left. A crop two cells across keeps a whole glyph (C22). */
   --tasty-android-pad-bg:                   color-mix(in srgb, var(--tasty-bg-panel) 60%, transparent); /* Floating keys: the pad, over whatever the terminal shows. 60% lets the output show in the gaps and the empty cells */
   --tasty-android-pad-key-bg:               color-mix(in srgb, var(--tasty-bg-panel) 60%, transparent); /* Floating keys: a key, over the pad, so 84% stands under its glyph. text-primary on it holds 4.91 on any color under the pad, 3.80 pressed */
   --tasty-android-pad-key-size:             var(--tasty-size-48); /* Floating keys: each cell, a square, which is the key's target */

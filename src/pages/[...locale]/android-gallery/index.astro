@@ -47,3 +47,10 @@ const hrefs = hrefsFor((row) => `${row.prefix}android-gallery/`);
     </main>
   </div>
 </Base>
+
+<style is:global>
+  /* A phone and the padding and border on both sides of its view. */
+  [data-gallery-page="android"] .fixed-views {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--tasty-size-360) + 2 * var(--tasty-space-md) + 2 * var(--tasty-border-width))), 1fr));
+  }
+</style>

@@ -4,7 +4,8 @@
 // Codex; for the others the app's i18n work writes them, with the desktop's terms. A plural is an object of quantities, as Android's plurals resource has.
 // The specimens on this page draw from these entries, so a specimen and the app read the same words.
 //
-// Words that are values, not copy, are not here and are never translated: the shell values auto, posix, powershell and
+// The field labels add_hostname, add_user and add_port repeat the literal keywords HostName, User and Port.
+// Apart from these labels, values stay outside this file and are never translated: the shell values auto, posix, powershell and
 // cmd, the OpenSSH keywords HostName, User, Port and ProxyJump, paths, aliases and key names. So are the values the
 // file screens show: file names, a size (512 B, 8.4 KiB, 12.4 MiB, 1.2 GiB), a modified time (2026-11-30 14:02:17), a
 // permission string (rwxr-xr-x) and a zoom (250%). A size that goes into a string as an argument is already in that form.
@@ -386,19 +387,19 @@ export const STRINGS = {
 
   // Size before a file opens (S7, for S8 and S9)
   size_confirm_title: { en: "Large file" },
-  size_confirm_body_doc: { en: "%1$s is %2$s. Tasty asks before it opens a document over %3$s.", args: ["file name", "size", "size that asks"] },
-  size_confirm_body_image: { en: "%1$s is %2$s. Tasty asks before it opens an image over %3$s.", args: ["file name", "size", "size that asks"] },
+  size_confirm_body_doc: { en: "%1$s is %2$s. Tasty asks before it opens a document over %3$s.", args: ["file name", "size", "size that asks"], note: "Do not translate the file name or the formatted sizes" },
+  size_confirm_body_image: { en: "%1$s is %2$s. Tasty asks before it opens an image over %3$s.", args: ["file name", "size", "size that asks"], note: "Do not translate the file name or the formatted sizes" },
   size_confirm_ok: { en: "Open" },
   size_over_title: { en: "Too large to open" },
-  size_over_body_doc: { en: "%1$s is %2$s. Tasty opens documents up to %3$s.", args: ["file name", "size", "largest size"] },
-  size_over_body_image: { en: "%1$s is %2$s. Tasty opens images up to %3$s.", args: ["file name", "size", "largest size"] },
+  size_over_body_doc: { en: "%1$s is %2$s. Tasty opens documents up to %3$s.", args: ["file name", "size", "largest size"], note: "Do not translate the file name or the formatted sizes" },
+  size_over_body_image: { en: "%1$s is %2$s. Tasty opens images up to %3$s.", args: ["file name", "size", "largest size"], note: "Do not translate the file name or the formatted sizes" },
 
   // Receiving a file (S8, S9)
   recv_title: { en: "Receiving" },
-  recv_amount_known: { en: "%1$s of %2$s", args: ["size received", "file size"] },
-  recv_amount_unknown: { en: "%1$s received. Size unknown.", args: ["size received"] },
+  recv_amount_known: { en: "%1$s of %2$s", args: ["size received", "file size"], note: "Do not translate formatted sizes" },
+  recv_amount_unknown: { en: "%1$s received. Size unknown.", args: ["size received"], note: "Do not translate formatted sizes" },
   recv_over_title: { en: "Stopped: too large" },
-  recv_over_body_image: { en: "The file passed %1$s, the most Tasty receives for an image.", args: ["largest size"] },
+  recv_over_body_image: { en: "The file passed %1$s, the most Tasty receives for an image.", args: ["largest size"], note: "Do not translate formatted sizes" },
 
   // Image viewer (S8)
   image_fit: { en: "Fit to screen", note: "Content description of the fit button" },
@@ -408,12 +409,12 @@ export const STRINGS = {
   image_too_big_side: { en: "%1$d × %2$d px. Tasty shows images up to %3$d px on a side.", args: ["width", "height", "longest side allowed"] },
   image_too_big_pixels: { en: "%1$d × %2$d px. Tasty shows images up to %3$d megapixels.", args: ["width", "height", "megapixels allowed"] },
   image_decode_failed_title: { en: "Can't show this image" },
-  image_decode_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"] },
+  image_decode_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"], note: "Do not translate the file extension" },
 
   // Document viewer (S9)
-  recv_over_body_doc: { en: "The file passed %1$s, the most Tasty receives for a document.", args: ["largest size"] },
+  recv_over_body_doc: { en: "The file passed %1$s, the most Tasty receives for a document.", args: ["largest size"], note: "Do not translate formatted sizes" },
   doc_failed_title: { en: "Can't show this document" },
-  doc_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"] },
+  doc_failed_body: { en: "Its content is damaged or does not match the .%1$s extension.", args: ["extension"], note: "Do not translate the file extension" },
   doc_renderer_gone_body: { en: "The viewer stopped unexpectedly.", note: "Under doc_failed_title, when Android ended the process that draws the document, as it can to free memory" },
   doc_blocked_title: { en: "Tasty blocked some of what this document loads" },
   doc_blocked_body: { en: "The document is shown without it. Blocked:", note: "The kinds blocked follow as lines under it" },
@@ -427,13 +428,13 @@ export const STRINGS = {
   doc_emptied_body: { en: { one: "It loads up to %1$d file or %2$s for one document. The rest are left empty.", other: "It loads up to %1$d files or %2$s for one document. The rest are left empty." }, args: ["most files", "most bytes, as a size"] },
   doc_link_open_browser: { en: "Open in browser", note: "A row of the list a tapped link opens, titled with the link. Here a web link, handed to the device's browser" },
   doc_link_open_app: { en: "Open in app", note: "A row of the link list: a mailto:, tel: or sms: link, handed to the device, which picks the app" },
-  doc_link_go_target: { en: "Go to target", note: "A row of the link list: scrolls this document to the place the #name names, a heading in Markdown or an element with that id in HTML or SVG" },
+  doc_link_go_target: { en: "Go to target", note: "A row of the link list: scrolls this document to the place the #name names, a heading in Markdown, an element with that id in HTML or SVG, or an HTML <a name> anchor when no id matches" },
   doc_link_go_top: { en: "Go to top", note: "A row of the link list: scrolls this document to its top" },
   doc_link_open: { en: "Open", note: "A row of the link list: a file of the same remote, opened in Tasty's viewer for it" },
   doc_link_show_explorer: { en: "Show in Explorer", note: "A row of the link list: opens Explorer at the folder that holds the file" },
   doc_link_open_explorer: { en: "Open in Explorer", note: "A row of the link list: opens Explorer at the folder the link names" },
   doc_link_copy: { en: "Copy link", note: "A row of the link list: copies the link as the document gives it" },
-  doc_link_copy_path: { en: "Copy path", note: "A row of the link list: copies the whole path of the file or folder on the remote" },
+  doc_link_copy_path: { en: "Copy path", note: "A row of the link list: copies the whole remote path, including when the path check failed to determine the target kind" },
   doc_link_reconnected: { en: "Reconnected. Tap the link again.", ja: "再接続しました。リンクをもう一度タップしてください。", ko: "재연결했습니다. 링크를 다시 탭하세요.", "zh-Hans": "已重新连接。再次点按链接。", note: "In a band over a document, after Reconnect opened its connection again. The link whose tap found the connection gone is not opened by itself" },
   doc_link_copied: { en: "Link copied" },
   doc_path_copied: { en: "Path copied" },
@@ -448,10 +449,10 @@ export const STRINGS = {
   git_view_log: { en: "Log", note: "A view name: one line in a third of a phone's width" },
   git_view_worktrees: { en: "Worktrees", note: "A view name: one line in a third of a phone's width" },
   git_off_status_bare: { en: "Status is off: this repository has no working tree" },
-  git_off_worktrees_old: { en: "Worktrees is off: this Git can't list worktrees", note: "The worktree list kept failing on an option this Git does not know, after it was read again without -z" },
+  git_off_worktrees_old: { en: "Worktrees is off: this Git can't list worktrees", note: "The worktree list kept failing on an option this Git does not know, after it was read again without -z. Keep the option -z unchanged" },
   git_off_view_shell: { en: "%1$s is off: %2$s can't carry its output", args: ["view name", "shell"] },
   git_detecting: { en: "Detecting the shell and Git" },
-  git_running: { en: "Running git" },
+  git_running: { en: "Running git", note: "Do not translate the lowercase command name git" },
   git_detached: { en: "Detached at %1$s", args: ["short commit id"] },
   git_ahead_behind: { en: "%1$s · %2$d ahead, %3$d behind", args: ["upstream", "ahead", "behind"] },
   git_no_upstream: { en: "No upstream" },
@@ -483,7 +484,7 @@ export const STRINGS = {
   git_wt_bare: { en: "Bare" },
   git_wt_lock_reason: { en: "Lock reason: %1$s", args: ["reason"] },
   git_wt_explorer_off: { en: "Open in Explorer is off: %1$s", args: ["reason"] },
-  git_wt_no_z_band: { en: "This Git lists worktrees without -z, so a path with a line break in it can't be told apart." },
+  git_wt_no_z_band: { en: "This Git lists worktrees without -z, so a path with a line break in it can't be told apart.", note: "Do not translate the option -z" },
   git_diff_uncommitted: { en: "Uncommitted changes" },
   git_diff_empty: { en: "No differences" },
   git_shell_unknown_title: { en: "Couldn't detect the shell" },
@@ -496,11 +497,11 @@ export const STRINGS = {
   git_path_failed_title: { en: "Couldn't open this path" },
   git_not_repo_title: { en: "Not a Git repository" },
   git_safe_dir_title: { en: "Git refused this repository" },
-  git_safe_dir_body: { en: "It belongs to another user, and safe.directory does not list it." },
+  git_safe_dir_body: { en: "It belongs to another user, and safe.directory does not list it.", note: "Do not translate the configuration key safe.directory" },
   git_path_chars_title: { en: "%1$s can't take this path", args: ["shell"] },
   git_path_chars_body: { en: "It has characters this shell can't pass. Tasty did not run the command." },
-  git_exit_title: { en: "git exited with status %1$d", args: ["status"] },
-  git_signal_title: { en: "git was stopped by signal %1$s", args: ["signal name as the record gives it, without SIG, such as KILL"], note: "The signal name is a value, not translated" },
+  git_exit_title: { en: "git exited with status %1$d", args: ["status"], note: "Do not translate the lowercase command name git" },
+  git_signal_title: { en: "git was stopped by signal %1$s", args: ["signal name as the record gives it, without SIG, such as KILL"], note: "Keep the command name git in lowercase and leave the signal name untranslated" },
   git_exit_255_title: { en: "Exit status 255" },
   git_exit_255_body: { en: "Either git or SSH itself failed. This backend can't tell which." },
   git_no_exit_title: { en: "No exit status came back" },
@@ -509,7 +510,7 @@ export const STRINGS = {
   git_exec_overflow_body: { en: "Tasty had not read it yet, and more came than the buffer holds." },
   git_exec_idle: { en: "The channel was idle for too long" },
   git_exec_other: { en: "Couldn't run the command" },
-  git_then_stopped: { en: "Then Tasty stopped. %1$s", args: ["the app's reason, a sentence of its own, such as the time limit's words"] },
+  git_then_stopped: { en: "Then Tasty stopped. %1$s", args: ["the app's reason, a sentence of its own, such as the time limit's words"], note: "Keep the reason's own punctuation. Do not add a period after the argument" },
 };
 
 // One string, with its arguments put in. n picks the plural quantity, as Android does for English: one or other.

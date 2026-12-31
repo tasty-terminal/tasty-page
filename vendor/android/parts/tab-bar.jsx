@@ -84,4 +84,3 @@ export function Bar({ pane, tabs, selected = 0, focused = true, logo = false, pr
     </div>
   );
 }
-

@@ -11,7 +11,7 @@ import { ProgressBar, ProgressBlock } from "../parts/progress.jsx";
 import { RemoteText } from "../parts/remote-text.jsx";
 import { COPY } from "./copy.js";
 import { Prose, SpecTable } from "./kit.jsx";
-import { ConfirmActions, OverPage, PHONE, Phone, STDERR, Surface, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
+import { ConfirmActions, ConfirmBody, OverPage, PHONE, Phone, STDERR, Surface, TABLET, TABLET_HEIGHT, column, s } from "./remote-kit.jsx";
 import { Bar } from "../parts/tab-bar.jsx";
 import { Terminal } from "./tab-bar.jsx";
 import { LANGS } from "./remote-languages.jsx";
@@ -23,6 +23,10 @@ export const FOLDER = "/home/dev/work/tasty";
 const DIR = "rwxr-xr-x";
 const FILE = "rw-r--r--";
 export const LONG_IMAGE = "screenshot-2026-11-30-terminal-split.png";
+const SCREENSHOT = { kind: "file", name: LONG_IMAGE, view: "image", size: "12.4 MiB", time: "2026-11-30 13:57:04", mode: FILE };
+export const API_REFERENCE = { kind: "file", name: "api-reference.md", view: "markdown", size: "3.2 MiB" };
+export const HANDBOOK = { kind: "file", name: "handbook.md", view: "markdown", size: "9.6 MiB" };
+export const PANORAMA = { kind: "file", name: "panorama-full.tiff", view: "image", size: "61.3 MiB" };
 // kind: folder, file, link or other. view: the viewer a file opens in, when it has one. size, time and mode are what the
 // server gave, for any kind; a file with no size is one the server gave no size for. to and target: what a link points at. broken, denied, failed, badName: why a row cannot be opened;
 // failed is the key of the SFTP failure that stopped the link's target from being read.
@@ -38,10 +42,11 @@ export const ENTRIES = [
   { kind: "link", name: "old-config", broken: true, target: "../etc/config.old" },
   { kind: "file", name: "README.md", view: "markdown", size: "8.4 KiB", time: "2026-11-30 14:02:17", mode: FILE },
   { kind: "file", name: "r\uFFFDsum\uFFFD.md", badName: true },
-  { kind: "file", name: LONG_IMAGE, view: "image", size: "2.4 MiB", time: "2026-11-30 13:57:04", mode: FILE },
+  SCREENSHOT,
   { kind: "file", name: "site.html", view: "html", size: "14.0 KiB", time: "2026-11-12 10:31:56", mode: FILE },
   { kind: "file", name: "trace.md", view: "markdown", time: "2026-12-01 09:14:27" },
 ];
+const SIZE_ENTRIES = [...ENTRIES.slice(0, 3), API_REFERENCE, HANDBOOK, PANORAMA, SCREENSHOT];
 // Every reason a row cannot be opened.
 const CLOSED_ROWS = [
   { kind: "file", name: "r\uFFFDsum\uFFFD.md", badName: true },
@@ -201,7 +206,7 @@ function ImageArea({ zoom, picture }) {
 
 // An image viewer surface. zoom: null when fitted, or the percent. info: the row under the image, [dimensions, size];
 // null while there is no image to describe. bands: over the image's place. children: what takes the image's place.
-export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, "2.4 MiB"], picture, pressed, bands = null, focused, children, t = s }) {
+export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, SCREENSHOT.size], picture, pressed, bands = null, focused, children, t = s }) {
   const shown = !children;
   return (
     <Surface tab={name} alias="build-box" path={`${FOLDER}/${name}`} focused={focused} pressed={pressed}
@@ -215,15 +220,12 @@ export function ImagePage({ name = LONG_IMAGE, zoom = null, info = [1920, 1080, 
 
 const receiving = (value, body, t = s) => <ProgressBlock title={t("recv_title")} value={value} body={body} actions={<FrameButton block label={t("btn_cancel")} />} />;
 
-const sizeBand = (kind, name, size, limit) => <Band tone="error" title={s("size_over_title")} text={s(`size_over_body_${kind}`, name, size, limit)} closable />;
-// The words of a confirmation. A file name has no spaces to wrap at, so it may break anywhere.
-function ConfirmWords({ children }) {
-  return <div style={{ fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", color: "var(--tasty-text-primary)", overflowWrap: "anywhere" }}>{children}</div>;
-}
-export function SizeConfirm({ kind, name, size, limit, lang, t = s }) {
+export const sizeBand = (kind, { name, size }, limit, t = s) => <Band tone="error" title={t("size_over_title")} text={t(`size_over_body_${kind}`, name, size, limit)} closable />;
+export function SizeConfirm({ kind, file: { name, size }, limit, lang, t = s, page, okProps }) {
   return (
-    <OverPage lang={lang} title={t("size_confirm_title")} page={<ExplorerPage pressed={name} t={t} />} actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("size_confirm_ok")} />}>
-      <ConfirmWords>{t(`size_confirm_body_${kind}`, name, size, limit)}</ConfirmWords>
+    <OverPage lang={lang} title={t("size_confirm_title")} page={page ?? <ExplorerPage entries={SIZE_ENTRIES} pressed={name} t={t} />}
+      actions={<ConfirmActions cancel={t("btn_cancel")} ok={t("size_confirm_ok")} okProps={okProps} />}>
+      <div style={{ overflowWrap: "anywhere" }}><ConfirmBody text={t(`size_confirm_body_${kind}`, name, size, limit)} /></div>
     </OverPage>
   );
 }
@@ -232,7 +234,7 @@ export function SizeConfirm({ kind, name, size, limit, lang, t = s }) {
 // every word a row's second line can hold, the bands, a Replace with a button, both confirmations, the receiving
 // block, the info row's end and the two longest failure bodies. The ja, ko and zh-Hans words are the length samples.
 const tr = (lang) => (key, ...args) => sIn(SAMPLES, lang, key, ...args);
-const WORD_ROWS = [ENTRIES[0], ENTRIES[3], ENTRIES[4], ENTRIES[6], ...BARE_ROWS.slice(1), ...CLOSED_ROWS.filter((e) => e.kind !== "folder")];
+const WORD_ROWS = [ENTRIES[0], ENTRIES[3], ENTRIES[4], ENTRIES[6], HANDBOOK, ...BARE_ROWS.slice(1), ...CLOSED_ROWS.filter((e) => e.kind !== "folder")];
 function FilePages({ lang }) {
   const t = tr(lang);
   return (
@@ -241,18 +243,18 @@ function FilePages({ lang }) {
         <ExplorerPage t={t} git="cross_target_differs" entries={WORD_ROWS}
           bands={<>
             <Band tone="info" text={t("explorer_unsupported_band", "Cargo.toml")} closable />
-            <Band tone="error" title={t("size_over_title")} text={t("size_over_body_doc", "handbook.md", "9.6 MiB", "8.0 MiB")} closable />
+            {sizeBand("doc", HANDBOOK, "8.0 MiB", t)}
           </>} />
       </Phone>
       <Phone lang={lang}>
         <ExplorerPage t={t} off><Replace tone="warning" title={t("conn_no_network_title")} body={t("conn_no_network_closed")} actions={one(t("btn_reconnect"), { disabled: true })} /></ExplorerPage>
       </Phone>
       <Phone lang={lang}><ExplorerPage t={t} git="cross_path_style_unknown" empty={<Replace tone="empty" glyph="folder" title={t("explorer_empty_title")} />} /></Phone>
-      <SizeConfirm lang={lang} t={t} kind="doc" name="README.md" size="3.2 MiB" limit="1.0 MiB" />
-      <SizeConfirm lang={lang} t={t} kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10.0 MiB" />
+      <SizeConfirm lang={lang} t={t} kind="doc" file={API_REFERENCE} limit="1.0 MiB" />
+      <SizeConfirm lang={lang} t={t} kind="image" file={SCREENSHOT} limit="10.0 MiB" />
       <Phone lang={lang}><ImagePage t={t} /></Phone>
       <Phone lang={lang}><ImagePage t={t}>{receiving(null, t("recv_amount_unknown", "3.2 MiB"), t)}</ImagePage></Phone>
-      <Phone lang={lang}><ImagePage t={t}>{receiving(0.26, t("recv_amount_known", "3.2 MiB", "12.4 MiB"), t)}</ImagePage></Phone>
+      <Phone lang={lang}><ImagePage t={t}>{receiving(0.26, t("recv_amount_known", "3.2 MiB", SCREENSHOT.size), t)}</ImagePage></Phone>
       <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("image_too_big_title")} body={t("image_too_big_side", 12000, 3000, 8192)} /></ImagePage></Phone>
       <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("recv_over_title")} body={t("recv_over_body_image", "50.0 MiB")} /></ImagePage></Phone>
       <Phone lang={lang}><ImagePage t={t}><Replace tone="error" title={t("image_decode_failed_title")} body={t("image_decode_failed_body", "png")} /></ImagePage></Phone>
@@ -273,6 +275,9 @@ export function RemoteFilesSection() {
             <View name="explorer-reading" label="Reading a folder: the head already shows where">
               <Phone><ExplorerPage path={`${FOLDER}/crates`}><ProgressBlock title={s("explorer_reading")} /></ExplorerPage></Phone>
             </View>
+            <View name="explorer-up-pressed" label="Up pressed"><Phone><ExplorerPage pressed="up" /></Phone></View>
+            <View name="explorer-git-pressed" label="Open this folder in Git pressed"><Phone><ExplorerPage pressed="git" /></Phone></View>
+            <View name="explorer-row-pressed" label="The crates folder pressed"><Phone><ExplorerPage pressed="crates" /></Phone></View>
             <View name="explorer-rereading" label="Reading the folder again: the listing stays, the bar runs on the head"><Phone><ExplorerPage busy pressed="reload" entries={ENTRIES.slice(0, 6)} /></Phone></View>
             <View name="explorer-empty" label="Empty folder: the Git row stays above it">
               <Phone><ExplorerPage path={`${FOLDER}/docs/drafts`} empty={<Replace tone="empty" glyph="folder" title={s("explorer_empty_title")} />} /></Phone>
@@ -289,12 +294,12 @@ export function RemoteFilesSection() {
             <View name="explorer-unsupported" label="A file with no viewer was tapped">
               <Phone><ExplorerPage bands={<Band tone="info" text={s("explorer_unsupported_band", "Cargo.toml")} closable />} entries={ENTRIES.slice(0, 8)} /></Phone>
             </View>
-            <View name="explorer-over-limit-doc" label="A document over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("doc", "handbook.md", "9.6 MiB", "8.0 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
-            <View name="explorer-over-limit-image" label="An image over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("image", "panorama-full.tiff", "61.3 MiB", "50.0 MiB")} entries={ENTRIES.slice(0, 8)} /></Phone></View>
+            <View name="explorer-over-limit-doc" label="A document over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("doc", HANDBOOK, "8.0 MiB")} entries={SIZE_ENTRIES} /></Phone></View>
+            <View name="explorer-over-limit-image" label="An image over the limit: not opened"><Phone><ExplorerPage bands={sizeBand("image", PANORAMA, "50.0 MiB")} entries={SIZE_ENTRIES} /></Phone></View>
           </Views>
           <Views>
-            <View name="explorer-size-confirm-doc" label="A document over 1.0 MiB: asked first"><SizeConfirm kind="doc" name="README.md" size="3.2 MiB" limit="1.0 MiB" /></View>
-            <View name="explorer-size-confirm-image" label="An image over 10.0 MiB: asked first, a long name wraps"><SizeConfirm kind="image" name={LONG_IMAGE} size="12.4 MiB" limit="10.0 MiB" /></View>
+            <View name="explorer-size-confirm-doc" label="A document over 1.0 MiB: asked first"><SizeConfirm kind="doc" file={API_REFERENCE} limit="1.0 MiB" /></View>
+            <View name="explorer-size-confirm-image" label="An image over 10.0 MiB: asked first, a long name wraps"><SizeConfirm kind="image" file={SCREENSHOT} limit="10.0 MiB" /></View>
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
@@ -306,8 +311,8 @@ export function RemoteFilesSection() {
               ["Mark", `One mark (P9) on the name line, after the name; the name gives way to it, so the second line keeps the row's whole width. ${s("explorer_mark_link")} (neutral) on a link, ${s("explorer_mark_broken")} (danger) on a link whose target is gone, ${s("explorer_mark_not_utf8")} (warning) on a name that was not UTF-8, ${s("explorer_size_unknown")} (neutral) on a file the server gave no size for. A row that cannot be opened keeps its mark at full ink; its name and glyph are disabled`],
               ["Kind glyph", "folder for a folder, link for a link, image for an image file and an SVG, markdown, html, and file for a file with no viewer and for a special file"],
               ["Second line of a file or folder", `Size, modified time, permissions, joined with a middle dot, each only when the server gave it, for every kind: a folder or a special file shows its size too when the server gave one. A file the server gave no size for has the ${s("explorer_size_unknown")} mark instead. A special file starts with ${s("explorer_kind_other")}`],
-              ["Second line of a link", `${s("explorer_link_folder", "the target")} or ${s("explorer_link_file", "the target")}; ${s("explorer_link_pending")} while the target is still being read. After it, the link's own size, modified time and permissions when the server gave them, as for a file: ${s("explorer_link_folder", "../shared/assets")} · 16 B · 2026-11-28 17:40:09 · rwxrwxrwx. The line is cut at its end, so a long target pushes the values out first`],
-              ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}`],
+              ["Second line of a link", `${s("explorer_link_folder", "the target")}, ${s("explorer_link_file", "the target")} or ${s("explorer_link_other", "the target")}. ${s("explorer_link_pending")} while the target is still being read. After it, the link's own size, modified time and permissions when the server gave them, as for a file: ${s("explorer_link_folder", "../shared/assets")} · 16 B · 2026-11-28 17:40:09 · rwxrwxrwx. The line is cut at its end, so a long target pushes the values out first`],
+              ["Rows that cannot be opened", `Shown in place with the reason on the second line: a name that was not UTF-8 on the remote (it has U+FFFD in it), ${s("explorer_link_broken", "the target")}, ${s("explorer_link_denied")}, and for any other failure reading a link's target, the SFTP failure's own words, such as ${s("file_timeout", 10)}. The reason replaces the second line, hiding the server values`],
               ["A file with no viewer", "Not a row that cannot be opened: it keeps its ink and its second line, and has no chevron. A tap opens nothing and shows an info band that names the file and what Tasty opens. The band can be closed"],
               ["Size before opening", `Over the size that asks (documents 1.0 MiB, images 10.0 MiB) and within the limit: a confirmation over the listing with the name, the size and the size that asks, ${s("btn_cancel")} and ${s("size_confirm_ok")}. Over the limit (documents 8.0 MiB, images 50.0 MiB): nothing opens and an error band gives the name, the size and the limit. No size from the server: no confirmation; the viewer opens and counts what it receives`],
               ["Receiving", "The viewer opens at once in a tab of its own and shows the receiving block in place of its content, so Explorer itself has no receiving state. The image viewer spec below draws it"],
@@ -340,9 +345,9 @@ export function RemoteFilesSection() {
           <SpecTable head={["Rule", "Value"]}
             rows={[
               ["Form", "Explorer holds one SFTP connection. A state that leaves no listing to show takes the listing's place, as a progress block or a Replace, with the button where the listing was. A state under which the listing is still good is a band over it: waiting for a network, and the hint that the connection may be lost. When there is no listing yet, while opening or reading a folder, waiting for a network is a band over the progress block, which stays"],
-              ["Words and buttons", "The connection table's and the SFTP table's, as the host page shows them in bands: the same strings, the same button for each state. Only the form differs"],
-              ["Head", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place"],
-              ["Cancelled", "Cancel while opening, waiting in line, or reopening on return closes the surface, and its tab when nothing else is in it. The workspace shows, with no band. It is not a failure"],
+              ["Words and buttons", "The connection table's and the SFTP table's, as the host page shows them in bands: the same strings, the same button for each state. For local network refusal or an Android block, current permission determines the one button shown. Ask for permission when possible, Open settings when the app cannot ask again, or Try again if permission is now granted"],
+              ["Head", "The alias always. The path once a folder is known; before the first folder is read there is none. Up and Reload are not available while there is no connection to act on, and stay in place. Both work if the connection survives a folder error (permission denied, missing folder, timeout or another error with a code). At / only Up is disabled"],
+              ["Cancelled", "Cancel while opening, waiting in line, or reopening on return closes the surface, and its tab when nothing else is in it. The workspace shows with no band. From a document folder link the document tab shows again (doc-link-folder-cancelled)"],
               ["Closed in the background", "No button: back in front, Explorer reopens once, drawn as Opening, and reads the folder it was showing"],
               ["Reconnect", "Opens SFTP again and reads the folder the head shows"],
               ["A folder that cannot be read", "The SFTP failure's words in place of the listing. Permission denied, not found and a failure with a code have no button: Up leads out, Reload reads again. No answer in time gives Try again; a lost connection and a failure with no code give Reconnect"],
@@ -365,7 +370,8 @@ export function RemoteFilesSection() {
               <Phone><ImagePage name="favicon.ico" info={[64, 64, "1.4 KiB"]} picture={<Picture style={{ width: "calc(4 * var(--tasty-space-lg))", aspectRatio: "1 / 1" }} />} /></Phone>
             </View>
             <View name="image-no-size" label="The server gave no size: the info row has the dimensions alone"><Phone><ImagePage name="latest.png" info={[1920, 1080, null]} /></Phone></View>
-            <View name="image-receiving" label="Receiving, size known: the share and the amount"><Phone><ImagePage>{receiving(0.26, s("recv_amount_known", "3.2 MiB", "12.4 MiB"))}</ImagePage></Phone></View>
+            <View name="image-fit-pressed" label="Fit to screen pressed"><Phone><ImagePage zoom={47} pressed="fit" /></Phone></View>
+            <View name="image-receiving" label="Receiving, size known: the share and the amount"><Phone><ImagePage>{receiving(0.26, s("recv_amount_known", "3.2 MiB", SCREENSHOT.size))}</ImagePage></Phone></View>
             <View name="image-receiving-unknown" label="Receiving, size unknown: the amount alone"><Phone><ImagePage name="latest.png">{receiving(null, s("recv_amount_unknown", "3.2 MiB"))}</ImagePage></Phone></View>
             <View name="image-over-limit" label="Stopped while receiving: past the limit">
               <Phone><ImagePage name="latest.png"><Replace tone="error" title={s("recv_over_title")} body={s("recv_over_body_image", "50.0 MiB")} /></ImagePage></Phone>
@@ -386,7 +392,7 @@ export function RemoteFilesSection() {
             <View name="image-sftp-not-found" label="The file is gone since it was listed"><Phone><ImagePage><Replace tone="error" title={s("file_not_found")} /></ImagePage></Phone></View>
             <View name="image-sftp-other" label="SFTP other, with a code"><Phone><ImagePage><Replace tone="error" title={s("file_other", "4")} detail={remote(["Failure"])} /></ImagePage></Phone></View>
             <View name="image-receiving-no-network" label="No network, waiting, while receiving: the receiving block stays under a band">
-              <Phone><ImagePage bands={<Band tone="warning" title={s("conn_no_network_title")} text={s("conn_no_network_wait")} />}>{receiving(0.26, s("recv_amount_known", "3.2 MiB", "12.4 MiB"))}</ImagePage></Phone>
+              <Phone><ImagePage bands={<Band tone="warning" title={s("conn_no_network_title")} text={s("conn_no_network_wait")} />}>{receiving(0.26, s("recv_amount_known", "3.2 MiB", SCREENSHOT.size))}</ImagePage></Phone>
             </View>
             <View name="image-conn-queued" label="Reconnecting, in line behind another screen">
               <Phone><ImagePage><ProgressBlock title={s("conn_queued_title")} body={s("conn_queued_body", s("conn_owner_git"), "build-box")}
@@ -405,7 +411,7 @@ export function RemoteFilesSection() {
               ["Fitted", "How the image opens: the whole image in the area, its proportions kept. An image smaller than the area is shown at 100% and is not enlarged"],
               ["Zoom", `Two fingers zoom and move the image, from fitted up to 800%. 100% is one image pixel on one screen pixel. The image is cut by the area's edges. ${s("image_fit")} goes back to fitted. The percent is the image's width on screen in screen pixels over its width in image pixels, rounded; the frames draw one dp as one screen pixel, so on the 360 dp phone the fitted 1920 px image is 360 px wide (19%) and the zoomed frame, 2.5 times that at 900 px, is 47%`],
               ["Info row", `One row unit under the image, over a rule, on bg-panel with or without focus: the dimensions and the file's size, and at the end ${s("image_zoom_fit")} or the zoom percent. Not a target. The size is left out when the server gave none. No row while there is no image`],
-              ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which closes the surface. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", "12.4 MiB")}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
+              ["Receiving", `In place of the image: ${s("recv_title")}, the bar, the amount, and ${s("btn_cancel")}, which closes the surface. Size known: the bar fills by the share and the line says ${s("recv_amount_known", "3.2 MiB", SCREENSHOT.size)}. Size unknown: the bar runs without a share and the line says ${s("recv_amount_unknown", "3.2 MiB")}`],
               ["The size confirmation", "Asked on Explorer, before the viewer opens, so Cancel leaves the listing as it was. The Explorer spec draws it"],
               ["Failures", `In place of the image, each its own words. Past the limit while receiving: ${s("recv_over_title")}, with the limit. More pixels than Tasty shows: ${s("image_too_big_title")}, with the dimensions and the limit that was passed, one side or the total. Content that is damaged or does not match the extension: ${s("image_decode_failed_title")}. None of these has a button: trying again gives the same result. The surface stays until the user closes it. A file with no viewer never opens here`],
               ["SFTP and connection states", "While receiving, the same words and buttons as Explorer. A state that stops the transfer takes the receiving block's place, as a progress block or a Replace. While waiting for a network, the receiving block keeps its last progress and its Cancel, and the band that says Tasty is waiting for a network sits over it. The hint that the connection may be lost takes the same form: the block stays, the hint band over it. When the wait ends and the connection closes for no network, the No network, closed row below takes over and replaces the block. Reconnect and Try again receive the file again. Once the image is on screen it stays: a connection lost after that changes nothing here, and Explorer, in its own tab, shows its own state"],

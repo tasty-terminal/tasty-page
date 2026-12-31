@@ -7673,7 +7673,7 @@
     },
     "android-doc-placeholder-cell": {
       "$type": "dimension",
-      "$value": "{primitive.size-48}"
+      "$value": "{primitive.size-12}"
     },
     "android-pad-bg": {
       "$type": "color",
