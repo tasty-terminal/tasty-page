@@ -159,6 +159,8 @@ Right-click an underlined link to open a link menu.
 
 - **Select** — selects the whole link text.
 - **Copy** — copies the link text as shown on screen. If you assign a key to **Copy link:** in the keybinding settings, the "Copied" notice shows that key on its right, and pressing it over a link copies without the menu. It has no default key.
+- **Open with system default** — Opens the link in the default app for your operating system.
+- **Copy link address** — Copies the destination, even when the terminal displays different text.
 - **Open With…** — instead of opening right away, shows a list to choose which program opens it. `http(s)://` addresses can be chosen too; picking the HTML viewer, for example, opens the page in a Tasty tab instead of the browser. This list appears within the terminal surface where you opened the link. It opens separately on other surfaces. For a path in a remotely attached terminal, it lists only handlers that can open the file remotely. If none are available, a **Download and run** dialog opens.
 
 Even while a program that uses the mouse (vim · tmux and so on) is running, right-clicking a link shows this menu instead of going to that program. Right-clicking anywhere else works as before.
