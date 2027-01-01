@@ -143,12 +143,13 @@ export function RemotePageSection() {
               <OverPage kind="list" title={s("remote_title")} page={<RemotePage />}>
                 <ListPopupRow label={s("remote_edit_config")} />
                 <ListPopupRow label={s("remote_keys")} />
+                <ListPopupRow label={s("remote_paired_computers")} />
               </OverPage>
             </View>
           </Views>
           <SpecTable head={["Part", "Shows"]}
             rows={[
-              ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")})`],
+              ["Title row", `Back, ${s("remote_title")}, + (${s("remote_add_host")}), More (${s("remote_edit_config")}, ${s("remote_keys")}, ${s("remote_paired_computers")})`],
               ["Hosts group", "One row per host, in the hosts file's order. Name line: the alias, then one problem mark; a long alias is cut before the mark. Detail line, with the row's whole width: the shell when it is not auto, then open and recently closed sessions, or No sessions; the two always show side by side. End: the chevron. The session counts and the problem marks are short forms in every language (the strings carry a note), so the shell, both counts and the mark fit a phone row whole at the row unit's 48 dp. A closed session counts on a host's row only when that host alone answers to the session's host, port and user; one that two hosts or none answer to counts in the Sessions summary only"],
               ["Problem mark", `One problem: its short name (${s("problem_alias_short")}, ${s("problem_keys_short")}, ${s("problem_missing_key_short")}). Two or more: their count. The host page lists each with what to do`],
               ["Sessions group", `A summary row of the sessions this app opened, then one row per recent closing kept: alias, why it closed, and ${s("remote_session_retryable")} when the record says it can be retried. Closings past the kept number drop off without a row. The row's name: a session record gives the host, port and user, not the alias. When one host alone answers to them, its alias. When two or more do, or none, user@host in mono, with :port when the port is not 22; no alias is guessed`],

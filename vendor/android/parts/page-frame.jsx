@@ -14,6 +14,7 @@
 // Every target in the title row is one row unit square, so the row and its buttons read the Android row unit. Colors
 // are canon roles: the title row is bg-panel over a menu-separator rule, as the popups' title row is, and the page is
 // bg-app. Icons come from vendor/icons through Icon.
+import { pressable } from "./press.js";
 import React from "react";
 import { Icon } from "../../components/index.js";
 import { s } from "../strings/remote.js";
@@ -46,9 +47,9 @@ export const SURFACE_FRAME_TOKENS = [
 ];
 
 // A title row button. label is its content description. A button whose action is not available now stays in place.
-export function TitleButton({ icon, label, pressed, disabled }) {
+export function TitleButton({ icon, label, pressed, disabled, onPress }) {
   return (
-    <span role="button" aria-label={label} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+    <span role="button" aria-label={label} {...pressable(onPress, disabled)} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ position: "relative", flex: "none", width: "var(--tasty-android-popup-row-height)", height: "var(--tasty-android-popup-row-height)", display: "inline-flex",
         alignItems: "center", justifyContent: "center", color: disabled ? "var(--tasty-text-disabled)" : "var(--tasty-icon-button-fg)",
         background: pressed && !disabled ? "var(--tasty-overlay-active)" : "transparent" }}>
@@ -69,12 +70,12 @@ function Sub({ text, path }) {
 // The title row. back: show the back button (every page under Remote has one). actions: up to two TitleButtons; more
 // adds the More button after them. busy: a ProgressBar drawn on the row's bottom edge while the page loads. close: a
 // close button in the back button's place, for the first page of a PagePopup. head: the row is a surface's head.
-export function TitleRow({ title, sub, path, close = false, head = false, back = !close && !head, actions = null, more = false, pressed, busy = null }) {
+export function TitleRow({ title, sub, path, close = false, head = false, back = !close && !head, actions = null, more = false, onBack, backLabel = s("page_back"), pressed, busy = null }) {
   return (
     <div style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-title-height)", display: "flex", alignItems: "center",
       background: head ? "var(--tasty-bg-sidebar)" : "var(--tasty-bg-panel)", borderBottom: `var(--tasty-border-width) solid var(--tasty-${head ? "separator" : "menu-separator"})`, fontFamily: "var(--tasty-font-ui)" }}>
       {close && <TitleButton icon="close" label={s("popup_close")} pressed={pressed === "close"} />}
-      {back && <TitleButton icon="chevronLeft" label={s("page_back")} pressed={pressed === "back"} />}
+      {back && <TitleButton icon="chevronLeft" label={backLabel} onPress={onBack} pressed={pressed === "back"} />}
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", paddingLeft: back || close ? 0 : "var(--tasty-android-popup-padding-x)",
         paddingRight: actions || more ? 0 : "var(--tasty-android-popup-padding-x)" }}>
         <span style={{ fontSize: "var(--tasty-android-popup-font-size)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)",

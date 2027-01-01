@@ -24,6 +24,7 @@ export const STRINGS = {
   remote_add_host: { en: "Add host" },
   remote_edit_config: { en: "Edit SSH config" },
   remote_keys: { en: "Keys" },
+  remote_paired_computers: { en: "Paired computers", ja: "ペアリング済みのコンピュータ", ko: "등록된 컴퓨터", "zh-Hans": "已配对电脑", note: "Remote menu row and page title", args: [] },
   remote_hosts_heading: { en: "Hosts" },
   remote_sessions_heading: { en: "Sessions" },
   remote_loading: { en: "Loading" },

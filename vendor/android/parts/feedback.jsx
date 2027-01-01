@@ -12,6 +12,7 @@
 // Tone picks the glyph and its hue: info, success, warning, error. The words carry the meaning; the hue repeats it.
 // Buttons never shorten their words. In Replace they stack, full width, the main one first. In a band they sit in a
 // row under the words, right-aligned, and wrap to a new line when they do not fit.
+import { pressable } from "./press.js";
 import React from "react";
 import { Icon } from "../../components/index.js";
 import { s } from "../strings/remote.js";
@@ -43,11 +44,11 @@ export const FEEDBACK_TOKENS = [
 ];
 
 // A button of the frame. primary: the main action, filled. block: full width, for Replace.
-export function FrameButton({ label, primary, disabled, pressed, focused, block }) {
+export function FrameButton({ label, primary, disabled, pressed, focused, block, onPress }) {
   const fill = disabled && primary ? v("state-disabled-fill") : primary ? v("button-primary-bg") : "transparent";
   const ink = disabled ? v("state-disabled-fg") : primary ? v("button-primary-fg") : v("text-primary");
   return (
-    <span role="button" aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+    <span role="button" {...pressable(onPress, disabled)} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ position: "relative", flex: "none", boxSizing: "border-box", minHeight: v("android-popup-row-height"), display: "inline-flex", alignItems: "center",
         justifyContent: "center", textAlign: "center", padding: `0 ${v("android-popup-padding-x")}`, borderRadius: v("radius"), fontSize: v("android-popup-font-size"),
         lineHeight: v("line-height-ui"), fontWeight: v("font-weight-semibold"), background: fill, color: ink, width: block ? "100%" : undefined,
@@ -81,7 +82,7 @@ export function Replace({ tone = "error", glyph, title, body, detail, actions })
 // detail: more text under the words, or a RemoteText. The close button stands beside the title and the words only: detail
 // and actions run under it to the band's inset, so in a narrow split they keep the width they need.
 // busy: a ProgressBar on the band's bottom edge, while what the band names is under way.
-export function Band({ tone = "info", title, text, detail, actions, closable, closePressed, busy = null }) {
+export function Band({ tone = "info", title, text, detail, actions, closable, closePressed, busy = null, closeLabel = s("btn_dismiss"), onPress }) {
   const [name, ink, edge] = TONES[tone];
   return (
     <div role={tone === "error" || tone === "warning" ? "alert" : "status"}
@@ -100,7 +101,7 @@ export function Band({ tone = "info", title, text, detail, actions, closable, cl
         {actions && <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: v("space-sm") }}>{actions}</div>}
       </div>
       {closable && (
-        <span role="button" aria-label={s("btn_dismiss")} style={{ position: "absolute", top: 0, right: 0, width: v("android-popup-row-height"), height: v("android-popup-row-height"),
+        <span role="button" aria-label={closeLabel} {...pressable(onPress)} style={{ position: "absolute", top: 0, right: 0, width: v("android-popup-row-height"), height: v("android-popup-row-height"),
           display: "inline-flex", alignItems: "center", justifyContent: "center", color: v("icon-button-fg"), background: closePressed ? v("overlay-active") : "transparent" }}>
           <Icon name="close" size={v("icon-size-md")} />
         </span>

@@ -84,7 +84,15 @@ Colors stay canon tokens, except the two translucent grounds of the floating key
 
 The system back is never the only way out (decided 2026-12-17). Every page, popup, menu and recording returns to the workspace by what is on screen alone: a back, close or cancel button, or a tap outside a popup. The system back is one more way to do the same. iOS has no system back, and the two apps share one design. A page has back in its title row, the first page of a page popup has close, an input popup has a cancel button, and a list popup closes on a tap outside.
 
-**App words.** The remote screens' words live in `strings/remote.js`, the Settings pages' in `strings/settings.js`, Easy controls' in `strings/quick-actions.js`, the floating keys' in `strings/floating-keys.js`, the bars' and the Layout pages' in `strings/screen-sizes.js` and Tasty Hub's in `strings/hub.js`, in English, with all four languages beside it where the entry has them (written by Codex), one entry per string with its arguments, so the app copies them as they are. The names of the app's languages are values in `strings/settings.js`, each in its own words, and are not translated. `strings/length-samples.js` holds ja, ko and zh-Hans drafts used only to check lengths; they are not translations. The terminal notice's words live in `strings/terminal.js` in all four languages, written by Codex, so the app copies each language as it is. Page prose stays in `gallery/copy.js`.
+**App words.** The remote screens' words live in `strings/remote.js`, the Settings pages' in `strings/settings.js`, Easy controls' in `strings/quick-actions.js`, the floating keys' in `strings/floating-keys.js`, the bars' and the Layout pages' in `strings/screen-sizes.js`, Tasty Hub's in `strings/hub.js` and pairing's in `strings/pairing.js`, in English, with all four languages beside it where the entry has them (written by Codex), one entry per string with its arguments, so the app copies them as they are. The names of the app's languages are values in `strings/settings.js`, each in its own words, and are not translated. `strings/length-samples.js` holds ja, ko and zh-Hans drafts used only to check lengths; they are not translations. The terminal notice's words live in `strings/terminal.js` in all four languages, written by Codex, so the app copies each language as it is. Page prose stays in `gallery/copy.js`.
+
+**Pairing.** Remote › More › Paired computers opens the list (decided 2027-01-01). Back returns to Remote. The plus button opens the scanner. An image works even when camera access is off. Check the read-only server and the first eight characters of the computer ID before connecting. The computer picks the Hub default or a self-hosted server when it creates the invitation. Each device obtains its own credentials separately.
+
+The sample uses a five-minute invitation and simulates the computer’s two-minute approval wait. Both are configurable. The phone counts down to the invitation’s expiry from `expires_unix`. The computer can end the wait earlier. The name comes from the computer and cannot prove identity. Compare all six digits, including leading zeros, and approve on the computer. Rejection leaves the invitation open. Approval or a replacement invitation closes it. A timeout alone cannot tell the phone whether approval succeeded. If the computer fails to respond or the connection drops before the code appears, the computer may already list this phone under Paired devices. If only the computer lists the phone, unpair the phone there before making another invitation.
+
+Only a successful result for the current attempt adds a computer. A normal connection and remote attach each have their own status. Unpair closes the selected computer’s connections and removes its ID on this phone alone. Leaving the confirmation clears the selection for removal.
+
+The optional `onPress` handlers serve the live sample only. Without a handler each part keeps its static rendering. The sample uses public display values in memory and has no camera, QR payload, server connection or persistent storage.
 
 **Menus.** Every menu on Android is a list popup in the middle of the window, over a scrim: the tab menu a long press opens, the Tasty menu the logo or the system back opens, and any menu added later. It is never a context menu at the finger, as a right click opens on the desktop. One list drops down from its button in the tab bar instead: the workspaces (decided 2026-12-20). Its title names what was pressed. A tap on a row runs it; a tap on the scrim or the system back closes it. The Tasty menu opened by the system back is the one exception: back quits the app, and the second line of its title says so. A row that is not available stays in place, disabled, and is never hidden. The dropped down list has no title, and a menu the user made for an Easy controls button has none either: it starts with its description when it has one, and a menu opened from one of its rows takes its place in the same popup, under a back row that names that row.
 
@@ -149,7 +157,10 @@ The page is at `/android-gallery/`, and at `/ko/android-gallery/` for Korean. Fo
 Run these from the repository root.
 
 ```bash
+npx playwright-core install chromium
 npm run build
+node --test vendor/android/check/pairing-model.test.mjs
+node --test vendor/android/check/pairing-live.test.mjs
 node vendor/android/check/check-android.mjs
 npm run check-links && npm run check-sitemap && npm run check-contrast
 ```

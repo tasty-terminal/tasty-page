@@ -21,6 +21,7 @@
 // A row whose label and detail are short words of the app and whose value can be long, such as Name and Action on a
 // button's page, sets endWide: the two lines keep their own width and the value takes the rest of the row, so it is not
 // cut at the half. A longer note does not go on the detail line of such a row but under it (RowNote).
+import { pressable } from "./press.js";
 import React from "react";
 import { Icon } from "../../components/index.js";
 
@@ -48,7 +49,7 @@ export function PathText({ children, style, ...props }) {
 // the name gives way first, cut as it is without a mark: a path at its start, so its last part stays. chevron: the row opens another page. disabled: shown in place; reason replaces the detail line
 // unless reasonKeepsDetail puts it in the row description alone.
 // pressed: a finger on it. rule: the row starts a group without a heading.
-export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, endWide, chevron, disabled, reason, reasonKeepsDetail, pressed, rule, selected }) {
+export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail, detailMono, detailPath, detailTone, end, endWide, chevron, disabled, reason, reasonKeepsDetail, pressed, rule, selected, onPress }) {
   const showReason = disabled && reason && !reasonKeepsDetail;
   const sub = showReason ? reason : detail;
   const disabledInk = disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null;
@@ -59,7 +60,7 @@ export function ListRow({ lead, icon, name, nameEnd, nameMono, namePath, detail,
   const label = <Name {...disabledInk} style={nameStyle}>{name}</Name>;
   const subStyle = { ...cut, fontSize: v("font-size-caption"), lineHeight: v("line-height-ui"), color: subInk, fontFamily: detailMono || detailPath ? v("font-mono") : undefined };
   return (
-    <div role="listitem" aria-disabled={disabled || undefined} aria-description={disabled && reasonKeepsDetail ? reason : undefined} data-list-row=""
+    <div role={onPress ? "button" : "listitem"} {...pressable(onPress, disabled)} aria-disabled={disabled || undefined} aria-description={disabled && reasonKeepsDetail ? reason : undefined} data-list-row=""
       style={{ position: "relative", flex: "none", boxSizing: "border-box", height: v("android-popup-row-height"), display: "flex", alignItems: "center", gap: v("space-md"),
         padding: `0 ${v("android-popup-padding-x")}`, background: pressed && !disabled ? v("overlay-active") : "transparent",
         ...(rule ? { borderTop: `${v("border-width")} solid ${v("menu-separator")}` } : null) }}>
@@ -90,9 +91,9 @@ export function RowValue({ children, mono, pressed }) {
 }
 
 // An icon button at the end of a row, a row unit square that reaches the row's right edge. label: content description.
-export function RowButton({ icon, label, pressed, disabled }) {
+export function RowButton({ icon, label, pressed, disabled, onPress }) {
   return (
-    <span role="button" aria-label={label} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+    <span role="button" aria-label={label} {...pressable(onPress, disabled)} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ flex: "none", width: v("android-popup-row-height"), height: v("android-popup-row-height"), marginRight: `calc(-1 * ${v("android-popup-padding-x")})`,
         display: "inline-flex", alignItems: "center", justifyContent: "center", color: disabled ? v("text-disabled") : v("icon-button-fg"),
         background: pressed && !disabled ? v("overlay-active") : "transparent" }}>

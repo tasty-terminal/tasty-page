@@ -10,6 +10,7 @@ import { RemoteFilesSection } from "./remote-files.jsx";
 import { RemoteGitSection } from "./remote-git.jsx";
 import { RemoteDocsSection } from "./remote-docs.jsx";
 import { RemoteHostSection } from "./remote-host.jsx";
+import { RemotePairingSection } from "./pairing.jsx";
 import { RemoteInspectSection } from "./remote-inspect.jsx";
 import { RemoteKeysSection } from "./remote-keys.jsx";
 import { RemoteLanguagesSection } from "./remote-languages.jsx";
@@ -48,6 +49,7 @@ const NAV = [
   { id: "remote-parts", label: "Remote parts" },
   { id: "remote-page", label: "Remote page" },
   { id: "remote-host", label: "Host page" },
+  { id: "remote-pairing", label: "Pair with a computer" },
   { id: "remote-config", label: "SSH config and Add host" },
   { id: "remote-keys", label: "Keys" },
   { id: "remote-inspect", label: "Settings check" },
@@ -85,6 +87,7 @@ function AndroidGallery() {
       <RemotePartsSection />
       <RemotePageSection />
       <RemoteHostSection />
+      <RemotePairingSection />
       <RemoteConfigSection />
       <RemoteKeysSection />
       <RemoteInspectSection />

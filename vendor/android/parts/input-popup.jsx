@@ -8,6 +8,7 @@
 // from canon roles (the input and button roles, selection-bg with text-on-active). Sizes are the
 // --tasty-android-popup-* tokens: the field is one row unit tall, and so is each button unless its label needs more.
 import { ScrollLane } from "./list-popup.jsx";
+import { pressable } from "./press.js";
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 
 // Whether the buttons are stacked, and the system's text size as a factor, for the buttons inside PopupActions.
@@ -41,12 +42,12 @@ function Caret() {
 // A button in the popup's action row. primary: the confirming action, filled. disabled: shown in place, not tappable.
 // focused: keyboard focus, from Tab on a hardware keyboard. pressed: a finger on it. A label is never cut: one wider than
 // the button wraps between words, and the button grows past the row unit.
-export function PopupButton({ label, primary, disabled, focused, pressed }) {
+export function PopupButton({ label, primary, disabled, focused, pressed, onPress }) {
   const { stacked, textScale } = useContext(Actions);
   const fill = disabled && primary ? "var(--tasty-state-disabled-fill)" : primary ? "var(--tasty-button-primary-bg)" : "transparent";
   const ink = disabled ? "var(--tasty-state-disabled-fg)" : primary ? "var(--tasty-button-primary-fg)" : "var(--tasty-text-primary)";
   return (
-    <span role="button" aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
+    <span role="button" {...pressable(onPress, disabled)} aria-disabled={disabled || undefined} {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ position: "relative", flex: "none", boxSizing: "border-box", minHeight: "var(--tasty-android-popup-row-height)", display: "inline-flex", alignItems: "center", justifyContent: "center",
         padding: "var(--tasty-space-sm) var(--tasty-android-popup-padding-x)", borderRadius: "var(--tasty-radius)",
         fontSize: textScale === 1 ? "var(--tasty-android-popup-font-size)" : `calc(var(--tasty-android-popup-font-size) * ${textScale})`,

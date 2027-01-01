@@ -28,6 +28,7 @@
 // Drawn here, not taken from vendor/components, because its shape differs from the desktop menu. Colors and type are
 // canon tokens, and its sizes are the --tasty-android-popup-* tokens in tokens/components.css, listed below for the
 // gallery tables. Icons come from vendor/icons through Icon.
+import { pressable } from "./press.js";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/index.js";
 
@@ -57,10 +58,10 @@ const glyphSlot = { flex: "none", display: "inline-flex", width: "var(--tasty-ic
 // value: a word at the row's end, such as the bar a widget is on now. lead: a node before the label at its own width,
 // such as the small picture of a layout.
 // label may be a React node; iconNode replaces the named glyph with one the user added.
-export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet, value, lead }) {
+export function ListPopupRow({ label, pressed, disabled, current, rule, thin, icon, iconNode, indent, chevron, quiet, value, lead, onPress }) {
   const ink = disabled ? "var(--tasty-text-disabled)" : quiet ? "var(--tasty-text-secondary)" : "var(--tasty-text-primary)";
   return (
-    <div role="menuitem" aria-disabled={disabled || undefined} aria-current={current || undefined} aria-haspopup={chevron ? "menu" : undefined} data-popup-item=""
+    <div role="menuitem" {...pressable(onPress, disabled)} aria-disabled={disabled || undefined} aria-current={current || undefined} aria-haspopup={chevron ? "menu" : undefined} data-popup-item=""
       {...(disabled ? { "data-ink-grade": "none", "data-ink-why": "disabled" } : null)}
       style={{ position: "relative", flex: "none", boxSizing: "border-box", height: "var(--tasty-android-popup-row-height)", display: "flex", alignItems: "center", gap: icon || iconNode || indent || lead ? "var(--tasty-space-md)" : "var(--tasty-space-sm)",
         padding: "0 var(--tasty-android-popup-padding-x)", fontSize: "var(--tasty-android-popup-font-size)", scrollSnapAlign: "start",
@@ -169,7 +170,7 @@ const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name))
 // foot: one row under the list that stays while the list scrolls. label: the list's content description when it has no title.
 // drop: the list drops down from a button in the tab bar instead of standing in the middle: { top, right }, the tab bar's
 // bottom edge and the room right of the tab bar, in px. It keeps the margin to the other edges.
-export function ListPopup({ title, label, sub, back, backLabel, note, children, under, keyboard = 0, scrollTo, expanded = false, onFit, foot, drop }) {
+export function ListPopup({ title, label, sub, back, backLabel, note, children, under, keyboard = 0, scrollTo, expanded = false, onFit, foot, drop, onDismiss, dismissLabel }) {
   const area = useRef(null);
   const body = useRef(null);
   const top = useRef(null);
@@ -216,7 +217,8 @@ export function ListPopup({ title, label, sub, back, backLabel, note, children, 
         <div data-audit-exempt="under-scrim" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>{under}</div>
         <div style={{ position: "absolute", inset: 0, background: "var(--tasty-scrim-bg)", display: "flex", alignItems: drop ? "flex-start" : "center", justifyContent: drop ? "flex-end" : "center",
           padding: drop ? `calc(${drop.top}px + var(--tasty-space-xs)) calc(${drop.right}px + var(--tasty-android-popup-margin)) var(--tasty-android-popup-margin) var(--tasty-android-popup-margin)` : fit ? `${fit.margin}px var(--tasty-android-popup-margin)` : "var(--tasty-android-popup-margin)", boxSizing: "border-box" }}>
-          <div role="menu" aria-label={typeof title === "string" && title ? title : label} style={{ width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
+          {onDismiss && <div role="button" aria-label={dismissLabel} {...pressable(onDismiss)} style={{ position: "absolute", inset: 0 }} />}
+          <div role="menu" aria-label={typeof title === "string" && title ? title : label} style={{ position: onDismiss ? "relative" : undefined, width: "100%", maxWidth: "var(--tasty-android-popup-max-width)", display: "flex", flexDirection: "column", boxSizing: "content-box",
             background: "var(--tasty-bg-panel)", border: "var(--tasty-border-width) solid var(--tasty-border-frame)", borderRadius: "var(--tasty-radius)", boxShadow: drop ? "var(--tasty-shadow-popover)" : "var(--tasty-shadow-modal)",
             fontFamily: "var(--tasty-font-ui)", overflow: "hidden", visibility: fit ? "visible" : "hidden" }}>
             {(title || back) && (!fit || fit.title) && (
