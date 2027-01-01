@@ -2,6 +2,7 @@
 // Cancel only while there is something to cancel, Cancel empties the tab and gives focus to the path field, the action
 // bar keeps one height, and the header has its own close button only with no OS one. They drive the gallery's live
 // window on Overlays > Windows and need the build (npm run build) and Chromium (playwright-core's, or CHROMIUM_PATH).
+// The test for Cancel during an add uses the page clock to control when the add finishes.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,8 @@ const PAGE_MS = 40000;
 // The page is about 15 MB of HTML: it takes some 3 s to load on an idle machine and several more until a demo mounts.
 const LOAD_MS = 20000;
 const LIMIT_MS = 5000;
+const ADD_MS = 900; // How long the kit's demo takes to add a plugin.
+const START = new Date("2026-01-01T00:00:00Z");
 const WINDOWS = "/design/gallery/overlays-windows/";
 const LIVE = "[data-plugins-add-live]";
 
@@ -91,15 +94,26 @@ test("an unverified verdict focuses Cancel, and Enter and Esc both empty the tab
   });
 });
 
+// Pause the page clock before confirmation so the add cannot finish while we clear the path and check Cancel.
 test("while an add runs Cancel stays, disabled, even with the path deleted", { timeout: PAGE_MS }, async () => {
   await withPage(async (page) => {
     const add = await openAdd(page);
     await add.field.fill("~/dev/tasty-logwatch");
     await add.verify.click();
+    await page.clock.install({ time: START });
+    await page.clock.pauseAt(new Date(START.getTime() + 60 * 60 * 1000));
     await add.bar.getByRole("button", { name: "Trust key & add anyway" }).click();
-    await add.field.fill("", { timeout: 800 });
+    await add.field.fill("");
+    assert.equal(await add.field.inputValue(), "");
+    assert.equal(await add.bar.getByRole("status", { name: "Adding", exact: true }).count(), 1);
     const busy = await add.bar.evaluate((el) => ({ text: el.textContent, off: el.querySelector("button")?.disabled }));
     assert.deepEqual(busy, { text: "Adding…Cancel", off: true });
+    assert.equal(await add.cancel.count(), 1);
+    assert.ok(await add.cancel.isDisabled());
+
+    await page.clock.runFor(ADD_MS);
+    await add.bar.waitFor({ state: "detached", timeout: LIMIT_MS });
+    assert.ok(await page.locator(LIVE).getByPlaceholder("Filter installed…").isVisible());
   });
 });
 
