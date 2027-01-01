@@ -14,7 +14,7 @@ import { launchBrowser } from "./lib/browser-launch.mjs";
 import { browserPath, dist, serve, urlFor } from "./lib/browser-test.mjs";
 
 // Each test has a node:test timeout of PAGE_MS, so a stuck page fails by name and the runner goes on. The CI step's own
-// limit bounds the whole file.
+// limit bounds the whole file. Each call allows LIMIT_MS for the browser and server to close.
 const PAGE_MS = 40000;
 const LIMIT_MS = 10000;
 const PANEL = "#shell-sidebar-drawer";
@@ -23,42 +23,96 @@ const REOPEN = ".window .shell__work > button[data-bar-reopen=left]";
 const COLLAPSE = ".window .shell__side button[aria-label=Collapse]";
 const UNDER = [".window .shell__tabs", ".window .shell__panes", ".window .shell__status"];
 
+async function closeWithin(name, close) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${name} did not close within ${LIMIT_MS}ms`)), LIMIT_MS);
+  });
+  try {
+    await Promise.race([close(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function reportFailures(errors) {
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, "Landing test failures");
+}
+
+// A failed after hook skips later hooks. Keep one per test and report cleanup errors there so the next case can run.
+const cleanups = new WeakMap();
+
 // Opens path at the given size and motion setting, waits for the landing's app shell to hydrate, centres the window
-// picture in the viewport and hands run the page and its context. The browser and the server close after the test.
+// picture in the viewport and hands run the page and its context. Each call closes its browser and server as soon as it ends.
+// If the test times out while the call is still running, the after hook closes them.
 // mac: true makes the page read a macOS browser (navigator.platform MacIntel) and false a Linux one, from before its
 // first script runs, with no userAgentData either way; left out, the page reads the browser's own platform.
 async function withLanding(t, { path = "/", width = 390, height = 844, motion = "reduce", touch = false, mac } = {}, run) {
   assert.ok(existsSync(join(dist, path, "index.html")), `No built ${path}index.html. Run npm run build first.`);
-  const server = await serve();
-  let browser = null;
-  t.after(async () => {
-    const closed = new Promise((resolve) => server.close(resolve));
-    server.closeAllConnections();
-    await Promise.all([closed, browser?.close()]);
-  }, { timeout: LIMIT_MS });
-  browser = await launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US", hasTouch: touch });
-  if (mac !== undefined) {
-    await context.addInitScript((platform) => {
-      Object.defineProperty(Navigator.prototype, "platform", { get: () => platform });
-      Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
-    }, mac ? "MacIntel" : "Linux x86_64");
+  let cleanup = cleanups.get(t);
+  if (!cleanup) {
+    cleanup = { release: null, errors: [] };
+    cleanups.set(t, cleanup);
+    t.after(async () => {
+      await cleanup.release?.();
+      reportFailures(cleanup.errors);
+    }, { timeout: LIMIT_MS });
   }
-  const page = await context.newPage();
-  page.setDefaultTimeout(LIMIT_MS);
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(urlFor(server, path), { waitUntil: "load", timeout: LIMIT_MS });
-  await page.waitForFunction(() => {
-    const island = document.querySelector(".shell")?.closest("astro-island");
-    return island && !island.hasAttribute("ssr");
+
+  t.signal.throwIfAborted();
+  const server = await serve();
+  let launching;
+  let closing;
+  const release = () => closing ??= Promise.allSettled([
+    closeWithin(`Landing server for ${path}`, () => new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+      server.closeAllConnections();
+    })),
+    closeWithin(`Landing browser for ${path}`, async () => {
+      // The test can time out during launch. The body reports any launch error.
+      const browser = await launching?.catch(() => null);
+      await browser?.close();
+    }),
+  ]).then((results) => {
+    for (const result of results) {
+      if (result.status === "rejected") cleanup.errors.push(result.reason);
+    }
   });
-  // The shell reads the width after it mounts, so the toggle comes a render after hydration.
-  if (width <= 700) await page.locator(TOGGLE).waitFor({ state: "attached" });
-  await frames(page);
-  await page.evaluate(() => document.querySelector(".window").scrollIntoView({ block: "center" }));
-  await run(page, context);
-  assert.deepEqual(errors, [], "page errors");
+  cleanup.release = release;
+
+  try {
+    t.signal.throwIfAborted();
+    launching = launchBrowser({ executablePath: browserPath(), timeout: LIMIT_MS });
+    const browser = await launching;
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion, locale: "en-US", hasTouch: touch });
+    if (mac !== undefined) {
+      await context.addInitScript((platform) => {
+        Object.defineProperty(Navigator.prototype, "platform", { get: () => platform });
+        Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
+      }, mac ? "MacIntel" : "Linux x86_64");
+    }
+    const page = await context.newPage();
+    page.setDefaultTimeout(LIMIT_MS);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(urlFor(server, path), { waitUntil: "load", timeout: LIMIT_MS });
+    await page.waitForFunction(() => {
+      const island = document.querySelector(".shell")?.closest("astro-island");
+      return island && !island.hasAttribute("ssr");
+    });
+    // The shell reads the width after it mounts, so the toggle comes a render after hydration.
+    if (width <= 700) await page.locator(TOGGLE).waitFor({ state: "attached" });
+    await frames(page);
+    await page.evaluate(() => document.querySelector(".window").scrollIntoView({ block: "center" }));
+    await run(page, context);
+    assert.deepEqual(errors, [], "page errors");
+  } catch (error) {
+    await release();
+    reportFailures([error, ...cleanup.errors.splice(0)]);
+  } finally {
+    await release();
+  }
 }
 
 // Let React commit and run the effects a change scheduled.
