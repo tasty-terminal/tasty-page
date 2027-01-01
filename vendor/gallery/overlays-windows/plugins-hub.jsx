@@ -1,4 +1,4 @@
-// Tasty Gallery — Overlays · Windows › Plugins window: official plugins on Tasty Hub (2026-12-28).
+// Tasty Gallery — Overlays · Windows › Plugins window: official and uncertified plugins on Tasty Hub (2026-12-28).
 // The Tasty Hub tab, the warning before a plugin made for another Tasty version, and Check for updates on the Installed
 // tab. Every frame is the live kit: ui_kits/terminal/overlays/hub_plugins.jsx in plugins_window.jsx. Copy:
 // hub_plugins_copy.js. The setup wizard's plugin step is in loading/setup-wizard.jsx.
@@ -21,8 +21,8 @@ const ROWS = [byId(CLAUDE), byId(CODEX, { installed: "0.15.0" }), byId(EXPLORER,
 const REST = [byId(CODEX, { installed: "0.15.0" }), byId(EXPLORER, { installed: "0.14.2" }), byId("com.tasty.markdown")];
 const WINDOW_ROWS = HUB_PLUGINS.map((p) => (p.id === "git-helper" ? { ...p, installed: "1.4.2" } : p.id === CODEX ? { ...p, installed: p.v } : p));
 
-const Cap = ({ children }) => <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{children}</span>;
-const Frames = ({ children }) => <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--tasty-space-lg)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)" }}>{children}</div>;
+export const Cap = ({ children }) => <span className="g-cap" style={{ fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-muted)" }}>{children}</span>;
+export const Frames = ({ children }) => <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--tasty-space-lg)", padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", borderRadius: "var(--tasty-radius)" }}>{children}</div>;
 
 // The tab's content column: bg-panel, as wide as the column gets.
 function HFrame({ theme, label, children }) {
@@ -66,14 +66,15 @@ function LiveWindow() {
 }
 const Done = ({ children }) => <Toast variant="success" icon={<Icon name="check" />}>{children}</Toast>;
 
-function CopyTable() {
+// only(key): the keys a table is limited to. Without it, every key.
+export function CopyTable({ only = () => true }) {
   const td = { padding: "var(--tasty-space-xs) var(--tasty-space-sm)", borderBottom: "var(--tasty-border-width) solid var(--tasty-separator)",
     textAlign: "left", verticalAlign: "top", fontSize: "var(--tasty-font-size-caption)", color: "var(--tasty-text-secondary)" };
   return (
     <div style={{ overflowX: "auto" }}>
       <table style={{ borderCollapse: "collapse", minWidth: "100%" }}>
         <thead><tr>{["key", ...HUB_PLUGINS_LANGS].map((h) => <th key={h} style={{ ...td, color: "var(--tasty-text-muted)", fontWeight: "var(--tasty-font-weight-semibold)" }}>{h}</th>)}</tr></thead>
-        <tbody>{Object.entries(HUB_PLUGINS_COPY).map(([k, v]) => (
+        <tbody>{Object.entries(HUB_PLUGINS_COPY).filter(([k]) => only(k)).map(([k, v]) => (
           <tr key={k}><td style={{ ...td, fontFamily: "var(--tasty-font-mono)" }}>{k}</td>{HUB_PLUGINS_LANGS.map((l) => <td key={l} lang={l} style={{ ...td, fontFamily: "var(--tasty-font-ui)" }}>{v[l]}</td>)}</tr>
         ))}</tbody>
       </table>
@@ -83,8 +84,8 @@ function CopyTable() {
 
 function TabSpec() {
   return (
-    <Spec id="plugins-hub-tab" title="Tasty Hub tab — official plugins"
-      when={<>The Plugins window's third tab lists the official plugins on Tasty Hub: find, install, update and uninstall. It starts <b>closed</b>, with one button and a line saying when Tasty connects. Opening the window or picking the tab contacts nothing; pressing the button does. The list stays open until the window closes. With no hub address in the settings file, the window has neither this tab nor Check for updates. Every press works in the live window; it only simulates the hub and the system prompt.</>}>
+    <Spec id="plugins-hub-tab" title="Tasty Hub tab — certified and uncertified plugins"
+      when={<>The Plugins window's third tab lists certified and uncertified plugins together. You can install, update and uninstall official plugins here. The <a href="#plugins-hub-external">uncertified plugins specimen</a> shows the rows and the warning you see before continuing. The tab starts <b>closed</b>, with one button and a line saying when Tasty connects. Tasty contacts the hub only when you press the button. The list stays open until the window closes. With no hub address in the settings file, the window has neither this tab nor Check for updates. The live window simulates the hub and the system prompt.</>}>
       <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", overflowX: "auto", justifyContent: "flex-start" }}><LiveWindow /></Stage>
       <Views>
         <View name="plugins-hub-closed" label="The first state — nothing asked yet, no connection" wide>{wins("closed", { initialTab: "hub" })}</View>
@@ -293,7 +294,7 @@ function LanguagesSpec() {
           ))}</Frames>
         </View>
       </Views>
-      <CopyTable />
+      <CopyTable only={(k) => !k.startsWith("hub.plugins.external_")} />
     </Spec>
   );
 }

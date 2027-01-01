@@ -3,7 +3,7 @@
 // {} is the one placeholder kind, filled in order as plain text: a shell name, a path, a file, a folder, a count, a
 // plugin name or a reason, as each key's use in setup_wizard.jsx shows.
 // The plugin step (2026-12-28) also draws hub.plugins.* keys where the words are the same (hub_plugins_copy.js), and
-// plugin_uncertified is drawn by the Plugins window's approval detail only.
+// the Plugins window uses plugin_uncertified in the approval detail and on uncertified rows in the Tasty Hub tab.
 // The release keys (2026-12-31) cover GitHub downloads through Get all official plugins.
 // REUSED holds existing app keys the wizard shows unchanged, letter for letter from the app's lang files, so the
 // gallery can draw them in every language. They are not new keys. One exception: boot.shell_setup.git_bash_required

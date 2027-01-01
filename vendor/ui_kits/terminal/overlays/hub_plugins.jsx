@@ -1,11 +1,11 @@
-// Tasty UI kit — official plugins on Tasty Hub (2026-12-28): find, install, update and uninstall plugins in the app.
+// Tasty UI kit — certified and uncertified plugins on Tasty Hub. Only official plugins use the download and install flow.
 //   HubPlugins      the Tasty Hub tab of the Plugins window. The frame of the list is hub_list.jsx, shared with themes
 //   UpdateCheck     the Check for updates strip under the Installed tab's list
 //   VersionWarning  the warning before a plugin made for another Tasty version is installed or updated. It never blocks
 //   useHubPlugins   the simulated hub, download and OS prompt behind a live window: nothing leaves the page
 // view: closed · loading · list · noMatch · empty · failed (reason). Nothing is fetched while it is closed: opening the
 // window or picking the tab contacts nothing, and there is no automatic check.
-// An install or update goes: version warning (only when major.minor differs) → download → hash check → OS prompt →
+// An official install or update goes: version warning (only when major.minor differs) → download → hash check → OS prompt →
 // installed. A failed download or a hash that differs from the hub's ends it before the OS prompt.
 // The window leaves the tab and the strip out when the settings file has no hub address.
 // Copy: hub_plugins_copy.js (hub.plugins.*), plugin_auth_copy.js for the OS prompt. No tokens of its own.
@@ -13,13 +13,15 @@ import React from "react";
 import { Button, Icon, Tag } from "../../../components/index.js";
 import { CAPTION, HUB_WAIT_MS, HubArea, HubDot, HubProgress, HubRow, MUTED, ONE_LINE, RULE, SECTION_HEADING, useHubSearch } from "./hub_list.jsx";
 import { hp, hpReused } from "./hub_plugins_copy.js";
+import { ExternalPluginRow, HUB_EXTERNAL_PLUGINS, externalDetailOf } from "./hub_external.jsx";
+import { readExternalUrl } from "./hub_external_model.js";
 import { AuthStatus, NeedsConfirm, StatusLine } from "./plugin_auth.jsx";
 import { st } from "./setup_wizard_copy.js";
 import { endChildEscape } from "./shared.jsx";
 
 // ── Samples ────────────────────────────────────────────────────────────────
-// What the hub's list says of a plugin. v: its version on the hub · target: the Tasty version it is made for ·
-// certified: it has a build certificate. All of the list is official and certified.
+// v is the version on the hub. target is the Tasty version the plugin was built for.
+// The setup wizard uses only the certified sample list.
 export const RUNNING_TASTY = "0.15.2";
 export const HUB_PLUGINS = [
   { id: "com.tasty.claude", name: "Claude Code", v: "0.15.0", target: "0.15.0", desc: "Runs Claude Code sessions in Tasty surfaces." },
@@ -32,6 +34,7 @@ export const HUB_PLUGINS = [
   { id: "com.tasty.long-name", name: "Remote session recorder and playback surface for long-running agent workspaces", v: "10.12.104", target: "0.15.0",
     desc: "Records what an agent's terminal shows, keeps it next to the workspace, and plays it back at any speed with a searchable timeline." },
 ].map((p) => ({ publisher: "tasty-labs", certified: true, ...p }));
+const WINDOW_PLUGINS = [...HUB_PLUGINS, ...HUB_EXTERNAL_PLUGINS];
 
 // Only major.minor counts: 0.15.0 and 0.15.2 are the same Tasty version here.
 export const majorMinor = (v) => v.split(".").slice(0, 2).join(".");
@@ -46,7 +49,7 @@ const isHigher = (a, b) => {
 
 const MONO = { fontFamily: "var(--tasty-font-mono)" };
 const FOCUS = { outline: "var(--tasty-focus-ring-width) solid var(--tasty-border-focus)", outlineOffset: "var(--tasty-focus-ring-offset)" };
-const LOCK = <Icon name="lock" />;
+const LOCK = <Icon name="lock" data-hub-lock="" />;
 
 // ── Version warning ────────────────────────────────────────────────────────
 // A warning tint box on base with the glyph, the title and the text. Cancel and the go-ahead stand under the box, on the
@@ -114,6 +117,9 @@ function UninstallConfirm({ p, job, lang, autoFocus, showFocus, onCancel, onGo }
 // p: the hub's values and this computer's state: installed (the installed version, or nothing) and job (above).
 // locked: another plugin's job runs, so every button here is disabled. avatar: the window's identity mark.
 function HubPluginRow({ p, lang, avatar, locked, live, showFocus, on }) {
+  if (p.certified === false) {
+    return <ExternalPluginRow p={p} lang={lang} avatar={avatar} locked={locked} live={live} showFocus={showFocus} focusStyle={FOCUS} on={on} />;
+  }
   const { job } = p;
   const update = !!p.installed && isHigher(p.v, p.installed);
   const what = update ? "update" : "install";
@@ -124,7 +130,7 @@ function HubPluginRow({ p, lang, avatar, locked, live, showFocus, on }) {
   const target = hp("target", lang).split("{}");
   const fits = fitsTasty(p);
   return (
-    <HubRow data-hub-plugin={p.id} lead={avatar(p)} name={p.name} summary={p.desc}
+    <HubRow data-hub-plugin={p.id} data-hub-step={job?.step} lead={avatar(p)} name={p.name} summary={p.desc}
       tags={<span style={{ flex: "none", display: "inline-flex", gap: "var(--tasty-space-xs)" }}>
         {p.certified && <Tag variant="success">{st("plugin_certified", lang)}</Tag>}
         {p.installed && (update ? <Tag variant="info">{hp("update_available", lang)}</Tag> : <Tag variant="success">{hp("installed", lang)}</Tag>)}
@@ -155,10 +161,10 @@ function HubPluginRow({ p, lang, avatar, locked, live, showFocus, on }) {
 }
 
 // ── The Tasty Hub tab ──────────────────────────────────────────────────────
-// view and the search line's props go to HubArea. on: { go, proceed, ask, uninstall, cancel }, each given the plugin.
+// view and the search line's props go to HubArea. Each action receives the plugin.
 // running, runningId: whether a job runs anywhere in the window, and its plugin. A search or another page can take that
 // plugin's row out of the list, and the rows left stay locked. A frame may pin the job on its rows alone.
-const NO_OP = { go() {}, proceed() {}, ask() {}, uninstall() {}, cancel() {} };
+const NO_OP = { go() {}, proceed() {}, ask() {}, uninstall() {}, cancel() {}, external() {}, retryExternal() {}, continueExternal() {} };
 export function HubPlugins({ lang = "en", rows = [], avatar = () => null, live = false, showFocus = false, running = false, runningId = null, on = NO_OP, ...area }) {
   const busy = running || rows.some((p) => jobRuns(p.job));
   return (
@@ -194,8 +200,8 @@ export function UpdateCheck({ lang = "en", phase = "rest", count = 0, reason = "
 // while another runs and after another fails.
 // Returns boxRef for the window's own element, where the focus is looked for after a job.
 // jobOf(id): the job of one plugin, for the Installed tab's action bar.
-export function useHubPlugins({ installed, onInstalled, onRemoved, initialJob = null, initialCheck }) {
-  const { area, found } = useHubSearch(HUB_PLUGINS, (p) => p.name + " " + p.desc + " " + p.publisher);
+export function useHubPlugins({ installed, onInstalled, onRemoved, onExternal, initialJob = null, initialCheck }) {
+  const { area, found } = useHubSearch(WINDOW_PLUGINS, (p) => p.name + " " + p.desc + " " + p.publisher);
   const [job, setJob] = React.useState(initialJob); // { id, what, step, reason }
   const [check, setCheck] = React.useState({ phase: "rest", checked: false, ...initialCheck });
   const timers = React.useRef([]);
@@ -205,6 +211,20 @@ export function useHubPlugins({ installed, onInstalled, onRemoved, initialJob = 
   React.useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const versionOf = (id) => installed.find((x) => x.id === id)?.v;
   const newer = HUB_PLUGINS.filter((p) => versionOf(p.id) && isHigher(p.v, versionOf(p.id)));
+
+  // Reading a version never locks the window. Replacing the job cancels its timer, including on a tab or search change.
+  const read = (p, attempt) => setJob({ id: p.id, what: "external", step: "reading", attempt });
+  React.useEffect(() => {
+    if (job?.step !== "reading" || job === initialJob) return;
+    const timer = setTimeout(() => {
+      const detail = externalDetailOf(job.id, job.attempt);
+      const url = !detail.reason && readExternalUrl(detail.externalUrl);
+      const result = detail.reason ? { step: "readFailed", reason: detail.reason }
+        : url.ok ? { step: "warn", detail } : { step: "unavailable", why: url.why };
+      setJob((current) => current === job ? { ...job, ...result } : current);
+    }, HUB_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [job, initialJob]);
 
   const steps = (p, what, names, done) => {
     setJob({ id: p.id, what, step: names[0] });
@@ -217,6 +237,13 @@ export function useHubPlugins({ installed, onInstalled, onRemoved, initialJob = 
   const running = jobRuns(job);
   const idle = (fn) => (...args) => { if (!running) fn(...args); };
   const on = {
+    external: idle((p) => read(p, 1)),
+    retryExternal: idle((p) => read(p, job.attempt + 1)),
+    continueExternal: idle((p) => {
+      if (job?.what !== "external" || job.step !== "warn" || job.id !== p.id) return;
+      cancel(p);
+      onExternal?.(p, job.detail);
+    }),
     go: idle((p, what) => (fitsTasty(p) ? proceed(p, what) : setJob({ id: p.id, what, step: "warn" }))),
     proceed: idle(proceed), cancel,
     ask: idle((p) => setJob({ id: p.id, what: "uninstall", step: "confirm" })),
@@ -227,7 +254,8 @@ export function useHubPlugins({ installed, onInstalled, onRemoved, initialJob = 
   // left open on a row out of view. A running job goes on.
   const drop = () => setJob((j) => (jobRuns(j) ? j : null));
   const reload = (load) => (...args) => { drop(); load(...args); };
-  const listArea = { ...area, onOpen: reload(area.onOpen), onSearch: reload(area.onSearch), onPage: reload(area.onPage) };
+  const listArea = { ...area, onOpen: reload(area.onOpen), onSearch: reload(area.onSearch), onPage: reload(area.onPage),
+    onQuery: job?.what === "external" ? reload(area.onQuery) : area.onQuery };
   const runCheck = () => { setCheck((c) => ({ phase: "checking", checked: c.checked })); after(HUB_WAIT_MS, () => setCheck({ phase: "rest", checked: true })); };
 
   // A question takes the Esc and it is its Cancel. A running job has no cancel of its own, so it takes the Esc too and

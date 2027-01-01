@@ -31,6 +31,7 @@ import { RemoteConnectToastSpec } from "./remote-connect-toast.jsx";
 import { TrustBox2 as OverlaysWindowsPluginTrust_TrustBox2, PluginTrustSpecs as OverlaysWindowsPluginTrust_PluginTrustSpecs } from "./plugin-trust.jsx";
 import { PluginApprovalSpecs } from "./plugin-approval.jsx";
 import { PluginsHubSpecs } from "./plugins-hub.jsx";
+import { PluginsHubExternalSpecs } from "./plugins-hub-external.jsx";
 import { Section as PresetEditor_Section } from "./preset-editor.jsx";
 import { CaptureRegionSection } from "./capture-region.jsx";
 import { CaptureQueueSection } from "./capture-queue.jsx";
@@ -1599,6 +1600,7 @@ function Page() {
         {<OverlaysWindowsPluginTrust_PluginTrustSpecs />}
         <PluginApprovalSpecs />
         <PluginsHubSpecs />
+        <PluginsHubExternalSpecs />
         <Spec id="add-plugin-dashed-empty-hint-manifest-read-error" title="Add plugin — dashed empty hint · manifest read error"
           when={<>Before Verify the slot under the path field holds the <b>empty hint</b>: a <b>dashed</b> 1px border-default box. Renderers without CSS dashes draw it with <span className="tok">--tasty-border-dash</span> / <span className="tok">--tasty-border-dash-gap</span> (4 / 4) on the straight edges, centred so each edge starts and ends on a dash; the <b>corners stay solid</b> arcs. When Verify cannot read <code>tasty-plugin.toml</code> (missing, parse error) the <b>same box</b> takes the slot with a <b>solid accent-danger edge</b>: alertTriangle + “Can't read tasty-plugin.toml”, then the reader's reason as one mono caption line (untranslated). No fill, no action — the path field above is how to fix it.</>}>
           <Stage variant="solo" style={{ padding: "var(--tasty-space-lg)", background: "var(--tasty-bg-app)", gap: "var(--tasty-space-lg)", flexWrap: "wrap", alignItems: "flex-start" }}>

@@ -58,7 +58,7 @@ export function HubArea({ lang = "en", copy, heading, intro, emptyGlyph, view = 
         {/* The button is on the heading line so it is in view when the wizard's step opens, before any scroll. */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)" }}>
           <div style={{ flex: 1, minWidth: 0 }}>{heading}</div>
-          <span style={{ flex: "none", display: "inline-flex" }}><Button variant="secondary" size="sm" leadingIcon={<Icon name="search" size="var(--tasty-icon-size-xs)" />} onClick={onOpen}>{copy("find")}</Button></span>
+          <span style={{ flex: "none", display: "inline-flex" }}><Button data-hub-find="" variant="secondary" size="sm" leadingIcon={<Icon name="search" size="var(--tasty-icon-size-xs)" />} onClick={onOpen}>{copy("find")}</Button></span>
         </div>
         {intro}
       </div>
@@ -67,7 +67,7 @@ export function HubArea({ lang = "en", copy, heading, intro, emptyGlyph, view = 
     <div lang={lang} style={col}>
       {heading}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)" }}>
-        <Input block autoFocus={focusSearch} icon={<Icon name="search" size="var(--tasty-icon-size-sm)" />} placeholder={copy("search_placeholder")} aria-label={copy("find")}
+        <Input data-hub-search="" block autoFocus={focusSearch} icon={<Icon name="search" size="var(--tasty-icon-size-sm)" />} placeholder={copy("search_placeholder")} aria-label={copy("find")}
           value={query} onChange={(e) => onQuery && onQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && onSearch) { e.preventDefault(); onSearch(); } }} />
         {pages > 1 && (
           <div style={{ flex: "none", display: "flex", alignItems: "center", gap: "var(--tasty-space-xs)" }}>

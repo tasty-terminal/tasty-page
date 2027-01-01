@@ -24,8 +24,8 @@ const PwSpinner = Spinner || TastyKit_Spinner;
 // ── Plugins — installed list + add/install new plugins ──────────────────
 // Opened from the sidebar "Plugins" entry. The Settings › Plugins tab is for
 // per-plugin *configuration*; this window is for lifecycle: enable / disable
-// installed plugins, and add new ones in two ways (2026-12-28). The Tasty Hub tab lists the official plugins on
-// Tasty Hub (hub_plugins.jsx) and contacts it only when its button is pressed. The Add plugin tab takes a LOCAL
+// installed plugins, and add new ones in two ways (2026-12-28). The Tasty Hub tab (hub_plugins.jsx) lists
+// certified and uncertified plugins and contacts Tasty Hub only when its button is pressed. The Add plugin tab takes a LOCAL
 // FOLDER: a path or a cloned repo, whose tasty-plugin.toml + signature Tasty verifies before it copies the folder
 // into ~/.tasty/plugins. Check for updates, under the installed list, asks Tasty Hub when pressed, never by itself.
 const PLUGIN_LIST = [
@@ -681,7 +681,7 @@ function AttentionPanel({ items, onFlash, onConfigure, onRemove, lang = "en" }) 
 // re-renders the window keeps the same button and its keyboard focus.
 function PluginsSeg({ value, label, count, danger, on, hover, onPick, onPointer }) {
   return (
-    <button onClick={() => onPick(value)} onMouseEnter={() => onPointer(value)} onMouseLeave={() => onPointer((t) => (t === value ? null : t))} style={{ appearance: "none", cursor: "pointer", border: 0,
+    <button data-plugins-tab={value} onClick={() => onPick(value)} onMouseEnter={() => onPointer(value)} onMouseLeave={() => onPointer((t) => (t === value ? null : t))} style={{ appearance: "none", cursor: "pointer", border: 0,
       height: "var(--tasty-plugins-tab-height)", padding: "0 var(--tasty-space-md)", borderRadius: "var(--tasty-radius)", display: "inline-flex",
       alignItems: "center", gap: "var(--tasty-space-sm)", fontFamily: "var(--tasty-font-ui)", fontSize: "var(--tasty-font-size-term-sm)",
       fontWeight: on ? "var(--tasty-font-weight-semibold)" : "var(--tasty-font-weight-normal)", color: on ? "var(--tasty-text-primary)" : "var(--tasty-text-muted)",
@@ -708,7 +708,8 @@ function PluginsSeg({ value, label, count, danger, on, hover, onPick, onPointer 
 // hub: null when the settings file has no hub address: no Tasty Hub tab and no Check for updates. A frame pins what the
 // tab shows with HubPlugins' props ({ view, rows, … }), the check with updates ({ phase, reason, checked }) and one plugin's
 // download or prompt with initialJob ({ id, what, step, reason }). initialSelected: the row the Installed tab opens on.
-function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemoveAttention, hoverTab = null, lang = "en",
+// onExternal(plugin, detail) receives the selected version only after the user accepts the external source warning.
+function PluginsWindow({ onClose, onFlash, onConfigure, onExternal, removedAttention, onRemoveAttention, hoverTab = null, lang = "en",
   osClose = false, initialTab = "installed", initialAdd = null, hub = {}, updates, initialJob = null, initialSelected = "git-helper" }) {
   // 2026-11-08 — removed reserved-id folders. The app keeps this (so the sidebar badge drops too); a
   // standalone window falls back to its own state.
@@ -785,6 +786,7 @@ function PluginsWindow({ onClose, onFlash, onConfigure, removedAttention, onRemo
 
   const installedCount = plugins.filter((p) => installed[p.id]).length;
   const hubState = useHubPlugins({
+    onExternal,
     installed: plugins.filter((p) => installed[p.id]).map((p) => ({ id: p.id, v: p.version })), initialJob, initialCheck: updates,
     onInstalled: (p, what) => {
       setUpdated((m) => ({ ...m, [p.id]: p.v }));
