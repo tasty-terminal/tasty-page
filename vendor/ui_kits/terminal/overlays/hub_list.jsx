@@ -1,8 +1,11 @@
 // Tasty UI kit — the frame of a list on Tasty Hub (2026-12-28), taken out of hub_themes.jsx so themes and plugins share it.
+// Skills use it too (2027-01-01, hub_skills.jsx).
 //   HubArea     heading, then closed · loading · list · noMatch · empty · failed. Nothing is fetched while it is closed.
-//   HubRow      one item: lead, name line, summary, meta line, the buttons' place, and what opens under the row
+//   HubRow      one item: lead, name line, summary, meta line, the buttons' place, and what opens under the row.
+//               wrap: in a column too narrow for the text and the buttons side by side, the buttons go under the text
 //   HubProgress the spinner and word that take the buttons' place
-//   useHubSearch  the simulated search and paging behind a live specimen
+//   useHubSearch  the simulated search and paging behind a live specimen. keep(item): a filter the host sets beside the
+//               search (a language). reload(page): the search that was asked last, again
 // Callers bring the copy: copy(name) returns find, intro, search_placeholder, loading, no_match_title, no_match_hint,
 // empty_title, load_failed, try_again, previous_page and next_page. No tokens of its own.
 import React from "react";
@@ -17,12 +20,14 @@ export const SECTION_HEADING = { fontFamily: "var(--tasty-font-label)", fontSize
 // ── One item ───────────────────────────────────────────────────────────────
 // lead: a mark before the text, or none · tags: Tags after the name · meta: the parts of the third line ·
 // actions: the buttons, or HubProgress · below: a failure line, a warning or a confirm, at the row's full width
-export function HubRow({ lead, name, tags, summary, meta, actions, below, ...rest }) {
+// wrap: the text keeps measure-sm beside the buttons. In a column with less room the buttons take a line of their own
+// under the text, from the left, and the text has the row's width. Off, the buttons never leave the text's side.
+export function HubRow({ lead, name, tags, summary, meta, actions, below, wrap = false, ...rest }) {
   return (
     <div {...rest} style={{ display: "flex", flexDirection: "column", gap: "var(--tasty-space-xs)", padding: "var(--tasty-space-sm) 0", borderBottom: RULE }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-md)", ...(wrap ? { flexWrap: "wrap", rowGap: "var(--tasty-space-sm)" } : null) }}>
         {lead}
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-label-detail-gap)" }}>
+        <div style={{ flex: wrap ? "1 1 var(--tasty-measure-sm)" : 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--tasty-label-detail-gap)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--tasty-space-sm)", minWidth: 0 }}>
             <span title={name} style={{ ...ONE_LINE, fontSize: "var(--tasty-font-size-body)", lineHeight: "var(--tasty-line-height-ui)", fontWeight: "var(--tasty-font-weight-semibold)", color: "var(--tasty-text-primary)" }}>{name}</span>
             {tags}
@@ -88,10 +93,12 @@ export function HubArea({ lang = "en", copy, heading, intro, emptyGlyph, view = 
 }
 
 // ── The simulated list ─────────────────────────────────────────────────────
-// all: the sample items · words(item): the text a search looks in. Returns HubArea's props and the page's items (found).
+// all: the sample items · words(item): the text a search looks in · keep(item): which items the host's own filter lets
+// through, every item without it. Returns HubArea's props, the page's items (found) and reload(page), which asks for the
+// last search again, on the page it stands on or on the one given: a host calls it for Try again and after its filter changed.
 const PAGE_ROWS = 10;
 export const HUB_WAIT_MS = 700;
-export function useHubSearch(all, words) {
+export function useHubSearch(all, words, keep = null) {
   const [view, setView] = React.useState("closed");
   const [query, setQuery] = React.useState("");
   const [asked, setAsked] = React.useState("");
@@ -103,8 +110,8 @@ export function useHubSearch(all, words) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setView("list"), HUB_WAIT_MS);
   };
-  const found = all.filter((t) => words(t).toLowerCase().includes(asked.trim().toLowerCase()));
+  const found = (keep ? all.filter(keep) : all).filter((t) => words(t).toLowerCase().includes(asked.trim().toLowerCase()));
   const area = { view: view === "list" && !found.length ? "noMatch" : view, query, page, pages: Math.ceil(found.length / PAGE_ROWS), focusSearch: true,
     onOpen: () => load("", 1), onQuery: setQuery, onSearch: () => load(query, 1), onPage: (p) => load(asked, p) };
-  return { area, found: found.slice((page - 1) * PAGE_ROWS, page * PAGE_ROWS) };
+  return { area, found: found.slice((page - 1) * PAGE_ROWS, page * PAGE_ROWS), reload: (p = page) => load(asked, p) };
 }

@@ -38,6 +38,7 @@ import { CaptureQueueSection } from "./capture-queue.jsx";
 import { AccountsWindowSection } from "./accounts-window.jsx";
 import { NetworkWindowSection } from "./network-window.jsx";
 import { PairingWindowSection } from "./pairing-window.jsx";
+import { SkillsHubSpecs } from "./skills-hub.jsx";
 import { PortsTabsSpecs } from "./ports-window.jsx";
 import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { PluginSetupSection } from "./plugin-setup.jsx";
@@ -311,6 +312,7 @@ const NAV = [
   { id: "accountswindow", label: "Accounts window" },
   { id: "networkwindow", label: "Network window" },
   { id: "pairingwindow", label: "Paired devices" },
+  { id: "skillswindow", label: "Skills window" },
   { id: "agentaccounts", label: "Claude Code and Codex accounts" },
   { id: "pluginsetup", label: "Integration setup a plugin offers" },
   { id: "notifications", label: "Notifications" },
@@ -1761,6 +1763,9 @@ function Page() {
       <AccountsWindowSection />
       <NetworkWindowSection />
       <PairingWindowSection />
+      <Section id="skillswindow" title="Skills window">
+        <SkillsHubSpecs />
+      </Section>
       <AgentAccountsSection />
       <PluginSetupSection />
 

@@ -11,6 +11,7 @@ import { RemoteTool } from "./overlays/remote_tool.jsx";
 import { SettingsWindow } from "./overlays/settings_window.jsx";
 import { AccountsWindow, ACCOUNT_PROVIDERS } from "./overlays/accounts_window.jsx";
 import { NetworkWindow, useSampleNetwork } from "./overlays/network_window.jsx";
+import { SkillsWindow } from "./overlays/skills_window.jsx";
 import { AccountsPage } from "./overlays/agent_accounts.jsx";
 import { isCloseEscape, Scrim } from "./overlays/shared.jsx";
 import { DisplayWindowsList } from "./overlays/display_windows_list.jsx";
@@ -20,7 +21,7 @@ import { TabStrip, TerminalPane, MarkdownSurface, StatusBar, Prompt, C } from ".
 // Tasty UI kit — interactive app shell.
 
 // The Tools rows this shell can run (runTool below).
-const TOOLS_RUNNABLE = ["palette", "ports", "remote", "network", "presets", "clipboard", "git", "display_windows"];
+const TOOLS_RUNNABLE = ["palette", "ports", "remote", "network", "skills", "presets", "clipboard", "git", "display_windows"];
 // The kept display window layouts the kit's Display windows popup lists: one whose window is open, two closed.
 const KIT_DISPLAY_LAYOUTS = [{ name: "logs", sub: "~/work/api", open: true }, { name: "db-console", sub: "~/work/api/db", open: false },
   { name: "release-watch", sub: "~/work/tasty", open: false }];
@@ -442,6 +443,7 @@ function App() {
     else if (id === "ports") setOverlay("ports");
     else if (id === "remote") setOverlay("remote");
     else if (id === "network") setOverlay("network");
+    else if (id === "skills") setOverlay("skills");
     else if (id === "presets") flash("Layout Presets");
     else if (id === "clipboard") flash("Clipboard History");
     else if (id === "git") flash("git-helper: open panel");
@@ -695,7 +697,8 @@ function App() {
             onJump={(n) => { setNotifAnchor(null); flash("Jump → " + n.source); }} />
         </div>
       )}
-      {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE}
+      {/* hub: the kit app stands for a Tasty with a hub address, so its menu has the Skills… row */}
+      {toolsAnchor && <ToolsMenu anchor={toolsAnchor} hostRuns={TOOLS_RUNNABLE} hub
         onClose={() => setToolsAnchor(null)} onAction={runTool} />}
       <div ref={layerRef} data-kit-windows="" style={{ display: "contents" }}>
       {/* The palette reads the keybindings Settings saved last, so a binding saved there
@@ -710,6 +713,8 @@ function App() {
       {overlay === "ports" && <PortsWindow onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "remote" && <RemoteTool onClose={() => setOverlay(null)} onFlash={flash} />}
       {overlay === "network" && <NetworkWindow network={network} onClose={() => setOverlay(null)} onConfigure={() => dispatchNetwork({ type: "configure" })} onCopy={(id) => navigator.clipboard?.writeText(id).then(() => flash("Copied"), () => {})} />}
+      {/* Skills on Tasty Hub. Its hub, browser and agent sessions are simulated in the window: nothing leaves the page. */}
+      {overlay === "skills" && <SkillsWindow onClose={() => setOverlay(null)} />}
       {overlay === "display_windows" && <Scrim onClose={() => setOverlay(null)}><DisplayWindowsList layouts={KIT_DISPLAY_LAYOUTS} onClose={() => setOverlay(null)} /></Scrim>}
       {overlay === "accounts" && <AccountsWindow providers={ACCOUNT_PROVIDERS} selectedId={accountPage} onSelect={setAccountPage} onClose={() => setOverlay(null)}>
         <AccountsPage key={accountPage} product={accountPage} />
