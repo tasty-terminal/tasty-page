@@ -2607,6 +2607,7 @@ The measurement rule for text a user reads to act belongs to the built-in checks
 | `third-party egui-mesh plugin pixels` | `third-party-plugin` | The plugin tessellates in its own process, so the host cannot check its colors. Using the host Theme tokens is a documented promise. Bundled plugins stay in the rules. |
 | `image surface content` | `image-content` | The file is the content. |
 | `capture picture, capture-dim-bg, capture-edge-*` | `capture-picture` | A copy of the user's screen. Tasty picks none of its colors and draws no text on it. The dim and the edge read on any picture, as section 4 computes. |
+| `pairing-code-*` | `pairing-code` | The camera reads black modules on white in both themes (21:1). Only the symbol is exempt. |
 | `markdown code highlight` | `code-highlight` | Content colors from the highlighter. The block fill stays in the rules. |
 | `brand-melon-*` | `brand` | Original mark colors retained for compatibility. |
 | `titlebar-traffic-*, accent-macos-*` | `os-window-controls` | OS window controls keep OS colors. |

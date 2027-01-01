@@ -36,6 +36,7 @@ import { CaptureRegionSection } from "./capture-region.jsx";
 import { CaptureQueueSection } from "./capture-queue.jsx";
 import { AccountsWindowSection } from "./accounts-window.jsx";
 import { NetworkWindowSection } from "./network-window.jsx";
+import { PairingWindowSection } from "./pairing-window.jsx";
 import { PortsTabsSpecs } from "./ports-window.jsx";
 import { AgentAccountsSection } from "./agent-accounts.jsx";
 import { PluginSetupSection } from "./plugin-setup.jsx";
@@ -308,6 +309,7 @@ const NAV = [
   { id: "clipboard", label: "Clipboard viewer" },
   { id: "accountswindow", label: "Accounts window" },
   { id: "networkwindow", label: "Network window" },
+  { id: "pairingwindow", label: "Paired devices" },
   { id: "agentaccounts", label: "Claude Code and Codex accounts" },
   { id: "pluginsetup", label: "Integration setup a plugin offers" },
   { id: "notifications", label: "Notifications" },
@@ -1269,6 +1271,7 @@ function Page() {
           <Meta
             specs={[["rows", "Disconnect after (10–600, default 30) · Keep reconnecting for (0–3600, default 300, 0 = off) — same row grid, same number field"], ["reconnect scope", "saved remote rows only · CLI or IPC agent mirrors close immediately on drop without reconnecting · no retry after the user ends the connection or the other Tasty force-detaches it"], ["L2 position", "6th, after Remote transfer. macOS Display and Permissions follow"], ["content inset", "--tasty-space-lg"], ["heading → row", "--tasty-settings-row-gap"], ["description", "HelpHint after the label · --tasty-help-hint-gap · stacked: it stays on the label line"], ["row height", "--tasty-settings-row-min-height"], ["label column", "longest label + --tasty-help-hint-gap + --tasty-help-hint-size, clamp --tasty-settings-label-width … --tasty-settings-label-max-width · en: --tasty-settings-label-width + the gap and the glyph · ko, ja: --tasty-settings-label-width"], ["label → field", "--tasty-settings-label-gap"], ["field floor", "--tasty-number-field-min-width"], ["field → unit", "--tasty-number-field-unit-gap"], ["range line width", "--tasty-measure-md"], ["stacked gap", "--tasty-settings-row-stack-gap"], ["value", "mono, right aligned, grows with its length"], ["unit", "mono caption, outside the field"], ["bounds", "10 to 600 s, default 30 · 0 to 3600 s, default 300"]]}
             tokens={[{ tok: "--tasty-text-muted", use: "section heading, unit", color: "var(--tasty-text-muted)" }, { tok: "--tasty-text-secondary", use: "row label", color: "var(--tasty-text-secondary)" }, { tok: "--tasty-accent-danger-raised", use: "range line", color: "var(--tasty-accent-danger-raised)" }, { tok: "--tasty-input-border-invalid", use: "invalid field edge", color: "var(--tasty-input-border-invalid)" }, { tok: "--tasty-font-size-micro", use: "section heading" }, { tok: "--tasty-letter-spacing-caps", use: "section heading" }, { tok: "--tasty-font-size-body", use: "row label" }, { tok: "--tasty-font-size-caption", use: "unit, range line" }, { tok: "--tasty-line-height-ui", use: "label, range line" }]} />
+          <Note>Below Attach connections, <a href="#pairingwindow">Paired devices</a> opens the window for phone invitations and pairing.</Note>
           <Note><b>Copy.</b> The new tab label is <code>Remote attach</code>, ko <code>원격 Attach</code>, ja <code>リモートアタッチ</code>. The <code>Remote transfer</code> label stays as it is. The range line is <code>settings.number.range_between</code>, and the unit is <code>settings.number.unit_s</code> in every language. No token was added. The second row is <code>settings.remote_attach.reconnect_window</code> with <code>reconnect_window_desc</code> (values in <code>ui_kits/terminal/overlays/remote_row_copy.js</code>); its range line reuses <code>settings.number.range_between</code>.</Note>
           <Dont><b>Don't</b> name the 5 second signal or use the word heartbeat on screen, and don't add a stepper or slider. The HelpHint says each Tasty uses its own value; it doesn't promise that the two sides agree.</Dont>
         </Spec>
@@ -1755,6 +1758,7 @@ function Page() {
 
       <AccountsWindowSection />
       <NetworkWindowSection />
+      <PairingWindowSection />
       <AgentAccountsSection />
       <PluginSetupSection />
 

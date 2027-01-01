@@ -422,10 +422,11 @@ function SettingsRemoteTransferFrame() {
   );
 }
 
-function SettingsRemoteAttachFrame({ attachText }) {
+function SettingsRemoteAttachFrame({ attachText, children }) {
   return (
     <SettingsRemoteFrameShell active={5}>
       <AttachConnectionsSection text={attachText} />
+      {children}
     </SettingsRemoteFrameShell>
   );
 }

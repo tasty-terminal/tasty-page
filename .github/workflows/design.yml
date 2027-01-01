@@ -65,6 +65,9 @@ jobs:
       - name: Test the network window model
         run: node --test scripts/network-model.test.mjs
 
+      - name: Test the pairing model
+        run: node --test scripts/qr-pairing-model.test.mjs
+
       - name: Test the tooltip placement
         run: node --test scripts/tooltip-place.test.mjs
 
@@ -149,6 +152,13 @@ jobs:
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         timeout-minutes: 3
         run: node --test scripts/network-window.test.mjs
+
+      # The pairing tests share one page and lay out only the Paired devices section.
+      # Three minutes leaves room for a slow gallery load and both keyboard and pointer runs.
+      - name: Test desktop pairing in the window gallery
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test scripts/qr-pairing-window.test.mjs
 
       # Drives the landing window's sidebar drawer at 700px and below, and how the window draws key focus under its
       # popups, in Chromium (scripts/landing-drawer.test.mjs).

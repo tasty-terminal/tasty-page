@@ -237,6 +237,9 @@
   --tasty-scrim-blur:        var(--tasty-size-1); /* 2026-11-24 — backdrop blur radius of the scrim recipe (blur(1px)) */
   --tasty-overlay-top-offset: var(--tasty-size-88); /* top-aligned spawn gap (command palette) */
 
+  --tasty-pairing-code-light: var(--tasty-color-white); /* camera-facing ground in both themes */
+  --tasty-pairing-code-dark:  var(--tasty-color-black); /* camera-facing modules in both themes */
+
   /* ── Capture region select — paints on a picture of arbitrary color, so all three hold one value in both themes. RULES section 4 ── */
   --tasty-capture-dim-bg:      var(--tasty-alpha-black-50); /* the picture outside the selection. Not the scrim: this picture stays active */
   --tasty-capture-edge-light:  var(--tasty-color-white);    /* outer stroke of the selection edge, against the dimmed picture */

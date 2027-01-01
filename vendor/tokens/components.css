@@ -1238,6 +1238,14 @@
   --tasty-accounts-header-pad-left:   var(--tasty-plugins-header-pad-left);  /* 19, inside the window's 1px border */
   --tasty-accounts-header-pad-right:  var(--tasty-plugins-header-pad-right); /* 15, inside the window's 1px border */
   --tasty-accounts-header-glyph:      var(--tasty-plugins-header-glyph);     /* window-header ornament, no contrast target */
+  /* Paired devices in Settings > General > Remote attach */
+  --tasty-pairing-window-width: var(--tasty-network-window-width);
+  --tasty-pairing-window-height: var(--tasty-size-640);
+  --tasty-pairing-narrow-below: var(--tasty-size-640);
+  --tasty-pairing-qr-side: var(--tasty-size-160);
+  --tasty-pairing-qr-pad: var(--tasty-space-lg);
+  --tasty-pairing-list-gap: var(--tasty-space-md);
+  --tasty-pairing-frame-width: var(--tasty-narrow-window-specimen-width);
   /* Network window (2026-12-28): the OS window with the Configure, Nodes and Network tabs. Its header band, tabs and list are the plugins window's */
   --tasty-network-window-width:       var(--tasty-plugins-window-width);     /* 880 — default inner width */
   --tasty-network-window-height:      var(--tasty-plugins-window-height);    /* 560 — default inner height */

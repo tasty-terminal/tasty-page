@@ -26,7 +26,7 @@ The move kept the 15 URLs, so each page stayed at `/design/gallery/<key>/`. One 
 | Foundations | Location map | `rules-map` | Every location in Mocha and Latte |
 | Components | Components | `components` | Buttons, Badge, Tag, Kbd, form controls, Tab, TreeRow, MenuItem, feedback, CenterState, HelpHint, Tooltip, hint text, Table, ListCtrl, Scrollbar |
 | Overlays | Dialogs | `overlays-dialogs` | Scrim and frame, scrim over each ground, approval, convert, file handler, preset, markdown open, rename, category, transfer, info modal, script confirm, delete permanently |
-| Overlays | Windows | `overlays-windows` | Palette, ports, remote, remote attach, file picker, settings, settings bars and toolbars, permissions, plugins window, accounts window, network window, settings file and save slots, scripts, git viewer, clipboard, notifications, capture region select, move and resize, preset editor |
+| Overlays | Windows | `overlays-windows` | Palette, ports, remote, remote attach, file picker, settings, settings bars and toolbars, permissions, plugins window, accounts window, network window, paired devices window, settings file and save slots, scripts, git viewer, clipboard, notifications, capture region select, move and resize, preset editor |
 | Overlays | Popups and menus | `overlays-popups` | Tools menu, menu body and submenus, fallback context menu, search bar, switch overlays, modifier hints, categories, notice column, opaque mode over a page |
 | Overlays | Banners | `overlays-banners` | Banner family and its instances |
 | Overlays | Tutorial | `overlays-tutorial` | Marker, callout, topic list, composite |
@@ -103,7 +103,7 @@ The rules are in `RULES.md` section 14. `measureGallery()` in [`scripts/contrast
 | `data-ink-grade="none" data-ink-why="disabled\|ornament"` | Outside a cell, marks an ink with no grade. It is not an exception, as `RULES.md` section 12 says |
 | Scope | Specimens are under `[data-gallery-page]`. Individual below-grade and wrong-ink records for site rows in the shared UI, such as the header, sidebar and footer marked with `data-site-chrome`, also fail the gallery check (see `chromeFailures()` in [`scripts/contrast-site.mjs`](../../scripts/contrast-site.mjs) and its tests in [`scripts/contrast-page.test.mjs`](../../scripts/contrast-page.test.mjs)). |
 
-Exempt ids: `ansi-content`, `terminal-attributes`, `html-page`, `plugin-webview`, `third-party-plugin`, `image-content`, `capture-picture`, `code-highlight`, `brand`, `os-window-controls`, `dimmed`, `under-scrim`, `decorative-grid`. Opacity alone never exempts anything.
+Exempt ids: `ansi-content`, `terminal-attributes`, `html-page`, `plugin-webview`, `third-party-plugin`, `image-content`, `capture-picture`, `pairing-code`, `code-highlight`, `brand`, `os-window-controls`, `dimmed`, `under-scrim`, `decorative-grid`. Opacity alone never exempts anything.
 
 The ground is what the ancestors paint, and what any other element, such as a sibling, paints under the ink. The browser's paint order tells under from over. What is laid over ink, as with a scrim, is not read as its ground: mark what is under it `under-scrim`. `RULES.md` section 14 has the rule (**Ground under the ink**).
 

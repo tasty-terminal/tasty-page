@@ -1312,6 +1312,14 @@
       "$type": "color",
       "$value": "{primitive.alpha-black-50}"
     },
+    "pairing-code-light": {
+      "$type": "color",
+      "$value": "{primitive.color-white}"
+    },
+    "pairing-code-dark": {
+      "$type": "color",
+      "$value": "{primitive.color-black}"
+    },
     "capture-edge-light": {
       "$type": "color",
       "$value": "{primitive.color-white}"
@@ -5414,6 +5422,34 @@
     "accounts-header-glyph": {
       "$type": "color",
       "$value": "{component.plugins-header-glyph}"
+    },
+    "pairing-window-width": {
+      "$type": "dimension",
+      "$value": "{component.network-window-width}"
+    },
+    "pairing-window-height": {
+      "$type": "dimension",
+      "$value": "{primitive.size-640}"
+    },
+    "pairing-narrow-below": {
+      "$type": "dimension",
+      "$value": "{primitive.size-640}"
+    },
+    "pairing-qr-side": {
+      "$type": "dimension",
+      "$value": "{primitive.size-160}"
+    },
+    "pairing-qr-pad": {
+      "$type": "dimension",
+      "$value": "{semantic.space-lg}"
+    },
+    "pairing-list-gap": {
+      "$type": "dimension",
+      "$value": "{semantic.space-md}"
+    },
+    "pairing-frame-width": {
+      "$type": "dimension",
+      "$value": "{component.narrow-window-specimen-width}"
     },
     "network-window-width": {
       "$type": "dimension",
